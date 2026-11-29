@@ -568,14 +568,38 @@ class GroupWalkieController extends GetxController {
     List<WalkieParticipant> list, {
     String? activeSpeaker,
   }) {
-    final mergedList = list.map((newP) {
+    final myId = GroupWalkieService.instance.selfUserId ??
+        Global.storageServices.get(PrefConst.userId)?.toString();
+
+    final map = <String, WalkieParticipant>{};
+
+    // 1. Preserve existing participants (especially self user)
+    for (final p in participants) {
+      final cleanId = p.userId.trim();
+      if (cleanId.isNotEmpty) {
+        map[cleanId] = p;
+      }
+    }
+
+    // 2. Merge incoming participants from server
+    for (final newP in list) {
       final cleanId = newP.userId.trim();
-      final existing = participants.firstWhereOrNull((p) =>
-          p.userId.trim() == cleanId ||
-          (int.tryParse(p.userId) != null &&
-              int.tryParse(p.userId) == int.tryParse(cleanId)));
+      if (cleanId.isEmpty) continue;
+      WalkieParticipant? existing = map[cleanId];
+      if (existing == null) {
+        final parsedCleanId = int.tryParse(cleanId);
+        if (parsedCleanId != null) {
+          for (final p in map.values) {
+            if (int.tryParse(p.userId) == parsedCleanId) {
+              existing = p;
+              break;
+            }
+          }
+        }
+      }
+
       if (existing != null) {
-        return WalkieParticipant(
+        map[cleanId] = WalkieParticipant(
           userId: newP.userId,
           name: (newP.name.isNotEmpty && newP.name != 'User')
               ? newP.name
@@ -586,17 +610,53 @@ class GroupWalkieController extends GetxController {
           isSpeaking: newP.isSpeaking,
           hasExplicitMute: newP.hasExplicitMute || existing.hasExplicitMute,
         );
+      } else {
+        map[cleanId] = newP;
       }
-      return newP;
-    }).toList();
+    }
 
+    // 3. Ensure self user is always present
+    if (myId != null && myId.trim().isNotEmpty) {
+      final cleanMyId = myId.trim();
+      final parsedMyId = int.tryParse(cleanMyId);
+      bool hasSelf = map.containsKey(cleanMyId);
+      if (!hasSelf && parsedMyId != null) {
+        for (final p in map.values) {
+          if (int.tryParse(p.userId) == parsedMyId) {
+            hasSelf = true;
+            break;
+          }
+        }
+      }
+
+      if (!hasSelf) {
+        final myName =
+            Global.storageServices.get(PrefConst.userName)?.toString() ?? 'You';
+        final myImage =
+            Global.storageServices.get(PrefConst.profileImage)?.toString() ?? '';
+        map[cleanMyId] = WalkieParticipant(
+          userId: cleanMyId,
+          name: myName,
+          image: myImage,
+          isSpeaking: false,
+          isListening: true,
+        );
+      }
+    }
+
+    final mergedList = map.values.toList();
     participants.assignAll(mergedList);
     totalParticipants.value = mergedList.length;
 
     if (activeSpeaker != null && activeSpeaker.isNotEmpty) {
       activeSpeakerId.value = activeSpeaker;
-      final speaker =
-          mergedList.firstWhereOrNull((p) => p.userId == activeSpeaker);
+      WalkieParticipant? speaker;
+      for (final p in mergedList) {
+        if (p.userId == activeSpeaker) {
+          speaker = p;
+          break;
+        }
+      }
       if (speaker != null) {
         activeSpeakerName.value = speaker.name;
         activeSpeakerImage.value = speaker.image;
