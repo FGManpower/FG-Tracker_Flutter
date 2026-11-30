@@ -63,7 +63,7 @@ class _AttendanceAssignMemberScreenState
 
       if (_selectedGroupId == null) {
         final groupRes = await GroupRepo.getGroupData();
-        final groups = groupRes.data ?? const [];
+        final groups = groupRes.data?.groupData ?? const [];
         _adminGroups = groups
             .map((g) => {'id': g.id, 'name': g.groupName ?? 'Group #${g.id}'})
             .toList();
@@ -84,7 +84,7 @@ class _AttendanceAssignMemberScreenState
         if (_members.isEmpty) {
           final memberRes =
               await GroupRepo.getMemberData(_selectedGroupId.toString());
-          final rawMembers = memberRes.data ?? const [];
+          final rawMembers = memberRes.memberData ?? const [];
           _members = rawMembers
               .map((m) => {
                     'userId': m.userId,
@@ -111,7 +111,7 @@ class _AttendanceAssignMemberScreenState
       final status =
           await AttendanceSubscriptionRepo.getSubscriptionStatus(gid);
       final memberRes = await GroupRepo.getMemberData(gid.toString());
-      final rawMembers = memberRes.data ?? const [];
+      final rawMembers = memberRes.memberData ?? const [];
       if (!mounted) return;
       setState(() {
         _assignedIds = Set<int>.from(status.assignedMemberIds);
