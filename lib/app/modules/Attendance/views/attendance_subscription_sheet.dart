@@ -7,7 +7,7 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 Future<bool?> showAttendanceSubscriptionSheet({
   required BuildContext context,
-  required int groupId,
+  int? groupId,
   List<dynamic>? groupMembers,
   AttendanceSubscriptionStatusModel? initialStatus,
 }) {
@@ -24,13 +24,13 @@ Future<bool?> showAttendanceSubscriptionSheet({
 }
 
 class AttendanceSubscriptionSheet extends StatefulWidget {
-  final int groupId;
+  final int? groupId;
   final List<dynamic>? groupMembers;
   final AttendanceSubscriptionStatusModel? initialStatus;
 
   const AttendanceSubscriptionSheet({
     super.key,
-    required this.groupId,
+    this.groupId,
     this.groupMembers,
     this.initialStatus,
   });
@@ -85,15 +85,17 @@ class _AttendanceSubscriptionSheetState
       _error = null;
     });
     try {
-      final status = widget.initialStatus ??
-          await AttendanceSubscriptionRepo.getSubscriptionStatus(
-              widget.groupId);
+      AttendanceSubscriptionStatusModel? status = widget.initialStatus;
+      if (status == null && widget.groupId != null) {
+        status = await AttendanceSubscriptionRepo.getSubscriptionStatus(
+            widget.groupId!);
+      }
       final plansRes = await AttendanceSubscriptionRepo.getPlans();
 
       if (!mounted) return;
       setState(() {
         _status = status;
-        _assignedIds = Set<int>.from(status.assignedMemberIds);
+        _assignedIds = Set<int>.from(status?.assignedMemberIds ?? const []);
         _currency = plansRes.currency;
         _plans = plansRes.plans;
         if (_plans.isNotEmpty) {
@@ -101,14 +103,14 @@ class _AttendanceSubscriptionSheetState
           final minM = _selectedPlan!.minMembers;
           final maxM = _selectedPlan!.maxMembers;
           var initialSeats =
-              status.groupMemberCount > 0 ? status.groupMemberCount : 1;
+              (status?.groupMemberCount ?? 0) > 0 ? status!.groupMemberCount : 1;
           if (initialSeats < minM) initialSeats = minM;
           if (maxM != null && initialSeats > maxM) initialSeats = maxM;
           _seats = initialSeats;
         }
         _loading = false;
       });
-      if (_selectedPlan != null && !status.hasActiveSubscription) {
+      if (_selectedPlan != null && status?.hasActiveSubscription != true) {
         await _refreshSummary();
       }
     } catch (e) {
@@ -140,9 +142,10 @@ class _AttendanceSubscriptionSheetState
   }
 
   Future<void> _startFreeTrial() async {
+    if (widget.groupId == null) return;
     setState(() => _busy = true);
     try {
-      await AttendanceSubscriptionRepo.startTrial(widget.groupId);
+      await AttendanceSubscriptionRepo.startTrial(widget.groupId!);
       if (mounted) {
         Fluttertoast.showToast(msg: '7-day free Attendance trial activated!');
         Navigator.pop(context, true);
@@ -155,21 +158,29 @@ class _AttendanceSubscriptionSheetState
     }
   }
 
-  Future<void> _startCheckout({bool isTopup = false}) async {
+  Future<void> _startCheckout({bool isTopup = false, bool isRenew = false}) async {
     setState(() => _busy = true);
     try {
       final order = isTopup
           ? await AttendanceSubscriptionRepo.topupSeats(
-              groupId: widget.groupId,
+              groupId: widget.groupId ?? 0,
               additionalSeats: _topupSeats,
               subscriptionId: _status?.subscriptionId,
             )
-          : await AttendanceSubscriptionRepo.createOrder(
-              groupId: widget.groupId,
-              planId: _selectedPlan!.id,
-              purchasedSeats: _seats,
-              couponCode: _couponController.text.trim(),
-            );
+          : isRenew && _status?.subscriptionId != null
+              ? await AttendanceSubscriptionRepo.renewSubscription(
+                  groupId: widget.groupId,
+                  subscriptionId: _status!.subscriptionId!,
+                  planId: _status?.planId ?? _selectedPlan?.id,
+                  purchasedSeats: _status?.purchasedSeats ?? _seats,
+                  couponCode: _couponController.text.trim(),
+                )
+              : await AttendanceSubscriptionRepo.createOrder(
+                  groupId: widget.groupId,
+                  planId: _selectedPlan!.id,
+                  purchasedSeats: _seats,
+                  couponCode: _couponController.text.trim(),
+                );
 
       _pendingOrder = order;
       final options = <String, dynamic>{
@@ -231,10 +242,11 @@ class _AttendanceSubscriptionSheetState
   }
 
   Future<void> _saveSeatAssignments() async {
+    if (widget.groupId == null) return;
     setState(() => _busy = true);
     try {
       await AttendanceSubscriptionRepo.updateMemberSeats(
-        groupId: widget.groupId,
+        groupId: widget.groupId!,
         subscriptionId: _status?.subscriptionId,
         replaceUserIds: _assignedIds.toList(),
       );
@@ -466,6 +478,53 @@ class _AttendanceSubscriptionSheetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_status?.isExpired == true) ...[
+          Container(
+            padding: EdgeInsets.all(14.w),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: const Color(0xFFFCA5A5)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Attendance Plan Expired',
+                  style: TextStyle(
+                    color: const Color(0xFFDC2626),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.sp,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Your ${_status?.planName ?? 'Attendance'} plan (${_status?.purchasedSeats ?? 1} seats) has expired. Renew to restore access.',
+                  style: TextStyle(
+                    color: Colors.grey.shade800,
+                    fontSize: 12.sp,
+                  ),
+                ),
+                SizedBox(height: 10.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed:
+                        _busy ? null : () => _startCheckout(isRenew: true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFDC2626),
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(_busy
+                        ? 'Processing...'
+                        : 'Renew Same Plan (${_status?.purchasedSeats ?? 1} seats)'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 14.h),
+        ],
         if (_status?.canStartTrial == true) ...[
           Container(
             padding: EdgeInsets.all(14.w),

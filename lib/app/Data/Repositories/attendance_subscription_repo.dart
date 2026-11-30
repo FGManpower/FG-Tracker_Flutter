@@ -55,18 +55,51 @@ class AttendanceSubscriptionRepo {
     return AttendanceOrderSummaryModel.fromJson(data);
   }
 
+  static Future<AttendanceMyPlanModel> getMyPlan({int? groupId}) async {
+    final qs = groupId != null ? '?groupId=$groupId' : '';
+    final response = await HttpUtil().get('/attendance/my-plan$qs');
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return AttendanceMyPlanModel.fromJson(data);
+  }
+
   static Future<AttendancePaymentOrderModel> createOrder({
-    required int groupId,
+    int? groupId,
     required int planId,
     required int purchasedSeats,
     String? couponCode,
+    String orderPurpose = 'new_subscription',
+    int? subscriptionId,
   }) async {
     final response = await HttpUtil().Authpost(
       '/attendance/payment/create-order',
       data: {
-        'groupId': groupId,
+        if (groupId != null) 'groupId': groupId,
         'planId': planId,
         'purchasedSeats': purchasedSeats,
+        'orderPurpose': orderPurpose,
+        if (subscriptionId != null) 'subscriptionId': subscriptionId,
+        if (couponCode != null && couponCode.trim().isNotEmpty)
+          'couponCode': couponCode.trim().toUpperCase(),
+      },
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return AttendancePaymentOrderModel.fromJson(data);
+  }
+
+  static Future<AttendancePaymentOrderModel> renewSubscription({
+    int? groupId,
+    required int subscriptionId,
+    int? planId,
+    int? purchasedSeats,
+    String? couponCode,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      '/attendance/payment/renew',
+      data: {
+        if (groupId != null) 'groupId': groupId,
+        'subscriptionId': subscriptionId,
+        if (planId != null) 'planId': planId,
+        if (purchasedSeats != null) 'purchasedSeats': purchasedSeats,
         if (couponCode != null && couponCode.trim().isNotEmpty)
           'couponCode': couponCode.trim().toUpperCase(),
       },
@@ -116,8 +149,11 @@ class AttendanceSubscriptionRepo {
   static Future<Map<String, dynamic>> updateMemberSeats({
     required int groupId,
     int? subscriptionId,
+    String? action,
     List<int>? replaceUserIds,
     List<int>? targetUserIds,
+    int? targetUserId,
+    int? replaceUserId,
     int? removeUserId,
   }) async {
     final response = await HttpUtil().Authpost(
@@ -125,8 +161,11 @@ class AttendanceSubscriptionRepo {
       data: {
         'groupId': groupId,
         if (subscriptionId != null) 'subscriptionId': subscriptionId,
+        if (action != null) 'action': action,
         if (replaceUserIds != null) 'replaceUserIds': replaceUserIds,
         if (targetUserIds != null) 'targetUserIds': targetUserIds,
+        if (targetUserId != null) 'targetUserId': targetUserId,
+        if (replaceUserId != null) 'replaceUserId': replaceUserId,
         if (removeUserId != null) 'removeUserId': removeUserId,
       },
     );

@@ -116,6 +116,7 @@ class AttendanceSubscriptionStatusModel {
   final bool allowed;
   final String accessType;
   final bool hasActiveSubscription;
+  final bool isExpired;
   final bool canStartTrial;
   final bool canCreateAttendance;
   final int groupMemberCount;
@@ -123,14 +124,17 @@ class AttendanceSubscriptionStatusModel {
   final int seatsRemaining;
   final List<int> assignedMemberIds;
   final int? subscriptionId;
+  final int? planId;
   final String? planName;
   final int purchasedSeats;
+  final int daysRemaining;
   final String? expiresAt;
 
   AttendanceSubscriptionStatusModel({
     required this.allowed,
     required this.accessType,
     required this.hasActiveSubscription,
+    this.isExpired = false,
     required this.canStartTrial,
     required this.canCreateAttendance,
     required this.groupMemberCount,
@@ -138,8 +142,10 @@ class AttendanceSubscriptionStatusModel {
     required this.seatsRemaining,
     required this.assignedMemberIds,
     this.subscriptionId,
+    this.planId,
     this.planName,
     this.purchasedSeats = 0,
+    this.daysRemaining = 0,
     this.expiresAt,
   });
 
@@ -152,6 +158,7 @@ class AttendanceSubscriptionStatusModel {
       allowed: json['allowed'] == true,
       accessType: (json['accessType'] ?? 'none').toString(),
       hasActiveSubscription: json['hasActiveSubscription'] == true,
+      isExpired: json['isExpired'] == true,
       canStartTrial: json['canStartTrial'] == true,
       canCreateAttendance: json['canCreateAttendance'] == true,
       groupMemberCount: (json['groupMemberCount'] as num?)?.toInt() ?? 1,
@@ -159,9 +166,151 @@ class AttendanceSubscriptionStatusModel {
       seatsRemaining: (json['seatsRemaining'] as num?)?.toInt() ?? 0,
       assignedMemberIds: rawIds.map((e) => (e as num).toInt()).toList(),
       subscriptionId: (sub?['id'] as num?)?.toInt(),
+      planId: (sub?['planId'] as num?)?.toInt(),
       planName: sub?['planName']?.toString(),
       purchasedSeats: (sub?['purchasedSeats'] as num?)?.toInt() ?? 0,
+      daysRemaining:
+          ((sub?['daysRemaining'] ?? trial?['daysRemaining']) as num?)
+                  ?.toInt() ??
+              0,
       expiresAt: (sub?['expiresAt'] ?? trial?['expiresAt'])?.toString(),
+    );
+  }
+}
+
+class AttendanceAssignedSeatModel {
+  final int seatId;
+  final int subscriptionId;
+  final int groupId;
+  final String groupName;
+  final String planName;
+  final String billingInterval;
+  final String assignedByName;
+  final String? startsAt;
+  final String? expiresAt;
+  final int daysRemaining;
+  final String status;
+
+  AttendanceAssignedSeatModel({
+    required this.seatId,
+    required this.subscriptionId,
+    required this.groupId,
+    required this.groupName,
+    required this.planName,
+    required this.billingInterval,
+    required this.assignedByName,
+    this.startsAt,
+    this.expiresAt,
+    required this.daysRemaining,
+    required this.status,
+  });
+
+  factory AttendanceAssignedSeatModel.fromJson(Map<String, dynamic> json) {
+    final assigner = json['assignedBy'] as Map<String, dynamic>?;
+    return AttendanceAssignedSeatModel(
+      seatId: (json['seatId'] as num?)?.toInt() ?? 0,
+      subscriptionId: (json['subscriptionId'] as num?)?.toInt() ?? 0,
+      groupId: (json['groupId'] as num?)?.toInt() ?? 0,
+      groupName: (json['groupName'] ?? '').toString(),
+      planName: (json['planName'] ?? 'Attendance Plan').toString(),
+      billingInterval: (json['billingInterval'] ?? 'monthly').toString(),
+      assignedByName: (assigner?['name'] ?? 'Group Admin').toString(),
+      startsAt: json['startsAt']?.toString(),
+      expiresAt: json['expiresAt']?.toString(),
+      daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
+      status: (json['status'] ?? 'active').toString(),
+    );
+  }
+}
+
+class AttendanceOwnedSubscriptionModel {
+  final int id;
+  final int? groupId;
+  final String groupName;
+  final int planId;
+  final String planName;
+  final String billingInterval;
+  final String currency;
+  final double pricePerMember;
+  final int purchasedSeats;
+  final int seatsUsed;
+  final int seatsRemaining;
+  final String? startsAt;
+  final String? expiresAt;
+  final int daysRemaining;
+  final String status;
+
+  AttendanceOwnedSubscriptionModel({
+    required this.id,
+    this.groupId,
+    required this.groupName,
+    required this.planId,
+    required this.planName,
+    required this.billingInterval,
+    required this.currency,
+    required this.pricePerMember,
+    required this.purchasedSeats,
+    required this.seatsUsed,
+    required this.seatsRemaining,
+    this.startsAt,
+    this.expiresAt,
+    required this.daysRemaining,
+    required this.status,
+  });
+
+  factory AttendanceOwnedSubscriptionModel.fromJson(
+      Map<String, dynamic> json) {
+    return AttendanceOwnedSubscriptionModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      groupId: (json['groupId'] as num?)?.toInt(),
+      groupName: (json['groupName'] ?? 'All Admin Groups').toString(),
+      planId: (json['planId'] as num?)?.toInt() ?? 0,
+      planName: (json['planName'] ?? 'Attendance Plan').toString(),
+      billingInterval: (json['billingInterval'] ?? 'monthly').toString(),
+      currency: (json['currency'] ?? 'INR').toString().toUpperCase(),
+      pricePerMember: double.tryParse('${json['pricePerMember'] ?? 0}') ?? 0.0,
+      purchasedSeats: (json['purchasedSeats'] as num?)?.toInt() ?? 1,
+      seatsUsed: (json['seatsUsed'] as num?)?.toInt() ?? 0,
+      seatsRemaining: (json['seatsRemaining'] as num?)?.toInt() ?? 0,
+      startsAt: json['startsAt']?.toString(),
+      expiresAt: json['expiresAt']?.toString(),
+      daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
+      status: (json['status'] ?? 'active').toString(),
+    );
+  }
+}
+
+class AttendanceMyPlanModel {
+  final String? trialStatus;
+  final String? trialExpiresAt;
+  final int trialDaysRemaining;
+  final List<AttendanceAssignedSeatModel> myAssignedPlans;
+  final List<AttendanceOwnedSubscriptionModel> myOwnedSubscriptions;
+
+  AttendanceMyPlanModel({
+    this.trialStatus,
+    this.trialExpiresAt,
+    this.trialDaysRemaining = 0,
+    required this.myAssignedPlans,
+    required this.myOwnedSubscriptions,
+  });
+
+  factory AttendanceMyPlanModel.fromJson(Map<String, dynamic> json) {
+    final trial = json['trial'] as Map<String, dynamic>?;
+    final assigned = (json['myAssignedPlans'] as List?) ?? const [];
+    final owned = (json['myOwnedSubscriptions'] as List?) ?? const [];
+    return AttendanceMyPlanModel(
+      trialStatus: trial?['status']?.toString(),
+      trialExpiresAt: trial?['expiresAt']?.toString(),
+      trialDaysRemaining: (trial?['daysRemaining'] as num?)?.toInt() ?? 0,
+      myAssignedPlans: assigned
+          .whereType<Map<String, dynamic>>()
+          .map(AttendanceAssignedSeatModel.fromJson)
+          .toList(),
+      myOwnedSubscriptions: owned
+          .whereType<Map<String, dynamic>>()
+          .map(AttendanceOwnedSubscriptionModel.fromJson)
+          .toList(),
     );
   }
 }
