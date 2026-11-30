@@ -83,9 +83,10 @@ class _AttendanceOrderSummaryScreenState
     try {
       final order = widget.orderPurpose == 'topup_seats'
           ? await AttendanceSubscriptionRepo.topupSeats(
-              groupId: widget.groupId ?? 0,
+              groupId: widget.groupId,
               additionalSeats: widget.purchasedSeats,
               subscriptionId: widget.subscriptionId,
+              planId: widget.plan.id,
               couponCode: _couponController.text.trim(),
             )
           : widget.orderPurpose == 'renew_subscription' &&

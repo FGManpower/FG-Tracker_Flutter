@@ -115,17 +115,19 @@ class AttendanceSubscriptionRepo {
   }
 
   static Future<AttendancePaymentOrderModel> topupSeats({
-    required int groupId,
+    int? groupId,
     required int additionalSeats,
     int? subscriptionId,
+    int? planId,
     String? couponCode,
   }) async {
     final response = await HttpUtil().Authpost(
       '/attendance/payment/topup-seats',
       data: {
-        'groupId': groupId,
+        if (groupId != null && groupId > 0) 'groupId': groupId,
         'additionalSeats': additionalSeats,
         if (subscriptionId != null) 'subscriptionId': subscriptionId,
+        if (planId != null) 'planId': planId,
         if (couponCode != null && couponCode.trim().isNotEmpty)
           'couponCode': couponCode.trim().toUpperCase(),
       },

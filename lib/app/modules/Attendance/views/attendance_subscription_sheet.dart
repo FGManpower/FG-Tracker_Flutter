@@ -163,9 +163,10 @@ class _AttendanceSubscriptionSheetState
     try {
       final order = isTopup
           ? await AttendanceSubscriptionRepo.topupSeats(
-              groupId: widget.groupId ?? 0,
+              groupId: widget.groupId,
               additionalSeats: _topupSeats,
               subscriptionId: _status?.subscriptionId,
+              planId: _status?.planId ?? _selectedPlan?.id,
             )
           : isRenew && _status?.subscriptionId != null
               ? await AttendanceSubscriptionRepo.renewSubscription(
