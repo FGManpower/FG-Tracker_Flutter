@@ -7,6 +7,7 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/banners/Views/banner_payment_success_screen.dart';
+import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -314,6 +315,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     return AppBar(
       backgroundColor: ToggleThemeData.darkPurple,
       elevation: 4,
+      centerTitle: false,
       scrolledUnderElevation: 4,
       surfaceTintColor: AppBarStyle.surfaceTintColor,
       toolbarHeight: 64.h.clamp(58.0, 72.0),
@@ -355,52 +357,15 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     );
   }
 
-  // ─── Stepper chips ────────────────────────────────────────────────────────
-  Widget _buildStepperRow() {
-    final steps = _isRenew
-        ? [('1', 'Plan', true), ('2', 'Slot', _currentStep == _BookStep.slot), ('3', 'Pay', false)]
-        : [('1', 'Plan', true), ('2', 'Slot', _currentStep == _BookStep.slot), ('3', 'Banner', _currentStep == _BookStep.banner), ('4', 'Pay', false)];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.symmetric(horizontal: 16.w),
-      child: Row(
-        children: steps.asMap().entries.map((e) {
-          final idx = e.key;
-          final step = e.value;
-          final isDone = step.$3 == false && idx == 0; // Plan always done
-          final isActive = step.$3;
-          final isCompletedSlot = _currentStep == _BookStep.banner && step.$2 == 'Slot';
-
-          final done = isDone || isCompletedSlot;
-          return Row(
-            children: [
-              if (idx > 0) ...[
-                Container(
-                  width: 20.w,
-                  height: 1,
-                  color: AppColors.textbordercolor,
-                ),
-              ],
-              _StepChip(
-                label: done ? '✓ ${step.$2}' : '${step.$1} ${step.$2}',
-                isActive: isActive,
-                isDone: done,
-              ),
-            ],
-          );
-        }).toList(),
-      ),
-    );
-  }
-
   // ─── SLOT STEP ────────────────────────────────────────────────────────────
   Widget _buildSlotStep() {
     return Column(
       children: [
-        SizedBox(height: 10.h),
-        _buildStepperRow(),
-        SizedBox(height: 10.h),
+        Container(
+          color: AppColors.primarySecondaryBackground,
+          padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+          child: BannerStepIndicator(currentStep: 2, isRenew: _isRenew),
+        ),
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -675,9 +640,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   Widget _buildBannerStep() {
     return Column(
       children: [
-        SizedBox(height: 10.h),
-        _buildStepperRow(),
-        SizedBox(height: 10.h),
+        Container(
+          color: AppColors.primarySecondaryBackground,
+          padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+          child: BannerStepIndicator(currentStep: 3, isRenew: _isRenew),
+        ),
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -922,50 +889,6 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   }
 }
 
-// ─── Stepper chip widget ───────────────────────────────────────────────────
-class _StepChip extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final bool isDone;
-
-  const _StepChip({
-    required this.label,
-    required this.isActive,
-    required this.isDone,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final Color bg = (isActive || isDone)
-        ? AppColors.primaryDarkblue
-        : AppColors.primaryBackground;
-    final Color textColor = (isActive || isDone)
-        ? AppColors.white
-        : AppColors.primarySecondaryElementText;
-    final Color borderColor = (isActive || isDone)
-        ? AppColors.primaryDarkblue
-        : AppColors.textbordercolor;
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: borderColor),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.sp,
-          fontFamily: FontFamily.interSemiBold,
-          fontWeight: FontWeight.w600,
-          color: textColor,
-        ),
-      ),
-    );
-  }
-}
-
 // ─── Pay Confirm Bottom Sheet ─────────────────────────────────────────────
 class _PayConfirmSheet extends StatelessWidget {
   final BannerPlanModel plan;
@@ -1040,7 +963,14 @@ class _PayConfirmSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 14.h),
+              SizedBox(height: 10.h),
+              Center(
+                child: BannerStepIndicator(
+                  currentStep: renewBanner != null ? 3 : 4,
+                  isRenew: renewBanner != null,
+                ),
+              ),
+              SizedBox(height: 12.h),
 
               // Banner preview
               if (pickedImage != null)
