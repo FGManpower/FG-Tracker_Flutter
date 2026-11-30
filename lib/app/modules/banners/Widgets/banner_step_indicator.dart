@@ -9,12 +9,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// 1. Plan Select
 /// 2. Slot Select
 /// 3. Banner Upload + Form
-/// 4. Pay
 class BannerStepIndicator extends StatelessWidget {
-  /// Active step index: 1, 2, 3, or 4.
+  /// Active step index: 1, 2, or 3.
   final int currentStep;
 
-  /// If true, renew flow omits creative upload (Plan -> Slot -> Pay).
+  /// If true, renew flow omits creative upload (Plan -> Slot).
   final bool isRenew;
 
   const BannerStepIndicator({
@@ -29,13 +28,11 @@ class BannerStepIndicator extends StatelessWidget {
         ? const [
             (1, 'Plan'),
             (2, 'Slot'),
-            (3, 'Pay'),
           ]
         : const [
             (1, 'Plan'),
             (2, 'Slot'),
             (3, 'Banner'),
-            (4, 'Pay'),
           ];
 
     return SingleChildScrollView(

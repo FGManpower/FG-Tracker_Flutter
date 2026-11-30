@@ -43,7 +43,12 @@ class ContactController extends GetxController {
     return u?.chatId ?? u?.privateChatId ?? u?.conversationId;
   }
 
+  Map<String, String>? _cachedPhoneContactNameMap;
+
   Map<String, String> get phoneContactNameMap {
+    final cached = _cachedPhoneContactNameMap;
+    if (cached != null) return cached;
+
     final Map<String, String> map = {};
     for (final u in _nc.matchedUsers) {
       if (u.mobileNo != null && u.name != null) {
@@ -57,6 +62,7 @@ class ContactController extends GetxController {
         if (norm.isNotEmpty) map[norm] = u.name!;
       }
     }
+    _cachedPhoneContactNameMap = map;
     return map;
   }
 
@@ -162,6 +168,7 @@ class ContactController extends GetxController {
     }
 
     everAll([_nc.matchedUsers, _nc.otherUsers], (_) {
+      _cachedPhoneContactNameMap = null;
       if (_nc.matchedUsers.isNotEmpty || _nc.otherUsers.isNotEmpty) {
         isFirstLoadDone.value = true;
       }

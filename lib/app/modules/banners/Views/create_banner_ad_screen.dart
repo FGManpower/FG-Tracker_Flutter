@@ -589,7 +589,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
 
     return GestureDetector(
-      onTap: available ? () => setState(() => _selectedSlot = slot.slotNumber) : null,
+      onTap: available
+          ? () => setState(() => _selectedSlot = slot.slotNumber)
+          : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
@@ -615,7 +617,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 ),
                 if (selected) ...[
                   SizedBox(width: 4.w),
-                  Icon(Icons.check_circle_rounded, size: 13.sp, color: AppColors.white),
+                  Icon(Icons.check_circle_rounded,
+                      size: 13.sp, color: AppColors.white),
                 ],
               ],
             ),
@@ -726,7 +729,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     right: 10.w,
                     bottom: 10.h,
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                       decoration: BoxDecoration(
                         color: AppColors.authTextNavy.withValues(alpha: 0.78),
                         borderRadius: BorderRadius.circular(20.r),
@@ -734,7 +738,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.edit_rounded, size: 13.sp, color: AppColors.white),
+                          Icon(Icons.edit_rounded,
+                              size: 13.sp, color: AppColors.white),
                           SizedBox(width: 4.w),
                           Text(
                             'Change',
@@ -875,7 +880,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: AppColors.primaryDarkblue, width: 1.5),
+        borderSide:
+            const BorderSide(color: AppColors.primaryDarkblue, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
@@ -963,14 +969,7 @@ class _PayConfirmSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 10.h),
-              Center(
-                child: BannerStepIndicator(
-                  currentStep: renewBanner != null ? 3 : 4,
-                  isRenew: renewBanner != null,
-                ),
-              ),
-              SizedBox(height: 12.h),
+              SizedBox(height: 14.h),
 
               // Banner preview
               if (pickedImage != null)
@@ -983,7 +982,8 @@ class _PayConfirmSheet extends StatelessWidget {
                     fit: BoxFit.cover,
                   ),
                 )
-              else if (renewBanner != null && renewBanner!.resolvedImageUrl.isNotEmpty)
+              else if (renewBanner != null &&
+                  renewBanner!.resolvedImageUrl.isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12.r),
                   child: CachedNetworkImage(

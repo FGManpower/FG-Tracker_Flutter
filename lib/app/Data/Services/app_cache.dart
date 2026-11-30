@@ -57,6 +57,8 @@ class AppCache {
       AppCacheArea('walkie_channels', version: 1, maxItems: 200);
   static const notifications =
       AppCacheArea('notifications', version: 1, maxItems: 100);
+  static const forwardList =
+      AppCacheArea('forward_list', version: 1, maxItems: 1200);
 
   static const List<AppCacheArea> allAreas = [
     chatList,
@@ -69,6 +71,7 @@ class AppCache {
     statusMine,
     walkieChannels,
     notifications,
+    forwardList,
   ];
 
   static const String _boxPrefix = 'app_cache_';

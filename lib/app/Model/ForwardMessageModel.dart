@@ -181,6 +181,22 @@ class ForwardDestination {
 
   int? get targetId => isGroup ? groupId ?? id : userId ?? id;
 
+  String get chatKey => '${isGroup ? 'group' : 'private'}_${targetId ?? ''}';
+
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        if (userId != null) 'userId': userId,
+        if (groupId != null) 'groupId': groupId,
+        if (type != null) 'type': type,
+        if (name != null) 'name': name,
+        if (mobileNo != null) 'mobileNo': mobileNo,
+        if (image != null) 'image': image,
+        if (profileImage != null) 'profileImage': profileImage,
+        if (groupProfile != null) 'groupProfile': groupProfile,
+        'isPinned': isPinned,
+        if (lastActivityAt != null) 'lastActivityAt': lastActivityAt,
+      };
+
   String get displayName {
     final userName = name?.trim();
 

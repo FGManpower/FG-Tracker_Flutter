@@ -1,6 +1,6 @@
 # FG Tracker App Cache (Hive): Flutter (Frontend) Guide
 
-> **Document version:** `C-1.0.1` · **Date:** 2026-11-17 · **Branch:** `46Solution`
+> **Document version:** `C-1.0.2` · **Date:** 2026-11-30 · **Branch:** `46Solution`
 > **Scope:** the on-device cache behind the app's list screens, outside the chat screen. The chat screen keeps its own cache; see guide 01 §12.
 > **Readers:** Flutter developers and QA.
 > **Testing:** [docs/testing/app_cache/](testing/app_cache/README.md)
@@ -22,6 +22,7 @@ The rule: **open a screen, show the last known data at once, then refresh from t
 | `statusMine` / `statusFeed` | Status strip (chat list) | `StatusItemModel.toJson` / `ContactStatusGroupModel.toJson`, **no viewer lists** | 30 / 50 | 1 | Until `expiresAt` (or 24 h when the server sent none) |
 | `walkieChannels` | Walkie channel list | `WalkieChannelItem.toJson` **without live state** (speaking, speaker, online) | 200 | 1 | Until refresh |
 | `notifications` | Notifications | `NotificationModel.toJson` | 100 | 1 | Until refresh |
+| `forwardList` (`forward_list`) | Forward / Share list | `ForwardDestination.toJson` tagged with `_section` (`recent` / `dest`) | 1200 | 1 | Until refresh |
 
 ## 2. What is never cached, and why
 
@@ -31,7 +32,7 @@ The rule: **open a screen, show the last known data at once, then refresh from t
 | Payments, prices, plans, subscription / trial status, OTP charges, `/initialize` (it holds a Razorpay `keyId`) | Must always be live. **Fix in this release:** the walkie card used a cached `cached_walkie_can_use` as its access decision. Access now comes from the live `/initialize` answer only (§7) |
 | Live location, tracking, Ghost / Private mode, own profile (`ProfileRepo.getProfileData`) | Protected modules (AGENTS.md); you chose to skip the profile |
 | Call state, walkie audio / floor control, SOS, permission gate | Live state |
-| Group info, member list, forward targets, contact picker | No `toJson` / permission-heavy / rarely used / device-only (see the Part 0 audit) |
+| Group info, member list, contact picker | No `toJson` / permission-heavy / rarely used / device-only (see the Part 0 audit) |
 | Home counts | Already cached in prefs (`GroupCountService`), unchanged |
 | Home red dots | A stale dot would mislead |
 | Attendance polls | Already inside the encrypted chat cache (group messages) |
@@ -74,6 +75,7 @@ The rule: **open a screen, show the last known data at once, then refresh from t
 | Status | `StatusFeedController.onInit` → `_showCachedStatuses` | `ever(myStatuses / contactGroups)` | none (no loader in the strip) |
 | Walkie | `WalkieChannelController.onInit` → `_showCachedChannels` | `ever(channels)` | `walkie_group_select_screen.dart` |
 | Notifications | `NotificationController.onInit` → `_showCachedNotifications` | `ever(notifications)` | `Notification.dart` |
+| Forward / Share | `ForwardMessageController.loadForwardList` & `preWarm` → session cache + `AppCache.forwardList` | on `/forward/list` response | none (cached list remains visible if refresh fails) |
 
 ## 5. Real-time socket rules (R1–R8)
 
@@ -95,10 +97,12 @@ The rule: **open a screen, show the last known data at once, then refresh from t
   - runs `AppCache` logout listeners.
 - **Logout listeners:** the **permanent** controllers (they survive `Get.deleteAll`) empty their memory:
   - `StatusFeedController`: lists, highlights, owner;
-  - `AttendanceController`: polls, votes, timers.
+  - `AttendanceController`: polls, votes, timers;
+  - `ForwardMessageController`: static session cache (`clearSessionCache()`).
 - **Account switch without logout:**
   - `StatusSection` calls `ensureLoadedForCurrentUser()`;
-  - `NewChatController` drops its static session cache when the userId changes (`_cachedFor`).
+  - `NewChatController` drops its static session cache when the userId changes (`_cachedFor`);
+  - `ForwardMessageController` scopes its static session cache by `_cachedForUserId`.
 
 ## 7. Fixes made during this work
 
