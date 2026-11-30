@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
@@ -290,6 +291,13 @@ class MessageRepo {
       "/forward/list",
     );
 
+    if (response is Map<String, dynamic>) {
+      try {
+        return await Isolate.run(() => ForwardListResponse.fromJson(response));
+      } catch (_) {
+        return ForwardListResponse.fromJson(response);
+      }
+    }
     return ForwardListResponse.fromJson(response);
   }
 

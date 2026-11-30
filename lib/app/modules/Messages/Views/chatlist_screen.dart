@@ -31,6 +31,7 @@ import 'package:fgtracker/app/Core/util/arc_log.dart'; // TODO(arc-diagnostics)
 import '../../../Core/util/chat_navigation.dart';
 import '../../../Core/util/profile_navigation.dart';
 import 'new_chat_screen.dart';
+import '../Controller/ForwardMessageController.dart';
 import '../Controller/newChat_controller.dart';
 
 import 'package:fgtracker/app/Core/values/colorPool.dart';
@@ -49,6 +50,7 @@ class ChatListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NewChatController.preWarm();
+      ForwardMessageController.preWarm();
     });
     // Single Unified WhatsApp Chat List Screen:
     // TabBar and legacy separate Groups Tab are commented out as requested.

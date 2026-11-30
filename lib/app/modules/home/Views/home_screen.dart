@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
@@ -10,6 +12,7 @@ import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/JoinGroup_Controller.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/ForwardMessageController.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
@@ -116,6 +119,8 @@ class _HomeScreenState extends State<HomeScreen>
     trackingController.initializeLocation();
 
     await AppShareService.instance.consumePendingOnHomeReady();
+
+    unawaited(ForwardMessageController.preWarm());
   }
 
   @override

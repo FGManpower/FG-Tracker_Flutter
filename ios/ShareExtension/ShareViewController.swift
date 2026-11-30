@@ -22,11 +22,22 @@ class ShareViewController: UIViewController {
             indicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             indicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
+
+        startExtractionIfReady()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         guard !hasStartedExtraction else { return }
+        hasStartedExtraction = true
+        extractAndOpenHostApp()
+    }
+
+    private func startExtractionIfReady() {
+        guard !hasStartedExtraction else { return }
+        guard let items = extensionContext?.inputItems as? [NSExtensionItem], !items.isEmpty else {
+            return
+        }
         hasStartedExtraction = true
         extractAndOpenHostApp()
     }
@@ -244,21 +255,25 @@ class ShareViewController: UIViewController {
                     completion(info, true)
                     return
                 }
-                if let image = data as? UIImage,
-                   let jpegData = image.jpegData(compressionQuality: 0.9),
-                   let dir = dir {
-                    let name = "shared_\(Int(Date().timeIntervalSince1970 * 1000)).jpg"
-                    let dest = dir.appendingPathComponent(name)
-                    do {
-                        try jpegData.write(to: dest)
-                        completion([
-                            "path": dest.path,
-                            "name": name,
-                            "mimeType": "image/jpeg",
-                            "sizeBytes": jpegData.count
-                        ], true)
-                        return
-                    } catch {}
+                if let image = data as? UIImage, let dir = dir {
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        if let jpegData = image.jpegData(compressionQuality: 0.9) {
+                            let name = "shared_\(Int(Date().timeIntervalSince1970 * 1000)).jpg"
+                            let dest = dir.appendingPathComponent(name)
+                            do {
+                                try jpegData.write(to: dest)
+                                completion([
+                                    "path": dest.path,
+                                    "name": name,
+                                    "mimeType": "image/jpeg",
+                                    "sizeBytes": jpegData.count
+                                ], true)
+                                return
+                            } catch {}
+                        }
+                        completion(nil, false)
+                    }
+                    return
                 }
                 completion(nil, false)
             }
@@ -330,7 +345,7 @@ class ShareViewController: UIViewController {
             }
             responder = current.next
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+        DispatchQueue.main.async {
             self.finishExtension()
         }
     }

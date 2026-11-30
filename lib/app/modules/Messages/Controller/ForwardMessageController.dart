@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart' show normalizePhone;
 import 'package:flutter/material.dart';
@@ -9,16 +13,192 @@ import '../../../Data/Services/Share/app_share_service.dart';
 import '../../../Data/Services/Share/share_payload.dart';
 import '../../../Data/Services/Share/share_validation_service.dart';
 import '../../../Data/Services/Socket/Socket_Message_Services.dart';
+import '../../../Data/Services/app_cache.dart';
 import '../../../Model/GetMessage.dart';
 import '../../../Model/ForwardMessageModel.dart';
 import '../../../Model/MemberDataRes.dart';
 import '../../../Core/util/chat_navigation.dart';
 import '../../call/Controller/contact_controller.dart';
-import 'MessageController.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:flutter/foundation.dart' show kDebugMode; // TODO(fwd-diagnostics)
+
 class ForwardMessageController extends GetxController {
+  ForwardMessageController({
+    Future<ForwardListResponse> Function()? fetchForwardList,
+    Map<String, String> Function()? phoneBookReader,
+    Future<List<Map<String, dynamic>>> Function()? readDiskCache,
+    Future<bool> Function(List<Map<String, dynamic>> items, {String? uid})?
+        writeDiskCache,
+    String Function()? userIdReader,
+  })  : _fetchForwardListOverride = fetchForwardList,
+        _phoneBookReader = phoneBookReader,
+        _readDiskCacheOverride = readDiskCache,
+        _writeDiskCacheOverride = writeDiskCache,
+        _userIdReader = userIdReader;
+
+  final Future<ForwardListResponse> Function()? _fetchForwardListOverride;
+  final Map<String, String> Function()? _phoneBookReader;
+  final Future<List<Map<String, dynamic>>> Function()? _readDiskCacheOverride;
+  final Future<bool> Function(List<Map<String, dynamic>> items, {String? uid})?
+      _writeDiskCacheOverride;
+  final String Function()? _userIdReader;
+
+  // Session memory cache so re-opening Share / Forward renders on frame 0.
+  static ForwardListResponse? _cachedResponse;
+  static DateTime? _cachedAt;
+  static String? _cachedForUserId;
+  static bool _logoutHooked = false;
+  static Future<void>? _inFlightPreWarm;
+  static const Duration _sessionFreshWindow = Duration(seconds: 45);
+  static const Duration _searchDebounceDelay = Duration(milliseconds: 120);
+
+  /// Clears in-memory Forward list session cache (called on logout / account switch).
+  static void clearSessionCache() {
+    _cachedResponse = null;
+    _cachedAt = null;
+    _cachedForUserId = null;
+    _inFlightPreWarm = null;
+  }
+
+  static void _ensureLogoutListener() {
+    if (_logoutHooked) return;
+    _logoutHooked = true;
+    AppCache.addLogoutListener(clearSessionCache);
+  }
+
+  static String _defaultUserIdReader() {
+    try {
+      return Global.storageServices.get(PrefConst.userId)?.toString().trim() ??
+          '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  String _currentUserId() => (_userIdReader ?? _defaultUserIdReader)();
+
+  /// Silently warms disk & network caches in the background so opening Share /
+  /// Forward has data ready on Frame 0. Deduplicates concurrent calls.
+  static Future<void> preWarm({
+    Future<ForwardListResponse> Function()? fetchForwardList,
+    Future<List<Map<String, dynamic>>> Function()? readDiskCache,
+    Future<bool> Function(List<Map<String, dynamic>> items, {String? uid})?
+        writeDiskCache,
+    String Function()? userIdReader,
+  }) {
+    _ensureLogoutListener();
+    final existing = _inFlightPreWarm;
+    if (existing != null) return existing;
+
+    final future = _doPreWarm(
+      fetchForwardList: fetchForwardList,
+      readDiskCache: readDiskCache,
+      writeDiskCache: writeDiskCache,
+      userIdReader: userIdReader,
+    ).whenComplete(() => _inFlightPreWarm = null);
+
+    _inFlightPreWarm = future;
+    return future;
+  }
+
+  static Future<void> _doPreWarm({
+    Future<ForwardListResponse> Function()? fetchForwardList,
+    Future<List<Map<String, dynamic>>> Function()? readDiskCache,
+    Future<bool> Function(List<Map<String, dynamic>> items, {String? uid})?
+        writeDiskCache,
+    String Function()? userIdReader,
+  }) async {
+    try {
+      final uid = (userIdReader ?? _defaultUserIdReader)();
+      if (uid.isEmpty) return;
+
+      final cachedAt = _cachedAt;
+      if (_cachedResponse != null &&
+          _cachedForUserId == uid &&
+          cachedAt != null &&
+          DateTime.now().difference(cachedAt) < _sessionFreshWindow) {
+        return;
+      }
+
+      if (_cachedForUserId != null && _cachedForUserId != uid) {
+        clearSessionCache();
+      }
+
+      // 1) Warm RAM from encrypted local Hive cache first.
+      if (_cachedResponse == null) {
+        final rows = await (readDiskCache != null
+            ? readDiskCache()
+            : AppCache.read(AppCache.forwardList));
+        final diskResp = _deserializeFromCache(rows);
+        if (diskResp != null && _currentUidMatches(uid, userIdReader)) {
+          _cachedResponse = diskResp;
+          _cachedAt ??= DateTime.fromMillisecondsSinceEpoch(0);
+          _cachedForUserId = uid;
+        }
+      }
+
+      // 2) Refresh quietly from network in background.
+      final fresh =
+          await (fetchForwardList ?? MessageRepo.getForwardList)();
+      if (fresh.status == true && _currentUidMatches(uid, userIdReader)) {
+        _cachedResponse = fresh;
+        _cachedAt = DateTime.now();
+        _cachedForUserId = uid;
+        final encoded = _serializeForCache(fresh);
+        if (encoded.isNotEmpty) {
+          unawaited(
+            writeDiskCache != null
+                ? writeDiskCache(encoded, uid: uid)
+                : AppCache.write(AppCache.forwardList, encoded, uid: uid),
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
+  static bool _currentUidMatches(
+    String expectedUid,
+    String Function()? userIdReader,
+  ) {
+    final nowUid = (userIdReader ?? _defaultUserIdReader)();
+    return nowUid == expectedUid && expectedUid.isNotEmpty;
+  }
+
+  static List<Map<String, dynamic>> _serializeForCache(
+    ForwardListResponse response,
+  ) {
+    return [
+      for (final d in response.recentChats)
+        <String, dynamic>{'_section': 'recent', ...d.toJson()},
+      for (final d in response.destinations)
+        <String, dynamic>{'_section': 'dest', ...d.toJson()},
+    ];
+  }
+
+  static ForwardListResponse? _deserializeFromCache(
+    List<Map<String, dynamic>> rows,
+  ) {
+    if (rows.isEmpty) return null;
+    final recent = <ForwardDestination>[];
+    final destinations = <ForwardDestination>[];
+    for (final row in rows) {
+      final section = row['_section']?.toString();
+      final dest = ForwardDestination.fromJson(row);
+      if (section == 'recent') {
+        recent.add(dest);
+      } else {
+        destinations.add(dest);
+      }
+    }
+    if (recent.isEmpty && destinations.isEmpty) return null;
+    return ForwardListResponse(
+      status: true,
+      recentChats: recent,
+      destinations: destinations,
+    );
+  }
+
   late MessageData message;
   SharePayload? sharePayload;
 
@@ -31,6 +211,7 @@ class ForwardMessageController extends GetxController {
       <ForwardDestination>[].obs;
   final RxList<ForwardDestination> selectedDestinations =
       <ForwardDestination>[].obs;
+  final RxSet<String> selectedKeys = <String>{}.obs;
   final RxList<ForwardDestination> recentChats =
       <ForwardDestination>[].obs;
 
@@ -51,6 +232,11 @@ class ForwardMessageController extends GetxController {
   final RxBool isForwarding = false.obs;
   late String sourceType;
   final RxString responseError = ''.obs;
+
+  ForwardListResponse? _latestServerResponse;
+  Timer? _searchDebounce;
+  Worker? _contactLoadWorker;
+  bool _contactRefreshInFlight = false;
 
   @override
   void onInit() {
@@ -87,106 +273,225 @@ class ForwardMessageController extends GetxController {
     loadForwardList();
   }
 
-  Future<void> _ensurePhoneBook(ContactController contactController) async {
-    if (contactController.phoneContactNameMap.isNotEmpty) return;
+  Map<String, String> _readPhoneBook() {
+    if (_phoneBookReader != null) return _phoneBookReader();
+    return ContactController.instance.phoneContactNameMap;
+  }
 
-    if (!contactController.isContactPermissionGranted.value) {
-      await contactController.checkContactPermission();
-    } else if (!contactController.contactLoading.value) {
-      await contactController.getRegisteredContacts();
+  ForwardDestination _cloneDestination(
+    ForwardDestination d, {
+    String? name,
+  }) {
+    return ForwardDestination(
+      id: d.id,
+      userId: d.userId,
+      groupId: d.groupId,
+      type: d.type,
+      name: name ?? d.name,
+      mobileNo: d.mobileNo,
+      image: d.image,
+      profileImage: d.profileImage,
+      groupProfile: d.groupProfile,
+      isPinned: d.isPinned,
+      lastActivityAt: d.lastActivityAt,
+    );
+  }
+
+  void _applyResponse(
+    ForwardListResponse response,
+    Map<String, String> phoneBook,
+  ) {
+    _latestServerResponse = response;
+
+    ForwardDestination? matchContactCopy(ForwardDestination user) {
+      final phone = normalizePhone(user.mobileNo ?? '');
+      if (phone.isEmpty) return null;
+      final contactName = phoneBook[phone];
+      if (contactName == null || contactName.trim().isEmpty) return null;
+      return _cloneDestination(user, name: contactName.trim());
     }
 
-    // Agar contacts pehle se load ho rahe hain to complete hone ka wait karo
-    int tries = 0;
-    while (contactController.contactLoading.value && tries < 100) {
-      await Future.delayed(const Duration(milliseconds: 100));
-      tries++;
+    final List<ForwardDestination> matchedUsers = [];
+    final List<ForwardDestination> groupList = [];
+    for (final item in response.destinations) {
+      if (item.isGroup) {
+        groupList.add(item);
+      } else {
+        final matched = matchContactCopy(item);
+        if (matched != null) {
+          matchedUsers.add(matched);
+        }
+      }
+    }
+
+    final List<ForwardDestination> enrichedRecent = [
+      for (final item in response.recentChats)
+        item.isGroup ? item : (matchContactCopy(item) ?? item),
+    ];
+    final List<ForwardDestination> matchedRecent =
+        _sortLikeChatList(_dedupeByChatKey(enrichedRecent));
+
+    destinations.assignAll([...groupList, ...matchedUsers]);
+    filteredDestinations.assignAll([...groupList, ...matchedUsers]);
+
+    _allRecentChats
+      ..clear()
+      ..addAll(matchedRecent);
+
+    _allGroups
+      ..clear()
+      ..addAll(groupList);
+
+    _allMyContacts
+      ..clear()
+      ..addAll(matchedUsers);
+
+    _allOtherContacts.clear();
+
+    _applyForwardSearch(searchController.text);
+  }
+
+  void _startBackgroundContactRefresh() {
+    if (_phoneBookReader != null || _contactRefreshInFlight || isClosed) return;
+    _contactRefreshInFlight = true;
+    unawaited(_runBackgroundContactRefresh());
+  }
+
+  Future<void> _runBackgroundContactRefresh() async {
+    try {
+      final contactController = ContactController.instance;
+      if (contactController.phoneContactNameMap.isEmpty) {
+        if (!contactController.isContactPermissionGranted.value) {
+          await contactController.checkContactPermission(prompt: false);
+        } else if (!contactController.contactLoading.value) {
+          await contactController.getRegisteredContacts();
+        }
+        if (contactController.contactLoading.value && !isClosed) {
+          await _waitForContactLoadDone(contactController);
+        }
+      }
+      if (isClosed) return;
+      final latest = _latestServerResponse;
+      final phoneBook = _readPhoneBook();
+      if (latest != null && phoneBook.isNotEmpty) {
+        _applyResponse(latest, phoneBook);
+      }
+    } catch (_) {
+    } finally {
+      _contactRefreshInFlight = false;
+    }
+  }
+
+  Future<void> _waitForContactLoadDone(
+    ContactController contactController,
+  ) async {
+    if (!contactController.contactLoading.value) return;
+    final completer = Completer<void>();
+    late final Worker worker;
+    worker = ever<bool>(contactController.contactLoading, (loading) {
+      if (!loading && !completer.isCompleted) {
+        completer.complete();
+      }
+    });
+    _contactLoadWorker = worker;
+    try {
+      await completer.future.timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {},
+      );
+    } finally {
+      worker.dispose();
+      if (identical(_contactLoadWorker, worker)) {
+        _contactLoadWorker = null;
+      }
     }
   }
 
   Future<void> loadForwardList() async {
-    try {
-      isLoading.value = true;
-      responseError.value = '';
+    _ensureLogoutListener();
+    final uid = _currentUserId();
+    responseError.value = '';
+    bool hasShownData = false;
 
-      final response = await MessageRepo.getForwardList();
+    try {
+      // Layer 1: In-memory session cache (0ms, frame-0 render)
+      if (_cachedResponse != null && _cachedForUserId == uid) {
+        _applyResponse(_cachedResponse!, _readPhoneBook());
+        isLoading.value = false;
+        hasShownData = true;
+      } else {
+        if (_cachedForUserId != null && _cachedForUserId != uid) {
+          clearSessionCache();
+        }
+        isLoading.value = true;
+
+        // Layer 2: Encrypted Hive disk cache
+        final rows = await (_readDiskCacheOverride != null
+            ? _readDiskCacheOverride()
+            : AppCache.read(AppCache.forwardList));
+        if (isClosed) return;
+        final diskResp = _deserializeFromCache(rows);
+        if (diskResp != null && _currentUserId() == uid) {
+          _cachedResponse = diskResp;
+          _cachedAt ??= DateTime.fromMillisecondsSinceEpoch(0);
+          _cachedForUserId = uid;
+          _applyResponse(diskResp, _readPhoneBook());
+          isLoading.value = false;
+          hasShownData = true;
+        }
+      }
+
+      // Start phonebook warm-up concurrently without blocking list render
+      if (_readPhoneBook().isEmpty) {
+        _startBackgroundContactRefresh();
+      }
+
+      // Layer 3: Fresh network fetch (JSON decoded in background isolate)
+      final response =
+          await (_fetchForwardListOverride ?? MessageRepo.getForwardList)();
+      if (isClosed) return;
       _fwdLogResponse(response); // TODO(fwd-diagnostics)
 
       if (response.status == false) {
-        responseError.value =
-            response.message ?? appL10n.chatList_forwardListLoadFailed;
-
-        destinations.clear();
-        filteredDestinations.clear();
-        _clearDisplayLists();
+        if (!hasShownData) {
+          responseError.value =
+              response.message ?? appL10n.chatList_forwardListLoadFailed;
+          destinations.clear();
+          filteredDestinations.clear();
+          _clearDisplayLists();
+        }
         return;
       }
 
-      final contactController = ContactController.instance;
-      await _ensurePhoneBook(contactController);
+      final phoneBook = _readPhoneBook();
+      _applyResponse(response, phoneBook);
+      isLoading.value = false;
+      hasShownData = true;
 
-      final phoneBook = contactController.phoneContactNameMap;
-      bool matchWithContacts(ForwardDestination user) {
-        final phone = normalizePhone(user.mobileNo ?? '');
-        if (phone.isEmpty) return false;
-
-        final contactName = phoneBook[phone];
-        if (contactName == null || contactName.trim().isEmpty) return false;
-
-        user.name = contactName.trim();
-        return true;
+      if (_currentUserId() == uid) {
+        _cachedResponse = response;
+        _cachedAt = DateTime.now();
+        _cachedForUserId = uid;
+        final encoded = _serializeForCache(response);
+        if (encoded.isNotEmpty) {
+          unawaited(
+            _writeDiskCacheOverride != null
+                ? _writeDiskCacheOverride(encoded, uid: uid)
+                : AppCache.write(AppCache.forwardList, encoded, uid: uid),
+          );
+        }
       }
 
-      final List<ForwardDestination> matchedUsers = response.destinations
-          .where((item) => !item.isGroup && matchWithContacts(item))
-          .toList();
-
-      final List<ForwardDestination> groupList =
-      response.destinations.where((item) => item.isGroup).toList();
-
-      // Recent chats = every chat the server returns (like the Chat List and
-      // WhatsApp). The address-book match used to DROP private chats with
-      // people not saved in the phone contacts (and all of them when contacts
-      // permission was off); now it only shows the saved contact name.
-      for (final item in response.recentChats) {
-        if (!item.isGroup) matchWithContacts(item);
+      if (phoneBook.isEmpty) {
+        _startBackgroundContactRefresh();
       }
-      final List<ForwardDestination> matchedRecent =
-          _sortLikeChatList(_dedupeByChatKey(response.recentChats));
-
-      if (kDebugMode) {
-        debugPrint('[FWD] phoneBook=${phoneBook.length} '
-            'recent: server=${response.recentChats.length} '
-            '(private=${response.recentChats.where((d) => !d.isGroup).length} '
-            'group=${response.recentChats.where((d) => d.isGroup).length}) '
-            '-> after address-book filter=${matchedRecent.length} | '
-            'destinations: server=${response.destinations.length} '
-            'groups=${groupList.length} matchedUsers=${matchedUsers.length}'); // TODO(fwd-diagnostics)
-      }
-
-      destinations.assignAll([...groupList, ...matchedUsers]);
-      filteredDestinations.assignAll([...groupList, ...matchedUsers]);
-
-      _allRecentChats
-        ..clear()
-        ..addAll(matchedRecent);
-
-      _allGroups
-        ..clear()
-        ..addAll(groupList);
-
-      _allMyContacts
-        ..clear()
-        ..addAll(matchedUsers);
-
-      _allOtherContacts.clear();
-
-      _applyForwardSearch(searchController.text);
     } catch (e) {
-      responseError.value = appL10n.chatList_forwardListLoadFailed;
-      destinations.clear();
-      filteredDestinations.clear();
-      _clearDisplayLists();
+      if (!hasShownData) {
+        responseError.value = appL10n.chatList_forwardListLoadFailed;
+        destinations.clear();
+        filteredDestinations.clear();
+        _clearDisplayLists();
+      }
     } finally {
       isLoading.value = false;
     }
@@ -278,38 +583,40 @@ class ForwardMessageController extends GetxController {
   }
 
   void search(String value) {
-    _applyForwardSearch(value);
+    _searchDebounce?.cancel();
+    if (value.trim().isEmpty) {
+      _applyForwardSearch('');
+      return;
+    }
+    _searchDebounce = Timer(_searchDebounceDelay, () {
+      if (!isClosed) {
+        _applyForwardSearch(value);
+      }
+    });
   }
 
   void clearSearch() {
+    _searchDebounce?.cancel();
     searchController.clear();
     _applyForwardSearch('');
   }
 
   bool isSelected(ForwardDestination destination) {
-    final targetId = destination.targetId;
-
-    if (targetId == null) return false;
-
-    return selectedDestinations.any(
-          (selected) =>
-      selected.type == destination.type && selected.targetId == targetId,
-    );
+    if (destination.targetId == null) return false;
+    return selectedKeys.contains(destination.chatKey);
   }
 
   void toggleDestination(ForwardDestination destination) {
     final targetId = destination.targetId;
-
     if (targetId == null) return;
 
-    final index = selectedDestinations.indexWhere(
-          (selected) =>
-      selected.type == destination.type && selected.targetId == targetId,
-    );
-
-    if (index != -1) {
-      selectedDestinations.removeAt(index);
+    final key = destination.chatKey;
+    if (selectedKeys.remove(key)) {
+      selectedDestinations.removeWhere(
+        (selected) => selected.chatKey == key,
+      );
     } else {
+      selectedKeys.add(key);
       selectedDestinations.add(destination);
     }
   }
@@ -500,6 +807,9 @@ class ForwardMessageController extends GetxController {
 
   @override
   void onClose() {
+    _searchDebounce?.cancel();
+    _contactLoadWorker?.dispose();
+    _contactLoadWorker = null;
     searchController.dispose();
     super.onClose();
   }
