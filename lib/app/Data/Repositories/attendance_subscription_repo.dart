@@ -62,6 +62,12 @@ class AttendanceSubscriptionRepo {
     return AttendanceMyPlanModel.fromJson(data);
   }
 
+  static Future<AttendanceMyMembersRes> getMyMembers() async {
+    final response = await HttpUtil().get('/attendance/my-members');
+    return AttendanceMyMembersRes.fromJson(
+        Map<String, dynamic>.from(response as Map));
+  }
+
   static Future<AttendancePaymentOrderModel> createOrder({
     int? groupId,
     required int planId,
@@ -171,7 +177,7 @@ class AttendanceSubscriptionRepo {
   }
 
   static Future<Map<String, dynamic>> updateMemberSeats({
-    required int groupId,
+    int? groupId,
     int? subscriptionId,
     String? action,
     List<int>? replaceUserIds,
@@ -183,7 +189,7 @@ class AttendanceSubscriptionRepo {
     final response = await HttpUtil().Authpost(
       '/attendance/update-member-subscription',
       data: {
-        'groupId': groupId,
+        if (groupId != null) 'groupId': groupId,
         if (subscriptionId != null) 'subscriptionId': subscriptionId,
         if (action != null) 'action': action,
         if (replaceUserIds != null) 'replaceUserIds': replaceUserIds,

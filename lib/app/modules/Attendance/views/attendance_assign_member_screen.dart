@@ -1,16 +1,15 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
-import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
 class AttendanceAssignMemberScreen extends StatefulWidget {
-  final int? groupId;
+  final int? groupId; // kept for backward compat, not used for filtering
   final int? subscriptionId;
   final int purchasedSeats;
-  final List<dynamic>? groupMembers;
+  final List<dynamic>? groupMembers; // kept for compat, ignored
   final List<int>? initialAssignedIds;
 
   const AttendanceAssignMemberScreen({
@@ -34,19 +33,19 @@ class _AttendanceAssignMemberScreenState
 
   bool _loading = true;
   bool _saving = false;
-  int? _selectedGroupId;
   int _purchasedSeats = 1;
   int _topupSeats = 1;
+  int? _subscriptionId;
 
-  List<Map<String, dynamic>> _adminGroups = [];
+  // Flat list of all co-group members (deduplicated across all groups)
   List<Map<String, dynamic>> _members = [];
   late Set<int> _assignedIds;
 
   @override
   void initState() {
     super.initState();
-    _selectedGroupId = widget.groupId;
     _purchasedSeats = widget.purchasedSeats;
+    _subscriptionId = widget.subscriptionId;
     _assignedIds = Set<int>.from(widget.initialAssignedIds ?? const []);
     _init();
   }
@@ -54,80 +53,22 @@ class _AttendanceAssignMemberScreenState
   Future<void> _init() async {
     setState(() => _loading = true);
     try {
-      if (widget.groupMembers != null && widget.groupMembers!.isNotEmpty) {
-        _members = widget.groupMembers!
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
-
-      if (_selectedGroupId == null) {
-        final groupRes = await GroupRepo.getGroupData();
-        final groups = groupRes.data?.groupData ?? const [];
-        _adminGroups = groups
-            .map((g) => {'id': g.id, 'name': g.groupName ?? 'Group #${g.id}'})
-            .toList();
-        if (_adminGroups.isNotEmpty) {
-          _selectedGroupId = (_adminGroups.first['id'] as num?)?.toInt();
-        }
-      }
-
-      if (_selectedGroupId != null) {
-        final status = await AttendanceSubscriptionRepo.getSubscriptionStatus(
-            _selectedGroupId!);
-        if (status.hasActiveSubscription && status.accessType == 'subscription') {
-          _purchasedSeats = status.purchasedSeats;
-        } else {
-          _purchasedSeats = 0;
-        }
-        if (widget.initialAssignedIds == null) {
-          _assignedIds = Set<int>.from(status.assignedMemberIds);
-        }
-        if (_members.isEmpty) {
-          final memberRes =
-              await GroupRepo.getMemberData(_selectedGroupId.toString());
-          final rawMembers = memberRes.memberData ?? const [];
-          _members = rawMembers
-              .map((m) => {
-                    'userId': m.userId,
-                    'Name': m.name ?? 'Member',
-                  })
-              .toList();
-        }
-      }
-    } catch (_) {
-      // Graceful fallback
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _onGroupChanged(int? gid) async {
-    if (gid == null || gid == _selectedGroupId) return;
-    setState(() {
-      _selectedGroupId = gid;
-      _members = [];
-      _loading = true;
-    });
-    try {
-      final status =
-          await AttendanceSubscriptionRepo.getSubscriptionStatus(gid);
-      final memberRes = await GroupRepo.getMemberData(gid.toString());
-      final rawMembers = memberRes.memberData ?? const [];
+      final res = await AttendanceSubscriptionRepo.getMyMembers();
       if (!mounted) return;
       setState(() {
-        _assignedIds = Set<int>.from(status.assignedMemberIds);
-        if (status.purchasedSeats > 0) _purchasedSeats = status.purchasedSeats;
-        _members = rawMembers
-            .map((m) => {'userId': m.userId, 'Name': m.name ?? 'Member'})
-            .toList();
-        _loading = false;
+        _members = res.members;
+        if (widget.initialAssignedIds == null) {
+          _assignedIds = Set<int>.from(res.assignedMemberIds);
+        }
+        if (res.purchasedSeats > 0) _purchasedSeats = res.purchasedSeats;
+        if (res.subscriptionId != null) _subscriptionId = res.subscriptionId;
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _loading = false);
-        Fluttertoast.showToast(msg: e.toString());
+        Fluttertoast.showToast(msg: 'Could not load members: $e');
       }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -138,18 +79,17 @@ class _AttendanceAssignMemberScreenState
   }
 
   String _extractName(Map<String, dynamic> m) =>
-      (m['Name'] ?? m['name'] ?? m['userName'] ?? 'Member').toString();
+      (m['name'] ?? m['Name'] ?? m['userName'] ?? 'Member').toString();
 
   Future<void> _saveAssignments() async {
-    if (_selectedGroupId == null) {
-      Fluttertoast.showToast(msg: 'Please select a group first.');
+    if (_subscriptionId == null && _purchasedSeats == 0) {
+      Fluttertoast.showToast(msg: 'Please purchase a plan first.');
       return;
     }
     setState(() => _saving = true);
     try {
       await AttendanceSubscriptionRepo.updateMemberSeats(
-        groupId: _selectedGroupId!,
-        subscriptionId: widget.subscriptionId,
+        subscriptionId: _subscriptionId,
         replaceUserIds: _assignedIds.toList(),
       );
       if (mounted) {
@@ -176,8 +116,8 @@ class _AttendanceAssignMemberScreenState
         builder: (_) => AttendanceOrderSummaryScreen(
           plan: plansRes.plans.first,
           purchasedSeats: _topupSeats,
-          groupId: _selectedGroupId,
-          subscriptionId: widget.subscriptionId,
+          groupId: widget.groupId,
+          subscriptionId: _subscriptionId,
           orderPurpose: 'topup_seats',
         ),
       ),
@@ -199,28 +139,7 @@ class _AttendanceAssignMemberScreenState
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                if (_adminGroups.isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-                    child: DropdownButtonFormField<int>(
-                      value: _selectedGroupId,
-                      decoration: InputDecoration(
-                        labelText: 'Select Group',
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
-                      items: _adminGroups
-                          .map((g) => DropdownMenuItem<int>(
-                                value: (g['id'] as num).toInt(),
-                                child: Text('${g['name']}'),
-                              ))
-                          .toList(),
-                      onChanged: _onGroupChanged,
-                    ),
-                  ),
+                // ── Seat Usage Bar ───────────────────────────────────────
                 Container(
                   margin: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
                   padding: EdgeInsets.all(14.w),
@@ -270,9 +189,35 @@ class _AttendanceAssignMemberScreenState
                     ],
                   ),
                 ),
+
+                // ── Members List ─────────────────────────────────────────
                 Expanded(
                   child: _members.isEmpty
-                      ? const Center(child: Text('No group members found.'))
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.group_outlined,
+                                  size: 48.sp, color: Colors.grey.shade400),
+                              SizedBox(height: 10.h),
+                              Text(
+                                'No co-group members found.',
+                                style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Members from all your groups appear here.',
+                                style: TextStyle(
+                                  color: Colors.grey.shade400,
+                                  fontSize: 11.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
                       : ListView.separated(
                           padding: EdgeInsets.symmetric(
                               horizontal: 16.w, vertical: 6.h),
@@ -305,8 +250,8 @@ class _AttendanceAssignMemberScreenState
                                 ),
                                 subtitle: Text(
                                   assigned
-                                      ? 'Assigned (Can mark attendance)'
-                                      : 'Unassigned (Revoked / No access)',
+                                      ? 'Assigned · Can mark attendance'
+                                      : 'Not assigned · No attendance access',
                                   style: TextStyle(
                                     fontSize: 11.5.sp,
                                     color: assigned
@@ -336,6 +281,8 @@ class _AttendanceAssignMemberScreenState
                           },
                         ),
                 ),
+
+                // ── Bottom Bar: Top-Up + Save ─────────────────────────────
                 Container(
                   padding: EdgeInsets.all(16.w),
                   decoration: BoxDecoration(
@@ -368,7 +315,8 @@ class _AttendanceAssignMemberScreenState
                             icon: const Icon(Icons.remove_circle_outline),
                           ),
                           Text('+$_topupSeats',
-                              style: TextStyle(fontWeight: FontWeight.w700)),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
                           IconButton(
                             onPressed: () => setState(() => _topupSeats++),
                             icon: const Icon(Icons.add_circle_outline),

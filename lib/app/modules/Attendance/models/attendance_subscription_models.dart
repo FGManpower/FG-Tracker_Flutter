@@ -362,6 +362,50 @@ class AttendancePaymentOrderModel {
   }
 }
 
+class AttendanceMyMembersRes {
+  final bool status;
+  final String message;
+  final List<Map<String, dynamic>> members;
+  final List<int> assignedMemberIds;
+  final int purchasedSeats;
+  final int seatsUsed;
+  final int seatsRemaining;
+  final int? subscriptionId;
+
+  AttendanceMyMembersRes({
+    required this.status,
+    required this.message,
+    required this.members,
+    required this.assignedMemberIds,
+    required this.purchasedSeats,
+    required this.seatsUsed,
+    required this.seatsRemaining,
+    this.subscriptionId,
+  });
+
+  factory AttendanceMyMembersRes.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] as Map<String, dynamic>? ?? {};
+    final rawMembers = data['members'] as List<dynamic>? ?? [];
+    final rawAssigned = data['assignedMemberIds'] as List<dynamic>? ?? [];
+    return AttendanceMyMembersRes(
+      status: json['status'] == true,
+      message: json['message']?.toString() ?? '',
+      members: rawMembers
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
+      assignedMemberIds: rawAssigned
+          .map((e) => int.tryParse('$e') ?? 0)
+          .where((e) => e > 0)
+          .toList(),
+      purchasedSeats: (data['purchasedSeats'] as num?)?.toInt() ?? 0,
+      seatsUsed: (data['seatsUsed'] as num?)?.toInt() ?? 0,
+      seatsRemaining: (data['seatsRemaining'] as num?)?.toInt() ?? 0,
+      subscriptionId: (data['subscriptionId'] as num?)?.toInt(),
+    );
+  }
+}
+
 String formatAttendanceCurrency(num amount, String currency) {
   return CurrencyFormat.format(amount, currency);
 }
