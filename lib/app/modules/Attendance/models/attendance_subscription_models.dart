@@ -1,3 +1,5 @@
+import 'package:fgtracker/app/Core/util/currency_format.dart';
+
 class AttendancePlanModel {
   final int id;
   final String name;
@@ -361,17 +363,5 @@ class AttendancePaymentOrderModel {
 }
 
 String formatAttendanceCurrency(num amount, String currency) {
-  final cur = currency.trim().toUpperCase();
-  switch (cur) {
-    case 'INR':
-      return '₹${amount.toStringAsFixed(2)}';
-    case 'USD':
-      return '\$${amount.toStringAsFixed(2)}';
-    case 'EUR':
-      return '€${amount.toStringAsFixed(2)}';
-    case 'GBP':
-      return '£${amount.toStringAsFixed(2)}';
-    default:
-      return '$cur ${amount.toStringAsFixed(2)}';
-  }
+  return CurrencyFormat.format(amount, currency);
 }

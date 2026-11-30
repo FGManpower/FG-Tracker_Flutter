@@ -8,7 +8,9 @@ import 'package:fgtracker/app/Core/util/rt_log.dart';
 import '../../../Data/Repositories/attendance_subscription_repo.dart';
 import '../../../modules/Attendance/controller/attendance_controller.dart';
 import '../../../modules/Attendance/models/attendance_subscription_models.dart';
-import '../../../modules/Attendance/views/attendance_subscription_sheet.dart';
+import '../../../modules/Attendance/views/attendance_assign_member_screen.dart';
+import '../../../modules/Attendance/views/attendance_plan_details_screen.dart';
+import '../../../modules/Attendance/views/attendance_trial_details_screen.dart';
 
 Future<void> showAttendanceSheet({
   BuildContext? context,
@@ -37,11 +39,14 @@ Future<void> showAttendanceSheet({
   if (!ctx.mounted) return;
 
   if (status != null && !status.canCreateAttendance) {
-    final activated = await showAttendanceSubscriptionSheet(
-      context: ctx,
-      groupId: groupId,
-      groupMembers: groupMembers,
-      initialStatus: status,
+    final activated = await Navigator.of(ctx).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AttendanceTrialDetailsScreen(
+          groupId: groupId,
+          groupMembers: groupMembers,
+          initialStatus: status,
+        ),
+      ),
     );
     if (activated != true || !ctx.mounted) return;
   }
@@ -422,12 +427,32 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       onPressed: () {
-                        showAttendanceSubscriptionSheet(
-                          context: context,
-                          groupId: widget.groupId,
-                          groupMembers: widget.groupMembers,
-                          initialStatus: widget.subscriptionStatus,
-                        );
+                        if (widget.subscriptionStatus!.accessType == 'trial') {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AttendancePlanDetailsScreen(
+                                groupId: widget.groupId,
+                                initialSeats:
+                                    widget.subscriptionStatus!.groupMemberCount,
+                              ),
+                            ),
+                          );
+                        } else {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AttendanceAssignMemberScreen(
+                                groupId: widget.groupId,
+                                subscriptionId:
+                                    widget.subscriptionStatus!.subscriptionId,
+                                purchasedSeats:
+                                    widget.subscriptionStatus!.purchasedSeats,
+                                groupMembers: widget.groupMembers,
+                                initialAssignedIds: widget
+                                    .subscriptionStatus!.assignedMemberIds,
+                              ),
+                            ),
+                          );
+                        }
                       },
                       child: Text(
                         widget.subscriptionStatus!.accessType == 'trial'
