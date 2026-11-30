@@ -391,6 +391,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     return AppBar(
       backgroundColor: ToggleThemeData.darkPurple,
       elevation: 4,
+      centerTitle: false,
       scrolledUnderElevation: 4,
       surfaceTintColor: AppBarStyle.surfaceTintColor,
       toolbarHeight: 64.h.clamp(58.0, 72.0),
