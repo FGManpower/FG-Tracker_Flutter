@@ -75,8 +75,10 @@ class _AttendanceAssignMemberScreenState
       if (_selectedGroupId != null) {
         final status = await AttendanceSubscriptionRepo.getSubscriptionStatus(
             _selectedGroupId!);
-        if (status.purchasedSeats > 0) {
+        if (status.hasActiveSubscription && status.accessType == 'subscription') {
           _purchasedSeats = status.purchasedSeats;
+        } else {
+          _purchasedSeats = 0;
         }
         if (widget.initialAssignedIds == null) {
           _assignedIds = Set<int>.from(status.assignedMemberIds);
@@ -382,7 +384,11 @@ class _AttendanceAssignMemberScreenState
                         width: double.infinity,
                         height: 48.h,
                         child: ElevatedButton(
-                          onPressed: _saving ? null : _saveAssignments,
+                          onPressed: _saving
+                              ? null
+                              : _purchasedSeats == 0
+                                  ? () => Navigator.pop(context, false)
+                                  : _saveAssignments,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _primary,
                             foregroundColor: Colors.white,
@@ -393,7 +399,9 @@ class _AttendanceAssignMemberScreenState
                           child: Text(
                             _saving
                                 ? 'Saving...'
-                                : 'Save Member Assignments',
+                                : _purchasedSeats == 0
+                                    ? 'Buy a Plan First to Assign Seats'
+                                    : 'Save Member Assignments',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 14.5.sp,

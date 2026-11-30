@@ -423,26 +423,64 @@ class _AttendanceTrialDetailsScreenState
                       color: Colors.white,
                       child: SafeArea(
                         top: false,
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 48.h,
-                          child: ElevatedButton(
-                            onPressed: _openPlans,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primaryDarkblue,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.r),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              height: 44.h,
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          AttendanceAssignMemberScreen(
+                                        groupId: widget.groupId,
+                                        groupMembers: widget.groupMembers,
+                                        purchasedSeats:
+                                            widget.initialStatus?.purchasedSeats ??
+                                                0,
+                                      ),
+                                    ),
+                                  );
+                                  _loadOverview();
+                                },
+                                icon: const Icon(Icons.group_add_outlined,
+                                    size: 18),
+                                label: const Text('Assign / Manage Members'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.primaryDarkblue,
+                                  side: const BorderSide(
+                                      color: AppColors.primaryDarkblue),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
                               ),
                             ),
-                            child: Text(
-                              'View Packages & Upgrade',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14.5.sp,
+                            SizedBox(height: 10.h),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48.h,
+                              child: ElevatedButton(
+                                onPressed: _openPlans,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primaryDarkblue,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                child: Text(
+                                  'View Packages & Upgrade',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5.sp,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),
