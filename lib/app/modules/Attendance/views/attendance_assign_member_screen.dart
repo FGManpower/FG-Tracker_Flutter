@@ -108,9 +108,10 @@ class _AttendanceAssignMemberScreenState
   Future<void> _openTopupSummary() async {
     final plansRes = await AttendanceSubscriptionRepo.getPlans();
     if (!mounted || plansRes.plans.isEmpty) {
-      Fluttertoast.showToast(msg: 'No active plan found for top-up.');
+      Fluttertoast.showToast(msg: 'No active plan found.');
       return;
     }
+    final isNewSub = _subscriptionId == null;
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => AttendanceOrderSummaryScreen(
@@ -118,7 +119,7 @@ class _AttendanceAssignMemberScreenState
           purchasedSeats: _topupSeats,
           groupId: widget.groupId,
           subscriptionId: _subscriptionId,
-          orderPurpose: 'topup_seats',
+          orderPurpose: isNewSub ? 'new_subscription' : 'topup_seats',
         ),
       ),
     );
@@ -323,7 +324,8 @@ class _AttendanceAssignMemberScreenState
                           ),
                           OutlinedButton(
                             onPressed: _openTopupSummary,
-                            child: const Text('Top Up'),
+                            child: Text(
+                                _subscriptionId == null ? 'Buy Seats' : 'Top Up'),
                           ),
                         ],
                       ),
