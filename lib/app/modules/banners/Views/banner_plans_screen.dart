@@ -59,7 +59,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   void _onSelectSlot() {
     if (_selectedPlan == null) return;
     Get.to(
-      () => CreateBannerAdScreen(
+          () => CreateBannerAdScreen(
         plan: _selectedPlan!,
         renewBanner: widget.renewBanner,
       ),
@@ -84,56 +84,56 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   child: _loading
                       ? _buildSkeleton()
                       : _error != null
-                          ? _buildStatusView(
-                              icon: Icons.error_outline_rounded,
-                              message: _error!,
-                              buttonLabel: 'Retry',
-                              onPressed: _loadPlans,
-                            )
-                          : _plans.isEmpty
-                              ? _buildStatusView(
-                                  icon: Icons.campaign_outlined,
-                                  message: 'No banner plans available right now.',
-                                  buttonLabel: 'Refresh',
-                                  onPressed: _loadPlans,
-                                )
-                              : RefreshIndicator(
-                                  color: AppColors.primaryDarkblue,
-                                  onRefresh: _loadPlans,
-                                  child: ListView(
-                                    physics: const AlwaysScrollableScrollPhysics(
-                                      parent: BouncingScrollPhysics(),
-                                    ),
-                                    padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
-                                    children: [
-                                      _BannerStepper(
-                                        activeStep: 1,
-                                        isRenew: isRenew,
-                                      ),
-                                      SizedBox(height: 10.h),
-                                      _buildInfoRow(),
-                                      SizedBox(height: 10.h),
-                                      ..._plans.asMap().entries.map((e) {
-                                        final isLast = e.key == _plans.length - 1;
-                                        return Column(
-                                          children: [
-                                            _buildPlanCard(e.value),
-                                            if (!isLast) SizedBox(height: 10.h),
-                                          ],
-                                        );
-                                      }),
-                                      SizedBox(height: 8.h),
-                                      Text(
-                                        'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          fontFamily: FontFamily.interRegular,
-                                          color: AppColors.primarySecondaryElementText,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                      ? _buildStatusView(
+                    icon: Icons.error_outline_rounded,
+                    message: _error!,
+                    buttonLabel: 'Retry',
+                    onPressed: _loadPlans,
+                  )
+                      : _plans.isEmpty
+                      ? _buildStatusView(
+                    icon: Icons.campaign_outlined,
+                    message: 'No banner plans available right now.',
+                    buttonLabel: 'Refresh',
+                    onPressed: _loadPlans,
+                  )
+                      : RefreshIndicator(
+                    color: AppColors.primaryDarkblue,
+                    onRefresh: _loadPlans,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
+                      children: [
+                        _BannerStepper(
+                          activeStep: 1,
+                          isRenew: isRenew,
+                        ),
+                        SizedBox(height: 10.h),
+                        _buildInfoRow(),
+                        SizedBox(height: 10.h),
+                        ..._plans.asMap().entries.map((e) {
+                          final isLast = e.key == _plans.length - 1;
+                          return Column(
+                            children: [
+                              _buildPlanCard(e.value),
+                              if (!isLast) SizedBox(height: 10.h),
+                            ],
+                          );
+                        }),
+                        SizedBox(height: 8.h),
+                        Text(
+                          'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontFamily: FontFamily.interRegular,
+                            color: AppColors.primarySecondaryElementText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -482,7 +482,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           SizedBox(height: 10.h),
           ...List.generate(
             3,
-            (i) => Padding(
+                (i) => Padding(
               padding: EdgeInsets.only(bottom: 10.h),
               child: Container(
                 padding: EdgeInsets.all(14.w),
@@ -593,6 +593,80 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BannerStepper extends StatelessWidget {
+  final int activeStep;
+  final bool isRenew;
+
+  const _BannerStepper({
+    required this.activeStep,
+    required this.isRenew,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = isRenew
+        ? const ['1. Plan', '2. Details & Pay']
+        : const ['1. Plan', '2. Slot & Ad', '3. Pay'];
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: AppColors.textbordercolor),
+      ),
+      child: Row(
+        children: List.generate(steps.length, (index) {
+          final stepNumber = index + 1;
+          final isActive = stepNumber == activeStep;
+          final isCompleted = stepNumber < activeStep;
+
+          return Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 5.h),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? AppColors.primaryDarkblue
+                          : isCompleted
+                          ? AppColors.authIconBgCircle
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      steps[index],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontFamily: isActive || isCompleted
+                            ? FontFamily.interSemiBold
+                            : FontFamily.interMedium,
+                        fontWeight: isActive || isCompleted
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: isActive
+                            ? AppColors.white
+                            : isCompleted
+                            ? AppColors.primaryDarkblue
+                            : AppColors.primarySecondaryElementText,
+                      ),
+                    ),
+                  ),
+                ),
+                if (index < steps.length - 1) SizedBox(width: 6.w),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
