@@ -10,6 +10,7 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
   final double amountPaid;
   final String currency;
   final String orderId;
+  final String? validTill;
   final int? groupId;
   final int? subscriptionId;
 
@@ -20,9 +21,17 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
     required this.amountPaid,
     required this.currency,
     required this.orderId,
+    this.validTill,
     this.groupId,
     this.subscriptionId,
   });
+
+  String _formatValidTill() {
+    if (validTill == null || validTill!.isEmpty) return 'Active';
+    final dt = DateTime.tryParse(validTill!)?.toLocal();
+    if (dt == null) return validTill!;
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +89,7 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
                     _row('Seats Purchased', '$purchasedSeats members'),
                     _row('Amount Paid',
                         formatAttendanceCurrency(amountPaid, currency)),
+                    _row('Valid Till', _formatValidTill()),
                     _row('Order ID', orderId),
                   ],
                 ),

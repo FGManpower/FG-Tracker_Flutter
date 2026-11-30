@@ -146,6 +146,30 @@ class AttendanceSubscriptionRepo {
     return Map<String, dynamic>.from(response as Map);
   }
 
+  static Future<Map<String, dynamic>> getPaymentStatus(int paymentId) async {
+    final response =
+        await HttpUtil().get('/attendance/payment/status/$paymentId');
+    return Map<String, dynamic>.from(
+        (response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> recordPaymentFailure({
+    required int paymentId,
+    String? errorCode,
+    String? errorDescription,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      '/attendance/payment/fail',
+      data: {
+        'paymentId': paymentId,
+        if (errorCode != null) 'errorCode': errorCode,
+        if (errorDescription != null) 'errorDescription': errorDescription,
+      },
+    );
+    return Map<String, dynamic>.from(
+        (response['data'] as Map?) ?? const {});
+  }
+
   static Future<Map<String, dynamic>> updateMemberSeats({
     required int groupId,
     int? subscriptionId,

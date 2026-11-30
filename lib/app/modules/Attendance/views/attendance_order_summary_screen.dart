@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_payment_failed_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_purchase_success_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -127,6 +128,49 @@ class _AttendanceOrderSummaryScreenState
     }
   }
 
+  Future<void> _openSuccessFromSubscription(
+    AttendancePaymentOrderModel pending,
+    Map? subData,
+  ) async {
+    final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
+    final expiresAt = subData?['expiresAt']?.toString();
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AttendancePurchaseSuccessScreen(
+          planName: widget.plan.name,
+          purchasedSeats: widget.purchasedSeats,
+          amountPaid: pending.pricing.finalAmount,
+          currency: pending.currency,
+          orderId: pending.orderId,
+          validTill: expiresAt,
+          groupId: widget.groupId,
+          subscriptionId: subId,
+        ),
+      ),
+    );
+    if (mounted) Navigator.pop(context, done == true);
+  }
+
+  Future<void> _openFailedScreen(
+    AttendancePaymentOrderModel pending,
+    String reason,
+  ) async {
+    final retry = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AttendancePaymentFailedScreen(
+          planName: widget.plan.name,
+          amount: pending.pricing.finalAmount,
+          currency: pending.currency,
+          orderId: pending.orderId,
+          reason: reason,
+        ),
+      ),
+    );
+    if (retry == true && mounted) {
+      _proceedToPay();
+    }
+  }
+
   Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
     final pending = _pendingOrder;
     if (pending == null) return;
@@ -140,36 +184,66 @@ class _AttendanceOrderSummaryScreenState
       if (!mounted) return;
       setState(() => _paying = false);
       final subData = (res['data'] as Map?)?['subscription'] as Map?;
-      final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
-
-      final done = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => AttendancePurchaseSuccessScreen(
-            planName: widget.plan.name,
-            purchasedSeats: widget.purchasedSeats,
-            amountPaid: pending.pricing.finalAmount,
-            currency: pending.currency,
-            orderId: pending.orderId,
-            groupId: widget.groupId,
-            subscriptionId: subId,
-          ),
-        ),
-      );
-      if (mounted) Navigator.pop(context, done == true);
+      await _openSuccessFromSubscription(pending, subData);
     } catch (e) {
-      if (mounted) {
+      // Real-time authoritative status check from Backend Razorpay API
+      try {
+        final rt = await AttendanceSubscriptionRepo.getPaymentStatus(
+            pending.paymentId);
+        if (!mounted) return;
         setState(() => _paying = false);
-        Fluttertoast.showToast(msg: 'Verification failed: $e');
+        if (rt['status'] == 'paid') {
+          await _openSuccessFromSubscription(
+              pending, rt['subscription'] as Map?);
+          return;
+        }
+        await _openFailedScreen(
+          pending,
+          (rt['failureReason'] ?? e.toString()).toString(),
+        );
+      } catch (_) {
+        if (mounted) {
+          setState(() => _paying = false);
+          await _openFailedScreen(pending, e.toString());
+        }
       }
     }
   }
 
-  void _onRazorpayError(PaymentFailureResponse response) {
-    if (mounted) {
-      setState(() => _paying = false);
-      Fluttertoast.showToast(
-        msg: response.message ?? 'Payment cancelled or failed',
+  Future<void> _onRazorpayError(PaymentFailureResponse response) async {
+    final pending = _pendingOrder;
+    if (pending == null) {
+      if (mounted) setState(() => _paying = false);
+      return;
+    }
+    try {
+      final rt = await AttendanceSubscriptionRepo.recordPaymentFailure(
+        paymentId: pending.paymentId,
+        errorCode: response.code?.toString(),
+        errorDescription: response.message,
       );
+      if (!mounted) return;
+      setState(() => _paying = false);
+      if (rt['status'] == 'paid') {
+        await _openSuccessFromSubscription(
+            pending, rt['subscription'] as Map?);
+        return;
+      }
+      await _openFailedScreen(
+        pending,
+        (rt['failureReason'] ??
+                response.message ??
+                'Payment cancelled or failed')
+            .toString(),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _paying = false);
+        await _openFailedScreen(
+          pending,
+          response.message ?? 'Payment cancelled or failed',
+        );
+      }
     }
   }
 
