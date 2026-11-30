@@ -55,11 +55,17 @@ class PackageListController extends GetxController {
               'Real-Time Slot Availability',
               'Impressions & Clicks Analytics',
             ],
-            sortOrder: 99,
+            sortOrder: 0,
           ),
         );
       }
-      list.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      list.sort((a, b) {
+        final byPriority = _sequencePriority(a.moduleKey)
+            .compareTo(_sequencePriority(b.moduleKey));
+        return byPriority != 0
+            ? byPriority
+            : a.sortOrder.compareTo(b.sortOrder);
+      });
       packages.assignAll(list);
     } catch (e) {
       final message = _friendly(e);
@@ -73,6 +79,13 @@ class PackageListController extends GetxController {
       isLoading.value = false;
     }
   }
+
+  static int _sequencePriority(String moduleKey) => switch (moduleKey) {
+        PackageModuleKey.bannerAds => 0,
+        PackageModuleKey.walkieTalkie => 1,
+        PackageModuleKey.attendance => 2,
+        _ => 3,
+      };
 
   static String _friendly(Object e) => e is PackageApiException
       ? e.userMessage

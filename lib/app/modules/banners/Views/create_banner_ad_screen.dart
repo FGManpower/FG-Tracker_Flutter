@@ -1,9 +1,13 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
-import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+import 'package:fgtracker/app/config/themes_data.dart';
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/banners/Views/banner_payment_success_screen.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -12,6 +16,9 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+
+/// Step enum for the 4-step booking flow.
+enum _BookStep { slot, banner }
 
 class CreateBannerAdScreen extends StatefulWidget {
   final BannerPlanModel plan;
@@ -36,6 +43,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   final _picker = ImagePicker();
 
   late Razorpay _razorpay;
+
+  _BookStep _currentStep = _BookStep.slot;
 
   DateTime _startDate = DateTime.now();
   bool _loadingSlots = true;
@@ -73,6 +82,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   }
 
   String get _formattedDate => DateFormat('yyyy-MM-dd').format(_startDate);
+  String get _formattedDateDisplay => DateFormat('d MMM').format(_startDate);
+  String get _endDateDisplay {
+    final end = _startDate.add(Duration(days: widget.plan.durationDays - 1));
+    return DateFormat('d MMM').format(end);
+  }
 
   Future<void> _fetchSlots() async {
     setState(() {
@@ -88,9 +102,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         setState(() {
           _availability = resp;
           final firstFree = resp.slots.where((s) => s.available).toList();
-          if (firstFree.isNotEmpty) {
-            _selectedSlot = firstFree.first.slotNumber;
-          }
+          if (firstFree.isNotEmpty) _selectedSlot = firstFree.first.slotNumber;
           _loadingSlots = false;
         });
       }
@@ -130,8 +142,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       uiSettings: [
         AndroidUiSettings(
           toolbarTitle: 'Crop Banner (2:1)',
-          toolbarColor: const Color(0xFF4F46E5),
-          toolbarWidgetColor: Colors.white,
+          toolbarColor: ToggleThemeData.darkPurple,
+          toolbarWidgetColor: AppColors.white,
           lockAspectRatio: true,
         ),
         IOSUiSettings(
@@ -155,9 +167,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       Fluttertoast.showToast(msg: 'Please upload a banner image');
       return;
     }
-    if (!_isRenew && !_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_isRenew && !_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
     try {
@@ -213,10 +223,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       );
       if (mounted) {
         setState(() => _isSubmitting = false);
-        Fluttertoast.showToast(
-          msg: 'Payment successful! Banner submitted for Admin approval.',
-        );
-        Get.offAll(() => const MyBannersScreen());
+        Get.offAll(() => const BannerPaymentSuccessScreen());
       }
     } catch (e) {
       if (mounted) {
@@ -235,161 +242,457 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
+  // ─── Slot step: continue button ───────────────────────────────────────────
+  void _continueFromSlot() {
+    if (_selectedSlot == null) {
+      Fluttertoast.showToast(msg: 'Please select an available slide slot');
+      return;
+    }
+    if (_isRenew) {
+      _showPaySheet();
+    } else {
+      setState(() => _currentStep = _BookStep.banner);
+    }
+  }
+
+  // ─── Banner step: continue ────────────────────────────────────────────────
+  void _continueFromBanner() {
+    if (_pickedImage == null) {
+      Fluttertoast.showToast(msg: 'Please upload a banner image');
+      return;
+    }
+    if (!_formKey.currentState!.validate()) return;
+    _showPaySheet();
+  }
+
+  // ─── Pay sheet ────────────────────────────────────────────────────────────
+  void _showPaySheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PayConfirmSheet(
+        plan: widget.plan,
+        selectedSlot: _selectedSlot!,
+        startDate: _formattedDateDisplay,
+        endDate: _endDateDisplay,
+        pickedImage: _pickedImage,
+        renewBanner: widget.renewBanner,
+        isSubmitting: _isSubmitting,
+        onPay: () {
+          Navigator.pop(context);
+          _startCheckout();
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pricing = widget.plan.pricing;
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
-      appBar: AppBar(
-        title: Text(_isRenew ? 'Renew & Select Slot' : 'Book Banner Slot'),
-        backgroundColor: const Color(0xFF4F46E5),
-        foregroundColor: Colors.white,
+      backgroundColor: AppColors.primarySecondaryBackground,
+      appBar: _buildAppBar(),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Form(
+              key: _formKey,
+              child: _currentStep == _BookStep.slot
+                  ? _buildSlotStep()
+                  : _buildBannerStep(),
+            ),
+          ),
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.w),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Date & Real-Time Slot Availability
-              Text(
-                '1. Select Start Date & Slide (Real-Time)',
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 8.h),
-              InkWell(
-                onTap: _pickDate,
-                child: Container(
-                  padding: EdgeInsets.all(14.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Start Date: $_formattedDate (${widget.plan.durationDays} days)',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Icon(Icons.calendar_today, color: Color(0xFF4F46E5)),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(height: 12.h),
-              if (_loadingSlots)
-                const Center(child: CircularProgressIndicator())
-              else if (_availability != null)
-                Wrap(
-                  spacing: 8.w,
-                  runSpacing: 8.h,
-                  children: _availability!.slots.map((slot) {
-                    final selected = _selectedSlot == slot.slotNumber;
-                    return ChoiceChip(
-                      selected: selected,
-                      onSelected: slot.available
-                          ? (_) => setState(() => _selectedSlot = slot.slotNumber)
-                          : null,
-                      selectedColor: const Color(0xFF4F46E5),
-                      backgroundColor: slot.available
-                          ? Colors.white
-                          : Colors.grey.shade200,
-                      label: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Slide ${slot.slotNumber}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: selected
-                                  ? Colors.white
-                                  : (slot.available
-                                      ? Colors.black87
-                                      : Colors.grey),
-                            ),
-                          ),
-                          Text(
-                            slot.available
-                                ? 'Available'
-                                : 'Free ${slot.nextAvailableDate}',
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              color: selected
-                                  ? Colors.white70
-                                  : (slot.available
-                                      ? Colors.green.shade700
-                                      : Colors.red.shade700),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              SizedBox(height: 20.h),
+    );
+  }
 
-              // 2. Creative Image & Details
-              Text(
-                '2. Banner Creative & Details',
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold),
+  PreferredSizeWidget _buildAppBar() {
+    final pricing = widget.plan.pricing;
+    return AppBar(
+      backgroundColor: ToggleThemeData.darkPurple,
+      elevation: 4,
+      scrolledUnderElevation: 4,
+      surfaceTintColor: AppBarStyle.surfaceTintColor,
+      toolbarHeight: 64.h.clamp(58.0, 72.0),
+      automaticallyImplyLeading: false,
+      leadingWidth: AppBarStyle.leadingWidth,
+      leading: AppBarStyle.leading(
+        onTap: () {
+          if (_currentStep == _BookStep.banner) {
+            setState(() => _currentStep = _BookStep.slot);
+          } else {
+            Get.back();
+          }
+        },
+      ),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            _isRenew ? 'Renew & Select Slot' : 'Book Banner Slot',
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontFamily: FontFamily.interBold,
+              fontWeight: FontWeight.w700,
+              color: AppColors.white,
+            ),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            '${widget.plan.name} · ${pricing.formatAmount(pricing.totalAmount)}',
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontFamily: FontFamily.interRegular,
+              color: AppColors.white.withValues(alpha: 0.80),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Stepper chips ────────────────────────────────────────────────────────
+  Widget _buildStepperRow() {
+    final steps = _isRenew
+        ? [('1', 'Plan', true), ('2', 'Slot', _currentStep == _BookStep.slot), ('3', 'Pay', false)]
+        : [('1', 'Plan', true), ('2', 'Slot', _currentStep == _BookStep.slot), ('3', 'Banner', _currentStep == _BookStep.banner), ('4', 'Pay', false)];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      child: Row(
+        children: steps.asMap().entries.map((e) {
+          final idx = e.key;
+          final step = e.value;
+          final isDone = step.$3 == false && idx == 0; // Plan always done
+          final isActive = step.$3;
+          final isCompletedSlot = _currentStep == _BookStep.banner && step.$2 == 'Slot';
+
+          final done = isDone || isCompletedSlot;
+          return Row(
+            children: [
+              if (idx > 0) ...[
+                Container(
+                  width: 20.w,
+                  height: 1,
+                  color: AppColors.textbordercolor,
+                ),
+              ],
+              _StepChip(
+                label: done ? '✓ ${step.$2}' : '${step.$1} ${step.$2}',
+                isActive: isActive,
+                isDone: done,
               ),
-              SizedBox(height: 8.h),
-              if (_isRenew)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14.r),
-                  child: CachedNetworkImage(
-                    imageUrl: widget.renewBanner!.resolvedImageUrl,
-                    height: 150.h,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
+            ],
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // ─── SLOT STEP ────────────────────────────────────────────────────────────
+  Widget _buildSlotStep() {
+    return Column(
+      children: [
+        SizedBox(height: 10.h),
+        _buildStepperRow(),
+        SizedBox(height: 10.h),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Home screen preview mockup
+                _buildPreviewMockup(),
+                SizedBox(height: 14.h),
+                // Start date row
+                _buildDateRow(),
+                SizedBox(height: 14.h),
+                // Choose a slide
+                Text(
+                  'Choose a slide',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.authTextNavy,
                   ),
-                )
-              else
-                InkWell(
-                  onTap: _pickAndCropImage,
-                  child: Container(
-                    height: 155.h,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(
-                        color: const Color(0xFF4F46E5).withValues(alpha: 0.4),
+                ),
+                SizedBox(height: 8.h),
+                if (_loadingSlots)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20.h),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primaryDarkblue,
                       ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _pickedImage != null
-                        ? Image.file(_pickedImage!, fit: BoxFit.cover)
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.add_photo_alternate_outlined,
-                                size: 40,
-                                color: Color(0xFF4F46E5),
-                              ),
-                              SizedBox(height: 6.h),
-                              const Text('Tap to Upload & Crop Banner (2:1)'),
-                            ],
-                          ),
+                  )
+                else if (_availability != null)
+                  _buildSlotGrid(),
+              ],
+            ),
+          ),
+        ),
+        // Continue button
+        _buildBottomButton(
+          label: _isRenew ? 'Confirm & Pay →' : 'Continue to banner →',
+          onTap: _continueFromSlot,
+          isLoading: false,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreviewMockup() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppColors.textbordercolor),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.authTextNavy.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Preview on home screen',
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontFamily: FontFamily.interRegular,
+              color: AppColors.primarySecondaryElementText,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Container(
+            width: double.infinity,
+            height: 80.h,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(
+                color: AppColors.primaryDarkblue.withValues(alpha: 0.5),
+                width: 1.5,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9.r),
+              child: Container(
+                color: ToggleThemeData.chatBackground,
+                alignment: Alignment.center,
+                child: Text(
+                  _selectedSlot != null
+                      ? 'Your banner · Slide $_selectedSlot'
+                      : 'Select a slide below',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interSemiBold,
+                    color: AppColors.primaryDarkblue,
                   ),
                 ),
-              if (!_isRenew) ...[
+              ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          // Dots
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(7, (i) {
+              final isActive = _selectedSlot == i + 1;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: EdgeInsets.symmetric(horizontal: 3.w),
+                width: isActive ? 16.w : 6.w,
+                height: 6.h,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? AppColors.primaryDarkblue
+                      : AppColors.textbordercolor,
+                  borderRadius: BorderRadius.circular(3.r),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateRow() {
+    return GestureDetector(
+      onTap: _pickDate,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: AppColors.primaryBackground,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: AppColors.textbordercolor),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.authTextNavy.withValues(alpha: 0.04),
+              blurRadius: 6,
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Text(
+              'Start date',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
+                color: AppColors.authTextNavy,
+              ),
+            ),
+            const Spacer(),
+            Icon(
+              Icons.calendar_today_rounded,
+              size: 15.sp,
+              color: AppColors.primaryDarkblue,
+            ),
+            SizedBox(width: 6.w),
+            Text(
+              '$_formattedDateDisplay → $_endDateDisplay',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryDarkblue,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlotGrid() {
+    final slots = _availability!.slots;
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10.w,
+        mainAxisSpacing: 10.h,
+        childAspectRatio: 2.5,
+      ),
+      itemCount: slots.length,
+      itemBuilder: (_, i) => _buildSlotTile(slots[i]),
+    );
+  }
+
+  Widget _buildSlotTile(SlotAvailabilityItem slot) {
+    final selected = _selectedSlot == slot.slotNumber;
+    final available = slot.available;
+
+    Color bg;
+    Color border;
+    Color titleColor;
+    Color subColor;
+
+    if (selected) {
+      bg = AppColors.primaryDarkblue;
+      border = AppColors.primaryDarkblue;
+      titleColor = AppColors.white;
+      subColor = AppColors.white.withValues(alpha: 0.85);
+    } else if (available) {
+      bg = AppColors.primaryBackground;
+      border = AppColors.textbordercolor;
+      titleColor = AppColors.authTextNavy;
+      subColor = AppColors.primaryElementStatus;
+    } else {
+      bg = ToggleThemeData.GreyShade;
+      border = AppColors.textbordercolor;
+      titleColor = AppColors.primaryThreeElementText;
+      subColor = AppColors.primaryElementBg;
+    }
+
+    return GestureDetector(
+      onTap: available ? () => setState(() => _selectedSlot = slot.slotNumber) : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: border, width: selected ? 1.5 : 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Slide ${slot.slotNumber}',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: titleColor,
+                  ),
+                ),
+                if (selected) ...[
+                  SizedBox(width: 4.w),
+                  Icon(Icons.check_circle_rounded, size: 13.sp, color: AppColors.white),
+                ],
+              ],
+            ),
+            SizedBox(height: 2.h),
+            Text(
+              available ? 'available' : 'free ${slot.nextAvailableDate}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontFamily: FontFamily.interMedium,
+                color: subColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── BANNER STEP ──────────────────────────────────────────────────────────
+  Widget _buildBannerStep() {
+    return Column(
+      children: [
+        SizedBox(height: 10.h),
+        _buildStepperRow(),
+        SizedBox(height: 10.h),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Upload banner
+                _buildUploadBox(),
                 SizedBox(height: 12.h),
                 TextFormField(
                   controller: _titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Banner Title *',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
+                  decoration: _inputDecoration(
+                    label: 'Banner Title *',
+                    icon: Icons.title_rounded,
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Title is required'
@@ -398,106 +701,520 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 SizedBox(height: 10.h),
                 TextFormField(
                   controller: _descCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (Optional)',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
+                  decoration: _inputDecoration(
+                    label: 'Description (Optional)',
+                    icon: Icons.notes_rounded,
                   ),
                 ),
                 SizedBox(height: 10.h),
                 TextFormField(
                   controller: _urlCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Tap URL / Website / WhatsApp Link (Optional)',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
+                  decoration: _inputDecoration(
+                    label: 'Tap URL / Website / WhatsApp Link (Optional)',
+                    icon: Icons.link_rounded,
                   ),
                 ),
                 SizedBox(height: 10.h),
                 TextFormField(
                   controller: _ctaCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Button Label (Optional, e.g. Learn More)',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(),
+                  decoration: _inputDecoration(
+                    label: 'Button Label (Optional, e.g. Learn More)',
+                    icon: Icons.smart_button_rounded,
                   ),
                 ),
               ],
-              SizedBox(height: 20.h),
+            ),
+          ),
+        ),
+        _buildBottomButton(
+          label: 'Continue to pay →',
+          onTap: _continueFromBanner,
+          isLoading: false,
+        ),
+      ],
+    );
+  }
 
-              // 3. Payment Summary
-              Container(
-                padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
+  Widget _buildUploadBox() {
+    return GestureDetector(
+      onTap: _pickAndCropImage,
+      child: Container(
+        width: double.infinity,
+        height: 110.h,
+        decoration: BoxDecoration(
+          color: ToggleThemeData.chatBackground,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+            color: AppColors.primaryDarkblue.withValues(alpha: 0.35),
+            width: 1.2,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: _pickedImage != null
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(_pickedImage!, fit: BoxFit.cover),
+                  Positioned(
+                    right: 10.w,
+                    bottom: 10.h,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.authTextNavy.withValues(alpha: 0.78),
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.edit_rounded, size: 13.sp, color: AppColors.white),
+                          SizedBox(width: 4.w),
+                          Text(
+                            'Change',
+                            style: TextStyle(
+                              fontSize: 11.5.sp,
+                              fontFamily: FontFamily.interSemiBold,
+                              color: AppColors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(10.w),
+                    decoration: const BoxDecoration(
+                      color: AppColors.authIconBgCircle,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 28.sp,
+                      color: AppColors.primaryDarkblue,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Tap to Upload & Crop Banner (2:1)',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontFamily: FontFamily.interSemiBold,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.authTextNavy,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Recommended 2:1 landscape image',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: AppColors.primarySecondaryElementText,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  // ─── Shared bottom button ─────────────────────────────────────────────────
+  Widget _buildBottomButton({
+    required String label,
+    required VoidCallback onTap,
+    required bool isLoading,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.authTextNavy.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48.h,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryDarkblue,
+                foregroundColor: AppColors.white,
+                disabledBackgroundColor:
+                    AppColors.primaryDarkblue.withValues(alpha: 0.6),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: Column(
+              ),
+              onPressed: isLoading ? null : onTap,
+              child: isLoading
+                  ? SizedBox(
+                      width: 22.w,
+                      height: 22.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.white,
+                      ),
+                    )
+                  : Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    required IconData icon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(
+        fontSize: 13.sp,
+        fontFamily: FontFamily.interRegular,
+        color: AppColors.primarySecondaryElementText,
+      ),
+      prefixIcon: Icon(icon, size: 19.sp, color: AppColors.primaryDarkblue),
+      filled: true,
+      fillColor: AppColors.primarySecondaryBackground,
+      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: const BorderSide(color: AppColors.textbordercolor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: const BorderSide(color: AppColors.textbordercolor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: const BorderSide(color: AppColors.primaryDarkblue, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: const BorderSide(color: AppColors.darkRed),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: const BorderSide(color: AppColors.darkRed, width: 1.5),
+      ),
+    );
+  }
+}
+
+// ─── Stepper chip widget ───────────────────────────────────────────────────
+class _StepChip extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final bool isDone;
+
+  const _StepChip({
+    required this.label,
+    required this.isActive,
+    required this.isDone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg = (isActive || isDone)
+        ? AppColors.primaryDarkblue
+        : AppColors.primaryBackground;
+    final Color textColor = (isActive || isDone)
+        ? AppColors.white
+        : AppColors.primarySecondaryElementText;
+    final Color borderColor = (isActive || isDone)
+        ? AppColors.primaryDarkblue
+        : AppColors.textbordercolor;
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: borderColor),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12.sp,
+          fontFamily: FontFamily.interSemiBold,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Pay Confirm Bottom Sheet ─────────────────────────────────────────────
+class _PayConfirmSheet extends StatelessWidget {
+  final BannerPlanModel plan;
+  final int selectedSlot;
+  final String startDate;
+  final String endDate;
+  final File? pickedImage;
+  final UserBannerAdModel? renewBanner;
+  final bool isSubmitting;
+  final VoidCallback onPay;
+
+  const _PayConfirmSheet({
+    required this.plan,
+    required this.selectedSlot,
+    required this.startDate,
+    required this.endDate,
+    this.pickedImage,
+    this.renewBanner,
+    required this.isSubmitting,
+    required this.onPay,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = plan.pricing;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Handle
+              Center(
+                child: Container(
+                  margin: EdgeInsets.only(top: 12.h, bottom: 16.h),
+                  width: 36.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.textbordercolor,
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+              ),
+              // Header
+              Row(
+                children: [
+                  Text(
+                    'Confirm and pay',
+                    style: TextStyle(
+                      fontSize: 17.sp,
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.authTextNavy,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 22.sp,
+                      color: AppColors.primarySecondaryElementText,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14.h),
+
+              // Banner preview
+              if (pickedImage != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: Image.file(
+                    pickedImage!,
+                    width: double.infinity,
+                    height: 90.h,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else if (renewBanner != null && renewBanner!.resolvedImageUrl.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: CachedNetworkImage(
+                    imageUrl: renewBanner!.resolvedImageUrl,
+                    width: double.infinity,
+                    height: 90.h,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  height: 90.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.authIconBgCircle,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(
+                    Icons.campaign_rounded,
+                    size: 36.sp,
+                    color: AppColors.primaryDarkblue,
+                  ),
+                ),
+
+              SizedBox(height: 14.h),
+              Divider(height: 1, color: ToggleThemeData.GreyShade),
+              SizedBox(height: 10.h),
+
+              // Plan summary rows
+              _summaryRow('Plan', plan.name),
+              SizedBox(height: 6.h),
+              _summaryRow('Home slide', 'Slide $selectedSlot'),
+              SizedBox(height: 6.h),
+              _summaryRow('Runs', '$startDate – $endDate 2026'),
+
+              SizedBox(height: 10.h),
+              Divider(height: 1, color: ToggleThemeData.GreyShade),
+              SizedBox(height: 10.h),
+
+              // Payment rows
+              _summaryRow('Plan subtotal', p.formatAmount(p.baseAmount)),
+              SizedBox(height: 6.h),
+              _summaryRow(
+                'GST (${p.gstPercent.toStringAsFixed(0)}%)',
+                p.formatAmount(p.gstAmount),
+              ),
+              SizedBox(height: 10.h),
+
+              // Total highlighted row
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  color: AppColors.authIconBgCircle,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Plan Subtotal'),
-                        Text(pricing.formatAmount(pricing.baseAmount)),
-                      ],
+                    Text(
+                      'Total payable',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.authTextNavy,
+                      ),
                     ),
-                    SizedBox(height: 6.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('GST (${pricing.gstPercent.toStringAsFixed(0)}%)'),
-                        Text(pricing.formatAmount(pricing.gstAmount)),
-                      ],
-                    ),
-                    const Divider(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Total Payable',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          pricing.formatAmount(pricing.totalAmount),
-                          style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF4F46E5),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      p.formatAmount(p.totalAmount),
+                      style: TextStyle(
+                        fontSize: 17.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryDarkblue,
+                      ),
                     ),
                   ],
                 ),
               ),
-              SizedBox(height: 16.h),
+              SizedBox(height: 14.h),
+
+              // Pay button
               SizedBox(
                 width: double.infinity,
                 height: 48.h,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4F46E5),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primaryDarkblue,
+                    foregroundColor: AppColors.white,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+                      borderRadius: BorderRadius.circular(14.r),
                     ),
                   ),
-                  onPressed: _isSubmitting ? null : _startCheckout,
-                  child: _isSubmitting
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : Text(
-                          'Pay ${pricing.formatAmount(pricing.totalAmount)} & Submit',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                  onPressed: isSubmitting ? null : onPay,
+                  child: isSubmitting
+                      ? SizedBox(
+                          width: 22.w,
+                          height: 22.w,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: AppColors.white,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.lock_outline_rounded, size: 17.sp),
+                            SizedBox(width: 8.w),
+                            Text(
+                              'Pay ${p.formatAmount(p.totalAmount)} and submit',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontFamily: FontFamily.interBold,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Center(
+                child: Text(
+                  'Secure payment · Track it in My Ads',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontFamily: FontFamily.interRegular,
+                    color: AppColors.primarySecondaryElementText,
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontFamily: FontFamily.interRegular,
+            color: AppColors.primarySecondaryElementText,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontFamily: FontFamily.interSemiBold,
+            fontWeight: FontWeight.w600,
+            color: AppColors.authTextNavy,
+          ),
+        ),
+      ],
     );
   }
 }
