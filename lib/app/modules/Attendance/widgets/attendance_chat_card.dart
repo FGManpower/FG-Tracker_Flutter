@@ -8,6 +8,7 @@ import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import '../controller/attendance_controller.dart';
 import '../models/attendance_poll_model.dart';
 import '../views/view_attendance_sheet.dart';
+import '../views/attendance_plans_screen.dart';
 import '../views/attendance_camera_screen.dart';
 
 class AttendanceChatCard extends StatefulWidget {
@@ -187,7 +188,39 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       });
       _showSnack(appL10n.attendance_submitted, appL10n.attendance_markedAs(option.label));
     } catch (e) {
-      _showSnack(appL10n.attendance_failed, e.toString(), isError: true);
+      final msg = e.toString();
+      final lower = msg.toLowerCase();
+      if (mounted &&
+          (lower.contains('seat') ||
+              lower.contains('assigned') ||
+              lower.contains('expired'))) {
+        showDialog<void>(
+          context: context,
+          builder: (dCtx) => AlertDialog(
+            title: const Text('Attendance Access Required'),
+            content: Text(msg),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dCtx),
+                child: const Text('Close'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dCtx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AttendancePlansScreen(),
+                    ),
+                  );
+                },
+                child: const Text('View Plans'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        _showSnack(appL10n.attendance_failed, msg, isError: true);
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

@@ -55,6 +55,7 @@ Future<void> showAttendanceSheet({
       groupId: groupId,
       groupMembers: groupMembers,
       onCreated: onCreated,
+      subscriptionStatus: status,
     ),
   );
 }
@@ -72,6 +73,7 @@ class AttendanceOptionItem {
 class AttendanceSheet extends StatefulWidget {
   final int groupId;
   final List<dynamic>? groupMembers;
+  final AttendanceSubscriptionStatusModel? subscriptionStatus;
 
   /// Receives the create response (attendanceId, messageId, ...) so the chat
   /// can show the attendance card immediately.
@@ -82,6 +84,7 @@ class AttendanceSheet extends StatefulWidget {
     required this.groupId,
     this.groupMembers,
     this.onCreated,
+    this.subscriptionStatus,
   });
 
   @override
@@ -369,6 +372,78 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
             ),
           ),
           SizedBox(height: 12.h),
+
+          if (widget.subscriptionStatus != null &&
+              (widget.subscriptionStatus!.accessType == 'trial' ||
+                  widget.subscriptionStatus!.accessType == 'subscription'))
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: widget.subscriptionStatus!.accessType == 'trial'
+                      ? const Color(0xFFEEF2FF)
+                      : const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(
+                    color: widget.subscriptionStatus!.accessType == 'trial'
+                        ? const Color(0xFFC7D2FE)
+                        : const Color(0xFFA7F3D0),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.subscriptionStatus!.accessType == 'trial'
+                          ? Icons.timer_outlined
+                          : Icons.verified_user_outlined,
+                      size: 16.sp,
+                      color: widget.subscriptionStatus!.accessType == 'trial'
+                          ? const Color(0xFF4F46E5)
+                          : const Color(0xFF15803D),
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        widget.subscriptionStatus!.accessType == 'trial'
+                            ? '7-Day Free Trial • ${widget.subscriptionStatus!.daysRemaining}d left'
+                            : '${widget.subscriptionStatus!.planName ?? 'Active Plan'} • ${widget.subscriptionStatus!.seatsUsed}/${widget.subscriptionStatus!.purchasedSeats} seats • ${widget.subscriptionStatus!.daysRemaining}d left',
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF1E293B),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () {
+                        showAttendanceSubscriptionSheet(
+                          context: context,
+                          groupId: widget.groupId,
+                          groupMembers: widget.groupMembers,
+                          initialStatus: widget.subscriptionStatus,
+                        );
+                      },
+                      child: Text(
+                        widget.subscriptionStatus!.accessType == 'trial'
+                            ? 'Upgrade'
+                            : 'Manage Seats',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF4F46E5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
           // ── Header Row ──
           Padding(

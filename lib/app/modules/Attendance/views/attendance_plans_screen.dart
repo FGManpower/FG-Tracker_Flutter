@@ -1,6 +1,5 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_subscription_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -13,20 +12,27 @@ class AttendancePlansScreen extends StatefulWidget {
   State<AttendancePlansScreen> createState() => _AttendancePlansScreenState();
 }
 
-class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
+class _AttendancePlansScreenState extends State<AttendancePlansScreen>
+    with SingleTickerProviderStateMixin {
   late Razorpay _razorpay;
+  late TabController _tabController;
+  final TextEditingController _couponController = TextEditingController();
+
   bool _loading = true;
   bool _busy = false;
   String? _error;
   String _currency = 'INR';
   List<AttendancePlanModel> _plans = [];
+  AttendancePlanModel? _selectedPlan;
+  int _seats = 5;
+  AttendanceOrderSummaryModel? _summary;
   AttendanceMyPlanModel? _myPlan;
   AttendancePaymentOrderModel? _pendingOrder;
-  int _previewMembers = 10;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);
@@ -35,6 +41,8 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
 
   @override
   void dispose() {
+    _tabController.dispose();
+    _couponController.dispose();
     _razorpay.clear();
     super.dispose();
   }
@@ -57,14 +65,63 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
         _currency = plansRes.currency;
         _plans = plansRes.plans;
         _myPlan = myPlan;
+        if (_plans.isNotEmpty) {
+          _selectedPlan = _plans.first;
+          _seats = _clampSeats(_selectedPlan!, _seats);
+        }
         _loading = false;
       });
+      if (_selectedPlan != null) {
+        await _refreshSummary();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loading = false;
       });
+    }
+  }
+
+  int _clampSeats(AttendancePlanModel plan, int current) {
+    var s = current < plan.minMembers ? plan.minMembers : current;
+    if (plan.maxMembers != null && s > plan.maxMembers!) {
+      s = plan.maxMembers!;
+    }
+    return s;
+  }
+
+  Future<void> _refreshSummary() async {
+    if (_selectedPlan == null) return;
+    try {
+      final summary = await AttendanceSubscriptionRepo.getOrderSummary(
+        planId: _selectedPlan!.id,
+        purchasedSeats: _seats,
+        couponCode: _couponController.text.trim(),
+      );
+      if (mounted) {
+        setState(() => _summary = summary);
+      }
+    } catch (e) {
+      if (mounted) Fluttertoast.showToast(msg: e.toString());
+    }
+  }
+
+  Future<void> _buySelectedPlan() async {
+    if (_selectedPlan == null) return;
+    setState(() => _busy = true);
+    try {
+      final order = await AttendanceSubscriptionRepo.createOrder(
+        planId: _selectedPlan!.id,
+        purchasedSeats: _seats,
+        couponCode: _couponController.text.trim(),
+      );
+      _openRazorpay(order, '${_selectedPlan!.name} ($_seats members)');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        Fluttertoast.showToast(msg: e.toString());
+      }
     }
   }
 
@@ -78,28 +135,32 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
         planId: sub.planId,
         purchasedSeats: sub.purchasedSeats,
       );
-      _pendingOrder = order;
-      _razorpay.open({
-        'key': order.razorpayKeyId,
-        'order_id': order.razorpayOrderId,
-        'amount': order.amountMinor,
-        'currency': order.currency,
-        'name': 'FG MANPOWER LLP',
-        'description': 'Renew ${sub.planName} (${sub.purchasedSeats} seats)',
-        'timeout': 300,
-        'prefill': {
-          'name': order.customerName,
-          'email': order.customerEmail,
-          'contact': order.customerContact,
-        },
-        'theme': {'color': '#4F46E5'},
-      });
+      _openRazorpay(order, 'Renew ${sub.planName} (${sub.purchasedSeats} seats)');
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
         Fluttertoast.showToast(msg: e.toString());
       }
     }
+  }
+
+  void _openRazorpay(AttendancePaymentOrderModel order, String description) {
+    _pendingOrder = order;
+    _razorpay.open({
+      'key': order.razorpayKeyId,
+      'order_id': order.razorpayOrderId,
+      'amount': order.amountMinor,
+      'currency': order.currency,
+      'name': 'FG MANPOWER LLP',
+      'description': description,
+      'timeout': 300,
+      'prefill': {
+        'name': order.customerName,
+        'email': order.customerEmail,
+        'contact': order.customerContact,
+      },
+      'theme': {'color': '#4F46E5'},
+    });
   }
 
   Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
@@ -114,8 +175,9 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
       );
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: 'Attendance subscription renewed!');
-        _loadData();
+        Fluttertoast.showToast(msg: 'Attendance subscription activated!');
+        await _loadData();
+        _tabController.animateTo(1);
       }
     } catch (e) {
       if (mounted) {
@@ -172,7 +234,6 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isInr = _currency.toUpperCase() == 'INR';
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
@@ -180,6 +241,16 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
         backgroundColor: const Color(0xFF4F46E5),
         foregroundColor: Colors.white,
         elevation: 0,
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          tabs: const [
+            Tab(text: 'Buy Plans'),
+            Tab(text: 'My Plans & Seats'),
+          ],
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -200,243 +271,421 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
                     ),
                   ),
                 )
-              : RefreshIndicator(
-                  onRefresh: _loadData,
-                  child: ListView(
-                    padding: EdgeInsets.all(16.w),
-                    children: [
-                      _buildTrialBanner(),
-                      if ((_myPlan?.myAssignedPlans.isNotEmpty ?? false)) ...[
-                        SizedBox(height: 14.h),
-                        Text(
-                          'My Assigned Attendance Plans',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15.sp,
-                          ),
-                        ),
-                        SizedBox(height: 8.h),
-                        ..._myPlan!.myAssignedPlans.map(_buildAssignedSeatCard),
-                      ],
-                      if ((_myPlan?.myOwnedSubscriptions.isNotEmpty ??
-                          false)) ...[
-                        SizedBox(height: 14.h),
-                        Text(
-                          'My Purchased Subscriptions',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15.sp,
-                          ),
-                        ),
-                        SizedBox(height: 8.h),
-                        ..._myPlan!.myOwnedSubscriptions
-                            .map(_buildOwnedSubCard),
-                      ],
-                      SizedBox(height: 16.h),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              : Column(
+                  children: [
+                    _buildTopStatusBanner(),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
                         children: [
-                          Text(
-                            'Available Packages ($_currency)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15.sp,
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () async {
-                              final bought =
-                                  await showAttendanceSubscriptionSheet(
-                                context: context,
-                                groupId: null,
-                              );
-                              if (bought == true) _loadData();
-                            },
-                            icon: const Icon(Icons.shopping_cart_checkout,
-                                size: 18),
-                            label: const Text('Buy Plan'),
-                          ),
+                          _buildBuyPlansTab(),
+                          _buildMyPlansTab(),
                         ],
                       ),
-                      SizedBox(height: 8.h),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 14.w, vertical: 8.h),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12.r),
-                          border: Border.all(color: Colors.grey.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              'Estimate for members:',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.sp,
-                              ),
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              onPressed: _previewMembers > 1
-                                  ? () => setState(() => _previewMembers--)
-                                  : null,
-                              icon: const Icon(Icons.remove_circle_outline),
-                            ),
-                            Text(
-                              '$_previewMembers',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15.sp,
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: () =>
-                                  setState(() => _previewMembers++),
-                              icon: const Icon(Icons.add_circle_outline),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 12.h),
-                      if (_plans.isEmpty)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                                'No Attendance packages configured right now.'),
-                          ),
-                        )
-                      else
-                        ..._plans.map((plan) {
-                          final subtotal =
-                              plan.pricePerMember * _previewMembers;
-                          return Container(
-                            margin: EdgeInsets.only(bottom: 12.h),
-                            padding: EdgeInsets.all(14.w),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14.r),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        plan.name,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 15.sp,
-                                        ),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 8.w, vertical: 3.h),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEEF2FF),
-                                        borderRadius:
-                                            BorderRadius.circular(8.r),
-                                      ),
-                                      child: Text(
-                                        '${plan.billingInterval.toUpperCase()} (${plan.durationMonths}m)',
-                                        style: TextStyle(
-                                          color: const Color(0xFF4F46E5),
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 11.sp,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (plan.description != null &&
-                                    plan.description!.isNotEmpty) ...[
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    plan.description!,
-                                    style: TextStyle(
-                                      color: Colors.grey.shade600,
-                                      fontSize: 12.sp,
-                                    ),
-                                  ),
-                                ],
-                                SizedBox(height: 10.h),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      '${formatAttendanceCurrency(plan.pricePerMember, plan.currency)} / member',
-                                      style: TextStyle(
-                                        color: const Color(0xFF4F46E5),
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 15.sp,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Est. $_previewMembers seats: ${formatAttendanceCurrency(subtotal, plan.currency)}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12.sp,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 6.h),
-                                Text(
-                                  'Seats: ${plan.minMembers}–${plan.maxMembers?.toString() ?? 'Unlimited'} • ${isInr ? '+18% GST' : '0% Export GST'} • Coupons supported',
-                                  style: TextStyle(
-                                    color: Colors.grey.shade600,
-                                    fontSize: 11.sp,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
     );
   }
 
-  Widget _buildTrialBanner() {
+  Widget _buildTopStatusBanner() {
+    final activeOwned = (_myPlan?.myOwnedSubscriptions ?? const [])
+        .where((s) => s.status == 'active' || s.status == 'expiring_soon')
+        .toList();
+    final activeAssigned = (_myPlan?.myAssignedPlans ?? const [])
+        .where((s) => s.status == 'active' || s.status == 'expiring_soon')
+        .toList();
     final trialActive = _myPlan?.trialStatus == 'active';
-    final days = _myPlan?.trialDaysRemaining ?? 0;
+    final trialDays = _myPlan?.trialDaysRemaining ?? 0;
+
+    String title;
+    String subtitle;
+    List<Color> colors;
+
+    if (activeOwned.isNotEmpty) {
+      final s = activeOwned.first;
+      title = '${s.planName} Active (${s.daysRemaining}d left)';
+      subtitle =
+          '${s.seatsUsed}/${s.purchasedSeats} seats assigned. Manage or renew in "My Plans & Seats".';
+      colors = const [Color(0xFF15803D), Color(0xFF16A34A)];
+    } else if (activeAssigned.isNotEmpty) {
+      final a = activeAssigned.first;
+      title = 'Assigned Plan Active (${a.daysRemaining}d left)';
+      subtitle = 'Assigned by ${a.assignedByName} in ${a.groupName}.';
+      colors = const [Color(0xFF0F766E), Color(0xFF14B8A6)];
+    } else if (trialActive) {
+      title = '7-Day Free Trial Active ($trialDays days left)';
+      subtitle =
+          'Create Attendance as Admin & mark Attendance as Member free during your trial.';
+      colors = const [Color(0xFF4F46E5), Color(0xFF7C3AED)];
+    } else {
+      title = 'No Active Attendance Plan';
+      subtitle =
+          'Your 7-day trial ended. Choose a package below or ask your Group Admin for a seat.';
+      colors = const [Color(0xFF475569), Color(0xFF334155)];
+    }
+
     return Container(
+      width: double.infinity,
+      margin: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: trialActive
-              ? const [Color(0xFF4F46E5), Color(0xFF7C3AED)]
-              : const [Color(0xFF475569), Color(0xFF334155)],
-        ),
+        gradient: LinearGradient(colors: colors),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            trialActive
-                ? '7-Day Free Trial Active ($days days left)'
-                : 'Group Attendance Subscription',
+            title,
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w700,
-              fontSize: 15.sp,
+              fontSize: 14.5.sp,
             ),
           ),
-          SizedBox(height: 4.h),
+          SizedBox(height: 3.h),
           Text(
-            trialActive
-                ? 'You can create Attendance as Admin and mark Attendance as a member during your 7-day trial.'
-                : 'Your 7-day trial has ended. Buy a member-wise plan or get assigned a seat by your Group Admin.',
-            style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+            subtitle,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12.sp),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBuyPlansTab() {
+    if (_plans.isEmpty) {
+      return const Center(
+        child: Text('No Attendance packages configured right now.'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: ListView(
+        padding: EdgeInsets.all(16.w),
+        children: [
+          _stepTitle('1', 'Select a Package ($_currency)'),
+          SizedBox(height: 8.h),
+          ..._plans.map((plan) {
+            final isSelected = _selectedPlan?.id == plan.id;
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedPlan = plan;
+                  _seats = _clampSeats(plan, _seats);
+                });
+                _refreshSummary();
+              },
+              child: Container(
+                margin: EdgeInsets.only(bottom: 10.h),
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFFF5F3FF) : Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFF4F46E5)
+                        : Colors.grey.shade200,
+                    width: isSelected ? 2 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isSelected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: isSelected
+                          ? const Color(0xFF4F46E5)
+                          : Colors.grey.shade400,
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            plan.name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5.sp,
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            '${plan.billingInterval.toUpperCase()} (${plan.durationMonths}m) • ${plan.minMembers}–${plan.maxMembers?.toString() ?? '∞'} seats',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 11.5.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '${formatAttendanceCurrency(plan.pricePerMember, plan.currency)}\n/ member',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        color: const Color(0xFF4F46E5),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+          SizedBox(height: 12.h),
+          _stepTitle('2', 'Choose Member Seats'),
+          SizedBox(height: 8.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Members to cover',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5.sp,
+                        ),
+                      ),
+                      Text(
+                        'Assign seats to any group members after purchase',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 11.sp,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: (_selectedPlan != null &&
+                          _seats > _selectedPlan!.minMembers)
+                      ? () {
+                          setState(() => _seats--);
+                          _refreshSummary();
+                        }
+                      : null,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text(
+                  '$_seats',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16.sp,
+                  ),
+                ),
+                IconButton(
+                  onPressed: (_selectedPlan != null &&
+                          (_selectedPlan!.maxMembers == null ||
+                              _seats < _selectedPlan!.maxMembers!))
+                      ? () {
+                          setState(() => _seats++);
+                          _refreshSummary();
+                        }
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 14.h),
+          _stepTitle('3', 'Summary & Checkout'),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _couponController,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    hintText: 'Coupon code (optional)',
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              OutlinedButton(
+                onPressed: _refreshSummary,
+                child: const Text('Apply'),
+              ),
+            ],
+          ),
+          if (_summary != null) ...[
+            SizedBox(height: 12.h),
+            Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                children: [
+                  _priceRow(
+                    'Subtotal ($_seats × ${formatAttendanceCurrency(_summary!.pricing.pricePerMember, _summary!.currency)})',
+                    formatAttendanceCurrency(
+                        _summary!.pricing.subtotal, _summary!.currency),
+                  ),
+                  if (_summary!.pricing.discountAmount > 0)
+                    _priceRow(
+                      'Coupon Discount',
+                      '-${formatAttendanceCurrency(_summary!.pricing.discountAmount, _summary!.currency)}',
+                    ),
+                  _priceRow(
+                    '${_summary!.pricing.taxName} (${_summary!.pricing.gstPercent.toStringAsFixed(0)}%)',
+                    formatAttendanceCurrency(
+                        _summary!.pricing.gstAmount, _summary!.currency),
+                  ),
+                  const Divider(),
+                  _priceRow(
+                    'Total Payable',
+                    formatAttendanceCurrency(
+                        _summary!.pricing.finalAmount, _summary!.currency),
+                    bold: true,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 14.h),
+            SizedBox(
+              width: double.infinity,
+              height: 48.h,
+              child: ElevatedButton(
+                onPressed: _busy ? null : _buySelectedPlan,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4F46E5),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                ),
+                child: Text(
+                  _busy
+                      ? 'Processing...'
+                      : 'Pay ${formatAttendanceCurrency(_summary!.pricing.finalAmount, _summary!.currency)} & Activate',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5.sp,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMyPlansTab() {
+    final owned = _myPlan?.myOwnedSubscriptions ?? const [];
+    final assigned = _myPlan?.myAssignedPlans ?? const [];
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: ListView(
+        padding: EdgeInsets.all(16.w),
+        children: [
+          Text(
+            'Plans I Purchased (Admin)',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5.sp),
+          ),
+          SizedBox(height: 8.h),
+          if (owned.isEmpty)
+            _emptyCard('You have not purchased any Attendance plan yet.')
+          else
+            ...owned.map(_buildOwnedSubCard),
+          SizedBox(height: 16.h),
+          Text(
+            'Plans Assigned to Me (Member)',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5.sp),
+          ),
+          SizedBox(height: 8.h),
+          if (assigned.isEmpty)
+            _emptyCard('No Group Admin has assigned you an Attendance seat yet.')
+          else
+            ...assigned.map(_buildAssignedSeatCard),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepTitle(String step, String title) {
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 11.r,
+          backgroundColor: const Color(0xFF4F46E5),
+          child: Text(
+            step,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Text(
+          title,
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp),
+        ),
+      ],
+    );
+  }
+
+  Widget _emptyCard(String msg) {
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Text(
+        msg,
+        style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5.sp),
+      ),
+    );
+  }
+
+  Widget _priceRow(String label, String value, {bool bold = false}) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 3.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -489,11 +738,11 @@ class _AttendancePlansScreenState extends State<AttendancePlansScreen> {
             style: TextStyle(color: Colors.grey.shade700, fontSize: 12.sp),
           ),
           if (seat.status == 'expired' || seat.status == 'removed') ...[
-            SizedBox(height: 8.h),
+            SizedBox(height: 6.h),
             Text(
               seat.status == 'removed'
-                  ? 'Your seat was revoked by the Group Admin.'
-                  : 'Plan expired. Contact ${seat.assignedByName} to renew or buy your own plan.',
+                  ? 'Access was revoked by the Group Admin.'
+                  : 'Plan expired. Contact ${seat.assignedByName} to renew or buy your own plan in "Buy Plans".',
               style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.w600,
