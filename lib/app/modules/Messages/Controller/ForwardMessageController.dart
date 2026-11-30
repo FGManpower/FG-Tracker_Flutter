@@ -4,7 +4,8 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/l10n/l10n.dart';
-import 'package:fgtracker/app/modules/call/widget/call_widget.dart' show normalizePhone;
+import 'package:fgtracker/app/modules/call/widget/call_widget.dart'
+    show normalizePhone;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -21,7 +22,8 @@ import '../../../Core/util/chat_navigation.dart';
 import '../../call/Controller/contact_controller.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
-import 'package:flutter/foundation.dart' show kDebugMode; // TODO(fwd-diagnostics)
+import 'package:flutter/foundation.dart'
+    show kDebugMode; // TODO(fwd-diagnostics)
 
 class ForwardMessageController extends GetxController {
   ForwardMessageController({
@@ -139,8 +141,7 @@ class ForwardMessageController extends GetxController {
       }
 
       // 2) Refresh quietly from network in background.
-      final fresh =
-          await (fetchForwardList ?? MessageRepo.getForwardList)();
+      final fresh = await (fetchForwardList ?? MessageRepo.getForwardList)();
       if (fresh.status == true && _currentUidMatches(uid, userIdReader)) {
         _cachedResponse = fresh;
         _cachedAt = DateTime.now();
@@ -212,17 +213,13 @@ class ForwardMessageController extends GetxController {
   final RxList<ForwardDestination> selectedDestinations =
       <ForwardDestination>[].obs;
   final RxSet<String> selectedKeys = <String>{}.obs;
-  final RxList<ForwardDestination> recentChats =
-      <ForwardDestination>[].obs;
+  final RxList<ForwardDestination> recentChats = <ForwardDestination>[].obs;
 
-  final RxList<ForwardDestination> allGroups =
-      <ForwardDestination>[].obs;
+  final RxList<ForwardDestination> allGroups = <ForwardDestination>[].obs;
 
-  final RxList<ForwardDestination> myContacts =
-      <ForwardDestination>[].obs;
+  final RxList<ForwardDestination> myContacts = <ForwardDestination>[].obs;
 
-  final RxList<ForwardDestination> otherContacts =
-      <ForwardDestination>[].obs;
+  final RxList<ForwardDestination> otherContacts = <ForwardDestination>[].obs;
 
   final List<ForwardDestination> _allRecentChats = [];
   final List<ForwardDestination> _allGroups = [];
@@ -701,11 +698,11 @@ class ForwardMessageController extends GetxController {
           .where((destination) => destination.targetId != null)
           .map(
             (destination) => ForwardTarget(
-          type: destination.isGroup ? "group" : "private",
-          userId: destination.isGroup ? null : destination.targetId!,
-          groupId: destination.isGroup ? destination.targetId! : null,
-        ),
-      )
+              type: destination.isGroup ? "group" : "private",
+              userId: destination.isGroup ? null : destination.targetId!,
+              groupId: destination.isGroup ? destination.targetId! : null,
+            ),
+          )
           .toList();
 
       final response = await MessageRepo.forwardMessage(
