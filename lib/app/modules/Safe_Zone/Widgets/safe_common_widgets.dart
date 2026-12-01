@@ -19,69 +19,102 @@ class SafeColors {
 
 class SafeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback? onInfoTap;
+  final VoidCallback? onBack;
+  final Color? backgroundColor;
 
   const SafeAppBar({
     Key? key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.onInfoTap,
+    this.onBack,
+    this.backgroundColor,
   }) : super(key: key);
 
+  double get _barHeight => 70.h.clamp(62.0, 80.0);
+
   @override
-  Size get preferredSize => Size.fromHeight(64.h);
+  Size get preferredSize => Size.fromHeight(_barHeight);
 
   @override
   Widget build(BuildContext context) {
+    final double sideGap = 16.w.clamp(12.0, 24.0);
+    final double iconPad = 10.w.clamp(8.0, 12.0);
+    final double iconSize = 20.sp.clamp(18.0, 22.0);
+
     return AppBar(
-      backgroundColor: SafeColors.bg,
+      backgroundColor: backgroundColor ?? const Color(0xFFF8F7FF),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: AppBarStyle.surfaceTintColor,
-      centerTitle: false,
-      leadingWidth: AppBarStyle.leadingWidth,
-
-      leading: Padding(
-        padding: EdgeInsets.only(left: 16.w),
-        child: Center(child: AppBackButton(onTap: () => Get.back())),
-      ),
-
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      toolbarHeight: _barHeight,
+      automaticallyImplyLeading: false,
+      titleSpacing: sideGap,
+      title: Row(
         children: [
-          AutoFitText(
-            title,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontFamily: FontFamily.interSemiBold,
-              color: Colors.black,
+          AppBackButton(onTap: onBack ?? () => Get.back()),
+          SizedBox(width: 12.w.clamp(10.0, 16.0)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AutoFitText(
+                  title,
+                  style: TextStyle(
+                    fontSize: 18.sp.clamp(16.0, 20.0),
+                    fontFamily: FontFamily.interBold,
+                    color: Colors.black87,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.sp.clamp(10.0, 13.0),
+                      fontFamily: FontFamily.interRegular,
+                      color: Colors.grey,
+                    ),
+                  ),
+              ],
             ),
-          ),
-          reausabletext(
-            subtitle,
-            fontsize: 10,
-            fontweight: FontWeight.w500,
-            color: Colors.grey.shade600,
-            height: 1.2,
           ),
         ],
       ),
-
-      actions: [
-        IconButton(
-          icon: Icon(
-            Icons.info_outline,
-            color: SafeColors.primary,
-            size: 22.sp,
-          ),
-          onPressed: onInfoTap,
-        ),
-        SizedBox(width: 8.w),
-      ],
+      actions: onInfoTap != null
+          ? [
+              GestureDetector(
+                onTap: onInfoTap,
+                child: Container(
+                  padding: EdgeInsets.all(iconPad),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.info_outline,
+                    size: iconSize,
+                    color: const Color(0xFF6B4DFF),
+                  ),
+                ),
+              ),
+              SizedBox(width: sideGap),
+            ]
+          : null,
     );
   }
 }
+
 class SafeTabBar extends StatelessWidget {
   final TabController controller;
   const SafeTabBar({Key? key, required this.controller}) : super(key: key);
@@ -89,8 +122,8 @@ class SafeTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40.h,
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
+      height: 40.h.clamp(38.0, 48.0),
+      margin: EdgeInsets.symmetric(horizontal: 16.w.clamp(12.0, 24.0)),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14.r),
@@ -106,26 +139,47 @@ class SafeTabBar extends StatelessWidget {
         ),
         labelColor: Colors.white,
         unselectedLabelColor: Colors.grey.shade600,
-        labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(
+          fontSize: 13.sp.clamp(11.5, 15.0),
+          fontWeight: FontWeight.w600,
+        ),
         tabs: [
           Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.person, size: 18),
-                const SizedBox(width: 6),
-                Text(context.l10n.safety_tabIndividual),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.person, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.l10n.safety_tabIndividual),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.group, size: 18),
-                const SizedBox(width: 6),
-                Text(context.l10n.track_groupTab),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.group, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.l10n.track_groupTab),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

@@ -25,21 +25,26 @@ class SafeRouteView extends StatelessWidget {
         subtitle: context.l10n.safeRoute_appBarSubtitle,
         onInfoTap: () => _showSafeRouteHelp(context),
       ),
-      body: Column(
-        children: [
-          SizedBox(height: 5.h),
-          SafeTabBar(controller: controller.tabController),
-          SizedBox(height: 4.h),
-          Expanded(
-            child: TabBarView(
-              controller: controller.tabController,
-              children: [
-                _buildIndividualTab(controller),
-                _buildGroupTab(controller),
-              ],
-            ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Column(
+            children: [
+              SizedBox(height: 5.h),
+              SafeTabBar(controller: controller.tabController),
+              SizedBox(height: 4.h),
+              Expanded(
+                child: TabBarView(
+                  controller: controller.tabController,
+                  children: [
+                    _buildIndividualTab(controller),
+                    _buildGroupTab(controller),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

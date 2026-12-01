@@ -1,4 +1,4 @@
-import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'dart:io';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'dart:typed_data';
@@ -442,23 +442,10 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: AppBarStyle.surfaceTintColor,
-        scrolledUnderElevation: AppBarStyle.scrolledUnderElevation,
-        leadingWidth: AppBarStyle.leadingWidth,
-        leading: AppBarStyle.leading(onTap: () => Navigator.pop(context)),
-        titleSpacing: 0,
-        title: Text(
-          appL10n.attendance_photoTitle,
-          style: TextStyle(
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-            color: _textDark,
-          ),
-        ),
+      backgroundColor: const Color(0xFFF8F7FF),
+      appBar: SafeAppBar(
+        title: appL10n.attendance_photoTitle,
+        onBack: () => Navigator.pop(context),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

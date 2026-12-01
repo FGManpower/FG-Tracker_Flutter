@@ -1,10 +1,11 @@
-import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_payment_failed_screen.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_purchase_success_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
+import 'package:fgtracker/ui/attendance_v2/attendance_order_summary_v2_body.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
@@ -45,6 +46,9 @@ class _AttendanceOrderSummaryScreenState
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {
+      if (mounted) setState(() => _paying = false);
+    });
     _loadSummary();
   }
 
@@ -129,21 +133,41 @@ class _AttendanceOrderSummaryScreenState
     }
   }
 
+  String _nowFormatted() =>
+      appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+
+  bool _isPendingMessage(String? msg) {
+    final lower = (msg ?? '').toLowerCase();
+    return (lower.contains('pending') ||
+            lower.contains('awaiting') ||
+            lower.contains('processing')) &&
+        !lower.contains('fail') &&
+        !lower.contains('decline') &&
+        !lower.contains('error') &&
+        !lower.contains('rejected');
+  }
+
   Future<void> _openSuccessFromSubscription(
     AttendancePaymentOrderModel pending,
-    Map? subData,
-  ) async {
+    Map? subData, {
+    String? razorpayPaymentId,
+  }) async {
     final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
-    final expiresAt = subData?['expiresAt']?.toString();
+    final expiresAt = subData?['expiresAt']?.toString() ?? '';
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => AttendancePurchaseSuccessScreen(
-          planName: widget.plan.name,
-          purchasedSeats: widget.purchasedSeats,
-          amountPaid: pending.pricing.finalAmount,
-          currency: pending.currency,
-          orderId: pending.orderId,
+        builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+          source: 'attendance',
+          isTeam: true,
+          planTitle: widget.plan.name,
+          memberCount: widget.purchasedSeats,
           validTill: expiresAt,
+          paymentId: razorpayPaymentId,
+          orderId: pending.orderId,
+          amountPaid: pending.pricing.finalAmount,
+          paymentMethod: appL10n.walkiePlan_payMethodRazorpay,
+          transactionTime: _nowFormatted(),
+          currency: pending.currency,
           groupId: widget.groupId,
           subscriptionId: subId,
         ),
@@ -152,18 +176,58 @@ class _AttendanceOrderSummaryScreenState
     if (mounted) Navigator.pop(context, done == true);
   }
 
+  Future<void> _openPendingScreen(
+    AttendancePaymentOrderModel pending, {
+    String? razorpayOrderId,
+    String? razorpayPaymentId,
+    String? razorpaySignature,
+  }) async {
+    final result = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute<dynamic>(
+        builder: (_) => WalkieTalkiePaymentPendingScreen(
+          source: 'attendance',
+          isTeam: true,
+          planTitle: widget.plan.name,
+          durationName: widget.plan.billingInterval,
+          memberCount: widget.purchasedSeats,
+          amountPaid: pending.pricing.finalAmount,
+          transactionTime: _nowFormatted(),
+          orderId: pending.orderId,
+          currency: pending.currency,
+          attendancePaymentId: pending.paymentId,
+          razorpayOrderId: razorpayOrderId ?? pending.razorpayOrderId,
+          razorpayPaymentId: razorpayPaymentId,
+          razorpaySignature: razorpaySignature,
+          groupId: widget.groupId,
+          subscriptionId: widget.subscriptionId,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == true) {
+      Navigator.pop(context, true);
+    } else if (result == 'retry') {
+      _proceedToPay();
+    }
+  }
+
   Future<void> _openFailedScreen(
     AttendancePaymentOrderModel pending,
     String reason,
   ) async {
     final retry = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => AttendancePaymentFailedScreen(
-          planName: widget.plan.name,
-          amount: pending.pricing.finalAmount,
-          currency: pending.currency,
+        builder: (_) => WalkieTalkiePaymentFailedScreen(
+          source: 'attendance',
+          isTeam: true,
+          planTitle: widget.plan.name,
+          durationName: widget.plan.billingInterval,
+          memberCount: widget.purchasedSeats,
+          amountPaid: pending.pricing.finalAmount,
+          transactionTime: _nowFormatted(),
+          errorMessage: reason,
           orderId: pending.orderId,
-          reason: reason,
+          currency: pending.currency,
         ),
       ),
     );
@@ -185,7 +249,11 @@ class _AttendanceOrderSummaryScreenState
       if (!mounted) return;
       setState(() => _paying = false);
       final subData = (res['data'] as Map?)?['subscription'] as Map?;
-      await _openSuccessFromSubscription(pending, subData);
+      await _openSuccessFromSubscription(
+        pending,
+        subData,
+        razorpayPaymentId: response.paymentId,
+      );
     } catch (e) {
       // Real-time authoritative status check from Backend Razorpay API
       try {
@@ -193,9 +261,25 @@ class _AttendanceOrderSummaryScreenState
             pending.paymentId);
         if (!mounted) return;
         setState(() => _paying = false);
-        if (rt['status'] == 'paid') {
+        final statusStr = (rt['status'] ?? '').toString().toLowerCase();
+        if (statusStr == 'paid') {
           await _openSuccessFromSubscription(
-              pending, rt['subscription'] as Map?);
+            pending,
+            rt['subscription'] as Map?,
+            razorpayPaymentId: response.paymentId,
+          );
+          return;
+        }
+        if (statusStr == 'pending' ||
+            statusStr == 'created' ||
+            statusStr == 'processing' ||
+            _isPendingMessage(e.toString())) {
+          await _openPendingScreen(
+            pending,
+            razorpayOrderId: response.orderId ?? pending.razorpayOrderId,
+            razorpayPaymentId: response.paymentId,
+            razorpaySignature: response.signature,
+          );
           return;
         }
         await _openFailedScreen(
@@ -205,7 +289,12 @@ class _AttendanceOrderSummaryScreenState
       } catch (_) {
         if (mounted) {
           setState(() => _paying = false);
-          await _openFailedScreen(pending, e.toString());
+          await _openPendingScreen(
+            pending,
+            razorpayOrderId: response.orderId ?? pending.razorpayOrderId,
+            razorpayPaymentId: response.paymentId,
+            razorpaySignature: response.signature,
+          );
         }
       }
     }
@@ -225,9 +314,16 @@ class _AttendanceOrderSummaryScreenState
       );
       if (!mounted) return;
       setState(() => _paying = false);
-      if (rt['status'] == 'paid') {
+      final statusStr = (rt['status'] ?? '').toString().toLowerCase();
+      if (statusStr == 'paid') {
         await _openSuccessFromSubscription(
             pending, rt['subscription'] as Map?);
+        return;
+      }
+      if (statusStr == 'pending' ||
+          statusStr == 'processing' ||
+          _isPendingMessage(response.message)) {
+        await _openPendingScreen(pending);
         return;
       }
       await _openFailedScreen(
@@ -240,206 +336,29 @@ class _AttendanceOrderSummaryScreenState
     } catch (_) {
       if (mounted) {
         setState(() => _paying = false);
-        await _openFailedScreen(
-          pending,
-          response.message ?? 'Payment cancelled or failed',
-        );
+        if (_isPendingMessage(response.message)) {
+          await _openPendingScreen(pending);
+        } else {
+          await _openFailedScreen(
+            pending,
+            response.message ?? 'Payment cancelled or failed',
+          );
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primarySecondaryBackground,
-      appBar: AppBar(
-        title: const Text('Order Summary'),
-        backgroundColor: AppColors.primaryDarkblue,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: _loading || _summary == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.all(16.w),
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(16.w),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(color: AppColors.textbordercolor),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.plan.name,
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.authTextNavy,
-                              ),
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              '${widget.plan.billingInterval.toUpperCase()} (${widget.plan.durationMonths} months) • ${widget.purchasedSeats} member seats',
-                              style: TextStyle(
-                                fontSize: 12.5.sp,
-                                color: AppColors.primarySecondaryElementText,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 14.h),
-                      Container(
-                        padding: EdgeInsets.all(14.w),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(color: AppColors.textbordercolor),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _couponController,
-                                textCapitalization:
-                                    TextCapitalization.characters,
-                                decoration: const InputDecoration(
-                                  hintText: 'Enter promo / coupon code',
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                ),
-                              ),
-                            ),
-                            ElevatedButton(
-                              onPressed: _loadSummary,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryDarkblue,
-                                foregroundColor: Colors.white,
-                              ),
-                              child: const Text('Apply'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 14.h),
-                      Container(
-                        padding: EdgeInsets.all(16.w),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(color: AppColors.textbordercolor),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Price Breakdown',
-                              style: TextStyle(
-                                fontSize: 14.5.sp,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.authTextNavy,
-                              ),
-                            ),
-                            SizedBox(height: 10.h),
-                            _row(
-                              'Subtotal (${widget.purchasedSeats} × ${formatAttendanceCurrency(_summary!.pricing.pricePerMember, _summary!.currency)})',
-                              formatAttendanceCurrency(
-                                  _summary!.pricing.subtotal,
-                                  _summary!.currency),
-                            ),
-                            if (_summary!.pricing.discountAmount > 0)
-                              _row(
-                                'Coupon Discount',
-                                '-${formatAttendanceCurrency(_summary!.pricing.discountAmount, _summary!.currency)}',
-                              ),
-                            _row(
-                              '${_summary!.pricing.taxName} (${_summary!.pricing.gstPercent.toStringAsFixed(0)}%)',
-                              formatAttendanceCurrency(
-                                  _summary!.pricing.gstAmount,
-                                  _summary!.currency),
-                            ),
-                            const Divider(height: 20),
-                            _row(
-                              'Total Payable',
-                              formatAttendanceCurrency(
-                                  _summary!.pricing.finalAmount,
-                                  _summary!.currency),
-                              bold: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: EdgeInsets.all(16.w),
-                  color: Colors.white,
-                  child: SafeArea(
-                    top: false,
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 48.h,
-                      child: ElevatedButton(
-                        onPressed: _paying ? null : _proceedToPay,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryDarkblue,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                        ),
-                        child: Text(
-                          _paying
-                              ? 'Processing...'
-                              : 'Proceed to Pay ${formatAttendanceCurrency(_summary!.pricing.finalAmount, _summary!.currency)}',
-                          style: TextStyle(
-                            fontSize: 14.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-
-  Widget _row(String k, String v, {bool bold = false}) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 4.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            k,
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-              color: bold
-                  ? AppColors.authTextNavy
-                  : AppColors.primarySecondaryElementText,
-            ),
-          ),
-          Text(
-            v,
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-              color: AppColors.authTextNavy,
-            ),
-          ),
-        ],
-      ),
+    return AttendanceOrderSummaryV2Body(
+      loading: _loading,
+      paying: _paying,
+      plan: widget.plan,
+      purchasedSeats: widget.purchasedSeats,
+      summary: _summary,
+      couponController: _couponController,
+      onApplyCoupon: _loadSummary,
+      onProceedToPay: _proceedToPay,
     );
   }
 }

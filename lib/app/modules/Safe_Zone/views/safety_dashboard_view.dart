@@ -1,4 +1,3 @@
-import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
@@ -63,161 +62,65 @@ class SafetyDashboardView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9FB),
-      appBar: _buildAppBar(),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildTopBanner(),
-            SizedBox(height: 18.h),
-            _buildSectionTitle(context.l10n.safety_chooseFeature),
-            SizedBox(height: 13.h),
-            _buildFeatureCard(
-              title: context.l10n.safeZone_title,
-              tag: context.l10n.safeZone_subtitle,
-              desc: context.l10n.safeZone_featureDesc,
-              image: Assets.icons.safeZone.image(
-                height: 40.w,
-                width: 40.w,
-                fit: BoxFit.contain,
-              ),
-              onTap: () => Get.to(() => const SafeZoneView()),
+      appBar: SafeAppBar(
+        title: context.l10n.safety_title,
+        subtitle: context.l10n.safety_tagline,
+        backgroundColor: const Color(0xFFF9F9FB),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: 16.w.clamp(12.0, 24.0),
+              vertical: 8.h,
             ),
-            SizedBox(height: 13.h),
-            _buildFeatureCard(
-              title: context.l10n.safeRoute_title,
-              tag: context.l10n.safeRoute_subtitle,
-              desc: context.l10n.safeRoute_featureDesc,
-              image: Assets.icons.safeRoute.image(
-                height: 40.w,
-                width: 40.w,
-                fit: BoxFit.contain,
-              ),
-              onTap: () => Get.to(() => const SafeRouteView()),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTopBanner(),
+                SizedBox(height: 18.h),
+                _buildSectionTitle(context.l10n.safety_chooseFeature),
+                SizedBox(height: 13.h),
+                _buildFeatureCard(
+                  title: context.l10n.safeZone_title,
+                  tag: context.l10n.safeZone_subtitle,
+                  desc: context.l10n.safeZone_featureDesc,
+                  image: Assets.icons.safeZone.image(
+                    height: 40.w.clamp(34.0, 48.0),
+                    width: 40.w.clamp(34.0, 48.0),
+                    fit: BoxFit.contain,
+                  ),
+                  onTap: () => Get.to(() => const SafeZoneView()),
+                ),
+                SizedBox(height: 13.h),
+                _buildFeatureCard(
+                  title: context.l10n.safeRoute_title,
+                  tag: context.l10n.safeRoute_subtitle,
+                  desc: context.l10n.safeRoute_featureDesc,
+                  image: Assets.icons.safeRoute.image(
+                    height: 40.w.clamp(34.0, 48.0),
+                    width: 40.w.clamp(34.0, 48.0),
+                    fit: BoxFit.contain,
+                  ),
+                  onTap: () => Get.to(() => const SafeRouteView()),
+                ),
+                SizedBox(height: 20.h),
+                _buildSectionTitle(context.l10n.safety_quickOverview),
+                SizedBox(height: 13.h),
+                _buildQuickOverviewCard(controller),
+                SizedBox(height: 22.h),
+                _buildSectionTitle(context.l10n.safety_recentAlerts),
+                SizedBox(height: 13.h),
+                _buildRecentAlertsList(controller),
+                SizedBox(height: 28.h),
+                _buildNeedHelpCard(),
+                SizedBox(height: 30.h),
+              ],
             ),
-            SizedBox(height: 20.h),
-            _buildSectionTitle(context.l10n.safety_quickOverview),
-            SizedBox(height: 13.h),
-            _buildQuickOverviewCard(controller),
-            SizedBox(height: 22.h),
-            _buildSectionTitle(context.l10n.safety_recentAlerts),
-            SizedBox(height: 13.h),
-            _buildRecentAlertsList(controller),
-            SizedBox(height: 28.h),
-            _buildNeedHelpCard(),
-            SizedBox(height: 30.h),
-          ],
+          ),
         ),
       ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: const Color(0xFFF9F9FB),
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: AppBarStyle.surfaceTintColor,
-      leadingWidth: 70.w,
-      leading: Center(
-        child: AppBackButton(onTap: () => Get.back()),
-      ),
-      title: Transform.translate(
-        offset: Offset(-32.w, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              appL10n.safety_title,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-                color: _textColorDark,
-              ),
-            ),
-            Text(
-              appL10n.safety_tagline,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w500,
-                color: _textColorGrey,
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        // Notification bell hidden here; only the Home screen shows it
-//         Obx(() {
-//           final count = notificationController.unreadCount.value;
-// 
-//           return Center(
-//             child: GestureDetector(
-//               onTap: () {
-//                 Get.toNamed(Routes.notificationScreen);
-//               },
-//               child: Container(
-//                 margin: EdgeInsets.only(right: 16.w),
-//                 width: 40.w,
-//                 height: 40.w,
-//                 decoration: BoxDecoration(
-//                   color: Colors.white,
-//                   borderRadius: BorderRadius.circular(12.r),
-//                   boxShadow: _cardShadow,
-//                 ),
-//                 child: Stack(
-//                   clipBehavior: Clip.none,
-//                   alignment: Alignment.center,
-//                   children: [
-//                     Icon(
-//                       Icons.notifications_none_rounded,
-//                       color: _primaryColor,
-//                       size: 22.sp,
-//                     ),
-// 
-//                     if (count > 0)
-//                       Positioned(
-//                         top: -5.h,
-//                         right: -5.w,
-//                         child: Container(
-//                           constraints: BoxConstraints(
-//                             minWidth: 18.w,
-//                             minHeight: 18.w,
-//                           ),
-//                           padding: EdgeInsets.symmetric(
-//                             horizontal: 4.w,
-//                             vertical: 2.h,
-//                           ),
-//                           decoration: BoxDecoration(
-//                             color: Colors.red,
-//                             shape: BoxShape.circle,
-//                             border: Border.all(
-//                               color: Colors.white,
-//                               width: 1.5,
-//                             ),
-//                           ),
-//                           child: Center(
-//                             child: Text(
-//                               count > 99 ? "99+" : count.toString(),
-//                               style: TextStyle(
-//                                 color: Colors.white,
-//                                 fontSize: 9.sp,
-//                                 fontWeight: FontWeight.bold,
-//                               ),
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                   ],
-//                 ),
-//               ),
-//             ),
-//           );
-//         }),
-      ],
     );
   }
 

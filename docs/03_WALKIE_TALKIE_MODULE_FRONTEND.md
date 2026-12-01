@@ -1,6 +1,6 @@
 # Walkie-Talkie (PTT) Module — Flutter Frontend Architecture & Implementation Guide
 
-**Document Version:** `v1.9.0` · **Last updated:** 2026-11-17 · **Branch:** `46Solution`  
+**Document Version:** `v1.9.1` · **Last updated:** 2026-12-01 · **Branch:** `46Solution`  
 **Target Audience:** Flutter Frontend Developers  
 **Covers:** Push-to-Talk (PTT) UI, Audio Stream & WebRTC, Active Channel Switcher, Notification Toggles, Group Info Sheet with Bell Indicators, Razorpay Plan Purchase & Seat Assignment, International Payments & PayPal  
 **Status:** In Production / Stable  
@@ -292,6 +292,7 @@ The Walkie-Talkie Quick Action tile on the Home Dashboard (`quick_actions_sectio
 ## 7. Change log
 | Version | Date | Change |
 |---|---|---|
+| v1.9.1 | 2026-12-01 | Reused the existing 3 payment status screens (`walkie_talkie_payment_failed_screen.dart`, `walkie_talkie_payment_pending_screen.dart`, `walkie_talkie_purchase_success_screen.dart`) for the Attendance subscription flow (`attendance_order_summary_screen.dart`) via `source: 'attendance'`: renders Attendance plan/seat/currency/order details, supports Pending `Refresh Status` via `AttendanceSubscriptionRepo.verifyPayment` / `getPaymentStatus`, routes Success CTA to `AttendanceAssignMemberScreen`, and propagates `bool` / `'retry'` results cleanly back to `AttendanceOrderSummaryScreen`. Walkie-Talkie and OTP payment flows remain unchanged. |
 | v1.9.0 | 2026-11-17 | §6.9 Channel list cache (no live state); walkie access from the live `/initialize` only (cached `can_use` fallback removed); `_canAccessWalkie()` fails closed; failed channel fallback no longer wipes the list. |
 | v1.8.0 | 2026-11-10 | Resolved Quick Action Walkie-Talkie state machine bug: properly handles expired trial ("Expired" in Red) and expired subscription ("Renew" in Amber); eliminated "1 hr free" fallback for expired users; updated Node.js backend `/api/initialize` to serialize expired trial and subscription records; added zero-flicker client-side persistence in `HomeController`. |
 | Version | Date | Change |

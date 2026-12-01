@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'dart:async';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'dart:convert';
@@ -306,12 +307,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
 
   Widget _buildDeletedScreen() {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        foregroundColor: _textDark,
-        title: Text(appL10n.attendance_viewTitle),
+      backgroundColor: const Color(0xFFF8F7FF),
+      appBar: SafeAppBar(
+        title: appL10n.attendance_viewTitle,
+        onBack: () => Navigator.of(context).maybePop(),
       ),
       body: Center(
         child: Padding(

@@ -1,8 +1,7 @@
-import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
+import 'package:fgtracker/ui/attendance_v2/attendance_assign_members_v2_body.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
 class AttendanceAssignMemberScreen extends StatefulWidget {
@@ -28,9 +27,6 @@ class AttendanceAssignMemberScreen extends StatefulWidget {
 
 class _AttendanceAssignMemberScreenState
     extends State<AttendanceAssignMemberScreen> {
-  static const Color _primary = AppColors.primaryDarkblue;
-  static const Color _bg = AppColors.primarySecondaryBackground;
-
   bool _loading = true;
   bool _saving = false;
   int _purchasedSeats = 1;
@@ -128,242 +124,38 @@ class _AttendanceAssignMemberScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        title: const Text('Assign Attendance Members'),
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                // ── Seat Usage Bar ───────────────────────────────────────
-                Container(
-                  margin: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
-                  padding: EdgeInsets.all(14.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(color: AppColors.textbordercolor),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Seat Usage',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14.sp,
-                            ),
-                          ),
-                          Text(
-                            'Only assigned members can mark attendance',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 11.5.sp,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 10.w, vertical: 5.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Text(
-                          '${_assignedIds.length} / $_purchasedSeats seats',
-                          style: TextStyle(
-                            color: _primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5.sp,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ── Members List ─────────────────────────────────────────
-                Expanded(
-                  child: _members.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.group_outlined,
-                                  size: 48.sp, color: Colors.grey.shade400),
-                              SizedBox(height: 10.h),
-                              Text(
-                                'No co-group members found.',
-                                style: TextStyle(
-                                  color: Colors.grey.shade500,
-                                  fontSize: 13.sp,
-                                ),
-                              ),
-                              SizedBox(height: 4.h),
-                              Text(
-                                'Members from all your groups appear here.',
-                                style: TextStyle(
-                                  color: Colors.grey.shade400,
-                                  fontSize: 11.sp,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 16.w, vertical: 6.h),
-                          itemCount: _members.length,
-                          separatorBuilder: (_, __) => SizedBox(height: 6.h),
-                          itemBuilder: (_, i) {
-                            final m = _members[i];
-                            final uid = _extractId(m);
-                            if (uid == null) return const SizedBox.shrink();
-                            final assigned = _assignedIds.contains(uid);
-                            return Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12.r),
-                                border: Border.all(
-                                  color: assigned
-                                      ? _primary.withValues(alpha: 0.4)
-                                      : Colors.grey.shade200,
-                                ),
-                              ),
-                              child: CheckboxListTile(
-                                value: assigned,
-                                activeColor: _primary,
-                                title: Text(
-                                  _extractName(m),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13.5.sp,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  assigned
-                                      ? 'Assigned · Can mark attendance'
-                                      : 'Not assigned · No attendance access',
-                                  style: TextStyle(
-                                    fontSize: 11.5.sp,
-                                    color: assigned
-                                        ? const Color(0xFF16A34A)
-                                        : Colors.grey.shade600,
-                                  ),
-                                ),
-                                onChanged: (val) {
-                                  setState(() {
-                                    if (val == true) {
-                                      if (_assignedIds.length >=
-                                          _purchasedSeats) {
-                                        Fluttertoast.showToast(
-                                          msg:
-                                              'All $_purchasedSeats seats are used. Buy extra seats below or uncheck a member to replace.',
-                                        );
-                                        return;
-                                      }
-                                      _assignedIds.add(uid);
-                                    } else {
-                                      _assignedIds.remove(uid);
-                                    }
-                                  });
-                                },
-                              ),
-                            );
-                          },
-                        ),
-                ),
-
-                // ── Bottom Bar: Top-Up + Save ─────────────────────────────
-                Container(
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 12,
-                        offset: const Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Need more seats?',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12.5.sp,
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            onPressed: _topupSeats > 1
-                                ? () => setState(() => _topupSeats--)
-                                : null,
-                            icon: const Icon(Icons.remove_circle_outline),
-                          ),
-                          Text('+$_topupSeats',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700)),
-                          IconButton(
-                            onPressed: () => setState(() => _topupSeats++),
-                            icon: const Icon(Icons.add_circle_outline),
-                          ),
-                          OutlinedButton(
-                            onPressed: _openTopupSummary,
-                            child: Text(
-                                _subscriptionId == null ? 'Buy Seats' : 'Top Up'),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 8.h),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48.h,
-                        child: ElevatedButton(
-                          onPressed: _saving
-                              ? null
-                              : _purchasedSeats == 0
-                                  ? () => Navigator.pop(context, false)
-                                  : _saveAssignments,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _primary,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                          ),
-                          child: Text(
-                            _saving
-                                ? 'Saving...'
-                                : _purchasedSeats == 0
-                                    ? 'Buy a Plan First to Assign Seats'
-                                    : 'Save Member Assignments',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14.5.sp,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    return AttendanceAssignMembersV2Body(
+      loading: _loading,
+      saving: _saving,
+      purchasedSeats: _purchasedSeats,
+      topupSeats: _topupSeats,
+      subscriptionId: _subscriptionId,
+      members: _members,
+      assignedIds: _assignedIds,
+      extractId: _extractId,
+      extractName: _extractName,
+      onToggleMember: (uid, val) {
+        setState(() {
+          if (val == true) {
+            if (_assignedIds.length >= _purchasedSeats) {
+              Fluttertoast.showToast(
+                msg:
+                    'All $_purchasedSeats seats are used. Buy extra seats below or uncheck a member to replace.',
+              );
+              return;
+            }
+            _assignedIds.add(uid);
+          } else {
+            _assignedIds.remove(uid);
+          }
+        });
+      },
+      onDecrementTopup:
+          _topupSeats > 1 ? () => setState(() => _topupSeats--) : null,
+      onIncrementTopup: () => setState(() => _topupSeats++),
+      onOpenTopupSummary: _openTopupSummary,
+      onSaveAssignments: _saveAssignments,
+      onBackNoSeats: () => Navigator.pop(context, false),
     );
   }
 }

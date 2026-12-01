@@ -23,20 +23,25 @@ class SafeZoneView extends StatelessWidget {
         title: context.l10n.safeZone_title,
         subtitle: context.l10n.safeZone_appBarSubtitle,
         onInfoTap: () => _showSafeZoneHelp(context),
-      ),      body: Column(
-        children: [
-          SizedBox(height: 5.h),
-          SafeTabBar(controller: controller.tabController),
-          Expanded(
-            child: TabBarView(
-              controller: controller.tabController,
-              children: [
-                _buildIndividualTab(context, controller),
-                _buildGroupTab(context, controller),
-              ],
-            ),
+      ),      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Column(
+            children: [
+              SizedBox(height: 5.h),
+              SafeTabBar(controller: controller.tabController),
+              Expanded(
+                child: TabBarView(
+                  controller: controller.tabController,
+                  children: [
+                    _buildIndividualTab(context, controller),
+                    _buildGroupTab(context, controller),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

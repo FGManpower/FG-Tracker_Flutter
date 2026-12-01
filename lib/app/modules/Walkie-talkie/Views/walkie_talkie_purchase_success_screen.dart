@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'package:fgtracker/app/Core/util/currency_format.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Razorpay/Controller/razorpay_payment_controller.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_group_select_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -24,6 +26,10 @@ class WalkieTalkiePurchaseSuccessScreen extends StatefulWidget {
   final num? amountPaid;
   final String? paymentMethod;
   final String? transactionTime;
+  final String source;
+  final String? currency;
+  final int? groupId;
+  final int? subscriptionId;
 
   const WalkieTalkiePurchaseSuccessScreen({
     super.key,
@@ -36,6 +42,10 @@ class WalkieTalkiePurchaseSuccessScreen extends StatefulWidget {
     this.amountPaid,
     this.paymentMethod,
     this.transactionTime,
+    this.source = 'walkie',
+    this.currency,
+    this.groupId,
+    this.subscriptionId,
   });
 
   @override
@@ -59,7 +69,10 @@ class _WalkieTalkiePurchaseSuccessScreenState
   late final Animation<double> _contentFade;
   late final Animation<Offset> _contentSlide;
 
+  bool get _isAttendance => widget.source == 'attendance';
+
   bool get isTeam {
+    if (_isAttendance) return true;
     if (widget.isTeam == false) return false;
     if (controller.isTeam.value == false) return false;
     if (controller.memberCount.value <= 1 &&
@@ -80,6 +93,15 @@ class _WalkieTalkiePurchaseSuccessScreenState
   String get paymentMethod => controller.paymentMethod.value;
   String get formattedDateTime => controller.transactionTime.value.isNotEmpty ? controller.transactionTime.value : (widget.transactionTime ?? appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()));
 
+  String get _attendanceValidTillText {
+    final raw = widget.validTill.trim();
+    if (raw.isEmpty) return 'Active';
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return context.l10n.walkiePlan_successValidTill(raw);
+    return context.l10n.walkiePlan_successValidTill(
+        appDateFormat('dd MMM yyyy').format(dt));
+  }
+
   static const Color _primaryPurple = AppColors.primaryDarkblue;
   static const Color _bgSoft = AppColors.primarySecondaryBackground;
   static const Color _textDark = AppColors.authTextNavy;
@@ -95,9 +117,15 @@ class _WalkieTalkiePurchaseSuccessScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
+    if (_isAttendance &&
+        widget.currency != null &&
+        widget.currency!.isNotEmpty) {
+      controller.currency.value = CurrencyFormat.code(widget.currency);
+    }
 
-    controller.isTeam.value = widget.isTeam;
-    if (widget.memberCount <= 1 &&
+    controller.isTeam.value = _isAttendance ? true : widget.isTeam;
+    if (!_isAttendance &&
+        widget.memberCount <= 1 &&
         widget.planTitle.toLowerCase().contains("individual")) {
       controller.isTeam.value = false;
     }
@@ -204,7 +232,14 @@ class _WalkieTalkiePurchaseSuccessScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: !_isAttendance,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isAttendance) {
+          Navigator.of(context).pop(true);
+        }
+      },
+      child: Scaffold(
       backgroundColor: _bgSoft,
       body: SafeArea(
         child: LayoutBuilder(
@@ -256,9 +291,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                                 ),
                                 SizedBox(height: 4.h),
                                 Text(
-                                  isTeam
-                                      ? context.l10n.walkiePlan_successTeamActive
-                                      : context.l10n.walkiePlan_successIndividualActive,
+                                  _isAttendance
+                                      ? 'Your Attendance subscription is now active.'
+                                      : (isTeam
+                                          ? context.l10n.walkiePlan_successTeamActive
+                                          : context.l10n.walkiePlan_successIndividualActive),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12.5.sp.clamp(11.0, 14.0),
@@ -330,6 +367,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
           },
         ),
       ),
+    ),
     );
   }
 
@@ -744,7 +782,26 @@ class _WalkieTalkiePurchaseSuccessScreenState
 
           // Quick Share / Copy Receipt action
           GestureDetector(
-            onTap: () => controller.shareReceipt(),
+            onTap: () {
+              if (_isAttendance) {
+                HapticFeedback.lightImpact();
+                final ord = widget.orderId;
+                final receiptText =
+                    "FG Tracker - Attendance Payment Receipt\n"
+                    "Plan: $planTitle\n"
+                    "Seats: $memberCount\n"
+                    "Amount: ${controller.money(amountPaid)}\n"
+                    "Payment ID: $paymentId\n"
+                    "${ord != null && ord.isNotEmpty ? 'Order ID: $ord\n' : ''}"
+                    "Date: $formattedDateTime\n"
+                    "Payment Mode: $paymentMethod\n"
+                    "Status: Completed";
+                Clipboard.setData(ClipboardData(text: receiptText));
+                _showCopiedSnackbar(context.l10n.walkiePlan_successReceiptCopied);
+              } else {
+                controller.shareReceipt();
+              }
+            },
             child: Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 8.h),
@@ -865,7 +922,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isTeam ? Icons.groups_rounded : Icons.person_rounded,
+              _isAttendance
+                  ? Icons.event_available_rounded
+                  : (isTeam ? Icons.groups_rounded : Icons.person_rounded),
               color: _primaryPurple,
               size: 22.sp.clamp(19.0, 25.0),
             ),
@@ -880,7 +939,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  walkiePlanTitleText(planTitle, context.l10n),
+                  _isAttendance
+                      ? planTitle
+                      : walkiePlanTitleText(planTitle, context.l10n),
                   style: TextStyle(
                     fontSize: 15.sp.clamp(13.5, 16.5),
                     fontFamily: FontFamily.interBold,
@@ -889,7 +950,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                 ),
                 SizedBox(height: 3.h),
                 Text(
-                  context.l10n.common_membersCount(isTeam ? memberCount : 1),
+                  _isAttendance
+                      ? context.l10n.common_membersCount(memberCount)
+                      : context.l10n.common_membersCount(isTeam ? memberCount : 1),
                   style: TextStyle(
                     fontSize: 12.5.sp.clamp(11.0, 13.5),
                     fontFamily: FontFamily.interMedium,
@@ -898,7 +961,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  context.l10n.walkiePlan_successValidTill(validTill),
+                  _isAttendance
+                      ? _attendanceValidTillText
+                      : context.l10n.walkiePlan_successValidTill(validTill),
                   style: TextStyle(
                     fontSize: 11.5.sp.clamp(10.5, 12.5),
                     fontFamily: FontFamily.interRegular,
@@ -960,8 +1025,23 @@ class _WalkieTalkiePurchaseSuccessScreenState
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Walkie Talkie Device Graphic
-            _buildMiniWalkieGraphic(),
+            // Walkie Talkie Device Graphic (Attendance icon for Attendance)
+            _isAttendance
+                ? Container(
+                    width: 64.w.clamp(58.0, 72.0),
+                    height: 64.w.clamp(58.0, 72.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFDFE6FB)),
+                    ),
+                    child: Icon(
+                      Icons.group_add_rounded,
+                      color: _primaryPurple,
+                      size: 30.sp.clamp(26.0, 34.0),
+                    ),
+                  )
+                : _buildMiniWalkieGraphic(),
 
             SizedBox(width: 12.w),
 
@@ -981,7 +1061,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ),
                   SizedBox(height: 3.h),
                   Text(
-                    isTeam ? context.l10n.walkiePlan_successAssignWalkieAccess : context.l10n.walkiePlan_successStartCommunicating,
+                    _isAttendance
+                        ? 'Assign Attendance Access'
+                        : (isTeam
+                            ? context.l10n.walkiePlan_successAssignWalkieAccess
+                            : context.l10n.walkiePlan_successStartCommunicating),
                     style: TextStyle(
                       fontSize: 14.5.sp.clamp(13.5, 16.0),
                       fontFamily: FontFamily.interBold,
@@ -990,9 +1074,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ),
                   SizedBox(height: 3.h),
                   Text(
-                    isTeam
-                        ? context.l10n.walkiePlan_successSelectMembersDesc
-                        : context.l10n.walkiePlan_successIndividualActiveDesc,
+                    _isAttendance
+                        ? 'Choose which members can mark & manage attendance.'
+                        : (isTeam
+                            ? context.l10n.walkiePlan_successSelectMembersDesc
+                            : context.l10n.walkiePlan_successIndividualActiveDesc),
                     style: TextStyle(
                       fontSize: 11.5.sp.clamp(10.5, 12.5),
                       fontFamily: FontFamily.interRegular,
@@ -1051,6 +1137,33 @@ class _WalkieTalkiePurchaseSuccessScreenState
   // TIMELINE / STEPPER (1, 2, 3)
   // ==========================================
   Widget _buildTimelineStepper() {
+    if (_isAttendance) {
+      return Column(
+        children: [
+          _buildTimelineStepItem(
+            stepNumber: "1",
+            title: 'Assign Attendance Access',
+            subtitle: 'Choose which members receive attendance seats.',
+            isCompletedOrActive: true,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "2",
+            title: 'Mark Daily Attendance',
+            subtitle: 'Assigned members can check in inside your groups.',
+            isCompletedOrActive: false,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "3",
+            title: 'Track & Export Reports',
+            subtitle: 'Monitor attendance logs and download summaries.',
+            isCompletedOrActive: false,
+            showConnector: false,
+          ),
+        ],
+      );
+    }
     if (!isTeam) {
       return Column(
         children: [
@@ -1216,9 +1329,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              isTeam
-                  ? context.l10n.walkiePlan_successManageAccessNote
-                  : context.l10n.walkiePlan_successIndividualLinkedNote,
+              _isAttendance
+                  ? 'You can manage or reassign attendance seats anytime from Attendance Plans.'
+                  : (isTeam
+                      ? context.l10n.walkiePlan_successManageAccessNote
+                      : context.l10n.walkiePlan_successIndividualLinkedNote),
               style: TextStyle(
                 fontSize: 11.sp.clamp(10.0, 12.0),
                 fontFamily: FontFamily.interMedium,
@@ -1362,7 +1477,22 @@ class _WalkieTalkiePurchaseSuccessScreenState
   }
 
   // Navigate to Assign Members
-  void _navigateToAssignMembers() => controller.navigateToAssignMembers();
+  Future<void> _navigateToAssignMembers() async {
+    if (_isAttendance) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AttendanceAssignMemberScreen(
+            groupId: widget.groupId,
+            subscriptionId: widget.subscriptionId,
+            purchasedSeats: memberCount,
+          ),
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+      return;
+    }
+    controller.navigateToAssignMembers();
+  }
 
   // ==========================================
   // "NOT NOW?" BOTTOM SHEET (Image 2)
@@ -1430,7 +1560,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16.w),
                     child: Text(
-                      context.l10n.walkiePlan_successAssignLaterNote,
+                      _isAttendance
+                          ? 'You can assign attendance seats later from Attendance Plans anytime.'
+                          : context.l10n.walkiePlan_successAssignLaterNote,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12.5.sp.clamp(11.5, 14.0),
@@ -1466,7 +1598,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Text(
-                            context.l10n.walkiePlan_successNoAccessUntilAssigned,
+                            _isAttendance
+                                ? 'Your plan is active. Members will not have attendance access until you assign seats.'
+                                : context.l10n.walkiePlan_successNoAccessUntilAssigned,
                             style: TextStyle(
                               fontSize: 11.5.sp.clamp(10.5, 12.5),
                               fontFamily: FontFamily.interRegular,
@@ -1525,7 +1659,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                             ),
                             onPressed: () {
                               Navigator.pop(ctx);
-                              controller.navigateToHome();
+                              if (_isAttendance) {
+                                Navigator.of(context).pop(true);
+                              } else {
+                                controller.navigateToHome();
+                              }
                             },
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -1534,7 +1672,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
-                                      context.l10n.walkiePlan_successContinueHome,
+                                      _isAttendance
+                                          ? context.l10n.common_done
+                                          : context.l10n.walkiePlan_successContinueHome,
                                       style: TextStyle(
                                         fontSize: 13.5.sp.clamp(12.0, 15.0),
                                         fontFamily: FontFamily.interBold,
