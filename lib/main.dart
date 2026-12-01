@@ -288,6 +288,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       // Also consume pending accept if app comes back to foreground after
       // user accepted from notification while app was backgrounded.
       CallKitService.instance.markAppReady();
+
+      if (Platform.isIOS) {
+        AppShareService.instance.checkPendingOnResume();
+      }
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       // User is no longer actively using the mobile device - disconnect chat socket so peers see offline/last-seen
       try {

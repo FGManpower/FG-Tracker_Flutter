@@ -6,7 +6,12 @@ class ShareViewController: UIViewController {
     private let pendingDefaultsKey = "pending_share_payload"
     private let hostShareUrl = URL(string: "fgtracker://share-intake")!
 
+    private let pendingFileName = "pending_payload.json"
+
     private var hasStartedExtraction = false
+    private var hasAppeared = false
+    private var readyToOpenHost = false
+    private var didTriggerHostOpen = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -28,9 +33,13 @@ class ShareViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !hasStartedExtraction else { return }
-        hasStartedExtraction = true
-        extractAndOpenHostApp()
+        hasAppeared = true
+        if !hasStartedExtraction {
+            hasStartedExtraction = true
+            extractAndOpenHostApp()
+            return
+        }
+        triggerOpenHostIfReady()
     }
 
     private func startExtractionIfReady() {
@@ -40,6 +49,12 @@ class ShareViewController: UIViewController {
         }
         hasStartedExtraction = true
         extractAndOpenHostApp()
+    }
+
+    private func triggerOpenHostIfReady() {
+        guard hasAppeared, readyToOpenHost, !didTriggerHostOpen else { return }
+        didTriggerHostOpen = true
+        openHostApp()
     }
 
     private func extractAndOpenHostApp() {
@@ -200,14 +215,20 @@ class ShareViewController: UIViewController {
                 payload["kind"] = "text"
             }
 
-            if let defaults = UserDefaults(suiteName: self.appGroupId),
-               let jsonData = try? JSONSerialization.data(withJSONObject: payload),
+            if let jsonData = try? JSONSerialization.data(withJSONObject: payload),
                let jsonString = String(data: jsonData, encoding: .utf8) {
-                defaults.set(jsonString, forKey: self.pendingDefaultsKey)
-                defaults.synchronize()
+                if let containerDir = shareDir {
+                    let pendingFileUrl = containerDir.appendingPathComponent(self.pendingFileName)
+                    try? jsonData.write(to: pendingFileUrl, options: [.atomic])
+                }
+                if let defaults = UserDefaults(suiteName: self.appGroupId) {
+                    defaults.set(jsonString, forKey: self.pendingDefaultsKey)
+                    defaults.synchronize()
+                }
             }
 
-            self.openHostApp()
+            self.readyToOpenHost = true
+            self.triggerOpenHostIfReady()
         }
     }
 
@@ -336,18 +357,51 @@ class ShareViewController: UIViewController {
     }
 
     private func openHostApp() {
+        var didComplete = false
+        func finishOnce() {
+            DispatchQueue.main.async {
+                guard !didComplete else { return }
+                didComplete = true
+                self.finishExtension()
+            }
+        }
+
+        // Fallback watchdog so the extension never lingers if openURL completion hangs.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            finishOnce()
+        }
+
         var responder: UIResponder? = self
-        let selector = sel_registerName("openURL:")
         while let current = responder {
-            if current.responds(to: selector) {
-                current.perform(selector, with: hostShareUrl)
-                break
+            if let application = current as? UIApplication {
+                application.open(hostShareUrl, options: [:]) { success in
+                    if !success, let context = self.extensionContext {
+                        context.open(self.hostShareUrl) { _ in
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                finishOnce()
+                            }
+                        }
+                        return
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        finishOnce()
+                    }
+                }
+                return
             }
             responder = current.next
         }
-        DispatchQueue.main.async {
-            self.finishExtension()
+
+        if let context = extensionContext {
+            context.open(hostShareUrl) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    finishOnce()
+                }
+            }
+            return
         }
+
+        finishOnce()
     }
 
     private func finishExtension() {

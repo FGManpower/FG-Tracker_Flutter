@@ -16,6 +16,7 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart'
 import 'package:fgtracker/app/Model/ForwardMessageModel.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/ForwardMessageController.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -47,8 +48,12 @@ class AppShareService {
   StreamSubscription<dynamic>? _intakeSub;
   bool _intakeInitialized = false;
   bool _isConsumingPending = false;
+  SharePayload? _inMemoryPending;
   String? _lastHandledKey;
   DateTime? _lastHandledAt;
+
+  bool get hasPendingShare =>
+      _inMemoryPending != null && !_inMemoryPending!.isEmpty;
 
   // ---------------------------------------------------------------------------
   // Outgoing OS Share Sheet (WhatsApp, Instagram, Telegram, Gmail, Drive, etc.)
@@ -419,6 +424,21 @@ class AppShareService {
     }
   }
 
+  /// Checks for a freshly delivered iOS App Group payload when returning from
+  /// background in case the native EventChannel sink was not yet attached.
+  Future<void> checkPendingOnResume() async {
+    if (!Platform.isIOS) return;
+    try {
+      final payload =
+          await _intakeChannel.invokeMethod<dynamic>('getInitialSharedPayload');
+      if (payload != null) {
+        await _processNativeEvent(payload);
+      }
+    } catch (e) {
+      AppLog.d('checkPendingOnResume skipped: $e');
+    }
+  }
+
   Future<void> _processNativeEvent(dynamic event) async {
     if (event is! Map) return;
 
@@ -475,6 +495,9 @@ class AppShareService {
 
     if (isBootstrapping) {
       await savePendingShare(payload);
+      if (Platform.isIOS) {
+        unawaited(ForwardMessageController.preWarm());
+      }
       return;
     }
 
@@ -482,6 +505,7 @@ class AppShareService {
   }
 
   Future<void> savePendingShare(SharePayload payload) async {
+    _inMemoryPending = payload;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_pendingPrefsKey, payload.toJsonString());
@@ -491,6 +515,15 @@ class AppShareService {
   }
 
   Future<SharePayload?> loadPendingShare() async {
+    final mem = _inMemoryPending;
+    if (mem != null && !mem.isEmpty) {
+      final ageMs = DateTime.now().millisecondsSinceEpoch -
+          (mem.createdAtMs ?? DateTime.now().millisecondsSinceEpoch);
+      if (ageMs <= _pendingMaxAge.inMilliseconds) {
+        return mem;
+      }
+      _inMemoryPending = null;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_pendingPrefsKey);
@@ -502,6 +535,7 @@ class AppShareService {
         await clearPendingShare();
         return null;
       }
+      _inMemoryPending = payload;
       return payload;
     } catch (e) {
       AppLog.e('loadPendingShare error: $e');
@@ -511,6 +545,7 @@ class AppShareService {
   }
 
   Future<void> clearPendingShare() async {
+    _inMemoryPending = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_pendingPrefsKey);
@@ -533,8 +568,10 @@ class AppShareService {
         return;
       }
 
-      // Let HomeScreen & sockets finish settling one frame before pushing.
-      await Future.delayed(const Duration(milliseconds: 350));
+      if (!Platform.isIOS) {
+        // Let Android HomeScreen & sockets finish settling one frame before pushing.
+        await Future.delayed(const Duration(milliseconds: 350));
+      }
       if (!ShareValidationService.isUserAuthenticated()) return;
       await openForwardForPayload(pending);
     } finally {
@@ -552,6 +589,20 @@ class AppShareService {
     final validation = await ShareValidationService.validatePayloadFiles(payload);
     if (!validation.isValid) {
       _showValidationError(validation);
+      return;
+    }
+
+    if (Platform.isIOS && Get.currentRoute == Routes.forwardMessageScreen) {
+      Get.back();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Get.toNamed(
+          Routes.forwardMessageScreen,
+          arguments: {
+            'sharePayload': payload,
+            'sourceType': payload.source,
+          },
+        );
+      });
       return;
     }
 

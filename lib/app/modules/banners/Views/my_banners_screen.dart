@@ -7,6 +7,7 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
+import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -284,28 +285,28 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     }
   }
 
+  void _handleBack() {
+    if (Navigator.of(context).canPop()) {
+      Get.back();
+    } else {
+      Get.offAllNamed(Routes.Home_Screen);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isWideScreen = MediaQuery.of(context).size.width > 550;
-    return Scaffold(
-      backgroundColor: AppColors.primarySecondaryBackground,
-      appBar: _buildAppBar(isWideScreen),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primaryDarkblue,
-        foregroundColor: AppColors.white,
-        elevation: 2,
-        onPressed: () => Get.to(() => const BannerPlansScreen()),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          'Book Ad',
-          style: TextStyle(
-            fontSize: 13.5.sp,
-            fontFamily: FontFamily.interSemiBold,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      body: SafeArea(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.primarySecondaryBackground,
+        appBar: _buildAppBar(isWideScreen),
+        body: SafeArea(
         top: false,
         child: Center(
           child: ConstrainedBox(
@@ -370,7 +371,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                                   parent: BouncingScrollPhysics(),
                                 ),
                                 padding: EdgeInsets.fromLTRB(
-                                    16.w, 4.h, 16.w, 88.h),
+                                    16.w, 4.h, 16.w, 20.h),
                                 itemCount: _ads.length,
                                 separatorBuilder: (_, __) =>
                                     SizedBox(height: 14.h),
@@ -384,6 +385,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -397,7 +399,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       toolbarHeight: 64.h.clamp(58.0, 72.0),
       automaticallyImplyLeading: false,
       leadingWidth: AppBarStyle.leadingWidth,
-      leading: AppBarStyle.leading(onTap: () => Get.back()),
+      leading: AppBarStyle.leading(onTap: _handleBack),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,

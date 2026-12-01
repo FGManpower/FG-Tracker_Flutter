@@ -61,8 +61,11 @@ private let candidateTokenPrefKeys = [
     private var shareIntakeChannel: FlutterMethodChannel?
     private var shareIntakeEventSink: FlutterEventSink?
     private var pendingSharePayload: [String: Any]?
+    private var pendingShareFromLaunchUrl = false
     private let shareAppGroupId = "group.com.fg.fgtracker"
     private let shareDefaultsKey = "pending_share_payload"
+    private let sharePendingFileName = "pending_payload.json"
+    private let staleAppGroupShareMaxAgeMs: Double = 90_000
 
     override func application(
         _ application: UIApplication,
@@ -85,10 +88,23 @@ private let candidateTokenPrefKeys = [
             setupWalkieNotificationCategories()
         }
 
-        let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+        var effectiveLaunchOptions = launchOptions
+        if let launchUrl = launchOptions?[.url] as? URL,
+           launchUrl.scheme == "fgtracker",
+           launchUrl.host == "share-intake" {
+            pendingShareFromLaunchUrl = true
+            var cleaned = launchOptions
+            cleaned?.removeValue(forKey: .url)
+            effectiveLaunchOptions = cleaned
+        }
+
+        let launched = super.application(application, didFinishLaunchingWithOptions: effectiveLaunchOptions)
         setupAudioRouteChannelIfNeeded()
         setupActiveChatChannel()
         setupShareIntakeChannelsIfNeeded()
+        if pendingShareFromLaunchUrl {
+            deliverAppGroupShareIfPresent(ignoreAge: true)
+        }
         if let vc = window?.rootViewController as? FlutterViewController {
             WalkieLiveActivityManager.shared.setup(binaryMessenger: vc.binaryMessenger)
         }
@@ -100,7 +116,8 @@ private let candidateTokenPrefKeys = [
         enteredBackgroundAt = nil
         setupAudioRouteChannelIfNeeded()
         setupShareIntakeChannelsIfNeeded()
-        deliverAppGroupShareIfPresent()
+        deliverAppGroupShareIfPresent(ignoreAge: pendingShareFromLaunchUrl)
+        pendingShareFromLaunchUrl = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
             self?.flushRecentsCallback()
         }
@@ -230,16 +247,18 @@ private let candidateTokenPrefKeys = [
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
+        if url.scheme == "fgtracker", url.host == "share-intake" {
+            setupShareIntakeChannelsIfNeeded()
+            deliverAppGroupShareIfPresent(ignoreAge: true)
+            return true
+        }
+
         if let vc = window?.rootViewController as? FlutterViewController {
             let channel = FlutterMethodChannel(
                 name: "com.yourapp.notifications",
                 binaryMessenger: vc.binaryMessenger
             )
             channel.invokeMethod("handleDeepLink", arguments: url.absoluteString)
-
-            if url.scheme == "fgtracker", url.host == "share-intake" {
-                deliverAppGroupShareIfPresent()
-            }
 
             if url.scheme == "fgtracker", url.host == "walkie" {
                 var queryItems: [String: String] = [:]
@@ -1954,7 +1973,7 @@ private let candidateTokenPrefKeys = [
                     self.pendingSharePayload = nil
                     result(pending)
                 } else {
-                    result(self.popAppGroupSharePayload())
+                    result(self.popAppGroupSharePayload(ignoreAge: self.pendingShareFromLaunchUrl))
                 }
             } else {
                 result(FlutterMethodNotImplemented)
@@ -1975,14 +1994,14 @@ private let candidateTokenPrefKeys = [
             if let pending = pendingSharePayload {
                 pendingSharePayload = nil
                 sink(pending)
-            } else if let payload = popAppGroupSharePayload() {
+            } else if let payload = popAppGroupSharePayload(ignoreAge: pendingShareFromLaunchUrl) {
                 sink(payload)
             }
         }
     }
 
-    private func deliverAppGroupShareIfPresent() {
-        guard let payload = popAppGroupSharePayload() else { return }
+    private func deliverAppGroupShareIfPresent(ignoreAge: Bool = false) {
+        guard let payload = popAppGroupSharePayload(ignoreAge: ignoreAge) else { return }
         if let sink = shareIntakeEventSink {
             sink(payload)
         } else {
@@ -1990,18 +2009,41 @@ private let candidateTokenPrefKeys = [
         }
     }
 
-    private func popAppGroupSharePayload() -> [String: Any]? {
-        guard let defaults = UserDefaults(suiteName: shareAppGroupId),
-              let raw = defaults.string(forKey: shareDefaultsKey),
-              !raw.isEmpty else {
-            return nil
-        }
-        defaults.removeObject(forKey: shareDefaultsKey)
-        defaults.synchronize()
+    private func popAppGroupSharePayload(ignoreAge: Bool = false) -> [String: Any]? {
+        var rawData: Foundation.Data?
 
-        guard let data = raw.data(using: .utf8),
+        if let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: shareAppGroupId) {
+            let fileUrl = containerUrl
+                .appendingPathComponent("share_intake", isDirectory: true)
+                .appendingPathComponent(sharePendingFileName)
+            if FileManager.default.fileExists(atPath: fileUrl.path) {
+                rawData = try? Foundation.Data(contentsOf: fileUrl)
+                try? FileManager.default.removeItem(at: fileUrl)
+            }
+        }
+
+        if let defaults = UserDefaults(suiteName: shareAppGroupId) {
+            if rawData == nil,
+               let raw = defaults.string(forKey: shareDefaultsKey),
+               !raw.isEmpty {
+                rawData = raw.data(using: .utf8)
+            }
+            if defaults.object(forKey: shareDefaultsKey) != nil {
+                defaults.removeObject(forKey: shareDefaultsKey)
+                defaults.synchronize()
+            }
+        }
+
+        guard let data = rawData,
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return nil
+        }
+
+        if !ignoreAge, let createdAt = dict["createdAtMs"] as? NSNumber {
+            let nowMs = Date().timeIntervalSince1970 * 1000.0
+            if (nowMs - createdAt.doubleValue) > staleAppGroupShareMaxAgeMs {
+                return nil
+            }
         }
         return dict
     }

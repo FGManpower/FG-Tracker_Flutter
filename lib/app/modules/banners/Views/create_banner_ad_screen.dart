@@ -47,7 +47,12 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   _BookStep _currentStep = _BookStep.slot;
 
-  DateTime _startDate = DateTime.now();
+  DateTime get _tomorrowDate {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+  }
+
+  late DateTime _startDate = _tomorrowDate;
   bool _loadingSlots = true;
   SlotAvailabilityResponse? _availability;
   int? _selectedSlot;
@@ -116,12 +121,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    final minDate = _tomorrowDate;
+    final maxDate = minDate.add(const Duration(days: 180));
+    final initial = _startDate.isBefore(minDate) ? minDate : _startDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startDate,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 180)),
+      initialDate: initial,
+      firstDate: minDate,
+      lastDate: maxDate,
     );
     if (picked != null) {
       setState(() => _startDate = picked);

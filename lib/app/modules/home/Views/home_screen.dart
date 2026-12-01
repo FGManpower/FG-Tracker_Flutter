@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
@@ -112,13 +113,21 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _initializeHomeServices() async {
+    final bool fastShareIos =
+        Platform.isIOS && AppShareService.instance.hasPendingShare;
+    if (fastShareIos) {
+      unawaited(AppShareService.instance.consumePendingOnHomeReady());
+    }
+
     await trackingController.loadLocationSharing();
 
     await SocketService.instance.init(ConstRes.socketUrl);
 
     trackingController.initializeLocation();
 
-    await AppShareService.instance.consumePendingOnHomeReady();
+    if (!fastShareIos) {
+      await AppShareService.instance.consumePendingOnHomeReady();
+    }
 
     unawaited(ForwardMessageController.preWarm());
   }

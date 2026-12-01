@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,8 +12,15 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primarySecondaryBackground,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          Get.offAllNamed(Routes.Home_Screen);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.primarySecondaryBackground,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -160,7 +168,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14.r),
                       ),
                     ),
-                    onPressed: () => Get.offAllNamed('/home'),
+                    onPressed: () => Get.offAllNamed(Routes.Home_Screen),
                     child: Text(
                       'Back to Home',
                       style: TextStyle(
@@ -177,6 +185,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
