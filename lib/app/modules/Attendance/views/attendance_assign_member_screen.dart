@@ -56,7 +56,9 @@ class _AttendanceAssignMemberScreenState
         if (widget.initialAssignedIds == null) {
           _assignedIds = Set<int>.from(res.assignedMemberIds);
         }
-        if (res.purchasedSeats > 0) _purchasedSeats = res.purchasedSeats;
+        if (res.purchasedSeats > 0 || res.subscriptionId == null) {
+          _purchasedSeats = res.purchasedSeats;
+        }
         if (res.subscriptionId != null) _subscriptionId = res.subscriptionId;
       });
     } catch (e) {

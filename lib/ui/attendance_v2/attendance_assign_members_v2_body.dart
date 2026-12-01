@@ -63,22 +63,281 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 600),
+                child: purchasedSeats == 0
+                    ? _buildZeroSeatsView(context)
+                    : Column(
+                        children: [
+                          Padding(
+                            padding:
+                                EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 10.h),
+                            child: _buildSeatUsageCard(),
+                          ),
+                          Expanded(
+                            child: members.isEmpty
+                                ? _buildEmptyState()
+                                : _buildMembersList(),
+                          ),
+                          _buildBottomBar(context),
+                        ],
+                      ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildZeroSeatsView(BuildContext context) {
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final int filledCount = topupSeats.clamp(1, 6);
+
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 16.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 210.w,
+                    child: Wrap(
+                      spacing: 14.w,
+                      runSpacing: 14.h,
+                      alignment: WrapAlignment.center,
+                      children: List.generate(6, (i) {
+                        final filled = i < filledCount;
+                        return AnimatedContainer(
+                          duration: disableAnim
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          width: 56.w,
+                          height: 56.w,
+                          decoration: BoxDecoration(
+                            color: filled
+                                ? AttendanceV2Theme.primary
+                                : Colors.white.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(16.r),
+                            border: Border.all(
+                              color: filled
+                                  ? AttendanceV2Theme.primary
+                                  : const Color(0xFFD7D2F2),
+                              width: 1.4,
+                            ),
+                            boxShadow: filled
+                                ? AttendanceV2Theme.primaryButtonShadow
+                                : null,
+                          ),
+                          child: Icon(
+                            Icons.event_seat_rounded,
+                            size: 24.sp,
+                            color: filled
+                                ? Colors.white
+                                : AttendanceV2Theme.textSecondary
+                                    .withValues(alpha: 0.45),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+                  Text(
+                    'Buy seats to start',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AttendanceV2Theme.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w),
+                    child: Text(
+                      'Each seat lets one person from your groups mark attendance.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w400,
+                        color: AttendanceV2Theme.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 28.h),
+                  Container(
+                    padding: EdgeInsets.all(16.w),
+                    decoration: AttendanceV2Theme.cardDecoration(),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'How many?',
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AttendanceV2Theme.textPrimary,
+                                ),
+                              ),
+                              SizedBox(height: 8.h),
+                              Row(
+                                children: [
+                                  _miniAvatar(
+                                    AttendanceV2Theme.tint,
+                                    AttendanceV2Theme.primary,
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  _miniAvatar(
+                                    const Color(0xFFE9FBF3),
+                                    AttendanceV2Theme.successHero,
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  _miniAvatar(
+                                    const Color(0xFFFEF3C7),
+                                    const Color(0xFFD97706),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 6.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: AttendanceV2Theme.tint,
+                            borderRadius: BorderRadius.circular(18.r),
+                            border:
+                                Border.all(color: AttendanceV2Theme.cardBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _zeroStepBtn(
+                                icon: Icons.remove_rounded,
+                                onTap: onDecrementTopup,
+                                filled: false,
+                              ),
+                              SizedBox(
+                                width: 34.w,
+                                child: Center(
+                                  child: AnimatedSwitcher(
+                                    duration: disableAnim
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 140),
+                                    child: Text(
+                                      '$topupSeats',
+                                      key: ValueKey<int>(topupSeats),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15.5.sp,
+                                        color: AttendanceV2Theme.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _zeroStepBtn(
+                                icon: Icons.add_rounded,
+                                onTap: onIncrementTopup,
+                                filled: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AttendanceV2BottomBar(
+          child: Row(
+            children: [
+              Expanded(
+                flex: 4,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 10.h),
-                      child: _buildSeatUsageCard(),
+                    Text(
+                      'Selected',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        color: AttendanceV2Theme.textSecondary,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                    Expanded(
-                      child: members.isEmpty
-                          ? _buildEmptyState()
-                          : _buildMembersList(),
+                    SizedBox(height: 2.h),
+                    Text(
+                      '$topupSeats ${topupSeats == 1 ? 'seat' : 'seats'}',
+                      style: TextStyle(
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AttendanceV2Theme.textPrimary,
+                      ),
                     ),
-                    _buildBottomBar(context),
                   ],
                 ),
               ),
-            ),
+              SizedBox(width: 12.w),
+              Expanded(
+                flex: 6,
+                child: AttendanceV2PrimaryButton(
+                  label: 'Continue',
+                  trailingIcon: Icons.arrow_forward_rounded,
+                  onPressed: onOpenTopupSummary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _miniAvatar(Color bg, Color fg) {
+    return Container(
+      width: 24.w,
+      height: 24.w,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(Icons.person_outline_rounded, size: 13.sp, color: fg),
+    );
+  }
+
+  Widget _zeroStepBtn({
+    required IconData icon,
+    required VoidCallback? onTap,
+    required bool filled,
+  }) {
+    final enabled = onTap != null;
+    return Material(
+      color: filled
+          ? (enabled ? AttendanceV2Theme.primary : AttendanceV2Theme.tintDeep)
+          : Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 32.w,
+          height: 32.w,
+          child: Icon(
+            icon,
+            size: 18.sp,
+            color: filled
+                ? Colors.white
+                : (enabled
+                    ? AttendanceV2Theme.textPrimary
+                    : AttendanceV2Theme.textSecondary.withValues(alpha: 0.4)),
+          ),
+        ),
+      ),
     );
   }
 
