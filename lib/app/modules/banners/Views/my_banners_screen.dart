@@ -534,6 +534,10 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                 icon: Icons.touch_app_outlined,
                 label: 'Clicks: ${ad.clicksCount}',
               ),
+              _metaChip(
+                icon: Icons.ads_click_rounded,
+                label: 'CTA: ${ad.ctaClicksCount}',
+              ),
             ],
           ),
           if (ad.startsAt != null && ad.expiresAt != null) ...[

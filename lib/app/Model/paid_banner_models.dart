@@ -204,6 +204,7 @@ class UserBannerAdModel {
   final String? expiresAt;
   final int impressionsCount;
   final int clicksCount;
+  final int ctaClicksCount;
   final String? imageUrl;
   final String? planName;
   final int? planDurationDays;
@@ -225,6 +226,7 @@ class UserBannerAdModel {
     this.expiresAt,
     required this.impressionsCount,
     required this.clicksCount,
+    this.ctaClicksCount = 0,
     this.imageUrl,
     this.planName,
     this.planDurationDays,
@@ -250,6 +252,7 @@ class UserBannerAdModel {
       expiresAt: json['expiresAt']?.toString(),
       impressionsCount: (json['impressionsCount'] as num?)?.toInt() ?? 0,
       clicksCount: (json['clicksCount'] as num?)?.toInt() ?? 0,
+      ctaClicksCount: (json['ctaClicksCount'] as num?)?.toInt() ?? 0,
       imageUrl: json['imageUrl']?.toString(),
       planName: plan?['name']?.toString(),
       planDurationDays: (plan?['durationDays'] as num?)?.toInt(),

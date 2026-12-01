@@ -40,6 +40,7 @@ class BannerData {
   String? ctaText;
   int impressionsCount;
   int clicksCount;
+  int ctaClicksCount;
   String? imageUrl;
   String? startsAt;
   String? expiresAt;
@@ -55,6 +56,7 @@ class BannerData {
     this.ctaText,
     this.impressionsCount = 0,
     this.clicksCount = 0,
+    this.ctaClicksCount = 0,
     this.imageUrl,
     this.startsAt,
     this.expiresAt,
@@ -63,7 +65,8 @@ class BannerData {
   BannerData.fromJson(Map<String, dynamic> json)
       : isSponsored = json['isSponsored'] == true,
         impressionsCount = (json['impressionsCount'] as num?)?.toInt() ?? 0,
-        clicksCount = (json['clicksCount'] as num?)?.toInt() ?? 0 {
+        clicksCount = (json['clicksCount'] as num?)?.toInt() ?? 0,
+        ctaClicksCount = (json['ctaClicksCount'] as num?)?.toInt() ?? 0 {
     id = json['id'];
     userId = (json['userId'] as num?)?.toInt();
     slotNumber = json['slotNumber'];
@@ -104,6 +107,7 @@ class BannerData {
     data['ctaText'] = ctaText;
     data['impressionsCount'] = impressionsCount;
     data['clicksCount'] = clicksCount;
+    data['ctaClicksCount'] = ctaClicksCount;
     data['imageUrl'] = imageUrl;
     data['startsAt'] = startsAt;
     data['expiresAt'] = expiresAt;

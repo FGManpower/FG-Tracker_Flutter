@@ -430,6 +430,25 @@ class _BannerSliderState extends State<BannerSlider> {
                           ),
                         ],
                       ),
+                      Column(
+                        children: [
+                          Text(
+                            '${banner.ctaClicksCount}',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF0EA5E9),
+                            ),
+                          ),
+                          Text(
+                            'CTA Clicks',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
                       if (isOwner)
                         Column(
                           children: [
@@ -513,6 +532,12 @@ class _BannerSliderState extends State<BannerSlider> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       onPressed: () async {
+                        if (banner.id != null) {
+                          setState(() {
+                            banner.ctaClicksCount += 1;
+                          });
+                          BannerRepo.trackEvent(banner.id!, 'cta_click');
+                        }
                         Navigator.pop(ctx);
                         final uri = Uri.tryParse(target);
                         if (uri != null) {
@@ -552,28 +577,14 @@ class _BannerSliderState extends State<BannerSlider> {
             : banner.imageUrl.toString());
 
     return GestureDetector(
-      onTap: () async {
-        if (isOwnBanner) {
-          _showBannerDetailSheet(banner, resolvedUrl, isOwner: true);
-          return;
-        }
-
-        if (banner.id != null) {
+      onTap: () {
+        if (!isOwnBanner && banner.id != null) {
           setState(() {
             banner.clicksCount += 1;
           });
           BannerRepo.trackEvent(banner.id!, 'click');
         }
-
-        final target = banner.targetUrl?.trim();
-        if (target != null && target.isNotEmpty) {
-          final uri = Uri.tryParse(target);
-          if (uri != null) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-            return;
-          }
-        }
-        _showBannerDetailSheet(banner, resolvedUrl, isOwner: false);
+        _showBannerDetailSheet(banner, resolvedUrl, isOwner: isOwnBanner);
       },
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w),
