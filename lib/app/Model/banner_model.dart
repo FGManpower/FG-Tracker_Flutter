@@ -31,6 +31,7 @@ class bannermodel {
 
 class BannerData {
   int? id;
+  int? userId;
   int? slotNumber;
   bool isSponsored;
   String? title;
@@ -45,6 +46,7 @@ class BannerData {
 
   BannerData({
     this.id,
+    this.userId,
     this.slotNumber,
     this.isSponsored = false,
     this.title,
@@ -63,6 +65,7 @@ class BannerData {
         impressionsCount = (json['impressionsCount'] as num?)?.toInt() ?? 0,
         clicksCount = (json['clicksCount'] as num?)?.toInt() ?? 0 {
     id = json['id'];
+    userId = (json['userId'] as num?)?.toInt();
     slotNumber = json['slotNumber'];
     title = json['title'];
     description = json['description'];
@@ -92,9 +95,18 @@ class BannerData {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};
     data['id'] = id;
+    data['userId'] = userId;
+    data['slotNumber'] = slotNumber;
+    data['isSponsored'] = isSponsored;
     data['title'] = title;
     data['description'] = description;
+    data['targetUrl'] = targetUrl;
+    data['ctaText'] = ctaText;
+    data['impressionsCount'] = impressionsCount;
+    data['clicksCount'] = clicksCount;
     data['imageUrl'] = imageUrl;
+    data['startsAt'] = startsAt;
+    data['expiresAt'] = expiresAt;
     return data;
   }
 }

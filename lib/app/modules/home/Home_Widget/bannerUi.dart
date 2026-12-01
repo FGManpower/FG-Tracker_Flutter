@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
+import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -266,7 +267,11 @@ class _BannerSliderState extends State<BannerSlider> {
     return n.toString();
   }
 
-  void _showBannerDetailSheet(BannerData banner, String resolvedUrl) {
+  void _showBannerDetailSheet(
+    BannerData banner,
+    String resolvedUrl, {
+    bool isOwner = false,
+  }) {
     _stopAutoPlay();
     showModalBottomSheet(
       context: context,
@@ -283,6 +288,9 @@ class _BannerSliderState extends State<BannerSlider> {
         final ctaLabel = (banner.ctaText != null && banner.ctaText!.trim().isNotEmpty)
             ? banner.ctaText!.trim()
             : (isWhatsapp ? 'Chat on WhatsApp' : 'Open Website');
+        final double ctr = banner.impressionsCount > 0
+            ? (banner.clicksCount / banner.impressionsCount) * 100
+            : 0.0;
 
         return SafeArea(
           child: Padding(
@@ -314,7 +322,24 @@ class _BannerSliderState extends State<BannerSlider> {
                 SizedBox(height: 12.h),
                 Row(
                   children: [
-                    if (banner.isSponsored)
+                    if (isOwner)
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        margin: EdgeInsets.only(right: 8.w),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          'YOUR AD',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF059669),
+                          ),
+                        ),
+                      )
+                    else if (banner.isSponsored)
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                         margin: EdgeInsets.only(right: 8.w),
@@ -356,35 +381,116 @@ class _BannerSliderState extends State<BannerSlider> {
                     ),
                   ),
                 ],
-                SizedBox(height: 10.h),
-                Row(
-                  children: [
-                    Icon(Icons.visibility_outlined,
-                        size: 16.sp, color: Colors.grey.shade600),
-                    SizedBox(width: 4.w),
-                    Text(
-                      '${banner.impressionsCount} Views',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey.shade700,
+                SizedBox(height: 12.h),
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            '${banner.impressionsCount}',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF1E293B),
+                            ),
+                          ),
+                          Text(
+                            'Views',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    SizedBox(width: 16.w),
-                    Icon(Icons.touch_app_outlined,
-                        size: 16.sp, color: Colors.grey.shade600),
-                    SizedBox(width: 4.w),
-                    Text(
-                      '${banner.clicksCount} Clicks',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey.shade700,
+                      Column(
+                        children: [
+                          Text(
+                            '${banner.clicksCount}',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF4F46E5),
+                            ),
+                          ),
+                          Text(
+                            'Clicks',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      if (isOwner)
+                        Column(
+                          children: [
+                            Text(
+                              '${ctr.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF059669),
+                              ),
+                            ),
+                            Text(
+                              'CTR',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
-                if (hasCta) ...[
+                if (isOwner) ...[
+                  SizedBox(height: 12.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            Get.to(() => const MyBannersScreen());
+                          },
+                          icon: const Icon(Icons.campaign_rounded),
+                          label: const Text('My Ads'),
+                        ),
+                      ),
+                      if (hasCta) ...[
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF4F46E5),
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () async {
+                              Navigator.pop(ctx);
+                              final uri = Uri.tryParse(target);
+                              if (uri != null) {
+                                await launchUrl(uri,
+                                    mode: LaunchMode.externalApplication);
+                              }
+                            },
+                            icon: const Icon(Icons.open_in_new_rounded),
+                            label: Text(ctaLabel),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ] else if (hasCta) ...[
                   SizedBox(height: 14.h),
                   SizedBox(
                     width: double.infinity,
@@ -432,6 +538,13 @@ class _BannerSliderState extends State<BannerSlider> {
       BannerRepo.trackEvent(banner.id!, 'impression');
     }
 
+    final int? currentUserId = Get.isRegistered<HomeController>()
+        ? Get.find<HomeController>().userData.value.userId
+        : null;
+    final bool isOwnBanner = banner.userId != null &&
+        currentUserId != null &&
+        banner.userId == currentUserId;
+
     final String resolvedUrl = banner.resolvedImageUrl.isNotEmpty
         ? banner.resolvedImageUrl
         : (Utility.isNullEmptyOrFalse(banner.imageUrl)
@@ -439,14 +552,28 @@ class _BannerSliderState extends State<BannerSlider> {
             : banner.imageUrl.toString());
 
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
+        if (isOwnBanner) {
+          _showBannerDetailSheet(banner, resolvedUrl, isOwner: true);
+          return;
+        }
+
         if (banner.id != null) {
           setState(() {
             banner.clicksCount += 1;
           });
           BannerRepo.trackEvent(banner.id!, 'click');
         }
-        _showBannerDetailSheet(banner, resolvedUrl);
+
+        final target = banner.targetUrl?.trim();
+        if (target != null && target.isNotEmpty) {
+          final uri = Uri.tryParse(target);
+          if (uri != null) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+            return;
+          }
+        }
+        _showBannerDetailSheet(banner, resolvedUrl, isOwner: false);
       },
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w),
