@@ -88,6 +88,7 @@ class SlotAvailabilityItem {
   final int slotNumber;
   final bool planAllowed;
   final bool available;
+  final String? reason;
   final String? bookedUntil;
   final String nextAvailableDate;
 
@@ -95,6 +96,7 @@ class SlotAvailabilityItem {
     required this.slotNumber,
     required this.planAllowed,
     required this.available,
+    this.reason,
     this.bookedUntil,
     required this.nextAvailableDate,
   });
@@ -104,6 +106,7 @@ class SlotAvailabilityItem {
       slotNumber: (json['slotNumber'] as num).toInt(),
       planAllowed: json['planAllowed'] == true,
       available: json['available'] == true,
+      reason: json['reason']?.toString(),
       bookedUntil: json['bookedUntil']?.toString(),
       nextAvailableDate: (json['nextAvailableDate'] ?? '').toString(),
     );

@@ -58,8 +58,34 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   int? _selectedSlot;
   File? _pickedImage;
   bool _isSubmitting = false;
+  String _ctaType = 'website'; // 'none', 'website', 'whatsapp', 'phone'
 
   bool get _isRenew => widget.renewBanner != null;
+
+  String? _buildNormalizedTargetUrl() {
+    if (_ctaType == 'none') return null;
+    final raw = _urlCtrl.text.trim();
+    if (raw.isEmpty) return null;
+
+    if (_ctaType == 'whatsapp') {
+      if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        return raw;
+      }
+      final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+      return digits.isNotEmpty ? 'https://wa.me/$digits' : raw;
+    }
+
+    if (_ctaType == 'phone') {
+      if (raw.startsWith('tel:')) return raw;
+      final cleaned = raw.replaceAll(RegExp(r'\s+'), '');
+      return 'tel:$cleaned';
+    }
+
+    if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
+      return 'https://$raw';
+    }
+    return raw;
+  }
 
   @override
   void initState() {
@@ -192,8 +218,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               startDate: _formattedDate,
               title: _titleCtrl.text,
               description: _descCtrl.text,
-              targetUrl: _urlCtrl.text,
-              ctaText: _ctaCtrl.text,
+              targetUrl: _buildNormalizedTargetUrl(),
+              ctaText: _ctaType == 'none' ? null : _ctaCtrl.text,
               imageFile: _pickedImage!,
             );
 
@@ -631,7 +657,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             ),
             SizedBox(height: 2.h),
             Text(
-              available ? 'available' : 'free ${slot.nextAvailableDate}',
+              available
+                  ? 'available'
+                  : (!slot.planAllowed
+                      ? 'not in plan'
+                      : 'free ${slot.nextAvailableDate}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -684,21 +714,62 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   ),
                 ),
                 SizedBox(height: 10.h),
-                TextFormField(
-                  controller: _urlCtrl,
+                DropdownButtonFormField<String>(
+                  value: _ctaType,
                   decoration: _inputDecoration(
-                    label: 'Tap URL / Website / WhatsApp Link (Optional)',
-                    icon: Icons.link_rounded,
+                    label: 'CTA Action Type',
+                    icon: Icons.touch_app_rounded,
                   ),
+                  items: const [
+                    DropdownMenuItem(value: 'website', child: Text('Open Website Link')),
+                    DropdownMenuItem(value: 'whatsapp', child: Text('Open WhatsApp via Link')),
+                    DropdownMenuItem(value: 'phone', child: Text('Call Phone Number')),
+                    DropdownMenuItem(value: 'none', child: Text('No CTA (Display Only)')),
+                  ],
+                  onChanged: (val) {
+                    if (val == null) return;
+                    setState(() {
+                      _ctaType = val;
+                      if (_ctaCtrl.text.trim().isEmpty) {
+                        if (val == 'website') _ctaCtrl.text = 'Open Website';
+                        if (val == 'whatsapp') _ctaCtrl.text = 'Chat on WhatsApp';
+                        if (val == 'phone') _ctaCtrl.text = 'Call Now';
+                      }
+                    });
+                  },
                 ),
-                SizedBox(height: 10.h),
-                TextFormField(
-                  controller: _ctaCtrl,
-                  decoration: _inputDecoration(
-                    label: 'Button Label (Optional, e.g. Learn More)',
-                    icon: Icons.smart_button_rounded,
+                if (_ctaType != 'none') ...[
+                  SizedBox(height: 10.h),
+                  TextFormField(
+                    controller: _urlCtrl,
+                    decoration: _inputDecoration(
+                      label: _ctaType == 'whatsapp'
+                          ? 'WhatsApp Number or https://wa.me/... Link *'
+                          : (_ctaType == 'phone'
+                              ? 'Phone Number *'
+                              : 'Website URL (https://...) *'),
+                      icon: _ctaType == 'whatsapp'
+                          ? Icons.chat_rounded
+                          : (_ctaType == 'phone'
+                              ? Icons.phone_rounded
+                              : Icons.link_rounded),
+                    ),
+                    validator: (v) {
+                      if (_ctaType != 'none' && (v == null || v.trim().isEmpty)) {
+                        return 'Please enter the CTA destination';
+                      }
+                      return null;
+                    },
                   ),
-                ),
+                  SizedBox(height: 10.h),
+                  TextFormField(
+                    controller: _ctaCtrl,
+                    decoration: _inputDecoration(
+                      label: 'CTA Button Label (e.g. Open Website, Chat on WhatsApp)',
+                      icon: Icons.smart_button_rounded,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

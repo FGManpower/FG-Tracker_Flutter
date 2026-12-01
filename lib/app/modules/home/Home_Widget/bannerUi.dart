@@ -260,10 +260,175 @@ class _BannerSliderState extends State<BannerSlider> {
     );
   }
 
+  String _formatCount(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return n.toString();
+  }
+
+  void _showBannerDetailSheet(BannerData banner, String resolvedUrl) {
+    _stopAutoPlay();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+      ),
+      builder: (ctx) {
+        final target = banner.targetUrl?.trim();
+        final hasCta = target != null && target.isNotEmpty;
+        final isWhatsapp = hasCta &&
+            (target.contains('wa.me') || target.contains('whatsapp'));
+        final ctaLabel = (banner.ctaText != null && banner.ctaText!.trim().isNotEmpty)
+            ? banner.ctaText!.trim()
+            : (isWhatsapp ? 'Chat on WhatsApp' : 'Open Website');
+
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
+                  ),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: CachedNetworkImage(
+                    imageUrl: resolvedUrl,
+                    height: 165.h,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    if (banner.isSponsored)
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        margin: EdgeInsets.only(right: 8.w),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          'SPONSORED',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF4F46E5),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: Text(
+                        (banner.title != null && banner.title!.trim().isNotEmpty)
+                            ? banner.title!.trim()
+                            : 'Sponsored Banner',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (banner.description != null &&
+                    banner.description!.trim().isNotEmpty) ...[
+                  SizedBox(height: 6.h),
+                  Text(
+                    banner.description!.trim(),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+                SizedBox(height: 10.h),
+                Row(
+                  children: [
+                    Icon(Icons.visibility_outlined,
+                        size: 16.sp, color: Colors.grey.shade600),
+                    SizedBox(width: 4.w),
+                    Text(
+                      '${banner.impressionsCount} Views',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Icon(Icons.touch_app_outlined,
+                        size: 16.sp, color: Colors.grey.shade600),
+                    SizedBox(width: 4.w),
+                    Text(
+                      '${banner.clicksCount} Clicks',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+                if (hasCta) ...[
+                  SizedBox(height: 14.h),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46.h,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isWhatsapp
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFF4F46E5),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      icon: Icon(
+                        isWhatsapp ? Icons.chat_rounded : Icons.open_in_new_rounded,
+                      ),
+                      label: Text(
+                        ctaLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        final uri = Uri.tryParse(target);
+                        if (uri != null) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    ).then((_) => _startAutoPlay());
+  }
+
   /// Renders server-fetched API promotional banners
   Widget _buildApiBanner(BannerData banner) {
     if (banner.id != null && !_trackedImpressions.contains(banner.id)) {
       _trackedImpressions.add(banner.id!);
+      banner.impressionsCount += 1;
       BannerRepo.trackEvent(banner.id!, 'impression');
     }
 
@@ -274,17 +439,14 @@ class _BannerSliderState extends State<BannerSlider> {
             : banner.imageUrl.toString());
 
     return GestureDetector(
-      onTap: () async {
+      onTap: () {
         if (banner.id != null) {
+          setState(() {
+            banner.clicksCount += 1;
+          });
           BannerRepo.trackEvent(banner.id!, 'click');
         }
-        final target = banner.targetUrl?.trim();
-        if (target != null && target.isNotEmpty) {
-          final uri = Uri.tryParse(target);
-          if (uri != null) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          }
-        }
+        _showBannerDetailSheet(banner, resolvedUrl);
       },
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w),
@@ -300,32 +462,94 @@ class _BannerSliderState extends State<BannerSlider> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16.r),
-        child: CachedNetworkImage(
-          imageUrl: resolvedUrl,
-          fit: BoxFit.fill,
-          width: double.infinity,
-          height: double.infinity,
-          memCacheWidth: 800,
-          maxWidthDiskCache: 1200,
-          placeholder: (context, url) {
-            return Container(
-              color: Colors.grey.shade100,
-              child: const Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            );
-          },
-          errorWidget: (context, url, error) {
-            return Container(
-              color: Colors.grey.shade300,
-              child: const Center(
-                child: Icon(
-                  Icons.broken_image,
-                  color: Colors.grey,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CachedNetworkImage(
+              imageUrl: resolvedUrl,
+              fit: BoxFit.fill,
+              width: double.infinity,
+              height: double.infinity,
+              memCacheWidth: 800,
+              maxWidthDiskCache: 1200,
+              placeholder: (context, url) {
+                return Container(
+                  color: Colors.grey.shade100,
+                  child: const Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              },
+              errorWidget: (context, url, error) {
+                return Container(
+                  color: Colors.grey.shade300,
+                  child: const Center(
+                    child: Icon(
+                      Icons.broken_image,
+                      color: Colors.grey,
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (banner.isSponsored)
+              Positioned(
+                top: 8.h,
+                left: 8.w,
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: Text(
+                    'Sponsored',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
-            );
-          },
+            Positioned(
+              top: 8.h,
+              right: 8.w,
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(6.r),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.visibility, color: Colors.white, size: 11.sp),
+                    SizedBox(width: 3.w),
+                    Text(
+                      _formatCount(banner.impressionsCount),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Icon(Icons.touch_app, color: Colors.white, size: 11.sp),
+                    SizedBox(width: 3.w),
+                    Text(
+                      _formatCount(banner.clicksCount),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),
