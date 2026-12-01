@@ -430,25 +430,26 @@ class _BannerSliderState extends State<BannerSlider> {
                           ),
                         ],
                       ),
-                      Column(
-                        children: [
-                          Text(
-                            '${banner.ctaClicksCount}',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0EA5E9),
+                      if (isOwner)
+                        Column(
+                          children: [
+                            Text(
+                              '${banner.ctaClicksCount}',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF0EA5E9),
+                              ),
                             ),
-                          ),
-                          Text(
-                            'CTA Clicks',
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              color: Colors.grey.shade600,
+                            Text(
+                              'CTA Clicks',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: Colors.grey.shade600,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       if (isOwner)
                         Column(
                           children: [
