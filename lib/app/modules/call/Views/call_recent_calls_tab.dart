@@ -1265,13 +1265,15 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   static const double _maxReveal = 84.0;
+  static const double _callCommitThreshold = 0.85;
+  bool _didReachCallThreshold = false;
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 250),
       lowerBound: -1.0,
       upperBound: 1.0,
       value: 0.0,
@@ -1282,9 +1284,10 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
   void _onCoordinatorUpdate(String? openId) {
     if (!mounted) return;
     if (openId != widget.itemId && _animController.value.abs() > 0.01) {
+      _didReachCallThreshold = false;
       _animController.animateTo(
         0.0,
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 250),
         curve: Curves.easeOutCubic,
       );
     }
@@ -1298,9 +1301,11 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
       widget.coordinator.addListener(_onCoordinatorUpdate);
     }
     if (oldWidget.itemId != widget.itemId) {
+      _didReachCallThreshold = false;
       _animController.value = 0.0;
     }
     if (widget.isSelectionMode && _animController.value.abs() > 0) {
+      _didReachCallThreshold = false;
       _animController.value = 0.0;
     }
   }
@@ -1316,187 +1321,226 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
   }
 
   void _close() {
+    _didReachCallThreshold = false;
     if (widget.coordinator.openedId == widget.itemId) {
       widget.coordinator.setOpened(null);
     }
     _animController.animateTo(
       0.0,
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
   }
 
   void _openRightReveal() {
+    _didReachCallThreshold = false;
     widget.coordinator.setOpened(widget.itemId);
     _animController.animateTo(
       1.0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
-  void _openLeftReveal() {
-    widget.coordinator.setOpened(widget.itemId);
-    _animController.animateTo(
-      -1.0,
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animController,
-      builder: (context, _) {
-        final double currentOffset = _animController.value * _maxReveal;
-        final bool isRevealed = _animController.value.abs() > 0.05;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double rowWidth = constraints.maxWidth.isFinite &&
+                constraints.maxWidth > 0
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final double deleteRevealWidth = _maxReveal.w > 0 ? _maxReveal.w : _maxReveal;
+        // Require a proper left-to-right swipe (~55% of row width) for Call
+        final double callSwipeDistance =
+            (rowWidth * 0.55).clamp(deleteRevealWidth * 1.8, rowWidth * 0.65);
 
-        // RIGHT SWIPE (drag to right, value < 0): reveals LEFT side -> Green CALL
-        // LEFT SWIPE (drag to left, value >= 0): reveals RIGHT side -> Red DELETE
-        final bool isRightSwipe = _animController.value < 0.0;
-        final Alignment backgroundAlignment =
-            isRightSwipe ? Alignment.centerLeft : Alignment.centerRight;
-        final Color actionBgColor = isRightSwipe
-            ? const Color(0xFF22C55E) // Green for Call
-            : Colors.red.shade600; // Red for Delete
-        final IconData actionIcon = isRightSwipe
-            ? Icons.call_rounded
-            : Icons.delete_outline_rounded;
-        final String actionLabel = isRightSwipe
-            ? context.l10n.chat_call
-            : context.l10n.common_delete;
-        final VoidCallback onActionTap = isRightSwipe
-            ? () {
-                _close();
-                HapticFeedback.lightImpact();
-                widget.onCallSwipe();
-              }
-            : () {
-                _close();
-                HapticFeedback.lightImpact();
-                widget.onDeleteSwipe();
-              };
+        return AnimatedBuilder(
+          animation: _animController,
+          builder: (context, _) {
+            // RIGHT SWIPE (drag to right, value < 0): reveals LEFT side -> Green CALL
+            // LEFT SWIPE (drag to left, value >= 0): reveals RIGHT side -> Red DELETE
+            final bool isRightSwipe = _animController.value < 0.0;
+            final double translateX = isRightSwipe
+                ? -_animController.value * callSwipeDistance
+                : -_animController.value * deleteRevealWidth;
+            final bool isRevealed = _animController.value.abs() > 0.05;
+            final bool isCallReady =
+                isRightSwipe && _animController.value <= -_callCommitThreshold;
+            final Alignment backgroundAlignment =
+                isRightSwipe ? Alignment.centerLeft : Alignment.centerRight;
+            final Color actionBgColor = isRightSwipe
+                ? const Color(0xFF22C55E) // Green for Call
+                : Colors.red.shade600; // Red for Delete
+            final IconData actionIcon = isRightSwipe
+                ? Icons.call_rounded
+                : Icons.delete_outline_rounded;
+            final String actionLabel = isRightSwipe
+                ? context.l10n.chat_call
+                : context.l10n.common_delete;
+            final VoidCallback onActionTap = isRightSwipe
+                ? () {
+                    _close();
+                    HapticFeedback.lightImpact();
+                    widget.onCallSwipe();
+                  }
+                : () {
+                    _close();
+                    HapticFeedback.lightImpact();
+                    widget.onDeleteSwipe();
+                  };
 
-        return ClipRRect(
-          borderRadius: widget.borderRadius,
-          child: Stack(
-            children: [
-              // Background action: Green Call (revealed on Left by Right-swipe) / Red Delete (revealed on Right by Left-swipe)
-              Positioned.fill(
-                child: Container(
-                  color: actionBgColor,
-                  alignment: backgroundAlignment,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onActionTap,
-                      child: SizedBox(
-                        width: _maxReveal.w,
-                        height: double.infinity,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              actionIcon,
-                              color: Colors.white,
-                              size: 24.sp,
+            return ClipRRect(
+              borderRadius: widget.borderRadius,
+              child: Stack(
+                children: [
+                  // Background action: Green Call (revealed on Left by Right-swipe) / Red Delete (revealed on Right by Left-swipe)
+                  Positioned.fill(
+                    child: Container(
+                      color: actionBgColor,
+                      alignment: backgroundAlignment,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: onActionTap,
+                          child: SizedBox(
+                            width: _maxReveal.w,
+                            height: double.infinity,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AnimatedScale(
+                                  scale: isCallReady ? 1.15 : 1.0,
+                                  duration: const Duration(milliseconds: 120),
+                                  curve: Curves.easeOut,
+                                  child: Icon(
+                                    actionIcon,
+                                    color: Colors.white,
+                                    size: 24.sp,
+                                  ),
+                                ),
+                                SizedBox(height: 3.h),
+                                AutoFitText(
+                                  actionLabel,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontFamily: FontFamily.interSemiBold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(height: 3.h),
-                            AutoFitText(
-                              actionLabel,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontFamily: FontFamily.interSemiBold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              // Foreground: normal call item translating with swipe
-              Transform.translate(
-                offset: Offset(-currentOffset.w, 0),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragUpdate: (details) {
-                    if (widget.isSelectionMode) return;
-                    if (details.primaryDelta == null) return;
-                    final double delta = -details.primaryDelta! / _maxReveal;
-                    if (delta.abs() > 0 && _animController.value.abs() == 0) {
-                      widget.coordinator.onStartSwipe(widget.itemId);
-                    }
-                    _animController.value =
-                        (_animController.value + delta).clamp(-1.0, 1.0);
-                  },
-                  onHorizontalDragEnd: (details) {
-                    if (widget.isSelectionMode) return;
-                    final double velocity = details.primaryVelocity ?? 0;
-                    // RIGHT SWIPE: finger dragged to right (velocity > 0, _animController.value < 0) -> CALL
-                    if (velocity > 250 || _animController.value < -0.35) {
-                      _close();
-                      HapticFeedback.mediumImpact();
-                      widget.onCallSwipe();
-                    } else if (velocity > 80 || _animController.value < -0.15) {
-                      _openLeftReveal();
-                    }
-                    // LEFT SWIPE: finger dragged to left (velocity < 0, _animController.value > 0) -> DELETE
-                    else if (velocity < -250 || _animController.value > 0.35) {
-                      _close();
-                      HapticFeedback.mediumImpact();
-                      widget.onDeleteSwipe();
-                    } else if (velocity < -80 || _animController.value > 0.15) {
-                      _openRightReveal();
-                    }
-                    // Released below threshold -> smoothly return to 0 (no freeze)
-                    else {
-                      _close();
-                    }
-                  },
-                  child: Stack(
-                    children: [
-                      Material(
-                        color: widget.isSelected
-                            ? const Color(0xFFEEEDFD)
-                            : Colors.white,
-                        child: InkWell(
-                          onTap: () {
-                            if (widget.isSelectionMode) {
-                              widget.onTap();
-                              return;
-                            }
-                            if (widget.coordinator.openedId != null) {
-                              widget.coordinator.closeAll();
-                              return;
-                            }
-                            if (isRevealed) {
-                              _close();
-                            } else {
-                              widget.onTap();
-                            }
-                          },
-                          onLongPress: widget.onLongPress,
-                          child: widget.child,
-                        ),
-                      ),
-                      if (isRevealed)
-                        Positioned.fill(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _close,
+                  // Foreground: normal call item translating with swipe
+                  Transform.translate(
+                    offset: Offset(translateX, 0),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (details) {
+                        if (widget.isSelectionMode) return;
+                        final double? primaryDelta = details.primaryDelta;
+                        if (primaryDelta == null || primaryDelta == 0) return;
+
+                        if (_animController.value == 0.0) {
+                          widget.coordinator.onStartSwipe(widget.itemId);
+                        }
+
+                        final bool draggingRightSide =
+                            _animController.value < 0 ||
+                            (_animController.value == 0.0 && primaryDelta > 0);
+                        final double divisor = draggingRightSide
+                            ? callSwipeDistance
+                            : deleteRevealWidth;
+                        final double delta = -primaryDelta / divisor;
+
+                        final double nextValue =
+                            (_animController.value + delta).clamp(-1.0, 1.0);
+                        _animController.value = nextValue;
+                        final bool reachedCallThreshold =
+                            nextValue <= -_callCommitThreshold;
+                        if (reachedCallThreshold && !_didReachCallThreshold) {
+                          _didReachCallThreshold = true;
+                          HapticFeedback.selectionClick();
+                        } else if (!reachedCallThreshold &&
+                            _didReachCallThreshold) {
+                          _didReachCallThreshold = false;
+                        }
+                      },
+                      onHorizontalDragEnd: (details) {
+                        if (widget.isSelectionMode) return;
+                        final double velocity = details.primaryVelocity ?? 0;
+                        // RIGHT SWIPE: require proper full swipe completion before placing call
+                        if (_animController.value <= -_callCommitThreshold) {
+                          _close();
+                          HapticFeedback.mediumImpact();
+                          widget.onCallSwipe();
+                        }
+                        // LEFT SWIPE: finger dragged to left (velocity < 0, _animController.value > 0) -> DELETE
+                        else if (velocity < -250 ||
+                            _animController.value > 0.35) {
+                          _close();
+                          HapticFeedback.mediumImpact();
+                          widget.onDeleteSwipe();
+                        } else if (velocity < -80 ||
+                            _animController.value > 0.15) {
+                          _openRightReveal();
+                        }
+                        // Incomplete right swipe or released below threshold -> smoothly return to 0
+                        else {
+                          _close();
+                        }
+                      },
+                      onHorizontalDragCancel: () {
+                        if (!widget.isSelectionMode) {
+                          _close();
+                        }
+                      },
+                      child: Stack(
+                        children: [
+                          Material(
+                            color: widget.isSelected
+                                ? const Color(0xFFEEEDFD)
+                                : Colors.white,
+                            child: InkWell(
+                              onTap: () {
+                                if (widget.isSelectionMode) {
+                                  widget.onTap();
+                                  return;
+                                }
+                                if (widget.coordinator.openedId != null) {
+                                  widget.coordinator.closeAll();
+                                  return;
+                                }
+                                if (isRevealed) {
+                                  _close();
+                                } else {
+                                  widget.onTap();
+                                }
+                              },
+                              onLongPress: widget.onLongPress,
+                              child: widget.child,
+                            ),
                           ),
-                        ),
-                    ],
+                          if (isRevealed)
+                            Positioned.fill(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _close,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

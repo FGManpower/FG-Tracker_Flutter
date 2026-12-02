@@ -167,6 +167,7 @@ If video or calling appears sluggish or delayed during testing, the runtime logs
 
 | Version | Date | Change |
 |---|---|---|
+| v1.5.6 | 2026-12-02 | §11 enhanced: Call Recent tab right-swipe (`_SwipeableRecentCallItem` in `call_recent_calls_tab.dart`) now uses `LayoutBuilder` with a `~55%` row-width swipe travel (`callSwipeDistance`) and requires `_callCommitThreshold = 0.85` (`~47%` of row width) to trigger a call; short/incomplete right swipes smoothly snap back to `0.0` without placing a call. Added 1:1 finger tracking, `onHorizontalDragCancel` snap-back, threshold crossing haptic (`selectionClick`), and subtle `AnimatedScale` (`1.15x`) feedback on the call icon. |
 | v1.5.5 | 2026-12-01 | Unified missing user profile picture fallback across `call_contacts_tab.dart`, `call_recent_calls_tab.dart`, `call_widget.dart` (`CallAvatar`), `SkeletonContactCard.dart`, `contact_profile_screen.dart`, and `group_call_pip_bubble.dart` to `DefaultProfileAvatar` (`Colors.grey.shade200` + `Icons.person` in `Colors.grey.shade500`). Group icons (`Icons.groups_rounded`) untouched. |
 | v1.5.2 | 2026-11-20 | Fix Call → Contacts tab first-load bug. Followed All Contacts (`NewChatController` / `NewChatScreen`) first-load tracking: `_setupFirstLoadTracking`, `isResolving` phase 1/phase 2 loading, guaranteed shimmer skeleton until match completes (no premature empty screen flash), wired tab-switch listener from `CallScreen` Tab 1 to `ContactController.onTabOpened()`. Direct load on first open without requiring back navigation. Documented in §9.3. |
 | v1.5.1 | 2026-11-20 | Fix lag in Calls → Contacts tab and All Contacts (WhatsApp-style caching, pagination, keep-alive state). Instant tab switch via AutomaticKeepAliveClientMixin; AppCache.fgContacts & session caching in ContactController; withThumbnail: false in ContactService; invite contacts client-side paging (25 items/page); zero-jank RepaintBoundary. Files Changed, Files Locked, and iOS/Android parity results documented in §9. |
@@ -1000,20 +1001,21 @@ Early mic ask: the Calls tab primer (once) and the optional Microphone row of th
 
 ---
 
-## 11. Call Recent List Dual-Action Swipe (v1.5.4, 2026-11-21)
+## 11. Call Recent List Dual-Action Swipe (v1.5.4, updated v1.5.6 on 2026-12-02)
 
 ### 11.1 Features & Directional Swipe Architecture
 - **RIGHT SWIPE (Left-to-Right Drag):**
-  - **Visuals:** Emerald green background (`const Color(0xFF22C55E)`), call icon (`Icons.call_rounded`), and localized label (`chat_call`) revealed on the left.
-  - **Action:** Swiping past 35% threshold or fling (`velocity > 250`) automatically triggers call initiation via `_handleCall(callItem)`. Opens active calling screen immediately (audio or video call matching the log type).
-  - Tapping the revealed green action button also executes the call.
+  - **Visuals:** Emerald green background (`const Color(0xFF22C55E)`), call icon (`Icons.call_rounded`), and localized label (`chat_call`) revealed on the left. When the drag crosses the full-call threshold (`_callCommitThreshold = 0.85`), the call icon gently scales (`1.0` → `1.15` via `AnimatedScale`) and triggers a subtle `HapticFeedback.selectionClick()`.
+  - **Action:** Call initiation via `_handleCall(callItem)` only triggers when the user completes a proper left-to-right swipe (`_animController.value <= -0.85` across `callSwipeDistance` = `55%` of row width, i.e. `~47%` of the full row width) and releases (`HapticFeedback.mediumImpact()`). Short touches or incomplete right swipes (`> -0.85`) and cancelled drags (`onHorizontalDragCancel`) smoothly snap back to `0.0` without placing a call.
+  - Tapping the revealed green action button (if visible) also executes the call.
 - **LEFT SWIPE (Right-to-Left Drag):**
   - **Visuals:** Red background (`Colors.red.shade600`), delete icon (`Icons.delete_outline_rounded`), and localized label (`common_delete`) revealed on the right.
   - **Action:** Swiping past 35% threshold, fling (`velocity < -250`), or tapping the revealed red delete button opens the confirmation bottom sheet (`_showDeleteConfirmationBottomSheet(callItem)`).
   - **Accidental Deletion Protection:** Deletion ONLY occurs if user confirms via "Yes, Delete" on the bottom sheet dialog.
   - **Instant Reactive Removal:** Calling `controller.deleteRecentCall(call)` triggers `_rebuildRecentDisplay()`, immediately removing the call log item from the UI without requiring any manual pull-to-refresh.
 - **Partial Swipe Physics & Snap-Back:**
-  - If a drag is released below the activation threshold (`< 0.15`), `_close()` executes smoothly using `Curves.easeOutCubic` over 200ms, snapping back to 0.0 without sticking, stuttering, or remaining partially open.
+  - Horizontal drag delta divides by `_maxReveal.w` so card translation tracks finger movement 1:1 across screen sizes.
+  - Any incomplete right swipe, cancelled drag (`onHorizontalDragCancel`), or left drag below the activation threshold (`< 0.15`) executes `_close()` smoothly using `Curves.easeOutCubic` over 250ms, snapping back to `0.0` without sticking, stuttering, or remaining partially open.
   - Multi-select mode safeguard: When `controller.isSelectionMode` is active, horizontal drag gestures are disabled so selection check taps take precedence.
 
 ### 11.2 Verification & Modules Integrity

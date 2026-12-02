@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -14,6 +16,13 @@ class ChatTranslationService extends GetxService {
     return Get.find<ChatTranslationService>();
   }
 
+  static const int _ttsMaxChunkLength = 160;
+  static const int _translateMaxChunkLength = 350;
+  static const Map<String, String> _ttsHeaders = {
+    'User-Agent':
+        'Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+  };
+
   final RxMap<String, String> translations = <String, String>{}.obs;
   final RxMap<String, bool> isTranslating = <String, bool>{}.obs;
   final RxMap<String, bool> showTranslated = <String, bool>{}.obs;
@@ -22,21 +31,96 @@ class ChatTranslationService extends GetxService {
   final RxString currentlyPlayingId = ''.obs;
   final RxBool isAudioLoading = false.obs;
 
+  StreamSubscription<PlayerState>? _playerStateSub;
+  int _playbackSessionId = 0;
+  List<String> _pendingChunks = const [];
+  int _currentChunkIndex = 0;
+  String _currentLang = 'en';
+  bool _audioSessionConfigured = false;
+
   @override
   void onInit() {
     super.onInit();
-    _audioPlayer.playerStateStream.listen((state) {
+    _playerStateSub = _audioPlayer.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed) {
-        currentlyPlayingId.value = '';
-        isAudioLoading.value = false;
+        _onChunkCompleted();
       }
     });
   }
 
   @override
   void onClose() {
+    _playbackSessionId++;
+    _playerStateSub?.cancel();
     _audioPlayer.dispose();
     super.onClose();
+  }
+
+  /// Splits [text] into chunks of at most [maxLength] characters without cutting
+  /// words in half when a natural sentence/whitespace boundary exists.
+  @visibleForTesting
+  static List<String> splitTextIntoChunks(String text, {int maxLength = 160}) {
+    final normalized = text.replaceAll('\r\n', '\n').trim();
+    if (normalized.isEmpty) return const [];
+    if (maxLength <= 0 || normalized.length <= maxLength) {
+      return [normalized];
+    }
+
+    final chunks = <String>[];
+    var start = 0;
+    final len = normalized.length;
+
+    while (start < len) {
+      while (start < len && normalized[start].trim().isEmpty) {
+        start++;
+      }
+      if (start >= len) break;
+
+      final remaining = len - start;
+      if (remaining <= maxLength) {
+        final tail = normalized.substring(start).trim();
+        if (tail.isNotEmpty) chunks.add(tail);
+        break;
+      }
+
+      final windowEnd = start + maxLength;
+      final window = normalized.substring(start, windowEnd);
+      final minSplitOffset = (maxLength * 0.35).floor();
+
+      // 1. Prefer sentence / clause boundary (newline or punctuation + space).
+      int splitOffset = -1;
+      final sentenceBoundary =
+          RegExp(r'[\n।.!?;,](?=\s|$)').allMatches(window).toList();
+      for (var i = sentenceBoundary.length - 1; i >= 0; i--) {
+        final candidate = sentenceBoundary[i].end;
+        if (candidate >= minSplitOffset) {
+          splitOffset = candidate;
+          break;
+        }
+      }
+
+      // 2. Fallback to last whitespace boundary.
+      if (splitOffset == -1) {
+        final lastSpace = window.lastIndexOf(RegExp(r'\s'));
+        if (lastSpace > 0) {
+          splitOffset = lastSpace;
+        }
+      }
+
+      // 3. Hard split only if there is a single unbroken token > maxLength.
+      if (splitOffset <= 0) {
+        splitOffset = maxLength;
+      }
+
+      final end = math.min(start + splitOffset, len);
+      final piece = normalized.substring(start, end).trim();
+      if (piece.isNotEmpty) {
+        chunks.add(piece);
+      }
+      start = end;
+    }
+
+    return chunks;
   }
 
   /// Translate given text dynamically via translation APIs
@@ -56,99 +140,39 @@ class ChatTranslationService extends GetxService {
       isTranslating[messageId] = true;
       isTranslating.refresh();
 
-      String? translatedResult;
+      // Preserve paragraph structure while chunking long paragraphs so GET
+      // requests stay well below URI length limits.
+      final paragraphs = cleanText.replaceAll('\r\n', '\n').split('\n');
+      final translatedParagraphs = <String>[];
+      var anyTranslated = false;
 
-      // 1. Primary: Transliteration API
-      if (targetLang == 'hi') {
-        try {
-          final translitUrl = Uri.parse(
-            'https://inputtools.google.com/request?text=${Uri.encodeComponent(cleanText)}&itc=hi-t-i0-und&num=1',
-          );
-          final translitRes =
-              await http.get(translitUrl).timeout(const Duration(seconds: 8));
-          if (translitRes.statusCode == 200) {
-            final dynamic trData = jsonDecode(translitRes.body);
-            if (trData is List && trData.length > 1 && trData[0] == 'SUCCESS') {
-              final items = trData[1];
-              if (items is List && items.isNotEmpty) {
-                final StringBuffer sb = StringBuffer();
-                for (var item in items) {
-                  if (item is List &&
-                      item.length > 1 &&
-                      item[1] is List &&
-                      (item[1] as List).isNotEmpty) {
-                    sb.write("${item[1][0]} ");
-                  }
-                }
-                final trResult = sb.toString().trim();
-                if (trResult.isNotEmpty) {
-                  translatedResult = trResult;
-                }
-              }
-            }
-          }
-        } catch (e) {
-          AppLog.d(
-              '⚠️ [ChatTranslationService] Transliteration API Error: $e');
+      for (final para in paragraphs) {
+        final trimmedPara = para.trim();
+        if (trimmedPara.isEmpty) {
+          translatedParagraphs.add('');
+          continue;
         }
+
+        final chunks = splitTextIntoChunks(
+          trimmedPara,
+          maxLength: _translateMaxChunkLength,
+        );
+        final translatedChunks = <String>[];
+
+        for (final chunk in chunks) {
+          final translatedChunk = await _translateSingleChunk(chunk, targetLang);
+          if (translatedChunk == null || translatedChunk.isEmpty) {
+            return null;
+          }
+          anyTranslated = true;
+          translatedChunks.add(translatedChunk);
+        }
+
+        translatedParagraphs.add(translatedChunks.join(' '));
       }
 
-      // 2. Secondary: Google Translate GTX API
-      if (translatedResult == null || translatedResult.isEmpty) {
-        try {
-          final url = Uri.parse(
-            'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=$targetLang&dt=t&q=${Uri.encodeComponent(cleanText)}',
-          );
-          final response =
-              await http.get(url).timeout(const Duration(seconds: 8));
-
-          if (response.statusCode == 200) {
-            final dynamic data = jsonDecode(response.body);
-            if (data is List && data.isNotEmpty && data[0] is List) {
-              final StringBuffer sb = StringBuffer();
-              for (var segment in data[0]) {
-                if (segment is List &&
-                    segment.isNotEmpty &&
-                    segment[0] != null) {
-                  sb.write(segment[0].toString());
-                }
-              }
-              final res = sb.toString().trim();
-              if (res.isNotEmpty) {
-                translatedResult = res;
-              }
-            }
-          }
-        } catch (e) {
-          AppLog.d('⚠️ [ChatTranslationService] GTX API Error: $e');
-        }
-      }
-
-      // 3. Fallback: Dict-Chrome API
-      if (translatedResult == null || translatedResult.isEmpty) {
-        try {
-          final fallbackUrl = Uri.parse(
-            'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=$targetLang&q=${Uri.encodeComponent(cleanText)}',
-          );
-          final fallbackRes =
-              await http.get(fallbackUrl).timeout(const Duration(seconds: 8));
-          if (fallbackRes.statusCode == 200) {
-            final dynamic fbData = jsonDecode(fallbackRes.body);
-            if (fbData is List && fbData.isNotEmpty) {
-              if (fbData[0] is String && fbData[0].toString().isNotEmpty) {
-                translatedResult = fbData[0].toString();
-              } else if (fbData[0] is List && fbData[0].isNotEmpty) {
-                translatedResult = fbData[0][0].toString();
-              }
-            }
-          }
-        } catch (e) {
-          AppLog.d('⚠️ [ChatTranslationService] Dict-Chrome API Error: $e');
-        }
-      }
-
-      if (translatedResult != null && translatedResult.isNotEmpty) {
-        var finalTranslated = translatedResult;
+      if (anyTranslated) {
+        var finalTranslated = translatedParagraphs.join('\n').trim();
 
         if (RegExp(r'^(hi|hey|hii|hiii)\b', caseSensitive: false)
             .hasMatch(cleanText)) {
@@ -160,11 +184,11 @@ class ChatTranslationService extends GetxService {
               RegExp(r'^(नमस्ते|नमस्कार)\s*([,!।]*)'), 'हैलो ');
         }
 
-        translations[cacheKey] = finalTranslated.trim();
+        translations[cacheKey] = finalTranslated;
         showTranslated[cacheKey] = true;
         translations.refresh();
         showTranslated.refresh();
-        return finalTranslated.trim();
+        return finalTranslated;
       }
     } catch (e) {
       AppLog.d('❌ [ChatTranslationService] Dynamic Translation Error: $e');
@@ -175,11 +199,77 @@ class ChatTranslationService extends GetxService {
     return null;
   }
 
+  Future<String?> _translateSingleChunk(String chunk, String targetLang) async {
+    // 1. Primary: Google Translate GTX API
+    try {
+      final url = Uri.parse(
+        'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=$targetLang&dt=t&q=${Uri.encodeComponent(chunk)}',
+      );
+      final response = await http.get(url).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final dynamic data = jsonDecode(response.body);
+        if (data is List && data.isNotEmpty && data[0] is List) {
+          final sb = StringBuffer();
+          for (final segment in data[0]) {
+            if (segment is List &&
+                segment.isNotEmpty &&
+                segment[0] != null) {
+              sb.write(segment[0].toString());
+            }
+          }
+          final res = sb.toString().trim();
+          if (res.isNotEmpty) return res;
+        }
+      }
+    } catch (e) {
+      AppLog.d('⚠️ [ChatTranslationService] GTX API Error: $e');
+    }
+
+    // 2. Fallback: Dict-Chrome API
+    try {
+      final fallbackUrl = Uri.parse(
+        'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=$targetLang&q=${Uri.encodeComponent(chunk)}',
+      );
+      final fallbackRes =
+          await http.get(fallbackUrl).timeout(const Duration(seconds: 8));
+      if (fallbackRes.statusCode == 200) {
+        final dynamic fbData = jsonDecode(fallbackRes.body);
+        if (fbData is List && fbData.isNotEmpty) {
+          if (fbData[0] is String && fbData[0].toString().isNotEmpty) {
+            return fbData[0].toString().trim();
+          } else if (fbData[0] is List && fbData[0].isNotEmpty) {
+            return fbData[0][0].toString().trim();
+          }
+        }
+      }
+    } catch (e) {
+      AppLog.d('⚠️ [ChatTranslationService] Dict-Chrome API Error: $e');
+    }
+
+    return null;
+  }
+
   /// Reset all open translated cards so messages start closed when entering chat
   void resetVisibility() {
     showTranslated.clear();
     showTranslated.refresh();
   }
+
+  /// Returns `true` when [text] is predominantly Devanagari (Hindi) rather
+  /// than Latin (English). Using majority script prevents a long English
+  /// message containing a single Hindi word or symbol from flipping to English.
+  static bool isMostlyHindi(String text) {
+    final devanagariCount = RegExp(r'[\u0900-\u097F]').allMatches(text).length;
+    if (devanagariCount == 0) return false;
+    final latinCount = RegExp(r'[A-Za-z]').allMatches(text).length;
+    return devanagariCount >= latinCount;
+  }
+
+  /// Target language for translation: `'en'` for mostly-Hindi messages,
+  /// `'hi'` for English/other messages.
+  static String detectTargetLang(String text) =>
+      isMostlyHindi(text) ? 'en' : 'hi';
 
   /// Left swipe on a received message: translate it (Hindi <-> English, the
   /// same rule as the "Translate" link under the bubble), or hide/show the
@@ -187,8 +277,7 @@ class ChatTranslationService extends GetxService {
   Future<void> toggleForSwipe(String messageId, String text) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
-    final targetLang =
-        RegExp(r'[ऀ-ॿ]').hasMatch(clean) ? 'en' : 'hi';
+    final targetLang = detectTargetLang(clean);
     if (translations.containsKey('${messageId}_$targetLang')) {
       toggleTranslationVisibility(messageId, targetLang: targetLang);
       return;
@@ -205,48 +294,115 @@ class ChatTranslationService extends GetxService {
     showTranslated.refresh();
   }
 
-  /// Play TTS audio for text
+  Future<void> _ensureAudioSession() async {
+    if (_audioSessionConfigured) return;
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration(
+        avAudioSessionCategory: AVAudioSessionCategory.playback,
+        avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.none,
+        avAudioSessionMode: AVAudioSessionMode.defaultMode,
+        androidAudioAttributes: AndroidAudioAttributes(
+          contentType: AndroidAudioContentType.speech,
+          usage: AndroidAudioUsage.media,
+        ),
+        androidAudioFocusGainType: AndroidAudioFocusGainType.gainTransientMayDuck,
+      ));
+      await session.setActive(true);
+      _audioSessionConfigured = true;
+    } catch (e) {
+      AppLog.d('⚠️ [ChatTranslationService] AudioSession error: $e');
+    }
+  }
+
+  /// Play TTS audio for [text], automatically splitting long messages into
+  /// <= 160-character chunks and reading them sequentially end-to-end.
   Future<void> playAudio(String audioId, String text,
       {String lang = 'en'}) async {
     try {
       if (currentlyPlayingId.value == audioId) {
-        await _audioPlayer.stop();
-        currentlyPlayingId.value = '';
-        isAudioLoading.value = false;
+        await stopAudio();
         return;
       }
 
+      final chunks = splitTextIntoChunks(text, maxLength: _ttsMaxChunkLength);
+      if (chunks.isEmpty) return;
+
+      final sessionId = ++_playbackSessionId;
       await _audioPlayer.stop();
+      if (_playbackSessionId != sessionId) return;
+
+      _pendingChunks = chunks;
+      _currentChunkIndex = 0;
+      _currentLang = lang;
       currentlyPlayingId.value = audioId;
       isAudioLoading.value = true;
 
-      final cleanText = text.trim();
-      final encoded = Uri.encodeComponent(cleanText);
-      final ttsUrl =
-          'https://translate.google.com/translate_tts?ie=UTF-8&tl=$lang&client=tw-ob&q=$encoded';
+      await _ensureAudioSession();
+      if (_playbackSessionId != sessionId) return;
 
-      await _audioPlayer.setUrl(
-        ttsUrl,
-        headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
-        },
-      );
-      isAudioLoading.value = false;
-      await _audioPlayer.play();
+      await _playCurrentChunk(sessionId);
     } catch (e) {
       AppLog.d('❌ [ChatTranslationService] Error playing TTS: $e');
-      currentlyPlayingId.value = '';
-      isAudioLoading.value = false;
+      _resetPlaybackState();
     }
+  }
+
+  Future<void> _playCurrentChunk(int sessionId) async {
+    while (_playbackSessionId == sessionId &&
+        _currentChunkIndex < _pendingChunks.length) {
+      final chunk = _pendingChunks[_currentChunkIndex];
+      final encoded = Uri.encodeComponent(chunk);
+      final ttsUrl =
+          'https://translate.google.com/translate_tts?ie=UTF-8&tl=$_currentLang&client=tw-ob&q=$encoded';
+
+      try {
+        isAudioLoading.value = _currentChunkIndex == 0;
+        await _audioPlayer
+            .setUrl(ttsUrl, headers: _ttsHeaders)
+            .timeout(const Duration(seconds: 8));
+        if (_playbackSessionId != sessionId) return;
+
+        isAudioLoading.value = false;
+        await _audioPlayer.play();
+        return;
+      } catch (e) {
+        AppLog.d(
+            '⚠️ [ChatTranslationService] Chunk $_currentChunkIndex TTS error: $e');
+        _currentChunkIndex++;
+      }
+    }
+
+    if (_playbackSessionId == sessionId) {
+      _resetPlaybackState();
+    }
+  }
+
+  void _onChunkCompleted() {
+    final sessionId = _playbackSessionId;
+    if (currentlyPlayingId.value.isEmpty) return;
+
+    _currentChunkIndex++;
+    if (_currentChunkIndex < _pendingChunks.length) {
+      unawaited(_playCurrentChunk(sessionId));
+    } else {
+      _resetPlaybackState();
+    }
+  }
+
+  void _resetPlaybackState() {
+    _pendingChunks = const [];
+    _currentChunkIndex = 0;
+    currentlyPlayingId.value = '';
+    isAudioLoading.value = false;
   }
 
   /// Stop current audio
   Future<void> stopAudio() async {
+    _playbackSessionId++;
+    _resetPlaybackState();
     try {
       await _audioPlayer.stop();
-      currentlyPlayingId.value = '';
-      isAudioLoading.value = false;
     } catch (_) {}
   }
 }
