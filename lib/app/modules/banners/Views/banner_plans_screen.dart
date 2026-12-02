@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/banners/Views/advertiser_kyc_screen.dart';
 import 'package:fgtracker/app/modules/banners/Views/create_banner_ad_screen.dart';
 import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
@@ -26,6 +27,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   String? _error;
   List<BannerPlanModel> _plans = [];
   BannerPlanModel? _selectedPlan;
+  BannerKycStatusResponse? _kycStatus;
 
   @override
   void initState() {
@@ -39,9 +41,24 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       _error = null;
     });
     try {
-      final plans = await BannerRepo.getPlans();
+      final kyc = await BannerRepo.getKycStatus();
+      if (!kyc.isVerified && widget.renewBanner == null) {
+        if (mounted) {
+          setState(() {
+            _kycStatus = kyc;
+            _plans = [];
+            _loading = false;
+          });
+        }
+        return;
+      }
+
+      final plans = await BannerRepo.getPlans(
+        advertiserType: kyc.profile?.advertiserType,
+      );
       if (mounted) {
         setState(() {
+          _kycStatus = kyc;
           _plans = plans;
           if (plans.isNotEmpty) _selectedPlan = plans.first;
           _loading = false;
@@ -96,7 +113,24 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                               buttonLabel: 'Retry',
                               onPressed: _loadPlans,
                             )
-                          : _plans.isEmpty
+                          : (_kycStatus != null &&
+                                  !_kycStatus!.isVerified &&
+                                  widget.renewBanner == null)
+                              ? _buildStatusView(
+                                  icon: Icons.verified_user_outlined,
+                                  message:
+                                      'Verify as a Business (GSTIN) or Politician (Aadhaar + MCMC) before booking paid banner ads.',
+                                  buttonLabel: 'Complete KYC Verification',
+                                  onPressed: () async {
+                                    final ok = await Get.to(
+                                      () => AdvertiserKycScreen(
+                                        initialStatus: _kycStatus!,
+                                      ),
+                                    );
+                                    if (ok == true) _loadPlans();
+                                  },
+                                )
+                              : _plans.isEmpty
                               ? _buildStatusView(
                                   icon: Icons.campaign_outlined,
                                   message: 'No banner plans available right now.',

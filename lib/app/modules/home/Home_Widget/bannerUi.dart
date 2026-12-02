@@ -642,7 +642,9 @@ class _BannerSliderState extends State<BannerSlider> {
                     borderRadius: BorderRadius.circular(6.r),
                   ),
                   child: Text(
-                    'Sponsored',
+                    banner.advertiserType == 'politician'
+                        ? 'Political Ad'
+                        : 'Sponsored',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 10.sp,

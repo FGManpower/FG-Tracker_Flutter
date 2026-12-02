@@ -8,17 +8,110 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:http_parser/http_parser.dart';
 
 class BannerRepo {
-  static Future<bannermodel> getBanner() async {
-    var response = await HttpUtil().get(Urls.banner);
+  static Future<bannermodel> getBanner({
+    String? pincode,
+    String? city,
+    String? state,
+  }) async {
+    final query = <String, dynamic>{};
+    if (pincode != null && pincode.trim().isNotEmpty) {
+      query['pincode'] = pincode.trim();
+    }
+    if (city != null && city.trim().isNotEmpty) {
+      query['city'] = city.trim();
+    }
+    if (state != null && state.trim().isNotEmpty) {
+      query['state'] = state.trim();
+    }
+    var response = await HttpUtil().get(
+      Urls.banner,
+      data: query.isEmpty ? null : query,
+    );
     return bannermodel.fromJson(response);
   }
 
-  static Future<List<BannerPlanModel>> getPlans({String? currency}) async {
+  static Future<BannerKycStatusResponse> getKycStatus() async {
+    final response = await HttpUtil().get(Urls.bannerKycStatus);
+    return BannerKycStatusResponse.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<BannerKycProfile> verifyBusinessGstin(String gstin) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycVerifyGstin,
+      data: {'gstin': gstin.trim().toUpperCase()},
+    );
+    return BannerKycProfile.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<Map<String, dynamic>> sendPoliticianAadhaarOtp(
+    String aadhaarNumber,
+  ) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycAadhaarSendOtp,
+      data: {'aadhaarNumber': aadhaarNumber.trim()},
+    );
+    return (response['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<BannerKycProfile> verifyPoliticianAadhaarAndMcmc({
+    required String refId,
+    required String otp,
+    required String aadhaarLast4,
+    required String constituency,
+    String? partyName,
+    required File mcmcFile,
+  }) async {
+    final fileName = mcmcFile.path.split(Platform.pathSeparator).last;
+    final ext = fileName.split('.').last.toLowerCase();
+    final contentType = ext == 'pdf'
+        ? MediaType('application', 'pdf')
+        : MediaType(
+            'image',
+            ext == 'png' ? 'png' : (ext == 'webp' ? 'webp' : 'jpeg'),
+          );
+
+    final formData = dio.FormData.fromMap({
+      'refId': refId,
+      'otp': otp.trim(),
+      'aadhaarLast4': aadhaarLast4,
+      'constituency': constituency.trim(),
+      if (partyName != null && partyName.trim().isNotEmpty)
+        'partyName': partyName.trim(),
+      'mcmc_document': await dio.MultipartFile.fromFile(
+        mcmcFile.path,
+        filename: fileName,
+        contentType: contentType,
+      ),
+    });
+
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycAadhaarVerifyOtp,
+      formdata: formData,
+      type: 'formdata',
+    );
+    return BannerKycProfile.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<List<BannerPlanModel>> getPlans({
+    String? currency,
+    String? advertiserType,
+    String? targetScope,
+  }) async {
     final response = await HttpUtil().get(
       Urls.bannerPlans,
       data: {
         if (currency != null && currency.trim().isNotEmpty)
           'currency': currency.trim().toUpperCase(),
+        if (advertiserType != null && advertiserType.trim().isNotEmpty)
+          'advertiserType': advertiserType.trim().toLowerCase(),
+        if (targetScope != null && targetScope.trim().isNotEmpty)
+          'targetScope': targetScope.trim().toLowerCase(),
       },
     );
     final list = (response['data'] as List?) ?? const [];
@@ -31,12 +124,23 @@ class BannerRepo {
   static Future<SlotAvailabilityResponse> getSlotAvailability({
     required int planId,
     required String startDate,
+    String targetScope = 'all',
+    String? targetState,
+    String? targetCity,
+    String? targetPincode,
   }) async {
     final response = await HttpUtil().get(
       Urls.bannerSlotsAvailability,
       data: {
         'planId': planId,
         'startDate': startDate,
+        'targetScope': targetScope,
+        if (targetState != null && targetState.trim().isNotEmpty)
+          'targetState': targetState.trim(),
+        if (targetCity != null && targetCity.trim().isNotEmpty)
+          'targetCity': targetCity.trim(),
+        if (targetPincode != null && targetPincode.trim().isNotEmpty)
+          'targetPincode': targetPincode.trim(),
       },
     );
     return SlotAvailabilityResponse.fromJson(
@@ -48,6 +152,10 @@ class BannerRepo {
     required int planId,
     required int slotNumber,
     required String startDate,
+    String targetScope = 'all',
+    String? targetState,
+    String? targetCity,
+    String? targetPincode,
     required String title,
     String? description,
     String? targetUrl,
@@ -64,6 +172,13 @@ class BannerRepo {
       'planId': planId.toString(),
       'slotNumber': slotNumber.toString(),
       'startDate': startDate,
+      'targetScope': targetScope,
+      if (targetState != null && targetState.trim().isNotEmpty)
+        'targetState': targetState.trim(),
+      if (targetCity != null && targetCity.trim().isNotEmpty)
+        'targetCity': targetCity.trim(),
+      if (targetPincode != null && targetPincode.trim().isNotEmpty)
+        'targetPincode': targetPincode.trim(),
       'title': title.trim(),
       if (description != null && description.trim().isNotEmpty)
         'description': description.trim(),

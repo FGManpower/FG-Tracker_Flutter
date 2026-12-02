@@ -50,7 +50,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   final _phoneCtrl = TextEditingController();
   final _waMessageCtrl = TextEditingController();
   final _ctaCtrl = TextEditingController();
+  final _stateCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  final _pincodeCtrl = TextEditingController();
   final _picker = ImagePicker();
+  late String _targetScope = widget.plan.targetScope;
 
   late Razorpay _razorpay;
 
@@ -146,6 +150,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     _phoneCtrl.dispose();
     _waMessageCtrl.dispose();
     _ctaCtrl.dispose();
+    _stateCtrl.dispose();
+    _cityCtrl.dispose();
+    _pincodeCtrl.dispose();
     super.dispose();
   }
 
@@ -165,6 +172,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       final resp = await BannerRepo.getSlotAvailability(
         planId: widget.plan.id,
         startDate: _formattedDate,
+        targetScope: _targetScope,
+        targetState: _stateCtrl.text,
+        targetCity: _cityCtrl.text,
+        targetPincode: _pincodeCtrl.text,
       );
       if (mounted) {
         setState(() {
@@ -253,6 +264,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   planId: widget.plan.id,
                   slotNumber: _selectedSlot!,
                   startDate: _formattedDate,
+                  targetScope: _targetScope,
+                  targetState: _stateCtrl.text,
+                  targetCity: _cityCtrl.text,
+                  targetPincode: _pincodeCtrl.text,
                   title: _titleCtrl.text,
                   description: _descCtrl.text,
                   targetUrl: _buildNormalizedTargetUrl(),
@@ -669,6 +684,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 SizedBox(height: 14.h),
                 // Start date row
                 _buildDateRow(),
+                SizedBox(height: 12.h),
+                // Geo-Target Selector (Pincode / City / State / All)
+                _buildGeoTargetCard(),
                 SizedBox(height: 14.h),
                 // Choose a slide
                 Text(
@@ -833,6 +851,101 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildGeoTargetCard() {
+    final planFixedScope = widget.plan.targetScope != 'all';
+    final scopes = planFixedScope
+        ? [widget.plan.targetScope]
+        : const ['all', 'state', 'city', 'pincode'];
+
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.textbordercolor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Target Area (Geo-Targeting)',
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontFamily: FontFamily.interBold,
+              fontWeight: FontWeight.w700,
+              color: AppColors.authTextNavy,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          DropdownButtonFormField<String>(
+            value: _targetScope,
+            decoration: _inputDecoration(
+              label: 'Target Scope',
+              icon: Icons.location_on_outlined,
+            ),
+            items: scopes
+                .map((s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(s == 'all'
+                          ? 'Pan-India (All Users)'
+                          : '${s.toUpperCase()} Wise'),
+                    ))
+                .toList(),
+            onChanged: planFixedScope
+                ? null
+                : (val) {
+                    if (val == null) return;
+                    setState(() => _targetScope = val);
+                    _fetchSlots();
+                  },
+          ),
+          if (_targetScope != 'all') ...[
+            SizedBox(height: 8.h),
+            TextFormField(
+              controller: _stateCtrl,
+              decoration: _inputDecoration(
+                label: 'State * (e.g. Maharashtra)',
+                icon: Icons.map_outlined,
+              ),
+            ),
+          ],
+          if (_targetScope == 'city' || _targetScope == 'pincode') ...[
+            SizedBox(height: 8.h),
+            TextFormField(
+              controller: _cityCtrl,
+              decoration: _inputDecoration(
+                label: 'City * (e.g. Mumbai)',
+                icon: Icons.location_city_outlined,
+              ),
+            ),
+          ],
+          if (_targetScope == 'pincode') ...[
+            SizedBox(height: 8.h),
+            TextFormField(
+              controller: _pincodeCtrl,
+              keyboardType: TextInputType.number,
+              decoration: _inputDecoration(
+                label: 'Pincode * (e.g. 400001)',
+                icon: Icons.pin_drop_outlined,
+              ),
+            ),
+          ],
+          if (_targetScope != 'all') ...[
+            SizedBox(height: 8.h),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _fetchSlots,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Check Area Slot Availability'),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

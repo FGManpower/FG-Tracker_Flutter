@@ -17,6 +17,7 @@ import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/chat_list_controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/LocationService.dart';
 import 'package:flutter/foundation.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -145,6 +146,37 @@ class HomeController extends GetxController {
     }
   }
 
+  String? _cachedGeoPincode;
+  String? _cachedGeoCity;
+  String? _cachedGeoState;
+
+  Future<void> _resolveViewerGeoOnce() async {
+    if (_cachedGeoPincode != null || _cachedGeoCity != null || _cachedGeoState != null) {
+      return;
+    }
+    try {
+      double? lat = currentLocation.value?.latitude;
+      double? lng = currentLocation.value?.longitude;
+      if (lat == null || lng == null) {
+        final pos = await Geolocator.getLastKnownPosition();
+        lat = pos?.latitude;
+        lng = pos?.longitude;
+      }
+      if (lat == null || lng == null) return;
+
+      final placemarks = await placemarkFromCoordinates(lat, lng)
+          .timeout(const Duration(seconds: 3));
+      if (placemarks.isNotEmpty) {
+        final p = placemarks.first;
+        _cachedGeoPincode = p.postalCode?.trim();
+        _cachedGeoCity = (p.locality ?? p.subAdministrativeArea)?.trim();
+        _cachedGeoState = p.administrativeArea?.trim();
+      }
+    } catch (_) {
+      // Fall back cleanly to Pan-India banners if location/geocoding is unavailable
+    }
+  }
+
   Future<void> fetchBanners() async {
     final perf = AppCachePerf('banners')..mark('open');
     try {
@@ -159,8 +191,13 @@ class HomeController extends GetxController {
       }
       isLoadingBanners.value = bannerList.isEmpty;
 
-      var result = await BannerRepo.getBanner()
-          .timeout(const Duration(seconds: 10));
+      await _resolveViewerGeoOnce();
+
+      var result = await BannerRepo.getBanner(
+        pincode: _cachedGeoPincode,
+        city: _cachedGeoCity,
+        state: _cachedGeoState,
+      ).timeout(const Duration(seconds: 10));
       if (result.success == true) {
         isLoadingBanners(false);
         final list = (result.data ?? []).take(7).toList();

@@ -32,6 +32,11 @@ class bannermodel {
 class BannerData {
   int? id;
   int? userId;
+  String? advertiserType;
+  String? targetScope;
+  String? targetState;
+  String? targetCity;
+  String? targetPincode;
   int? slotNumber;
   bool isSponsored;
   String? title;
@@ -48,6 +53,11 @@ class BannerData {
   BannerData({
     this.id,
     this.userId,
+    this.advertiserType,
+    this.targetScope,
+    this.targetState,
+    this.targetCity,
+    this.targetPincode,
     this.slotNumber,
     this.isSponsored = false,
     this.title,
@@ -69,6 +79,11 @@ class BannerData {
         ctaClicksCount = (json['ctaClicksCount'] as num?)?.toInt() ?? 0 {
     id = json['id'];
     userId = (json['userId'] as num?)?.toInt();
+    advertiserType = json['advertiserType']?.toString();
+    targetScope = json['targetScope']?.toString();
+    targetState = json['targetState']?.toString();
+    targetCity = json['targetCity']?.toString();
+    targetPincode = json['targetPincode']?.toString();
     slotNumber = json['slotNumber'];
     title = json['title'];
     description = json['description'];

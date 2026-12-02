@@ -62,8 +62,11 @@ class AttendanceSubscriptionRepo {
     return AttendanceMyPlanModel.fromJson(data);
   }
 
-  static Future<AttendanceMyMembersRes> getMyMembers() async {
-    final response = await HttpUtil().get('/attendance/my-members');
+  static Future<AttendanceMyMembersRes> getMyMembers(
+      {int? subscriptionId}) async {
+    final qs =
+        subscriptionId != null ? '?subscriptionId=$subscriptionId' : '';
+    final response = await HttpUtil().get('/attendance/my-members$qs');
     return AttendanceMyMembersRes.fromJson(
         Map<String, dynamic>.from(response as Map));
   }

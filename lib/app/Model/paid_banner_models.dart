@@ -52,6 +52,8 @@ class BannerPlanModel {
   final String? description;
   final int durationDays;
   final int? slotNumber;
+  final String advertiserType;
+  final String targetScope;
   final double price;
   final String currency;
   final BannerPlanPricing pricing;
@@ -62,6 +64,8 @@ class BannerPlanModel {
     this.description,
     required this.durationDays,
     this.slotNumber,
+    this.advertiserType = 'all',
+    this.targetScope = 'all',
     required this.price,
     required this.currency,
     required this.pricing,
@@ -77,9 +81,75 @@ class BannerPlanModel {
       description: json['description']?.toString(),
       durationDays: (json['durationDays'] as num?)?.toInt() ?? 7,
       slotNumber: (json['slotNumber'] as num?)?.toInt(),
+      advertiserType: (json['advertiserType'] ?? 'all').toString(),
+      targetScope: (json['targetScope'] ?? 'all').toString(),
       price: (json['price'] as num?)?.toDouble() ?? pricingObj.baseAmount,
       currency: (json['currency'] ?? pricingObj.currency).toString().toUpperCase(),
       pricing: pricingObj,
+    );
+  }
+}
+
+class BannerKycProfile {
+  final int id;
+  final String advertiserType;
+  final String? gstin;
+  final String? gstLegalName;
+  final String? aadhaarMasked;
+  final String? verifiedName;
+  final String? constituency;
+  final String? partyName;
+  final String verificationStatus;
+  final String? rejectionReason;
+
+  BannerKycProfile({
+    required this.id,
+    required this.advertiserType,
+    this.gstin,
+    this.gstLegalName,
+    this.aadhaarMasked,
+    this.verifiedName,
+    this.constituency,
+    this.partyName,
+    required this.verificationStatus,
+    this.rejectionReason,
+  });
+
+  factory BannerKycProfile.fromJson(Map<String, dynamic> json) {
+    return BannerKycProfile(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      advertiserType: (json['advertiserType'] ?? 'business').toString(),
+      gstin: json['gstin']?.toString(),
+      gstLegalName: json['gstLegalName']?.toString(),
+      aadhaarMasked: json['aadhaarMasked']?.toString(),
+      verifiedName: json['verifiedName']?.toString(),
+      constituency: json['constituency']?.toString(),
+      partyName: json['partyName']?.toString(),
+      verificationStatus: (json['verificationStatus'] ?? 'pending').toString(),
+      rejectionReason: json['rejectionReason']?.toString(),
+    );
+  }
+}
+
+class BannerKycStatusResponse {
+  final bool politicalAdsEnabled;
+  final bool isVerified;
+  final BannerKycProfile? profile;
+
+  BannerKycStatusResponse({
+    required this.politicalAdsEnabled,
+    required this.isVerified,
+    this.profile,
+  });
+
+  factory BannerKycStatusResponse.fromJson(Map<String, dynamic> json) {
+    final prof = json['profile'];
+    return BannerKycStatusResponse(
+      politicalAdsEnabled: json['politicalAdsEnabled'] == true,
+      isVerified: json['isVerified'] == true,
+      profile: prof is Map<String, dynamic>
+          ? BannerKycProfile.fromJson(prof)
+          : null,
     );
   }
 }

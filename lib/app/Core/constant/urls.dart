@@ -26,6 +26,13 @@ class Urls {
       '${ConstRes.aBaseUrl}v2/otp-charge/my-rate';
   static const String updateProfile = '${ConstRes.aBaseUrl}updateProfile';
   static const String banner = '${ConstRes.aBaseUrl}banners';
+  static const String bannerKycStatus = '${ConstRes.aBaseUrl}banners/kyc/status';
+  static const String bannerKycVerifyGstin =
+      '${ConstRes.aBaseUrl}banners/kyc/verify-gstin';
+  static const String bannerKycAadhaarSendOtp =
+      '${ConstRes.aBaseUrl}banners/kyc/aadhaar/send-otp';
+  static const String bannerKycAadhaarVerifyOtp =
+      '${ConstRes.aBaseUrl}banners/kyc/aadhaar/verify-otp';
   static const String bannerPlans = '${ConstRes.aBaseUrl}banners/plans';
   static const String bannerSlotsAvailability =
       '${ConstRes.aBaseUrl}banners/slots/availability';

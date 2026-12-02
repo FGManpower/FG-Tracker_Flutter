@@ -49,7 +49,9 @@ class _AttendanceAssignMemberScreenState
   Future<void> _init() async {
     setState(() => _loading = true);
     try {
-      final res = await AttendanceSubscriptionRepo.getMyMembers();
+      final res = await AttendanceSubscriptionRepo.getMyMembers(
+        subscriptionId: _subscriptionId,
+      );
       if (!mounted) return;
       setState(() {
         _members = res.members;
