@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/BottomSheet/bottom_actions_bar.dart';
@@ -2546,22 +2547,10 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
   }
 
   Widget _avatarFallback(String name) {
-    final displayName = name.trim();
-    final letter = displayName.isNotEmpty ? displayName[0].toUpperCase() : "M";
-    return Container(
-      width: 40.w,
-      height: 40.w,
-      color: const Color(0xFFEDE9FE),
-      child: Center(
-        child: Text(
-          letter,
-          style: TextStyle(
-            color: const Color(0xFF6B4DFF),
-            fontFamily: FontFamily.interSemiBold,
-            fontSize: 14.sp,
-          ),
-        ),
-      ),
+    return DefaultProfileAvatar(
+      size: 40.w,
+      iconSize: 22.sp,
+      isCircle: false,
     );
   }
 

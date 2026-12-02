@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
@@ -338,24 +339,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: _lightPurple, width: 2),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF8B78FF), Color(0xFF6A5AE0)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: Colors.grey.shade200,
           ),
-          child: (img.isNotEmpty && img.toLowerCase() != 'null')
+          child: !DefaultProfileAvatar.isPlaceholderImage(img)
               ? ClipOval(
                   child: Image.network(
                     (img.startsWith('http://') || img.startsWith('https://'))
                         ? img
                         : "${ConstRes.aImageBaseUrl}$img",
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        Icon(Icons.person, color: Colors.white, size: 45.sp),
+                    errorBuilder: (_, __, ___) => DefaultProfileAvatar(
+                      size: 92.w,
+                      iconSize: 45.sp,
+                    ),
                   ),
                 )
-              : Icon(Icons.person, color: Colors.white, size: 45.sp),
+              : DefaultProfileAvatar(
+                  size: 92.w,
+                  iconSize: 45.sp,
+                ),
         ),
         ),
         SizedBox(height: 12.h),

@@ -1,6 +1,7 @@
 
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -695,17 +696,10 @@ class GroupInfoBottomSheet extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 18.r,
-          backgroundColor: _softPurple,
+          backgroundColor: Colors.grey.shade200,
           backgroundImage: hasValidImage ? NetworkImage(fullUrl) : null,
           child: !hasValidImage
-              ? Text(
-                  _getInitials(memberName),
-                  style: TextStyle(
-                    color: _primaryPurple,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.sp,
-                  ),
-                )
+              ? DefaultProfileAvatar(size: 36.r, iconSize: 20.sp)
               : null,
         ),
         // Bottom-right: Walkie / Online status indicator

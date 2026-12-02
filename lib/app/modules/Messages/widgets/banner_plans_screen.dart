@@ -1,0 +1,591 @@
+import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
+import 'package:fgtracker/app/Model/paid_banner_models.dart';
+import 'package:fgtracker/app/config/themes_data.dart';
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/banners/Views/create_banner_ad_screen.dart';
+import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+
+import '../../Safe_Zone/Widgets/safe_common_widgets.dart';
+
+class BannerPlansScreen extends StatefulWidget {
+  final UserBannerAdModel? renewBanner;
+
+  const BannerPlansScreen({super.key, this.renewBanner});
+
+  @override
+  State<BannerPlansScreen> createState() => _BannerPlansScreenState();
+}
+
+class _BannerPlansScreenState extends State<BannerPlansScreen> {
+  bool _loading = true;
+  String? _error;
+  List<BannerPlanModel> _plans = [];
+  BannerPlanModel? _selectedPlan;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPlans();
+  }
+
+  Future<void> _loadPlans() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final plans = await BannerRepo.getPlans();
+      if (mounted) {
+        setState(() {
+          _plans = plans;
+          if (plans.isNotEmpty) _selectedPlan = plans.first;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  void _onSelectSlot() {
+    if (_selectedPlan == null) return;
+    Get.to(
+      () => CreateBannerAdScreen(
+        plan: _selectedPlan!,
+        renewBanner: widget.renewBanner,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isRenew = widget.renewBanner != null;
+
+    return Scaffold(
+      backgroundColor: AppColors.primarySecondaryBackground,
+      appBar: _buildAppBar(isRenew),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Container(
+              color: AppColors.primarySecondaryBackground,
+              padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+              child: BannerStepIndicator(currentStep: 1, isRenew: isRenew),
+            ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: _loading
+                      ? _buildSkeleton()
+                      : _error != null
+                          ? _buildStatusView(
+                              icon: Icons.error_outline_rounded,
+                              message: _error!,
+                              buttonLabel: 'Retry',
+                              onPressed: _loadPlans,
+                            )
+                          : _plans.isEmpty
+                              ? _buildStatusView(
+                                  icon: Icons.campaign_outlined,
+                                  message:
+                                      'No banner plans available right now.',
+                                  buttonLabel: 'Refresh',
+                                  onPressed: _loadPlans,
+                                )
+                              : RefreshIndicator(
+                                  color: AppColors.primaryDarkblue,
+                                  onRefresh: _loadPlans,
+                                  child: ListView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(
+                                      parent: BouncingScrollPhysics(),
+                                    ),
+                                    padding: EdgeInsets.fromLTRB(
+                                        16.w, 10.h, 16.w, 12.h),
+                                    children: [
+                                      _buildInfoRow(),
+                                      SizedBox(height: 10.h),
+                                      ..._plans.asMap().entries.map((e) {
+                                        final isLast =
+                                            e.key == _plans.length - 1;
+                                        return Column(
+                                          children: [
+                                            _buildPlanCard(e.value),
+                                            if (!isLast) SizedBox(height: 10.h),
+                                          ],
+                                        );
+                                      }),
+                                      SizedBox(height: 8.h),
+                                      Text(
+                                        'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          fontFamily: FontFamily.interRegular,
+                                          color: AppColors
+                                              .primarySecondaryElementText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                ),
+              ),
+            ),
+            if (!_loading && _error == null && _plans.isNotEmpty)
+              _buildStickyBottomBar(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(bool isRenew) {
+    return SafeAppBar(
+      title: isRenew ? 'Renew Banner Ad' : 'Banner Ad Plans',
+      subtitle:
+          isRenew ? 'Select a plan to renew' : 'Choose a duration & home slide',
+      backgroundColor: AppColors.primarySecondaryBackground,
+      onBack: () => Get.back(),
+      actions: [
+        if (!isRenew)
+          Padding(
+            padding: EdgeInsets.only(right: 12.w),
+            child: GestureDetector(
+              onTap: () => Get.to(() => const MyBannersScreen()),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                decoration: BoxDecoration(
+                  color: AppColors.authIconBgCircle,
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.campaign_rounded,
+                      size: 15.sp,
+                      color: AppColors.primaryDarkblue,
+                    ),
+                    SizedBox(width: 5.w),
+                    Text(
+                      'My Ads',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryDarkblue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildInfoRow() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+      decoration: BoxDecoration(
+        color: AppColors.authIconBgCircle,
+        borderRadius: BorderRadius.circular(10.r),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded,
+              size: 16.sp, color: AppColors.primaryDarkblue),
+          SizedBox(width: 8.w),
+          Text(
+            'Longer plans cost less per day.',
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontFamily: FontFamily.interMedium,
+              fontWeight: FontWeight.w500,
+              color: AppColors.primaryDarkblue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanCard(BannerPlanModel plan) {
+    final isSelected = _selectedPlan?.id == plan.id;
+    final p = plan.pricing;
+    final perDay = p.baseAmount / plan.durationDays;
+    final slideText = plan.slotNumber != null
+        ? 'Slide ${plan.slotNumber} only'
+        : 'Any slide 1–7';
+
+    // "Best value" = lowest per-day cost among all plans
+    final lowestPerDay = _plans.isNotEmpty
+        ? _plans
+            .map((pl) => pl.pricing.baseAmount / pl.durationDays)
+            .reduce((a, b) => a < b ? a : b)
+        : double.infinity;
+    final isBestValue = (perDay - lowestPerDay).abs() < 0.01;
+
+    return GestureDetector(
+      onTap: () => setState(() => _selectedPlan = plan),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.authIconBgCircle
+              : AppColors.primaryBackground,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primaryDarkblue
+                : AppColors.textbordercolor,
+            width: isSelected ? 1.8 : 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.authTextNavy.withValues(alpha: 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Radio indicator
+            Container(
+              width: 22.w,
+              height: 22.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected
+                      ? AppColors.primaryDarkblue
+                      : AppColors.primarySecondaryElementText,
+                  width: isSelected ? 5.5 : 1.5,
+                ),
+                color: AppColors.primaryBackground,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            // Plan info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        plan.name,
+                        style: TextStyle(
+                          fontSize: 15.sp,
+                          fontFamily: FontFamily.interBold,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.authTextNavy,
+                        ),
+                      ),
+                      if (isBestValue) ...[
+                        SizedBox(width: 8.w),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 7.w, vertical: 2.h),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6.r),
+                          ),
+                          child: Text(
+                            'Best value',
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              fontFamily: FontFamily.interSemiBold,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF16A34A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    slideText,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: AppColors.primaryDarkblue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Price
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  p.formatAmount(p.baseAmount),
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.authTextNavy,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  '${p.formatAmount(perDay)}/day',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontFamily: FontFamily.interRegular,
+                    color: AppColors.primarySecondaryElementText,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStickyBottomBar() {
+    final p = _selectedPlan?.pricing;
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.authTextNavy.withValues(alpha: 0.10),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Total payable',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: AppColors.primarySecondaryElementText,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      p != null ? p.formatAmount(p.totalAmount) : '—',
+                      style: TextStyle(
+                        fontSize: 20.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.authTextNavy,
+                      ),
+                    ),
+                    if (p != null && p.gstPercent > 0)
+                      Text(
+                        'incl. ${p.formatAmount(p.gstAmount)} GST',
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          fontFamily: FontFamily.interRegular,
+                          color: AppColors.primarySecondaryElementText,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 12.w),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryDarkblue,
+                  foregroundColor: AppColors.white,
+                  elevation: 0,
+                  minimumSize: Size(140.w, 48.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                ),
+                onPressed: _onSelectSlot,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Select Slot',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Icon(Icons.arrow_forward_rounded, size: 17.sp),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkeleton() {
+    return Skeletonizer(
+      enabled: true,
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
+        children: [
+          Container(
+            height: 38.h,
+            decoration: BoxDecoration(
+              color: AppColors.authIconBgCircle,
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+          ),
+          SizedBox(height: 10.h),
+          ...List.generate(
+            3,
+            (i) => Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Container(
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryBackground,
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: AppColors.textbordercolor),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 22.w,
+                      height: 22.w,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: AppColors.textbordercolor, width: 1.5),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('14 Days Plan',
+                              style: TextStyle(fontSize: 15.sp)),
+                          SizedBox(height: 3.h),
+                          Text('Any slide 1–7',
+                              style: TextStyle(fontSize: 12.sp)),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('₹499.00', style: TextStyle(fontSize: 16.sp)),
+                        SizedBox(height: 2.h),
+                        Text('₹36/day', style: TextStyle(fontSize: 11.sp)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusView({
+    required IconData icon,
+    required String message,
+    required String buttonLabel,
+    required VoidCallback onPressed,
+  }) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(24.w),
+        child: Container(
+          padding: EdgeInsets.all(24.w),
+          decoration: BoxDecoration(
+            color: AppColors.primaryBackground,
+            borderRadius: BorderRadius.circular(18.r),
+            border: Border.all(color: AppColors.textbordercolor),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52.w,
+                height: 52.w,
+                decoration: const BoxDecoration(
+                  color: AppColors.authIconBgCircle,
+                  shape: BoxShape.circle,
+                ),
+                child:
+                    Icon(icon, size: 26.sp, color: AppColors.primaryDarkblue),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontFamily: FontFamily.interMedium,
+                  color: AppColors.primarySecondaryElementText,
+                  height: 1.45,
+                ),
+              ),
+              SizedBox(height: 16.h),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryDarkblue,
+                  foregroundColor: AppColors.white,
+                  elevation: 0,
+                  minimumSize: Size(120.w, 42.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                ),
+                onPressed: onPressed,
+                child: Text(
+                  buttonLabel,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

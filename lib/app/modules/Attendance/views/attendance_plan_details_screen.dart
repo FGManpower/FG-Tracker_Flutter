@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 class AttendancePlanDetailsScreen extends StatefulWidget {
   final int? groupId;
   final int initialSeats;
+  final int? subscriptionId;
+  final String orderPurpose;
 
   const AttendancePlanDetailsScreen({
     super.key,
     this.groupId,
     this.initialSeats = 5,
+    this.subscriptionId,
+    this.orderPurpose = 'new_subscription',
   });
 
   @override
@@ -105,6 +109,8 @@ class _AttendancePlanDetailsScreenState
               plan: _selectedPlan!,
               purchasedSeats: _seats,
               groupId: widget.groupId,
+              subscriptionId: widget.subscriptionId,
+              orderPurpose: widget.orderPurpose,
             ),
           ),
         );

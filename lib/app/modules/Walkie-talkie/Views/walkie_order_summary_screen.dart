@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/Model/walkie_payment_order_model.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+import 'package:fgtracker/app/global_widget/payment_processing_overlay.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Controller/walkie_order_summary_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
@@ -58,56 +59,67 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
     return Scaffold(
       backgroundColor: _bgSoft,
       appBar: _buildAppBar(isWideScreen),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: Container(
-            constraints:
-                isWideScreen ? const BoxConstraints(maxWidth: 520) : null,
-            child: Column(
-              children: [
-                // Scrollable Body Content
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    child: Obx(
-                      () => Skeletonizer(
-                        enabled: controller.isLoadingSummary.value &&
-                            controller.summaryData.value == null,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: 8.h),
+      body: Stack(
+        children: [
+          SafeArea(
+            top: false,
+            child: Center(
+              child: Container(
+                constraints:
+                    isWideScreen ? const BoxConstraints(maxWidth: 520) : null,
+                child: Column(
+                  children: [
+                    // Scrollable Body Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: Obx(
+                          () => Skeletonizer(
+                            enabled: controller.isLoadingSummary.value &&
+                                controller.summaryData.value == null,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(height: 8.h),
 
-                            // Top Error / Offline Banner
-                            _buildTopErrorBanner(),
+                                // Top Error / Offline Banner
+                                _buildTopErrorBanner(),
 
-                            // Card 1: Selected Plan Details Card
-                            _buildPlanOverviewCard(),
+                                // Card 1: Selected Plan Details Card
+                                _buildPlanOverviewCard(),
 
-                            SizedBox(height: 14.h),
+                                SizedBox(height: 14.h),
 
-                            // Card 2: Razorpay Payment Initiation Card
-                            _buildRazorpayInitiateCard(),
+                                // Card 2: Razorpay Payment Initiation Card
+                                _buildRazorpayInitiateCard(),
 
-                            // Card 3: Payment Details Summary Card
-                            _buildPaymentDetailsCard(),
+                                // Card 3: Payment Details Summary Card
+                                _buildPaymentDetailsCard(),
 
-                            SizedBox(height: 24.h),
-                          ],
+                                SizedBox(height: 24.h),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
 
-                // Fixed Bottom Action Bar (Pay Button & Terms)
-                _buildBottomPaymentBar(),
-              ],
+                    // Fixed Bottom Action Bar (Pay Button & Terms)
+                    _buildBottomPaymentBar(),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          Obx(
+            () => controller.isProcessingPayment.value
+                ? const PaymentProcessingOverlay(
+                    indicatorColor: _primaryPurple,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }
@@ -1127,6 +1139,9 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryPurple,
+                  disabledBackgroundColor:
+                      _primaryPurple.withValues(alpha: 0.65),
+                  disabledForegroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),

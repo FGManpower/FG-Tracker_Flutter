@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:fgtracker/app/Core/util/currency_format.dart';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
@@ -35,6 +36,8 @@ class WalkieTalkiePaymentPendingScreen extends StatefulWidget {
   final int? groupId;
   final int? subscriptionId;
   final String? validTill;
+  final int? bannerSlot;
+  final String? bannerTitle;
 
   const WalkieTalkiePaymentPendingScreen({
     super.key,
@@ -54,6 +57,8 @@ class WalkieTalkiePaymentPendingScreen extends StatefulWidget {
     this.groupId,
     this.subscriptionId,
     this.validTill,
+    this.bannerSlot,
+    this.bannerTitle,
   });
 
   @override
@@ -84,7 +89,7 @@ class _WalkieTalkiePaymentPendingScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if (_isAttendance &&
+    if ((_isAttendance || _isBanner) &&
         widget.currency != null &&
         widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
@@ -135,9 +140,10 @@ class _WalkieTalkiePaymentPendingScreenState
   }
 
   bool get _isAttendance => widget.source == 'attendance';
+  bool get _isBanner => widget.source == 'banner';
 
   String get _displayTitle {
-    if (_isAttendance && widget.planTitle.isNotEmpty) {
+    if ((_isAttendance || _isBanner) && widget.planTitle.isNotEmpty) {
       return widget.planTitle;
     }
     if (controller.planTitle.value.isNotEmpty &&
@@ -257,12 +263,78 @@ class _WalkieTalkiePaymentPendingScreenState
     controller.showTopSnackbar(appL10n.walkiePlan_payPendingStillProcessing);
   }
 
+  Future<void> _handleBannerRefreshStatus() async {
+    if (widget.razorpayPaymentId != null &&
+        widget.razorpayPaymentId!.isNotEmpty &&
+        widget.razorpaySignature != null &&
+        widget.razorpaySignature!.isNotEmpty) {
+      try {
+        await BannerRepo.verifyPayment(
+          razorpayOrderId: widget.razorpayOrderId ?? widget.orderId ?? '',
+          razorpayPaymentId: widget.razorpayPaymentId!,
+          razorpaySignature: widget.razorpaySignature!,
+        );
+        if (!mounted) return;
+        Get.offAll(
+          () => WalkieTalkiePurchaseSuccessScreen(
+            source: 'banner',
+            isTeam: true,
+            planTitle: _displayTitle,
+            memberCount: 1,
+            validTill: widget.validTill ?? '',
+            paymentId: widget.razorpayPaymentId,
+            orderId: widget.orderId,
+            amountPaid: _displayAmount,
+            transactionTime: _displayTime,
+            currency: widget.currency,
+            bannerSlot: widget.bannerSlot,
+            bannerTitle: widget.bannerTitle,
+          ),
+        );
+        return;
+      } catch (e) {
+        final lower = e.toString().toLowerCase();
+        if (lower.contains('invalid') ||
+            lower.contains('failed') ||
+            lower.contains('rejected') ||
+            lower.contains('signature')) {
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<dynamic>(
+              builder: (_) => WalkieTalkiePaymentFailedScreen(
+                source: 'banner',
+                isTeam: false,
+                planTitle: _displayTitle,
+                durationName: widget.durationName,
+                memberCount: 1,
+                amountPaid: _displayAmount,
+                transactionTime: _displayTime,
+                errorMessage: e.toString(),
+                orderId: widget.orderId,
+                currency: widget.currency,
+                retryResult: 'retry',
+                bannerSlot: widget.bannerSlot,
+                bannerTitle: widget.bannerTitle,
+              ),
+            ),
+          );
+          return;
+        }
+      }
+    }
+    controller.showTopSnackbar(appL10n.walkiePlan_payPendingStillProcessing);
+  }
+
   Future<void> _handleRefreshStatus() async {
     if (_isRefreshing.value) return;
     _isRefreshing.value = true;
     HapticFeedback.mediumImpact();
 
     try {
+      if (_isBanner) {
+        await _handleBannerRefreshStatus();
+        return;
+      }
       if (_isAttendance) {
         await _handleAttendanceRefreshStatus();
         return;
@@ -400,7 +472,7 @@ class _WalkieTalkiePaymentPendingScreenState
       surfaceTintColor: AppBarStyle.surfaceTintColor,
       leadingWidth: AppBarStyle.leadingWidth,
       leading: AppBarStyle.leading(
-        onTap: _isAttendance
+        onTap: (_isAttendance || _isBanner)
             ? () => Navigator.of(context).pop(false)
             : () => Get.back(),
       ),
@@ -601,9 +673,11 @@ class _WalkieTalkiePaymentPendingScreenState
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Icon(
-                  _isAttendance
-                      ? Icons.event_available_rounded
-                      : Icons.near_me_rounded,
+                  _isBanner
+                      ? Icons.campaign_rounded
+                      : (_isAttendance
+                          ? Icons.event_available_rounded
+                          : Icons.near_me_rounded),
                   color: _primaryPurple,
                   size: 18.sp,
                 ),
@@ -617,7 +691,7 @@ class _WalkieTalkiePaymentPendingScreenState
                       children: [
                         Flexible(
                           child: Text(
-                            _isAttendance
+                            (_isAttendance || _isBanner)
                                 ? _displayTitle
                                 : walkiePlanTitleText(
                                     _displayTitle, context.l10n),
@@ -639,10 +713,14 @@ class _WalkieTalkiePaymentPendingScreenState
                             borderRadius: BorderRadius.circular(5.r),
                           ),
                           child: Text(
-                            _isAttendance
-                                ? context.l10n.walkiePlan_orderMemberCount(
-                                    widget.memberCount ?? 1)
-                                : context.l10n.walkiePlan_monthlyPlan,
+                            _isBanner
+                                ? (widget.bannerSlot != null
+                                    ? 'Slide ${widget.bannerSlot}'
+                                    : 'Banner Ad')
+                                : (_isAttendance
+                                    ? context.l10n.walkiePlan_orderMemberCount(
+                                        widget.memberCount ?? 1)
+                                    : context.l10n.walkiePlan_monthlyPlan),
                             style: TextStyle(
                               fontSize: 9.sp,
                               fontFamily: FontFamily.interMedium,
@@ -654,12 +732,17 @@ class _WalkieTalkiePaymentPendingScreenState
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      _isAttendance
-                          ? (widget.orderId != null &&
-                                  widget.orderId!.isNotEmpty
-                              ? 'Attendance • ${widget.orderId}'
-                              : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
-                          : context.l10n.walkiePlan_payIndividualFeatures,
+                      _isBanner
+                          ? (widget.bannerTitle != null &&
+                                  widget.bannerTitle!.isNotEmpty
+                              ? '${widget.bannerTitle} • ${widget.orderId ?? ''}'
+                              : 'Banner Ad • ${widget.orderId ?? ''}')
+                          : (_isAttendance
+                              ? (widget.orderId != null &&
+                                      widget.orderId!.isNotEmpty
+                                  ? 'Attendance • ${widget.orderId}'
+                                  : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                              : context.l10n.walkiePlan_payIndividualFeatures),
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -732,7 +815,7 @@ class _WalkieTalkiePaymentPendingScreenState
                     ),
                     TextSpan(
                       text:
-                          " / ${_isAttendance ? _displayInterval : context.l10n.walkiePlan_payIntervalMonth}",
+                          " / ${_isBanner ? (widget.durationName ?? context.l10n.walkiePlan_payIntervalPlan) : (_isAttendance ? _displayInterval : context.l10n.walkiePlan_payIntervalMonth)}",
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -1024,12 +1107,12 @@ class _WalkieTalkiePaymentPendingScreenState
 
         SizedBox(height: 10.h),
 
-        // View Plan Details Secondary Button (Back for Attendance)
+        // View Plan Details Secondary Button (Back for Attendance/Banner)
         SizedBox(
           width: double.infinity,
           height: 48.h,
           child: OutlinedButton(
-            onPressed: _isAttendance
+            onPressed: (_isAttendance || _isBanner)
                 ? () => Navigator.of(context).pop(false)
                 : () {
                     Get.to(() => WalkieTalkiePlanScreen(
@@ -1044,7 +1127,7 @@ class _WalkieTalkiePaymentPendingScreenState
               ),
             ),
             child: Text(
-              _isAttendance
+              (_isAttendance || _isBanner)
                   ? context.l10n.common_back
                   : context.l10n.walkiePlan_payViewPlanDetails,
               style: TextStyle(

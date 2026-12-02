@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_controller.dart';
@@ -121,15 +122,10 @@ class RecentContactTile extends StatelessWidget {
           ),
         );
       }
-      return Center(
-        child: Text(
-          initial,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontFamily: FontFamily.interBold,
-            color: const Color(0xFF4818F0),
-          ),
-        ),
+      return DefaultProfileAvatar(
+        size: 42.w,
+        iconSize: 22.sp,
+        isCircle: false,
       );
     }
 
@@ -338,7 +334,6 @@ class ContactCard extends StatelessWidget {
 
   Widget _buildAvatar(String name, String? avatar, bool isOnline) {
     final String avatarUrl = _buildAvatarUrl(avatar);
-    final String initial = (name.isNotEmpty ? name[0] : '?').toUpperCase();
 
     return Stack(
       clipBehavior: Clip.none,
@@ -347,41 +342,26 @@ class ContactCard extends StatelessWidget {
           child: Container(
             width: 46.w,
             height: 46.w,
-            color: const Color(0xFFECEAFD),
+            color: Colors.grey.shade200,
             child: avatarUrl.isNotEmpty
                 ? CachedNetworkImage(
                     imageUrl: avatarUrl,
                     fit: BoxFit.cover,
-                    placeholder: (context, url) => Center(
-                      child: Text(
-                        initial,
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          fontFamily: FontFamily.interBold,
-                          color: const Color(0xFF4818F0),
-                        ),
-                      ),
+                    placeholder: (context, url) => DefaultProfileAvatar(
+                      size: 46.w,
+                      iconSize: 24.sp,
+                      isCircle: false,
                     ),
-                    errorWidget: (context, url, error) => Center(
-                      child: Text(
-                        initial,
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          fontFamily: FontFamily.interBold,
-                          color: const Color(0xFF4818F0),
-                        ),
-                      ),
+                    errorWidget: (context, url, error) => DefaultProfileAvatar(
+                      size: 46.w,
+                      iconSize: 24.sp,
+                      isCircle: false,
                     ),
                   )
-                : Center(
-                    child: Text(
-                      initial,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontFamily: FontFamily.interBold,
-                        color: const Color(0xFF4818F0),
-                      ),
-                    ),
+                : DefaultProfileAvatar(
+                    size: 46.w,
+                    iconSize: 24.sp,
+                    isCircle: false,
                   ),
           ),
         ),

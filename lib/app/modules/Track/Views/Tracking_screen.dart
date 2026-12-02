@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/modules/Track/Controller/TrackingController.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:flutter/foundation.dart';
@@ -836,12 +837,13 @@ class TrackingScreen extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 18.r,
-                  backgroundColor: const Color(0xFFEEF2FF),
+                  backgroundColor: Colors.grey.shade200,
                   backgroundImage:
-                      m.avatarUrl.isNotEmpty ? NetworkImage(m.avatarUrl) : null,
-                  child: m.avatarUrl.isEmpty
-                      ? Icon(Icons.person,
-                          size: 20.sp, color: const Color(0xFF4338CA))
+                      !DefaultProfileAvatar.isPlaceholderImage(m.avatarUrl)
+                          ? NetworkImage(m.avatarUrl)
+                          : null,
+                  child: DefaultProfileAvatar.isPlaceholderImage(m.avatarUrl)
+                      ? DefaultProfileAvatar(size: 36.r, iconSize: 20.sp)
                       : null,
                 ),
                 Positioned(
@@ -3772,22 +3774,9 @@ class TrackingScreen extends StatelessWidget {
   // }
 
   Widget _placeholderAvatar([String? name]) {
-    final String initial = (name != null && name.trim().isNotEmpty)
-        ? name.trim()[0].toUpperCase()
-        : "";
-    return Container(
-      color: AppColors.primaryElementLight,
-      alignment: Alignment.center,
-      child: initial.isNotEmpty
-          ? Text(
-              initial,
-              style: TextStyle(
-                color: AppColors.primaryElement,
-                fontWeight: FontWeight.w700,
-                fontSize: 16.sp,
-              ),
-            )
-          : Icon(Icons.person, color: AppColors.primaryElement, size: 22.sp),
+    return DefaultProfileAvatar(
+      iconSize: 22.sp,
+      isCircle: false,
     );
   }
 }

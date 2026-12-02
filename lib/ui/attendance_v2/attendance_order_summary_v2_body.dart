@@ -57,10 +57,6 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                                 child: _buildTicketCard(),
                               ),
                               SizedBox(height: 14.h),
-                              AttendanceV2Entrance(
-                                delay: const Duration(milliseconds: 60),
-                                child: _buildPaymentMethodsTrust(),
-                              ),
                             ],
                           ),
                         ),
@@ -325,67 +321,6 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildPaymentMethodsTrust() {
-    Widget badge(IconData icon, String label) {
-      return Expanded(
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 8.w),
-          decoration: AttendanceV2Theme.cardDecoration(radius: 14),
-          child: Column(
-            children: [
-              Icon(icon, size: 18.sp, color: AttendanceV2Theme.textSecondary),
-              SizedBox(height: 4.h),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AttendanceV2Theme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            badge(Icons.qr_code_2_rounded, 'UPI'),
-            SizedBox(width: 10.w),
-            badge(Icons.credit_card_rounded, 'Card'),
-            SizedBox(width: 10.w),
-            badge(Icons.account_balance_rounded, 'Netbanking'),
-          ],
-        ),
-        SizedBox(height: 10.h),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.verified_user_outlined,
-              size: 14.sp,
-              color: AttendanceV2Theme.textSecondary,
-            ),
-            SizedBox(width: 5.w),
-            Text(
-              '100% secure payment',
-              style: TextStyle(
-                fontSize: 11.5.sp,
-                color: AttendanceV2Theme.textSecondary,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 

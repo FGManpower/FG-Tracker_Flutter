@@ -1,15 +1,22 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:country_code_picker/country_code_picker.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
-import 'package:fgtracker/app/modules/banners/Views/banner_payment_success_screen.dart';
+import 'package:fgtracker/app/global_widget/payment_processing_overlay.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
@@ -40,6 +47,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _urlCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _waMessageCtrl = TextEditingController();
   final _ctaCtrl = TextEditingController();
   final _picker = ImagePicker();
 
@@ -58,29 +67,49 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   int? _selectedSlot;
   File? _pickedImage;
   bool _isSubmitting = false;
+  bool _showBannerValidation = false;
+  int? _pendingBannerId;
+  BannerOrderResponse? _pendingOrder;
   String _ctaType = 'website'; // 'none', 'website', 'whatsapp', 'phone'
+  String _selectedDialCode = '+91';
+  String _selectedCountryIso = 'IN';
+
+  static const Set<String> _defaultCtaLabels = {
+    'Visit website',
+    'Open Website',
+    'Chat on WhatsApp',
+    'Call now',
+    'Call Now',
+  };
 
   bool get _isRenew => widget.renewBanner != null;
 
   String? _buildNormalizedTargetUrl() {
     if (_ctaType == 'none') return null;
-    final raw = _urlCtrl.text.trim();
-    if (raw.isEmpty) return null;
 
     if (_ctaType == 'whatsapp') {
-      if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        return raw;
+      final phoneDigits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+      if (phoneDigits.isEmpty) return null;
+      final dialDigits = _selectedDialCode.replaceAll(RegExp(r'[^0-9]'), '');
+      final base = 'https://wa.me/$dialDigits$phoneDigits';
+      final msg = _waMessageCtrl.text.trim();
+      if (msg.isNotEmpty) {
+        return '$base?text=${Uri.encodeComponent(msg)}';
       }
-      final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-      return digits.isNotEmpty ? 'https://wa.me/$digits' : raw;
+      return base;
     }
 
     if (_ctaType == 'phone') {
-      if (raw.startsWith('tel:')) return raw;
-      final cleaned = raw.replaceAll(RegExp(r'\s+'), '');
-      return 'tel:$cleaned';
+      final phoneDigits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+      if (phoneDigits.isEmpty) return null;
+      final dial = _selectedDialCode.startsWith('+')
+          ? _selectedDialCode
+          : '+$_selectedDialCode';
+      return 'tel:$dial$phoneDigits';
     }
 
+    final raw = _urlCtrl.text.trim();
+    if (raw.isEmpty) return null;
     if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
       return 'https://$raw';
     }
@@ -93,12 +122,17 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {
+      if (mounted) setState(() => _isSubmitting = false);
+    });
 
     if (_isRenew) {
       _titleCtrl.text = widget.renewBanner!.title;
       _descCtrl.text = widget.renewBanner!.description ?? '';
       _urlCtrl.text = widget.renewBanner!.targetUrl ?? '';
       _ctaCtrl.text = widget.renewBanner!.ctaText ?? '';
+    } else {
+      _ctaCtrl.text = 'Visit website';
     }
     _fetchSlots();
   }
@@ -109,6 +143,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     _titleCtrl.dispose();
     _descCtrl.dispose();
     _urlCtrl.dispose();
+    _phoneCtrl.dispose();
+    _waMessageCtrl.dispose();
     _ctaCtrl.dispose();
     super.dispose();
   }
@@ -205,25 +241,28 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      final int bannerId = _isRenew
-          ? await BannerRepo.renewBanner(
-              bannerId: widget.renewBanner!.id,
-              planId: widget.plan.id,
-              slotNumber: _selectedSlot!,
-              startDate: _formattedDate,
-            )
-          : await BannerRepo.createDraft(
-              planId: widget.plan.id,
-              slotNumber: _selectedSlot!,
-              startDate: _formattedDate,
-              title: _titleCtrl.text,
-              description: _descCtrl.text,
-              targetUrl: _buildNormalizedTargetUrl(),
-              ctaText: _ctaType == 'none' ? null : _ctaCtrl.text,
-              imageFile: _pickedImage!,
-            );
+      final int bannerId = _pendingBannerId ??
+          (_isRenew
+              ? await BannerRepo.renewBanner(
+                  bannerId: widget.renewBanner!.id,
+                  planId: widget.plan.id,
+                  slotNumber: _selectedSlot!,
+                  startDate: _formattedDate,
+                )
+              : await BannerRepo.createDraft(
+                  planId: widget.plan.id,
+                  slotNumber: _selectedSlot!,
+                  startDate: _formattedDate,
+                  title: _titleCtrl.text,
+                  description: _descCtrl.text,
+                  targetUrl: _buildNormalizedTargetUrl(),
+                  ctaText: _ctaType == 'none' ? null : _ctaCtrl.text,
+                  imageFile: _pickedImage!,
+                ));
+      _pendingBannerId = bannerId;
 
       final order = await BannerRepo.createOrder(bannerId);
+      _pendingOrder = order;
 
       final Map<String, dynamic> options = {
         'key': order.keyId,
@@ -241,6 +280,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
       _razorpay.open(options);
     } catch (e) {
+      _pendingBannerId = null;
       if (mounted) {
         setState(() => _isSubmitting = false);
         Fluttertoast.showToast(msg: e.toString());
@@ -248,30 +288,138 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
+  String _nowFormatted() =>
+      appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+
+  bool _isPendingMessage(String? msg) {
+    final lower = (msg ?? '').toLowerCase();
+    return (lower.contains('pending') ||
+            lower.contains('awaiting') ||
+            lower.contains('processing')) &&
+        !lower.contains('fail') &&
+        !lower.contains('decline') &&
+        !lower.contains('error') &&
+        !lower.contains('rejected');
+  }
+
+  String get _bannerTitleForReceipt => _isRenew
+      ? widget.renewBanner!.title
+      : _titleCtrl.text.trim();
+
+  Future<void> _openBannerPendingScreen({
+    String? razorpayOrderId,
+    String? razorpayPaymentId,
+    String? razorpaySignature,
+  }) async {
+    final order = _pendingOrder;
+    final result = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute<dynamic>(
+        builder: (_) => WalkieTalkiePaymentPendingScreen(
+          source: 'banner',
+          isTeam: false,
+          planTitle: widget.plan.name,
+          durationName: '${widget.plan.durationDays} days',
+          memberCount: 1,
+          amountPaid:
+              order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+          transactionTime: _nowFormatted(),
+          orderId: order?.orderId ?? razorpayOrderId,
+          currency: order?.currency ?? widget.plan.pricing.currency,
+          razorpayOrderId: razorpayOrderId ?? order?.razorpayOrderId,
+          razorpayPaymentId: razorpayPaymentId,
+          razorpaySignature: razorpaySignature,
+          validTill: '$_formattedDateDisplay – $_endDateDisplay',
+          bannerSlot: order?.slotNumber ?? _selectedSlot,
+          bannerTitle: _bannerTitleForReceipt,
+        ),
+      ),
+    );
+    if (result == 'retry' && mounted) {
+      _startCheckout();
+    }
+  }
+
+  Future<void> _openBannerFailedScreen(String reason) async {
+    final order = _pendingOrder;
+    final retry = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => WalkieTalkiePaymentFailedScreen(
+          source: 'banner',
+          isTeam: false,
+          planTitle: widget.plan.name,
+          durationName: '${widget.plan.durationDays} days',
+          memberCount: 1,
+          amountPaid:
+              order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+          transactionTime: _nowFormatted(),
+          errorMessage: reason,
+          orderId: order?.orderId ?? order?.razorpayOrderId,
+          currency: order?.currency ?? widget.plan.pricing.currency,
+          bannerSlot: order?.slotNumber ?? _selectedSlot,
+          bannerTitle: _bannerTitleForReceipt,
+        ),
+      ),
+    );
+    if (retry == true && mounted) {
+      _startCheckout();
+    }
+  }
+
   Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
+    final order = _pendingOrder;
     try {
       await BannerRepo.verifyPayment(
-        razorpayOrderId: response.orderId ?? '',
+        razorpayOrderId: response.orderId ?? order?.razorpayOrderId ?? '',
         razorpayPaymentId: response.paymentId ?? '',
         razorpaySignature: response.signature ?? '',
       );
       if (mounted) {
         setState(() => _isSubmitting = false);
-        Get.offAll(() => const BannerPaymentSuccessScreen());
+        Get.offAll(
+          () => WalkieTalkiePurchaseSuccessScreen(
+            source: 'banner',
+            isTeam: true,
+            planTitle: widget.plan.name,
+            memberCount: 1,
+            validTill: '$_formattedDateDisplay – $_endDateDisplay',
+            paymentId: response.paymentId,
+            orderId: order?.orderId ?? response.orderId,
+            amountPaid:
+                order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+            paymentMethod: appL10n.walkiePlan_payMethodRazorpay,
+            transactionTime: _nowFormatted(),
+            currency: order?.currency ?? widget.plan.pricing.currency,
+            bannerSlot: order?.slotNumber ?? _selectedSlot,
+            bannerTitle: _bannerTitleForReceipt,
+          ),
+        );
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-        Fluttertoast.showToast(msg: 'Verification failed: $e');
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final lower = e.toString().toLowerCase();
+      if (lower.contains('invalid') ||
+          lower.contains('rejected') ||
+          lower.contains('signature')) {
+        await _openBannerFailedScreen(e.toString());
+      } else {
+        await _openBannerPendingScreen(
+          razorpayOrderId: response.orderId ?? order?.razorpayOrderId,
+          razorpayPaymentId: response.paymentId,
+          razorpaySignature: response.signature,
+        );
       }
     }
   }
 
-  void _onRazorpayError(PaymentFailureResponse response) {
-    if (mounted) {
-      setState(() => _isSubmitting = false);
-      Fluttertoast.showToast(
-        msg: response.message ?? 'Payment cancelled or failed',
+  Future<void> _onRazorpayError(PaymentFailureResponse response) async {
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (_isPendingMessage(response.message)) {
+      await _openBannerPendingScreen();
+    } else {
+      await _openBannerFailedScreen(
+        response.message ?? 'Payment cancelled or failed',
       );
     }
   }
@@ -289,13 +437,106 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
-  // ─── Banner step: continue ────────────────────────────────────────────────
-  void _continueFromBanner() {
-    if (_pickedImage == null) {
-      Fluttertoast.showToast(msg: 'Please upload a banner image');
+  // ─── Banner step: validation & continue ───────────────────────────────────
+  bool get _hasValidBannerDestination {
+    if (_ctaType == 'none') return true;
+    if (_ctaType == 'website') return _urlCtrl.text.trim().isNotEmpty;
+    final digits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    if (_selectedDialCode == '+91') return digits.length == 10;
+    return digits.length >= 6;
+  }
+
+  bool get _isBannerStepReady =>
+      _pickedImage != null &&
+      _titleCtrl.text.trim().isNotEmpty &&
+      _hasValidBannerDestination;
+
+  String? _destinationErrorText() {
+    if (!_showBannerValidation || _ctaType == 'none') return null;
+    if (_ctaType == 'website') {
+      return _urlCtrl.text.trim().isEmpty ? 'Enter your website link' : null;
+    }
+    final digits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return _ctaType == 'whatsapp'
+          ? 'Enter your WhatsApp number'
+          : 'Enter your phone number';
+    }
+    if (_selectedDialCode == '+91' && digits.length != 10) {
+      return 'Enter a valid 10-digit number';
+    }
+    if (digits.length < 6) {
+      return 'Enter a valid phone number';
+    }
+    return null;
+  }
+
+  void _showDarkValidationToast(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      Fluttertoast.showToast(msg: message);
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+        backgroundColor: AppColors.authTextNavy,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        duration: const Duration(seconds: 3),
+        content: Row(
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: 18.sp,
+              color: AppColors.white,
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontFamily: FontFamily.interMedium,
+                  color: AppColors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _continueFromBanner() {
+    setState(() => _showBannerValidation = true);
+    _formKey.currentState?.validate();
+
+    final missingImage = _pickedImage == null;
+    final missingTitle = _titleCtrl.text.trim().isEmpty;
+
+    if (missingImage && missingTitle) {
+      _showDarkValidationToast('Add a banner image and title to continue');
+      return;
+    }
+    if (missingImage) {
+      _showDarkValidationToast('Add a banner image to continue');
+      return;
+    }
+    if (missingTitle) {
+      _showDarkValidationToast('Enter a banner title to continue');
+      return;
+    }
+    final destErr = _destinationErrorText();
+    if (destErr != null) {
+      _showDarkValidationToast(destErr);
+      return;
+    }
+
+    setState(() => _showBannerValidation = false);
     _showPaySheet();
   }
 
@@ -323,21 +564,34 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primarySecondaryBackground,
-      appBar: _buildAppBar(),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Form(
-              key: _formKey,
-              child: _currentStep == _BookStep.slot
-                  ? _buildSlotStep()
-                  : _buildBannerStep(),
+    return PopScope(
+      canPop: _currentStep == _BookStep.slot,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentStep == _BookStep.banner) {
+          setState(() => _currentStep = _BookStep.slot);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.primarySecondaryBackground,
+        appBar: _buildAppBar(),
+        body: Stack(
+          children: [
+            SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Form(
+                    key: _formKey,
+                    child: _currentStep == _BookStep.slot
+                        ? _buildSlotStep()
+                        : _buildBannerStep(),
+                  ),
+                ),
+              ),
             ),
-          ),
+            if (_isSubmitting) const PaymentProcessingOverlay(),
+          ],
         ),
       ),
     );
@@ -378,7 +632,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           ),
           SizedBox(height: 1.h),
           Text(
-            '${widget.plan.name} · ${pricing.formatAmount(pricing.totalAmount)}',
+            _currentStep == _BookStep.banner
+                ? 'Design your banner for the ${widget.plan.durationDays}-day plan'
+                : '${widget.plan.name} · ${pricing.formatAmount(pricing.totalAmount)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11.sp,
               fontFamily: FontFamily.interRegular,
@@ -678,6 +936,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   // ─── BANNER STEP ──────────────────────────────────────────────────────────
   Widget _buildBannerStep() {
+    final bool hasTitleError =
+        _showBannerValidation && _titleCtrl.text.trim().isEmpty;
+
     return Column(
       children: [
         Container(
@@ -688,187 +949,902 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+            padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 16.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Upload banner
                 _buildUploadBox(),
-                SizedBox(height: 12.h),
+                SizedBox(height: 16.h),
+                Text(
+                  'Banner text',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.authTextNavy,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                _bannerFieldLabel('Banner title'),
+                SizedBox(height: 6.h),
                 TextFormField(
                   controller: _titleCtrl,
-                  decoration: _inputDecoration(
-                    label: 'Banner Title *',
-                    icon: Icons.title_rounded,
+                  maxLength: 40,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontFamily: FontFamily.interMedium,
+                    color: AppColors.authTextNavy,
                   ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Title is required'
-                      : null,
-                ),
-                SizedBox(height: 10.h),
-                TextFormField(
-                  controller: _descCtrl,
-                  decoration: _inputDecoration(
-                    label: 'Description (Optional)',
-                    icon: Icons.notes_rounded,
+                  decoration: _bannerInputDecoration(
+                    hint: 'e.g. Winter sale on school bags',
+                    prefixText: 'T',
+                    counter: '${_titleCtrl.text.length}/40',
+                    hasError: hasTitleError,
                   ),
                 ),
-                SizedBox(height: 10.h),
-                DropdownButtonFormField<String>(
-                  value: _ctaType,
-                  decoration: _inputDecoration(
-                    label: 'CTA Action Type',
-                    icon: Icons.touch_app_rounded,
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'website', child: Text('Open Website Link')),
-                    DropdownMenuItem(value: 'whatsapp', child: Text('Open WhatsApp via Link')),
-                    DropdownMenuItem(value: 'phone', child: Text('Call Phone Number')),
-                    DropdownMenuItem(value: 'none', child: Text('No CTA (Display Only)')),
-                  ],
-                  onChanged: (val) {
-                    if (val == null) return;
-                    setState(() {
-                      _ctaType = val;
-                      if (_ctaCtrl.text.trim().isEmpty) {
-                        if (val == 'website') _ctaCtrl.text = 'Open Website';
-                        if (val == 'whatsapp') _ctaCtrl.text = 'Chat on WhatsApp';
-                        if (val == 'phone') _ctaCtrl.text = 'Call Now';
-                      }
-                    });
-                  },
-                ),
-                if (_ctaType != 'none') ...[
-                  SizedBox(height: 10.h),
-                  TextFormField(
-                    controller: _urlCtrl,
-                    decoration: _inputDecoration(
-                      label: _ctaType == 'whatsapp'
-                          ? 'WhatsApp Number or https://wa.me/... Link *'
-                          : (_ctaType == 'phone'
-                              ? 'Phone Number *'
-                              : 'Website URL (https://...) *'),
-                      icon: _ctaType == 'whatsapp'
-                          ? Icons.chat_rounded
-                          : (_ctaType == 'phone'
-                              ? Icons.phone_rounded
-                              : Icons.link_rounded),
-                    ),
-                    validator: (v) {
-                      if (_ctaType != 'none' && (v == null || v.trim().isEmpty)) {
-                        return 'Please enter the CTA destination';
-                      }
-                      return null;
-                    },
-                  ),
-                  SizedBox(height: 10.h),
-                  TextFormField(
-                    controller: _ctaCtrl,
-                    decoration: _inputDecoration(
-                      label: 'CTA Button Label (e.g. Open Website, Chat on WhatsApp)',
-                      icon: Icons.smart_button_rounded,
+                if (hasTitleError) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Enter a banner title',
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontFamily: FontFamily.interMedium,
+                      color: AppColors.darkRed,
                     ),
                   ),
                 ],
+                SizedBox(height: 10.h),
+                _bannerFieldLabel('Short description', optional: true),
+                SizedBox(height: 6.h),
+                TextFormField(
+                  controller: _descCtrl,
+                  maxLength: 80,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontFamily: FontFamily.interMedium,
+                    color: AppColors.authTextNavy,
+                  ),
+                  decoration: _bannerInputDecoration(
+                    hint: 'One line about your offer',
+                    icon: Icons.notes_rounded,
+                    counter: '${_descCtrl.text.length}/80',
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  'When someone taps the banner',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.authTextNavy,
+                  ),
+                ),
+                SizedBox(height: 10.h),
+                _buildActionGrid(),
+                SizedBox(height: 12.h),
+                _buildActionFields(),
               ],
             ),
           ),
         ),
-        _buildBottomButton(
-          label: 'Continue to pay →',
-          onTap: _continueFromBanner,
-          isLoading: false,
+        _buildBannerFooter(),
+      ],
+    );
+  }
+
+  Widget _bannerFieldLabel(String title, {bool optional = false}) {
+    return RichText(
+      text: TextSpan(
+        text: title,
+        style: TextStyle(
+          fontSize: 12.5.sp,
+          fontFamily: FontFamily.interSemiBold,
+          fontWeight: FontWeight.w600,
+          color: AppColors.authTextNavy,
+        ),
+        children: [
+          if (optional)
+            TextSpan(
+              text: ' (optional)',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontFamily: FontFamily.interRegular,
+                fontWeight: FontWeight.w400,
+                color: AppColors.primarySecondaryElementText,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUploadBox() {
+    final bool hasImage = _pickedImage != null;
+    final bool hasImageError = _showBannerValidation && !hasImage;
+    final String liveTitle = _titleCtrl.text.trim();
+    final String liveDesc = _descCtrl.text.trim();
+    final String liveCta = _ctaCtrl.text.trim();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: _pickAndCropImage,
+          child: hasImage
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: AspectRatio(
+                    aspectRatio: 2 / 1,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.file(_pickedImage!, fit: BoxFit.cover),
+                        // Dark gradient overlay so preview text/CTA stay crisp
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                AppColors.authTextNavy.withValues(alpha: 0.78),
+                              ],
+                              stops: const [0.35, 1.0],
+                            ),
+                          ),
+                        ),
+                        // Top-left Sponsored pill
+                        Positioned(
+                          left: 10.w,
+                          top: 10.h,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 3.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white.withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(6.r),
+                            ),
+                            child: Text(
+                              'Sponsored',
+                              style: TextStyle(
+                                fontSize: 10.sp,
+                                fontFamily: FontFamily.interSemiBold,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.authTextNavy,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Top-right Change button pill
+                        Positioned(
+                          right: 10.w,
+                          top: 10.h,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10.w,
+                              vertical: 5.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppColors.authTextNavy.withValues(alpha: 0.75),
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.edit_rounded,
+                                    size: 12.sp, color: AppColors.white),
+                                SizedBox(width: 4.w),
+                                Text(
+                                  'Change',
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    fontFamily: FontFamily.interSemiBold,
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Bottom text + CTA preview
+                        Positioned(
+                          left: 12.w,
+                          right: 12.w,
+                          bottom: 10.h,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (liveTitle.isNotEmpty)
+                                      Text(
+                                        liveTitle,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5.sp,
+                                          fontFamily: FontFamily.interBold,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.white,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                    if (liveDesc.isNotEmpty) ...[
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        liveDesc,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.sp,
+                                          fontFamily: FontFamily.interRegular,
+                                          color: AppColors.white
+                                              .withValues(alpha: 0.88),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (_ctaType != 'none' && liveCta.isNotEmpty) ...[
+                                SizedBox(width: 8.w),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 10.w,
+                                    vertical: 5.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _ctaType == 'whatsapp'
+                                        ? const Color(0xFF16A34A)
+                                        : AppColors.primaryDarkblue,
+                                    borderRadius: BorderRadius.circular(20.r),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (_ctaType == 'whatsapp') ...[
+                                        Icon(Icons.chat_bubble_outline_rounded,
+                                            size: 11.sp, color: AppColors.white),
+                                        SizedBox(width: 4.w),
+                                      ],
+                                      Text(
+                                        liveCta,
+                                        style: TextStyle(
+                                          fontSize: 10.5.sp,
+                                          fontFamily: FontFamily.interSemiBold,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : CustomPaint(
+                  painter: _DashedBorderPainter(
+                    color: hasImageError
+                        ? AppColors.darkRed
+                        : AppColors.primaryDarkblue.withValues(alpha: 0.40),
+                    radius: 14.r,
+                  ),
+                  child: Container(
+                    width: double.infinity,
+                    height: 148.h,
+                    decoration: BoxDecoration(
+                      color: hasImageError
+                          ? AppColors.darkRed.withValues(alpha: 0.05)
+                          : ToggleThemeData.chatBackground,
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(11.w),
+                          decoration: BoxDecoration(
+                            color: hasImageError
+                                ? AppColors.darkRed.withValues(alpha: 0.10)
+                                : AppColors.primaryBackground,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: 24.sp,
+                            color: hasImageError
+                                ? AppColors.darkRed
+                                : AppColors.primaryDarkblue,
+                          ),
+                        ),
+                        SizedBox(height: 8.h),
+                        Text(
+                          'Add banner image',
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontFamily: FontFamily.interBold,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.authTextNavy,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          'Landscape 2:1, at least 1200 × 600 px',
+                          style: TextStyle(
+                            fontSize: 11.5.sp,
+                            fontFamily: FontFamily.interRegular,
+                            color: AppColors.primarySecondaryElementText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+        SizedBox(height: 6.h),
+        Text(
+          hasImageError
+              ? 'Add a banner image to continue'
+              : (hasImage
+                  ? 'Live preview. Tap the banner to change the image.'
+                  : 'This is how your banner will look on the home screen.'),
+          style: TextStyle(
+            fontSize: hasImageError ? 12.sp : 11.5.sp,
+            fontFamily:
+                hasImageError ? FontFamily.interMedium : FontFamily.interRegular,
+            color: hasImageError
+                ? AppColors.darkRed
+                : AppColors.primarySecondaryElementText,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildUploadBox() {
+  Widget _buildActionGrid() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildActionTile(
+                type: 'website',
+                title: 'Website',
+                subtitle: 'Opens a link',
+                icon: Icons.language_rounded,
+                iconColor: AppColors.primaryDarkblue,
+                iconBg: AppColors.authIconBgCircle,
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: _buildActionTile(
+                type: 'whatsapp',
+                title: 'WhatsApp',
+                subtitle: 'Starts a chat',
+                icon: Icons.chat_bubble_outline_rounded,
+                iconColor: const Color(0xFF16A34A),
+                iconBg: AppColors.greenLight,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10.h),
+        Row(
+          children: [
+            Expanded(
+              child: _buildActionTile(
+                type: 'phone',
+                title: 'Phone call',
+                subtitle: 'Dials your number',
+                icon: Icons.phone_in_talk_outlined,
+                iconColor: AppColors.primaryDarkblue,
+                iconBg: AppColors.authIconBgCircle,
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: _buildActionTile(
+                type: 'none',
+                title: 'Display only',
+                subtitle: 'No button',
+                icon: Icons.visibility_outlined,
+                iconColor: AppColors.primaryDarkblue,
+                iconBg: AppColors.authIconBgCircle,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionTile({
+    required String type,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+  }) {
+    final bool selected = _ctaType == type;
     return GestureDetector(
-      onTap: _pickAndCropImage,
-      child: Container(
-        width: double.infinity,
-        height: 110.h,
+      onTap: () {
+        setState(() {
+          _ctaType = type;
+          final currentCta = _ctaCtrl.text.trim();
+          if (currentCta.isEmpty || _defaultCtaLabels.contains(currentCta)) {
+            if (type == 'website') _ctaCtrl.text = 'Visit website';
+            if (type == 'whatsapp') _ctaCtrl.text = 'Chat on WhatsApp';
+            if (type == 'phone') _ctaCtrl.text = 'Call now';
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
         decoration: BoxDecoration(
-          color: ToggleThemeData.chatBackground,
+          color: selected
+              ? AppColors.authIconBgCircle.withValues(alpha: 0.55)
+              : AppColors.primaryBackground,
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-            color: AppColors.primaryDarkblue.withValues(alpha: 0.35),
-            width: 1.2,
+            color: selected
+                ? AppColors.primaryDarkblue
+                : AppColors.textbordercolor,
+            width: selected ? 1.5 : 1,
           ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: _pickedImage != null
-            ? Stack(
-                fit: StackFit.expand,
+        child: Row(
+          children: [
+            Container(
+              width: 30.w,
+              height: 30.w,
+              decoration: BoxDecoration(
+                color: iconBg,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 16.sp, color: iconColor),
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.file(_pickedImage!, fit: BoxFit.cover),
-                  Positioned(
-                    right: 10.w,
-                    bottom: 10.h,
-                    child: Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.authTextNavy.withValues(alpha: 0.78),
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.edit_rounded,
-                              size: 13.sp, color: AppColors.white),
-                          SizedBox(width: 4.w),
-                          Text(
-                            'Change',
-                            style: TextStyle(
-                              fontSize: 11.5.sp,
-                              fontFamily: FontFamily.interSemiBold,
-                              color: AppColors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(10.w),
-                    decoration: const BoxDecoration(
-                      color: AppColors.authIconBgCircle,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.add_photo_alternate_outlined,
-                      size: 28.sp,
-                      color: AppColors.primaryDarkblue,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
                   Text(
-                    'Tap to Upload & Crop Banner (2:1)',
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: FontFamily.interSemiBold,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5.sp,
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.authTextNavy,
                     ),
                   ),
-                  SizedBox(height: 2.h),
                   Text(
-                    'Recommended 2:1 landscape image',
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 10.5.sp,
                       fontFamily: FontFamily.interRegular,
                       color: AppColors.primarySecondaryElementText,
                     ),
                   ),
                 ],
               ),
+            ),
+            if (selected) ...[
+              SizedBox(width: 4.w),
+              Icon(
+                Icons.check_circle_rounded,
+                size: 16.sp,
+                color: AppColors.primaryDarkblue,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionFields() {
+    if (_ctaType == 'none') {
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: AppColors.primaryBackground,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: AppColors.textbordercolor),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 18.sp,
+              color: AppColors.primaryDarkblue,
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                'Your banner shows without a button. Good for announcements and brand awareness.',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontFamily: FontFamily.interRegular,
+                  color: AppColors.primarySecondaryElementText,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final destErr = _destinationErrorText();
+    final List<String> suggestions = _ctaType == 'whatsapp'
+        ? const ['Chat on WhatsApp', 'Enquire now', 'Book now']
+        : (_ctaType == 'phone'
+            ? const ['Call now', 'Enquire now', 'Book now']
+            : const ['Visit website', 'Shop now', 'Learn more']);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_ctaType == 'website') ...[
+          _bannerFieldLabel('Website link'),
+          SizedBox(height: 6.h),
+          TextFormField(
+            controller: _urlCtrl,
+            keyboardType: TextInputType.url,
+            onChanged: (_) => setState(() {}),
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              fontFamily: FontFamily.interMedium,
+              color: AppColors.authTextNavy,
+            ),
+            decoration: _bannerInputDecoration(
+              hint: 'yourshop.com',
+              icon: Icons.link_rounded,
+              hasError: destErr != null,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            destErr ?? 'We add https:// for you.',
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontFamily: FontFamily.interRegular,
+              color: destErr != null
+                  ? AppColors.darkRed
+                  : AppColors.primarySecondaryElementText,
+            ),
+          ),
+        ] else ...[
+          _bannerFieldLabel(
+            _ctaType == 'whatsapp' ? 'WhatsApp number' : 'Phone number',
+          ),
+          SizedBox(height: 6.h),
+          _buildCountryPhoneField(hasError: destErr != null),
+          if (destErr != null) ...[
+            SizedBox(height: 4.h),
+            Text(
+              destErr,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontFamily: FontFamily.interMedium,
+                color: AppColors.darkRed,
+              ),
+            ),
+          ],
+          if (_ctaType == 'whatsapp') ...[
+            SizedBox(height: 10.h),
+            _bannerFieldLabel('Ready message', optional: true),
+            SizedBox(height: 6.h),
+            TextFormField(
+              controller: _waMessageCtrl,
+              onChanged: (_) => setState(() {}),
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                fontFamily: FontFamily.interMedium,
+                color: AppColors.authTextNavy,
+              ),
+              decoration: _bannerInputDecoration(
+                hint: 'Hi, I want to know about your offer',
+              ),
+            ),
+          ],
+        ],
+        SizedBox(height: 10.h),
+        _bannerFieldLabel('Button text'),
+        SizedBox(height: 6.h),
+        TextFormField(
+          controller: _ctaCtrl,
+          maxLength: 24,
+          onChanged: (_) => setState(() {}),
+          style: TextStyle(
+            fontSize: 13.5.sp,
+            fontFamily: FontFamily.interMedium,
+            color: AppColors.authTextNavy,
+          ),
+          decoration: _bannerInputDecoration(
+            hint: suggestions.first,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Wrap(
+          spacing: 8.w,
+          runSpacing: 8.h,
+          children: suggestions.map((label) {
+            final bool isSelected = _ctaCtrl.text.trim() == label;
+            return GestureDetector(
+              onTap: () => setState(() => _ctaCtrl.text = label),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.authIconBgCircle
+                      : AppColors.primaryBackground,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.primaryDarkblue
+                        : AppColors.textbordercolor,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontFamily: isSelected
+                        ? FontFamily.interSemiBold
+                        : FontFamily.interMedium,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected
+                        ? AppColors.primaryDarkblue
+                        : AppColors.authTextNavy,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCountryPhoneField({required bool hasError}) {
+    final int maxDigits = _selectedDialCode == '+91' ? 10 : 15;
+    return Container(
+      height: 50.h,
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: hasError ? AppColors.darkRed : AppColors.textbordercolor,
+          width: hasError ? 1.3 : 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          CountryCodePicker(
+            onChanged: (country) {
+              setState(() {
+                _selectedDialCode = country.dialCode ?? '+91';
+                _selectedCountryIso = country.code ?? 'IN';
+              });
+            },
+            initialSelection: _selectedCountryIso,
+            favorite: const ['+91', 'IN'],
+            showFlagDialog: true,
+            showFlagMain: true,
+            flagWidth: 20.sp,
+            textStyle: TextStyle(
+              fontSize: 13.5.sp,
+              color: AppColors.authTextNavy,
+              fontWeight: FontWeight.w600,
+              fontFamily: FontFamily.interMedium,
+            ),
+            dialogTextStyle: TextStyle(
+              fontSize: 13.5.sp,
+              color: AppColors.authTextNavy,
+              fontFamily: FontFamily.interMedium,
+            ),
+            searchStyle: TextStyle(
+              fontSize: 13.5.sp,
+              color: AppColors.authTextNavy,
+              fontFamily: FontFamily.interRegular,
+            ),
+            searchDecoration: InputDecoration(
+              hintText: 'Search country or code',
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                size: 18.sp,
+                color: AppColors.primaryDarkblue,
+              ),
+              filled: true,
+              fillColor: AppColors.primarySecondaryBackground,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.r),
+                borderSide: const BorderSide(color: AppColors.textbordercolor),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.r),
+                borderSide: const BorderSide(color: AppColors.textbordercolor),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.r),
+                borderSide: const BorderSide(color: AppColors.primaryDarkblue),
+              ),
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 6.w),
+            showCountryOnly: false,
+            showOnlyCountryWhenClosed: false,
+            alignLeft: false,
+          ),
+          Container(
+            height: 24.h,
+            width: 1.w,
+            color: AppColors.textbordercolor,
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: TextFormField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              onChanged: (_) => setState(() {}),
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(maxDigits),
+              ],
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                fontFamily: FontFamily.interMedium,
+                color: AppColors.authTextNavy,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: _selectedDialCode == '+91'
+                    ? '98XXX XXXXX'
+                    : 'Enter phone number',
+                hintStyle: TextStyle(
+                  fontSize: 13.sp,
+                  color: AppColors.primaryThreeElementText,
+                  fontFamily: FontFamily.interRegular,
+                ),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          SizedBox(width: 10.w),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBannerFooter() {
+    final pricing = widget.plan.pricing;
+    final bool ready = _isBannerStepReady;
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.primaryBackground,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.authTextNavy.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+          child: Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    pricing.formatAmount(pricing.totalAmount),
+                    style: TextStyle(
+                      fontSize: 18.sp,
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.authTextNavy,
+                    ),
+                  ),
+                  Text(
+                    'for ${widget.plan.durationDays} days',
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: AppColors.primarySecondaryElementText,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(width: 16.w),
+              Expanded(
+                child: SizedBox(
+                  height: 46.h,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ready
+                          ? AppColors.primaryDarkblue
+                          : AppColors.primaryDarkblue.withValues(alpha: 0.45),
+                      disabledBackgroundColor:
+                          AppColors.primaryDarkblue.withValues(alpha: 0.65),
+                      disabledForegroundColor: AppColors.white,
+                      foregroundColor: AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                    ),
+                    onPressed: _isSubmitting ? null : _continueFromBanner,
+                    child: _isSubmitting
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 18.w,
+                                height: 18.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppColors.white,
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                'Processing...',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontFamily: FontFamily.interBold,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            'Continue to pay',
+                            style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -933,33 +1909,78 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     );
   }
 
-  InputDecoration _inputDecoration({
-    required String label,
-    required IconData icon,
+  InputDecoration _bannerInputDecoration({
+    required String hint,
+    IconData? icon,
+    String? prefixText,
+    String? counter,
+    bool hasError = false,
   }) {
+    final BorderSide side = BorderSide(
+      color: hasError ? AppColors.darkRed : AppColors.textbordercolor,
+      width: hasError ? 1.3 : 1,
+    );
     return InputDecoration(
-      labelText: label,
-      labelStyle: TextStyle(
+      hintText: hint,
+      hintStyle: TextStyle(
         fontSize: 13.sp,
         fontFamily: FontFamily.interRegular,
-        color: AppColors.primarySecondaryElementText,
+        color: AppColors.primaryThreeElementText,
       ),
-      prefixIcon: Icon(icon, size: 19.sp, color: AppColors.primaryDarkblue),
+      counterText: '',
+      prefixIcon: prefixText != null
+          ? SizedBox(
+              width: 40.w,
+              child: Center(
+                child: Text(
+                  prefixText,
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryDarkblue,
+                  ),
+                ),
+              ),
+            )
+          : (icon != null
+              ? Icon(icon, size: 18.sp, color: AppColors.primaryDarkblue)
+              : null),
+      suffixIcon: counter != null
+          ? Padding(
+              padding: EdgeInsets.only(right: 12.w),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    counter,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: AppColors.primarySecondaryElementText,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : null,
       filled: true,
-      fillColor: AppColors.primarySecondaryBackground,
-      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+      fillColor: AppColors.primaryBackground,
+      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: AppColors.textbordercolor),
+        borderSide: side,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: AppColors.textbordercolor),
+        borderSide: side,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
-        borderSide:
-            const BorderSide(color: AppColors.primaryDarkblue, width: 1.5),
+        borderSide: BorderSide(
+          color: hasError ? AppColors.darkRed : AppColors.primaryDarkblue,
+          width: 1.5,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
@@ -1224,5 +2245,45 @@ class _PayConfirmSheet extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+
+  const _DashedBorderPainter({
+    required this.color,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    final RRect rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final Path path = Path()..addRRect(rrect);
+
+    const double dashWidth = 5.0;
+    const double dashSpace = 4.0;
+    for (final ui.PathMetric metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final double next = (distance + dashWidth).clamp(0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.radius != radius;
   }
 }

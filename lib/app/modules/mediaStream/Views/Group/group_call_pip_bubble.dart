@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_in_app_pip/flutter_in_app_pip.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -311,18 +312,11 @@ class _PipParticipantTile extends StatelessWidget {
             child: Center(
               child: CircleAvatar(
                 radius: 18,
-                backgroundColor: Colors.white12,
+                backgroundColor: Colors.grey.shade200,
                 backgroundImage:
                 (img != null && img.isNotEmpty) ? NetworkImage(img) : null,
                 child: (img == null || img.isEmpty)
-                    ? Text(
-                  _initials(participant.name),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                )
+                    ? const DefaultProfileAvatar(size: 36, iconSize: 20)
                     : null,
               ),
             ),

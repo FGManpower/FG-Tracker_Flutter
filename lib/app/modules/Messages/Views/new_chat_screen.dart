@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
@@ -541,18 +542,14 @@ class _NewChatScreenState extends State<NewChatScreen>
             child: RepaintBoundary(
             child: CircleAvatar(
               radius: 25.r,
-              backgroundColor: hasAvatar
-                  ? Colors.grey.shade200
-                  : _getAvatarColor(displayName),
+              backgroundColor: Colors.grey.shade200,
               backgroundImage: hasAvatar
                   ? CachedNetworkImageProvider(imageUrl)
                   : null,
               child: !hasAvatar
-                  ? reausabletext(
-                      _getInitials(displayName),
-                      fontsize: 13.sp,
-                      fontfamily: FontFamily.interBold,
-                      color: Colors.white,
+                  ? DefaultProfileAvatar(
+                      size: 50.r,
+                      iconSize: 25.sp,
                     )
                   : null,
             ),
@@ -811,15 +808,9 @@ class _NewChatScreenState extends State<NewChatScreen>
   }
 
   Widget _popupInitials(String displayName) {
-    return Container(
-      color: _getAvatarColor(displayName),
-      alignment: Alignment.center,
-      child: reausabletext(
-        _getInitials(displayName),
-        fontsize: 64.sp,
-        fontfamily: FontFamily.interBold,
-        color: Colors.white,
-      ),
+    return DefaultProfileAvatar(
+      iconSize: 90.sp,
+      isCircle: false,
     );
   }
 

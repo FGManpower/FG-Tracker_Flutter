@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -103,11 +104,11 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
           children: [
             CircleAvatar(
               radius: 18.r,
-              backgroundColor: Colors.white24,
+              backgroundColor: Colors.grey.shade200,
               backgroundImage:
                   image.isNotEmpty ? CachedNetworkImageProvider(imageUrl) : null,
               child: image.isEmpty
-                  ? Icon(Icons.person, color: Colors.white, size: 20.sp)
+                  ? DefaultProfileAvatar(size: 36.r, iconSize: 20.sp)
                   : null,
             ),
             SizedBox(width: 12.w),

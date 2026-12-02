@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/Context_Utility.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/values/bottomSheet.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/loading.dart';
@@ -373,7 +374,7 @@ class Sidemenu extends StatelessWidget {
         fit: BoxFit.cover,
       );
     }
-    if (Utility.isNotNullEmptyOrFalse(profileImage)) {
+    if (!DefaultProfileAvatar.isPlaceholderImage(profileImage)) {
       return Image.network(
         "${ConstRes.aImageBaseUrl}$profileImage",
         width: radius * 2,
@@ -386,17 +387,10 @@ class Sidemenu extends StatelessWidget {
   }
 
   Widget _defaultAvatar(double radius) {
-    return Container(
-      width: radius * 2,
-      height: radius * 2,
-      color: const Color(0xFFEDE9FE),
-      child: Center(
-        child: Icon(
-          Icons.person_rounded,
-          size: radius * 1.1,
-          color: const Color(0xFF5D47F1),
-        ),
-      ),
+    return DefaultProfileAvatar(
+      size: radius * 2,
+      iconSize: radius * 1.1,
+      isCircle: false,
     );
   }
 

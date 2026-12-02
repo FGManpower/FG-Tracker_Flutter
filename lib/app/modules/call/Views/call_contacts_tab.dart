@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
@@ -394,15 +395,9 @@ class _CallContactsTabState extends State<CallContactsTab>
         child: Row(
           children: [
             RepaintBoundary(
-              child: CircleAvatar(
-                radius: 25.r,
-                backgroundColor: _getAvatarColor(displayName),
-                child: reausabletext(
-                  _getInitials(displayName),
-                  fontsize: 13.sp,
-                  fontfamily: FontFamily.interBold,
-                  color: Colors.white,
-                ),
+              child: DefaultProfileAvatar(
+                size: 50.r,
+                iconSize: 25.sp,
               ),
             ),
             SizedBox(width: 12.w),

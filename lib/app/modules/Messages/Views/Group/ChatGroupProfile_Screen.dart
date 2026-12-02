@@ -1,5 +1,6 @@
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'dart:developer';
 
@@ -1019,14 +1020,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 22.r,
-                  backgroundColor: const Color(0xFFE8E4FF),
+                  backgroundColor: Colors.grey.shade200,
                   backgroundImage: img != null ? NetworkImage(img) : null,
                   child: img == null
-                      ? Text(name.isNotEmpty ? name[0].toUpperCase() : "?",
-                          style: TextStyle(
-                              color: _purple,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16.sp))
+                      ? DefaultProfileAvatar(size: 44.r, iconSize: 22.sp)
                       : null,
                 ),
                 Positioned(
@@ -1984,17 +1981,10 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
           children: [
             CircleAvatar(
               radius: 22.r,
-              backgroundColor: const Color(0xFFEDE9FE),
+              backgroundColor: Colors.grey.shade200,
               backgroundImage: imgUrl != null ? NetworkImage(imgUrl) : null,
               child: imgUrl == null
-                  ? Text(
-                      name[0].toUpperCase(),
-                      style: TextStyle(
-                        color: purple,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    )
+                  ? DefaultProfileAvatar(size: 44.r, iconSize: 22.sp)
                   : null,
             ),
             SizedBox(width: 12.w),

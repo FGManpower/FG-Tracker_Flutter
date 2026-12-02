@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -49,8 +50,8 @@ Widget headerUi(HomeController controller) {
             child: IconButton(
               icon: CircleAvatar(
                 radius: 27.r,
-                backgroundColor: const Color(0xFFEDE9FE),
-                child: Utility.isNotNullEmptyOrFalse(
+                backgroundColor: Colors.grey.shade200,
+                child: !DefaultProfileAvatar.isPlaceholderImage(
                         controller.userData.value.profileImage)
                     ? ClipOval(
                         child: Image.network(
@@ -58,17 +59,15 @@ Widget headerUi(HomeController controller) {
                           width: 54.r,
                           height: 54.r,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Icon(
-                            Icons.person_rounded,
-                            size: 30.r,
-                            color: const Color(0xFF5D47F1),
+                          errorBuilder: (_, __, ___) => DefaultProfileAvatar(
+                            size: 54.r,
+                            iconSize: 30.r,
                           ),
                         ),
                       )
-                    : Icon(
-                        Icons.person_rounded,
-                        size: 30.r,
-                        color: const Color(0xFF5D47F1),
+                    : DefaultProfileAvatar(
+                        size: 54.r,
+                        iconSize: 30.r,
                       ),
               ),
               onPressed: () {

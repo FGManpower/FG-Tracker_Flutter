@@ -26,10 +26,12 @@ class WalkieTalkiePaymentFailedScreen extends StatefulWidget {
   final String? errorMessage;
   final String? orderId;
 
-  /// 'walkie' (default), 'otp', or 'attendance'
+  /// 'walkie' (default), 'otp', 'attendance', or 'banner'
   final String source;
   final String? currency;
   final Object? retryResult;
+  final int? bannerSlot;
+  final String? bannerTitle;
 
   const WalkieTalkiePaymentFailedScreen({
     super.key,
@@ -44,6 +46,8 @@ class WalkieTalkiePaymentFailedScreen extends StatefulWidget {
     this.source = 'walkie',
     this.currency,
     this.retryResult = true,
+    this.bannerSlot,
+    this.bannerTitle,
   });
 
   @override
@@ -71,7 +75,7 @@ class _WalkieTalkiePaymentFailedScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if (_isAttendance &&
+    if ((_isAttendance || _isBanner) &&
         widget.currency != null &&
         widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
@@ -133,6 +137,11 @@ class _WalkieTalkiePaymentFailedScreenState
   }
 
   String get _displayBadge {
+    if (_isBanner) {
+      return widget.bannerSlot != null
+          ? 'Slide ${widget.bannerSlot}'
+          : 'Banner Ad';
+    }
     if (_isAttendance &&
         widget.memberCount != null &&
         widget.memberCount! > 0) {
@@ -185,6 +194,7 @@ class _WalkieTalkiePaymentFailedScreenState
 
   bool get _isOtp => widget.source == 'otp';
   bool get _isAttendance => widget.source == 'attendance';
+  bool get _isBanner => widget.source == 'banner';
 
   /// OTP flow: back to OTP Charges screen (user taps Pay again there).
   /// Razorpay opened this screen with Get.off, which already removed OTP Charges,
@@ -197,7 +207,7 @@ class _WalkieTalkiePaymentFailedScreenState
     HapticFeedback.lightImpact();
     if (_isOtp) {
       _backToOtpCharges();
-    } else if (_isAttendance) {
+    } else if (_isAttendance || _isBanner) {
       Navigator.of(context).pop(widget.retryResult);
     } else {
       Get.back();
@@ -393,6 +403,7 @@ class _WalkieTalkiePaymentFailedScreenState
 
                           // Plan Details Card (OTP charge details for OTP payments)
                           (!_isAttendance &&
+                                  !_isBanner &&
                                   controller.otpChargeBase.value != null)
                               ? _buildOtpChargeDetailsCard()
                               : _buildPlanDetailsCard(),
@@ -435,7 +446,7 @@ class _WalkieTalkiePaymentFailedScreenState
       leading: AppBarStyle.leading(
         onTap: _isOtp
             ? _backToOtpCharges
-            : (_isAttendance
+            : ((_isAttendance || _isBanner)
                 ? () => Navigator.of(context).pop(false)
                 : () => Get.back()),
       ),
@@ -594,11 +605,13 @@ class _WalkieTalkiePaymentFailedScreenState
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Icon(
-                  _isAttendance
-                      ? Icons.event_available_rounded
-                      : (widget.isTeam
-                          ? Icons.groups_rounded
-                          : Icons.near_me_rounded),
+                  _isBanner
+                      ? Icons.campaign_rounded
+                      : (_isAttendance
+                          ? Icons.event_available_rounded
+                          : (widget.isTeam
+                              ? Icons.groups_rounded
+                              : Icons.near_me_rounded)),
                   color: _primaryPurple,
                   size: 20.sp,
                 ),
@@ -612,7 +625,7 @@ class _WalkieTalkiePaymentFailedScreenState
                       children: [
                         Flexible(
                           child: Text(
-                            _isAttendance
+                            (_isAttendance || _isBanner)
                                 ? _displayTitle
                                 : walkiePlanTitleText(
                                     _displayTitle, context.l10n),
@@ -646,14 +659,19 @@ class _WalkieTalkiePaymentFailedScreenState
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      _isAttendance
-                          ? (widget.orderId != null &&
-                                  widget.orderId!.isNotEmpty
-                              ? 'Attendance • ${widget.orderId}'
-                              : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
-                          : (widget.isTeam
-                              ? context.l10n.walkiePlan_payTeamFeatures
-                              : context.l10n.walkiePlan_payIndividualFeatures),
+                      _isBanner
+                          ? (widget.bannerTitle != null &&
+                                  widget.bannerTitle!.isNotEmpty
+                              ? '${widget.bannerTitle} • ${widget.orderId ?? ''}'
+                              : 'Banner Ad • ${widget.orderId ?? ''}')
+                          : (_isAttendance
+                              ? (widget.orderId != null &&
+                                      widget.orderId!.isNotEmpty
+                                  ? 'Attendance • ${widget.orderId}'
+                                  : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                              : (widget.isTeam
+                                  ? context.l10n.walkiePlan_payTeamFeatures
+                                  : context.l10n.walkiePlan_payIndividualFeatures)),
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -1147,14 +1165,14 @@ class _WalkieTalkiePaymentFailedScreenState
           ),
         ),
 
-        // View Plan Details Secondary Button (hidden for OTP payments; Cancel for Attendance)
+        // View Plan Details Secondary Button (hidden for OTP payments; Cancel for Attendance/Banner)
         if (!_isOtp) ...[
         SizedBox(height: 10.h),
         SizedBox(
           width: double.infinity,
           height: 48.h,
           child: OutlinedButton(
-            onPressed: _isAttendance
+            onPressed: (_isAttendance || _isBanner)
                 ? () => Navigator.of(context).pop(false)
                 : () {
                     Get.to(() => WalkieTalkiePlanScreen(
@@ -1169,7 +1187,7 @@ class _WalkieTalkiePaymentFailedScreenState
               ),
             ),
             child: AutoFitText(
-              _isAttendance
+              (_isAttendance || _isBanner)
                   ? context.l10n.common_cancel
                   : context.l10n.walkiePlan_payViewPlanDetails,
               style: TextStyle(

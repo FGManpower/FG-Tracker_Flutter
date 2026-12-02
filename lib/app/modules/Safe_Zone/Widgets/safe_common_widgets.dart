@@ -23,6 +23,7 @@ class SafeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onInfoTap;
   final VoidCallback? onBack;
   final Color? backgroundColor;
+  final List<Widget>? actions;
 
   const SafeAppBar({
     Key? key,
@@ -31,6 +32,7 @@ class SafeAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onInfoTap,
     this.onBack,
     this.backgroundColor,
+    this.actions,
   }) : super(key: key);
 
   double get _barHeight => 70.h.clamp(62.0, 80.0);
@@ -85,32 +87,33 @@ class SafeAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
-      actions: onInfoTap != null
-          ? [
-              GestureDetector(
-                onTap: onInfoTap,
-                child: Container(
-                  padding: EdgeInsets.all(iconPad),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 8,
+      actions: actions ??
+          (onInfoTap != null
+              ? [
+                  GestureDetector(
+                    onTap: onInfoTap,
+                    child: Container(
+                      padding: EdgeInsets.all(iconPad),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                          ),
+                        ],
                       ),
-                    ],
+                      child: Icon(
+                        Icons.info_outline,
+                        size: iconSize,
+                        color: const Color(0xFF6B4DFF),
+                      ),
+                    ),
                   ),
-                  child: Icon(
-                    Icons.info_outline,
-                    size: iconSize,
-                    color: const Color(0xFF6B4DFF),
-                  ),
-                ),
-              ),
-              SizedBox(width: sideGap),
-            ]
-          : null,
+                  SizedBox(width: sideGap),
+                ]
+              : null),
     );
   }
 }
@@ -212,16 +215,16 @@ class SafeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget content = innerCard
         ? Container(
-      width: double.infinity,
-      padding: innerPadding ??
-          EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: SafeColors.cardBg,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: SafeColors.border),
-      ),
-      child: child,
-    )
+            width: double.infinity,
+            padding: innerPadding ??
+                EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              color: SafeColors.cardBg,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: SafeColors.border),
+            ),
+            child: child,
+          )
         : child;
 
     return Container(
@@ -274,7 +277,7 @@ class SafeInnerCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding:
-      padding ?? EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+          padding ?? EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: color ?? SafeColors.cardBg,
         borderRadius: BorderRadius.circular(12.r),
@@ -391,8 +394,7 @@ class SafeGroupCard extends StatelessWidget {
                 color: SafeColors.primary.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child:
-              Icon(Icons.people, color: SafeColors.primary, size: 22.sp),
+              child: Icon(Icons.people, color: SafeColors.primary, size: 22.sp),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -403,8 +405,10 @@ class SafeGroupCard extends StatelessWidget {
                       fontsize: 12,
                       fontfamily: FontFamily.interSemiBold,
                       color: Colors.black),
-                  reausabletext(context.l10n.safeZone_totalMembers(totalMembers),
-                      fontsize: 10, color: Colors.grey.shade500),
+                  reausabletext(
+                      context.l10n.safeZone_totalMembers(totalMembers),
+                      fontsize: 10,
+                      color: Colors.grey.shade500),
                 ],
               ),
             ),
@@ -599,8 +603,8 @@ class SafeMapCard extends StatelessWidget {
                   child: GestureDetector(
                     onTap: onRecenter,
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 10.w, vertical: 6.h),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8.r),
@@ -802,10 +806,8 @@ class SafeLocationInput extends StatelessWidget {
       ),
     );
   }
-
-
-
 }
+
 void showSafeZoneAlertSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
@@ -883,18 +885,13 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isZone
-                        ? Icons.shield_outlined
-                        : Icons.route_outlined,
-                    color: isZone
-                        ? SafeColors.primary
-                        : const Color(0xFFFF8A3D),
+                    isZone ? Icons.shield_outlined : Icons.route_outlined,
+                    color:
+                        isZone ? SafeColors.primary : const Color(0xFFFF8A3D),
                     size: 21.sp,
                   ),
                 ),
-
                 SizedBox(width: 10.w),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -922,7 +919,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-
                 GestureDetector(
                   onTap: () => Get.back(),
                   child: Icon(
@@ -960,31 +956,26 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         reausabletext(
-                          isZone
-                              ? context.l10n.safeZone_activeTitle
-                              : context.l10n.safeRoute_activeTitle,
-                          fontsize: 9,
-                          color: Colors.grey.shade600,
-                          fontweight: FontWeight(600)
-                        ),
-
+                            isZone
+                                ? context.l10n.safeZone_activeTitle
+                                : context.l10n.safeRoute_activeTitle,
+                            fontsize: 9,
+                            color: Colors.grey.shade600,
+                            fontweight: FontWeight(600)),
                         SizedBox(height: 2.h),
-
                         reausabletext(
-                          isZone
-                              ? "Chembur Zone"
-                              : "Mumbai Delivery Route",
+                          isZone ? "Chembur Zone" : "Mumbai Delivery Route",
                           fontsize: 13,
                           fontfamily: FontFamily.interSemiBold,
                           color: Colors.black,
                         ),
-
                         SizedBox(height: 2.h),
-
                         reausabletext(
                           isZone
-                              ? context.l10n.safeZone_activeDetails("500 m", "Chembur, Mumbai")
-                              : context.l10n.safeRoute_activeDetails("12.5 km", "500 m"),
+                              ? context.l10n.safeZone_activeDetails(
+                                  "500 m", "Chembur, Mumbai")
+                              : context.l10n
+                                  .safeRoute_activeDetails("12.5 km", "500 m"),
                           fontsize: 9,
                           color: Colors.grey.shade600,
                           fontweight: FontWeight(600),
@@ -994,9 +985,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   SizedBox(width: 6.w),
-
                   Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 9.w,
@@ -1013,9 +1002,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       fontweight: FontWeight.w600,
                     ),
                   ),
-
                   SizedBox(width: 5.w),
-
                   Icon(
                     Icons.chevron_right,
                     color: Colors.grey.shade400,
@@ -1027,7 +1014,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
           ),
 
           SizedBox(height: 12.h),
-
 
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 18.w),
@@ -1044,7 +1030,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 Flexible(
                   child: GestureDetector(
                     onTap: () {},
@@ -1095,65 +1080,57 @@ class SafeAlertBottomSheet extends StatelessWidget {
               child: Column(
                 children: isZone
                     ? [
-                  _alertTile(
-                    name: "Rahul Verma",
-                    status: context.l10n.safeZone_exited,
-                    location: context.l10n
-                        .safeZone_nearOutsideZone("Ghatkopar", "Chembur Zone"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 32)),
-                    ago: context.l10n.common_minutesAgo(2),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=12",
-                    isZone: true,
-                  ),
-
-                  Divider(
-                    height: 1,
-                    color: SafeColors.border,
-                  ),
-
-                  _alertTile(
-                    name: "Aamir Khan",
-                    status: context.l10n.safeZone_exited,
-                    location: context.l10n
-                        .safeZone_outsideZone("Vikhroli", "Chembur Zone"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 45)),
-                    ago: context.l10n.common_minutesAgo(5),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=13",
-                    isZone: true,
-                  ),
-                ]
+                        _alertTile(
+                          name: "Rahul Verma",
+                          status: context.l10n.safeZone_exited,
+                          location: context.l10n.safeZone_nearOutsideZone(
+                              "Ghatkopar", "Chembur Zone"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 32)),
+                          ago: context.l10n.common_minutesAgo(2),
+                          avatar: "https://i.pravatar.cc/150?img=12",
+                          isZone: true,
+                        ),
+                        Divider(
+                          height: 1,
+                          color: SafeColors.border,
+                        ),
+                        _alertTile(
+                          name: "Aamir Khan",
+                          status: context.l10n.safeZone_exited,
+                          location: context.l10n
+                              .safeZone_outsideZone("Vikhroli", "Chembur Zone"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 45)),
+                          ago: context.l10n.common_minutesAgo(5),
+                          avatar: "https://i.pravatar.cc/150?img=13",
+                          isZone: true,
+                        ),
+                      ]
                     : [
-                  _alertTile(
-                    name: "Aamir Khan",
-                    status: context.l10n.safeRoute_deviated,
-                    location: context.l10n
-                        .safeRoute_deviationAt("Vikhroli", "780 m"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 45)),
-                    ago: context.l10n.common_minutesAgo(3),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=13",
-                    isZone: false,
-                  ),
-
-                  Divider(
-                    height: 1,
-                    color: SafeColors.border,
-                  ),
-
-                  _alertTile(
-                    name: "Sameer Shaikh",
-                    status: context.l10n.safeRoute_deviated,
-                    location: context.l10n
-                        .safeRoute_deviationAt("Kurla", "650 m"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 32)),
-                    ago: context.l10n.common_minutesAgo(6),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=15",
-                    isZone: false,
-                  ),
-                ],
+                        _alertTile(
+                          name: "Aamir Khan",
+                          status: context.l10n.safeRoute_deviated,
+                          location: context.l10n
+                              .safeRoute_deviationAt("Vikhroli", "780 m"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 45)),
+                          ago: context.l10n.common_minutesAgo(3),
+                          avatar: "https://i.pravatar.cc/150?img=13",
+                          isZone: false,
+                        ),
+                        Divider(
+                          height: 1,
+                          color: SafeColors.border,
+                        ),
+                        _alertTile(
+                          name: "Sameer Shaikh",
+                          status: context.l10n.safeRoute_deviated,
+                          location: context.l10n
+                              .safeRoute_deviationAt("Kurla", "650 m"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 32)),
+                          ago: context.l10n.common_minutesAgo(6),
+                          avatar: "https://i.pravatar.cc/150?img=15",
+                          isZone: false,
+                        ),
+                      ],
               ),
             ),
           ),
@@ -1189,13 +1166,10 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       size: 19.sp,
                     ),
                   ),
-
                   SizedBox(width: 10.w),
-
                   Expanded(
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         reausabletext(
@@ -1204,9 +1178,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                           fontfamily: FontFamily.interSemiBold,
                           color: Colors.black,
                         ),
-
                         SizedBox(height: 1.h),
-
                         reausabletext(
                           isZone
                               ? context.l10n.safeZone_alertSettingsDesc
@@ -1220,7 +1192,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   Icon(
                     Icons.chevron_right,
                     color: Colors.grey.shade400,
@@ -1255,15 +1226,11 @@ class SafeAlertBottomSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      isZone
-                          ? Icons.shield_outlined
-                          : Icons.route_outlined,
+                      isZone ? Icons.shield_outlined : Icons.route_outlined,
                       color: Colors.white,
                       size: 17.sp,
                     ),
-
                     SizedBox(width: 7.w),
-
                     Flexible(
                       child: AutoFitText(
                         isZone
@@ -1283,8 +1250,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
           ),
 
           SizedBox(
-            height:
-            MediaQuery.of(context).padding.bottom + 10.h,
+            height: MediaQuery.of(context).padding.bottom + 10.h,
           ),
         ],
       ),
@@ -1315,7 +1281,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                 radius: 20.r,
                 backgroundImage: NetworkImage(avatar),
               ),
-
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -1323,9 +1288,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                   width: 15.w,
                   height: 15.w,
                   decoration: BoxDecoration(
-                    color: isZone
-                        ? Colors.red
-                        : const Color(0xFFFF8A3D),
+                    color: isZone ? Colors.red : const Color(0xFFFF8A3D),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: Colors.white,
@@ -1333,9 +1296,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     ),
                   ),
                   child: Icon(
-                    isZone
-                        ? Icons.priority_high
-                        : Icons.alt_route,
+                    isZone ? Icons.priority_high : Icons.alt_route,
                     color: Colors.white,
                     size: 9.sp,
                   ),
@@ -1358,18 +1319,14 @@ class SafeAlertBottomSheet extends StatelessWidget {
                   fontfamily: FontFamily.interSemiBold,
                   color: Colors.black,
                 ),
-
                 SizedBox(height: 1.h),
-
                 reausabletext(
                   status,
                   fontsize: 10,
                   color: Colors.red,
                   fontweight: FontWeight.w600,
                 ),
-
                 SizedBox(height: 1.h),
-
                 Row(
                   children: [
                     Icon(
@@ -1377,9 +1334,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       size: 11.sp,
                       color: Colors.grey.shade600,
                     ),
-
                     SizedBox(width: 2.w),
-
                     Flexible(
                       child: reausabletext(
                         location,
@@ -1408,9 +1363,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                 fontsize: 10,
                 color: Colors.grey.shade600,
               ),
-
               SizedBox(height: 1.h),
-
               reausabletext(
                 ago,
                 fontsize: 9,

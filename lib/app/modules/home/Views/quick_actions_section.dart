@@ -9,8 +9,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../Messages/Views/chatlist_screen.dart';
-// import '../../Safe_Zone/views/safety_dashboard_view.dart';
-import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
+import '../../Safe_Zone/views/safety_dashboard_view.dart';
+// import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
@@ -183,8 +183,8 @@ class QuickActionsSection extends StatelessWidget {
               _QuickActionCard(
                 title: context.l10n.home_actionSafeZone,
                 imagePath: "assets/icons/new_action_safe_zone.png",
-                // onTap: () => Get.to(() => SafetyDashboardView()),
-                onTap: () => Get.to(() => const SafetyComingSoonMapScreen()),
+                onTap: () => Get.to(() => SafetyDashboardView()),
+                // onTap: () => Get.to(() => const SafetyComingSoonMapScreen()),
               ),
             ],
           ),

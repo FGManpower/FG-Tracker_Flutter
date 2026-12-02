@@ -14,6 +14,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class MyBannersScreen extends StatefulWidget {
@@ -24,10 +25,19 @@ class MyBannersScreen extends StatefulWidget {
 }
 
 class _MyBannersScreenState extends State<MyBannersScreen> {
-  final List<String> _filters = const [
+  // Design tokens
+  static const Color _bgColor = Color(0xFFF6F4FF);
+  static const Color _textPrimary = Color(0xFF1C1733);
+  static const Color _textMuted = Color(0xFF6E6889);
+  static const Color _borderColor = Color(0xFFE3DEFA);
+  static const Color _primaryColor = Color(0xFF4A1FE0);
+  static const Color _progressTrack = Color(0xFFECE7FF);
+
+  static const List<String> _filters = [
     'all',
+    'pending_payment',
+    'pending_review',
     'active',
-    'pending',
     'rejected',
     'expired',
     'refunded',
@@ -35,7 +45,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
 
   String _selectedFilter = 'all';
   bool _loading = true;
-  List<UserBannerAdModel> _ads = [];
+  List<UserBannerAdModel> _allAds = [];
 
   @override
   void initState() {
@@ -46,10 +56,10 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   Future<void> _loadAds() async {
     setState(() => _loading = true);
     try {
-      final list = await BannerRepo.getMyBanners(status: _selectedFilter);
+      final list = await BannerRepo.getMyBanners(status: 'all');
       if (mounted) {
         setState(() {
-          _ads = list;
+          _allAds = list;
           _loading = false;
         });
       }
@@ -61,50 +71,81 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     }
   }
 
+  List<UserBannerAdModel> get _filteredAds {
+    if (_selectedFilter == 'all') return _allAds;
+    return _allAds.where((ad) => ad.status == _selectedFilter).toList();
+  }
+
+  int _countForFilter(String filter) {
+    if (filter == 'all') return _allAds.length;
+    return _allAds.where((ad) => ad.status == filter).length;
+  }
+
+  String _filterLabel(String filter) {
+    switch (filter) {
+      case 'all':
+        return 'All';
+      case 'pending_payment':
+        return 'Payment due';
+      case 'pending_review':
+        return 'In review';
+      case 'active':
+        return 'Live';
+      case 'rejected':
+        return 'Rejected';
+      case 'expired':
+        return 'Expired';
+      case 'refunded':
+        return 'Refunded';
+      default:
+        return filter;
+    }
+  }
+
   Future<void> _confirmRefund(UserBannerAdModel ad) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.primaryBackground,
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(18),
         ),
-        title: Text(
+        title: const Text(
           'Claim Refund?',
           style: TextStyle(
-            fontSize: 17.sp,
+            fontSize: 17,
             fontFamily: FontFamily.interBold,
             fontWeight: FontWeight.w700,
-            color: AppColors.authTextNavy,
+            color: _textPrimary,
           ),
         ),
-        content: Text(
+        content: const Text(
           'This will issue a Razorpay refund for your rejected banner and release the booked slot.',
           style: TextStyle(
-            fontSize: 13.5.sp,
+            fontSize: 13.5,
             fontFamily: FontFamily.interRegular,
-            color: AppColors.primarySecondaryElementText,
+            color: _textMuted,
             height: 1.45,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
+            child: const Text(
               'Cancel',
               style: TextStyle(
                 fontFamily: FontFamily.interSemiBold,
-                color: AppColors.primarySecondaryElementText,
+                color: _textMuted,
               ),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.darkRed,
-              foregroundColor: AppColors.white,
+              foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10.r),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -135,19 +176,19 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.primaryBackground,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return Padding(
               padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 12.h,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20.h,
+                left: 16,
+                right: 16,
+                top: 12,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -155,25 +196,25 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                 children: [
                   Center(
                     child: Container(
-                      width: 38.w,
-                      height: 4.h,
+                      width: 38,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.textbordercolor,
-                        borderRadius: BorderRadius.circular(4.r),
+                        color: _borderColor,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
                   ),
-                  SizedBox(height: 14.h),
-                  Text(
+                  const SizedBox(height: 14),
+                  const Text(
                     'Edit & Resubmit (Free)',
                     style: TextStyle(
-                      fontSize: 17.sp,
+                      fontSize: 17,
                       fontFamily: FontFamily.interBold,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.authTextNavy,
+                      color: _textPrimary,
                     ),
                   ),
-                  SizedBox(height: 14.h),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: titleCtrl,
                     decoration: _sheetInputDecoration(
@@ -181,7 +222,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                       icon: Icons.title_rounded,
                     ),
                   ),
-                  SizedBox(height: 12.h),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: urlCtrl,
                     decoration: _sheetInputDecoration(
@@ -189,16 +230,16 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                       icon: Icons.link_rounded,
                     ),
                   ),
-                  SizedBox(height: 12.h),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    height: 44.h,
+                    height: 44,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primaryDarkblue,
-                        side: const BorderSide(color: AppColors.textbordercolor),
+                        foregroundColor: _primaryColor,
+                        side: const BorderSide(color: _borderColor),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       onPressed: () async {
@@ -213,24 +254,24 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                         newImage != null
                             ? 'New Image Selected'
                             : 'Choose New Image (Optional)',
-                        style: TextStyle(
-                          fontSize: 13.sp,
+                        style: const TextStyle(
+                          fontSize: 13,
                           fontFamily: FontFamily.interSemiBold,
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(height: 16.h),
+                  const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
-                    height: 46.h,
+                    height: 46,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryDarkblue,
-                        foregroundColor: AppColors.white,
+                        backgroundColor: _primaryColor,
+                        foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       onPressed: () async {
@@ -250,10 +291,10 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                           Fluttertoast.showToast(msg: 'Resubmit failed: $e');
                         }
                       },
-                      child: Text(
+                      child: const Text(
                         'Submit for Approval',
                         style: TextStyle(
-                          fontSize: 14.sp,
+                          fontSize: 14,
                           fontFamily: FontFamily.interSemiBold,
                           fontWeight: FontWeight.w600,
                         ),
@@ -269,22 +310,6 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     );
   }
 
-  Color _statusColor(String status) {
-    switch (status) {
-      case 'active':
-        return AppColors.primaryElementStatus;
-      case 'pending_review':
-      case 'pending_payment':
-        return AppColors.primaryElementBg;
-      case 'rejected':
-        return AppColors.darkRed;
-      case 'refunded':
-        return AppColors.darkBlue;
-      default:
-        return AppColors.primaryGrey;
-    }
-  }
-
   void _handleBack() {
     if (Navigator.of(context).canPop()) {
       Get.back();
@@ -295,101 +320,66 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isWideScreen = MediaQuery.of(context).size.width > 550;
+    final visibleAds = _filteredAds;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _handleBack();
-        }
+        if (!didPop) _handleBack();
       },
       child: Scaffold(
-        backgroundColor: AppColors.primarySecondaryBackground,
-        appBar: _buildAppBar(isWideScreen),
+        backgroundColor: _bgColor,
+        appBar: _buildAppBar(),
         body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(top: 4.h, bottom: 10.h),
-                  child: SizedBox(
-                    height: 36.h,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      itemCount: _filters.length,
-                      separatorBuilder: (_, __) => SizedBox(width: 8.w),
-                      itemBuilder: (context, index) {
-                        final f = _filters[index];
-                        final selected = _selectedFilter == f;
-                        return ChoiceChip(
-                          label: Text(
-                            f.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 11.5.sp,
-                              fontFamily: FontFamily.interSemiBold,
-                              fontWeight: FontWeight.w600,
-                              color: selected
-                                  ? AppColors.white
-                                  : AppColors.authTextNavy,
-                            ),
-                          ),
-                          selected: selected,
-                          showCheckmark: false,
-                          selectedColor: AppColors.primaryDarkblue,
-                          backgroundColor: AppColors.primaryBackground,
-                          side: BorderSide(
-                            color: selected
-                                ? AppColors.primaryDarkblue
-                                : AppColors.textbordercolor,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20.r),
-                          ),
-                          onSelected: (_) {
-                            setState(() => _selectedFilter = f);
-                            _loadAds();
-                          },
-                        );
-                      },
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Column(
+                      children: [
+                        _buildFilterChips(),
+                        Expanded(
+                          child: _loading
+                              ? _buildSkeleton()
+                              : visibleAds.isEmpty
+                                  ? _buildEmptyState()
+                                  : RefreshIndicator(
+                                      color: _primaryColor,
+                                      onRefresh: _loadAds,
+                                      child: ListView.separated(
+                                        physics:
+                                            const AlwaysScrollableScrollPhysics(
+                                          parent: BouncingScrollPhysics(),
+                                        ),
+                                        padding: const EdgeInsets.fromLTRB(
+                                          20,
+                                          14,
+                                          20,
+                                          20,
+                                        ),
+                                        itemCount: visibleAds.length,
+                                        separatorBuilder: (_, __) =>
+                                            const SizedBox(height: 14),
+                                        itemBuilder: (context, index) =>
+                                            _buildAdCard(visibleAds[index]),
+                                      ),
+                                    ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                Expanded(
-                  child: _loading
-                      ? _buildSkeleton()
-                      : _ads.isEmpty
-                          ? _buildEmptyState()
-                          : RefreshIndicator(
-                              color: AppColors.primaryDarkblue,
-                              onRefresh: _loadAds,
-                              child: ListView.separated(
-                                physics: const AlwaysScrollableScrollPhysics(
-                                  parent: BouncingScrollPhysics(),
-                                ),
-                                padding: EdgeInsets.fromLTRB(
-                                    16.w, 4.h, 16.w, 20.h),
-                                itemCount: _ads.length,
-                                separatorBuilder: (_, __) =>
-                                    SizedBox(height: 14.h),
-                                itemBuilder: (context, index) =>
-                                    _buildAdCard(_ads[index]),
-                              ),
-                            ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-    ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar(bool isWideScreen) {
+  PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: ToggleThemeData.darkPurple,
       elevation: 4,
@@ -405,7 +395,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'My Banner Ads',
+            'My banner ads',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -417,7 +407,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
           ),
           SizedBox(height: 1.h),
           Text(
-            'Track status, views, clicks & renewals',
+            'Status, views and clicks',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -431,236 +421,269 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     );
   }
 
+  Widget _buildFilterChips() {
+    // Keep expired/refunded chips visible only when selected or non-zero
+    final visibleFilters = _filters.where((f) {
+      if (f == 'expired' || f == 'refunded') {
+        return _selectedFilter == f || _countForFilter(f) > 0;
+      }
+      return true;
+    }).toList();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          itemCount: visibleFilters.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final f = visibleFilters[index];
+            final selected = _selectedFilter == f;
+            final count = _countForFilter(f);
+            final text = '${_filterLabel(f)} $count';
+
+            return Center(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _selectedFilter = f),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  alignment: Alignment.center,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? _primaryColor : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: selected
+                          ? null
+                          : Border.all(color: _borderColor, width: 1),
+                    ),
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? Colors.white : _textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildAdCard(UserBannerAdModel ad) {
-    final statusColor = _statusColor(ad.status);
+    final statusStyle = _statusBadgeStyle(ad.status);
+    final startFmt = _formatShortDate(ad.startsAt);
+    final endFmt = _formatShortDate(ad.expiresAt);
+    final days = _computeTotalDays(ad);
+
+    final String metaLine = _buildMetaLine(
+      ad: ad,
+      days: days,
+      startFmt: startFmt,
+      endFmt: endFmt,
+    );
+
     return Container(
-      padding: EdgeInsets.all(14.w),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primaryBackground,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColors.textbordercolor),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.authTextNavy.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _borderColor, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (ad.resolvedImageUrl.isNotEmpty) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12.r),
-              child: AspectRatio(
-                aspectRatio: 2 / 1,
-                child: CachedNetworkImage(
-                  imageUrl: ad.resolvedImageUrl,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(
-                    color: AppColors.authIconBgCircle,
-                    child: const Center(
-                      child: Icon(
-                        Icons.image_outlined,
-                        color: AppColors.primaryDarkblue,
-                      ),
-                    ),
-                  ),
-                  errorWidget: (_, __, ___) => Container(
-                    color: AppColors.primarySecondaryBackground,
-                    child: const Center(
-                      child: Icon(
-                        Icons.broken_image_outlined,
-                        color: AppColors.primaryThreeElementText,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(height: 12.h),
-          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              _buildThumbnail(ad.resolvedImageUrl),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  ad.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.authTextNavy,
-                  ),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  ad.status.replaceAll('_', ' ').toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10.5.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.w700,
-                    color: statusColor,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ad.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                        color: _textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusStyle.bg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        statusStyle.label,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontFamily: FontFamily.interSemiBold,
+                          fontWeight: FontWeight.w600,
+                          color: statusStyle.fg,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 8.h),
-          Wrap(
-            spacing: 8.w,
-            runSpacing: 6.h,
-            children: [
-              _metaChip(
-                icon: Icons.view_carousel_rounded,
-                label: 'Slide ${ad.slotNumber} • ${ad.planName ?? 'Plan'}',
+          if (ad.status != 'active' && metaLine.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              metaLine,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontFamily: FontFamily.interRegular,
+                color: _textMuted,
+                height: 1.4,
               ),
-              _metaChip(
-                icon: Icons.visibility_outlined,
-                label: 'Views: ${ad.impressionsCount}',
-              ),
-              _metaChip(
-                icon: Icons.touch_app_outlined,
-                label: 'Clicks: ${ad.clicksCount}',
-              ),
-              _metaChip(
-                icon: Icons.ads_click_rounded,
-                label: 'CTA: ${ad.ctaClicksCount}',
-              ),
-            ],
-          ),
-          if (ad.startsAt != null && ad.expiresAt != null) ...[
-            SizedBox(height: 8.h),
-            Row(
-              children: [
-                Icon(
-                  Icons.date_range_rounded,
-                  size: 14.sp,
-                  color: AppColors.primarySecondaryElementText,
-                ),
-                SizedBox(width: 5.w),
-                Text(
-                  '${ad.startsAt!.split('T').first} → ${ad.expiresAt!.split('T').first}',
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    fontFamily: FontFamily.interMedium,
-                    color: AppColors.primarySecondaryElementText,
-                  ),
-                ),
-              ],
             ),
           ],
-          if (ad.status == 'rejected' && ad.rejectionReason != null) ...[
-            SizedBox(height: 10.h),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(10.w),
-              decoration: BoxDecoration(
-                color: AppColors.darkRed.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(
-                  color: AppColors.darkRed.withValues(alpha: 0.25),
+          if (ad.status == 'active') ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _statTile(value: '${ad.impressionsCount}', label: 'Views'),
+                const SizedBox(width: 8),
+                _statTile(value: '${ad.clicksCount}', label: 'Clicks'),
+                const SizedBox(width: 8),
+                _statTile(value: '${ad.ctaClicksCount}', label: 'Taps'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: _computeProgress(ad),
+                minHeight: 6,
+                backgroundColor: _progressTrack,
+                valueColor: const AlwaysStoppedAnimation<Color>(_primaryColor),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              endFmt.isNotEmpty
+                  ? 'Slide ${ad.slotNumber}, ends $endFmt'
+                  : 'Slide ${ad.slotNumber}',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontFamily: FontFamily.interRegular,
+                color: _textMuted,
+              ),
+            ),
+          ],
+          if (ad.status == 'rejected') ...[
+            if (ad.rejectionReason != null &&
+                ad.rejectionReason!.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDF4F4),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  ad.rejectionReason!.trim(),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontFamily: FontFamily.interRegular,
+                    color: Color(0xFFA61B1B),
+                    height: 1.4,
+                  ),
                 ),
               ),
-              child: Text(
-                'Reason: ${ad.rejectionReason}',
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontFamily: FontFamily.interMedium,
-                  color: AppColors.darkRed,
+            ],
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _primaryColor,
+                  side: const BorderSide(color: _borderColor, width: 1.2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => _openResubmitSheet(ad),
+                child: const Text(
+                  'Edit and resubmit',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-            SizedBox(height: 10.h),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 42.h,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primaryDarkblue,
-                        side: const BorderSide(
-                          color: AppColors.primaryDarkblue,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                      ),
-                      onPressed: () => _openResubmitSheet(ad),
-                      child: Text(
-                        'Edit & Resubmit (Free)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontFamily: FontFamily.interSemiBold,
-                        ),
-                      ),
-                    ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.darkRed,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: SizedBox(
-                    height: 42.h,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.darkRed,
-                        foregroundColor: AppColors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                      ),
-                      onPressed: () => _confirmRefund(ad),
-                      child: Text(
-                        'Claim Refund',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontFamily: FontFamily.interSemiBold,
-                        ),
-                      ),
-                    ),
+                onPressed: () => _confirmRefund(ad),
+                child: const Text(
+                  'Claim refund',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
+              ),
             ),
           ],
           if (ad.status == 'expired' || ad.status == 'refunded') ...[
-            SizedBox(height: 12.h),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              height: 44.h,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryDarkblue,
-                  foregroundColor: AppColors.white,
-                  elevation: 0,
+              height: 44,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _primaryColor,
+                  side: const BorderSide(color: _borderColor, width: 1.2),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 onPressed: () => Get.to(
                   () => BannerPlansScreen(renewBanner: ad),
                 ),
-                child: Text(
-                  'Renew Ad',
+                child: const Text(
+                  'Renew ad',
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 13.5,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
                   ),
@@ -673,27 +696,80 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     );
   }
 
-  Widget _metaChip({required IconData icon, required String label}) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: AppColors.primarySecondaryBackground,
-        borderRadius: BorderRadius.circular(8.r),
+  Widget _buildThumbnail(String imageUrl) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 96,
+        height: 48,
+        child: imageUrl.isEmpty
+            ? Container(
+                color: _progressTrack,
+                child: const Icon(
+                  Icons.image_outlined,
+                  size: 20,
+                  color: _primaryColor,
+                ),
+              )
+            : CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => Container(
+                  color: _progressTrack,
+                  child: const Icon(
+                    Icons.image_outlined,
+                    size: 20,
+                    color: _primaryColor,
+                  ),
+                ),
+                errorWidget: (_, __, ___) => Container(
+                  color: _bgColor,
+                  child: const Icon(
+                    Icons.broken_image_outlined,
+                    size: 20,
+                    color: _textMuted,
+                  ),
+                ),
+              ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13.sp, color: AppColors.primaryDarkblue),
-          SizedBox(width: 4.w),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5.sp,
-              fontFamily: FontFamily.interMedium,
-              color: AppColors.authTextNavy,
+    );
+  }
+
+  Widget _statTile({required String value, required String label}) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: _bgColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                fontFamily: FontFamily.interBold,
+                fontWeight: FontWeight.w700,
+                color: _textPrimary,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontFamily: FontFamily.interRegular,
+                color: _textMuted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -701,42 +777,35 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.w),
-        child: Container(
-          padding: EdgeInsets.all(24.w),
-          decoration: BoxDecoration(
-            color: AppColors.primaryBackground,
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(color: AppColors.textbordercolor),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 54.w,
-                height: 54.w,
-                decoration: const BoxDecoration(
-                  color: AppColors.authIconBgCircle,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.campaign_outlined,
-                  size: 28.sp,
-                  color: AppColors.primaryDarkblue,
-                ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: _progressTrack,
+                shape: BoxShape.circle,
               ),
-              SizedBox(height: 14.h),
-              Text(
-                'No banner ads found.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontFamily: FontFamily.interSemiBold,
-                  color: AppColors.authTextNavy,
-                ),
+              child: const Icon(
+                Icons.campaign_outlined,
+                size: 28,
+                color: _primaryColor,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'No ads here yet',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
+                color: _textPrimary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -747,44 +816,143 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       enabled: true,
       child: ListView.separated(
         physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
         itemCount: 3,
-        separatorBuilder: (_, __) => SizedBox(height: 14.h),
+        separatorBuilder: (_, __) => const SizedBox(height: 14),
         itemBuilder: (_, __) => Container(
-          padding: EdgeInsets.all(14.w),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.primaryBackground,
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(color: AppColors.textbordercolor),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _borderColor),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
               Container(
-                height: 130.h,
-                width: double.infinity,
+                width: 96,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: ToggleThemeData.GreyShade,
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: _progressTrack,
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              SizedBox(height: 12.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Sponsored Banner Title',
-                      style: TextStyle(fontSize: 16.sp)),
-                  Text('ACTIVE', style: TextStyle(fontSize: 11.sp)),
-                ],
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Sponsored Banner Title',
+                        style: TextStyle(fontSize: 15)),
+                    SizedBox(height: 6),
+                    Text('In review', style: TextStyle(fontSize: 11.5)),
+                  ],
+                ),
               ),
-              SizedBox(height: 8.h),
-              Text('Slide 1 • 7 Days • Views: 120 • Clicks: 15',
-                  style: TextStyle(fontSize: 12.sp)),
             ],
           ),
         ),
       ),
     );
+  }
+
+  String _formatShortDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '';
+    final dt = DateTime.tryParse(raw.trim());
+    if (dt == null) return raw.split('T').first;
+    return DateFormat('d MMM').format(dt.toLocal());
+  }
+
+  int? _computeTotalDays(UserBannerAdModel ad) {
+    if (ad.planDurationDays != null && ad.planDurationDays! > 0) {
+      return ad.planDurationDays;
+    }
+    if (ad.startsAt != null && ad.expiresAt != null) {
+      final s = DateTime.tryParse(ad.startsAt!);
+      final e = DateTime.tryParse(ad.expiresAt!);
+      if (s != null && e != null) {
+        final diff = e.difference(s).inDays;
+        if (diff > 0) return diff;
+      }
+    }
+    return null;
+  }
+
+  double _computeProgress(UserBannerAdModel ad) {
+    final total = _computeTotalDays(ad);
+    if (total == null || total <= 0 || ad.startsAt == null) return 0;
+    final start = DateTime.tryParse(ad.startsAt!);
+    if (start == null) return 0;
+    final elapsed = DateTime.now().difference(start).inDays.clamp(0, total);
+    return elapsed / total;
+  }
+
+  String _buildMetaLine({
+    required UserBannerAdModel ad,
+    required int? days,
+    required String startFmt,
+    required String endFmt,
+  }) {
+    final parts = <String>['Slide ${ad.slotNumber}'];
+    if (days != null) parts.add('$days days');
+    if (ad.status == 'pending_review') {
+      if (startFmt.isNotEmpty) {
+        parts.add('starts $startFmt');
+      }
+      return '${parts.join(', ')}. Paid. We check banners before they go live.';
+    }
+    if (startFmt.isNotEmpty && endFmt.isNotEmpty) {
+      parts.add('$startFmt to $endFmt');
+    } else if (startFmt.isNotEmpty) {
+      parts.add('starts $startFmt');
+    }
+    return parts.join(', ');
+  }
+
+  _StatusBadgeStyle _statusBadgeStyle(String status) {
+    switch (status) {
+      case 'pending_payment':
+        return const _StatusBadgeStyle(
+          label: 'Payment due',
+          bg: Color(0xFFFFF1D6),
+          fg: Color(0xFF7A4A00),
+        );
+      case 'pending_review':
+        return const _StatusBadgeStyle(
+          label: 'In review',
+          bg: Color(0xFFE8E4FF),
+          fg: Color(0xFF3A1AB0),
+        );
+      case 'active':
+        return const _StatusBadgeStyle(
+          label: 'Live',
+          bg: Color(0xFFE2F4EA),
+          fg: Color(0xFF0B6B37),
+        );
+      case 'rejected':
+        return const _StatusBadgeStyle(
+          label: 'Rejected',
+          bg: Color(0xFFFDECEC),
+          fg: Color(0xFFA61B1B),
+        );
+      case 'expired':
+        return const _StatusBadgeStyle(
+          label: 'Expired',
+          bg: _bgColor,
+          fg: _textMuted,
+        );
+      case 'refunded':
+        return const _StatusBadgeStyle(
+          label: 'Refunded',
+          bg: Color(0xFFE8E4FF),
+          fg: Color(0xFF3A1AB0),
+        );
+      default:
+        return _StatusBadgeStyle(
+          label: status.replaceAll('_', ' '),
+          bg: _bgColor,
+          fg: _textMuted,
+        );
+    }
   }
 
   InputDecoration _sheetInputDecoration({
@@ -793,24 +961,33 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, size: 19.sp, color: AppColors.primaryDarkblue),
+      prefixIcon: Icon(icon, size: 19, color: _primaryColor),
       filled: true,
-      fillColor: AppColors.primarySecondaryBackground,
+      fillColor: _bgColor,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: AppColors.textbordercolor),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _borderColor),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: AppColors.textbordercolor),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _borderColor),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(
-          color: AppColors.primaryDarkblue,
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _primaryColor, width: 1.5),
       ),
     );
   }
+}
+
+class _StatusBadgeStyle {
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  const _StatusBadgeStyle({
+    required this.label,
+    required this.bg,
+    required this.fg,
+  });
 }

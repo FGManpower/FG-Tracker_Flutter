@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 class GroupMemberModel {
@@ -1634,9 +1635,7 @@ class GroupMemberData {
   }
 
   String get resolvedImageUrl {
-    if (profileImage == null ||
-        profileImage!.trim().isEmpty ||
-        profileImage!.trim().toLowerCase() == 'null') {
+    if (DefaultProfileAvatar.isPlaceholderImage(profileImage)) {
       return '';
     }
     final clean = profileImage!.trim();

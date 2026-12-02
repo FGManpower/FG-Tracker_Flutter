@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -474,16 +475,13 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
     final url =
         image.startsWith("http") ? image : "${ConstRes.aImageBaseUrl}$image";
 
-    final Color bg = _avatarColor(item);
+    final Color bg =
+        item.isGroup ? _avatarColor(item) : Colors.grey.shade200;
     final Widget fallback = item.isGroup
         ? Icon(Icons.groups_rounded, color: Colors.white, size: radius * 1.05)
-        : Text(
-            _initial(item.displayName),
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: radius * 0.85,
-              fontWeight: FontWeight.w700,
-            ),
+        : DefaultProfileAvatar(
+            size: radius * 2,
+            iconSize: radius * 1.05,
           );
 
     final int cachePx = (radius * 2 * MediaQuery.devicePixelRatioOf(context))

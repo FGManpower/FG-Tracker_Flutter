@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -45,7 +46,8 @@ class LocationBubbleWidget extends StatelessWidget {
         if (decoded is Map<String, dynamic>) {
           location = LocationMessage.fromJson(decoded);
         } else if (decoded is Map) {
-          location = LocationMessage.fromJson(Map<String, dynamic>.from(decoded));
+          location =
+              LocationMessage.fromJson(Map<String, dynamic>.from(decoded));
         }
       } catch (_) {
         return _errorWidget();
@@ -62,9 +64,8 @@ class LocationBubbleWidget extends StatelessWidget {
   /// WhatsApp-style Static Location Bubble
   Widget _buildStaticLocationBubble(
       BuildContext context, LocationMessage location) {
-    final bubbleColor = isSentByMe
-        ? Colors.white.withOpacity(0.12)
-        : const Color(0xffF7F7F9);
+    final bubbleColor =
+        isSentByMe ? Colors.white.withOpacity(0.12) : const Color(0xffF7F7F9);
 
     final staticMapUrl = ConstRes.gMapApiKey.isNotEmpty
         ? "https://maps.googleapis.com/maps/api/staticmap"
@@ -163,9 +164,8 @@ class LocationBubbleWidget extends StatelessWidget {
   Widget _buildLiveLocationBubble(
       BuildContext context, LocationMessage location) {
     final isEnded = location.isEnded;
-    final bubbleColor = isSentByMe
-        ? Colors.white.withOpacity(0.12)
-        : const Color(0xffF7F7F9);
+    final bubbleColor =
+        isSentByMe ? Colors.white.withOpacity(0.12) : const Color(0xffF7F7F9);
 
     final avatarUrl = senderImage != null && senderImage!.isNotEmpty
         ? (senderImage!.startsWith('http')
@@ -213,13 +213,12 @@ class LocationBubbleWidget extends StatelessWidget {
                       ),
                       child: CircleAvatar(
                         radius: 20.r,
-                        backgroundColor: Colors.white,
+                        backgroundColor: Colors.grey.shade200,
                         backgroundImage: avatarUrl.isNotEmpty
                             ? CachedNetworkImageProvider(avatarUrl)
                             : null,
                         child: avatarUrl.isEmpty
-                            ? Icon(Icons.person,
-                                size: 22.sp, color: Colors.grey.shade700)
+                            ? DefaultProfileAvatar(size: 40.r, iconSize: 22.sp)
                             : null,
                       ),
                     ),
@@ -233,9 +232,8 @@ class LocationBubbleWidget extends StatelessWidget {
                       padding:
                           EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                       decoration: BoxDecoration(
-                        color: isEnded
-                            ? Colors.black54
-                            : ToggleThemeData.Appcolor,
+                        color:
+                            isEnded ? Colors.black54 : ToggleThemeData.Appcolor,
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       child: Row(
@@ -289,13 +287,14 @@ class LocationBubbleWidget extends StatelessWidget {
                     SizedBox(width: 6.w),
                     Expanded(
                       child: Text(
-                        isEnded ? "Live location ended" : location.liveUntilText,
+                        isEnded
+                            ? "Live location ended"
+                            : location.liveUntilText,
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
-                          color: isEnded
-                              ? textColor.withOpacity(0.65)
-                              : textColor,
+                          color:
+                              isEnded ? textColor.withOpacity(0.65) : textColor,
                         ),
                       ),
                     ),

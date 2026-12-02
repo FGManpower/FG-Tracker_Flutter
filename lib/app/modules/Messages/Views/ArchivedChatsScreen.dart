@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -232,7 +233,7 @@ class ArchivedChatsScreen extends StatelessWidget {
                         : null,
                     color: (chat.isGroup == true && imageUrl.isEmpty)
                         ? null
-                        : const Color(0xFFE9E7FF),
+                        : Colors.grey.shade200,
                     image: imageUrl.isNotEmpty
                         ? DecorationImage(
                       image: NetworkImage(imageUrl),
@@ -241,17 +242,18 @@ class ArchivedChatsScreen extends StatelessWidget {
                         : null,
                   ),
                   child: imageUrl.isEmpty
-                      ? Center(
-                    child: Icon(
-                      chat.isGroup == true
-                          ? Icons.groups_rounded
-                          : Icons.person,
-                      size: 24.sp,
-                      color: chat.isGroup == true
-                          ? Colors.white
-                          : const Color(0xFF6B4DFF),
-                    ),
-                  )
+                      ? (chat.isGroup == true
+                          ? Center(
+                              child: Icon(
+                                Icons.groups_rounded,
+                                size: 24.sp,
+                                color: Colors.white,
+                              ),
+                            )
+                          : DefaultProfileAvatar(
+                              iconSize: 24.sp,
+                              isCircle: false,
+                            ))
                       : null,
                 ),
                 ),

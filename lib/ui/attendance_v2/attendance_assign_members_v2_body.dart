@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
@@ -575,26 +576,9 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
             checkboxShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6.r),
             ),
-            secondary: Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: BoxDecoration(
-                color: assigned
-                    ? AttendanceV2Theme.tintDeep
-                    : AttendanceV2Theme.pageBg,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _initials(name),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: assigned
-                      ? AttendanceV2Theme.primary
-                      : AttendanceV2Theme.textSecondary,
-                ),
-              ),
+            secondary: DefaultProfileAvatar(
+              size: 40.w,
+              iconSize: 22.sp,
             ),
             title: Text(
               name,
@@ -686,10 +670,16 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                   ? 'Saving...'
                   : purchasedSeats == 0
                       ? 'Buy a Plan First to Assign Seats'
-                      : 'Save Member Assignments',
+                      : (members.isEmpty || assignedIds.isEmpty)
+                          ? 'Select Members to Assign'
+                          : 'Save ${assignedIds.length} ${assignedIds.length == 1 ? 'Member' : 'Members'}',
               onPressed: saving
                   ? null
-                  : (purchasedSeats == 0 ? onBackNoSeats : onSaveAssignments),
+                  : purchasedSeats == 0
+                      ? onBackNoSeats
+                      : (members.isEmpty || assignedIds.isEmpty)
+                          ? null
+                          : onSaveAssignments,
             ),
           ),
         ],

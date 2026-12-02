@@ -15,7 +15,8 @@ class PackageCard extends StatelessWidget {
   bool get _isEnabled =>
       item.isAvailable ||
       item.moduleKey == PackageModuleKey.attendance ||
-      item.moduleKey == PackageModuleKey.bannerAds;
+      item.moduleKey == PackageModuleKey.bannerAds ||
+      item.moduleKey == PackageModuleKey.safeZoneRoute;
 
   @override
   Widget build(BuildContext context) {

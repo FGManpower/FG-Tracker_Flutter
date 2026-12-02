@@ -39,7 +39,10 @@ class PackageListController extends GetxController {
     try {
       final res = await _load();
       final list = res.packages
-          .where((p) => p.moduleKey.isNotEmpty)
+          .where((p) =>
+              p.moduleKey.isNotEmpty &&
+              // Live Tracking commented out on Packages & Pricing screen
+              p.moduleKey != PackageModuleKey.liveTracking)
           .toList();
       if (!list.any((p) => p.moduleKey == PackageModuleKey.bannerAds)) {
         list.add(
@@ -106,6 +109,12 @@ class PackageListController extends GetxController {
 
     if (item.moduleKey == PackageModuleKey.attendance) {
       await Get.to(() => const AttendancePlansScreen());
+      fetchPackages(silent: true);
+      return;
+    }
+
+    if (item.moduleKey == PackageModuleKey.safeZoneRoute) {
+      await Get.toNamed(Routes.SafetyDashboard);
       fetchPackages(silent: true);
       return;
     }

@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Core/util/currency_format.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_screen.dart';
+import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Razorpay/Controller/razorpay_payment_controller.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_group_select_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -30,6 +31,8 @@ class WalkieTalkiePurchaseSuccessScreen extends StatefulWidget {
   final String? currency;
   final int? groupId;
   final int? subscriptionId;
+  final int? bannerSlot;
+  final String? bannerTitle;
 
   const WalkieTalkiePurchaseSuccessScreen({
     super.key,
@@ -46,6 +49,8 @@ class WalkieTalkiePurchaseSuccessScreen extends StatefulWidget {
     this.currency,
     this.groupId,
     this.subscriptionId,
+    this.bannerSlot,
+    this.bannerTitle,
   });
 
   @override
@@ -70,9 +75,10 @@ class _WalkieTalkiePurchaseSuccessScreenState
   late final Animation<Offset> _contentSlide;
 
   bool get _isAttendance => widget.source == 'attendance';
+  bool get _isBanner => widget.source == 'banner';
 
   bool get isTeam {
-    if (_isAttendance) return true;
+    if (_isAttendance || _isBanner) return true;
     if (widget.isTeam == false) return false;
     if (controller.isTeam.value == false) return false;
     if (controller.memberCount.value <= 1 &&
@@ -117,14 +123,16 @@ class _WalkieTalkiePurchaseSuccessScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if (_isAttendance &&
+    if ((_isAttendance || _isBanner) &&
         widget.currency != null &&
         widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
     }
 
-    controller.isTeam.value = _isAttendance ? true : widget.isTeam;
+    controller.isTeam.value =
+        (_isAttendance || _isBanner) ? true : widget.isTeam;
     if (!_isAttendance &&
+        !_isBanner &&
         widget.memberCount <= 1 &&
         widget.planTitle.toLowerCase().contains("individual")) {
       controller.isTeam.value = false;
@@ -233,9 +241,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_isAttendance,
+      canPop: !(_isAttendance || _isBanner),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _isAttendance) {
+        if (!didPop && _isBanner) {
+          Get.offAllNamed(Routes.Home_Screen);
+        } else if (!didPop && _isAttendance) {
           Navigator.of(context).pop(true);
         }
       },
@@ -291,11 +301,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
                                 ),
                                 SizedBox(height: 4.h),
                                 Text(
-                                  _isAttendance
-                                      ? 'Your Attendance subscription is now active.'
-                                      : (isTeam
-                                          ? context.l10n.walkiePlan_successTeamActive
-                                          : context.l10n.walkiePlan_successIndividualActive),
+                                  _isBanner
+                                      ? 'Your banner has been submitted for Admin approval.'
+                                      : (_isAttendance
+                                          ? 'Your Attendance subscription is now active.'
+                                          : (isTeam
+                                              ? context.l10n.walkiePlan_successTeamActive
+                                              : context.l10n.walkiePlan_successIndividualActive)),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12.5.sp.clamp(11.0, 14.0),
@@ -382,7 +394,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
         children: [
           IconButton(
             onPressed: () {
-              if (isTeam) {
+              if (_isBanner) {
+                Get.offAllNamed(Routes.Home_Screen);
+              } else if (isTeam) {
                 _showNotNowBottomSheet(context);
               } else {
                 controller.navigateToHome();
@@ -783,7 +797,23 @@ class _WalkieTalkiePurchaseSuccessScreenState
           // Quick Share / Copy Receipt action
           GestureDetector(
             onTap: () {
-              if (_isAttendance) {
+              if (_isBanner) {
+                HapticFeedback.lightImpact();
+                final ord = widget.orderId;
+                final receiptText =
+                    "FG Tracker - Banner Ad Payment Receipt\n"
+                    "Plan: $planTitle\n"
+                    "Slide: Slide ${widget.bannerSlot ?? 1}\n"
+                    "${widget.bannerTitle?.isNotEmpty == true ? 'Banner: ${widget.bannerTitle}\n' : ''}"
+                    "Amount: ${controller.money(amountPaid)}\n"
+                    "Payment ID: $paymentId\n"
+                    "${ord != null && ord.isNotEmpty ? 'Order ID: $ord\n' : ''}"
+                    "Date: $formattedDateTime\n"
+                    "Payment Mode: $paymentMethod\n"
+                    "Status: Pending Review";
+                Clipboard.setData(ClipboardData(text: receiptText));
+                _showCopiedSnackbar(context.l10n.walkiePlan_successReceiptCopied);
+              } else if (_isAttendance) {
                 HapticFeedback.lightImpact();
                 final ord = widget.orderId;
                 final receiptText =
@@ -922,9 +952,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
               shape: BoxShape.circle,
             ),
             child: Icon(
-              _isAttendance
-                  ? Icons.event_available_rounded
-                  : (isTeam ? Icons.groups_rounded : Icons.person_rounded),
+              _isBanner
+                  ? Icons.campaign_rounded
+                  : (_isAttendance
+                      ? Icons.event_available_rounded
+                      : (isTeam ? Icons.groups_rounded : Icons.person_rounded)),
               color: _primaryPurple,
               size: 22.sp.clamp(19.0, 25.0),
             ),
@@ -939,7 +971,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _isAttendance
+                  (_isAttendance || _isBanner)
                       ? planTitle
                       : walkiePlanTitleText(planTitle, context.l10n),
                   style: TextStyle(
@@ -950,9 +982,12 @@ class _WalkieTalkiePurchaseSuccessScreenState
                 ),
                 SizedBox(height: 3.h),
                 Text(
-                  _isAttendance
-                      ? context.l10n.common_membersCount(memberCount)
-                      : context.l10n.common_membersCount(isTeam ? memberCount : 1),
+                  _isBanner
+                      ? 'Slide ${widget.bannerSlot ?? 1}${widget.bannerTitle?.isNotEmpty == true ? ' • ${widget.bannerTitle}' : ''}'
+                      : (_isAttendance
+                          ? context.l10n.common_membersCount(memberCount)
+                          : context.l10n.common_membersCount(
+                              isTeam ? memberCount : 1)),
                   style: TextStyle(
                     fontSize: 12.5.sp.clamp(11.0, 13.5),
                     fontFamily: FontFamily.interMedium,
@@ -961,9 +996,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  _isAttendance
-                      ? _attendanceValidTillText
-                      : context.l10n.walkiePlan_successValidTill(validTill),
+                  _isBanner
+                      ? 'Runs ${widget.validTill}'
+                      : (_isAttendance
+                          ? _attendanceValidTillText
+                          : context.l10n.walkiePlan_successValidTill(validTill)),
                   style: TextStyle(
                     fontSize: 11.5.sp.clamp(10.5, 12.5),
                     fontFamily: FontFamily.interRegular,
@@ -978,15 +1015,15 @@ class _WalkieTalkiePurchaseSuccessScreenState
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: _greenBadgeBg,
+              color: _isBanner ? const Color(0xFFFEF3C7) : _greenBadgeBg,
               borderRadius: BorderRadius.circular(16.r),
             ),
             child: Text(
-              context.l10n.walkiePlan_cardActive,
+              _isBanner ? 'Pending Review' : context.l10n.walkiePlan_cardActive,
               style: TextStyle(
                 fontSize: 11.sp.clamp(10.0, 12.5),
                 fontFamily: FontFamily.interBold,
-                color: _greenBadgeText,
+                color: _isBanner ? const Color(0xFFB45309) : _greenBadgeText,
               ),
             ),
           ),
@@ -1001,7 +1038,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
   Widget _buildWhatsNextCard(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        if (isTeam) {
+        if (_isBanner) {
+          Get.offAll(() => const MyBannersScreen());
+        } else if (isTeam) {
           _navigateToAssignMembers();
         } else {
           controller.navigateToHome();
@@ -1025,8 +1064,8 @@ class _WalkieTalkiePurchaseSuccessScreenState
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Walkie Talkie Device Graphic (Attendance icon for Attendance)
-            _isAttendance
+            // Walkie Talkie Device Graphic (Attendance/Banner icon for Attendance/Banner)
+            (_isAttendance || _isBanner)
                 ? Container(
                     width: 64.w.clamp(58.0, 72.0),
                     height: 64.w.clamp(58.0, 72.0),
@@ -1036,7 +1075,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                       border: Border.all(color: const Color(0xFFDFE6FB)),
                     ),
                     child: Icon(
-                      Icons.group_add_rounded,
+                      _isBanner
+                          ? Icons.campaign_rounded
+                          : Icons.group_add_rounded,
                       color: _primaryPurple,
                       size: 30.sp.clamp(26.0, 34.0),
                     ),
@@ -1061,11 +1102,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ),
                   SizedBox(height: 3.h),
                   Text(
-                    _isAttendance
-                        ? 'Assign Attendance Access'
-                        : (isTeam
-                            ? context.l10n.walkiePlan_successAssignWalkieAccess
-                            : context.l10n.walkiePlan_successStartCommunicating),
+                    _isBanner
+                        ? 'View in My Ads'
+                        : (_isAttendance
+                            ? 'Assign Attendance Access'
+                            : (isTeam
+                                ? context.l10n.walkiePlan_successAssignWalkieAccess
+                                : context.l10n.walkiePlan_successStartCommunicating)),
                     style: TextStyle(
                       fontSize: 14.5.sp.clamp(13.5, 16.0),
                       fontFamily: FontFamily.interBold,
@@ -1074,11 +1117,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ),
                   SizedBox(height: 3.h),
                   Text(
-                    _isAttendance
-                        ? 'Choose which members can mark & manage attendance.'
-                        : (isTeam
-                            ? context.l10n.walkiePlan_successSelectMembersDesc
-                            : context.l10n.walkiePlan_successIndividualActiveDesc),
+                    _isBanner
+                        ? 'Track Admin approval status, impressions & clicks.'
+                        : (_isAttendance
+                            ? 'Choose which members can mark & manage attendance.'
+                            : (isTeam
+                                ? context.l10n.walkiePlan_successSelectMembersDesc
+                                : context.l10n.walkiePlan_successIndividualActiveDesc)),
                     style: TextStyle(
                       fontSize: 11.5.sp.clamp(10.5, 12.5),
                       fontFamily: FontFamily.interRegular,
@@ -1137,6 +1182,33 @@ class _WalkieTalkiePurchaseSuccessScreenState
   // TIMELINE / STEPPER (1, 2, 3)
   // ==========================================
   Widget _buildTimelineStepper() {
+    if (_isBanner) {
+      return Column(
+        children: [
+          _buildTimelineStepItem(
+            stepNumber: "1",
+            title: 'Banner Submitted',
+            subtitle: 'Your banner ad is queued for Admin review.',
+            isCompletedOrActive: true,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "2",
+            title: 'Admin Approval',
+            subtitle: 'We will notify you once your banner is approved.',
+            isCompletedOrActive: false,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "3",
+            title: 'Ad Goes Live',
+            subtitle: 'Displays on Home Slide ${widget.bannerSlot ?? 1}.',
+            isCompletedOrActive: false,
+            showConnector: false,
+          ),
+        ],
+      );
+    }
     if (_isAttendance) {
       return Column(
         children: [
@@ -1329,11 +1401,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              _isAttendance
-                  ? 'You can manage or reassign attendance seats anytime from Attendance Plans.'
-                  : (isTeam
-                      ? context.l10n.walkiePlan_successManageAccessNote
-                      : context.l10n.walkiePlan_successIndividualLinkedNote),
+              _isBanner
+                  ? 'You can track approval status, impressions & clicks anytime in My Ads.'
+                  : (_isAttendance
+                      ? 'You can manage or reassign attendance seats anytime from Attendance Plans.'
+                      : (isTeam
+                          ? context.l10n.walkiePlan_successManageAccessNote
+                          : context.l10n.walkiePlan_successIndividualLinkedNote)),
               style: TextStyle(
                 fontSize: 11.sp.clamp(10.0, 12.0),
                 fontFamily: FontFamily.interMedium,
@@ -1429,12 +1503,16 @@ class _WalkieTalkiePurchaseSuccessScreenState
                 ),
                 elevation: 0,
               ),
-              onPressed: () => _navigateToAssignMembers(),
+              onPressed: _isBanner
+                  ? () => Get.offAll(() => const MyBannersScreen())
+                  : () => _navigateToAssignMembers(),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    context.l10n.walkiePlan_successAssignMembers,
+                    _isBanner
+                        ? 'View in My Ads'
+                        : context.l10n.walkiePlan_successAssignMembers,
                     style: TextStyle(
                       fontSize: 14.5.sp.clamp(13.0, 16.0),
                       fontFamily: FontFamily.interBold,
@@ -1454,13 +1532,17 @@ class _WalkieTalkiePurchaseSuccessScreenState
 
           SizedBox(height: 8.h),
 
-          // Secondary "Maybe Later" Text Action
+          // Secondary "Maybe Later" / "Back to Home" Text Action
           GestureDetector(
-            onTap: () => _showNotNowBottomSheet(context),
+            onTap: _isBanner
+                ? () => Get.offAllNamed(Routes.Home_Screen)
+                : () => _showNotNowBottomSheet(context),
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 12.w),
               child: Text(
-                context.l10n.walkiePlan_successMaybeLater,
+                _isBanner
+                    ? 'Back to Home'
+                    : context.l10n.walkiePlan_successMaybeLater,
                 style: TextStyle(
                   fontSize: 13.5.sp.clamp(12.0, 14.5),
                   fontFamily: FontFamily.interBold,

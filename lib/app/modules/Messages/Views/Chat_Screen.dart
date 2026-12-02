@@ -1,5 +1,6 @@
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
@@ -482,24 +483,12 @@ class ChatScreen extends GetView<MessageController> {
                     Container(
                       height: 40.w,
                       width: 40.w,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF8B78FF), Color(0xFF6A5AE0)],
-                        ),
+                        color: Colors.grey.shade200,
                       ),
-                      child: (userData.profileImage != null &&
-                              userData.profileImage
-                                  .toString()
-                                  .trim()
-                                  .isNotEmpty &&
-                              userData.profileImage
-                                      .toString()
-                                      .trim()
-                                      .toLowerCase() !=
-                                  'null')
+                      child: !DefaultProfileAvatar.isPlaceholderImage(
+                              userData.profileImage?.toString())
                           ? ClipOval(
                               child: Image.network(
                                 (userData.profileImage
@@ -513,17 +502,16 @@ class ChatScreen extends GetView<MessageController> {
                                     ? userData.profileImage.toString().trim()
                                     : "${ConstRes.aImageBaseUrl}${userData.profileImage.toString().trim()}",
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
-                                  Icons.person,
-                                  color: Colors.white,
-                                  size: 22.sp,
+                                errorBuilder: (_, __, ___) =>
+                                    DefaultProfileAvatar(
+                                  size: 40.w,
+                                  iconSize: 22.sp,
                                 ),
                               ),
                             )
-                          : Icon(
-                              Icons.person,
-                              color: Colors.white,
-                              size: 22.sp,
+                          : DefaultProfileAvatar(
+                              size: 40.w,
+                              iconSize: 22.sp,
                             ),
                     ),
                     SizedBox(width: 8.w),

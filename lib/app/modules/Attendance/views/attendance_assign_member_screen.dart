@@ -1,5 +1,5 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_plan_details_screen.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_assign_members_v2_body.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -104,18 +104,12 @@ class _AttendanceAssignMemberScreenState
   }
 
   Future<void> _openTopupSummary() async {
-    final plansRes = await AttendanceSubscriptionRepo.getPlans();
-    if (!mounted || plansRes.plans.isEmpty) {
-      Fluttertoast.showToast(msg: 'No active plan found.');
-      return;
-    }
     final isNewSub = _subscriptionId == null;
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => AttendanceOrderSummaryScreen(
-          plan: plansRes.plans.first,
-          purchasedSeats: _topupSeats,
+        builder: (_) => AttendancePlanDetailsScreen(
           groupId: widget.groupId,
+          initialSeats: _topupSeats,
           subscriptionId: _subscriptionId,
           orderPurpose: isNewSub ? 'new_subscription' : 'topup_seats',
         ),

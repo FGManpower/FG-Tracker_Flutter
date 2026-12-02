@@ -200,7 +200,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.campaign_rounded, size: 15.sp, color: AppColors.white),
+                    Icon(
+                      Icons.campaign_rounded,
+                      size: 15.sp,
+                      color: AppColors.white,
+                    ),
                     SizedBox(width: 5.w),
                     Text(
                       'My Ads',

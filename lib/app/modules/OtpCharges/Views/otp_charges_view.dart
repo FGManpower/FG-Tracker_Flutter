@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/payment_processing_overlay.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/modules/OtpCharges/Controller/otp_charges_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -28,38 +29,47 @@ class OtpChargesView extends GetView<OtpChargesController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primarySecondaryBackground,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h),
-              child: Column(
-                children: [
-                  _header(),
-                  SizedBox(height: 14.h),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Obx(
-                        () => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _numberCard(),
-                            SizedBox(height: 14.h),
-                            ..._rateSection(),
-                            SizedBox(height: 14.h),
-                          ],
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h),
+                  child: Column(
+                    children: [
+                      _header(),
+                      SizedBox(height: 14.h),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: Obx(
+                            () => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _numberCard(),
+                                SizedBox(height: 14.h),
+                                ..._rateSection(),
+                                SizedBox(height: 14.h),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      _bottomBar(),
+                    ],
                   ),
-                  _bottomBar(),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          Obx(
+            () => controller.isLoading.value
+                ? const PaymentProcessingOverlay()
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }
@@ -519,6 +529,11 @@ class OtpChargesView extends GetView<OtpChargesController> {
                   backgroundColor: paymentEnabled
                       ? AppColors.primaryDarkblue
                       : const Color(0xFFDC2626),
+                  disabledBackgroundColor: (paymentEnabled
+                          ? AppColors.primaryDarkblue
+                          : const Color(0xFFDC2626))
+                      .withValues(alpha: 0.65),
+                  disabledForegroundColor: Colors.white,
                   elevation: 0,
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
                   shape: RoundedRectangleBorder(
@@ -526,11 +541,28 @@ class OtpChargesView extends GetView<OtpChargesController> {
                   ),
                 ),
                 child: loading
-                    ? SizedBox(
-                        width: 22.r,
-                        height: 22.r,
-                        child: const CircularProgressIndicator(
-                            strokeWidth: 2.4, color: Colors.white),
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 18.r,
+                            height: 18.r,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Text(
+                            'Processing...',
+                            style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       )
                     : FittedBox(
                         fit: BoxFit.scaleDown,

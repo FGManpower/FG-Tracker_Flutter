@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
@@ -978,7 +979,6 @@ class _RecentCallTile extends StatelessWidget {
     bool isGroup = false,
   }) {
     final String avatarUrl = _buildAvatarUrl(avatar);
-    final String initial = (name.isNotEmpty ? name[0] : '?').toUpperCase();
 
     Widget placeholderOrFallback() {
       if (isGroup) {
@@ -990,15 +990,10 @@ class _RecentCallTile extends StatelessWidget {
           ),
         );
       }
-      return Center(
-        child: Text(
-          initial,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontFamily: FontFamily.interBold,
-            color: const Color(0xFF4818F0),
-          ),
-        ),
+      return DefaultProfileAvatar(
+        size: 42.w,
+        iconSize: 22.sp,
+        isCircle: false,
       );
     }
 
