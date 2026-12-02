@@ -104,7 +104,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
   }
 
   Future<void> _pickMcmcFile() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
     );

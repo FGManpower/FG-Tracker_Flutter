@@ -883,8 +883,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           SizedBox(height: 8.h),
           DropdownButtonFormField<String>(
             value: _targetScope,
-            decoration: _inputDecoration(
-              label: 'Target Scope',
+            decoration: _bannerInputDecoration(
+              hint: 'Target Scope',
               icon: Icons.location_on_outlined,
             ),
             items: scopes
@@ -907,8 +907,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             SizedBox(height: 8.h),
             TextFormField(
               controller: _stateCtrl,
-              decoration: _inputDecoration(
-                label: 'State * (e.g. Maharashtra)',
+              decoration: _bannerInputDecoration(
+                hint: 'State * (e.g. Maharashtra)',
                 icon: Icons.map_outlined,
               ),
             ),
@@ -917,8 +917,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             SizedBox(height: 8.h),
             TextFormField(
               controller: _cityCtrl,
-              decoration: _inputDecoration(
-                label: 'City * (e.g. Mumbai)',
+              decoration: _bannerInputDecoration(
+                hint: 'City * (e.g. Mumbai)',
                 icon: Icons.location_city_outlined,
               ),
             ),
@@ -928,8 +928,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             TextFormField(
               controller: _pincodeCtrl,
               keyboardType: TextInputType.number,
-              decoration: _inputDecoration(
-                label: 'Pincode * (e.g. 400001)',
+              decoration: _bannerInputDecoration(
+                hint: 'Pincode * (e.g. 400001)',
                 icon: Icons.pin_drop_outlined,
               ),
             ),
