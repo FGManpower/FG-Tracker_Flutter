@@ -988,8 +988,8 @@ class ChatBubble extends StatelessWidget {
 
     return Obx(() {
       final mId = _getMessageTranslationId(message);
-      final isHindi = RegExp(r'[\u0900-\u097F]').hasMatch(translatableText);
-      final targetLang = isHindi ? 'en' : 'hi';
+      final targetLang =
+          ChatTranslationService.detectTargetLang(translatableText);
       final cacheKey = '${mId}_$targetLang';
       final translationService = ChatTranslationService.instance;
       final translated = translationService.translations[cacheKey];
@@ -2570,8 +2570,8 @@ class GroupChatBubble extends StatelessWidget {
 
     return Obx(() {
       final mId = _getMessageTranslationId(message);
-      final isHindi = RegExp(r'[\u0900-\u097F]').hasMatch(translatableText);
-      final targetLang = isHindi ? 'en' : 'hi';
+      final targetLang =
+          ChatTranslationService.detectTargetLang(translatableText);
       final cacheKey = '${mId}_$targetLang';
       final translationService = ChatTranslationService.instance;
       final translated = translationService.translations[cacheKey];

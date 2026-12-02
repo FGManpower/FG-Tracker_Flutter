@@ -1,6 +1,6 @@
 # FG Tracker Chat Module: Flutter (Frontend) Implementation Guide
 
-> **Document version:** `F-1.3.4` · **Date:** 2026-11-30 · **Branch:** `46Solution`
+> **Document version:** `F-1.3.5` · **Date:** 2026-12-02 · **Branch:** `46Solution`
 > **Pairs with:** backend `FLUTTER_CHAT_INTEGRATION_GUIDE.md` **v2.8.0**
 > **Scope:** chat module only (private chat, group chat, chat notifications, forwarding, long-press options, chat list, group membership: create / join / add / remove / exit and their success sheets).
 > **Owner:** Flutter team. **Readers:** Flutter + Node.js developers.
@@ -1176,3 +1176,16 @@ Socket behaviour of the chat list is unchanged, except for the four fixes in the
   - External / Tracker shares pass `arguments["sharePayload"]` (`SharePayload`). Media files (up to 10 MB) are uploaded once via `MessageRepo.uploadChat*` and dispatched via `SocketMessageService.sendPrivateMessage` / `sendGroupMessage` to all selected targets, reusing the exact `ForwardMessageScreen` UI without extra AppBar or list tiles.
 - **Outgoing OS Share Sheet (`ChatItem.dart`, `chat_screen_logic.dart`, `DocumentViewerScreen.dart`, `ViewImage.dart`):**
   - Added `MessageMenuOption.share` (excluded for deleted/attendance messages) and wired `DocumentViewerScreen` + `ViewFullImage` share actions through `AppShareService`.
+
+---
+
+## 16. Long Message TTS Speaker & Translation Chunking (F-1.3.5, 2026-12-02)
+
+- **Chunked TTS Speaker (`ChatTranslationService.playAudio`):**
+  - Splits long messages into `<= 160`-character chunks at sentence/punctuation/whitespace boundaries (`splitTextIntoChunks`) and plays them sequentially end-to-end via `just_audio` without hitting Google TTS's ~200-char limit.
+  - Configures `AudioSession` playback mode for reliable speaker output on Android and iOS.
+  - Session-guarded (`_playbackSessionId`) so Stop or switching messages cancels remaining chunks immediately.
+- **Chunked Real Translation (`ChatTranslationService.translateText`):**
+  - Uses Google Translate GTX (`translate.googleapis.com/translate_a/single`) as primary for all target languages (`hi`, `en`) with `clients5.google.com/translate_a/t` as fallback (no longer sends `hi` targets to the transliteration-only endpoint first).
+  - Splits long paragraphs into `<= 350`-character chunks while preserving `\n` paragraph breaks so GET requests stay well below URI length limits.
+- **Unit tests:** `test/chat_translation_service_test.dart` (5/5 passing).

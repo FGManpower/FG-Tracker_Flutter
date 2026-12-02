@@ -184,8 +184,8 @@ class ChatMessageActionRow extends StatelessWidget {
     if (originalText.trim().isEmpty) return const SizedBox.shrink();
 
     final translationService = ChatTranslationService.instance;
-    final isHindiMessage = RegExp(r'[\u0900-\u097F]').hasMatch(originalText);
-    final targetLang = isHindiMessage ? 'en' : 'hi';
+    final isHindiMessage = ChatTranslationService.isMostlyHindi(originalText);
+    final targetLang = ChatTranslationService.detectTargetLang(originalText);
     final cacheKey = '${messageId}_$targetLang';
 
     return Obx(() {
@@ -304,7 +304,7 @@ class ChatInlineListenButton extends StatelessWidget {
   Widget build(BuildContext context) {
     if (originalText.trim().isEmpty) return const SizedBox.shrink();
     final translationService = ChatTranslationService.instance;
-    final isHindiMessage = RegExp(r'[ऀ-ॿ]').hasMatch(originalText);
+    final isHindiMessage = ChatTranslationService.isMostlyHindi(originalText);
     final audioId = '${messageId}_orig';
 
     return Obx(() {
