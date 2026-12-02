@@ -23,6 +23,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
   late BannerKycStatusResponse _status = widget.initialStatus;
   String _selectedTab = 'business'; // 'business' | 'politician'
   bool _submitting = false;
+  String? _errorMessage;
 
   // Business GSTIN
   final _gstCtrl = TextEditingController();
@@ -61,17 +62,23 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
   }
 
   Future<void> _verifyGstin() async {
+    FocusScope.of(context).unfocus();
     final gst = _gstCtrl.text.trim().toUpperCase();
     if (gst.length != 15) {
+      setState(() => _errorMessage = 'Enter a valid 15-character GSTIN');
       Fluttertoast.showToast(msg: 'Enter a valid 15-character GSTIN');
       return;
     }
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
     try {
       await BannerRepo.verifyBusinessGstin(gst);
       Fluttertoast.showToast(msg: 'Business GSTIN verified!');
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString());
       Fluttertoast.showToast(msg: e.toString());
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -79,17 +86,28 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
   }
 
   Future<void> _sendAadhaarOtp() async {
+    FocusScope.of(context).unfocus();
     final digits = _aadhaarCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length != 12) {
+      setState(() => _errorMessage = 'Enter a valid 12-digit Aadhaar number');
       Fluttertoast.showToast(msg: 'Enter a valid 12-digit Aadhaar number');
       return;
     }
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
     try {
       final res = await BannerRepo.sendPoliticianAadhaarOtp(digits);
+      final ref = res['refId']?.toString();
+      if (ref == null || ref.isEmpty) {
+        throw Exception(
+          res['message']?.toString() ?? 'Failed to receive OTP reference ID',
+        );
+      }
       if (mounted) {
         setState(() {
-          _aadhaarRefId = res['refId']?.toString();
+          _aadhaarRefId = ref;
           _aadhaarLast4 = digits.substring(8);
         });
         Fluttertoast.showToast(
@@ -97,6 +115,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
         );
       }
     } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString());
       Fluttertoast.showToast(msg: e.toString());
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -247,6 +266,30 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
               ],
             ),
             SizedBox(height: 16.h),
+            if (_errorMessage != null && _errorMessage!.isNotEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(12.w),
+                margin: EdgeInsets.only(bottom: 12.h),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: Colors.red.shade700, size: 18.sp),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: TextStyle(color: Colors.red.shade800, fontSize: 12.sp),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (_selectedTab == 'business')
               _buildBusinessForm()
             else
