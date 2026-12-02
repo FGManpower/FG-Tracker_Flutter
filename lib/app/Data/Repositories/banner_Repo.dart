@@ -10,12 +10,16 @@ import 'package:http_parser/http_parser.dart';
 class BannerRepo {
   static Future<bannermodel> getBanner({
     String? pincode,
+    String? locality,
     String? city,
     String? state,
   }) async {
     final query = <String, dynamic>{};
     if (pincode != null && pincode.trim().isNotEmpty) {
       query['pincode'] = pincode.trim();
+    }
+    if (locality != null && locality.trim().isNotEmpty) {
+      query['locality'] = locality.trim();
     }
     if (city != null && city.trim().isNotEmpty) {
       query['city'] = city.trim();
@@ -33,6 +37,53 @@ class BannerRepo {
   static Future<BannerKycStatusResponse> getKycStatus() async {
     final response = await HttpUtil().get(Urls.bannerKycStatus);
     return BannerKycStatusResponse.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<BannerKycProfile> verifyPersonalPan(String pan) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycVerifyPan,
+      data: {'pan': pan.trim().toUpperCase()},
+    );
+    return BannerKycProfile.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<BannerKycProfile> submitInternationalKyc({
+    required String advertiserType,
+    required String fullName,
+    String? businessName,
+    required File docFile,
+  }) async {
+    final fileName = docFile.path.split(Platform.pathSeparator).last;
+    final ext = fileName.split('.').last.toLowerCase();
+    final contentType = ext == 'pdf'
+        ? MediaType('application', 'pdf')
+        : MediaType(
+            'image',
+            ext == 'png' ? 'png' : (ext == 'webp' ? 'webp' : 'jpeg'),
+          );
+
+    final formData = dio.FormData.fromMap({
+      'advertiserType': advertiserType,
+      'fullName': fullName.trim(),
+      if (businessName != null && businessName.trim().isNotEmpty)
+        'businessName': businessName.trim(),
+      'mcmc_document': await dio.MultipartFile.fromFile(
+        docFile.path,
+        filename: fileName,
+        contentType: contentType,
+      ),
+    });
+
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycInternational,
+      formdata: formData,
+      type: 'formdata',
+    );
+    return BannerKycProfile.fromJson(
       (response['data'] as Map<String, dynamic>?) ?? const {},
     );
   }
@@ -127,6 +178,7 @@ class BannerRepo {
     String targetScope = 'all',
     String? targetState,
     String? targetCity,
+    String? targetLocality,
     String? targetPincode,
   }) async {
     final response = await HttpUtil().get(
@@ -139,6 +191,8 @@ class BannerRepo {
           'targetState': targetState.trim(),
         if (targetCity != null && targetCity.trim().isNotEmpty)
           'targetCity': targetCity.trim(),
+        if (targetLocality != null && targetLocality.trim().isNotEmpty)
+          'targetLocality': targetLocality.trim(),
         if (targetPincode != null && targetPincode.trim().isNotEmpty)
           'targetPincode': targetPincode.trim(),
       },
@@ -155,6 +209,7 @@ class BannerRepo {
     String targetScope = 'all',
     String? targetState,
     String? targetCity,
+    String? targetLocality,
     String? targetPincode,
     required String title,
     String? description,
@@ -177,6 +232,8 @@ class BannerRepo {
         'targetState': targetState.trim(),
       if (targetCity != null && targetCity.trim().isNotEmpty)
         'targetCity': targetCity.trim(),
+      if (targetLocality != null && targetLocality.trim().isNotEmpty)
+        'targetLocality': targetLocality.trim(),
       if (targetPincode != null && targetPincode.trim().isNotEmpty)
         'targetPincode': targetPincode.trim(),
       'title': title.trim(),

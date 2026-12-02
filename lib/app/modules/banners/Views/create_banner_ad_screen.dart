@@ -52,6 +52,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   final _ctaCtrl = TextEditingController();
   final _stateCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
+  final _localityCtrl = TextEditingController();
   final _pincodeCtrl = TextEditingController();
   final _picker = ImagePicker();
   late String _targetScope = widget.plan.targetScope;
@@ -152,6 +153,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     _ctaCtrl.dispose();
     _stateCtrl.dispose();
     _cityCtrl.dispose();
+    _localityCtrl.dispose();
     _pincodeCtrl.dispose();
     super.dispose();
   }
@@ -175,6 +177,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         targetScope: _targetScope,
         targetState: _stateCtrl.text,
         targetCity: _cityCtrl.text,
+        targetLocality: _localityCtrl.text,
         targetPincode: _pincodeCtrl.text,
       );
       if (mounted) {
@@ -267,6 +270,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   targetScope: _targetScope,
                   targetState: _stateCtrl.text,
                   targetCity: _cityCtrl.text,
+                  targetLocality: _localityCtrl.text,
                   targetPincode: _pincodeCtrl.text,
                   title: _titleCtrl.text,
                   description: _descCtrl.text,
@@ -859,7 +863,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     final planFixedScope = widget.plan.targetScope != 'all';
     final scopes = planFixedScope
         ? [widget.plan.targetScope]
-        : const ['all', 'state', 'city', 'pincode'];
+        : const ['all', 'state', 'city', 'locality', 'pincode'];
 
     return Container(
       padding: EdgeInsets.all(12.w),
@@ -913,13 +917,25 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               ),
             ),
           ],
-          if (_targetScope == 'city' || _targetScope == 'pincode') ...[
+          if (_targetScope == 'city' || _targetScope == 'locality' || _targetScope == 'pincode') ...[
             SizedBox(height: 8.h),
             TextFormField(
               controller: _cityCtrl,
               decoration: _bannerInputDecoration(
                 hint: 'City * (e.g. Mumbai)',
                 icon: Icons.location_city_outlined,
+              ),
+            ),
+          ],
+          if (_targetScope == 'locality' || _targetScope == 'pincode') ...[
+            SizedBox(height: 8.h),
+            TextFormField(
+              controller: _localityCtrl,
+              decoration: _bannerInputDecoration(
+                hint: _targetScope == 'locality'
+                    ? 'Locality / Area * (e.g. Andheri West)'
+                    : 'Locality / Area (Optional)',
+                icon: Icons.place_outlined,
               ),
             ),
           ],

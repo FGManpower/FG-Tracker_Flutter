@@ -159,12 +159,16 @@ class AttendanceLocation {
 /// The current user's vote (`myVote`).
 class AttendanceVote {
   final String optionId;
+  final String? workMode;
+  final List<AttendanceLocation> fieldLocations;
   final DateTime? votedAt;
   final String? photoUrl;
   final AttendanceLocation? location;
 
   const AttendanceVote({
     required this.optionId,
+    this.workMode,
+    this.fieldLocations = const [],
     this.votedAt,
     this.photoUrl,
     this.location,
@@ -176,8 +180,18 @@ class AttendanceVote {
     final json = _asMap(raw);
     final optionId = _nonEmpty(json?["optionId"]);
     if (json == null || optionId == null) return null;
+    final rawFieldLocs = json["fieldLocations"];
+    final fieldLocs = <AttendanceLocation>[];
+    if (rawFieldLocs is List) {
+      for (final item in rawFieldLocs) {
+        final loc = AttendanceLocation.fromJson(item);
+        if (loc != null) fieldLocs.add(loc);
+      }
+    }
     return AttendanceVote(
       optionId: optionId,
+      workMode: _nonEmpty(json["workMode"]),
+      fieldLocations: fieldLocs,
       votedAt: _toDate(json["votedAt"]),
       photoUrl: _nonEmpty(json["photoUrl"]),
       location: AttendanceLocation.fromJson(json["location"]),
@@ -192,6 +206,8 @@ class AttendanceVoter {
   final String? profileImage;
   final String? optionId;
   final String? optionLabel;
+  final String? workMode;
+  final List<AttendanceLocation> fieldLocations;
   final DateTime? votedAt;
   final String? photoUrl;
   final AttendanceLocation? location;
@@ -202,6 +218,8 @@ class AttendanceVoter {
     this.profileImage,
     this.optionId,
     this.optionLabel,
+    this.workMode,
+    this.fieldLocations = const [],
     this.votedAt,
     this.photoUrl,
     this.location,
@@ -257,9 +275,63 @@ class AttendanceVoter {
       ])),
       optionId: _nonEmpty(json["optionId"]),
       optionLabel: _nonEmpty(json["optionLabel"]),
+      workMode: _nonEmpty(json["workMode"]),
+      fieldLocations: (json["fieldLocations"] is List)
+          ? (json["fieldLocations"] as List)
+              .map(AttendanceLocation.fromJson)
+              .whereType<AttendanceLocation>()
+              .toList()
+          : const [],
       votedAt: _toDate(json["votedAt"] ?? json["createdAt"]),
       photoUrl: _nonEmpty(json["photoUrl"]),
       location: location,
+    );
+  }
+}
+
+class AttendanceScheduleModel {
+  final int id;
+  final int groupId;
+  final String title;
+  final String? description;
+  final String startDate;
+  final String endDate;
+  final String startTime;
+  final String endTime;
+  final int notifyBeforeMinutes;
+  final String status;
+  final String? lastGeneratedDate;
+  final String? fixedLocationName;
+
+  const AttendanceScheduleModel({
+    required this.id,
+    required this.groupId,
+    required this.title,
+    this.description,
+    required this.startDate,
+    required this.endDate,
+    required this.startTime,
+    required this.endTime,
+    this.notifyBeforeMinutes = 30,
+    this.status = 'active',
+    this.lastGeneratedDate,
+    this.fixedLocationName,
+  });
+
+  factory AttendanceScheduleModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceScheduleModel(
+      id: _toInt(json['id']),
+      groupId: _toInt(json['groupId']),
+      title: json['title']?.toString() ?? 'Daily Attendance',
+      description: _nonEmpty(json['description']),
+      startDate: json['startDate']?.toString() ?? '',
+      endDate: json['endDate']?.toString() ?? '',
+      startTime: json['startTime']?.toString() ?? '',
+      endTime: json['endTime']?.toString() ?? '',
+      notifyBeforeMinutes: _toInt(json['notifyBeforeMinutes'], 30),
+      status: json['status']?.toString() ?? 'active',
+      lastGeneratedDate: _nonEmpty(json['lastGeneratedDate']),
+      fixedLocationName: _nonEmpty(json['fixedLocationName']),
     );
   }
 }

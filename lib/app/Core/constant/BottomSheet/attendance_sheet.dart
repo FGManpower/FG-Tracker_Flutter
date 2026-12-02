@@ -5,10 +5,12 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:fgtracker/app/Core/util/rt_log.dart';
 
+import '../../../Data/Repositories/attendance_repo.dart';
 import '../../../Data/Repositories/attendance_subscription_repo.dart';
 import '../../../modules/Attendance/controller/attendance_controller.dart';
 import '../../../modules/Attendance/models/attendance_subscription_models.dart';
 import '../../../modules/Attendance/views/attendance_assign_member_screen.dart';
+import '../../../modules/Attendance/views/attendance_history_screen.dart';
 import '../../../modules/Attendance/views/attendance_plan_details_screen.dart';
 import '../../../modules/Attendance/views/attendance_trial_details_screen.dart';
 
@@ -105,6 +107,16 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
   /// Attendance is always for today: the date is fixed (not editable) and is
   /// re-read on submit, so a sheet left open past midnight uses the new day.
   final Rx<DateTime> _selectedDate = DateUtils.dateOnly(DateTime.now()).obs;
+
+  // Multi-day / Monthly Schedule fields
+  final RxBool _isScheduleMode = false.obs;
+  final Rx<DateTime> _startDate = DateUtils.dateOnly(DateTime.now()).obs;
+  final Rx<DateTime> _endDate =
+      DateUtils.dateOnly(DateTime.now().add(const Duration(days: 6))).obs;
+  final Rx<TimeOfDay> _startTime =
+      const TimeOfDay(hour: 9, minute: 30).obs;
+  final Rx<TimeOfDay> _endTime =
+      const TimeOfDay(hour: 18, minute: 30).obs;
 
   final RxList<AttendanceOptionItem> _options = <AttendanceOptionItem>[
     AttendanceOptionItem(index: 1, text: "Present"),
@@ -303,6 +315,62 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     FocusScope.of(context).unfocus();
 
     try {
+      if (_isScheduleMode.value) {
+        String fmtDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+        String fmtTime(TimeOfDay t) =>
+            '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+        final startMins = _startTime.value.hour * 60 + _startTime.value.minute;
+        final endMins = _endTime.value.hour * 60 + _endTime.value.minute;
+        if (endMins <= startMins) {
+          _isSubmitting.value = false;
+          _showError('Invalid Time', 'End Time must be after Start Time.');
+          return;
+        }
+        if (_endDate.value.isBefore(_startDate.value)) {
+          _isSubmitting.value = false;
+          _showError('Invalid Date', 'End Date must be on or after Start Date.');
+          return;
+        }
+
+        final res = await AttendanceRepo.createSchedule(
+          groupId: widget.groupId,
+          title: 'Daily Attendance',
+          description: _questionController.text.trim(),
+          options: options
+              .asMap()
+              .entries
+              .map((e) => {'label': e.value, 'order': e.key + 1})
+              .toList(),
+          photoRequiredOptionLabel: photoOption,
+          allowVoteChange: _allowVoteChange.value,
+          startDate: fmtDate(_startDate.value),
+          endDate: fmtDate(_endDate.value),
+          startTime: fmtTime(_startTime.value),
+          endTime: fmtTime(_endTime.value),
+          notifyBeforeMinutes: 30,
+        );
+        if (res['status'] != true) {
+          throw res['message']?.toString() ?? 'Failed to create schedule';
+        }
+        final imm = res['data']?['immediatePoll'];
+        if (imm is Map) {
+          widget.onCreated?.call(Map<String, dynamic>.from(imm));
+        }
+        if (!mounted) return;
+        Navigator.pop(context);
+        Get.snackbar(
+          'Schedule Created',
+          'Attendance will auto-post 30 min before ${_startTime.value.format(context)} daily.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: const Color(0xFF5A3EFE),
+          colorText: Colors.white,
+          margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          borderRadius: 12.r,
+        );
+        return;
+      }
+
       rtLog("[ATTENDANCE_DEBUG] request sent: groupId=${widget.groupId} "
           "date=$date photoOption=$photoOption deadline=$deadline");
       final data = await AttendanceController.instance.createPoll(
@@ -513,6 +581,32 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                   ),
                 ),
                 GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AttendanceHistoryScreen(
+                          groupId: widget.groupId,
+                          isAdmin: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 34.w,
+                    height: 34.w,
+                    margin: EdgeInsets.only(right: 8.w),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEEF2FF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.history_rounded,
+                      color: const Color(0xFF5A3EFE),
+                      size: 18.sp,
+                    ),
+                  ),
+                ),
+                GestureDetector(
                   onTap: () => Navigator.pop(context),
                   child: Container(
                     width: 34.w,
@@ -547,8 +641,10 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
                   SizedBox(height: 12.h),
 
-                  // ── Date Selector ──
+                  // ── Date & Schedule Selector ──
                   _buildDateSection(),
+                  SizedBox(height: 10.h),
+                  _buildScheduleSection(),
 
                   SizedBox(height: 14.h),
 
@@ -1077,6 +1173,207 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
         ],
       ),
     );
+  }
+
+  Widget _buildScheduleSection() {
+    return Obx(() {
+      final isSched = _isScheduleMode.value;
+      final today = DateUtils.dateOnly(DateTime.now());
+
+      Widget presetChip(String label, bool active, VoidCallback onTap) {
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFF5A3EFE) : Colors.white,
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(
+                color: active
+                    ? const Color(0xFF5A3EFE)
+                    : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : const Color(0xFF0F172A),
+              ),
+            ),
+          ),
+        );
+      }
+
+      Widget pickerBox(String label, String value, VoidCallback onTap) {
+        return Expanded(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 10.sp, color: const Color(0xFF64748B))),
+                  SizedBox(height: 2.h),
+                  Text(value,
+                      style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A))),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      return Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F8FE),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Attendance Schedule',
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF0F172A),
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: [
+                presetChip('Today Only', !isSched,
+                    () => _isScheduleMode.value = false),
+                presetChip(
+                  '7 Days',
+                  isSched &&
+                      _endDate.value.difference(_startDate.value).inDays == 6,
+                  () {
+                    _isScheduleMode.value = true;
+                    _startDate.value = today;
+                    _endDate.value = today.add(const Duration(days: 6));
+                  },
+                ),
+                presetChip(
+                  '1 Month (30d)',
+                  isSched &&
+                      _endDate.value.difference(_startDate.value).inDays >= 28,
+                  () {
+                    _isScheduleMode.value = true;
+                    _startDate.value = today;
+                    _endDate.value = today.add(const Duration(days: 29));
+                  },
+                ),
+              ],
+            ),
+            if (isSched) ...[
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  pickerBox(
+                    'Start Date',
+                    DateFormat('dd MMM yyyy').format(_startDate.value),
+                    () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _startDate.value,
+                        firstDate: today,
+                        lastDate: today.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        _startDate.value = picked;
+                        if (_endDate.value.isBefore(picked)) {
+                          _endDate.value = picked;
+                        }
+                      }
+                    },
+                  ),
+                  SizedBox(width: 8.w),
+                  pickerBox(
+                    'End Date',
+                    DateFormat('dd MMM yyyy').format(_endDate.value),
+                    () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _endDate.value.isBefore(_startDate.value)
+                            ? _startDate.value
+                            : _endDate.value,
+                        firstDate: _startDate.value,
+                        lastDate: today.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) _endDate.value = picked;
+                    },
+                  ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  pickerBox(
+                    'Start Time',
+                    _startTime.value.format(context),
+                    () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: _startTime.value,
+                      );
+                      if (picked != null) _startTime.value = picked;
+                    },
+                  ),
+                  SizedBox(width: 8.w),
+                  pickerBox(
+                    'End Time',
+                    _endTime.value.format(context),
+                    () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: _endTime.value,
+                      );
+                      if (picked != null) _endTime.value = picked;
+                    },
+                  ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  Icon(Icons.schedule_send_rounded,
+                      size: 14.sp, color: const Color(0xFF5A3EFE)),
+                  SizedBox(width: 6.w),
+                  Expanded(
+                    child: Text(
+                      'Auto-posts in group 30 min before Start Time every day (separate daily data).',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: const Color(0xFF4F46E5),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildSettingsSection() {

@@ -57,6 +57,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   final AttendanceController _controller = AttendanceController.instance;
 
   String? _selectedOptionId;
+  String _workMode = 'fixed_location';
   File? _attendancePhoto;
   bool _isSubmitting = false;
   bool _isChangingVote = false;
@@ -177,6 +178,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       await _controller.vote(
         pollId: poll.id,
         optionId: option!.id,
+        workMode: _workMode,
         photoPath:
             poll.requiresPhoto(option.id) ? _attendancePhoto?.path : null,
       );
@@ -849,12 +851,113 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               ],
             ),
           ],
+          if (poll.myVote?.workMode == 'field_location' && poll.isOpen) ...[
+            SizedBox(height: 6.h),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _isSubmitting ? null : () => _logExtraFieldLocation(poll),
+                icon: Icon(Icons.add_location_alt_outlined, size: 16.sp),
+                label: Text(
+                  'Log Another Field Location (${poll.myVote!.fieldLocations.length} logged)',
+                  style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
           if (poll.voterVisibility == "all") ...[
             SizedBox(height: 8.h),
             _buildViewButton(poll),
           ],
         ],
       ),
+    );
+  }
+
+  Future<void> _logExtraFieldLocation(AttendancePoll poll) async {
+    final myVote = poll.myVote;
+    if (myVote == null || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await _controller.vote(
+        pollId: poll.id,
+        optionId: myVote.optionId,
+        workMode: 'field_location',
+        addFieldLocation: true,
+      );
+      if (!mounted) return;
+      _showSnack('Location Logged', 'Field visit location added to today\'s attendance.');
+    } catch (e) {
+      if (mounted) _showSnack('Failed', e.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Widget _buildWorkModeSelector() {
+    Widget chip(String value, String label, IconData icon) {
+      final selected = _workMode == value;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _workMode = value),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 9.h),
+            decoration: BoxDecoration(
+              color: selected
+                  ? _accent.withValues(alpha: 0.1)
+                  : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(
+                color: selected ? _accent : _border,
+                width: selected ? 1.4 : 1,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 15.sp,
+                    color: selected ? _accent : _textMuted),
+                SizedBox(width: 5.w),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? _accent : _textDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Work Location Mode',
+          style: TextStyle(
+            fontSize: 11.5.sp,
+            fontWeight: FontWeight.w700,
+            color: _textMuted,
+          ),
+        ),
+        SizedBox(height: 6.h),
+        Row(
+          children: [
+            chip('fixed_location', 'Fixed (Office)', Icons.business_rounded),
+            SizedBox(width: 8.w),
+            chip('field_location', 'Field (Multiple)', Icons.route_rounded),
+          ],
+        ),
+      ],
     );
   }
 
@@ -915,6 +1018,8 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
             _buildOptionTile(i + 1, poll.options[i], poll),
             SizedBox(height: 10.h),
           ],
+          _buildWorkModeSelector(),
+          SizedBox(height: 12.h),
           if (needsPhoto) ...[
             _buildPhotoTile(poll, selected!),
             if (_photoError != null) ...[

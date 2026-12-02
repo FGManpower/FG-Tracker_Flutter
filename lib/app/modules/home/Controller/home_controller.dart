@@ -147,11 +147,15 @@ class HomeController extends GetxController {
   }
 
   String? _cachedGeoPincode;
+  String? _cachedGeoLocality;
   String? _cachedGeoCity;
   String? _cachedGeoState;
 
   Future<void> _resolveViewerGeoOnce() async {
-    if (_cachedGeoPincode != null || _cachedGeoCity != null || _cachedGeoState != null) {
+    if (_cachedGeoPincode != null ||
+        _cachedGeoLocality != null ||
+        _cachedGeoCity != null ||
+        _cachedGeoState != null) {
       return;
     }
     try {
@@ -169,6 +173,7 @@ class HomeController extends GetxController {
       if (placemarks.isNotEmpty) {
         final p = placemarks.first;
         _cachedGeoPincode = p.postalCode?.trim();
+        _cachedGeoLocality = p.subLocality?.trim();
         _cachedGeoCity = (p.locality ?? p.subAdministrativeArea)?.trim();
         _cachedGeoState = p.administrativeArea?.trim();
       }
@@ -195,12 +200,13 @@ class HomeController extends GetxController {
 
       var result = await BannerRepo.getBanner(
         pincode: _cachedGeoPincode,
+        locality: _cachedGeoLocality,
         city: _cachedGeoCity,
         state: _cachedGeoState,
       ).timeout(const Duration(seconds: 10));
       if (result.success == true) {
         isLoadingBanners(false);
-        final list = (result.data ?? []).take(7).toList();
+        final list = (result.data ?? []).take(14).toList();
         bannerList.value = list;
         perf.mark('API done', extra: '${list.length} banners');
         if (list.isEmpty) {

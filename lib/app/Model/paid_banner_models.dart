@@ -93,24 +93,28 @@ class BannerPlanModel {
 class BannerKycProfile {
   final int id;
   final String advertiserType;
+  final String? panNumber;
   final String? gstin;
   final String? gstLegalName;
   final String? aadhaarMasked;
   final String? verifiedName;
   final String? constituency;
   final String? partyName;
+  final bool isInternational;
   final String verificationStatus;
   final String? rejectionReason;
 
   BannerKycProfile({
     required this.id,
     required this.advertiserType,
+    this.panNumber,
     this.gstin,
     this.gstLegalName,
     this.aadhaarMasked,
     this.verifiedName,
     this.constituency,
     this.partyName,
+    this.isInternational = false,
     required this.verificationStatus,
     this.rejectionReason,
   });
@@ -118,13 +122,15 @@ class BannerKycProfile {
   factory BannerKycProfile.fromJson(Map<String, dynamic> json) {
     return BannerKycProfile(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      advertiserType: (json['advertiserType'] ?? 'business').toString(),
+      advertiserType: (json['advertiserType'] ?? 'personal').toString(),
+      panNumber: json['panNumber']?.toString(),
       gstin: json['gstin']?.toString(),
       gstLegalName: json['gstLegalName']?.toString(),
       aadhaarMasked: json['aadhaarMasked']?.toString(),
       verifiedName: json['verifiedName']?.toString(),
       constituency: json['constituency']?.toString(),
       partyName: json['partyName']?.toString(),
+      isInternational: json['isInternational'] == true,
       verificationStatus: (json['verificationStatus'] ?? 'pending').toString(),
       rejectionReason: json['rejectionReason']?.toString(),
     );
@@ -132,11 +138,13 @@ class BannerKycProfile {
 }
 
 class BannerKycStatusResponse {
+  final bool isIndian;
   final bool politicalAdsEnabled;
   final bool isVerified;
   final BannerKycProfile? profile;
 
   BannerKycStatusResponse({
+    this.isIndian = true,
     required this.politicalAdsEnabled,
     required this.isVerified,
     this.profile,
@@ -145,6 +153,7 @@ class BannerKycStatusResponse {
   factory BannerKycStatusResponse.fromJson(Map<String, dynamic> json) {
     final prof = json['profile'];
     return BannerKycStatusResponse(
+      isIndian: json['isIndian'] != false,
       politicalAdsEnabled: json['politicalAdsEnabled'] == true,
       isVerified: json['isVerified'] == true,
       profile: prof is Map<String, dynamic>

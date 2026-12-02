@@ -288,8 +288,10 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     final p = plan.pricing;
     final perDay = p.baseAmount / plan.durationDays;
     final slideText = plan.slotNumber != null
-        ? 'Slide ${plan.slotNumber} only'
-        : 'Any slide 1–7';
+        ? 'Slide ${plan.slotNumber} (${plan.slotNumber! <= 7 ? 'Premium Global' : 'Location-Wise'})'
+        : (plan.targetScope == 'all'
+            ? 'Premium Global • Slides 1–7'
+            : 'Location-Wise (${plan.targetScope.toUpperCase()}) • Slides 8–14');
 
     // "Best value" = lowest per-day cost among all plans
     final lowestPerDay = _plans.isNotEmpty

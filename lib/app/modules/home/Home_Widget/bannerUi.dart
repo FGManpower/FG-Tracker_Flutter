@@ -113,9 +113,9 @@ class _BannerSliderState extends State<BannerSlider> {
     }
   }
 
-  /// Up to 7 API banners + 1 dedicated 8th Local Custom Banner slide
+  /// Up to 14 API banners (1-7 Premium Global, 8-14 Location-Wise) + 1 Local Custom Banner slide
   int get _apiCount {
-    return widget.bannerList.length > 7 ? 7 : widget.bannerList.length;
+    return widget.bannerList.length > 14 ? 14 : widget.bannerList.length;
   }
 
   int get _totalSlides {

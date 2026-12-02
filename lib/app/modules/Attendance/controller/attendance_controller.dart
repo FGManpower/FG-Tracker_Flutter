@@ -419,6 +419,8 @@ class AttendanceController extends GetxController {
     required int pollId,
     required String optionId,
     String? photoPath,
+    String? workMode,
+    bool addFieldLocation = false,
   }) async {
     _pendingMutations.add(pollId);
     final before = polls[pollId];
@@ -433,6 +435,8 @@ class AttendanceController extends GetxController {
         pollId: pollId,
         optionId: optionId,
         clientRequestId: _requestId(),
+        workMode: workMode,
+        addFieldLocation: addFieldLocation,
         latitude: fix?.position.latitude,
         longitude: fix?.position.longitude,
         locationName: fix?.placeName,

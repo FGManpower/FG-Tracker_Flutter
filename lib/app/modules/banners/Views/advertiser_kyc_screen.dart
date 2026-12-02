@@ -25,12 +25,21 @@ class AdvertiserKycScreen extends StatefulWidget {
 
 class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
   late BannerKycStatusResponse _status = widget.initialStatus;
-  String _selectedTab = 'business'; // 'business' | 'politician'
+  String _selectedTab = 'personal'; // 'personal' | 'business' | 'politician'
   bool _submitting = false;
   String? _errorMessage;
 
+  // Personal PAN
+  final _panCtrl = TextEditingController();
+
   // Business GSTIN
   final _gstCtrl = TextEditingController();
+
+  // International ID / Business Doc
+  final _intlNameCtrl = TextEditingController();
+  final _intlBizCtrl = TextEditingController();
+  String _intlType = 'personal';
+  File? _intlDocFile;
 
   // Politician Aadhaar + MCMC
   final _aadhaarCtrl = TextEditingController();
@@ -61,6 +70,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
     _otpCtrl.removeListener(_onFieldChanged);
     _constituencyCtrl.removeListener(_onFieldChanged);
     _gstCtrl.dispose();
+    _panCtrl.dispose();
+    _intlNameCtrl.dispose();
+    _intlBizCtrl.dispose();
     _aadhaarCtrl.dispose();
     _otpCtrl.dispose();
     _constituencyCtrl.dispose();
@@ -79,6 +91,71 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
       }
     } catch (e) {
       Fluttertoast.showToast(msg: e.toString());
+    }
+  }
+
+  Future<void> _verifyPan() async {
+    FocusScope.of(context).unfocus();
+    final pan = _panCtrl.text.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$').hasMatch(pan)) {
+      setState(() => _errorMessage = 'Enter a valid 10-character PAN (e.g. ABCDE1234F)');
+      Fluttertoast.showToast(msg: 'Enter a valid 10-character PAN');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
+    try {
+      await BannerRepo.verifyPersonalPan(pan);
+      Fluttertoast.showToast(msg: 'Personal PAN verified!');
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString());
+      Fluttertoast.showToast(msg: e.toString());
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _pickIntlDoc() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+    );
+    if (result != null && result.files.single.path != null && mounted) {
+      setState(() => _intlDocFile = File(result.files.single.path!));
+    }
+  }
+
+  Future<void> _submitIntlKyc() async {
+    FocusScope.of(context).unfocus();
+    if (_intlNameCtrl.text.trim().isEmpty) {
+      setState(() => _errorMessage = 'Full name is required');
+      return;
+    }
+    if (_intlDocFile == null) {
+      setState(() => _errorMessage = 'Please upload your ID or Business document');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
+    try {
+      await BannerRepo.submitInternationalKyc(
+        advertiserType: _intlType,
+        fullName: _intlNameCtrl.text.trim(),
+        businessName: _intlBizCtrl.text.trim(),
+        docFile: _intlDocFile!,
+      );
+      Fluttertoast.showToast(msg: 'Submitted for Admin approval!');
+      await _refreshStatus();
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString());
+      Fluttertoast.showToast(msg: e.toString());
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -230,29 +307,65 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
                         ],
                         _buildHeaderCopy(isBusiness),
                         SizedBox(height: 16.h),
-                        KycSourceSelectorCard(
-                          selectedTab: _selectedTab,
-                          onSelect: (tab) => setState(() {
-                            _selectedTab = tab;
-                            _errorMessage = null;
-                          }),
-                        ),
-                        SizedBox(height: 18.h),
-                        if (!isBusiness &&
-                            _errorMessage != null &&
-                            _errorMessage!.isNotEmpty) ...[
-                          _buildInlineError(_errorMessage!),
-                          SizedBox(height: 14.h),
+                        if (_status.isIndian) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ChoiceChip(
+                                  label: const Center(child: Text('Personal (PAN)')),
+                                  selected: _selectedTab == 'personal',
+                                  onSelected: (_) => setState(() {
+                                    _selectedTab = 'personal';
+                                    _errorMessage = null;
+                                  }),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                              Expanded(
+                                child: ChoiceChip(
+                                  label: const Center(child: Text('Business (GST)')),
+                                  selected: _selectedTab == 'business',
+                                  onSelected: (_) => setState(() {
+                                    _selectedTab = 'business';
+                                    _errorMessage = null;
+                                  }),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                              Expanded(
+                                child: ChoiceChip(
+                                  label: const Center(child: Text('Politics')),
+                                  selected: _selectedTab == 'politician',
+                                  onSelected: (_) => setState(() {
+                                    _selectedTab = 'politician';
+                                    _errorMessage = null;
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 18.h),
+                          if (_errorMessage != null && _errorMessage!.isNotEmpty) ...[
+                            _buildErrorBanner(),
+                          ],
+                          if (_selectedTab == 'personal')
+                            _buildPersonalPanForm()
+                          else if (isBusiness)
+                            _buildBusinessForm()
+                          else
+                            _buildPoliticianForm(),
+                        ] else ...[
+                          if (_errorMessage != null && _errorMessage!.isNotEmpty)
+                            _buildErrorBanner(),
+                          _buildInternationalForm(),
                         ],
-                        if (isBusiness)
-                          _buildBusinessForm()
-                        else
-                          _buildPoliticianForm(),
                       ],
                     ),
                   ),
                 ),
-                _buildPinnedBottomBar(isBusiness),
+                if (_status.isIndian &&
+                    (_selectedTab == 'business' || _selectedTab == 'politician'))
+                  _buildPinnedBottomBar(isBusiness),
               ],
             ),
           ),
@@ -437,6 +550,155 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
                 fontSize: 12.5,
                 fontFamily: FontFamily.interMedium,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(12.w),
+      margin: EdgeInsets.only(bottom: 12.h),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: Colors.red.shade200),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline, color: Colors.red.shade700, size: 18.sp),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              _errorMessage!,
+              style: TextStyle(color: Colors.red.shade800, fontSize: 12.sp),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPersonalPanForm() {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Advertise without GST! Verify your Personal PAN Card via Cashfree Secure ID (Instant).',
+          ),
+          SizedBox(height: 12.h),
+          TextField(
+            controller: _panCtrl,
+            textCapitalization: TextCapitalization.characters,
+            maxLength: 10,
+            decoration: const InputDecoration(
+              labelText: '10-Character PAN Number *',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          SizedBox(height: 12.h),
+          SizedBox(
+            width: double.infinity,
+            height: 46.h,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryDarkblue,
+                foregroundColor: AppColors.white,
+              ),
+              onPressed: _submitting ? null : _verifyPan,
+              child: _submitting
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text('Verify PAN & Continue'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInternationalForm() {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'International Advertiser Verification: Upload your Government ID or Business Registration for Admin review.',
+          ),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  label: const Center(child: Text('Personal')),
+                  selected: _intlType == 'personal',
+                  onSelected: (_) => setState(() => _intlType = 'personal'),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: ChoiceChip(
+                  label: const Center(child: Text('Business')),
+                  selected: _intlType == 'business',
+                  onSelected: (_) => setState(() => _intlType = 'business'),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          TextField(
+            controller: _intlNameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Full Name *',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_intlType == 'business') ...[
+            SizedBox(height: 10.h),
+            TextField(
+              controller: _intlBizCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Business / Company Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+          SizedBox(height: 10.h),
+          OutlinedButton.icon(
+            onPressed: _pickIntlDoc,
+            icon: const Icon(Icons.upload_file),
+            label: Text(
+              _intlDocFile != null
+                  ? 'Selected: ${_intlDocFile!.path.split(Platform.pathSeparator).last}'
+                  : 'Upload Passport / ID / Business Doc *',
+            ),
+          ),
+          SizedBox(height: 14.h),
+          SizedBox(
+            width: double.infinity,
+            height: 46.h,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryDarkblue,
+                foregroundColor: AppColors.white,
+              ),
+              onPressed: _submitting ? null : _submitIntlKyc,
+              child: _submitting
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text('Submit for Admin Approval'),
             ),
           ),
         ],

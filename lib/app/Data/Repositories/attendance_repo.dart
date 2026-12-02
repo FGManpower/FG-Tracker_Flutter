@@ -54,6 +54,8 @@ class AttendanceRepo {
     required int pollId,
     required String optionId,
     required String clientRequestId,
+    String? workMode,
+    bool addFieldLocation = false,
     double? latitude,
     double? longitude,
     String? locationName,
@@ -63,6 +65,8 @@ class AttendanceRepo {
     final formData = FormData.fromMap({
       "optionId": optionId,
       "clientRequestId": clientRequestId,
+      if (workMode != null && workMode.isNotEmpty) "workMode": workMode,
+      if (addFieldLocation) "addFieldLocation": "true",
       if (latitude != null) "latitude": latitude.toString(),
       if (longitude != null) "longitude": longitude.toString(),
       if (locationName != null && locationName.isNotEmpty)
@@ -135,12 +139,92 @@ class AttendanceRepo {
   static Future<Map<String, dynamic>> getGroupPolls({
     required int groupId,
     String? status,
+    String? date,
+    String? month,
+    int? scheduleId,
     int page = 1,
     int limit = 20,
   }) async {
-    final statusParam = status != null ? "&status=$status" : "";
+    final query = <String, String>{
+      "page": "$page",
+      "limit": "$limit",
+      if (status != null && status.isNotEmpty) "status": status,
+      if (date != null && date.isNotEmpty) "date": date,
+      if (month != null && month.isNotEmpty) "month": month,
+      if (scheduleId != null) "scheduleId": "$scheduleId",
+    };
+    final qs = Uri(queryParameters: query).query;
+    return _map(await HttpUtil().get("/groups/$groupId/attendance?$qs"));
+  }
+
+  /// 5.10 POST /groups/:groupId/attendance/schedules
+  static Future<Map<String, dynamic>> createSchedule({
+    required int groupId,
+    required String title,
+    String? description,
+    required List<Map<String, dynamic>> options,
+    String? photoRequiredOptionLabel,
+    bool allowVoteChange = true,
+    String voterVisibility = "admin",
+    required String startDate,
+    required String endDate,
+    required String startTime,
+    required String endTime,
+    int notifyBeforeMinutes = 30,
+    String? fixedLocationName,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      "/groups/$groupId/attendance/schedules",
+      data: {
+        "title": title,
+        if (description != null && description.isNotEmpty)
+          "description": description,
+        "options": options,
+        if (photoRequiredOptionLabel != null)
+          "photoRequiredOptionLabel": photoRequiredOptionLabel,
+        "allowVoteChange": allowVoteChange,
+        "voterVisibility": voterVisibility,
+        "startDate": startDate,
+        "endDate": endDate,
+        "startTime": startTime,
+        "endTime": endTime,
+        "notifyBeforeMinutes": notifyBeforeMinutes,
+        if (fixedLocationName != null && fixedLocationName.isNotEmpty)
+          "fixedLocationName": fixedLocationName,
+      },
+    );
+    return _map(response);
+  }
+
+  /// 5.11 GET /groups/:groupId/attendance/schedules
+  static Future<Map<String, dynamic>> getGroupSchedules(int groupId) async {
+    return _map(await HttpUtil().get("/groups/$groupId/attendance/schedules"));
+  }
+
+  /// 5.12 PATCH /attendance/schedules/:scheduleId
+  static Future<Map<String, dynamic>> updateScheduleStatus(
+    int scheduleId,
+    String status,
+  ) async {
+    return _map(await HttpUtil().Authput(
+      "/attendance/schedules/$scheduleId",
+      data: {"status": status},
+    ));
+  }
+
+  /// 5.13 GET /groups/:groupId/attendance/monthly-report
+  static Future<Map<String, dynamic>> getMonthlyReport({
+    required int groupId,
+    String? month,
+    int? scheduleId,
+  }) async {
+    final query = <String, String>{
+      if (month != null && month.isNotEmpty) "month": month,
+      if (scheduleId != null) "scheduleId": "$scheduleId",
+    };
+    final qs = Uri(queryParameters: query).query;
     return _map(await HttpUtil().get(
-      "/groups/$groupId/attendance?page=$page&limit=$limit$statusParam",
+      "/groups/$groupId/attendance/monthly-report${qs.isNotEmpty ? '?$qs' : ''}",
     ));
   }
 

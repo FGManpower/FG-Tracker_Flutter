@@ -27,6 +27,10 @@ class Urls {
   static const String updateProfile = '${ConstRes.aBaseUrl}updateProfile';
   static const String banner = '${ConstRes.aBaseUrl}banners';
   static const String bannerKycStatus = '${ConstRes.aBaseUrl}banners/kyc/status';
+  static const String bannerKycVerifyPan =
+      '${ConstRes.aBaseUrl}banners/kyc/verify-pan';
+  static const String bannerKycInternational =
+      '${ConstRes.aBaseUrl}banners/kyc/international';
   static const String bannerKycVerifyGstin =
       '${ConstRes.aBaseUrl}banners/kyc/verify-gstin';
   static const String bannerKycAadhaarSendOtp =
