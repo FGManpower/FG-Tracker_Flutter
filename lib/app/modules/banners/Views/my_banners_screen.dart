@@ -331,48 +331,39 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         appBar: _buildAppBar(),
         body: SafeArea(
           top: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Column(
-                      children: [
-                        _buildFilterChips(),
-                        Expanded(
-                          child: _loading
-                              ? _buildSkeleton()
-                              : visibleAds.isEmpty
-                                  ? _buildEmptyState()
-                                  : RefreshIndicator(
-                                      color: _primaryColor,
-                                      onRefresh: _loadAds,
-                                      child: ListView.separated(
-                                        physics:
-                                            const AlwaysScrollableScrollPhysics(
-                                          parent: BouncingScrollPhysics(),
-                                        ),
-                                        padding: const EdgeInsets.fromLTRB(
-                                          20,
-                                          14,
-                                          20,
-                                          20,
-                                        ),
-                                        itemCount: visibleAds.length,
-                                        separatorBuilder: (_, __) =>
-                                            const SizedBox(height: 14),
-                                        itemBuilder: (context, index) =>
-                                            _buildAdCard(visibleAds[index]),
-                                      ),
-                                    ),
-                        ),
-                      ],
-                    ),
-                  ),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                _buildFilterChips(),
+                Expanded(
+                  child: _loading
+                      ? _buildSkeleton()
+                      : visibleAds.isEmpty
+                          ? _buildEmptyState()
+                          : RefreshIndicator(
+                              color: _primaryColor,
+                              onRefresh: _loadAds,
+                              child: ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(
+                                  parent: BouncingScrollPhysics(),
+                                ),
+                                padding: EdgeInsets.fromLTRB(
+                                  16.w.clamp(12.0, 22.0),
+                                  12.h.clamp(10.0, 16.0),
+                                  16.w.clamp(12.0, 22.0),
+                                  20.h.clamp(16.0, 26.0),
+                                ),
+                                itemCount: visibleAds.length,
+                                separatorBuilder: (_, __) =>
+                                    SizedBox(height: 12.h.clamp(10.0, 16.0)),
+                                itemBuilder: (context, index) =>
+                                    _buildAdCard(visibleAds[index]),
+                              ),
+                            ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -431,14 +422,14 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     }).toList();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: 10.h.clamp(8.0, 14.0)),
       child: SizedBox(
-        height: 44,
+        height: 44.h.clamp(40.0, 48.0),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: 16.w.clamp(12.0, 22.0)),
           itemCount: visibleFilters.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          separatorBuilder: (_, __) => SizedBox(width: 8.w.clamp(6.0, 10.0)),
           itemBuilder: (context, index) {
             final f = visibleFilters[index];
             final selected = _selectedFilter == f;
@@ -450,16 +441,19 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => setState(() => _selectedFilter = f),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints:
+                      BoxConstraints(minHeight: 40.h.clamp(38.0, 46.0)),
                   alignment: Alignment.center,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    height: 34.h.clamp(32.0, 38.0),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w.clamp(12.0, 18.0),
+                    ),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: selected ? _primaryColor : Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(18.r),
                       border: selected
                           ? null
                           : Border.all(color: _borderColor, width: 1),
@@ -467,7 +461,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                     child: Text(
                       text,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12.5.sp.clamp(11.5, 13.5),
                         fontFamily: FontFamily.interSemiBold,
                         fontWeight: FontWeight.w600,
                         color: selected ? Colors.white : _textPrimary,
@@ -497,10 +491,11 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     );
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      width: double.infinity,
+      padding: EdgeInsets.all(14.w.clamp(12.0, 16.0)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: _borderColor, width: 1),
       ),
       child: Column(
@@ -510,7 +505,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _buildThumbnail(ad.resolvedImageUrl),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w.clamp(10.0, 14.0)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -519,27 +514,27 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                       ad.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
+                      style: TextStyle(
+                        fontSize: 14.5.sp.clamp(13.5, 16.0),
                         fontFamily: FontFamily.interSemiBold,
                         fontWeight: FontWeight.w600,
                         color: _textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6.h),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 3.h,
                       ),
                       decoration: BoxDecoration(
                         color: statusStyle.bg,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(6.r),
                       ),
                       child: Text(
                         statusStyle.label,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11.sp.clamp(10.5, 12.0),
                           fontFamily: FontFamily.interSemiBold,
                           fontWeight: FontWeight.w600,
                           color: statusStyle.fg,
@@ -552,11 +547,11 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
             ],
           ),
           if (ad.status != 'active' && metaLine.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
             Text(
               metaLine,
-              style: const TextStyle(
-                fontSize: 12.5,
+              style: TextStyle(
+                fontSize: 12.sp.clamp(11.0, 13.0),
                 fontFamily: FontFamily.interRegular,
                 color: _textMuted,
                 height: 1.4,
@@ -564,33 +559,33 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
             ),
           ],
           if (ad.status == 'active') ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             Row(
               children: [
                 _statTile(value: '${ad.impressionsCount}', label: 'Views'),
-                const SizedBox(width: 8),
+                SizedBox(width: 8.w),
                 _statTile(value: '${ad.clicksCount}', label: 'Clicks'),
-                const SizedBox(width: 8),
+                SizedBox(width: 8.w),
                 _statTile(value: '${ad.ctaClicksCount}', label: 'Taps'),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             ClipRRect(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(3.r),
               child: LinearProgressIndicator(
                 value: _computeProgress(ad),
-                minHeight: 6,
+                minHeight: 6.h.clamp(5.0, 7.0),
                 backgroundColor: _progressTrack,
                 valueColor: const AlwaysStoppedAnimation<Color>(_primaryColor),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Text(
               endFmt.isNotEmpty
                   ? 'Slide ${ad.slotNumber}, ends $endFmt'
                   : 'Slide ${ad.slotNumber}',
-              style: const TextStyle(
-                fontSize: 12.5,
+              style: TextStyle(
+                fontSize: 12.sp.clamp(11.0, 13.0),
                 fontFamily: FontFamily.interRegular,
                 color: _textMuted,
               ),
@@ -698,10 +693,10 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
 
   Widget _buildThumbnail(String imageUrl) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(10.r),
       child: SizedBox(
-        width: 96,
-        height: 48,
+        width: 90.w.clamp(78.0, 108.0),
+        height: 46.h.clamp(40.0, 54.0),
         child: imageUrl.isEmpty
             ? Container(
                 color: _progressTrack,
@@ -738,10 +733,10 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   Widget _statTile({required String value, required String label}) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: _bgColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(10.r),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -750,20 +745,20 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
+              style: TextStyle(
+                fontSize: 15.sp.clamp(13.5, 17.0),
                 fontFamily: FontFamily.interBold,
                 fontWeight: FontWeight.w700,
                 color: _textPrimary,
               ),
             ),
-            const SizedBox(height: 2),
+            SizedBox(height: 2.h),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
+              style: TextStyle(
+                fontSize: 11.sp.clamp(10.5, 12.0),
                 fontFamily: FontFamily.interRegular,
                 color: _textMuted,
               ),
