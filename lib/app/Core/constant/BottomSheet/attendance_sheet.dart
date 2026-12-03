@@ -145,6 +145,16 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _startTime.value = TimeOfDay(hour: now.hour, minute: now.minute);
+    final oneHourLater = now.add(const Duration(hours: 1));
+    if (oneHourLater.day == now.day) {
+      _endTime.value =
+          TimeOfDay(hour: oneHourLater.hour, minute: oneHourLater.minute);
+    } else {
+      _endTime.value = const TimeOfDay(hour: 23, minute: 59);
+    }
+
     _questionController =
         TextEditingController(text: "Will you be available today?");
     _questionLength.value = _questionController.text.length;
@@ -312,6 +322,14 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       return;
     }
 
+    final now = DateTime.now();
+    final startDt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      _startTime.value.hour,
+      _startTime.value.minute,
+    );
     final deadline = DateTime(
       date.year,
       date.month,
@@ -319,9 +337,43 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       _endTime.value.hour,
       _endTime.value.minute,
     );
-    if (!_isScheduleMode.value && deadline.isBefore(DateTime.now())) {
-      _showError('Invalid Time', 'End Time for today must be in the future.');
-      return;
+
+    if (!_isScheduleMode.value) {
+      if (startDt.isAfter(now)) {
+        _showError(
+          'Invalid Start Time',
+          'Start Time for today must be less than or equal to the current time.',
+        );
+        return;
+      }
+      if (endMins <= startMins) {
+        _showError('Invalid Time', 'End Time must be after Start Time.');
+        return;
+      }
+      if (!deadline.isAfter(now)) {
+        _showError('Invalid End Time', 'End Time for today must be in the future.');
+        return;
+      }
+    } else {
+      if (_startDate.value.isBefore(date)) {
+        _showError('Invalid Date', 'Start Date cannot be in the past.');
+        return;
+      }
+      if (_endDate.value.isBefore(_startDate.value)) {
+        _showError('Invalid Date', 'End Date must be on or after Start Date.');
+        return;
+      }
+      if (endMins <= startMins) {
+        _showError('Invalid Time', 'End Time must be after Start Time.');
+        return;
+      }
+      if (DateUtils.isSameDay(_startDate.value, date) && !deadline.isAfter(now)) {
+        _showError(
+          'Invalid End Time',
+          'End Time for today must be in the future.',
+        );
+        return;
+      }
     }
 
     _isSubmitting.value = true;
@@ -330,21 +382,6 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     try {
       if (_isScheduleMode.value) {
         String fmtDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
-        String fmtTime(TimeOfDay t) =>
-            '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-        final startMins = _startTime.value.hour * 60 + _startTime.value.minute;
-        final endMins = _endTime.value.hour * 60 + _endTime.value.minute;
-        if (endMins <= startMins) {
-          _isSubmitting.value = false;
-          _showError('Invalid Time', 'End Time must be after Start Time.');
-          return;
-        }
-        if (_endDate.value.isBefore(_startDate.value)) {
-          _isSubmitting.value = false;
-          _showError('Invalid Date', 'End Date must be on or after Start Date.');
-          return;
-        }
 
         final res = await AttendanceRepo.createSchedule(
           groupId: widget.groupId,
