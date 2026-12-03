@@ -138,10 +138,21 @@ class AttendanceLocation {
   final double? lng;
   final String? name;
   final double? accuracy;
+  final String? photoUrl;
+  final DateTime? capturedAt;
 
-  const AttendanceLocation({this.lat, this.lng, this.name, this.accuracy});
+  const AttendanceLocation({
+    this.lat,
+    this.lng,
+    this.name,
+    this.accuracy,
+    this.photoUrl,
+    this.capturedAt,
+  });
 
   bool get hasCoordinates => lat != null && lng != null;
+
+  String? get photoFullUrl => attendanceMediaUrl(photoUrl);
 
   static AttendanceLocation? fromJson(dynamic raw) {
     final json = _asMap(raw);
@@ -151,8 +162,12 @@ class AttendanceLocation {
       lng: _toDouble(json["lng"] ?? json["longitude"]),
       name: _nonEmpty(json["name"] ?? json["locationName"]),
       accuracy: _toDouble(json["accuracy"]),
+      photoUrl: _nonEmpty(json["photoUrl"]),
+      capturedAt: _toDate(json["capturedAt"]),
     );
-    return (loc.hasCoordinates || loc.name != null) ? loc : null;
+    return (loc.hasCoordinates || loc.name != null || loc.photoUrl != null)
+        ? loc
+        : null;
   }
 }
 
@@ -395,7 +410,22 @@ class AttendancePoll {
     this.fields = const {},
   });
 
-  bool get isOpen => status == "open";
+  bool get isOpen {
+    if (status != "open") return false;
+    if (deadlineAt != null && !deadlineAt!.isAfter(DateTime.now())) {
+      return false;
+    }
+    if (eventDate != null && eventDate!.isNotEmpty) {
+      final parsed = DateTime.tryParse(eventDate!);
+      if (parsed != null) {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final pollDay = DateTime(parsed.year, parsed.month, parsed.day);
+        if (pollDay.isBefore(today)) return false;
+      }
+    }
+    return true;
+  }
 
   bool get isClosed => !isOpen;
 

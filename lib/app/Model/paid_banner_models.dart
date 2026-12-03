@@ -100,6 +100,7 @@ class BannerKycProfile {
   final String? verifiedName;
   final String? constituency;
   final String? partyName;
+  final String? mcmcDocumentUrl;
   final bool isInternational;
   final String verificationStatus;
   final String? rejectionReason;
@@ -114,6 +115,7 @@ class BannerKycProfile {
     this.verifiedName,
     this.constituency,
     this.partyName,
+    this.mcmcDocumentUrl,
     this.isInternational = false,
     required this.verificationStatus,
     this.rejectionReason,
@@ -130,6 +132,7 @@ class BannerKycProfile {
       verifiedName: json['verifiedName']?.toString(),
       constituency: json['constituency']?.toString(),
       partyName: json['partyName']?.toString(),
+      mcmcDocumentUrl: json['mcmcDocumentUrl']?.toString(),
       isInternational: json['isInternational'] == true,
       verificationStatus: (json['verificationStatus'] ?? 'pending').toString(),
       rejectionReason: json['rejectionReason']?.toString(),
@@ -429,5 +432,90 @@ class BannerTargetLocation {
       default:
         return true;
     }
+  }
+}
+
+class BannerCouponItem {
+  final int id;
+  final String code;
+  final String discountType;
+  final double discountValue;
+  final double minOrderAmount;
+  final double? maxDiscountAmount;
+  final bool eligible;
+  final String? reason;
+  final double discountAmount;
+  final double finalBaseAmount;
+  final double gstAmount;
+  final double totalAmount;
+  final String currency;
+
+  const BannerCouponItem({
+    required this.id,
+    required this.code,
+    required this.discountType,
+    required this.discountValue,
+    required this.minOrderAmount,
+    this.maxDiscountAmount,
+    required this.eligible,
+    this.reason,
+    required this.discountAmount,
+    required this.finalBaseAmount,
+    required this.gstAmount,
+    required this.totalAmount,
+    required this.currency,
+  });
+
+  factory BannerCouponItem.fromJson(Map<String, dynamic> json) {
+    return BannerCouponItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      code: (json['code'] ?? '').toString().toUpperCase(),
+      discountType: (json['discountType'] ?? 'fixed').toString(),
+      discountValue: (json['discountValue'] as num?)?.toDouble() ?? 0.0,
+      minOrderAmount: (json['minOrderAmount'] as num?)?.toDouble() ?? 0.0,
+      maxDiscountAmount: (json['maxDiscountAmount'] as num?)?.toDouble(),
+      eligible: json['eligible'] == true,
+      reason: json['reason']?.toString(),
+      discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
+      finalBaseAmount: (json['finalBaseAmount'] as num?)?.toDouble() ?? 0.0,
+      gstAmount: (json['gstAmount'] as num?)?.toDouble() ?? 0.0,
+      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
+      currency: (json['currency'] ?? 'INR').toString().toUpperCase(),
+    );
+  }
+}
+
+class BannerCouponApplyResult {
+  final String code;
+  final double discountAmount;
+  final double finalBaseAmount;
+  final double gstPercent;
+  final double gstAmount;
+  final double totalAmount;
+  final int amountInMinorUnits;
+  final String currency;
+
+  const BannerCouponApplyResult({
+    required this.code,
+    required this.discountAmount,
+    required this.finalBaseAmount,
+    required this.gstPercent,
+    required this.gstAmount,
+    required this.totalAmount,
+    required this.amountInMinorUnits,
+    required this.currency,
+  });
+
+  factory BannerCouponApplyResult.fromJson(Map<String, dynamic> json) {
+    return BannerCouponApplyResult(
+      code: (json['code'] ?? '').toString().toUpperCase(),
+      discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
+      finalBaseAmount: (json['finalBaseAmount'] as num?)?.toDouble() ?? 0.0,
+      gstPercent: (json['gstPercent'] as num?)?.toDouble() ?? 0.0,
+      gstAmount: (json['gstAmount'] as num?)?.toDouble() ?? 0.0,
+      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
+      amountInMinorUnits: (json['amountInMinorUnits'] as num?)?.toInt() ?? 0,
+      currency: (json['currency'] ?? 'INR').toString().toUpperCase(),
+    );
   }
 }

@@ -59,11 +59,14 @@ class SafeRouteView extends StatelessWidget {
           SafeCard(
             title: appL10n.safety_stepSelectMember(1),
             innerCard: true,
-            child: Obx(() => SafeMemberCard(
-                  name: c.selectedMember.value,
-                  phone: c.memberPhone.value,
-                  showContainer: false,
-                )),
+            child: GestureDetector(
+              onTap: () => _showMemberPicker(c),
+              child: Obx(() => SafeMemberCard(
+                    name: c.selectedMember.value,
+                    phone: c.memberPhone.value,
+                    showContainer: false,
+                  )),
+            ),
           ),
           SizedBox(height: 16.h),
           SafeCard(
@@ -108,10 +111,13 @@ class SafeRouteView extends StatelessWidget {
           SafeCard(
             title: appL10n.safety_stepSelectGroup(1),
             innerCard: true,
-            child: Obx(() => SafeGroupCard(
-                  groupName: c.selectedGroup.value,
-                  showContainer: false,
-                )),
+            child: GestureDetector(
+              onTap: () => _showGroupPicker(c),
+              child: Obx(() => SafeGroupCard(
+                    groupName: c.selectedGroup.value,
+                    showContainer: false,
+                  )),
+            ),
           ),
           SizedBox(height: 16.h),
           SafeCard(
@@ -157,11 +163,14 @@ class SafeRouteView extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Obx(() => SafeLocationInput(
-                label: appL10n.safeRoute_startLocation,
-                value: c.startLocation.value,
-                dotColor: Colors.green,
-              )),
+          child: GestureDetector(
+            onTap: () => _showRoutePlaceSearchSheet(c, isStart: true),
+            child: Obx(() => SafeLocationInput(
+                  label: appL10n.safeRoute_startLocation,
+                  value: c.startLocation.value,
+                  dotColor: Colors.green,
+                )),
+          ),
         ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 6.w),
@@ -178,11 +187,14 @@ class SafeRouteView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Obx(() => SafeLocationInput(
-                label: appL10n.safeRoute_destination,
-                value: c.destinationLocation.value,
-                dotColor: Colors.red,
-              )),
+          child: GestureDetector(
+            onTap: () => _showRoutePlaceSearchSheet(c, isStart: false),
+            child: Obx(() => SafeLocationInput(
+                  label: appL10n.safeRoute_destination,
+                  value: c.destinationLocation.value,
+                  dotColor: Colors.red,
+                )),
+          ),
         ),
       ],
     );
@@ -989,4 +1001,182 @@ class _HelpArrowPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
     return false;
   }
+}
+
+void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool isStart}) {
+  final TextEditingController qCtrl = TextEditingController();
+  final RxList<Map<String, dynamic>> results = <Map<String, dynamic>>[].obs;
+  final RxBool searching = false.obs;
+
+  Get.bottomSheet(
+    Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            isStart ? 'Select Start Location' : 'Select Destination',
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 10.h),
+          TextField(
+            controller: qCtrl,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: 'Search city, area or landmark...',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: SafeColors.searchBg,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            onChanged: (val) async {
+              if (val.trim().length < 3) {
+                results.clear();
+                return;
+              }
+              searching.value = true;
+              final list = await controller.searchPlaces(val);
+              results.assignAll(list);
+              searching.value = false;
+            },
+          ),
+          SizedBox(height: 10.h),
+          Obx(() {
+            if (searching.value) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: CircularProgressIndicator(),
+              );
+            }
+            if (results.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Type at least 3 characters to search'),
+              );
+            }
+            return Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: results.length,
+                itemBuilder: (_, idx) {
+                  final item = results[idx];
+                  return ListTile(
+                    leading: Icon(isStart ? Icons.trip_origin : Icons.location_on, color: SafeColors.primary),
+                    title: Text(item['name'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    onTap: () async {
+                      Get.back();
+                      if (isStart) {
+                        await controller.setStartPlace(item['name'], item['lat'], item['lng']);
+                      } else {
+                        await controller.setDestinationPlace(item['name'], item['lat'], item['lng']);
+                      }
+                    },
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      ),
+    ),
+    isScrollControlled: true,
+  );
+}
+
+void _showMemberPicker(SafeRouteController controller) {
+  Get.bottomSheet(
+    Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Member', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+          SizedBox(height: 12.h),
+          Obx(() {
+            if (controller.availableMembers.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: Text('No group members found')),
+              );
+            }
+            return Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: controller.availableMembers.length,
+                itemBuilder: (_, idx) {
+                  final m = controller.availableMembers[idx];
+                  return ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.person)),
+                    title: Text(m.name),
+                    subtitle: Text(m.mobileNo),
+                    onTap: () {
+                      controller.selectMember(m);
+                      Get.back();
+                    },
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      ),
+    ),
+  );
+}
+
+void _showGroupPicker(SafeRouteController controller) {
+  Get.bottomSheet(
+    Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Group', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+          SizedBox(height: 12.h),
+          Obx(() {
+            if (controller.availableGroups.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: Text('No admin groups found')),
+              );
+            }
+            return Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: controller.availableGroups.length,
+                itemBuilder: (_, idx) {
+                  final g = controller.availableGroups[idx];
+                  return ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.group)),
+                    title: Text(g.groupName),
+                    onTap: () {
+                      controller.selectGroup(g);
+                      Get.back();
+                    },
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      ),
+    ),
+  );
 }

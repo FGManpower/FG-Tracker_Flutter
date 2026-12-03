@@ -163,6 +163,21 @@ class BannerRepo {
     return (response['data'] as Map<String, dynamic>?) ?? const {};
   }
 
+  static Future<Map<String, dynamic>> checkPoliticianDigilockerStatus({
+    required String verificationId,
+    String? referenceId,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycDigilockerCheck,
+      data: {
+        'verificationId': verificationId,
+        if (referenceId != null && referenceId.trim().isNotEmpty)
+          'referenceId': referenceId.trim(),
+      },
+    );
+    return (response['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
   static Future<BannerKycProfile> verifyPoliticianDigilockerAndMcmc({
     required String verificationId,
     String? referenceId,
@@ -321,10 +336,43 @@ class BannerRepo {
     return (data['id'] as num).toInt();
   }
 
-  static Future<BannerOrderResponse> createOrder(int bannerId) async {
+  static Future<List<BannerCouponItem>> getEligibleCoupons(int planId) async {
+    final response = await HttpUtil().get(
+      Urls.bannerEligibleCoupons,
+      data: {'planId': planId},
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    final list = (data['coupons'] as List?) ?? const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(BannerCouponItem.fromJson)
+        .toList();
+  }
+
+  static Future<BannerCouponApplyResult> applyCoupon({
+    required int planId,
+    required String code,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerApplyCoupon,
+      data: {'planId': planId, 'code': code.trim().toUpperCase()},
+    );
+    return BannerCouponApplyResult.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<BannerOrderResponse> createOrder(
+    int bannerId, {
+    String? couponCode,
+  }) async {
     final response = await HttpUtil().Authpost(
       Urls.bannerCreateOrder,
-      data: {'bannerId': bannerId},
+      data: {
+        'bannerId': bannerId,
+        if (couponCode != null && couponCode.trim().isNotEmpty)
+          'couponCode': couponCode.trim().toUpperCase(),
+      },
     );
     return BannerOrderResponse.fromJson(
       (response['data'] as Map<String, dynamic>?) ?? const {},

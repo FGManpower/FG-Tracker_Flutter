@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
+import 'package:fgtracker/app/modules/banners/Views/banner_digilocker_webview_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/advertiser_kyc_widgets.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 enum _KycChatStep {
   chooseType,
@@ -139,7 +139,32 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
 
   void _seedInitialChat() {
     final profile = _status.profile;
+    final hasVerifiedAadhaar = profile != null &&
+        profile.advertiserType == 'politician' &&
+        (profile.aadhaarMasked?.trim().isNotEmpty ?? false);
+    final hasMcmcUploaded =
+        profile?.mcmcDocumentUrl?.trim().isNotEmpty ?? false;
+
     if (profile != null && profile.verificationStatus == 'pending') {
+      if (hasVerifiedAadhaar && !hasMcmcUploaded) {
+        _selectedTab = 'politician';
+        _digilockerVerificationId = 'ALREADY_VERIFIED';
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.chip,
+            text: '✓ Aadhaar already verified (${profile.aadhaarMasked})',
+          ),
+        );
+        _step = _KycChatStep.enterConstituency;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: 'Enter the Election / Constituency name.',
+          ),
+        );
+        return;
+      }
+
       _addMsg(
         const _ChatMsg(
           kind: _ChatMsgKind.chip,
@@ -148,11 +173,12 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         ),
       );
       _addMsg(
-        const _ChatMsg(
+        _ChatMsg(
           kind: _ChatMsgKind.statusCard,
           title: 'Pending Admin Approval',
-          text:
-              'Your KYC details have been submitted. Admin approval is pending.',
+          text: hasVerifiedAadhaar
+              ? 'Aadhaar verified (${profile.aadhaarMasked}). MCMC certificate is pending Admin approval.'
+              : 'Your KYC details have been submitted. Admin approval is pending.',
           isPendingStatus: true,
           statusButtonLabel: 'Refresh Status',
         ),
@@ -169,6 +195,24 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           text: profile.rejectionReason ?? 'Please resubmit valid details',
         ),
       );
+      if (hasVerifiedAadhaar) {
+        _selectedTab = 'politician';
+        _digilockerVerificationId = 'ALREADY_VERIFIED';
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.chip,
+            text: '✓ Aadhaar already verified (${profile.aadhaarMasked})',
+          ),
+        );
+        _step = _KycChatStep.enterConstituency;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: 'Enter the Election / Constituency name to re-submit MCMC.',
+          ),
+        );
+        return;
+      }
     }
 
     if (_status.isIndian) {
@@ -249,14 +293,35 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           );
           _step = _KycChatStep.chooseType;
         } else {
-          _step = _KycChatStep.verifyDigilocker;
-          _addMsg(
-            const _ChatMsg(
-              kind: _ChatMsgKind.bot,
-              text:
-                  "Verify your Aadhaar via DigiLocker. Tap 'Open DigiLocker' below to authorize, then tap 'I have verified' once done.",
-            ),
-          );
+          final existingProfile = _status.profile;
+          if (existingProfile != null &&
+              existingProfile.advertiserType == 'politician' &&
+              (existingProfile.aadhaarMasked?.trim().isNotEmpty ?? false)) {
+            _digilockerVerificationId = 'ALREADY_VERIFIED';
+            _step = _KycChatStep.enterConstituency;
+            _addMsg(
+              _ChatMsg(
+                kind: _ChatMsgKind.chip,
+                text:
+                    '✓ Aadhaar already verified (${existingProfile.aadhaarMasked})',
+              ),
+            );
+            _addMsg(
+              const _ChatMsg(
+                kind: _ChatMsgKind.bot,
+                text: 'Enter the Election / Constituency name.',
+              ),
+            );
+          } else {
+            _step = _KycChatStep.verifyDigilocker;
+            _addMsg(
+              const _ChatMsg(
+                kind: _ChatMsgKind.bot,
+                text:
+                    "Verify your Aadhaar via DigiLocker. Tap 'Verify with DigiLocker' below — once completed, we'll continue automatically.",
+              ),
+            );
+          }
         }
       }
     });
@@ -502,7 +567,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       String? referenceId = _digilockerReferenceId;
 
       if (url == null || url.isEmpty || verificationId == null || verificationId.isEmpty) {
-        final res = await BannerRepo.createPoliticianDigilockerUrl();
+        final res = await BannerRepo.createPoliticianDigilockerUrl(
+          redirectUrl: 'https://fgtracker.fgmanpower.co.in/digilocker-callback',
+        );
         url = res['url']?.toString();
         verificationId = res['verificationId']?.toString();
         referenceId = res['referenceId']?.toString();
@@ -513,25 +580,64 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         }
       }
 
-      final launched = await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      );
-      if (!launched) {
-        throw Exception('Could not open DigiLocker in browser');
-      }
+      _digilockerUrl = url;
+      _digilockerVerificationId = verificationId;
+      _digilockerReferenceId = referenceId;
+      if (mounted) setState(() => _submitting = false);
+
       if (!mounted) return;
-      setState(() {
-        _digilockerUrl = url;
-        _digilockerVerificationId = verificationId;
-        _digilockerReferenceId = referenceId;
-        _addMsg(
-          const _ChatMsg(
-            kind: _ChatMsgKind.chip,
-            text: 'DigiLocker opened · Complete Aadhaar authorization & return',
+      final webRes = await Navigator.push<Map<String, dynamic>>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BannerDigilockerWebViewScreen(
+            initialUrl: url!,
+            verificationId: verificationId!,
+            referenceId: referenceId,
           ),
+        ),
+      );
+
+      Map<String, dynamic>? verifiedData = webRes;
+      if (verifiedData == null || verifiedData['verified'] != true) {
+        verifiedData = await BannerRepo.checkPoliticianDigilockerStatus(
+          verificationId: verificationId,
+          referenceId: referenceId,
         );
-      });
+      }
+
+      if (!mounted) return;
+      if (verifiedData['verified'] == true) {
+        final masked = verifiedData['aadhaarMasked']?.toString();
+        setState(() {
+          _errorMessage = null;
+          _hasErrorReplies = false;
+          _addMsg(
+            _ChatMsg(
+              kind: _ChatMsgKind.chip,
+              text: masked != null && masked.isNotEmpty
+                  ? '✓ Aadhaar verified via DigiLocker ($masked)'
+                  : '✓ Aadhaar verified via DigiLocker',
+            ),
+          );
+          _step = _KycChatStep.enterConstituency;
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.bot,
+              text: 'Enter the Election / Constituency name.',
+            ),
+          );
+        });
+      } else {
+        setState(() {
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.chip,
+              text: 'DigiLocker verification not completed yet',
+              isWarning: true,
+            ),
+          );
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -548,24 +654,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
-  }
-
-  void _confirmDigilockerDone() {
-    if (_digilockerVerificationId == null || _digilockerVerificationId!.isEmpty) {
-      return;
-    }
-    setState(() {
-      _errorMessage = null;
-      _hasErrorReplies = false;
-      _addMsg(const _ChatMsg(kind: _ChatMsgKind.user, text: 'I have verified ✓'));
-      _step = _KycChatStep.enterConstituency;
-      _addMsg(
-        const _ChatMsg(
-          kind: _ChatMsgKind.bot,
-          text: 'Enter the Election / Constituency name.',
-        ),
-      );
-    });
   }
 
   Future<void> _pickMcmcFile() async {
@@ -1079,13 +1167,13 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_step == _KycChatStep.verifyDigilocker) {
       return [
         KycQuickReplyItem(
-          label: 'Open DigiLocker',
+          label: 'Verify with DigiLocker',
           onTap: _startDigilockerVerification,
         ),
         if (_digilockerVerificationId != null)
           KycQuickReplyItem(
-            label: 'I have verified ✓',
-            onTap: _confirmDigilockerDone,
+            label: 'Check Status',
+            onTap: _startDigilockerVerification,
           ),
       ];
     }

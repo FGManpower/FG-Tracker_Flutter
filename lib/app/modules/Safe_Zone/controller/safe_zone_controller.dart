@@ -31,12 +31,15 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   final GetConnect _connect = GetConnect();
 
-  final RxString selectedIndividualMember = 'Vikram Singh'.obs;
-  final RxString memberPhone = '+91 98765 43211'.obs;
+  final RxString selectedIndividualMember = 'Select Member'.obs;
+  final RxString memberPhone = ''.obs;
   final RxnInt selectedTargetUserId = RxnInt();
 
-  final RxString selectedGroup = 'FG Manpower Team'.obs;
+  final RxString selectedGroup = 'Select Group'.obs;
   final RxnInt selectedGroupId = RxnInt();
+
+  final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
+  final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
 
   final RxBool isPolygonMode = false.obs;
   final RxList<LatLng> polygonPoints = <LatLng>[].obs;
@@ -80,6 +83,35 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }, time: const Duration(milliseconds: 200));
 
     loadSavedZones();
+    loadMonitorTargets();
+  }
+
+  Future<void> loadMonitorTargets() async {
+    try {
+      final res = await SafeModuleRepo.getMonitorTargets();
+      availableGroups.assignAll(res.groups);
+      availableMembers.assignAll(res.members);
+
+      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(res.members.first);
+      }
+      if (res.groups.isNotEmpty && selectedGroupId.value == null) {
+        selectGroup(res.groups.first);
+      }
+    } catch (e) {
+      AppLog.e('loadMonitorTargets error: $e');
+    }
+  }
+
+  void selectMember(SafeTargetMemberModel member) {
+    selectedTargetUserId.value = member.userId;
+    selectedIndividualMember.value = member.name;
+    memberPhone.value = member.mobileNo;
+  }
+
+  void selectGroup(SafeTargetGroupModel group) {
+    selectedGroupId.value = group.id;
+    selectedGroup.value = group.groupName;
   }
 
   Future<void> loadSavedZones() async {

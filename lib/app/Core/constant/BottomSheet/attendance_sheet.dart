@@ -302,12 +302,25 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
         photoIdx >= 0 && photoIdx < options.length ? options[photoIdx] : null;
     _selectedDate.value = DateUtils.dateOnly(DateTime.now());
     final date = _selectedDate.value;
-    final deadline = _autoClose.value
-        ? DateTime(date.year, date.month, date.day, 23, 59)
-        : null;
-    if (deadline != null && deadline.isBefore(DateTime.now())) {
-      _showError(appL10n.attendance_failed,
-          appL10n.attendance_dateEnded);
+    String fmtTime(TimeOfDay t) =>
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+    final startMins = _startTime.value.hour * 60 + _startTime.value.minute;
+    final endMins = _endTime.value.hour * 60 + _endTime.value.minute;
+    if (endMins <= startMins) {
+      _showError('Invalid Time', 'End Time must be after Start Time.');
+      return;
+    }
+
+    final deadline = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      _endTime.value.hour,
+      _endTime.value.minute,
+    );
+    if (!_isScheduleMode.value && deadline.isBefore(DateTime.now())) {
+      _showError('Invalid Time', 'End Time for today must be in the future.');
       return;
     }
 
@@ -378,6 +391,9 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
         title: "Attendance • ${DateFormat("dd MMM").format(date)}",
         description: _questionController.text.trim(),
         eventDate: date,
+        eventTime: fmtTime(_startTime.value),
+        startTime: fmtTime(_startTime.value),
+        endTime: fmtTime(_endTime.value),
         options: options,
         photoRequiredOptionLabel: photoOption,
         allowVoteChange: _allowVoteChange.value,
@@ -1283,6 +1299,34 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                 ),
               ],
             ),
+            SizedBox(height: 10.h),
+            Row(
+              children: [
+                pickerBox(
+                  'Start Time',
+                  _startTime.value.format(context),
+                  () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _startTime.value,
+                    );
+                    if (picked != null) _startTime.value = picked;
+                  },
+                ),
+                SizedBox(width: 8.w),
+                pickerBox(
+                  'End Time',
+                  _endTime.value.format(context),
+                  () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _endTime.value,
+                    );
+                    if (picked != null) _endTime.value = picked;
+                  },
+                ),
+              ],
+            ),
             if (isSched) ...[
               SizedBox(height: 10.h),
               Row(
@@ -1319,34 +1363,6 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                         lastDate: today.add(const Duration(days: 365)),
                       );
                       if (picked != null) _endDate.value = picked;
-                    },
-                  ),
-                ],
-              ),
-              SizedBox(height: 8.h),
-              Row(
-                children: [
-                  pickerBox(
-                    'Start Time',
-                    _startTime.value.format(context),
-                    () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _startTime.value,
-                      );
-                      if (picked != null) _startTime.value = picked;
-                    },
-                  ),
-                  SizedBox(width: 8.w),
-                  pickerBox(
-                    'End Time',
-                    _endTime.value.format(context),
-                    () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _endTime.value,
-                      );
-                      if (picked != null) _endTime.value = picked;
                     },
                   ),
                 ],

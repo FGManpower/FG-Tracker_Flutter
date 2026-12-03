@@ -508,6 +508,7 @@ class SafeMapCard extends StatelessWidget {
   final bool showSearchBar;
   final bool showContainer;
   final double mapHeight;
+  final void Function(LatLng)? onMapTap;
 
   const SafeMapCard({
     Key? key,
@@ -527,6 +528,7 @@ class SafeMapCard extends StatelessWidget {
     this.showSearchBar = true,
     this.showContainer = true,
     this.mapHeight = 220,
+    this.onMapTap,
   }) : super(key: key);
 
   @override
@@ -592,6 +594,7 @@ class SafeMapCard extends StatelessWidget {
                   myLocationButtonEnabled: false,
                   mapToolbarEnabled: false,
                   onMapCreated: onMapCreated,
+                  onTap: onMapTap,
                   markers: markers,
                   circles: circles,
                   polylines: polylines,

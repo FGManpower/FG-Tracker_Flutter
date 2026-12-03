@@ -371,6 +371,7 @@ class AttendanceMyMembersRes {
   final int seatsUsed;
   final int seatsRemaining;
   final int? subscriptionId;
+  final List<Map<String, dynamic>> subscriptions;
 
   AttendanceMyMembersRes({
     required this.status,
@@ -381,12 +382,14 @@ class AttendanceMyMembersRes {
     required this.seatsUsed,
     required this.seatsRemaining,
     this.subscriptionId,
+    this.subscriptions = const [],
   });
 
   factory AttendanceMyMembersRes.fromJson(Map<String, dynamic> json) {
     final data = json['data'] as Map<String, dynamic>? ?? {};
     final rawMembers = data['members'] as List<dynamic>? ?? [];
     final rawAssigned = data['assignedMemberIds'] as List<dynamic>? ?? [];
+    final rawSubs = data['subscriptions'] as List<dynamic>? ?? [];
     return AttendanceMyMembersRes(
       status: json['status'] == true,
       message: json['message']?.toString() ?? '',
@@ -402,6 +405,10 @@ class AttendanceMyMembersRes {
       seatsUsed: (data['seatsUsed'] as num?)?.toInt() ?? 0,
       seatsRemaining: (data['seatsRemaining'] as num?)?.toInt() ?? 0,
       subscriptionId: (data['subscriptionId'] as num?)?.toInt(),
+      subscriptions: rawSubs
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
     );
   }
 }
@@ -414,6 +421,8 @@ class AttendanceCouponModel {
   final double discountValue;
   final double? maxDiscountAmount;
   final double estimatedDiscount;
+  final bool isEligible;
+  final String? ineligibleReason;
 
   AttendanceCouponModel({
     required this.id,
@@ -423,6 +432,8 @@ class AttendanceCouponModel {
     required this.discountValue,
     this.maxDiscountAmount,
     this.estimatedDiscount = 0,
+    this.isEligible = true,
+    this.ineligibleReason,
   });
 
   factory AttendanceCouponModel.fromJson(Map<String, dynamic> json) {
@@ -437,6 +448,8 @@ class AttendanceCouponModel {
           : null,
       estimatedDiscount:
           double.tryParse('${json['estimatedDiscount'] ?? 0}') ?? 0.0,
+      isEligible: json['isEligible'] != false,
+      ineligibleReason: json['ineligibleReason']?.toString(),
     );
   }
 }

@@ -377,6 +377,9 @@ class AttendanceController extends GetxController {
     required String title,
     String? description,
     required DateTime eventDate,
+    String? eventTime,
+    String? startTime,
+    String? endTime,
     required List<String> options,
     String? photoRequiredOptionLabel,
     bool allowVoteChange = true,
@@ -387,6 +390,9 @@ class AttendanceController extends GetxController {
       title: title,
       description: description,
       eventDate: _isoDate(eventDate),
+      eventTime: eventTime,
+      startTime: startTime,
+      endTime: endTime,
       options: [
         for (int i = 0; i < options.length; i++)
           {

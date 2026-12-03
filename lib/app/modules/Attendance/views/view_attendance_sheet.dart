@@ -929,21 +929,61 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                       ),
                     ),
                     SizedBox(height: 5.h),
-                    Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w700,
-                          color: color,
+                    Wrap(
+                      spacing: 6.w,
+                      runSpacing: 4.h,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 8.w, vertical: 3.h),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (voter.workMode == 'field_location')
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.w, vertical: 3.h),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF2FF),
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: Text(
+                              'Field (${voter.fieldLocations.isNotEmpty ? voter.fieldLocations.length : 1} punch-ins)',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: _accent,
+                              ),
+                            ),
+                          )
+                        else if (voter.workMode == 'fixed_location')
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.w, vertical: 3.h),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: Text(
+                              'Fixed (Office)',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: _textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
@@ -961,26 +1001,105 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
           ),
           if (voter.hasVoted) ...[
             SizedBox(height: 12.h),
-            _buildInfoRow(
-              icon: Icons.location_on_rounded,
-              title: location == null
-                  ? appL10n.attendance_noLocation
-                  : (location.name ??
-                      "${location.lat?.toStringAsFixed(5)}, ${location.lng?.toStringAsFixed(5)}"),
-              subtitle: location != null ? _locationSubtitle(voter) : null,
-              onView: location?.hasCoordinates == true
-                  ? () => _openMap(location!)
-                  : null,
-            ),
-            if (voter.photoFullUrl != null) ...[
-              SizedBox(height: 8.h),
+            if (voter.workMode == 'field_location' &&
+                voter.fieldLocations.isNotEmpty) ...[
+              for (int idx = 0; idx < voter.fieldLocations.length; idx++) ...[
+                _buildFieldPunchRow(voter, voter.fieldLocations[idx], idx + 1),
+                if (idx < voter.fieldLocations.length - 1)
+                  SizedBox(height: 8.h),
+              ],
+            ] else ...[
               _buildInfoRow(
-                icon: Icons.camera_alt_rounded,
-                title: appL10n.attendance_photoProof,
-                onView: () => _previewPhoto(voter),
+                icon: Icons.location_on_rounded,
+                title: location == null
+                    ? appL10n.attendance_noLocation
+                    : (location.name ??
+                        "${location.lat?.toStringAsFixed(5)}, ${location.lng?.toStringAsFixed(5)}"),
+                subtitle: location != null ? _locationSubtitle(voter) : null,
+                onView: location?.hasCoordinates == true
+                    ? () => _openMap(location!)
+                    : null,
               ),
+              if (voter.photoFullUrl != null) ...[
+                SizedBox(height: 8.h),
+                _buildInfoRow(
+                  icon: Icons.camera_alt_rounded,
+                  title: appL10n.attendance_photoProof,
+                  onView: () => _previewPhoto(voter),
+                ),
+              ],
             ],
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFieldPunchRow(
+      AttendanceVoter voter, AttendanceLocation loc, int index) {
+    final timeStr = loc.capturedAt != null
+        ? appDateFormat("hh:mm a").format(loc.capturedAt!)
+        : "";
+    final title = loc.name ??
+        (loc.hasCoordinates
+            ? "${loc.lat?.toStringAsFixed(5)}, ${loc.lng?.toStringAsFixed(5)}"
+            : appL10n.attendance_noLocation);
+    final photoUrl = loc.photoFullUrl ?? voter.photoFullUrl;
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.location_on_rounded, size: 15.sp, color: _accent),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(
+                  'Punch #$index${timeStr.isNotEmpty ? ' • $timeStr' : ''} — $title',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: _textDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          Row(
+            children: [
+              if (loc.hasCoordinates)
+                TextButton.icon(
+                  onPressed: () => _openMap(loc),
+                  icon: Icon(Icons.map_outlined, size: 14.sp),
+                  label: Text('View Map', style: TextStyle(fontSize: 11.5.sp)),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              if (photoUrl != null)
+                TextButton.icon(
+                  onPressed: () =>
+                      _previewPhotoUrl('${voter.name} • Punch #$index', photoUrl),
+                  icon: Icon(Icons.camera_alt_outlined, size: 14.sp),
+                  label: Text('View Photo', style: TextStyle(fontSize: 11.5.sp)),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -1087,7 +1206,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
   }
 
   void _previewPhoto(AttendanceVoter voter) {
-    final photo = voter.photoFullUrl;
+    _previewPhotoUrl(appL10n.attendance_photoProofOf(voter.name), voter.photoFullUrl);
+  }
+
+  void _previewPhotoUrl(String title, String? photo) {
     if (photo == null) return;
 
     showDialog(
@@ -1110,7 +1232,7 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(
-                      appL10n.attendance_photoProofOf(voter.name),
+                      title,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14.sp,

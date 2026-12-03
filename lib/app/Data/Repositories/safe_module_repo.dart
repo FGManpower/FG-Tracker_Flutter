@@ -175,4 +175,16 @@ class SafeModuleRepo {
   static Future<void> markAlertRead(int alertId) async {
     await HttpUtil().Authpatch('/safe/alerts/$alertId/read', data: {});
   }
+
+  static Future<({List<SafeTargetGroupModel> groups, List<SafeTargetMemberModel> members})>
+      getMonitorTargets() async {
+    final response = await HttpUtil().get('/safe/targets');
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    final rawGroups = (data['groups'] as List?) ?? const [];
+    final rawMembers = (data['members'] as List?) ?? const [];
+    return (
+      groups: rawGroups.whereType<Map<String, dynamic>>().map(SafeTargetGroupModel.fromJson).toList(),
+      members: rawMembers.whereType<Map<String, dynamic>>().map(SafeTargetMemberModel.fromJson).toList(),
+    );
+  }
 }

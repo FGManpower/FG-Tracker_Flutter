@@ -55,9 +55,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   final _cityCtrl = TextEditingController();
   final _localityCtrl = TextEditingController();
   final _pincodeCtrl = TextEditingController();
+  final _couponCtrl = TextEditingController();
   final _picker = ImagePicker();
   late String _targetScope = widget.plan.targetScope;
   final List<BannerTargetLocation> _selectedLocations = [];
+  List<BannerCouponItem> _eligibleCoupons = [];
+  bool _loadingCoupons = false;
+  bool _applyingCoupon = false;
+  BannerCouponApplyResult? _appliedCoupon;
 
   late Razorpay _razorpay;
 
@@ -142,6 +147,61 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       _ctaCtrl.text = 'Visit website';
     }
     _fetchSlots();
+    _fetchEligibleCoupons();
+  }
+
+  Future<void> _fetchEligibleCoupons() async {
+    setState(() => _loadingCoupons = true);
+    try {
+      final list = await BannerRepo.getEligibleCoupons(widget.plan.id);
+      if (mounted) {
+        setState(() {
+          _eligibleCoupons = list;
+          _loadingCoupons = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingCoupons = false);
+    }
+  }
+
+  Future<void> _applyCouponCode(String rawCode) async {
+    final code = rawCode.trim().toUpperCase();
+    if (code.isEmpty) {
+      Fluttertoast.showToast(msg: 'Enter a coupon code');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _applyingCoupon = true);
+    try {
+      final res = await BannerRepo.applyCoupon(
+        planId: widget.plan.id,
+        code: code,
+      );
+      if (!mounted) return;
+      setState(() {
+        _appliedCoupon = res;
+        _couponCtrl.text = res.code;
+        _pendingBannerId = null; // Force fresh order with coupon
+      });
+      Fluttertoast.showToast(
+        msg: 'Coupon ${res.code} applied! Saved ${widget.plan.pricing.formatAmount(res.discountAmount)}',
+      );
+    } catch (e) {
+      if (mounted) {
+        Fluttertoast.showToast(msg: e.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _applyingCoupon = false);
+    }
+  }
+
+  void _removeCoupon() {
+    setState(() {
+      _appliedCoupon = null;
+      _couponCtrl.clear();
+      _pendingBannerId = null;
+    });
   }
 
   @override
@@ -157,6 +217,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     _cityCtrl.dispose();
     _localityCtrl.dispose();
     _pincodeCtrl.dispose();
+    _couponCtrl.dispose();
     super.dispose();
   }
 
@@ -322,7 +383,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 ));
       _pendingBannerId = bannerId;
 
-      final order = await BannerRepo.createOrder(bannerId);
+      final order = await BannerRepo.createOrder(
+        bannerId,
+        couponCode: _appliedCoupon?.code,
+      );
       _pendingOrder = order;
 
       final Map<String, dynamic> options = {
@@ -937,7 +1001,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 .map((s) => DropdownMenuItem(
                       value: s,
                       child: Text(s == 'all'
-                          ? 'Pan-India (All Users)'
+                          ? 'Global (All Users)'
                           : '${s.toUpperCase()} Wise'),
                     ))
                 .toList(),
@@ -1242,6 +1306,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 _buildActionGrid(),
                 SizedBox(height: 12.h),
                 _buildActionFields(),
+                SizedBox(height: 16.h),
+                _buildCouponCard(),
               ],
             ),
           ),
@@ -1962,8 +2028,205 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     );
   }
 
+  Widget _buildCouponCard() {
+    final pricing = widget.plan.pricing;
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.textbordercolor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.local_offer_outlined,
+                size: 18.sp,
+                color: ToggleThemeData.darkPurple,
+              ),
+              SizedBox(width: 6.w),
+              Text(
+                'Apply Coupon',
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.authTextNavy,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          if (_appliedCoupon != null)
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(color: Colors.green.shade400),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.green, size: 18),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      '${_appliedCoupon!.code} applied • Saved ${pricing.formatAmount(_appliedCoupon!.discountAmount)}',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.green.shade800,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _removeCoupon,
+                    child: const Text(
+                      'Remove',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _couponCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: _bannerInputDecoration(
+                      hint: 'Enter coupon code',
+                      icon: Icons.confirmation_number_outlined,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                SizedBox(
+                  height: 46.h,
+                  child: ElevatedButton(
+                    onPressed: _applyingCoupon
+                        ? null
+                        : () => _applyCouponCode(_couponCtrl.text),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ToggleThemeData.darkPurple,
+                      foregroundColor: AppColors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: _applyingCoupon
+                        ? SizedBox(
+                            width: 16.w,
+                            height: 16.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Apply'),
+                  ),
+                ),
+              ],
+            ),
+          if (_loadingCoupons) ...[
+            SizedBox(height: 10.h),
+            const LinearProgressIndicator(minHeight: 2),
+          ] else if (_eligibleCoupons.isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            Text(
+              'Available Coupons',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
+                color: AppColors.authTextNavy,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            ..._eligibleCoupons.map((c) {
+              final isApplied = _appliedCoupon?.code == c.code;
+              final offerText = c.discountType == 'percentage'
+                  ? '${c.discountValue.toStringAsFixed(0)}% OFF'
+                  : '${pricing.formatAmount(c.discountValue)} OFF';
+              return Container(
+                margin: EdgeInsets.only(bottom: 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: isApplied
+                      ? Colors.green.withValues(alpha: 0.06)
+                      : AppColors.primaryBackground,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(
+                    color: isApplied
+                        ? Colors.green.shade400
+                        : AppColors.textbordercolor,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${c.code}  •  $offerText',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.authTextNavy,
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            c.eligible
+                                ? 'Save ${pricing.formatAmount(c.discountAmount)} on this plan'
+                                : (c.reason ?? 'Not eligible for this plan'),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: c.eligible
+                                  ? Colors.green.shade700
+                                  : Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: (!c.eligible || isApplied || _applyingCoupon)
+                          ? null
+                          : () => _applyCouponCode(c.code),
+                      child: Text(
+                        isApplied ? 'Applied ✓' : 'Apply',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: isApplied
+                              ? Colors.green
+                              : (c.eligible
+                                  ? ToggleThemeData.darkPurple
+                                  : Colors.grey),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildBannerFooter() {
     final pricing = widget.plan.pricing;
+    final double displayTotal =
+        _appliedCoupon != null ? _appliedCoupon!.totalAmount : pricing.totalAmount;
     final bool ready = _isBannerStepReady;
     return Container(
       decoration: BoxDecoration(
@@ -1986,17 +2249,34 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    pricing.formatAmount(pricing.totalAmount),
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.authTextNavy,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        pricing.formatAmount(displayTotal),
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontFamily: FontFamily.interBold,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.authTextNavy,
+                        ),
+                      ),
+                      if (_appliedCoupon != null) ...[
+                        SizedBox(width: 6.w),
+                        Text(
+                          pricing.formatAmount(pricing.totalAmount),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            decoration: TextDecoration.lineThrough,
+                            color: AppColors.primarySecondaryElementText,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   Text(
-                    'for ${widget.plan.durationDays} days',
+                    _appliedCoupon != null
+                        ? '${_appliedCoupon!.code} applied • ${widget.plan.durationDays} days'
+                        : 'for ${widget.plan.durationDays} days',
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       fontFamily: FontFamily.interRegular,

@@ -375,7 +375,17 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                     color: AttendanceV2Theme.textPrimary,
                   ),
                 ),
-                if (c.description != null && c.description!.isNotEmpty)
+                if (!c.isEligible && c.ineligibleReason != null)
+                  Text(
+                    c.ineligibleReason!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5.sp,
+                      color: Colors.orange.shade700,
+                    ),
+                  )
+                else if (c.description != null && c.description!.isNotEmpty)
                   Text(
                     c.description!,
                     maxLines: 1,
@@ -389,9 +399,11 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: isApplied
-                ? onRemoveCoupon
-                : () => onSelectCoupon?.call(c.code),
+            onPressed: !c.isEligible
+                ? null
+                : (isApplied
+                    ? onRemoveCoupon
+                    : () => onSelectCoupon?.call(c.code)),
             style: TextButton.styleFrom(
               foregroundColor:
                   isApplied ? Colors.red.shade600 : AttendanceV2Theme.primary,
@@ -400,7 +412,9 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
-              isApplied ? 'Applied ×' : 'Apply',
+              !c.isEligible
+                  ? 'Ineligible'
+                  : (isApplied ? 'Applied ×' : 'Apply'),
               style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
             ),
           ),

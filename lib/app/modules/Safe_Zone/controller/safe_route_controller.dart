@@ -13,6 +13,7 @@ class RouteOption {
   final int etaMin;
   final bool recommended;
   final Color color;
+  final List<LatLng> points;
 
   RouteOption(
       this.id,
@@ -21,6 +22,7 @@ class RouteOption {
       this.etaMin, {
         this.recommended = false,
         required this.color,
+        this.points = const [],
       });
 }
 
@@ -51,15 +53,18 @@ class SafeRouteController extends GetxController
 
   final TextEditingController searchController = TextEditingController();
 
-  final RxString selectedMember = "Rahul Verma".obs;
-  final RxString memberPhone = "+91 98765 43210".obs;
+  final RxString selectedMember = "Select Member".obs;
+  final RxString memberPhone = "".obs;
   final RxnInt selectedTargetUserId = RxnInt();
   final RxString startLocation = "Chembur, Mumbai".obs;
   final RxString destinationLocation = "Ghatkopar, Mumbai".obs;
 
-  final RxString selectedGroup = "FG Manpower Team".obs;
+  final RxString selectedGroup = "Select Group".obs;
   final RxnInt selectedGroupId = RxnInt();
   final RxInt selectedGroupMemberIndex = 0.obs;
+
+  final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
+  final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
 
   final RxBool isSaving = false.obs;
   final RxList<SafeRouteModel> savedRoutes = <SafeRouteModel>[].obs;
@@ -99,7 +104,7 @@ class SafeRouteController extends GetxController
     ),
   ];
 
-  final List<RouteOption> routes = [
+  final RxList<RouteOption> routes = <RouteOption>[
     RouteOption(
       "A",
       "Route A",
@@ -122,7 +127,7 @@ class SafeRouteController extends GetxController
       35,
       color: const Color(0xFFB8B0FF),
     ),
-  ];
+  ].obs;
 
   final RxString selectedRouteId = "A".obs;
 
@@ -130,8 +135,13 @@ class SafeRouteController extends GetxController
   final RxInt individualDeviationIndex = 2.obs;
   final RxInt groupDeviationIndex = 2.obs;
 
-  final LatLng startLatLng = const LatLng(19.0522, 72.8973);
-  final LatLng endLatLng = const LatLng(19.0863, 72.9080);
+  final Rx<LatLng> startLatLngRx = const LatLng(19.0522, 72.8973).obs;
+  final Rx<LatLng> endLatLngRx = const LatLng(19.0863, 72.9080).obs;
+  LatLng get startLatLng => startLatLngRx.value;
+  LatLng get endLatLng => endLatLngRx.value;
+
+  final GetConnect _connect = GetConnect();
+  final RxBool isFetchingRoutes = false.obs;
 
   @override
   void onInit() {
@@ -146,6 +156,121 @@ class SafeRouteController extends GetxController
     });
 
     loadSavedRoutes();
+    loadMonitorTargets();
+    fetchAlternativeRoutes();
+  }
+
+  Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
+    if (query.trim().length < 3) return [];
+    try {
+      final response = await _connect.get(
+        'https://nominatim.openstreetmap.org/search',
+        query: {'q': query.trim(), 'format': 'json', 'limit': '6'},
+        headers: {'User-Agent': 'FGTrackerApp/1.0'},
+      );
+      if (response.status.hasError || response.body is! List) return [];
+      return (response.body as List)
+          .whereType<Map>()
+          .map((item) => {
+                'name': (item['display_name'] ?? '').toString(),
+                'lat': double.tryParse(item['lat']?.toString() ?? '0') ?? 0.0,
+                'lng': double.tryParse(item['lon']?.toString() ?? '0') ?? 0.0,
+              })
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> setStartPlace(String name, double lat, double lng) async {
+    startLocation.value = name.split(',').take(2).join(', ').trim();
+    startLatLngRx.value = LatLng(lat, lng);
+    await fetchAlternativeRoutes();
+  }
+
+  Future<void> setDestinationPlace(String name, double lat, double lng) async {
+    destinationLocation.value = name.split(',').take(2).join(', ').trim();
+    endLatLngRx.value = LatLng(lat, lng);
+    await fetchAlternativeRoutes();
+  }
+
+  Future<void> fetchAlternativeRoutes() async {
+    try {
+      isFetchingRoutes.value = true;
+      final url =
+          'https://router.project-osrm.org/route/v1/driving/${startLatLng.longitude},${startLatLng.latitude};${endLatLng.longitude},${endLatLng.latitude}';
+      final response = await _connect.get(
+        url,
+        query: {'alternatives': 'true', 'overview': 'full', 'geometries': 'geojson'},
+      );
+      if (response.status.hasError || response.body is! Map) return;
+      final rawRoutes = (response.body['routes'] as List?) ?? const [];
+      if (rawRoutes.isEmpty) return;
+
+      const labels = ['A', 'B', 'C'];
+      final parsed = <RouteOption>[];
+      for (int i = 0; i < rawRoutes.length && i < 3; i++) {
+        final r = rawRoutes[i] as Map;
+        final distKm = ((r['distance'] as num?)?.toDouble() ?? 0.0) / 1000.0;
+        final etaMin = (((r['duration'] as num?)?.toDouble() ?? 0.0) / 60.0).round().clamp(1, 9999);
+        final coords = ((r['geometry']?['coordinates']) as List?) ?? const [];
+        final pts = coords
+            .whereType<List>()
+            .where((c) => c.length >= 2)
+            .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
+            .toList();
+
+        parsed.add(
+          RouteOption(
+            labels[i],
+            'Route ${labels[i]}',
+            double.parse(distKm.toStringAsFixed(1)),
+            etaMin,
+            recommended: i == 0,
+            color: i == 0 ? const Color(0xFF5A3EFE) : const Color(0xFFB8B0FF),
+            points: pts,
+          ),
+        );
+      }
+
+      if (parsed.isNotEmpty) {
+        routes.assignAll(parsed);
+        selectedRouteId.value = parsed.first.id;
+        fitRouteBounds(isGroup: isGroupTab);
+      }
+    } catch (e) {
+      AppLog.e('fetchAlternativeRoutes error: $e');
+    } finally {
+      isFetchingRoutes.value = false;
+    }
+  }
+
+  Future<void> loadMonitorTargets() async {
+    try {
+      final res = await SafeModuleRepo.getMonitorTargets();
+      availableGroups.assignAll(res.groups);
+      availableMembers.assignAll(res.members);
+
+      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(res.members.first);
+      }
+      if (res.groups.isNotEmpty && selectedGroupId.value == null) {
+        selectGroup(res.groups.first);
+      }
+    } catch (e) {
+      AppLog.e('loadMonitorTargets error: $e');
+    }
+  }
+
+  void selectMember(SafeTargetMemberModel member) {
+    selectedTargetUserId.value = member.userId;
+    selectedMember.value = member.name;
+    memberPhone.value = member.mobileNo;
+  }
+
+  void selectGroup(SafeTargetGroupModel group) {
+    selectedGroupId.value = group.id;
+    selectedGroup.value = group.groupName;
   }
 
   Future<void> loadSavedRoutes() async {
@@ -228,6 +353,11 @@ class SafeRouteController extends GetxController
     final tmp = startLocation.value;
     startLocation.value = destinationLocation.value;
     destinationLocation.value = tmp;
+
+    final tmpLatLng = startLatLngRx.value;
+    startLatLngRx.value = endLatLngRx.value;
+    endLatLngRx.value = tmpLatLng;
+    fetchAlternativeRoutes();
   }
 
   void setStartLocation(String value) {
@@ -321,6 +451,10 @@ class SafeRouteController extends GetxController
   }
 
   List<LatLng> polylineFor(String id) {
+    final found = routes.firstWhereOrNull((r) => r.id == id);
+    if (found != null && found.points.isNotEmpty) {
+      return found.points;
+    }
     switch (id) {
       case "A":
         return const [

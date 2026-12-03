@@ -56,11 +56,14 @@ class SafeZoneView extends StatelessWidget {
           SafeCard(
             title: context.l10n.safety_stepSelectMember(1),
             innerCard: true,
-            child: Obx(() => SafeMemberCard(
-              name: controller.selectedIndividualMember.value,
-              phone: controller.memberPhone.value,
-              showContainer: false,
-            )),
+            child: GestureDetector(
+              onTap: () => _showMemberPicker(context, controller),
+              child: Obx(() => SafeMemberCard(
+                name: controller.selectedIndividualMember.value,
+                phone: controller.memberPhone.value,
+                showContainer: false,
+              )),
+            ),
           ),
           SizedBox(height: 16.h),
           SafeCard(
@@ -71,6 +74,8 @@ class SafeZoneView extends StatelessWidget {
           ),
           SizedBox(height: 16.h),
           _buildCombinedRadiusLocationCard(controller, isGroup: false),
+          SizedBox(height: 16.h),
+          _buildScheduleCard(context, controller),
           SizedBox(height: 16.h),
 
           GestureDetector(
@@ -107,10 +112,13 @@ class SafeZoneView extends StatelessWidget {
           SafeCard(
             title: context.l10n.safety_stepSelectGroup(1),
             innerCard: true,
-            child: Obx(() => SafeGroupCard(
-              groupName: controller.selectedGroup.value,
-              showContainer: false,
-            )),
+            child: GestureDetector(
+              onTap: () => _showGroupPicker(context, controller),
+              child: Obx(() => SafeGroupCard(
+                groupName: controller.selectedGroup.value,
+                showContainer: false,
+              )),
+            ),
           ),
           SizedBox(height: 16.h),
           SafeCard(
@@ -121,6 +129,8 @@ class SafeZoneView extends StatelessWidget {
           ),
           SizedBox(height: 16.h),
           _buildCombinedRadiusLocationCard(controller, isGroup: true),
+          SizedBox(height: 16.h),
+          _buildScheduleCard(context, controller),
           SizedBox(height: 16.h),
 
           GestureDetector(
@@ -153,59 +163,113 @@ class SafeZoneView extends StatelessWidget {
       children: [
         Obx(() {
           final LatLng pos = controller.selectedLocation.value;
+          final bool isPoly = controller.isPolygonMode.value;
           final double radius = isGroup
               ? controller.radiusOptions[controller.groupRadiusIndex.value]
               : controller.radiusOptions[controller.individualRadiusIndex.value];
 
-          final List<LatLng> points = _calculateCirclePoints(pos, radius);
+          final List<LatLng> points = isPoly
+              ? controller.polygonPoints.toList()
+              : _calculateCirclePoints(pos, radius);
 
-          final Set<Polygon> fillPolygon = {
-            Polygon(
-              polygonId: PolygonId('safe_zone_fill_$radius'),
-              points: points,
-              fillColor: SafeColors.primary.withOpacity(0.18),
-              strokeColor: Colors.transparent,
-              strokeWidth: 0,
-            ),
-          };
+          final Set<Polygon> fillPolygon = points.length >= 3
+              ? {
+                  Polygon(
+                    polygonId: PolygonId('safe_zone_fill_${isPoly}_$radius'),
+                    points: points,
+                    fillColor: SafeColors.primary.withOpacity(0.18),
+                    strokeColor: isPoly ? SafeColors.primary : Colors.transparent,
+                    strokeWidth: isPoly ? 2 : 0,
+                  ),
+                }
+              : {};
 
-          final Set<Polyline> dashedPolyline = {
-            Polyline(
-              polylineId: PolylineId('safe_zone_dash_$radius'),
-              points: List<LatLng>.from(points)..add(points.first),
-              color: SafeColors.primary,
-              width: 2,
-              patterns: [
-                PatternItem.dash(12),
-                PatternItem.gap(8),
-              ],
-            ),
-          };
+          final Set<Polyline> dashedPolyline = !isPoly && points.isNotEmpty
+              ? {
+                  Polyline(
+                    polylineId: PolylineId('safe_zone_dash_$radius'),
+                    points: List<LatLng>.from(points)..add(points.first),
+                    color: SafeColors.primary,
+                    width: 2,
+                    patterns: [
+                      PatternItem.dash(12),
+                      PatternItem.gap(8),
+                    ],
+                  ),
+                }
+              : {};
 
-          return SafeMapCard(
-            showContainer: false,
-            mapKey: ValueKey('map_${isGroup}_$radius'),
-            searchController: controller.searchController,
-            onSearchSubmit: (val) => controller.searchLocation(val),
-            onClearSearch: controller.clearSearch,
-            onMapCreated: (mapCtrl) =>
-                controller.onMapCreated(mapCtrl, isGroup: isGroup),
-            onRecenter: () => controller.reCenterMap(isGroup: isGroup),
-            onZoomIn: () => controller.zoomIn(isGroup: isGroup),
-            onZoomOut: () => controller.zoomOut(isGroup: isGroup),
-            initialCamera: CameraPosition(
-                target: pos, zoom: controller.getZoomLevel(radius)),
-            mapHeight: 200,
-            markers: {
-              Marker(
-                markerId: const MarkerId('location'),
-                position: pos,
-                icon: BitmapDescriptor.defaultMarkerWithHue(
-                    BitmapDescriptor.hueViolet),
+          final Set<Marker> mapMarkers = isPoly
+              ? {
+                  for (int i = 0; i < points.length; i++)
+                    Marker(
+                      markerId: MarkerId('poly_pt_$i'),
+                      position: points[i],
+                      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
+                    ),
+                }
+              : {
+                  Marker(
+                    markerId: const MarkerId('location'),
+                    position: pos,
+                    icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
+                  ),
+                };
+
+          return Column(
+            children: [
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('Circle'),
+                    selected: !isPoly,
+                    onSelected: (_) => controller.isPolygonMode.value = false,
+                  ),
+                  SizedBox(width: 8.w),
+                  ChoiceChip(
+                    label: Text('Polygon (${controller.polygonPoints.length} pts)'),
+                    selected: isPoly,
+                    onSelected: (_) => controller.isPolygonMode.value = true,
+                  ),
+                  const Spacer(),
+                  if (isPoly && controller.polygonPoints.isNotEmpty) ...[
+                    TextButton(
+                      onPressed: () => controller.polygonPoints.removeLast(),
+                      child: const Text('Undo'),
+                    ),
+                    TextButton(
+                      onPressed: () => controller.polygonPoints.clear(),
+                      child: const Text('Clear', style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ],
               ),
-            },
-            polygons: fillPolygon,
-            polylines: dashedPolyline,
+              if (isPoly)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 6.h),
+                  child: Text(
+                    'Tap on the map to add at least 3 polygon corners',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
+                  ),
+                ),
+              SafeMapCard(
+                showContainer: false,
+                mapKey: ValueKey('map_${isGroup}_${isPoly}_$radius'),
+                searchController: controller.searchController,
+                onSearchSubmit: (val) => controller.searchLocation(val),
+                onClearSearch: controller.clearSearch,
+                onMapCreated: (mapCtrl) => controller.onMapCreated(mapCtrl, isGroup: isGroup),
+                onMapTap: isPoly ? (latLng) => controller.polygonPoints.add(latLng) : null,
+                onRecenter: () => controller.reCenterMap(isGroup: isGroup),
+                onZoomIn: () => controller.zoomIn(isGroup: isGroup),
+                onZoomOut: () => controller.zoomOut(isGroup: isGroup),
+                initialCamera: CameraPosition(target: pos, zoom: controller.getZoomLevel(radius)),
+                mapHeight: 200,
+                markers: mapMarkers,
+                polygons: fillPolygon,
+                polylines: dashedPolyline,
+              ),
+            ],
           );
         }),
 
@@ -271,6 +335,94 @@ class SafeZoneView extends StatelessWidget {
       ],
     );
   }
+  Widget _buildScheduleCard(BuildContext context, SafeZoneController controller) {
+    const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return SafeCard(
+      title: 'Active Time Schedule (Optional)',
+      innerCard: true,
+      child: Obx(() {
+        final enabled = controller.scheduleEnabled.value;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  enabled ? 'Active during selected hours' : 'Active 24/7 (Always)',
+                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500),
+                ),
+                Switch(
+                  value: enabled,
+                  activeColor: SafeColors.primary,
+                  onChanged: (v) => controller.scheduleEnabled.value = v,
+                ),
+              ],
+            ),
+            if (enabled) ...[
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 9, minute: 0),
+                        );
+                        if (picked != null) {
+                          controller.startTime.value =
+                              '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                        }
+                      },
+                      child: Text('Start: ${controller.startTime.value}'),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 18, minute: 0),
+                        );
+                        if (picked != null) {
+                          controller.endTime.value =
+                              '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                        }
+                      },
+                      child: Text('End: ${controller.endTime.value}'),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10.h),
+              Wrap(
+                spacing: 6.w,
+                children: List.generate(7, (dayIdx) {
+                  final selected = controller.activeDays.contains(dayIdx);
+                  return FilterChip(
+                    label: Text(dayLabels[dayIdx], style: TextStyle(fontSize: 11.sp)),
+                    selected: selected,
+                    onSelected: (val) {
+                      if (val) {
+                        if (!controller.activeDays.contains(dayIdx)) {
+                          controller.activeDays.add(dayIdx);
+                        }
+                      } else {
+                        controller.activeDays.remove(dayIdx);
+                      }
+                    },
+                  );
+                }),
+              ),
+            ],
+          ],
+        );
+      }),
+    );
+  }
+
   List<LatLng> _calculateCirclePoints(LatLng center, double radiusInMeters) {
     final List<LatLng> points = [];
     const int numberOfPoints = 120;
@@ -739,4 +891,95 @@ class _HelpArrowPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
     return false;
   }
+}
+
+void _showMemberPicker(BuildContext context, SafeZoneController controller) {
+  Get.bottomSheet(
+    Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Member', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+          SizedBox(height: 12.h),
+          Obx(() {
+            if (controller.availableMembers.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: Text('No group members found')),
+              );
+            }
+            return Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: controller.availableMembers.length,
+                itemBuilder: (_, idx) {
+                  final m = controller.availableMembers[idx];
+                  return ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.person)),
+                    title: Text(m.name),
+                    subtitle: Text(m.mobileNo),
+                    onTap: () {
+                      controller.selectMember(m);
+                      Get.back();
+                    },
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      ),
+    ),
+  );
+}
+
+void _showGroupPicker(BuildContext context, SafeZoneController controller) {
+  Get.bottomSheet(
+    Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Group', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+          SizedBox(height: 12.h),
+          Obx(() {
+            if (controller.availableGroups.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: Text('No admin groups found')),
+              );
+            }
+            return Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: controller.availableGroups.length,
+                itemBuilder: (_, idx) {
+                  final g = controller.availableGroups[idx];
+                  return ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.group)),
+                    title: Text(g.groupName),
+                    onTap: () {
+                      controller.selectGroup(g);
+                      Get.back();
+                    },
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      ),
+    ),
+  );
 }

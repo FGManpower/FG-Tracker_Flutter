@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
@@ -10,6 +11,20 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+class _MapSearchSuggestion {
+  final String title;
+  final String subtitle;
+  final String? placeId;
+  final LatLng? latLng;
+
+  const _MapSearchSuggestion({
+    required this.title,
+    required this.subtitle,
+    this.placeId,
+    this.latLng,
+  });
+}
 
 class BannerMapLocationPickerScreen extends StatefulWidget {
   final String targetScope;
@@ -28,14 +43,19 @@ class BannerMapLocationPickerScreen extends StatefulWidget {
 
 class _BannerMapLocationPickerScreenState
     extends State<BannerMapLocationPickerScreen> {
-  static const LatLng _defaultCenter = LatLng(20.5937, 78.9629); // India center
+  static const LatLng _defaultCenter = LatLng(20.5937, 78.9629);
+  static const String _googleApiKey =
+      'AIzaSyAgt-V8kmcQJb_6Cj6LHArWfhWjVPh7N_Q';
 
   GoogleMapController? _mapCtrl;
   final TextEditingController _searchCtrl = TextEditingController();
+  final Dio _dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 6)));
+  Timer? _searchDebounce;
 
   LatLng _currentCenter = _defaultCenter;
   bool _resolvingAddress = false;
   bool _searching = false;
+  List<_MapSearchSuggestion> _suggestions = [];
   BannerTargetLocation? _pinnedLocation;
   late final List<BannerTargetLocation> _selectedLocations =
       List<BannerTargetLocation>.from(widget.initialLocations);
@@ -48,8 +68,10 @@ class _BannerMapLocationPickerScreenState
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     _mapCtrl?.dispose();
+    _dio.close();
     super.dispose();
   }
 
@@ -104,30 +126,171 @@ class _BannerMapLocationPickerScreenState
     }
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    if (query.length < 2) {
+      if (_suggestions.isNotEmpty) {
+        setState(() => _suggestions = []);
+      }
+      return;
+    }
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 350),
+      () => _fetchSuggestions(query),
+    );
+  }
+
+  Future<void> _fetchSuggestions(String query) async {
+    if (!mounted) return;
+    setState(() => _searching = true);
+    final List<_MapSearchSuggestion> results = [];
+
+    // 1. Try Google Places Autocomplete API for real-time dropdown suggestions
+    try {
+      final resp = await _dio.get(
+        'https://maps.googleapis.com/maps/api/place/autocomplete/json',
+        queryParameters: {
+          'input': query,
+          'key': _googleApiKey,
+        },
+      );
+      final data = resp.data;
+      if (data is Map && data['status'] == 'OK') {
+        final preds = (data['predictions'] as List?) ?? const [];
+        for (final p in preds.take(6)) {
+          if (p is! Map) continue;
+          final sf = p['structured_formatting'] as Map?;
+          final mainText = (sf?['main_text'] ?? p['description'] ?? '').toString();
+          final secondaryText = (sf?['secondary_text'] ?? '').toString();
+          final placeId = p['place_id']?.toString();
+          if (mainText.isNotEmpty) {
+            results.add(
+              _MapSearchSuggestion(
+                title: mainText,
+                subtitle: secondaryText,
+                placeId: placeId,
+              ),
+            );
+          }
+        }
+      }
+    } catch (_) {
+      // Fall back to native geocoding below
+    }
+
+    // 2. Fallback to device geocoding (locationFromAddress + placemarkFromCoordinates)
+    if (results.isEmpty) {
+      try {
+        final locs = await locationFromAddress(query);
+        for (final loc in locs.take(5)) {
+          final latLng = LatLng(loc.latitude, loc.longitude);
+          String title = query;
+          String subtitle =
+              '${loc.latitude.toStringAsFixed(4)}, ${loc.longitude.toStringAsFixed(4)}';
+          try {
+            final pms =
+                await placemarkFromCoordinates(loc.latitude, loc.longitude);
+            if (pms.isNotEmpty) {
+              final p = pms.first;
+              final parts = [
+                p.subLocality ?? '',
+                p.locality ?? p.subAdministrativeArea ?? '',
+                p.administrativeArea ?? '',
+                p.postalCode ?? '',
+              ].where((s) => s.trim().isNotEmpty).toSet().toList();
+              if (parts.isNotEmpty) {
+                title = parts.first;
+                subtitle = parts.join(', ');
+              }
+            }
+          } catch (_) {}
+          results.add(
+            _MapSearchSuggestion(
+              title: title,
+              subtitle: subtitle,
+              latLng: latLng,
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _suggestions = results;
+      _searching = false;
+    });
+  }
+
+  Future<void> _selectSuggestion(_MapSearchSuggestion s) async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _suggestions = [];
+      _searchCtrl.text = s.subtitle.isNotEmpty ? '${s.title}, ${s.subtitle}' : s.title;
+      _searching = true;
+    });
+
+    try {
+      LatLng? target = s.latLng;
+      if (target == null && s.placeId != null) {
+        final resp = await _dio.get(
+          'https://maps.googleapis.com/maps/api/place/details/json',
+          queryParameters: {
+            'place_id': s.placeId,
+            'fields': 'geometry',
+            'key': _googleApiKey,
+          },
+        );
+        final loc = resp.data?['result']?['geometry']?['location'];
+        if (loc is Map && loc['lat'] != null && loc['lng'] != null) {
+          target = LatLng(
+            (loc['lat'] as num).toDouble(),
+            (loc['lng'] as num).toDouble(),
+          );
+        }
+      }
+
+      if (target == null) {
+        final fallback = await locationFromAddress(
+          s.subtitle.isNotEmpty ? '${s.title}, ${s.subtitle}' : s.title,
+        );
+        if (fallback.isNotEmpty) {
+          target = LatLng(fallback.first.latitude, fallback.first.longitude);
+        }
+      }
+
+      if (target != null) {
+        _currentCenter = target;
+        final zoom = widget.targetScope == 'state'
+            ? 7.0
+            : (widget.targetScope == 'city' ? 11.5 : 14.5);
+        await _mapCtrl?.animateCamera(
+          CameraUpdate.newLatLngZoom(target, zoom),
+        );
+        await _reverseGeocode(target);
+      } else {
+        Fluttertoast.showToast(msg: 'Could not resolve coordinates');
+      }
+    } catch (_) {
+      Fluttertoast.showToast(msg: 'Could not locate selected place');
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
   Future<void> _searchPlace() async {
     final query = _searchCtrl.text.trim();
     if (query.isEmpty) return;
-    FocusScope.of(context).unfocus();
-    setState(() => _searching = true);
-    try {
-      final results = await locationFromAddress(query);
-      if (results.isEmpty) {
-        Fluttertoast.showToast(msg: 'Location not found');
-        return;
-      }
-      final target = LatLng(results.first.latitude, results.first.longitude);
-      _currentCenter = target;
-      final zoom = widget.targetScope == 'state'
-          ? 7.0
-          : (widget.targetScope == 'city' ? 11.5 : 14.5);
-      await _mapCtrl?.animateCamera(
-        CameraUpdate.newLatLngZoom(target, zoom),
-      );
-      await _reverseGeocode(target);
-    } catch (e) {
-      Fluttertoast.showToast(msg: 'Could not find "$query"');
-    } finally {
-      if (mounted) setState(() => _searching = false);
+    if (_suggestions.isNotEmpty) {
+      await _selectSuggestion(_suggestions.first);
+      return;
+    }
+    await _fetchSuggestions(query);
+    if (_suggestions.isNotEmpty) {
+      await _selectSuggestion(_suggestions.first);
+    } else {
+      Fluttertoast.showToast(msg: 'Location not found');
     }
   }
 
@@ -194,7 +357,8 @@ class _BannerMapLocationPickerScreenState
     final exists = _selectedLocations
         .any((e) => e.dedupKey(widget.targetScope) == key);
     if (exists) {
-      Fluttertoast.showToast(msg: '${loc.shortLabel(widget.targetScope)} already added');
+      Fluttertoast.showToast(
+          msg: '${loc.shortLabel(widget.targetScope)} already added');
       return;
     }
     setState(() => _selectedLocations.add(loc));
@@ -205,7 +369,8 @@ class _BannerMapLocationPickerScreenState
       .entries
       .map(
         (entry) => Marker(
-          markerId: MarkerId('loc_${entry.key}_${entry.value.dedupKey(widget.targetScope)}'),
+          markerId: MarkerId(
+              'loc_${entry.key}_${entry.value.dedupKey(widget.targetScope)}'),
           position: LatLng(entry.value.latitude, entry.value.longitude),
           infoWindow: InfoWindow(
             title: entry.value.shortLabel(widget.targetScope),
@@ -272,6 +437,9 @@ class _BannerMapLocationPickerScreenState
                   onCameraMove: (pos) => _currentCenter = pos.target,
                   onCameraIdle: () => _reverseGeocode(_currentCenter),
                   onTap: (latLng) async {
+                    if (_suggestions.isNotEmpty) {
+                      setState(() => _suggestions = []);
+                    }
                     _currentCenter = latLng;
                     await _mapCtrl?.animateCamera(
                       CameraUpdate.newLatLng(latLng),
@@ -293,57 +461,130 @@ class _BannerMapLocationPickerScreenState
                   ),
                 ),
 
-                // Top Search Box
+                // Top Search Box + Real-Time Dropdown List
                 Positioned(
                   top: 12.h,
                   left: 12.w,
                   right: 12.w,
-                  child: Material(
-                    elevation: 4,
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Material(
+                        elevation: 4,
                         borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      padding: EdgeInsets.symmetric(horizontal: 10.w),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.search,
-                            color: ToggleThemeData.darkPurple,
-                            size: 20.sp,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
-                          SizedBox(width: 8.w),
-                          Expanded(
-                            child: TextField(
-                              controller: _searchCtrl,
-                              textInputAction: TextInputAction.search,
-                              onSubmitted: (_) => _searchPlace(),
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                hintText:
-                                    'Search city, area, locality or pincode...',
+                          padding: EdgeInsets.symmetric(horizontal: 10.w),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.search,
+                                color: ToggleThemeData.darkPurple,
+                                size: 20.sp,
                               ),
-                            ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchCtrl,
+                                  textInputAction: TextInputAction.search,
+                                  onChanged: _onSearchChanged,
+                                  onSubmitted: (_) => _searchPlace(),
+                                  decoration: const InputDecoration(
+                                    border: InputBorder.none,
+                                    hintText:
+                                        'Search pincode, locality, city or state...',
+                                  ),
+                                ),
+                              ),
+                              if (_searchCtrl.text.isNotEmpty && !_searching)
+                                IconButton(
+                                  onPressed: () {
+                                    _searchCtrl.clear();
+                                    setState(() => _suggestions = []);
+                                  },
+                                  icon: const Icon(Icons.close, size: 18),
+                                  color: Colors.grey.shade600,
+                                ),
+                              if (_searching)
+                                SizedBox(
+                                  width: 18.w,
+                                  height: 18.w,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              else
+                                IconButton(
+                                  onPressed: _searchPlace,
+                                  icon: const Icon(Icons.arrow_forward_rounded),
+                                  color: ToggleThemeData.darkPurple,
+                                ),
+                            ],
                           ),
-                          if (_searching)
-                            SizedBox(
-                              width: 18.w,
-                              height: 18.w,
-                              child: const CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          else
-                            IconButton(
-                              onPressed: _searchPlace,
-                              icon: const Icon(Icons.arrow_forward_rounded),
-                              color: ToggleThemeData.darkPurple,
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
+                      if (_suggestions.isNotEmpty)
+                        Container(
+                          margin: EdgeInsets.only(top: 4.h),
+                          constraints: BoxConstraints(maxHeight: 230.h),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(12.r),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.14),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            padding: EdgeInsets.symmetric(vertical: 4.h),
+                            itemCount: _suggestions.length,
+                            separatorBuilder: (_, __) => Divider(
+                              height: 1,
+                              color: Colors.grey.shade200,
+                            ),
+                            itemBuilder: (context, idx) {
+                              final item = _suggestions[idx];
+                              return ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  Icons.location_on_outlined,
+                                  color: ToggleThemeData.darkPurple,
+                                  size: 20.sp,
+                                ),
+                                title: Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.authTextNavy,
+                                  ),
+                                ),
+                                subtitle: item.subtitle.isNotEmpty
+                                    ? Text(
+                                        item.subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.sp,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      )
+                                    : null,
+                                onTap: () => _selectSuggestion(item),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
                   ),
                 ),
 
@@ -392,7 +633,8 @@ class _BannerMapLocationPickerScreenState
                             Text(
                               _resolvingAddress
                                   ? 'Resolving Google Map address...'
-                                  : (_pinnedLocation?.shortLabel(widget.targetScope) ??
+                                  : (_pinnedLocation
+                                          ?.shortLabel(widget.targetScope) ??
                                       'Move map to select location'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

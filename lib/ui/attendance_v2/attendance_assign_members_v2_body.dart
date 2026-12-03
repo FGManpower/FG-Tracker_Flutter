@@ -12,6 +12,8 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
   final int purchasedSeats;
   final int topupSeats;
   final int? subscriptionId;
+  final List<Map<String, dynamic>> subscriptions;
+  final ValueChanged<int>? onSelectSubscription;
   final List<Map<String, dynamic>> members;
   final Set<int> assignedIds;
   final int? Function(Map<String, dynamic>) extractId;
@@ -30,6 +32,8 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
     required this.purchasedSeats,
     required this.topupSeats,
     required this.subscriptionId,
+    this.subscriptions = const [],
+    this.onSelectSubscription,
     required this.members,
     required this.assignedIds,
     required this.extractId,
@@ -68,6 +72,30 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                     ? _buildZeroSeatsView(context)
                     : Column(
                         children: [
+                          if (subscriptions.length > 1)
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 4.h),
+                              child: Row(
+                                children: subscriptions.map((s) {
+                                  final sid = (s['id'] as num?)?.toInt();
+                                  final selected = sid == subscriptionId;
+                                  return Padding(
+                                    padding: EdgeInsets.only(right: 8.w),
+                                    child: ChoiceChip(
+                                      selected: selected,
+                                      label: Text(
+                                        '${s['planName'] ?? 'Plan'} (${s['seatsUsed'] ?? 0}/${s['purchasedSeats'] ?? 0})',
+                                        style: TextStyle(fontSize: 11.5.sp),
+                                      ),
+                                      onSelected: sid != null
+                                          ? (_) => onSelectSubscription?.call(sid)
+                                          : null,
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
                           Padding(
                             padding:
                                 EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 10.h),
@@ -670,14 +698,16 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                   ? 'Saving...'
                   : purchasedSeats == 0
                       ? 'Buy a Plan First to Assign Seats'
-                      : (members.isEmpty || assignedIds.isEmpty)
-                          ? 'Select Members to Assign'
-                          : 'Save ${assignedIds.length} ${assignedIds.length == 1 ? 'Member' : 'Members'}',
+                      : members.isEmpty
+                          ? 'No Members Available'
+                          : assignedIds.isEmpty
+                              ? 'Save (0 Members • Revoke All)'
+                              : 'Save ${assignedIds.length} ${assignedIds.length == 1 ? 'Member' : 'Members'}',
               onPressed: saving
                   ? null
                   : purchasedSeats == 0
                       ? onBackNoSeats
-                      : (members.isEmpty || assignedIds.isEmpty)
+                      : members.isEmpty
                           ? null
                           : onSaveAssignments,
             ),

@@ -16,6 +16,8 @@ class AttendanceRepo {
     String? description,
     required String eventDate,
     String? eventTime,
+    String? startTime,
+    String? endTime,
     String? location,
     required List<Map<String, dynamic>> options,
     String? photoRequiredOptionLabel,
@@ -31,6 +33,8 @@ class AttendanceRepo {
           "description": description,
         "eventDate": eventDate,
         if (eventTime != null) "eventTime": eventTime,
+        if (startTime != null) "startTime": startTime,
+        if (endTime != null) "endTime": endTime,
         if (location != null && location.isNotEmpty) "location": location,
         "options": options,
         if (photoRequiredOptionLabel != null)

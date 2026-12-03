@@ -39,12 +39,18 @@ class Urls {
       '${ConstRes.aBaseUrl}banners/kyc/aadhaar/verify-otp';
   static const String bannerKycDigilockerCreateUrl =
       '${ConstRes.aBaseUrl}banners/kyc/digilocker/create-url';
+  static const String bannerKycDigilockerCheck =
+      '${ConstRes.aBaseUrl}banners/kyc/digilocker/check';
   static const String bannerKycDigilockerVerify =
       '${ConstRes.aBaseUrl}banners/kyc/digilocker/verify';
   static const String bannerPlans = '${ConstRes.aBaseUrl}banners/plans';
   static const String bannerSlotsAvailability =
       '${ConstRes.aBaseUrl}banners/slots/availability';
   static const String bannerDraft = '${ConstRes.aBaseUrl}banners/draft';
+  static const String bannerEligibleCoupons =
+      '${ConstRes.aBaseUrl}banners/coupons/eligible';
+  static const String bannerApplyCoupon =
+      '${ConstRes.aBaseUrl}banners/coupons/apply';
   static const String bannerCreateOrder =
       '${ConstRes.aBaseUrl}banners/payment/create-order';
   static const String bannerVerifyPayment =

@@ -35,6 +35,7 @@ class _AttendanceAssignMemberScreenState
 
   // Flat list of all co-group members (deduplicated across all groups)
   List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _subscriptions = [];
   late Set<int> _assignedIds;
 
   @override
@@ -55,6 +56,7 @@ class _AttendanceAssignMemberScreenState
       if (!mounted) return;
       setState(() {
         _members = res.members;
+        _subscriptions = res.subscriptions;
         if (widget.initialAssignedIds == null) {
           _assignedIds = Set<int>.from(res.assignedMemberIds);
         }
@@ -128,6 +130,12 @@ class _AttendanceAssignMemberScreenState
       purchasedSeats: _purchasedSeats,
       topupSeats: _topupSeats,
       subscriptionId: _subscriptionId,
+      subscriptions: _subscriptions,
+      onSelectSubscription: (sid) {
+        if (sid == _subscriptionId) return;
+        setState(() => _subscriptionId = sid);
+        _init();
+      },
       members: _members,
       assignedIds: _assignedIds,
       extractId: _extractId,

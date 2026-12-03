@@ -317,3 +317,40 @@ class SafeAlertModel {
     );
   }
 }
+
+class SafeTargetGroupModel {
+  final int id;
+  final String groupName;
+
+  SafeTargetGroupModel({required this.id, required this.groupName});
+
+  factory SafeTargetGroupModel.fromJson(Map<String, dynamic> json) {
+    return SafeTargetGroupModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      groupName: (json['groupName'] ?? '').toString(),
+    );
+  }
+}
+
+class SafeTargetMemberModel {
+  final int userId;
+  final String name;
+  final String mobileNo;
+  final int groupId;
+
+  SafeTargetMemberModel({
+    required this.userId,
+    required this.name,
+    required this.mobileNo,
+    required this.groupId,
+  });
+
+  factory SafeTargetMemberModel.fromJson(Map<String, dynamic> json) {
+    return SafeTargetMemberModel(
+      userId: (json['userId'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? '').toString(),
+      mobileNo: (json['mobileNo'] ?? '').toString(),
+      groupId: (json['groupId'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
