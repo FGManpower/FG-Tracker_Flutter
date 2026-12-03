@@ -503,6 +503,100 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
+  void _showDynamicAlertSheet(
+    BuildContext context,
+    SafetyAlert alert,
+    SafetyDashboardController controller,
+  ) {
+    Get.bottomSheet(
+      Container(
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: alert.isZone ? _zoneAlertIconBg : _routeAlertIconBg,
+                  child: Icon(
+                    alert.isZone ? Icons.warning_amber_rounded : Icons.alt_route_rounded,
+                    color: alert.isZone ? Colors.red : Colors.orange,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        alert.type,
+                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                      ),
+                      if (alert.time.isNotEmpty)
+                        Text(
+                          alert.time,
+                          style: TextStyle(fontSize: 12.sp, color: _textColorGrey),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 14.h),
+            Text(alert.desc, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+            SizedBox(height: 8.h),
+            Row(
+              children: [
+                Icon(Icons.location_on_outlined, size: 16.sp, color: _primaryColor),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    alert.location,
+                    style: TextStyle(fontSize: 12.sp, color: _textColorGrey),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 18.h),
+            Row(
+              children: [
+                if (!alert.isRead && alert.id != null)
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        Get.back();
+                        await controller.markAlertAsRead(alert.id);
+                      },
+                      child: const Text('Mark as Read'),
+                    ),
+                  ),
+                if (!alert.isRead && alert.id != null) SizedBox(width: 10.w),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Get.back();
+                      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('View All Logs'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildRecentAlertsList(SafetyDashboardController controller) {
     return Container(
       decoration: BoxDecoration(
@@ -544,13 +638,7 @@ class SafetyDashboardView extends StatelessWidget {
             final bool isZone = alert.isZone;
 
             return InkWell(
-              onTap: () {
-                if (isZone) {
-                  showSafeZoneAlertSheet(context);
-                } else {
-                  showSafeRouteAlertSheet(context);
-                }
-              },
+              onTap: () => _showDynamicAlertSheet(context, alert, controller),
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 16.w),
                 child: Row(

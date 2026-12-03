@@ -11,6 +11,9 @@ class SafetyAlert {
   final String location;
   final String time;
   final bool isZone;
+  final double? latitude;
+  final double? longitude;
+  final bool isRead;
 
   SafetyAlert({
     this.id,
@@ -19,6 +22,9 @@ class SafetyAlert {
     required this.location,
     required this.time,
     required this.isZone,
+    this.latitude,
+    this.longitude,
+    this.isRead = false,
   });
 }
 
@@ -83,7 +89,20 @@ class SafetyDashboardController extends GetxController {
       location: locText,
       time: timeStr,
       isZone: isZone,
+      latitude: m.latitude,
+      longitude: m.longitude,
+      isRead: m.isRead,
     );
+  }
+
+  Future<void> markAlertAsRead(int? alertId) async {
+    if (alertId == null) return;
+    try {
+      await SafeModuleRepo.markAlertRead(alertId);
+      await loadDashboardData();
+    } catch (e) {
+      AppLog.e('markAlertAsRead error: $e');
+    }
   }
 
   void onIncomingSocketAlert(Map<String, dynamic> payload) {

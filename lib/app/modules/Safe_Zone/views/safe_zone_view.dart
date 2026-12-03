@@ -343,6 +343,13 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                     Marker(
                       markerId: MarkerId('pt_$i'),
                       position: points[i],
+                      draggable: true,
+                      infoWindow: InfoWindow(title: 'Corner ${i + 1} (Drag to move)'),
+                      onDragEnd: (newPos) {
+                        if (i < controller.polygonPoints.length) {
+                          controller.polygonPoints[i] = newPos;
+                        }
+                      },
                       icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
                     ),
                 }
@@ -350,6 +357,11 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   Marker(
                     markerId: const MarkerId('center'),
                     position: pos,
+                    draggable: true,
+                    infoWindow: const InfoWindow(title: 'Zone Center (Drag to move)'),
+                    onDragEnd: (newPos) {
+                      controller.selectedLocation.value = newPos;
+                    },
                     icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
                   ),
                 };
@@ -444,14 +456,54 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 polygons: polygons,
                 polylines: polylines,
               ),
-              if (isPoly)
+              if (!isPoly) ...[
+                SizedBox(height: 10.h),
+                Text(
+                  'Zone Radius (${controller.formatRadius(radius)})',
+                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 6.h),
+                Wrap(
+                  spacing: 6.w,
+                  runSpacing: 6.h,
+                  children: List.generate(controller.radiusOptions.length, (idx) {
+                    final rVal = controller.radiusOptions[idx];
+                    final isSelected = (_isGroup
+                            ? controller.groupRadiusIndex.value
+                            : controller.individualRadiusIndex.value) ==
+                        idx;
+                    return ChoiceChip(
+                      label: Text(controller.formatRadius(rVal), style: TextStyle(fontSize: 11.sp)),
+                      selected: isSelected,
+                      selectedColor: SafeColors.primary.withOpacity(0.18),
+                      onSelected: (_) => controller.onSliderChanged(idx.toDouble(), isGroup: _isGroup),
+                    );
+                  }),
+                ),
+              ],
+              if (isPoly) ...[
                 Padding(
                   padding: EdgeInsets.only(top: 8.h),
                   child: Text(
-                    'Tip: Tap at least 3 corners on the map to draw your custom boundary.',
-                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700),
+                    'Tap map to add corners • Drag markers to move • Tap × below to remove',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700),
                   ),
                 ),
+                if (controller.polygonPoints.isNotEmpty) ...[
+                  SizedBox(height: 6.h),
+                  Wrap(
+                    spacing: 6.w,
+                    runSpacing: 6.h,
+                    children: List.generate(controller.polygonPoints.length, (idx) {
+                      return InputChip(
+                        label: Text('Corner ${idx + 1}', style: TextStyle(fontSize: 11.sp)),
+                        onDeleted: () => controller.polygonPoints.removeAt(idx),
+                        deleteIconColor: Colors.red,
+                      );
+                    }),
+                  ),
+                ],
+              ],
             ],
           );
         }),
