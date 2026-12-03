@@ -293,9 +293,11 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   }
 
   Widget _buildTrialBanner() {
-    final matchingTrial = _trials
+    final matchingTrials = _trials
         .whereType<Map>()
-        .firstWhereOrNull((t) => t['featureType']?.toString() == _featureType);
+        .where((t) => t['featureType']?.toString() == _featureType)
+        .toList();
+    final Map? matchingTrial = matchingTrials.isNotEmpty ? matchingTrials.first : null;
 
     if (matchingTrial != null) {
       final expiresAt = DateTime.tryParse(matchingTrial['expiresAt']?.toString() ?? '');
