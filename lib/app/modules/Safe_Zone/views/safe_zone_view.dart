@@ -331,57 +331,65 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 ],
               ),
               SizedBox(height: 8.h),
-              Stack(
-                children: [
-                  SafeMapCard(
-                    showContainer: false,
-                    mapKey: ValueKey('wizard_zone_${_isGroup}_${isPoly}_$radius'),
-                    searchController: controller.searchController,
-                    onSearchSubmit: (val) => controller.searchLocation(val),
-                    onClearSearch: controller.clearSearch,
-                    onMapCreated: (m) => controller.onMapCreated(m, isGroup: _isGroup),
-                    onMapTap: isPoly ? (pt) => controller.polygonPoints.add(pt) : null,
-                    onRecenter: () => controller.reCenterMap(isGroup: _isGroup),
-                    onZoomIn: () => controller.zoomIn(isGroup: _isGroup),
-                    onZoomOut: () => controller.zoomOut(isGroup: _isGroup),
-                    initialCamera: CameraPosition(
-                      target: pos,
-                      zoom: controller.getZoomLevel(radius),
-                    ),
-                    mapHeight: 270,
-                    markers: markers,
-                    polygons: polygons,
-                    polylines: polylines,
+              if (controller.isSearching.value)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              if (controller.suggestions.isNotEmpty)
+                Container(
+                  margin: EdgeInsets.only(bottom: 8.h),
+                  constraints: BoxConstraints(maxHeight: 190.h),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: SafeColors.border),
                   ),
-                  if (controller.suggestions.isNotEmpty)
-                    Positioned(
-                      top: 48.h,
-                      left: 0,
-                      right: 0,
-                      child: Container(
-                        constraints: BoxConstraints(maxHeight: 180.h),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(color: SafeColors.border),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: controller.suggestions.length,
+                    separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
+                    itemBuilder: (_, idx) {
+                      final s = controller.suggestions[idx];
+                      return ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.location_on, size: 18, color: SafeColors.primary),
+                        title: Text(
+                          s.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: controller.suggestions.length,
-                          itemBuilder: (_, idx) {
-                            final s = controller.suggestions[idx];
-                            return ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.location_on, size: 18, color: SafeColors.primary),
-                              title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: Text(s.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.sp)),
-                              onTap: () => controller.selectSuggestion(s),
-                            );
-                          },
+                        subtitle: Text(
+                          s.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.sp),
                         ),
-                      ),
-                    ),
-                ],
+                        onTap: () => controller.selectSuggestion(s),
+                      );
+                    },
+                  ),
+                ),
+              SafeMapCard(
+                showContainer: false,
+                mapKey: ValueKey('wizard_zone_${_isGroup}_${isPoly}_$radius'),
+                searchController: controller.searchController,
+                onSearchSubmit: (val) => controller.searchLocation(val),
+                onClearSearch: controller.clearSearch,
+                onMapCreated: (m) => controller.onMapCreated(m, isGroup: _isGroup),
+                onMapTap: isPoly ? (pt) => controller.polygonPoints.add(pt) : null,
+                onRecenter: () => controller.reCenterMap(isGroup: _isGroup),
+                onZoomIn: () => controller.zoomIn(isGroup: _isGroup),
+                onZoomOut: () => controller.zoomOut(isGroup: _isGroup),
+                initialCamera: CameraPosition(
+                  target: pos,
+                  zoom: controller.getZoomLevel(radius),
+                ),
+                mapHeight: 270,
+                markers: markers,
+                polygons: polygons,
+                polylines: polylines,
               ),
               if (isPoly)
                 Padding(

@@ -173,12 +173,57 @@ class SafeRouteController extends GetxController
   }
 
   Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
-    if (query.trim().length < 2) return [];
+    final trimmed = query.trim();
+    if (trimmed.length < 2) return [];
     try {
+      // 1. Primary: Photon (fast real-time autocomplete)
+      try {
+        final photonRes = await _dio.get(
+          'https://photon.komoot.io/api/',
+          queryParameters: {'q': trimmed, 'limit': 8, 'lang': 'en'},
+        );
+        final features = (photonRes.data is Map ? photonRes.data['features'] : null) as List?;
+        if (features != null && features.isNotEmpty) {
+          final parsed = features.whereType<Map>().map((f) {
+            final props = (f['properties'] as Map?) ?? const {};
+            final coords = ((f['geometry']?['coordinates']) as List?) ?? const [];
+            final lng = coords.length >= 2 ? (coords[0] as num).toDouble() : 0.0;
+            final lat = coords.length >= 2 ? (coords[1] as num).toDouble() : 0.0;
+
+            final name = (props['name'] ?? props['street'] ?? '').toString().trim();
+            final area = (props['district'] ?? props['locality'] ?? props['suburb'] ?? '').toString().trim();
+            final city = (props['city'] ?? props['county'] ?? '').toString().trim();
+            final state = (props['state'] ?? '').toString().trim();
+            final country = (props['country'] ?? '').toString().trim();
+            final pincode = (props['postcode'] ?? '').toString().trim();
+
+            final title = name.isNotEmpty ? name : (area.isNotEmpty ? area : city);
+            final subParts = <String>[
+              if (area.isNotEmpty && area != title) area,
+              if (city.isNotEmpty && city != title) city,
+              if (state.isNotEmpty) state,
+              if (country.isNotEmpty) country,
+              if (pincode.isNotEmpty) 'PIN: $pincode',
+            ];
+            final subtitle = subParts.join(', ');
+            final full = [title, if (subtitle.isNotEmpty) subtitle].join(', ');
+            return {
+              'title': title.isNotEmpty ? title : full,
+              'subtitle': subtitle,
+              'name': full,
+              'lat': lat,
+              'lng': lng,
+            };
+          }).where((m) => (m['lat'] as double) != 0.0 || (m['lng'] as double) != 0.0).toList();
+          if (parsed.isNotEmpty) return parsed;
+        }
+      } catch (_) {}
+
+      // 2. Fallback: Nominatim
       final response = await _dio.get(
         'https://nominatim.openstreetmap.org/search',
         queryParameters: {
-          'q': query.trim(),
+          'q': trimmed,
           'format': 'json',
           'limit': 8,
           'addressdetails': 1,

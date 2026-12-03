@@ -91,12 +91,12 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     });
 
     debounce(searchQuery, (String query) {
-      if (query.trim().length >= 3) {
+      if (query.trim().length >= 2) {
         fetchAutocompleteSuggestions(query);
       } else {
         suggestions.clear();
       }
-    }, time: const Duration(milliseconds: 200));
+    }, time: const Duration(milliseconds: 350));
 
     loadSavedZones();
     loadMonitorTargets();
@@ -227,59 +227,107 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
     try {
       isSearching.value = true;
-      final response = await _dio.get(
-        'https://nominatim.openstreetmap.org/search',
-        queryParameters: {
-          'q': trimmed,
-          'format': 'json',
-          'limit': 8,
-          'addressdetails': 1,
-        },
-      );
-
-      final List<dynamic> data = response.data is List ? response.data as List : const [];
-      suggestions.value = data.whereType<Map>().map((item) {
-        final addr = (item['address'] as Map?) ?? const {};
-        final area = (addr['suburb'] ??
-                addr['neighbourhood'] ??
-                addr['residential'] ??
-                addr['road'] ??
-                addr['village'] ??
-                addr['town'] ??
-                '')
-            .toString()
-            .trim();
-        final city = (addr['city'] ??
-                addr['town'] ??
-                addr['state_district'] ??
-                addr['county'] ??
-                '')
-            .toString()
-            .trim();
-        final state = (addr['state'] ?? '').toString().trim();
-        final country = (addr['country'] ?? '').toString().trim();
-        final pincode = (addr['postcode'] ?? '').toString().trim();
-
-        final displayName = (item['display_name'] ?? '').toString();
-        final title = area.isNotEmpty
-            ? area
-            : (city.isNotEmpty ? city : displayName.split(',').first.trim());
-        final subParts = <String>[
-          if (city.isNotEmpty && city != title) city,
-          if (state.isNotEmpty) state,
-          if (country.isNotEmpty) country,
-          if (pincode.isNotEmpty) 'PIN: $pincode',
-        ];
-        final subtitle = subParts.isNotEmpty ? subParts.join(', ') : displayName;
-
-        return PlaceSuggestion(
-          title: title,
-          subtitle: subtitle,
-          description: displayName,
-          latitude: double.tryParse(item['lat']?.toString() ?? '') ?? 0.0,
-          longitude: double.tryParse(item['lon']?.toString() ?? '') ?? 0.0,
+      // 1. Primary: Photon (fast real-time autocomplete)
+      List<PlaceSuggestion> parsed = [];
+      try {
+        final photonRes = await _dio.get(
+          'https://photon.komoot.io/api/',
+          queryParameters: {'q': trimmed, 'limit': 8, 'lang': 'en'},
         );
-      }).toList();
+        final features = (photonRes.data is Map ? photonRes.data['features'] : null) as List?;
+        if (features != null && features.isNotEmpty) {
+          parsed = features.whereType<Map>().map((f) {
+            final props = (f['properties'] as Map?) ?? const {};
+            final coords = ((f['geometry']?['coordinates']) as List?) ?? const [];
+            final lng = coords.length >= 2 ? (coords[0] as num).toDouble() : 0.0;
+            final lat = coords.length >= 2 ? (coords[1] as num).toDouble() : 0.0;
+
+            final name = (props['name'] ?? props['street'] ?? '').toString().trim();
+            final area = (props['district'] ?? props['locality'] ?? props['suburb'] ?? '').toString().trim();
+            final city = (props['city'] ?? props['county'] ?? '').toString().trim();
+            final state = (props['state'] ?? '').toString().trim();
+            final country = (props['country'] ?? '').toString().trim();
+            final pincode = (props['postcode'] ?? '').toString().trim();
+
+            final title = name.isNotEmpty ? name : (area.isNotEmpty ? area : city);
+            final subParts = <String>[
+              if (area.isNotEmpty && area != title) area,
+              if (city.isNotEmpty && city != title) city,
+              if (state.isNotEmpty) state,
+              if (country.isNotEmpty) country,
+              if (pincode.isNotEmpty) 'PIN: $pincode',
+            ];
+            final subtitle = subParts.join(', ');
+            final full = [title, if (subtitle.isNotEmpty) subtitle].join(', ');
+
+            return PlaceSuggestion(
+              title: title.isNotEmpty ? title : full,
+              subtitle: subtitle,
+              description: full,
+              latitude: lat,
+              longitude: lng,
+            );
+          }).where((s) => s.latitude != 0.0 || s.longitude != 0.0).toList();
+        }
+      } catch (_) {}
+
+      // 2. Fallback: Nominatim (if Photon returned nothing, e.g., specific pincode)
+      if (parsed.isEmpty) {
+        final response = await _dio.get(
+          'https://nominatim.openstreetmap.org/search',
+          queryParameters: {
+            'q': trimmed,
+            'format': 'json',
+            'limit': 8,
+            'addressdetails': 1,
+          },
+        );
+        final List<dynamic> data = response.data is List ? response.data as List : const [];
+        parsed = data.whereType<Map>().map((item) {
+          final addr = (item['address'] as Map?) ?? const {};
+          final area = (addr['suburb'] ??
+                  addr['neighbourhood'] ??
+                  addr['residential'] ??
+                  addr['road'] ??
+                  addr['village'] ??
+                  addr['town'] ??
+                  '')
+              .toString()
+              .trim();
+          final city = (addr['city'] ??
+                  addr['town'] ??
+                  addr['state_district'] ??
+                  addr['county'] ??
+                  '')
+              .toString()
+              .trim();
+          final state = (addr['state'] ?? '').toString().trim();
+          final country = (addr['country'] ?? '').toString().trim();
+          final pincode = (addr['postcode'] ?? '').toString().trim();
+
+          final displayName = (item['display_name'] ?? '').toString();
+          final title = area.isNotEmpty
+              ? area
+              : (city.isNotEmpty ? city : displayName.split(',').first.trim());
+          final subParts = <String>[
+            if (city.isNotEmpty && city != title) city,
+            if (state.isNotEmpty) state,
+            if (country.isNotEmpty) country,
+            if (pincode.isNotEmpty) 'PIN: $pincode',
+          ];
+          final subtitle = subParts.isNotEmpty ? subParts.join(', ') : displayName;
+
+          return PlaceSuggestion(
+            title: title,
+            subtitle: subtitle,
+            description: displayName,
+            latitude: double.tryParse(item['lat']?.toString() ?? '') ?? 0.0,
+            longitude: double.tryParse(item['lon']?.toString() ?? '') ?? 0.0,
+          );
+        }).toList();
+      }
+
+      suggestions.value = parsed;
     } catch (e) {
       AppLog.d("Error fetching suggestions: $e");
     } finally {
