@@ -41,6 +41,8 @@ String walkiePlanTitleText(String? raw, [AppLocalizations? l10n]) {
       return t.walkiePlan_individualPlan;
     case 'Plan':
       return t.walkiePlan_planFallback;
+    case 'Safe Route Plan':
+      return t.walkiePlan_safeRoutePlanFallback;
   }
   final team = RegExp(r'^Team Plan \((.+)\)$').firstMatch(value);
   if (team != null) {

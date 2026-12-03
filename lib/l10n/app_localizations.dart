@@ -1267,215 +1267,17 @@ abstract class AppLocalizations {
   /// **'All Contacts'**
   String get call_allContacts;
 
-  /// No description provided for @call_alreadyInCall.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re already on a call'**
-  String get call_alreadyInCall;
-
-  /// No description provided for @call_permMicTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow microphone'**
-  String get call_permMicTitle;
-
-  /// No description provided for @call_permMicBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The other person needs to hear you. Allow the microphone to make and answer calls.'**
-  String get call_permMicBody;
-
-  /// No description provided for @call_permMicBlockedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Microphone access is off for FG Tracker. Open Settings, turn on Microphone, then come back to continue.'**
-  String get call_permMicBlockedBody;
-
-  /// No description provided for @call_permCameraTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Camera is off'**
-  String get call_permCameraTitle;
-
-  /// No description provided for @call_permCameraBlockedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Camera access is off for FG Tracker. Start a voice call now, or turn on Camera in Settings.'**
-  String get call_permCameraBlockedBody;
-
-  /// No description provided for @call_permCameraMidCallBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Camera access is off. Turn on Camera in Settings to share video. Your call continues.'**
-  String get call_permCameraMidCallBody;
-
-  /// No description provided for @call_permVoiceInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Start voice call instead'**
-  String get call_permVoiceInstead;
-
-  /// No description provided for @call_permMicNeededToAnswer.
-  ///
-  /// In en, this message translates to:
-  /// **'Microphone access is needed to answer calls'**
-  String get call_permMicNeededToAnswer;
-
-  /// No description provided for @call_permCameraOffChip.
-  ///
-  /// In en, this message translates to:
-  /// **'Camera off · Allow'**
-  String get call_permCameraOffChip;
-
-  /// No description provided for @call_permRingBanner.
-  ///
-  /// In en, this message translates to:
-  /// **'Incoming calls may not ring'**
-  String get call_permRingBanner;
-
-  /// No description provided for @call_permAnswerReadyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Be ready to answer calls'**
-  String get call_permAnswerReadyTitle;
-
-  /// No description provided for @call_permAnswerReadyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow the microphone now, so you can answer calls even from the lock screen.'**
-  String get call_permAnswerReadyBody;
-
-  /// No description provided for @call_onAnotherCall.
-  ///
-  /// In en, this message translates to:
-  /// **'On another call'**
-  String get call_onAnotherCall;
-
-  /// No description provided for @call_remoteMuted.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} muted'**
-  String call_remoteMuted(String name);
-
-  /// No description provided for @call_videoPaused.
-  ///
-  /// In en, this message translates to:
-  /// **'Video paused'**
-  String get call_videoPaused;
-
-  /// No description provided for @call_poorConnection.
-  ///
-  /// In en, this message translates to:
-  /// **'Poor connection'**
-  String get call_poorConnection;
-
-  /// No description provided for @call_goodConnection.
-  ///
-  /// In en, this message translates to:
-  /// **'Good connection'**
-  String get call_goodConnection;
-
-  /// No description provided for @call_poorConnectionTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Poor connection. Turn off your camera for clearer audio.'**
-  String get call_poorConnectionTip;
-
-  /// No description provided for @call_endNoAnswer.
-  ///
-  /// In en, this message translates to:
-  /// **'No answer'**
-  String get call_endNoAnswer;
-
-  /// No description provided for @call_endDeclined.
-  ///
-  /// In en, this message translates to:
-  /// **'Call declined'**
-  String get call_endDeclined;
-
-  /// No description provided for @call_endUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Unavailable'**
-  String get call_endUnavailable;
-
-  /// No description provided for @call_endConnectionLost.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection lost'**
-  String get call_endConnectionLost;
-
-  /// No description provided for @call_callAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Call again'**
-  String get call_callAgain;
-
-  /// No description provided for @call_waitingCall.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} is calling…'**
-  String call_waitingCall(String name);
-
-  /// No description provided for @call_endAndAccept.
-  ///
-  /// In en, this message translates to:
-  /// **'End & accept'**
-  String get call_endAndAccept;
-
-  /// No description provided for @call_end.
-  ///
-  /// In en, this message translates to:
-  /// **'End'**
-  String get call_end;
-
-  /// No description provided for @call_secureCallLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'FG Tracker call'**
-  String get call_secureCallLabel;
-
-  /// No description provided for @call_audioCallBrand.
-  ///
-  /// In en, this message translates to:
-  /// **'FG TRACKER AUDIO CALL'**
-  String get call_audioCallBrand;
-
-  /// No description provided for @call_videoCallBrand.
-  ///
-  /// In en, this message translates to:
-  /// **'FG TRACKER VIDEO CALL'**
-  String get call_videoCallBrand;
-
-  /// No description provided for @call_isCallingYou.
-  ///
-  /// In en, this message translates to:
-  /// **'is calling you…'**
-  String get call_isCallingYou;
-
-  /// No description provided for @call_isVideoCallingYou.
-  ///
-  /// In en, this message translates to:
-  /// **'is video calling you…'**
-  String get call_isVideoCallingYou;
-
-  /// No description provided for @call_callBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Call back'**
-  String get call_callBack;
-
-  /// No description provided for @call_onHold.
-  ///
-  /// In en, this message translates to:
-  /// **'On hold'**
-  String get call_onHold;
-
   /// No description provided for @call_allowAccess.
   ///
   /// In en, this message translates to:
   /// **'Allow Access'**
   String get call_allowAccess;
+
+  /// No description provided for @call_alreadyInCall.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already on a call'**
+  String get call_alreadyInCall;
 
   /// Button: answer an incoming call
   ///
@@ -1483,11 +1285,29 @@ abstract class AppLocalizations {
   /// **'Answer'**
   String get call_answer;
 
+  /// No description provided for @call_audioCallBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'FG TRACKER AUDIO CALL'**
+  String get call_audioCallBrand;
+
   /// No description provided for @call_audioOutput.
   ///
   /// In en, this message translates to:
   /// **'Audio Output'**
   String get call_audioOutput;
+
+  /// No description provided for @call_callAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Call again'**
+  String get call_callAgain;
+
+  /// No description provided for @call_callBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get call_callBack;
 
   /// Shown above the caller's name on an incoming call
   ///
@@ -1759,11 +1579,47 @@ abstract class AppLocalizations {
   /// **'Earpiece'**
   String get call_earpiece;
 
+  /// No description provided for @call_end.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get call_end;
+
+  /// No description provided for @call_endAndAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'End & accept'**
+  String get call_endAndAccept;
+
   /// No description provided for @call_endCall.
   ///
   /// In en, this message translates to:
   /// **'End call'**
   String get call_endCall;
+
+  /// No description provided for @call_endConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost'**
+  String get call_endConnectionLost;
+
+  /// No description provided for @call_endDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Call declined'**
+  String get call_endDeclined;
+
+  /// No description provided for @call_endNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get call_endNoAnswer;
+
+  /// No description provided for @call_endUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get call_endUnavailable;
 
   /// Time the call ended
   ///
@@ -1812,6 +1668,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call Failed'**
   String get call_failedTitle;
+
+  /// No description provided for @call_goodConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Good connection'**
+  String get call_goodConnection;
 
   /// Small badge / fallback name for a group
   ///
@@ -1998,6 +1860,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite to FG Tracker'**
   String get call_inviteToApp;
+
+  /// No description provided for @call_isCallingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'is calling you…'**
+  String get call_isCallingYou;
+
+  /// No description provided for @call_isVideoCallingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'is video calling you…'**
+  String get call_isVideoCallingYou;
 
   /// Button: join a group call
   ///
@@ -2251,6 +2125,18 @@ abstract class AppLocalizations {
   /// **'Notified successfully'**
   String get call_notifySent;
 
+  /// No description provided for @call_onAnotherCall.
+  ///
+  /// In en, this message translates to:
+  /// **'On another call'**
+  String get call_onAnotherCall;
+
+  /// No description provided for @call_onHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get call_onHold;
+
   /// No description provided for @call_ongoingChannelDescription.
   ///
   /// In en, this message translates to:
@@ -2287,6 +2173,78 @@ abstract class AppLocalizations {
   /// **'Participants'**
   String get call_participants;
 
+  /// No description provided for @call_permAnswerReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone now, so you can answer calls even from the lock screen.'**
+  String get call_permAnswerReadyBody;
+
+  /// No description provided for @call_permAnswerReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Be ready to answer calls'**
+  String get call_permAnswerReadyTitle;
+
+  /// No description provided for @call_permCameraBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off for FG Tracker. Start a voice call now, or turn on Camera in Settings.'**
+  String get call_permCameraBlockedBody;
+
+  /// No description provided for @call_permCameraMidCallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off. Turn on Camera in Settings to share video. Your call continues.'**
+  String get call_permCameraMidCallBody;
+
+  /// No description provided for @call_permCameraOffChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera off · Allow'**
+  String get call_permCameraOffChip;
+
+  /// No description provided for @call_permCameraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera is off'**
+  String get call_permCameraTitle;
+
+  /// No description provided for @call_permMicBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is off for FG Tracker. Open Settings, turn on Microphone, then come back to continue.'**
+  String get call_permMicBlockedBody;
+
+  /// No description provided for @call_permMicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person needs to hear you. Allow the microphone to make and answer calls.'**
+  String get call_permMicBody;
+
+  /// No description provided for @call_permMicNeededToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is needed to answer calls'**
+  String get call_permMicNeededToAnswer;
+
+  /// No description provided for @call_permMicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone'**
+  String get call_permMicTitle;
+
+  /// No description provided for @call_permRingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls may not ring'**
+  String get call_permRingBanner;
+
+  /// No description provided for @call_permVoiceInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Start voice call instead'**
+  String get call_permVoiceInstead;
+
   /// No description provided for @call_personIsSharing.
   ///
   /// In en, this message translates to:
@@ -2311,11 +2269,29 @@ abstract class AppLocalizations {
   /// **'Please wait'**
   String get call_pleaseWait;
 
+  /// No description provided for @call_poorConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor connection'**
+  String get call_poorConnection;
+
+  /// No description provided for @call_poorConnectionTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor connection. Turn off your camera for clearer audio.'**
+  String get call_poorConnectionTip;
+
   /// No description provided for @call_recentCalls.
   ///
   /// In en, this message translates to:
   /// **'Recent Calls'**
   String get call_recentCalls;
+
+  /// No description provided for @call_remoteMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} muted'**
+  String call_remoteMuted(String name);
 
   /// No description provided for @call_resetZoom.
   ///
@@ -2406,6 +2382,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This Week'**
   String get call_sectionThisWeek;
+
+  /// No description provided for @call_secureCallLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'FG Tracker call'**
+  String get call_secureCallLabel;
 
   /// No description provided for @call_selectAll.
   ///
@@ -2754,6 +2736,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video'**
   String get call_video;
+
+  /// No description provided for @call_videoCallBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'FG TRACKER VIDEO CALL'**
+  String get call_videoCallBrand;
+
+  /// No description provided for @call_videoPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Video paused'**
+  String get call_videoPaused;
+
+  /// No description provided for @call_waitingCall.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is calling…'**
+  String call_waitingCall(String name);
 
   /// "Start Broadcast" is the iOS system button text, keep it in English
   ///
@@ -4269,12 +4269,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load messages'**
   String get chat_loadFailedTitle;
 
-  /// No description provided for @chat_refreshFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t refresh'**
-  String get chat_refreshFailed;
-
   /// No description provided for @chat_locationFetchFailed.
   ///
   /// In en, this message translates to:
@@ -4532,6 +4526,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recording failed'**
   String get chat_recordingFailed;
+
+  /// No description provided for @chat_refreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh'**
+  String get chat_refreshFailed;
 
   /// No description provided for @chat_removeMember.
   ///
@@ -7431,6 +7431,42 @@ abstract class AppLocalizations {
   /// **'Your number'**
   String get otpCharges_yourNumber;
 
+  /// No description provided for @package_bannerAdsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get package_bannerAdsBadge;
+
+  /// No description provided for @package_bannerAdsHighlight1.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed 7 Slides (Date & Slide Wise)'**
+  String get package_bannerAdsHighlight1;
+
+  /// No description provided for @package_bannerAdsHighlight2.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time Slot Availability'**
+  String get package_bannerAdsHighlight2;
+
+  /// No description provided for @package_bannerAdsHighlight3.
+  ///
+  /// In en, this message translates to:
+  /// **'Impressions & Clicks Analytics'**
+  String get package_bannerAdsHighlight3;
+
+  /// No description provided for @package_bannerAdsTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote your business on Home Carousel Slides 1–7'**
+  String get package_bannerAdsTagline;
+
+  /// No description provided for @package_bannerAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid Banner Ads'**
+  String get package_bannerAdsTitle;
+
   /// No description provided for @package_noPackages.
   ///
   /// In en, this message translates to:
@@ -8708,6 +8744,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View All Members'**
   String get safety_viewAllMembers;
+
+  /// No description provided for @share_appMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your team and stay connected on FG Tracker!\n\nDownload on Android: {playStoreUrl}\n\nDownload on iOS: {appStoreUrl}'**
+  String share_appMessage(String playStoreUrl, String appStoreUrl);
+
+  /// No description provided for @share_appSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends & team via any app'**
+  String get share_appSubtitle;
+
+  /// No description provided for @share_appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share FG Tracker'**
+  String get share_appTitle;
+
+  /// No description provided for @share_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to share right now. Please try again.'**
+  String get share_failed;
+
+  /// No description provided for @share_fileNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected file is unavailable or could not be read.'**
+  String get share_fileNotAvailable;
+
+  /// No description provided for @share_fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} exceeds the {limitMb} MB size limit.'**
+  String share_fileTooLarge(String fileName, String limitMb);
+
+  /// No description provided for @share_locationNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching current location, please try again in a moment.'**
+  String get share_locationNotReady;
+
+  /// No description provided for @share_loginRequiredToComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to complete sharing.'**
+  String get share_loginRequiredToComplete;
+
+  /// No description provided for @share_noInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please connect and try again.'**
+  String get share_noInternet;
+
+  /// No description provided for @share_nothingToShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing available to share.'**
+  String get share_nothingToShare;
+
+  /// No description provided for @share_permissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission denied while accessing the shared file.'**
+  String get share_permissionDenied;
+
+  /// No description provided for @share_sentSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared successfully'**
+  String get share_sentSuccess;
+
+  /// No description provided for @share_toTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share to'**
+  String get share_toTitle;
+
+  /// No description provided for @share_viaApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Share via Apps'**
+  String get share_viaApps;
 
   /// No description provided for @sheet_addGroupMember.
   ///
@@ -11283,6 +11403,12 @@ abstract class AppLocalizations {
   /// **'You saved {amount} on this order!'**
   String walkiePlan_orderYouSaved(String amount);
 
+  /// No description provided for @walkiePlan_otherPaymentMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Payment Methods'**
+  String get walkiePlan_otherPaymentMethods;
+
   /// No description provided for @walkiePlan_payAnnualPlan.
   ///
   /// In en, this message translates to:
@@ -11391,6 +11517,12 @@ abstract class AppLocalizations {
   /// **'year'**
   String get walkiePlan_payIntervalYear;
 
+  /// No description provided for @walkiePlan_payMethodBhimUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'BHIM UPI'**
+  String get walkiePlan_payMethodBhimUpi;
+
   /// No description provided for @walkiePlan_payMethodCreditCard.
   ///
   /// In en, this message translates to:
@@ -11438,6 +11570,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'UPI Payment'**
   String get walkiePlan_payMethodUpi;
+
+  /// No description provided for @walkiePlan_payMethodUpiApp.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} (UPI)'**
+  String walkiePlan_payMethodUpiApp(String app);
 
   /// No description provided for @walkiePlan_payMethodWallet.
   ///
@@ -11582,6 +11720,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try Again'**
   String get walkiePlan_payTryAgain;
+
+  /// No description provided for @walkiePlan_payViaDebitCreditCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit / Credit Card'**
+  String get walkiePlan_payViaDebitCreditCard;
+
+  /// No description provided for @walkiePlan_payViaDigitalWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via Digital Wallet'**
+  String get walkiePlan_payViaDigitalWallet;
+
+  /// No description provided for @walkiePlan_payViaNetBankingBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via NetBanking ({bank})'**
+  String walkiePlan_payViaNetBankingBank(String bank);
+
+  /// No description provided for @walkiePlan_payViaUpiQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via UPI / QR'**
+  String get walkiePlan_payViaUpiQr;
 
   /// No description provided for @walkiePlan_payViewPlanDetails.
   ///
@@ -11757,6 +11919,12 @@ abstract class AppLocalizations {
   /// **'Transactions are encrypted with end-to-end 256-bit SSL security.'**
   String get walkiePlan_razorpaySslEncrypted;
 
+  /// No description provided for @walkiePlan_razorpaySubscriptionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Walkie-Talkie Subscription'**
+  String get walkiePlan_razorpaySubscriptionDesc;
+
   /// No description provided for @walkiePlan_razorpaySupportedModes.
   ///
   /// In en, this message translates to:
@@ -11780,6 +11948,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment verification failed.'**
   String get walkiePlan_razorpayVerifyFailed;
+
+  /// No description provided for @walkiePlan_safeRoutePlanFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route Plan'**
+  String get walkiePlan_safeRoutePlanFallback;
 
   /// No description provided for @walkiePlan_seatAssignedSeat.
   ///
@@ -13916,90 +14090,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User'**
   String get widget_userFallback;
-
-  /// No description provided for @share_appMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Track your team and stay connected on FG Tracker!\n\nDownload on Android: {playStoreUrl}\n\nDownload on iOS: {appStoreUrl}'**
-  String share_appMessage(String playStoreUrl, String appStoreUrl);
-
-  /// No description provided for @share_appSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite friends & team via any app'**
-  String get share_appSubtitle;
-
-  /// No description provided for @share_appTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Share FG Tracker'**
-  String get share_appTitle;
-
-  /// No description provided for @share_failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Unable to share right now. Please try again.'**
-  String get share_failed;
-
-  /// No description provided for @share_fileNotAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected file is unavailable or could not be read.'**
-  String get share_fileNotAvailable;
-
-  /// No description provided for @share_fileTooLarge.
-  ///
-  /// In en, this message translates to:
-  /// **'{fileName} exceeds the {limitMb} MB size limit.'**
-  String share_fileTooLarge(String fileName, String limitMb);
-
-  /// No description provided for @share_locationNotReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Fetching current location, please try again in a moment.'**
-  String get share_locationNotReady;
-
-  /// No description provided for @share_loginRequiredToComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Please log in to complete sharing.'**
-  String get share_loginRequiredToComplete;
-
-  /// No description provided for @share_noInternet.
-  ///
-  /// In en, this message translates to:
-  /// **'No internet connection. Please connect and try again.'**
-  String get share_noInternet;
-
-  /// No description provided for @share_nothingToShare.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing available to share.'**
-  String get share_nothingToShare;
-
-  /// No description provided for @share_permissionDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'Permission denied while accessing the shared file.'**
-  String get share_permissionDenied;
-
-  /// No description provided for @share_sentSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared successfully'**
-  String get share_sentSuccess;
-
-  /// No description provided for @share_toTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Share to'**
-  String get share_toTitle;
-
-  /// No description provided for @share_viaApps.
-  ///
-  /// In en, this message translates to:
-  /// **'Share via Apps'**
-  String get share_viaApps;
 }
 
 class _AppLocalizationsDelegate

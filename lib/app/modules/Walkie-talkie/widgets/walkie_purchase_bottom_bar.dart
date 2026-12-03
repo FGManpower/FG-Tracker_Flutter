@@ -72,7 +72,7 @@ class WalkiePurchaseBottomBar extends StatelessWidget {
                       topLabel,
                       style: TextStyle(
                         fontFamily: "geographeditwebbold",
-                        fontSize: _sp(context, 10.5).sp,
+                        fontSize: _sp(context, 10.5),
                         color: subtitleColor,
                       ),
                     ),
@@ -81,7 +81,7 @@ class WalkiePurchaseBottomBar extends StatelessWidget {
                       context.l10n.walkiePlan_bottomBarPricePer(controller.priceLabel, controller.priceTypeLabel),
                       style: TextStyle(
                         fontFamily: FontFamily.interBold,
-                        fontSize: _sp(context, 14.5).sp,
+                        fontSize: _sp(context, 14.5),
                         color: textColor,
                       ),
                     ),
@@ -90,7 +90,7 @@ class WalkiePurchaseBottomBar extends StatelessWidget {
                       context.l10n.walkiePlan_bottomBarContinue,
                       style: TextStyle(
                         fontFamily: "geographeditwebbold",
-                        fontSize: _sp(context, 10).sp,
+                        fontSize: _sp(context, 10),
                         color: subtitleColor,
                       ),
                     ),
@@ -117,7 +117,7 @@ class WalkiePurchaseBottomBar extends StatelessWidget {
                     context.l10n.walkiePlan_bottomBarPurchaseFor(controller.priceLabel),
                     style: TextStyle(
                       fontFamily: FontFamily.interSemiBold,
-                      fontSize: _sp(context, 11.5).sp,
+                      fontSize: _sp(context, 11.5),
                       color: primaryColor,
                     ),
                   ),

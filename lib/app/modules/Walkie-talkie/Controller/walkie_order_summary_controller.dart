@@ -18,6 +18,7 @@ import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
@@ -571,114 +572,125 @@ class WalkieOrderSummaryController extends GetxController {
     int? errorCode,
   }) {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(2),
-              ),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 20.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
             ),
-            const SizedBox(height: 18),
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: isCancelled
-                    ? const Color(0xFFFFFBEB)
-                    : const Color(0xFFFEF2F2),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isCancelled
-                    ? Icons.info_outline_rounded
-                    : Icons.error_outline_rounded,
-                size: 32,
-                color: isCancelled
-                    ? const Color(0xFFD97706)
-                    : const Color(0xFFDC2626),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF64748B),
-                height: 1.45,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                    onPressed: () => Get.back(),
-                    child: AutoFitText(
-                      appL10n.walkiePlan_orderChangeMethod,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(2.r),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF5B4DF5),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    SizedBox(height: 18.h),
+                    Container(
+                      width: 58.w,
+                      height: 58.w,
+                      decoration: BoxDecoration(
+                        color: isCancelled
+                            ? const Color(0xFFFFFBEB)
+                            : const Color(0xFFFEF2F2),
+                        shape: BoxShape.circle,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      child: Icon(
+                        isCancelled
+                            ? Icons.info_outline_rounded
+                            : Icons.error_outline_rounded,
+                        size: 32.sp,
+                        color: isCancelled
+                            ? const Color(0xFFD97706)
+                            : const Color(0xFFDC2626),
+                      ),
                     ),
-                    onPressed: () {
-                      Get.back();
-                      processPayment();
-                    },
-                    child: AutoFitText(
-                      appL10n.walkiePlan_orderRetryPay,
-                      style: const TextStyle(
-                        fontSize: 13,
+                    SizedBox(height: 14.h),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 17.sp,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: const Color(0xFF0F172A),
                       ),
+                      textAlign: TextAlign.center,
                     ),
-                  ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      message,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        color: const Color(0xFF64748B),
+                        height: 1.45,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 22.h),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 13.h),
+                            ),
+                            onPressed: () => Get.back(),
+                            child: AutoFitText(
+                              appL10n.walkiePlan_orderChangeMethod,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF5B4DF5),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 13.h),
+                            ),
+                            onPressed: () {
+                              Get.back();
+                              processPayment();
+                            },
+                            child: AutoFitText(
+                              appL10n.walkiePlan_orderRetryPay,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
       isScrollControlled: true,
@@ -805,7 +817,7 @@ class WalkieOrderSummaryController extends GetxController {
         'key': razorpayKey,
         'amount': amountInPaise,
         'name': 'FG MANPOWER LLP',
-        'description': 'Walkie-Talkie Subscription',
+        'description': appL10n.walkiePlan_razorpaySubscriptionDesc,
         'currency': CurrencyFormat.code(rzp?.currency ?? currencyCode),
         if (rzp?.orderId != null && rzp!.orderId!.isNotEmpty)
           'order_id': rzp.orderId!,
@@ -878,17 +890,17 @@ class WalkieOrderSummaryController extends GetxController {
         methodDesc = appL10n.walkiePlan_payMethodInternational;
       } else if (method == 'upi') {
         if (selectedUpiApp.value == 'gpay') {
-          methodDesc = "Google Pay (UPI)";
+          methodDesc = appL10n.walkiePlan_payMethodUpiApp("Google Pay");
         } else if (selectedUpiApp.value == 'phonepe') {
-          methodDesc = "PhonePe (UPI)";
+          methodDesc = appL10n.walkiePlan_payMethodUpiApp("PhonePe");
         } else if (selectedUpiApp.value == 'paytm') {
-          methodDesc = "Paytm (UPI)";
+          methodDesc = appL10n.walkiePlan_payMethodUpiApp("Paytm");
         } else if (selectedUpiApp.value == 'bhim') {
-          methodDesc = "BHIM UPI";
+          methodDesc = appL10n.walkiePlan_payMethodBhimUpi;
         } else if (selectedUpiApp.value == 'cred') {
-          methodDesc = "Cred (UPI)";
+          methodDesc = appL10n.walkiePlan_payMethodUpiApp("Cred");
         } else if (selectedUpiApp.value == 'amazonpay') {
-          methodDesc = "Amazon Pay (UPI)";
+          methodDesc = appL10n.walkiePlan_payMethodUpiApp("Amazon Pay");
         } else {
           methodDesc = appL10n.walkiePlan_payMethodUpi;
         }
@@ -961,13 +973,13 @@ class WalkieOrderSummaryController extends GetxController {
         'display': {
           'blocks': {
             'preferred': {
-              'name': 'Pay via UPI / QR',
+              'name': appL10n.walkiePlan_payViaUpiQr,
               'instruments': [
                 {'method': 'upi'},
               ],
             },
             'other': {
-              'name': 'Other Payment Methods',
+              'name': appL10n.walkiePlan_otherPaymentMethods,
               'instruments': [
                 {'method': 'card'},
                 {'method': 'netbanking'},
@@ -986,13 +998,13 @@ class WalkieOrderSummaryController extends GetxController {
         'display': {
           'blocks': {
             'preferred': {
-              'name': 'Debit / Credit Card',
+              'name': appL10n.walkiePlan_payViaDebitCreditCard,
               'instruments': [
                 {'method': 'card'},
               ],
             },
             'other': {
-              'name': 'Other Payment Methods',
+              'name': appL10n.walkiePlan_otherPaymentMethods,
               'instruments': [
                 {'method': 'upi'},
                 {'method': 'netbanking'},
@@ -1012,7 +1024,8 @@ class WalkieOrderSummaryController extends GetxController {
         'display': {
           'blocks': {
             'preferred': {
-              'name': 'Pay via NetBanking (${selectedBank.value.toUpperCase()})',
+              'name': appL10n.walkiePlan_payViaNetBankingBank(
+                  selectedBank.value.toUpperCase()),
               'instruments': [
                 {
                   'method': 'netbanking',
@@ -1021,7 +1034,7 @@ class WalkieOrderSummaryController extends GetxController {
               ],
             },
             'other': {
-              'name': 'Other Payment Methods',
+              'name': appL10n.walkiePlan_otherPaymentMethods,
               'instruments': [
                 {'method': 'upi'},
                 {'method': 'card'},
@@ -1041,7 +1054,7 @@ class WalkieOrderSummaryController extends GetxController {
         'display': {
           'blocks': {
             'preferred': {
-              'name': 'Pay via Digital Wallet',
+              'name': appL10n.walkiePlan_payViaDigitalWallet,
               'instruments': [
                 {
                   'method': 'wallet',
@@ -1050,7 +1063,7 @@ class WalkieOrderSummaryController extends GetxController {
               ],
             },
             'other': {
-              'name': 'Other Payment Methods',
+              'name': appL10n.walkiePlan_otherPaymentMethods,
               'instruments': [
                 {'method': 'upi'},
                 {'method': 'card'},

@@ -550,32 +550,39 @@ class _WalkieTalkiePurchaseSuccessScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 32.w,
-                    height: 32.w,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(8.r),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32.w,
+                      height: 32.w,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Icon(
+                        Icons.receipt_long_rounded,
+                        color: const Color(0xFF059669),
+                        size: 18.sp,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.receipt_long_rounded,
-                      color: const Color(0xFF059669),
-                      size: 18.sp,
+                    SizedBox(width: 8.w),
+                    Flexible(
+                      child: Text(
+                        context.l10n.walkiePlan_successPaymentReceipt,
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          fontFamily: FontFamily.interBold,
+                          color: _textDark,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    context.l10n.walkiePlan_successPaymentReceipt,
-                    style: TextStyle(
-                      fontSize: 13.5.sp,
-                      fontFamily: FontFamily.interBold,
-                      color: _textDark,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              SizedBox(width: 8.w),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                 decoration: BoxDecoration(
@@ -873,12 +880,14 @@ class _WalkieTalkiePurchaseSuccessScreenState
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.sp,
-            fontFamily: FontFamily.interRegular,
-            color: _textSecondary,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontFamily: FontFamily.interRegular,
+              color: _textSecondary,
+            ),
           ),
         ),
         SizedBox(width: 8.w),
@@ -1604,10 +1613,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
                   // Top Drag Handle
                   Container(
                     width: 40.w.clamp(36.0, 46.0),
@@ -1780,10 +1792,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ),
                 ],
               ),
+              ),
+              ),
             );
 
             if (isSheetWide) {
-              return Center(
+              return Align(
+                alignment: Alignment.bottomCenter,
                 child: Container(
                   constraints: const BoxConstraints(maxWidth: 500),
                   child: sheetBody,

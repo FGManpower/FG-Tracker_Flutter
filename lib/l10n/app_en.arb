@@ -352,60 +352,16 @@
     "description": "Button: accept an incoming call"
   },
   "call_allContacts": "All Contacts",
-  "call_alreadyInCall": "You're already on a call",
-  "call_permMicTitle": "Allow microphone",
-  "call_permMicBody": "The other person needs to hear you. Allow the microphone to make and answer calls.",
-  "call_permMicBlockedBody": "Microphone access is off for FG Tracker. Open Settings, turn on Microphone, then come back to continue.",
-  "call_permCameraTitle": "Camera is off",
-  "call_permCameraBlockedBody": "Camera access is off for FG Tracker. Start a voice call now, or turn on Camera in Settings.",
-  "call_permCameraMidCallBody": "Camera access is off. Turn on Camera in Settings to share video. Your call continues.",
-  "call_permVoiceInstead": "Start voice call instead",
-  "call_permMicNeededToAnswer": "Microphone access is needed to answer calls",
-  "call_permCameraOffChip": "Camera off · Allow",
-  "call_permRingBanner": "Incoming calls may not ring",
-  "call_permAnswerReadyTitle": "Be ready to answer calls",
-  "call_permAnswerReadyBody": "Allow the microphone now, so you can answer calls even from the lock screen.",
-  "call_onAnotherCall": "On another call",
-  "call_remoteMuted": "{name} muted",
-  "@call_remoteMuted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "call_videoPaused": "Video paused",
-  "call_poorConnection": "Poor connection",
-  "call_goodConnection": "Good connection",
-  "call_poorConnectionTip": "Poor connection. Turn off your camera for clearer audio.",
-  "call_endNoAnswer": "No answer",
-  "call_endDeclined": "Call declined",
-  "call_endUnavailable": "Unavailable",
-  "call_endConnectionLost": "Connection lost",
-  "call_callAgain": "Call again",
-  "call_waitingCall": "{name} is calling…",
-  "@call_waitingCall": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "call_endAndAccept": "End & accept",
-  "call_end": "End",
-  "call_secureCallLabel": "FG Tracker call",
-  "call_audioCallBrand": "FG TRACKER AUDIO CALL",
-  "call_videoCallBrand": "FG TRACKER VIDEO CALL",
-  "call_isCallingYou": "is calling you…",
-  "call_isVideoCallingYou": "is video calling you…",
-  "call_callBack": "Call back",
-  "call_onHold": "On hold",
   "call_allowAccess": "Allow Access",
+  "call_alreadyInCall": "You're already on a call",
   "call_answer": "Answer",
   "@call_answer": {
     "description": "Button: answer an incoming call"
   },
+  "call_audioCallBrand": "FG TRACKER AUDIO CALL",
   "call_audioOutput": "Audio Output",
+  "call_callAgain": "Call again",
+  "call_callBack": "Call back",
   "call_callFrom": "Call From",
   "@call_callFrom": {
     "description": "Shown above the caller's name on an incoming call"
@@ -601,7 +557,13 @@
   "@call_earpiece": {
     "description": "Audio output"
   },
+  "call_end": "End",
+  "call_endAndAccept": "End & accept",
   "call_endCall": "End call",
+  "call_endConnectionLost": "Connection lost",
+  "call_endDeclined": "Call declined",
+  "call_endNoAnswer": "No answer",
+  "call_endUnavailable": "Unavailable",
   "call_ended": "Ended",
   "@call_ended": {
     "description": "Time the call ended"
@@ -620,6 +582,7 @@
   "call_entryDeleted": "Call entry deleted",
   "call_everyoneInCall": "Everyone is already in the call",
   "call_failedTitle": "Call Failed",
+  "call_goodConnection": "Good connection",
   "call_groupBadge": "Group",
   "@call_groupBadge": {
     "description": "Small badge / fallback name for a group"
@@ -731,6 +694,8 @@
     "description": "Button: invite a contact to the app"
   },
   "call_inviteToApp": "Invite to FG Tracker",
+  "call_isCallingYou": "is calling you…",
+  "call_isVideoCallingYou": "is video calling you…",
   "call_join": "Join",
   "@call_join": {
     "description": "Button: join a group call"
@@ -837,6 +802,8 @@
   },
   "call_notifyFailed": "Notify failed",
   "call_notifySent": "Notified successfully",
+  "call_onAnotherCall": "On another call",
+  "call_onHold": "On hold",
   "call_ongoingChannelDescription": "Keeps the call and screen sharing alive",
   "call_ongoingChannelName": "Ongoing call",
   "@call_ongoingChannelName": {
@@ -846,6 +813,18 @@
   "call_otherStartingVideo": "The other person is starting video",
   "call_participant": "Participant",
   "call_participants": "Participants",
+  "call_permAnswerReadyBody": "Allow the microphone now, so you can answer calls even from the lock screen.",
+  "call_permAnswerReadyTitle": "Be ready to answer calls",
+  "call_permCameraBlockedBody": "Camera access is off for FG Tracker. Start a voice call now, or turn on Camera in Settings.",
+  "call_permCameraMidCallBody": "Camera access is off. Turn on Camera in Settings to share video. Your call continues.",
+  "call_permCameraOffChip": "Camera off · Allow",
+  "call_permCameraTitle": "Camera is off",
+  "call_permMicBlockedBody": "Microphone access is off for FG Tracker. Open Settings, turn on Microphone, then come back to continue.",
+  "call_permMicBody": "The other person needs to hear you. Allow the microphone to make and answer calls.",
+  "call_permMicNeededToAnswer": "Microphone access is needed to answer calls",
+  "call_permMicTitle": "Allow microphone",
+  "call_permRingBanner": "Incoming calls may not ring",
+  "call_permVoiceInstead": "Start voice call instead",
   "call_personIsSharing": "{name} is sharing",
   "@call_personIsSharing": {
     "placeholders": {
@@ -867,7 +846,17 @@
     "description": "Audio output: the phone's earpiece"
   },
   "call_pleaseWait": "Please wait",
+  "call_poorConnection": "Poor connection",
+  "call_poorConnectionTip": "Poor connection. Turn off your camera for clearer audio.",
   "call_recentCalls": "Recent Calls",
+  "call_remoteMuted": "{name} muted",
+  "@call_remoteMuted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "call_resetZoom": "Reset zoom",
   "call_returnToCall": "Return to Call",
   "call_screenBeingShared": "Screen is being shared",
@@ -896,6 +885,7 @@
     "description": "Section of older calls"
   },
   "call_sectionThisWeek": "This Week",
+  "call_secureCallLabel": "FG Tracker call",
   "call_selectAll": "Select all",
   "call_selectedCount": "{count} Selected",
   "@call_selectedCount": {
@@ -1064,6 +1054,16 @@
   "call_video": "Video",
   "@call_video": {
     "description": "Button: switch to video"
+  },
+  "call_videoCallBrand": "FG TRACKER VIDEO CALL",
+  "call_videoPaused": "Video paused",
+  "call_waitingCall": "{name} is calling…",
+  "@call_waitingCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "call_waitingForBroadcast": "Waiting for Start Broadcast",
   "@call_waitingForBroadcast": {
@@ -1800,7 +1800,6 @@
   "chat_listenHindi": "Listen (Hindi)",
   "chat_loadFailedSubtitle": "Check your connection and try again.",
   "chat_loadFailedTitle": "Couldn't load messages",
-  "chat_refreshFailed": "Couldn't refresh",
   "chat_locationFetchFailed": "Couldn't get your location. Please try again.",
   "chat_locationPermissionNeeded": "Location permission is needed to share your location.",
   "chat_locationPermissionOff": "Location permission is turned off for this app. Enable it in Settings to share your location.",
@@ -1875,6 +1874,7 @@
     }
   },
   "chat_recordingFailed": "Recording failed",
+  "chat_refreshFailed": "Couldn't refresh",
   "chat_removeMember": "Remove Member",
   "chat_removeMemberConfirm": "Are you sure you want to remove this member from the group?",
   "chat_replyHint": "Reply to message...",
@@ -2831,6 +2831,12 @@
   },
   "otpCharges_verificationFailed": "Payment verification failed. If money was deducted it will be refunded in 5–7 working days.",
   "otpCharges_yourNumber": "Your number",
+  "package_bannerAdsBadge": "Available",
+  "package_bannerAdsHighlight1": "Fixed 7 Slides (Date & Slide Wise)",
+  "package_bannerAdsHighlight2": "Real-Time Slot Availability",
+  "package_bannerAdsHighlight3": "Impressions & Clicks Analytics",
+  "package_bannerAdsTagline": "Promote your business on Home Carousel Slides 1–7",
+  "package_bannerAdsTitle": "Paid Banner Ads",
   "package_noPackages": "No packages are available right now.",
   "package_plansComingSoon": "{title} plans are coming soon",
   "@package_plansComingSoon": {
@@ -3288,6 +3294,40 @@
   "safety_tagline": "Stay protected. Stay connected.",
   "safety_title": "Safety",
   "safety_viewAllMembers": "View All Members",
+  "share_appMessage": "Track your team and stay connected on FG Tracker!\n\nDownload on Android: {playStoreUrl}\n\nDownload on iOS: {appStoreUrl}",
+  "@share_appMessage": {
+    "placeholders": {
+      "playStoreUrl": {
+        "type": "String"
+      },
+      "appStoreUrl": {
+        "type": "String"
+      }
+    }
+  },
+  "share_appSubtitle": "Invite friends & team via any app",
+  "share_appTitle": "Share FG Tracker",
+  "share_failed": "Unable to share right now. Please try again.",
+  "share_fileNotAvailable": "Selected file is unavailable or could not be read.",
+  "share_fileTooLarge": "{fileName} exceeds the {limitMb} MB size limit.",
+  "@share_fileTooLarge": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "limitMb": {
+        "type": "String"
+      }
+    }
+  },
+  "share_locationNotReady": "Fetching current location, please try again in a moment.",
+  "share_loginRequiredToComplete": "Please log in to complete sharing.",
+  "share_noInternet": "No internet connection. Please connect and try again.",
+  "share_nothingToShare": "Nothing available to share.",
+  "share_permissionDenied": "Permission denied while accessing the shared file.",
+  "share_sentSuccess": "Shared successfully",
+  "share_toTitle": "Share to",
+  "share_viaApps": "Share via Apps",
   "sheet_addGroupMember": "Add Group Member",
   "sheet_admin": "Admin",
   "@sheet_admin": {
@@ -4288,6 +4328,7 @@
       }
     }
   },
+  "walkiePlan_otherPaymentMethods": "Other Payment Methods",
   "walkiePlan_payAnnualPlan": "Annual Plan",
   "walkiePlan_payBadgeCompleted": "Completed",
   "walkiePlan_payBadgeInProgress": "In Progress",
@@ -4332,6 +4373,7 @@
   "@walkiePlan_payIntervalYear": {
     "description": "Shown after a price: ₹4000 / year"
   },
+  "walkiePlan_payMethodBhimUpi": "BHIM UPI",
   "walkiePlan_payMethodCreditCard": "Credit Card ({network})",
   "@walkiePlan_payMethodCreditCard": {
     "placeholders": {
@@ -4361,6 +4403,14 @@
   "walkiePlan_payMethodRazorpayCheckout": "Razorpay Checkout",
   "walkiePlan_payMethodRazorpayUpiCard": "Razorpay (UPI / Card)",
   "walkiePlan_payMethodUpi": "UPI Payment",
+  "walkiePlan_payMethodUpiApp": "{app} (UPI)",
+  "@walkiePlan_payMethodUpiApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "walkiePlan_payMethodWallet": "Wallet ({wallet})",
   "@walkiePlan_payMethodWallet": {
     "placeholders": {
@@ -4392,6 +4442,17 @@
   "walkiePlan_payTeamFeatures": "Multi-member access • Instant alerts",
   "walkiePlan_payTotalPerOtp": "Total per OTP",
   "walkiePlan_payTryAgain": "Try Again",
+  "walkiePlan_payViaDebitCreditCard": "Debit / Credit Card",
+  "walkiePlan_payViaDigitalWallet": "Pay via Digital Wallet",
+  "walkiePlan_payViaNetBankingBank": "Pay via NetBanking ({bank})",
+  "@walkiePlan_payViaNetBankingBank": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "walkiePlan_payViaUpiQr": "Pay via UPI / QR",
   "walkiePlan_payViewPlanDetails": "View Plan Details",
   "walkiePlan_perMember": "per member",
   "walkiePlan_planFallback": "Plan",
@@ -4473,6 +4534,7 @@
   "walkiePlan_razorpayRetryPayment": "Retry Payment",
   "walkiePlan_razorpaySecureCheckout": "Secure Checkout powered by Razorpay",
   "walkiePlan_razorpaySslEncrypted": "Transactions are encrypted with end-to-end 256-bit SSL security.",
+  "walkiePlan_razorpaySubscriptionDesc": "Walkie-Talkie Subscription",
   "walkiePlan_razorpaySupportedModes": "Supported Payment Modes",
   "walkiePlan_razorpayTotalPayableAmount": "Total Payable Amount",
   "walkiePlan_razorpayUnableToLaunch": "Unable to launch payment gateway: {error}",
@@ -4484,6 +4546,7 @@
     }
   },
   "walkiePlan_razorpayVerifyFailed": "Payment verification failed.",
+  "walkiePlan_safeRoutePlanFallback": "Safe Route Plan",
   "walkiePlan_seatAssignedSeat": "Assigned Seat",
   "walkiePlan_seatAssignment": "Seat Assignment",
   "walkiePlan_seatTeamAccess": "Team Access",
@@ -5354,39 +5417,5 @@
     }
   },
   "widget_somethingWentWrongTitle": "Something went wrong",
-  "widget_userFallback": "User",
-  "share_appMessage": "Track your team and stay connected on FG Tracker!\n\nDownload on Android: {playStoreUrl}\n\nDownload on iOS: {appStoreUrl}",
-  "@share_appMessage": {
-    "placeholders": {
-      "playStoreUrl": {
-        "type": "String"
-      },
-      "appStoreUrl": {
-        "type": "String"
-      }
-    }
-  },
-  "share_appSubtitle": "Invite friends & team via any app",
-  "share_appTitle": "Share FG Tracker",
-  "share_failed": "Unable to share right now. Please try again.",
-  "share_fileNotAvailable": "Selected file is unavailable or could not be read.",
-  "share_fileTooLarge": "{fileName} exceeds the {limitMb} MB size limit.",
-  "@share_fileTooLarge": {
-    "placeholders": {
-      "fileName": {
-        "type": "String"
-      },
-      "limitMb": {
-        "type": "String"
-      }
-    }
-  },
-  "share_locationNotReady": "Fetching current location, please try again in a moment.",
-  "share_loginRequiredToComplete": "Please log in to complete sharing.",
-  "share_noInternet": "No internet connection. Please connect and try again.",
-  "share_nothingToShare": "Nothing available to share.",
-  "share_permissionDenied": "Permission denied while accessing the shared file.",
-  "share_sentSuccess": "Shared successfully",
-  "share_toTitle": "Share to",
-  "share_viaApps": "Share via Apps"
+  "widget_userFallback": "User"
 }

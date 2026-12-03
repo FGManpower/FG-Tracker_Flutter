@@ -909,14 +909,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  context.l10n.walkiePlan_orderSubtotal,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontFamily: FontFamily.interRegular,
-                    color: _textSecondary,
+                Expanded(
+                  child: Text(
+                    context.l10n.walkiePlan_orderSubtotal,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: _textSecondary,
+                    ),
                   ),
                 ),
+                SizedBox(width: 8.w),
                 Text(
                   controller.money(planAmount),
                   style: TextStyle(
@@ -934,18 +937,21 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    controller.currentPromoCode != null &&
-                            controller.currentPromoCode!.isNotEmpty
-                        ? context.l10n.walkiePlan_orderDiscountWithCode(
-                            controller.currentPromoCode!)
-                        : context.l10n.walkiePlan_orderDiscount,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _greenText,
+                  Expanded(
+                    child: Text(
+                      controller.currentPromoCode != null &&
+                              controller.currentPromoCode!.isNotEmpty
+                          ? context.l10n.walkiePlan_orderDiscountWithCode(
+                              controller.currentPromoCode!)
+                          : context.l10n.walkiePlan_orderDiscount,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _greenText,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     "- ${controller.money(discount)}",
                     style: TextStyle(
@@ -964,14 +970,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    context.l10n.walkiePlan_orderAmountAfterDiscount,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
+                  Expanded(
+                    child: Text(
+                      context.l10n.walkiePlan_orderAmountAfterDiscount,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     controller.money(amountAfterDiscount),
                     style: TextStyle(
@@ -990,14 +999,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    controller.taxTitle,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
+                  Expanded(
+                    child: Text(
+                      controller.taxTitle,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     "+ ${controller.money(gstAmount)}",
                     style: TextStyle(
@@ -1013,14 +1025,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    context.l10n.walkiePlan_orderTaxExport,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
+                  Expanded(
+                    child: Text(
+                      context.l10n.walkiePlan_orderTaxExport,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     controller.money(0),
                     style: TextStyle(
@@ -1209,8 +1224,9 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
             SizedBox(height: 8.h),
 
             // Terms Subtext
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   context.l10n.walkiePlan_orderAgreePrefix,

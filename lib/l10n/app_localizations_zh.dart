@@ -623,121 +623,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_allContacts => '所有联系人';
 
   @override
-  String get call_alreadyInCall => '您已在通话中';
-
-  @override
-  String get call_permMicTitle => '允许使用麦克风';
-
-  @override
-  String get call_permMicBody => '对方需要听到你的声音。请允许使用麦克风以拨打和接听电话。';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker 的麦克风权限已关闭。请打开设置，开启麦克风，然后返回继续。';
-
-  @override
-  String get call_permCameraTitle => '摄像头已关闭';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker 的摄像头权限已关闭。现在发起语音通话，或在设置中开启摄像头。';
-
-  @override
-  String get call_permCameraMidCallBody => '摄像头权限已关闭。请在设置中开启摄像头以共享视频。通话将继续。';
-
-  @override
-  String get call_permVoiceInstead => '改为发起语音通话';
-
-  @override
-  String get call_permMicNeededToAnswer => '接听电话需要麦克风权限';
-
-  @override
-  String get call_permCameraOffChip => '摄像头已关闭 · 允许';
-
-  @override
-  String get call_permRingBanner => '来电可能不会响铃';
-
-  @override
-  String get call_permAnswerReadyTitle => '随时准备接听电话';
-
-  @override
-  String get call_permAnswerReadyBody => '现在允许使用麦克风，这样即使在锁屏界面也能接听电话。';
-
-  @override
-  String get call_onAnotherCall => '正在通话中';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name 已静音';
-  }
-
-  @override
-  String get call_videoPaused => '视频已暂停';
-
-  @override
-  String get call_poorConnection => '网络连接较差';
-
-  @override
-  String get call_goodConnection => '连接良好';
-
-  @override
-  String get call_poorConnectionTip => '网络连接较差。关闭摄像头可让声音更清晰。';
-
-  @override
-  String get call_endNoAnswer => '无人接听';
-
-  @override
-  String get call_endDeclined => '通话被拒绝';
-
-  @override
-  String get call_endUnavailable => '无法接通';
-
-  @override
-  String get call_endConnectionLost => '连接已断开';
-
-  @override
-  String get call_callAgain => '重新拨打';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name 来电…';
-  }
-
-  @override
-  String get call_endAndAccept => '结束并接听';
-
-  @override
-  String get call_end => '结束';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker 通话';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER 语音通话';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER 视频通话';
-
-  @override
-  String get call_isCallingYou => '正在呼叫你…';
-
-  @override
-  String get call_isVideoCallingYou => '正在邀请你视频通话…';
-
-  @override
-  String get call_callBack => '回拨';
-
-  @override
-  String get call_onHold => '通话保持中';
-
-  @override
   String get call_allowAccess => '允许访问';
+
+  @override
+  String get call_alreadyInCall => '您已在通话中';
 
   @override
   String get call_answer => '接听';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER 语音通话';
+
+  @override
   String get call_audioOutput => '音频输出';
+
+  @override
+  String get call_callAgain => '重新拨打';
+
+  @override
+  String get call_callBack => '回拨';
 
   @override
   String get call_callFrom => '来电自';
@@ -941,7 +845,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_earpiece => '听筒';
 
   @override
+  String get call_end => '结束';
+
+  @override
+  String get call_endAndAccept => '结束并接听';
+
+  @override
   String get call_endCall => '结束通话';
+
+  @override
+  String get call_endConnectionLost => '连接已断开';
+
+  @override
+  String get call_endDeclined => '通话被拒绝';
+
+  @override
+  String get call_endNoAnswer => '无人接听';
+
+  @override
+  String get call_endUnavailable => '无法接通';
 
   @override
   String get call_ended => '结束时间';
@@ -968,6 +890,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_failedTitle => '通话失败';
+
+  @override
+  String get call_goodConnection => '连接良好';
 
   @override
   String get call_groupBadge => '群组';
@@ -1079,6 +1004,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_inviteToApp => '邀请加入 FG Tracker';
+
+  @override
+  String get call_isCallingYou => '正在呼叫你…';
+
+  @override
+  String get call_isVideoCallingYou => '正在邀请你视频通话…';
 
   @override
   String get call_join => '加入';
@@ -1223,6 +1154,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_notifySent => '通知已发送';
 
   @override
+  String get call_onAnotherCall => '正在通话中';
+
+  @override
+  String get call_onHold => '通话保持中';
+
+  @override
   String get call_ongoingChannelDescription => '保持通话和屏幕共享';
 
   @override
@@ -1241,6 +1178,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_participants => '参与者';
 
   @override
+  String get call_permAnswerReadyBody => '现在允许使用麦克风，这样即使在锁屏界面也能接听电话。';
+
+  @override
+  String get call_permAnswerReadyTitle => '随时准备接听电话';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker 的摄像头权限已关闭。现在发起语音通话，或在设置中开启摄像头。';
+
+  @override
+  String get call_permCameraMidCallBody => '摄像头权限已关闭。请在设置中开启摄像头以共享视频。通话将继续。';
+
+  @override
+  String get call_permCameraOffChip => '摄像头已关闭 · 允许';
+
+  @override
+  String get call_permCameraTitle => '摄像头已关闭';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker 的麦克风权限已关闭。请打开设置，开启麦克风，然后返回继续。';
+
+  @override
+  String get call_permMicBody => '对方需要听到你的声音。请允许使用麦克风以拨打和接听电话。';
+
+  @override
+  String get call_permMicNeededToAnswer => '接听电话需要麦克风权限';
+
+  @override
+  String get call_permMicTitle => '允许使用麦克风';
+
+  @override
+  String get call_permRingBanner => '来电可能不会响铃';
+
+  @override
+  String get call_permVoiceInstead => '改为发起语音通话';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name 正在共享';
   }
@@ -1257,7 +1232,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_pleaseWait => '请稍候';
 
   @override
+  String get call_poorConnection => '网络连接较差';
+
+  @override
+  String get call_poorConnectionTip => '网络连接较差。关闭摄像头可让声音更清晰。';
+
+  @override
   String get call_recentCalls => '最近通话';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name 已静音';
+  }
 
   @override
   String get call_resetZoom => '重置缩放';
@@ -1305,6 +1291,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => '本周';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker 通话';
 
   @override
   String get call_selectAll => '全选';
@@ -1489,6 +1478,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_video => '视频';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER 视频通话';
+
+  @override
+  String get call_videoPaused => '视频已暂停';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name 来电…';
+  }
 
   @override
   String get call_waitingForBroadcast => '等待开始直播';
@@ -2373,9 +2373,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_loadFailedTitle => '无法加载消息';
 
   @override
-  String get chat_refreshFailed => '无法刷新';
-
-  @override
   String get chat_locationFetchFailed => '无法获取您的位置，请重试。';
 
   @override
@@ -2529,6 +2526,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => '录制失败';
+
+  @override
+  String get chat_refreshFailed => '无法刷新';
 
   @override
   String get chat_removeMember => '移除成员';
@@ -4126,6 +4126,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get otpCharges_yourNumber => '您的号码';
 
   @override
+  String get package_bannerAdsBadge => '可用';
+
+  @override
+  String get package_bannerAdsHighlight1 => '固定 7 个展示位（按日期和版位）';
+
+  @override
+  String get package_bannerAdsHighlight2 => '实时档期可用性';
+
+  @override
+  String get package_bannerAdsHighlight3 => '展示与点击数据分析';
+
+  @override
+  String get package_bannerAdsTagline => '在首页轮播图第 1–7 页推广您的业务';
+
+  @override
+  String get package_bannerAdsTitle => '付费横幅广告';
+
+  @override
   String get package_noPackages => '目前暂无可用套餐。';
 
   @override
@@ -4834,6 +4852,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => '查看全部成员';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return '在 FG Tracker 上追踪您的团队并保持联系！\n\nAndroid 下载：$playStoreUrl\n\niOS 下载：$appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => '通过任意应用邀请好友和团队';
+
+  @override
+  String get share_appTitle => '分享 FG Tracker';
+
+  @override
+  String get share_failed => '暂时无法分享，请重试。';
+
+  @override
+  String get share_fileNotAvailable => '所选文件不可用或无法读取。';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName 超过了 $limitMb MB 大小限制。';
+  }
+
+  @override
+  String get share_locationNotReady => '正在获取当前位置，请稍后再试。';
+
+  @override
+  String get share_loginRequiredToComplete => '请先登录以完成分享。';
+
+  @override
+  String get share_noInternet => '无网络连接。请连接后重试。';
+
+  @override
+  String get share_nothingToShare => '没有可分享的内容。';
+
+  @override
+  String get share_permissionDenied => '访问共享文件时权限被拒绝。';
+
+  @override
+  String get share_sentSuccess => '分享成功';
+
+  @override
+  String get share_toTitle => '分享给';
+
+  @override
+  String get share_viaApps => '通过应用分享';
 
   @override
   String get sheet_addGroupMember => '添加群组成员';
@@ -6267,6 +6331,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => '其他支付方式';
+
+  @override
   String get walkiePlan_payAnnualPlan => '年度套餐';
 
   @override
@@ -6325,6 +6392,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walkiePlan_payIntervalYear => '年';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return '信用卡 ($network)';
   }
@@ -6353,6 +6423,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'UPI 支付';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6428,6 +6503,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => '再试一次';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => '借记卡 / 信用卡';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => '通过数字钱包支付';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return '通过网上银行 ($bank) 支付';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => '通过 UPI / 二维码支付';
 
   @override
   String get walkiePlan_payViewPlanDetails => '查看套餐详情';
@@ -6531,6 +6620,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walkiePlan_razorpaySslEncrypted => '交易全程采用 256 位 SSL 端到端安全加密保护。';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => '对讲机订阅';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => '支持的支付方式';
 
   @override
@@ -6543,6 +6635,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => '支付验证失败。';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => '安全路线套餐';
 
   @override
   String get walkiePlan_seatAssignedSeat => '已分配席位';
@@ -7777,52 +7872,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widget_userFallback => '用户';
-
-  @override
-  String share_appMessage(String playStoreUrl, String appStoreUrl) {
-    return '在 FG Tracker 上追踪您的团队并保持联系！\n\nAndroid 下载：$playStoreUrl\n\niOS 下载：$appStoreUrl';
-  }
-
-  @override
-  String get share_appSubtitle => '通过任意应用邀请好友和团队';
-
-  @override
-  String get share_appTitle => '分享 FG Tracker';
-
-  @override
-  String get share_failed => '暂时无法分享，请重试。';
-
-  @override
-  String get share_fileNotAvailable => '所选文件不可用或无法读取。';
-
-  @override
-  String share_fileTooLarge(String fileName, String limitMb) {
-    return '$fileName 超过了 $limitMb MB 大小限制。';
-  }
-
-  @override
-  String get share_locationNotReady => '正在获取当前位置，请稍后再试。';
-
-  @override
-  String get share_loginRequiredToComplete => '请先登录以完成分享。';
-
-  @override
-  String get share_noInternet => '无网络连接。请连接后重试。';
-
-  @override
-  String get share_nothingToShare => '没有可分享的内容。';
-
-  @override
-  String get share_permissionDenied => '访问共享文件时权限被拒绝。';
-
-  @override
-  String get share_sentSuccess => '分享成功';
-
-  @override
-  String get share_toTitle => '分享给';
-
-  @override
-  String get share_viaApps => '通过应用分享';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -8444,121 +8493,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_allContacts => '所有聯絡人';
 
   @override
-  String get call_alreadyInCall => '您已在通話中';
-
-  @override
-  String get call_permMicTitle => '允許使用麥克風';
-
-  @override
-  String get call_permMicBody => '對方需要聽到你的聲音。請允許使用麥克風以撥打和接聽電話。';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker 的麥克風權限已關閉。請開啟設定，開啟麥克風，然後返回繼續。';
-
-  @override
-  String get call_permCameraTitle => '相機已關閉';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker 的相機權限已關閉。現在發起語音通話，或在設定中開啟相機。';
-
-  @override
-  String get call_permCameraMidCallBody => '相機權限已關閉。請在設定中開啟相機以分享視訊。通話將繼續。';
-
-  @override
-  String get call_permVoiceInstead => '改為發起語音通話';
-
-  @override
-  String get call_permMicNeededToAnswer => '接聽電話需要麥克風權限';
-
-  @override
-  String get call_permCameraOffChip => '相機已關閉 · 允許';
-
-  @override
-  String get call_permRingBanner => '來電可能不會響鈴';
-
-  @override
-  String get call_permAnswerReadyTitle => '隨時準備接聽電話';
-
-  @override
-  String get call_permAnswerReadyBody => '現在允許使用麥克風，這樣即使在鎖定畫面也能接聽電話。';
-
-  @override
-  String get call_onAnotherCall => '正在通話中';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name 已靜音';
-  }
-
-  @override
-  String get call_videoPaused => '視訊已暫停';
-
-  @override
-  String get call_poorConnection => '網路連線不佳';
-
-  @override
-  String get call_goodConnection => '連線良好';
-
-  @override
-  String get call_poorConnectionTip => '網路連線不佳。關閉相機可讓聲音更清楚。';
-
-  @override
-  String get call_endNoAnswer => '無人接聽';
-
-  @override
-  String get call_endDeclined => '通話被拒絕';
-
-  @override
-  String get call_endUnavailable => '無法接通';
-
-  @override
-  String get call_endConnectionLost => '連線已中斷';
-
-  @override
-  String get call_callAgain => '重新撥打';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name 來電…';
-  }
-
-  @override
-  String get call_endAndAccept => '結束並接聽';
-
-  @override
-  String get call_end => '結束';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker 通話';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER 語音通話';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER 視訊通話';
-
-  @override
-  String get call_isCallingYou => '正在呼叫你…';
-
-  @override
-  String get call_isVideoCallingYou => '正在邀請你視訊通話…';
-
-  @override
-  String get call_callBack => '回撥';
-
-  @override
-  String get call_onHold => '通話保留中';
-
-  @override
   String get call_allowAccess => '允許訪問';
+
+  @override
+  String get call_alreadyInCall => '您已在通話中';
 
   @override
   String get call_answer => '回答';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER 語音通話';
+
+  @override
   String get call_audioOutput => '音訊輸出';
+
+  @override
+  String get call_callAgain => '重新撥打';
+
+  @override
+  String get call_callBack => '回撥';
 
   @override
   String get call_callFrom => '呼叫來源';
@@ -8762,7 +8715,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_earpiece => '聽筒';
 
   @override
+  String get call_end => '結束';
+
+  @override
+  String get call_endAndAccept => '結束並接聽';
+
+  @override
   String get call_endCall => '結束通話';
+
+  @override
+  String get call_endConnectionLost => '連線已中斷';
+
+  @override
+  String get call_endDeclined => '通話被拒絕';
+
+  @override
+  String get call_endNoAnswer => '無人接聽';
+
+  @override
+  String get call_endUnavailable => '無法接通';
 
   @override
   String get call_ended => '結束';
@@ -8789,6 +8760,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_failedTitle => '呼叫失敗';
+
+  @override
+  String get call_goodConnection => '連線良好';
 
   @override
   String get call_groupBadge => '團體';
@@ -8900,6 +8874,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_inviteToApp => '邀請加入 FG Tracker';
+
+  @override
+  String get call_isCallingYou => '正在呼叫你…';
+
+  @override
+  String get call_isVideoCallingYou => '正在邀請你視訊通話…';
 
   @override
   String get call_join => '加入';
@@ -9044,6 +9024,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_notifySent => '通知成功';
 
   @override
+  String get call_onAnotherCall => '正在通話中';
+
+  @override
+  String get call_onHold => '通話保留中';
+
+  @override
   String get call_ongoingChannelDescription => '保持通話和螢幕分享';
 
   @override
@@ -9062,6 +9048,44 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_participants => '參加者';
 
   @override
+  String get call_permAnswerReadyBody => '現在允許使用麥克風，這樣即使在鎖定畫面也能接聽電話。';
+
+  @override
+  String get call_permAnswerReadyTitle => '隨時準備接聽電話';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker 的相機權限已關閉。現在發起語音通話，或在設定中開啟相機。';
+
+  @override
+  String get call_permCameraMidCallBody => '相機權限已關閉。請在設定中開啟相機以分享視訊。通話將繼續。';
+
+  @override
+  String get call_permCameraOffChip => '相機已關閉 · 允許';
+
+  @override
+  String get call_permCameraTitle => '相機已關閉';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker 的麥克風權限已關閉。請開啟設定，開啟麥克風，然後返回繼續。';
+
+  @override
+  String get call_permMicBody => '對方需要聽到你的聲音。請允許使用麥克風以撥打和接聽電話。';
+
+  @override
+  String get call_permMicNeededToAnswer => '接聽電話需要麥克風權限';
+
+  @override
+  String get call_permMicTitle => '允許使用麥克風';
+
+  @override
+  String get call_permRingBanner => '來電可能不會響鈴';
+
+  @override
+  String get call_permVoiceInstead => '改為發起語音通話';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name 正在共享';
   }
@@ -9078,7 +9102,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_pleaseWait => '請稍等';
 
   @override
+  String get call_poorConnection => '網路連線不佳';
+
+  @override
+  String get call_poorConnectionTip => '網路連線不佳。關閉相機可讓聲音更清楚。';
+
+  @override
   String get call_recentCalls => '最近通話';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name 已靜音';
+  }
 
   @override
   String get call_resetZoom => '重設變焦';
@@ -9126,6 +9161,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_sectionThisWeek => '本星期';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker 通話';
 
   @override
   String get call_selectAll => '選擇全部';
@@ -9310,6 +9348,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_video => '影片';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER 視訊通話';
+
+  @override
+  String get call_videoPaused => '視訊已暫停';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name 來電…';
+  }
 
   @override
   String get call_waitingForBroadcast => '等待開始廣播';
@@ -10195,9 +10244,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chat_loadFailedTitle => '無法載入訊息';
 
   @override
-  String get chat_refreshFailed => '無法重新整理';
-
-  @override
   String get chat_locationFetchFailed => '無法取得您的位置。請再試一次。';
 
   @override
@@ -10351,6 +10397,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get chat_recordingFailed => '錄音失敗';
+
+  @override
+  String get chat_refreshFailed => '無法重新整理';
 
   @override
   String get chat_removeMember => '刪除會員';
@@ -11972,6 +12021,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get otpCharges_yourNumber => '您的號碼';
 
   @override
+  String get package_bannerAdsBadge => '可用';
+
+  @override
+  String get package_bannerAdsHighlight1 => '固定 7 個展示位（按日期與版位）';
+
+  @override
+  String get package_bannerAdsHighlight2 => '即時檔期可用性';
+
+  @override
+  String get package_bannerAdsHighlight3 => '展示與點擊數據分析';
+
+  @override
+  String get package_bannerAdsTagline => '在首頁輪播圖第 1–7 頁推廣您的業務';
+
+  @override
+  String get package_bannerAdsTitle => '付費橫幅廣告';
+
+  @override
   String get package_noPackages => '目前沒有可用的軟體包。';
 
   @override
@@ -12703,6 +12770,52 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get safety_viewAllMembers => '看全部會員';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return '在 FG Tracker 上追蹤您的團隊並保持聯繫！\n\nAndroid 下載：$playStoreUrl\n\niOS 下載：$appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => '透過任何應用程式邀請好友和團隊';
+
+  @override
+  String get share_appTitle => '分享 FG Tracker';
+
+  @override
+  String get share_failed => '暫時無法分享，請重試。';
+
+  @override
+  String get share_fileNotAvailable => '所選檔案無法使用或無法讀取。';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName 超過 $limitMb MB 大小限制。';
+  }
+
+  @override
+  String get share_locationNotReady => '正在取得目前位置，請稍後再試。';
+
+  @override
+  String get share_loginRequiredToComplete => '請先登入以完成分享。';
+
+  @override
+  String get share_noInternet => '無網路連線。請連線後重試。';
+
+  @override
+  String get share_nothingToShare => '沒有可分享的內容。';
+
+  @override
+  String get share_permissionDenied => '存取分享檔案時權限遭拒。';
+
+  @override
+  String get share_sentSuccess => '分享成功';
+
+  @override
+  String get share_toTitle => '分享給';
+
+  @override
+  String get share_viaApps => '透過應用程式分享';
 
   @override
   String get sheet_addGroupMember => '新增群組成員';
@@ -14211,6 +14324,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => '其他付款方式';
+
+  @override
   String get walkiePlan_payAnnualPlan => '年度計劃';
 
   @override
@@ -14270,6 +14386,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get walkiePlan_payIntervalYear => '年';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return '信用卡 ($network)';
   }
@@ -14298,6 +14417,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get walkiePlan_payMethodUpi => '銀聯支付';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -14373,6 +14497,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get walkiePlan_payTryAgain => '再試一次';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => '簽帳卡 / 信用卡';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => '透過數位錢包支付';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return '透過網路銀行 ($bank) 支付';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => '透過 UPI / 二維碼支付';
 
   @override
   String get walkiePlan_payViewPlanDetails => '查看計劃詳情';
@@ -14476,6 +14614,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get walkiePlan_razorpaySslEncrypted => '交易採用端對端 256 位元 SSL 安全加密。';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => '對講機訂閱';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => '支援的支付方式';
 
   @override
@@ -14488,6 +14629,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => '付款驗證失敗。';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => '安全路線方案';
 
   @override
   String get walkiePlan_seatAssignedSeat => '指定座位';
@@ -15755,50 +15899,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widget_userFallback => '使用者';
-
-  @override
-  String share_appMessage(String playStoreUrl, String appStoreUrl) {
-    return '在 FG Tracker 上追蹤您的團隊並保持聯繫！\n\nAndroid 下載：$playStoreUrl\n\niOS 下載：$appStoreUrl';
-  }
-
-  @override
-  String get share_appSubtitle => '透過任何應用程式邀請好友和團隊';
-
-  @override
-  String get share_appTitle => '分享 FG Tracker';
-
-  @override
-  String get share_failed => '暫時無法分享，請重試。';
-
-  @override
-  String get share_fileNotAvailable => '所選檔案無法使用或無法讀取。';
-
-  @override
-  String share_fileTooLarge(String fileName, String limitMb) {
-    return '$fileName 超過 $limitMb MB 大小限制。';
-  }
-
-  @override
-  String get share_locationNotReady => '正在取得目前位置，請稍後再試。';
-
-  @override
-  String get share_loginRequiredToComplete => '請先登入以完成分享。';
-
-  @override
-  String get share_noInternet => '無網路連線。請連線後重試。';
-
-  @override
-  String get share_nothingToShare => '沒有可分享的內容。';
-
-  @override
-  String get share_permissionDenied => '存取分享檔案時權限遭拒。';
-
-  @override
-  String get share_sentSuccess => '分享成功';
-
-  @override
-  String get share_toTitle => '分享給';
-
-  @override
-  String get share_viaApps => '透過應用程式分享';
 }

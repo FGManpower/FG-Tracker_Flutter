@@ -655,126 +655,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get call_allContacts => 'सभी संपर्क';
 
   @override
-  String get call_alreadyInCall => 'आप पहले से एक कॉल पर हैं';
-
-  @override
-  String get call_permMicTitle => 'माइक्रोफ़ोन की अनुमति दें';
-
-  @override
-  String get call_permMicBody =>
-      'सामने वाले को आपकी आवाज़ सुनाई देनी चाहिए। कॉल करने और उठाने के लिए माइक्रोफ़ोन की अनुमति दें।';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker के लिए माइक्रोफ़ोन बंद है। सेटिंग्स खोलें, माइक्रोफ़ोन चालू करें, फिर जारी रखने के लिए वापस आएँ।';
-
-  @override
-  String get call_permCameraTitle => 'कैमरा बंद है';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker के लिए कैमरा बंद है। अभी वॉइस कॉल शुरू करें, या सेटिंग्स में कैमरा चालू करें।';
-
-  @override
-  String get call_permCameraMidCallBody =>
-      'कैमरा बंद है। वीडियो दिखाने के लिए सेटिंग्स में कैमरा चालू करें। आपकी कॉल जारी रहेगी।';
-
-  @override
-  String get call_permVoiceInstead => 'इसके बजाय वॉइस कॉल शुरू करें';
-
-  @override
-  String get call_permMicNeededToAnswer =>
-      'कॉल उठाने के लिए माइक्रोफ़ोन की अनुमति ज़रूरी है';
-
-  @override
-  String get call_permCameraOffChip => 'कैमरा बंद · अनुमति दें';
-
-  @override
-  String get call_permRingBanner => 'आने वाली कॉल की घंटी शायद न बजे';
-
-  @override
-  String get call_permAnswerReadyTitle => 'कॉल उठाने के लिए तैयार रहें';
-
-  @override
-  String get call_permAnswerReadyBody =>
-      'अभी माइक्रोफ़ोन की अनुमति दें, ताकि आप लॉक स्क्रीन से भी कॉल उठा सकें।';
-
-  @override
-  String get call_onAnotherCall => 'दूसरी कॉल पर हैं';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name ने म्यूट किया';
-  }
-
-  @override
-  String get call_videoPaused => 'वीडियो रुका हुआ है';
-
-  @override
-  String get call_poorConnection => 'कमज़ोर कनेक्शन';
-
-  @override
-  String get call_goodConnection => 'अच्छा कनेक्शन';
-
-  @override
-  String get call_poorConnectionTip =>
-      'कनेक्शन कमज़ोर है। साफ़ आवाज़ के लिए अपना कैमरा बंद करें।';
-
-  @override
-  String get call_endNoAnswer => 'कोई जवाब नहीं';
-
-  @override
-  String get call_endDeclined => 'कॉल अस्वीकार की गई';
-
-  @override
-  String get call_endUnavailable => 'उपलब्ध नहीं';
-
-  @override
-  String get call_endConnectionLost => 'कनेक्शन टूट गया';
-
-  @override
-  String get call_callAgain => 'फिर से कॉल करें';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name कॉल कर रहे हैं…';
-  }
-
-  @override
-  String get call_endAndAccept => 'समाप्त करें और उठाएँ';
-
-  @override
-  String get call_end => 'समाप्त';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker कॉल';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER ऑडियो कॉल';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER वीडियो कॉल';
-
-  @override
-  String get call_isCallingYou => 'आपको कॉल कर रहे हैं…';
-
-  @override
-  String get call_isVideoCallingYou => 'आपको वीडियो कॉल कर रहे हैं…';
-
-  @override
-  String get call_callBack => 'वापस कॉल करें';
-
-  @override
-  String get call_onHold => 'होल्ड पर';
-
-  @override
   String get call_allowAccess => 'अनुमति दें';
+
+  @override
+  String get call_alreadyInCall => 'आप पहले से एक कॉल पर हैं';
 
   @override
   String get call_answer => 'जवाब दें';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER ऑडियो कॉल';
+
+  @override
   String get call_audioOutput => 'ऑडियो आउटपुट';
+
+  @override
+  String get call_callAgain => 'फिर से कॉल करें';
+
+  @override
+  String get call_callBack => 'वापस कॉल करें';
 
   @override
   String get call_callFrom => 'कॉल आ रही है';
@@ -985,7 +884,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get call_earpiece => 'ईयरपीस';
 
   @override
+  String get call_end => 'समाप्त';
+
+  @override
+  String get call_endAndAccept => 'समाप्त करें और उठाएँ';
+
+  @override
   String get call_endCall => 'कॉल खत्म करें';
+
+  @override
+  String get call_endConnectionLost => 'कनेक्शन टूट गया';
+
+  @override
+  String get call_endDeclined => 'कॉल अस्वीकार की गई';
+
+  @override
+  String get call_endNoAnswer => 'कोई जवाब नहीं';
+
+  @override
+  String get call_endUnavailable => 'उपलब्ध नहीं';
 
   @override
   String get call_ended => 'खत्म हुई';
@@ -1012,6 +929,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'कॉल विफल';
+
+  @override
+  String get call_goodConnection => 'अच्छा कनेक्शन';
 
   @override
   String get call_groupBadge => 'ग्रुप';
@@ -1124,6 +1044,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get call_inviteToApp => 'FG Tracker पर इनवाइट करें';
+
+  @override
+  String get call_isCallingYou => 'आपको कॉल कर रहे हैं…';
+
+  @override
+  String get call_isVideoCallingYou => 'आपको वीडियो कॉल कर रहे हैं…';
 
   @override
   String get call_join => 'जुड़ें';
@@ -1270,6 +1196,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get call_notifySent => 'सूचना भेज दी गई';
 
   @override
+  String get call_onAnotherCall => 'दूसरी कॉल पर हैं';
+
+  @override
+  String get call_onHold => 'होल्ड पर';
+
+  @override
   String get call_ongoingChannelDescription =>
       'कॉल और स्क्रीन शेयरिंग को चालू रखता है';
 
@@ -1291,6 +1223,48 @@ class AppLocalizationsHi extends AppLocalizations {
   String get call_participants => 'प्रतिभागी';
 
   @override
+  String get call_permAnswerReadyBody =>
+      'अभी माइक्रोफ़ोन की अनुमति दें, ताकि आप लॉक स्क्रीन से भी कॉल उठा सकें।';
+
+  @override
+  String get call_permAnswerReadyTitle => 'कॉल उठाने के लिए तैयार रहें';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker के लिए कैमरा बंद है। अभी वॉइस कॉल शुरू करें, या सेटिंग्स में कैमरा चालू करें।';
+
+  @override
+  String get call_permCameraMidCallBody =>
+      'कैमरा बंद है। वीडियो दिखाने के लिए सेटिंग्स में कैमरा चालू करें। आपकी कॉल जारी रहेगी।';
+
+  @override
+  String get call_permCameraOffChip => 'कैमरा बंद · अनुमति दें';
+
+  @override
+  String get call_permCameraTitle => 'कैमरा बंद है';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker के लिए माइक्रोफ़ोन बंद है। सेटिंग्स खोलें, माइक्रोफ़ोन चालू करें, फिर जारी रखने के लिए वापस आएँ।';
+
+  @override
+  String get call_permMicBody =>
+      'सामने वाले को आपकी आवाज़ सुनाई देनी चाहिए। कॉल करने और उठाने के लिए माइक्रोफ़ोन की अनुमति दें।';
+
+  @override
+  String get call_permMicNeededToAnswer =>
+      'कॉल उठाने के लिए माइक्रोफ़ोन की अनुमति ज़रूरी है';
+
+  @override
+  String get call_permMicTitle => 'माइक्रोफ़ोन की अनुमति दें';
+
+  @override
+  String get call_permRingBanner => 'आने वाली कॉल की घंटी शायद न बजे';
+
+  @override
+  String get call_permVoiceInstead => 'इसके बजाय वॉइस कॉल शुरू करें';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name शेयर कर रहे हैं';
   }
@@ -1307,7 +1281,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get call_pleaseWait => 'कृपया प्रतीक्षा करें';
 
   @override
+  String get call_poorConnection => 'कमज़ोर कनेक्शन';
+
+  @override
+  String get call_poorConnectionTip =>
+      'कनेक्शन कमज़ोर है। साफ़ आवाज़ के लिए अपना कैमरा बंद करें।';
+
+  @override
   String get call_recentCalls => 'हाल की कॉल';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name ने म्यूट किया';
+  }
 
   @override
   String get call_resetZoom => 'ज़ूम रीसेट करें';
@@ -1358,6 +1344,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => 'इस हफ़्ते';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker कॉल';
 
   @override
   String get call_selectAll => 'सभी चुनें';
@@ -1544,6 +1533,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get call_video => 'वीडियो';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER वीडियो कॉल';
+
+  @override
+  String get call_videoPaused => 'वीडियो रुका हुआ है';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name कॉल कर रहे हैं…';
+  }
 
   @override
   String get call_waitingForBroadcast => 'Start Broadcast का इंतज़ार';
@@ -2459,9 +2459,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chat_loadFailedTitle => 'मैसेज लोड नहीं हो सके';
 
   @override
-  String get chat_refreshFailed => 'रीफ़्रेश नहीं हो सका';
-
-  @override
   String get chat_locationFetchFailed =>
       'आपकी लोकेशन नहीं मिल सकी। कृपया फिर से कोशिश करें।';
 
@@ -2621,6 +2618,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => 'रिकॉर्डिंग नहीं हो सकी';
+
+  @override
+  String get chat_refreshFailed => 'रीफ़्रेश नहीं हो सका';
 
   @override
   String get chat_removeMember => 'सदस्य हटाएं';
@@ -4307,6 +4307,26 @@ class AppLocalizationsHi extends AppLocalizations {
   String get otpCharges_yourNumber => 'आपका नंबर';
 
   @override
+  String get package_bannerAdsBadge => 'उपलब्ध';
+
+  @override
+  String get package_bannerAdsHighlight1 =>
+      'निश्चित 7 स्लाइड्स (तिथि और स्लाइड अनुसार)';
+
+  @override
+  String get package_bannerAdsHighlight2 => 'रियल-टाइम स्लॉट उपलब्धता';
+
+  @override
+  String get package_bannerAdsHighlight3 => 'इम्प्रेशन और क्लिक एनालिटिक्स';
+
+  @override
+  String get package_bannerAdsTagline =>
+      'होम कैरोसेल स्लाइड 1–7 पर अपने व्यवसाय का प्रचार करें';
+
+  @override
+  String get package_bannerAdsTitle => 'पेड बैनर विज्ञापन';
+
+  @override
   String get package_noPackages => 'अभी कोई पैकेज उपलब्ध नहीं है।';
 
   @override
@@ -5105,6 +5125,59 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => 'सभी सदस्य देखें';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return 'FG Tracker पर अपनी टीम को ट्रैक करें और जुड़े रहें!\n\nAndroid के लिए डाउनलोड करें: $playStoreUrl\n\niOS के लिए डाउनलोड करें: $appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle =>
+      'किसी भी ऐप से दोस्तों और टीम को आमंत्रित करें';
+
+  @override
+  String get share_appTitle => 'FG Tracker शेयर करें';
+
+  @override
+  String get share_failed =>
+      'अभी शेयर नहीं हो पा रहा है। कृपया फिर से प्रयास करें।';
+
+  @override
+  String get share_fileNotAvailable =>
+      'चुनी गई फ़ाइल उपलब्ध नहीं है या पढ़ी नहीं जा सकी।';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName, $limitMb MB आकार सीमा से अधिक है।';
+  }
+
+  @override
+  String get share_locationNotReady =>
+      'वर्तमान लोकेशन प्राप्त हो रही है, कृपया थोड़ी देर में फिर प्रयास करें।';
+
+  @override
+  String get share_loginRequiredToComplete =>
+      'शेयर पूरा करने के लिए कृपया लॉग इन करें।';
+
+  @override
+  String get share_noInternet =>
+      'इंटरनेट कनेक्शन नहीं है। कृपया कनेक्ट करें और फिर प्रयास करें।';
+
+  @override
+  String get share_nothingToShare => 'शेयर करने के लिए कुछ भी उपलब्ध नहीं है।';
+
+  @override
+  String get share_permissionDenied =>
+      'शेयर की गई फ़ाइल खोलने की अनुमति अस्वीकार कर दी गई।';
+
+  @override
+  String get share_sentSuccess => 'सफलतापूर्वक शेयर किया गया';
+
+  @override
+  String get share_toTitle => 'शेयर करें';
+
+  @override
+  String get share_viaApps => 'ऐप्स से शेयर करें';
 
   @override
   String get sheet_addGroupMember => 'ग्रुप सदस्य जोड़ें';
@@ -6692,6 +6765,9 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => 'अन्य भुगतान विधियाँ';
+
+  @override
   String get walkiePlan_payAnnualPlan => 'वार्षिक योजना';
 
   @override
@@ -6756,6 +6832,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get walkiePlan_payIntervalYear => 'वर्ष';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'भीम यूपीआई';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return 'क्रेडिट कार्ड ($network)';
   }
@@ -6785,6 +6864,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'UPI भुगतान';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (यूपीआई)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6869,6 +6953,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => 'पुनः प्रयास करें';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => 'डेबिट / क्रेडिट कार्ड';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => 'डिजिटल वॉलेट से भुगतान करें';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return 'नेटबैंकिंग ($bank) से भुगतान करें';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => 'UPI / QR से भुगतान करें';
 
   @override
   String get walkiePlan_payViewPlanDetails => 'योजना विवरण देखें';
@@ -6983,6 +7081,9 @@ class AppLocalizationsHi extends AppLocalizations {
       'लेन-देन एंड-टू-एंड 256-बिट एसएसएल सुरक्षा के साथ एन्क्रिप्टेड हैं।';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => 'वॉकी-टॉकी सदस्यता';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => 'समर्थित भुगतान मोड';
 
   @override
@@ -6995,6 +7096,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => 'भुगतान सत्यापन विफल रहा।';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => 'सेफ रूट प्लान';
 
   @override
   String get walkiePlan_seatAssignedSeat => 'सौंपी गई सीट';
@@ -8329,57 +8433,4 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'उपयोगकर्ता';
-
-  @override
-  String share_appMessage(String playStoreUrl, String appStoreUrl) {
-    return 'FG Tracker पर अपनी टीम को ट्रैक करें और जुड़े रहें!\n\nAndroid के लिए डाउनलोड करें: $playStoreUrl\n\niOS के लिए डाउनलोड करें: $appStoreUrl';
-  }
-
-  @override
-  String get share_appSubtitle =>
-      'किसी भी ऐप से दोस्तों और टीम को आमंत्रित करें';
-
-  @override
-  String get share_appTitle => 'FG Tracker शेयर करें';
-
-  @override
-  String get share_failed =>
-      'अभी शेयर नहीं हो पा रहा है। कृपया फिर से प्रयास करें।';
-
-  @override
-  String get share_fileNotAvailable =>
-      'चुनी गई फ़ाइल उपलब्ध नहीं है या पढ़ी नहीं जा सकी।';
-
-  @override
-  String share_fileTooLarge(String fileName, String limitMb) {
-    return '$fileName, $limitMb MB आकार सीमा से अधिक है।';
-  }
-
-  @override
-  String get share_locationNotReady =>
-      'वर्तमान लोकेशन प्राप्त हो रही है, कृपया थोड़ी देर में फिर प्रयास करें।';
-
-  @override
-  String get share_loginRequiredToComplete =>
-      'शेयर पूरा करने के लिए कृपया लॉग इन करें।';
-
-  @override
-  String get share_noInternet =>
-      'इंटरनेट कनेक्शन नहीं है। कृपया कनेक्ट करें और फिर प्रयास करें।';
-
-  @override
-  String get share_nothingToShare => 'शेयर करने के लिए कुछ भी उपलब्ध नहीं है।';
-
-  @override
-  String get share_permissionDenied =>
-      'शेयर की गई फ़ाइल खोलने की अनुमति अस्वीकार कर दी गई।';
-
-  @override
-  String get share_sentSuccess => 'सफलतापूर्वक शेयर किया गया';
-
-  @override
-  String get share_toTitle => 'शेयर करें';
-
-  @override
-  String get share_viaApps => 'ऐप्स से शेयर करें';
 }

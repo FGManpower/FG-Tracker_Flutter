@@ -46,17 +46,17 @@ class PackageListController extends GetxController {
           .toList();
       if (!list.any((p) => p.moduleKey == PackageModuleKey.bannerAds)) {
         list.add(
-          const PackageItem(
+          PackageItem(
             moduleKey: PackageModuleKey.bannerAds,
-            title: 'Paid Banner Ads',
-            tagline: 'Promote your business on Home Carousel Slides 1–7',
+            title: appL10n.package_bannerAdsTitle,
+            tagline: appL10n.package_bannerAdsTagline,
             themeColor: '#4F46E5',
-            badge: 'Available',
+            badge: appL10n.package_bannerAdsBadge,
             isAvailable: true,
             highlights: [
-              'Fixed 7 Slides (Date & Slide Wise)',
-              'Real-Time Slot Availability',
-              'Impressions & Clicks Analytics',
+              appL10n.package_bannerAdsHighlight1,
+              appL10n.package_bannerAdsHighlight2,
+              appL10n.package_bannerAdsHighlight3,
             ],
             sortOrder: 0,
           ),

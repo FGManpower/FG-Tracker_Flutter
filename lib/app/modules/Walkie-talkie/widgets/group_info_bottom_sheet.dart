@@ -57,6 +57,7 @@ class GroupInfoBottomSheet extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (modalContext) => GroupInfoBottomSheet(
         groupId: groupId,
@@ -216,16 +217,22 @@ class GroupInfoBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 12.h),
-      decoration: BoxDecoration(
-        color: _cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      child: Column(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75,
+          ),
+          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 12.h),
+          decoration: BoxDecoration(
+            color: _cardWhite,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -297,6 +304,9 @@ class GroupInfoBottomSheet extends StatelessWidget {
           ],
           SizedBox(height: 8.h),
         ],
+      ),
+          ),
+        ),
       ),
     );
   }

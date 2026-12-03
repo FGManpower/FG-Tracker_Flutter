@@ -625,122 +625,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_allContacts => 'すべての連絡先';
 
   @override
-  String get call_alreadyInCall => 'すでに通話中です';
-
-  @override
-  String get call_permMicTitle => 'マイクを許可';
-
-  @override
-  String get call_permMicBody => '相手にあなたの声を届けるため、通話の発信と応答にはマイクの許可が必要です。';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker のマイクがオフになっています。設定を開いてマイクをオンにし、戻って続けてください。';
-
-  @override
-  String get call_permCameraTitle => 'カメラがオフです';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker のカメラがオフになっています。今すぐ音声通話を開始するか、設定でカメラをオンにしてください。';
-
-  @override
-  String get call_permCameraMidCallBody =>
-      'カメラがオフになっています。ビデオを共有するには設定でカメラをオンにしてください。通話は続きます。';
-
-  @override
-  String get call_permVoiceInstead => '代わりに音声通話を開始';
-
-  @override
-  String get call_permMicNeededToAnswer => '通話に応答するにはマイクへのアクセスが必要です';
-
-  @override
-  String get call_permCameraOffChip => 'カメラオフ · 許可';
-
-  @override
-  String get call_permRingBanner => '着信が鳴らない可能性があります';
-
-  @override
-  String get call_permAnswerReadyTitle => '着信に応答できるようにしましょう';
-
-  @override
-  String get call_permAnswerReadyBody => 'ロック画面からでも通話に応答できるよう、今マイクを許可してください。';
-
-  @override
-  String get call_onAnotherCall => '別の通話中';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name がミュートしました';
-  }
-
-  @override
-  String get call_videoPaused => 'ビデオ一時停止中';
-
-  @override
-  String get call_poorConnection => '接続が不安定です';
-
-  @override
-  String get call_goodConnection => '接続は良好です';
-
-  @override
-  String get call_poorConnectionTip => '接続が不安定です。音声をクリアにするにはカメラをオフにしてください。';
-
-  @override
-  String get call_endNoAnswer => '応答なし';
-
-  @override
-  String get call_endDeclined => '通話が拒否されました';
-
-  @override
-  String get call_endUnavailable => '応答できません';
-
-  @override
-  String get call_endConnectionLost => '接続が切れました';
-
-  @override
-  String get call_callAgain => 'もう一度かける';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name から着信中…';
-  }
-
-  @override
-  String get call_endAndAccept => '終了して応答';
-
-  @override
-  String get call_end => '終了';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker 通話';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER 音声通話';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER ビデオ通話';
-
-  @override
-  String get call_isCallingYou => 'から着信中…';
-
-  @override
-  String get call_isVideoCallingYou => 'からビデオ通話の着信…';
-
-  @override
-  String get call_callBack => '折り返す';
-
-  @override
-  String get call_onHold => '保留中';
-
-  @override
   String get call_allowAccess => 'アクセスを許可';
+
+  @override
+  String get call_alreadyInCall => 'すでに通話中です';
 
   @override
   String get call_answer => '応答';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER 音声通話';
+
+  @override
   String get call_audioOutput => '音声出力';
+
+  @override
+  String get call_callAgain => 'もう一度かける';
+
+  @override
+  String get call_callBack => '折り返す';
 
   @override
   String get call_callFrom => '着信:';
@@ -944,7 +847,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_earpiece => 'イヤピース';
 
   @override
+  String get call_end => '終了';
+
+  @override
+  String get call_endAndAccept => '終了して応答';
+
+  @override
   String get call_endCall => '通話を終了';
+
+  @override
+  String get call_endConnectionLost => '接続が切れました';
+
+  @override
+  String get call_endDeclined => '通話が拒否されました';
+
+  @override
+  String get call_endNoAnswer => '応答なし';
+
+  @override
+  String get call_endUnavailable => '応答できません';
 
   @override
   String get call_ended => '終了';
@@ -971,6 +892,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_failedTitle => '通話失敗';
+
+  @override
+  String get call_goodConnection => '接続は良好です';
 
   @override
   String get call_groupBadge => 'グループ';
@@ -1082,6 +1006,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_inviteToApp => 'FG Trackerに招待';
+
+  @override
+  String get call_isCallingYou => 'から着信中…';
+
+  @override
+  String get call_isVideoCallingYou => 'からビデオ通話の着信…';
 
   @override
   String get call_join => '参加';
@@ -1226,6 +1156,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_notifySent => '正常に通知されました';
 
   @override
+  String get call_onAnotherCall => '別の通話中';
+
+  @override
+  String get call_onHold => '保留中';
+
+  @override
   String get call_ongoingChannelDescription => '通話と画面共有を維持します';
 
   @override
@@ -1244,6 +1180,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_participants => '参加者';
 
   @override
+  String get call_permAnswerReadyBody => 'ロック画面からでも通話に応答できるよう、今マイクを許可してください。';
+
+  @override
+  String get call_permAnswerReadyTitle => '着信に応答できるようにしましょう';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker のカメラがオフになっています。今すぐ音声通話を開始するか、設定でカメラをオンにしてください。';
+
+  @override
+  String get call_permCameraMidCallBody =>
+      'カメラがオフになっています。ビデオを共有するには設定でカメラをオンにしてください。通話は続きます。';
+
+  @override
+  String get call_permCameraOffChip => 'カメラオフ · 許可';
+
+  @override
+  String get call_permCameraTitle => 'カメラがオフです';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker のマイクがオフになっています。設定を開いてマイクをオンにし、戻って続けてください。';
+
+  @override
+  String get call_permMicBody => '相手にあなたの声を届けるため、通話の発信と応答にはマイクの許可が必要です。';
+
+  @override
+  String get call_permMicNeededToAnswer => '通話に応答するにはマイクへのアクセスが必要です';
+
+  @override
+  String get call_permMicTitle => 'マイクを許可';
+
+  @override
+  String get call_permRingBanner => '着信が鳴らない可能性があります';
+
+  @override
+  String get call_permVoiceInstead => '代わりに音声通話を開始';
+
+  @override
   String call_personIsSharing(String name) {
     return '$nameが共有中';
   }
@@ -1260,7 +1235,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_pleaseWait => 'お待ちください';
 
   @override
+  String get call_poorConnection => '接続が不安定です';
+
+  @override
+  String get call_poorConnectionTip => '接続が不安定です。音声をクリアにするにはカメラをオフにしてください。';
+
+  @override
   String get call_recentCalls => '最近の通話';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name がミュートしました';
+  }
 
   @override
   String get call_resetZoom => 'ズームをリセット';
@@ -1308,6 +1294,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => '今週';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker 通話';
 
   @override
   String get call_selectAll => 'すべて選択';
@@ -1493,6 +1482,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_video => 'ビデオ';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER ビデオ通話';
+
+  @override
+  String get call_videoPaused => 'ビデオ一時停止中';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name から着信中…';
+  }
 
   @override
   String get call_waitingForBroadcast => '配信開始を待機中';
@@ -2381,9 +2381,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_loadFailedTitle => 'メッセージを読み込めませんでした';
 
   @override
-  String get chat_refreshFailed => '更新できませんでした';
-
-  @override
   String get chat_locationFetchFailed => '現在地を取得できませんでした。もう一度お試しください。';
 
   @override
@@ -2538,6 +2535,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => '録音・録画に失敗しました';
+
+  @override
+  String get chat_refreshFailed => '更新できませんでした';
 
   @override
   String get chat_removeMember => 'メンバーを削除';
@@ -4145,6 +4145,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get otpCharges_yourNumber => 'お客様の番号';
 
   @override
+  String get package_bannerAdsBadge => '利用可能';
+
+  @override
+  String get package_bannerAdsHighlight1 => '固定7スライド（日付・スライド別）';
+
+  @override
+  String get package_bannerAdsHighlight2 => 'リアルタイム枠の空き状況';
+
+  @override
+  String get package_bannerAdsHighlight3 => '表示回数とクリック数の分析';
+
+  @override
+  String get package_bannerAdsTagline => 'ホームカルーセルのスライド1〜7でビジネスを宣伝';
+
+  @override
+  String get package_bannerAdsTitle => '有料バナー広告';
+
+  @override
   String get package_noPackages => '現在利用可能なプランはありません。';
 
   @override
@@ -4867,6 +4885,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => '全メンバーを表示';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return 'FG Trackerでチームを追跡し、つながりましょう！\n\nAndroidでダウンロード: $playStoreUrl\n\niOSでダウンロード: $appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => '任意のアプリで友達やチームを招待';
+
+  @override
+  String get share_appTitle => 'FG Trackerを共有';
+
+  @override
+  String get share_failed => '現在共有できません。もう一度お試しください。';
+
+  @override
+  String get share_fileNotAvailable => '選択したファイルは利用できないか、読み取れませんでした。';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName は $limitMb MB の上限を超えています。';
+  }
+
+  @override
+  String get share_locationNotReady => '現在地を取得中です。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get share_loginRequiredToComplete => '共有を完了するにはログインしてください。';
+
+  @override
+  String get share_noInternet => 'インターネット接続がありません。接続してからもう一度お試しください。';
+
+  @override
+  String get share_nothingToShare => '共有できるものがありません。';
+
+  @override
+  String get share_permissionDenied => '共有ファイルへのアクセス権限が拒否されました。';
+
+  @override
+  String get share_sentSuccess => '共有しました';
+
+  @override
+  String get share_toTitle => '共有先';
+
+  @override
+  String get share_viaApps => 'アプリで共有';
 
   @override
   String get sheet_addGroupMember => 'グループメンバーを追加';
@@ -6307,6 +6371,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => 'その他の支払い方法';
+
+  @override
   String get walkiePlan_payAnnualPlan => '年間プラン';
 
   @override
@@ -6368,6 +6435,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get walkiePlan_payIntervalYear => '年';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return 'クレジットカード ($network)';
   }
@@ -6396,6 +6466,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'UPI 決済';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6472,6 +6547,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => 'もう一度試す';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => 'デビット / クレジットカード';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => 'デジタルウォレットで支払う';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return 'ネットバンキング（$bank）で支払う';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => 'UPI / QRで支払う';
 
   @override
   String get walkiePlan_payViewPlanDetails => 'プラン詳細を見る';
@@ -6576,6 +6665,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get walkiePlan_razorpaySslEncrypted => '256ビットSSL暗号化通信により安全に保護されています。';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => 'トランシーバー定期プラン';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => 'ご利用可能なお支払い方法';
 
   @override
@@ -6588,6 +6680,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => '決済の確認に失敗しました。';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => 'セーフルートプラン';
 
   @override
   String get walkiePlan_seatAssignedSeat => '割り当て済み座席';
@@ -7838,50 +7933,4 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ユーザー';
-
-  @override
-  String share_appMessage(String playStoreUrl, String appStoreUrl) {
-    return 'FG Trackerでチームを追跡し、つながりましょう！\n\nAndroidでダウンロード: $playStoreUrl\n\niOSでダウンロード: $appStoreUrl';
-  }
-
-  @override
-  String get share_appSubtitle => '任意のアプリで友達やチームを招待';
-
-  @override
-  String get share_appTitle => 'FG Trackerを共有';
-
-  @override
-  String get share_failed => '現在共有できません。もう一度お試しください。';
-
-  @override
-  String get share_fileNotAvailable => '選択したファイルは利用できないか、読み取れませんでした。';
-
-  @override
-  String share_fileTooLarge(String fileName, String limitMb) {
-    return '$fileName は $limitMb MB の上限を超えています。';
-  }
-
-  @override
-  String get share_locationNotReady => '現在地を取得中です。しばらくしてからもう一度お試しください。';
-
-  @override
-  String get share_loginRequiredToComplete => '共有を完了するにはログインしてください。';
-
-  @override
-  String get share_noInternet => 'インターネット接続がありません。接続してからもう一度お試しください。';
-
-  @override
-  String get share_nothingToShare => '共有できるものがありません。';
-
-  @override
-  String get share_permissionDenied => '共有ファイルへのアクセス権限が拒否されました。';
-
-  @override
-  String get share_sentSuccess => '共有しました';
-
-  @override
-  String get share_toTitle => '共有先';
-
-  @override
-  String get share_viaApps => 'アプリで共有';
 }

@@ -1676,13 +1676,17 @@ class _WalkieTalkiePlanDetailsState extends State<WalkieTalkiePlanDetails> {
                             color: const Color(0xFF16A34A),
                           ),
                           SizedBox(width: 4.w),
-                          Text(
-                            context.l10n.walkiePlan_detailsYouSaveWithCoupon(
-                                controller.money(pricing!.amountSaved ?? 0)),
-                            style: TextStyle(
-                              fontSize: 10.5.sp,
-                              fontFamily: FontFamily.interBold,
-                              color: const Color(0xFF16A34A),
+                          Flexible(
+                            child: Text(
+                              context.l10n.walkiePlan_detailsYouSaveWithCoupon(
+                                  controller.money(pricing!.amountSaved ?? 0)),
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontFamily: FontFamily.interBold,
+                                color: const Color(0xFF16A34A),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -1960,12 +1964,16 @@ class _WalkieTalkiePlanDetailsState extends State<WalkieTalkiePlanDetails> {
                   color: _textSecondary,
                 ),
                 SizedBox(width: 6.w),
-                Text(
-                  context.l10n.walkiePlan_secureEncryptedPayment,
-                  style: TextStyle(
-                    fontSize: 11.5.sp.clamp(10.0, 13.0),
-                    fontFamily: FontFamily.interMedium,
-                    color: _textSecondary,
+                Flexible(
+                  child: Text(
+                    context.l10n.walkiePlan_secureEncryptedPayment,
+                    style: TextStyle(
+                      fontSize: 11.5.sp.clamp(10.0, 13.0),
+                      fontFamily: FontFamily.interMedium,
+                      color: _textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -1990,32 +1998,43 @@ class _WalkieTalkiePlanDetailsState extends State<WalkieTalkiePlanDetails> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        final double maxHeight = MediaQuery.of(ctx).size.height * 0.85;
+        final mediaQuery = MediaQuery.of(ctx);
+        final double viewInsetsBottom = mediaQuery.viewInsets.bottom;
+        final double maxHeight =
+            (mediaQuery.size.height - viewInsetsBottom) * 0.85;
 
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              ),
-              child: Container(
-                constraints: BoxConstraints(maxHeight: maxHeight),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(24.r)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, -4),
+            return AnimatedPadding(
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: viewInsetsBottom),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Container(
+                    constraints: BoxConstraints(
+                      maxHeight: maxHeight.clamp(220.0, mediaQuery.size.height * 0.85),
                     ),
-                  ],
-                ),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 24.h),
-                  physics: const ClampingScrollPhysics(),
-                  child: Column(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(24.r)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 20,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 24.h),
+                        physics: const ClampingScrollPhysics(),
+                        child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2036,23 +2055,29 @@ class _WalkieTalkiePlanDetailsState extends State<WalkieTalkiePlanDetails> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.local_offer_rounded,
-                                color: _primaryPurple,
-                                size: 20.sp,
-                              ),
-                              SizedBox(width: 8.w),
-                              Text(
-                                context.l10n.walkiePlan_detailsCouponsOffers,
-                                style: TextStyle(
-                                  fontSize: 17.sp,
-                                  fontFamily: FontFamily.interBold,
-                                  color: _textDark,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.local_offer_rounded,
+                                  color: _primaryPurple,
+                                  size: 20.sp,
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 8.w),
+                                Flexible(
+                                  child: Text(
+                                    context.l10n.walkiePlan_detailsCouponsOffers,
+                                    style: TextStyle(
+                                      fontSize: 17.sp,
+                                      fontFamily: FontFamily.interBold,
+                                      color: _textDark,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           GestureDetector(
                             onTap: () => Navigator.pop(ctx),
@@ -2541,6 +2566,9 @@ class _WalkieTalkiePlanDetailsState extends State<WalkieTalkiePlanDetails> {
                   ),
                 ),
               ),
+            ),
+            ),
+            ),
             );
           },
         );

@@ -1085,12 +1085,16 @@ class _WalkieTalkiePaymentPendingScreenState
                   : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          context.l10n.walkiePlan_payRefreshStatus,
-                          style: TextStyle(
-                            fontSize: 14.5.sp,
-                            fontFamily: FontFamily.interBold,
-                            color: Colors.white,
+                        Flexible(
+                          child: Text(
+                            context.l10n.walkiePlan_payRefreshStatus,
+                            style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontFamily: FontFamily.interBold,
+                              color: Colors.white,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         SizedBox(width: 8.w),

@@ -111,7 +111,7 @@ class WalkieTrialCard extends StatelessWidget {
                               title,
                               style: TextStyle(
                                 fontFamily: FontFamily.interBold,
-                                fontSize: _sp(context, 12.5).sp,
+                                fontSize: _sp(context, 12.5),
                                 color: textColor,
                               ),
                             ),
@@ -260,7 +260,7 @@ class WalkieTrialCard extends StatelessWidget {
                                               : l10n.walkiePlan_trialFreeAvailable,
                               style: TextStyle(
                                 fontFamily: FontFamily.interMedium,
-                                fontSize: _sp(context, 11).sp,
+                                fontSize: _sp(context, 11),
                                 color: textColor,
                               ),
                             ),
@@ -282,7 +282,7 @@ class WalkieTrialCard extends StatelessWidget {
                           textAlign: TextAlign.end,
                           style: TextStyle(
                             fontFamily: "geographeditwebbold",
-                            fontSize: _sp(context, 11).sp,
+                            fontSize: _sp(context, 11),
                             color: trialExpired ? Colors.red : subtitleColor,
                           ),
                         ),

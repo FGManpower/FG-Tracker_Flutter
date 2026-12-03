@@ -220,33 +220,36 @@ class _WalkieTalkiePaymentFailedScreenState
       Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
         backgroundColor: Colors.white,
-        child: Padding(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 46.w,
-                height: 46.w,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFEEF2FF),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: EdgeInsets.all(20.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 46.w,
+                  height: 46.w,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFFEEF2FF),
+                  ),
+                  child: Icon(
+                    Icons.support_agent_rounded,
+                    color: _primaryPurple,
+                    size: 24.sp,
+                  ),
                 ),
-                child: Icon(
-                  Icons.support_agent_rounded,
-                  color: _primaryPurple,
-                  size: 24.sp,
+                SizedBox(height: 12.h),
+                Text(
+                  context.l10n.walkiePlan_payFailedContactSupport,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontFamily: FontFamily.interBold,
+                    color: _textDark,
+                  ),
                 ),
-              ),
-              SizedBox(height: 12.h),
-              Text(
-                context.l10n.walkiePlan_payFailedContactSupport,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontFamily: FontFamily.interBold,
-                  color: _textDark,
-                ),
-              ),
               SizedBox(height: 6.h),
               Text(
                 context.l10n.walkiePlan_payFailedSupportHelp,
@@ -326,6 +329,7 @@ class _WalkieTalkiePaymentFailedScreenState
               ),
             ],
           ),
+        ),
         ),
       ),
     );
