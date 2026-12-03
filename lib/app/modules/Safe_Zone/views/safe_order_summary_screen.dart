@@ -390,6 +390,12 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       );
     }
 
+    final isSingle = s.plan.planType == 'single';
+    final unitPrice = s.plan.pricePerMember > 0
+        ? s.plan.pricePerMember
+        : (s.purchasedSeats > 0 ? (s.subtotal / s.purchasedSeats) : s.subtotal);
+    final taxableAmount = (s.subtotal - s.discountAmount).clamp(0.0, double.infinity);
+
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
@@ -402,9 +408,24 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         children: [
           Text('Price Summary', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
           SizedBox(height: 8.h),
-          row('Subtotal (${s.purchasedSeats} seat${s.purchasedSeats > 1 ? 's' : ''})', '$cur ${s.subtotal.toStringAsFixed(2)}'),
-          if (s.discountAmount > 0)
+          row(
+            isSingle ? 'Single User Plan Price' : 'Price per Member',
+            '$cur ${unitPrice.toStringAsFixed(2)}',
+          ),
+          row(
+            isSingle ? 'Monitored Users' : 'Selected Members',
+            isSingle ? '1 User' : '${s.purchasedSeats} Members',
+          ),
+          row(
+            isSingle
+                ? 'Subtotal (1 User)'
+                : 'Subtotal (${s.purchasedSeats} × $cur ${unitPrice.toStringAsFixed(2)})',
+            '$cur ${s.subtotal.toStringAsFixed(2)}',
+          ),
+          if (s.discountAmount > 0) ...[
             row('Coupon Discount', '- $cur ${s.discountAmount.toStringAsFixed(2)}', valColor: Colors.green.shade700),
+            row('Amount After Discount', '$cur ${taxableAmount.toStringAsFixed(2)}'),
+          ],
           row('GST (${s.gstPercent.toStringAsFixed(0)}%)', '$cur ${s.gstAmount.toStringAsFixed(2)}'),
           const Divider(),
           row('Total Payable', '$cur ${s.finalAmount.toStringAsFixed(2)}', bold: true),
