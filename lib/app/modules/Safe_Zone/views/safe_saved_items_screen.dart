@@ -141,9 +141,76 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     );
   }
 
+  void _pickPlaceInEdit(String title, Future<void> Function(String, double, double) onSelected) {
+    final qCtrl = TextEditingController();
+    final RxList<Map<String, dynamic>> results = <Map<String, dynamic>>[].obs;
+    Get.bottomSheet(
+      Container(
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+            SizedBox(height: 10.h),
+            TextField(
+              controller: qCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Search area, locality, city, state, pincode...',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (val) async {
+                if (val.trim().length < 2) {
+                  results.clear();
+                  return;
+                }
+                final list = await SafeModuleRepo.searchPlaces(val).catchError((_) => <Map<String, dynamic>>[]);
+                results.assignAll(list);
+              },
+            ),
+            SizedBox(height: 8.h),
+            Obx(() => Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: results.length,
+                    itemBuilder: (_, idx) {
+                      final item = results[idx];
+                      return ListTile(
+                        dense: true,
+                        title: Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text((item['subtitle'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onTap: () async {
+                          Get.back();
+                          await onSelected(
+                            (item['title'] ?? '').toString(),
+                            (item['lat'] as num).toDouble(),
+                            (item['lng'] as num).toDouble(),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                )),
+          ],
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
   void _openZoneDetailAndEdit(SafeZoneModel z) {
     final nameCtrl = TextEditingController(text: z.name);
     final radiusCtrl = TextEditingController(text: (z.radiusMeters ?? 500).toString());
+    final RxDouble editLat = (z.centerLat ?? 19.0522).obs;
+    final RxDouble editLng = (z.centerLng ?? 72.8973).obs;
+    final RxString editLocLabel = '${z.centerLat?.toStringAsFixed(4) ?? ''}, ${z.centerLng?.toStringAsFixed(4) ?? ''}'.obs;
+    final searchCtrl = TextEditingController();
+    final RxList<Map<String, dynamic>> placeResults = <Map<String, dynamic>>[].obs;
     final RxBool scheduleEnabled = z.scheduleEnabled.obs;
     final RxString startTime = (z.startTime ?? '09:00').obs;
     final RxString endTime = (z.endTime ?? '18:00').obs;
@@ -181,6 +248,57 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 decoration: const InputDecoration(labelText: 'Zone Name', border: OutlineInputBorder()),
               ),
               if (z.zoneShape == 'circle') ...[
+                SizedBox(height: 10.h),
+                TextField(
+                  controller: searchCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Change Location (Search area, city, pincode)',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (val) async {
+                    if (val.trim().length < 2) {
+                      placeResults.clear();
+                      return;
+                    }
+                    final list = await SafeModuleRepo.searchPlaces(val).catchError((_) => <Map<String, dynamic>>[]);
+                    placeResults.assignAll(list);
+                  },
+                ),
+                Obx(() => Padding(
+                      padding: EdgeInsets.only(top: 4.h),
+                      child: Text('Selected: ${editLocLabel.value}', style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700)),
+                    )),
+                Obx(() {
+                  if (placeResults.isEmpty) return const SizedBox.shrink();
+                  return Container(
+                    constraints: BoxConstraints(maxHeight: 150.h),
+                    margin: EdgeInsets.only(top: 6.h),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: SafeColors.border),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: placeResults.length,
+                      itemBuilder: (_, idx) {
+                        final item = placeResults[idx];
+                        return ListTile(
+                          dense: true,
+                          title: Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text((item['subtitle'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          onTap: () {
+                            editLat.value = (item['lat'] as num).toDouble();
+                            editLng.value = (item['lng'] as num).toDouble();
+                            editLocLabel.value = (item['title'] ?? '').toString();
+                            placeResults.clear();
+                            searchCtrl.clear();
+                          },
+                        );
+                      },
+                    ),
+                  );
+                }),
                 SizedBox(height: 10.h),
                 TextField(
                   controller: radiusCtrl,
@@ -275,8 +393,11 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     'startTime': startTime.value,
                                     'endTime': endTime.value,
                                   },
-                                  if (z.zoneShape == 'circle')
+                                  if (z.zoneShape == 'circle') ...{
+                                    'centerLat': editLat.value,
+                                    'centerLng': editLng.value,
                                     'radiusMeters': (int.tryParse(radiusCtrl.text.trim()) ?? 500).clamp(50, 50000),
+                                  },
                                 };
                                 await SafeModuleRepo.updateSafeZone(z.id, payload);
                                 Get.back();
@@ -306,6 +427,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   void _openRouteDetailAndEdit(SafeRouteModel r) {
     final nameCtrl = TextEditingController(text: r.name);
     final corridorCtrl = TextEditingController(text: r.corridorRadiusMeters.toString());
+    final RxString originName = (r.originName ?? 'Origin').obs;
+    final RxDouble originLat = r.originLat.obs;
+    final RxDouble originLng = r.originLng.obs;
+    final RxString destName = (r.destinationName ?? 'Destination').obs;
+    final RxDouble destLat = r.destinationLat.obs;
+    final RxDouble destLng = r.destinationLng.obs;
+    final RxList<Map<String, dynamic>> altRoutes = <Map<String, dynamic>>[].obs;
+    final RxInt selectedAltIdx = 0.obs;
     final RxString status = r.status.obs;
     final RxBool saving = false.obs;
     final RxList<dynamic> memberStates = <dynamic>[].obs;
@@ -339,6 +468,72 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 controller: nameCtrl,
                 decoration: const InputDecoration(labelText: 'Route Name', border: OutlineInputBorder()),
               ),
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.trip_origin, size: 16),
+                      label: Obx(() => Text(originName.value, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      onPressed: () => _pickPlaceInEdit('Select Start', (title, lat, lng) async {
+                        originName.value = title;
+                        originLat.value = lat;
+                        originLng.value = lng;
+                        final list = await SafeModuleRepo.getDirections(
+                          originLat: originLat.value,
+                          originLng: originLng.value,
+                          destinationLat: destLat.value,
+                          destinationLng: destLng.value,
+                        ).catchError((_) => <Map<String, dynamic>>[]);
+                        altRoutes.assignAll(list);
+                        selectedAltIdx.value = 0;
+                      }),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.location_on, size: 16),
+                      label: Obx(() => Text(destName.value, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      onPressed: () => _pickPlaceInEdit('Select Destination', (title, lat, lng) async {
+                        destName.value = title;
+                        destLat.value = lat;
+                        destLng.value = lng;
+                        final list = await SafeModuleRepo.getDirections(
+                          originLat: originLat.value,
+                          originLng: originLng.value,
+                          destinationLat: destLat.value,
+                          destinationLng: destLng.value,
+                        ).catchError((_) => <Map<String, dynamic>>[]);
+                        altRoutes.assignAll(list);
+                        selectedAltIdx.value = 0;
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+              Obx(() {
+                if (altRoutes.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 8.h),
+                    Text('Select New Route', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold)),
+                    ...List.generate(altRoutes.length, (idx) {
+                      final rt = altRoutes[idx];
+                      return RadioListTile<int>(
+                        dense: true,
+                        value: idx,
+                        groupValue: selectedAltIdx.value,
+                        onChanged: (v) {
+                          if (v != null) selectedAltIdx.value = v;
+                        },
+                        title: Text('${rt['name']} (${rt['distanceKm']} km • ${rt['etaMin']} min)'),
+                      );
+                    }),
+                  ],
+                );
+              }),
               SizedBox(height: 10.h),
               TextField(
                 controller: corridorCtrl,
@@ -386,11 +581,30 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           : () async {
                               saving.value = true;
                               try {
-                                await SafeModuleRepo.updateSafeRoute(r.id, {
+                                final payload = <String, dynamic>{
                                   'name': nameCtrl.text.trim(),
+                                  'originName': originName.value,
+                                  'originLat': originLat.value,
+                                  'originLng': originLng.value,
+                                  'destinationName': destName.value,
+                                  'destinationLat': destLat.value,
+                                  'destinationLng': destLng.value,
                                   'corridorRadiusMeters': (int.tryParse(corridorCtrl.text.trim()) ?? 150).clamp(50, 50000),
                                   'status': status.value,
-                                });
+                                };
+                                if (altRoutes.isNotEmpty && selectedAltIdx.value < altRoutes.length) {
+                                  final chosen = altRoutes[selectedAltIdx.value];
+                                  if (chosen['points'] is List) {
+                                    payload['waypoints'] = chosen['points'];
+                                  }
+                                  if (chosen['distanceMeters'] != null) {
+                                    payload['distanceMeters'] = chosen['distanceMeters'];
+                                  }
+                                  if (chosen['etaMin'] != null) {
+                                    payload['durationSeconds'] = (chosen['etaMin'] as num).toInt() * 60;
+                                  }
+                                }
+                                await SafeModuleRepo.updateSafeRoute(r.id, payload);
                                 Get.back();
                                 await _loadAll();
                                 Get.snackbar('Updated', 'Safe Route updated successfully.');
