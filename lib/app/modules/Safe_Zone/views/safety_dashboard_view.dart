@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
@@ -79,6 +80,8 @@ class SafetyDashboardView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildTopBanner(),
+                SizedBox(height: 12.h),
+                _buildPlansBanner(),
                 SizedBox(height: 18.h),
                 _buildSectionTitle(context.l10n.safety_chooseFeature),
                 SizedBox(height: 13.h),
@@ -119,6 +122,38 @@ class SafetyDashboardView extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlansBanner() {
+    return GestureDetector(
+      onTap: () => Get.to(() => const SafePlansScreen()),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEDE9FE),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: _primaryColor.withOpacity(0.2)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.workspace_premium_outlined, color: _primaryColor, size: 22.sp),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                'View Single & Group Plans / Start 7-Day Free Trial',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                  color: _textColorDark,
+                ),
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios, size: 14.sp, color: _primaryColor),
+          ],
         ),
       ),
     );
@@ -441,6 +476,24 @@ class SafetyDashboardView extends StatelessWidget {
         boxShadow: _cardShadow,
       ),
       child: Obx(() {
+        if (controller.isLoading.value && controller.recentAlerts.isEmpty) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 24.h),
+            child: const Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (controller.recentAlerts.isEmpty) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 22.h, horizontal: 16.w),
+            child: Center(
+              child: Text(
+                'No alerts yet. Create a Safe Zone or Safe Route to start monitoring.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13.sp, color: _textColorGrey),
+              ),
+            ),
+          );
+        }
         return ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
