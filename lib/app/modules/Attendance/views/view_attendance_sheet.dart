@@ -1088,8 +1088,11 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                 ),
               if (photoUrl != null)
                 TextButton.icon(
-                  onPressed: () =>
-                      _previewPhotoUrl('${voter.name} • Punch #$index', photoUrl),
+                  onPressed: () => _previewPhotoUrl(
+                    '${voter.name} • Punch #$index',
+                    photoUrl,
+                    time: timeStr.isNotEmpty ? timeStr : voter.time,
+                  ),
                   icon: Icon(Icons.camera_alt_outlined, size: 14.sp),
                   label: Text('View Photo', style: TextStyle(fontSize: 11.5.sp)),
                   style: TextButton.styleFrom(
@@ -1206,10 +1209,14 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
   }
 
   void _previewPhoto(AttendanceVoter voter) {
-    _previewPhotoUrl(appL10n.attendance_photoProofOf(voter.name), voter.photoFullUrl);
+    _previewPhotoUrl(
+      appL10n.attendance_photoProofOf(voter.name),
+      voter.photoFullUrl,
+      time: voter.time,
+    );
   }
 
-  void _previewPhotoUrl(String title, String? photo) {
+  void _previewPhotoUrl(String title, String? photo, {String time = ''}) {
     if (photo == null) return;
 
     showDialog(
@@ -1269,10 +1276,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                   ),
                 ),
               ),
-              if (voter.time.isNotEmpty) ...[
+              if (time.isNotEmpty) ...[
                 SizedBox(height: 10.h),
                 Text(
-                  appL10n.attendance_capturedAtVerified(voter.time),
+                  appL10n.attendance_capturedAtVerified(time),
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     color: const Color(0xFF16A34A),
