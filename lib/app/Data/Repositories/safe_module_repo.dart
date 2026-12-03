@@ -193,4 +193,32 @@ class SafeModuleRepo {
     final rawList = (response['data'] as List?) ?? const [];
     return rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
   }
+
+  static Future<List<Map<String, dynamic>>> getDirections({
+    required double originLat,
+    required double originLng,
+    required double destinationLat,
+    required double destinationLng,
+    String mode = 'driving',
+  }) async {
+    final response = await HttpUtil().get('/safe/routes/directions', data: {
+      'originLat': originLat,
+      'originLng': originLng,
+      'destinationLat': destinationLat,
+      'destinationLng': destinationLng,
+      'mode': mode,
+    });
+    final rawList = (response['data'] as List?) ?? const [];
+    return rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  static Future<Map<String, dynamic>> getSafeZoneById(int id) async {
+    final response = await HttpUtil().get('/safe-zones/$id');
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> getSafeRouteById(int id) async {
+    final response = await HttpUtil().get('/safe-routes/$id');
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
 }

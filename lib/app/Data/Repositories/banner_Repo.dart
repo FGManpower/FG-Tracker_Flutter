@@ -42,6 +42,34 @@ class BannerRepo {
     );
   }
 
+  static Future<Map<String, dynamic>> createPersonalDigilockerUrl({
+    String? redirectUrl,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycPersonalDigilockerCreateUrl,
+      data: {
+        if (redirectUrl != null && redirectUrl.trim().isNotEmpty)
+          'redirectUrl': redirectUrl.trim(),
+      },
+    );
+    return (response['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<Map<String, dynamic>> checkPersonalDigilockerStatus({
+    required String verificationId,
+    String? referenceId,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycPersonalDigilockerCheck,
+      data: {
+        'verificationId': verificationId,
+        if (referenceId != null && referenceId.trim().isNotEmpty)
+          'referenceId': referenceId.trim(),
+      },
+    );
+    return (response['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
   static Future<BannerKycProfile> verifyPersonalPan(String pan) async {
     final response = await HttpUtil().Authpost(
       Urls.bannerKycVerifyPan,

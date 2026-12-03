@@ -969,7 +969,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     final planFixedScope = widget.plan.targetScope != 'all';
     final scopes = planFixedScope
         ? [widget.plan.targetScope]
-        : const ['all', 'state', 'city', 'locality', 'pincode'];
+        : const ['all', 'state', 'city', 'pincode'];
 
     return Container(
       padding: EdgeInsets.all(12.w),

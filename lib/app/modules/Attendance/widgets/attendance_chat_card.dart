@@ -838,6 +838,9 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                         : () => setState(() {
                               _isChangingVote = true;
                               _selectedOptionId = poll.myVote?.optionId;
+                              _workMode =
+                                  poll.myVote?.workMode ?? 'fixed_location';
+                              _attendancePhoto = null;
                             }),
                     child: AutoFitText(appL10n.attendance_changeResponse),
                   ),

@@ -495,7 +495,7 @@ class _BannerMapLocationPickerScreenState
                                   decoration: const InputDecoration(
                                     border: InputBorder.none,
                                     hintText:
-                                        'Search pincode, locality, city or state...',
+                                        'Search pincode, city or state...',
                                   ),
                                 ),
                               ),

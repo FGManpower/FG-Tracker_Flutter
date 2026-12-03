@@ -266,11 +266,12 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _ChatMsg(kind: _ChatMsgKind.user, text: userLabel, canChangeType: true),
       );
       if (tab == 'personal') {
-        _step = _KycChatStep.enterPan;
+        _step = _KycChatStep.verifyDigilocker;
         _addMsg(
           const _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: 'Enter your 10-character PAN.',
+            text:
+                "Verify your PAN or Aadhaar via DigiLocker. Tap 'Verify with DigiLocker' below — once completed, we'll verify your account automatically.",
           ),
         );
       } else if (tab == 'business') {
@@ -566,10 +567,17 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       String? verificationId = _digilockerVerificationId;
       String? referenceId = _digilockerReferenceId;
 
+      final isPersonal = _selectedTab == 'personal';
       if (url == null || url.isEmpty || verificationId == null || verificationId.isEmpty) {
-        final res = await BannerRepo.createPoliticianDigilockerUrl(
-          redirectUrl: 'https://fgtracker.fgmanpower.co.in/digilocker-callback',
-        );
+        final res = isPersonal
+            ? await BannerRepo.createPersonalDigilockerUrl(
+                redirectUrl:
+                    'https://fgtracker.fgmanpower.co.in/digilocker-callback',
+              )
+            : await BannerRepo.createPoliticianDigilockerUrl(
+                redirectUrl:
+                    'https://fgtracker.fgmanpower.co.in/digilocker-callback',
+              );
         url = res['url']?.toString();
         verificationId = res['verificationId']?.toString();
         referenceId = res['referenceId']?.toString();
@@ -593,40 +601,89 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
             initialUrl: url!,
             verificationId: verificationId!,
             referenceId: referenceId,
+            isPersonal: isPersonal,
           ),
         ),
       );
 
       Map<String, dynamic>? verifiedData = webRes;
       if (verifiedData == null || verifiedData['verified'] != true) {
-        verifiedData = await BannerRepo.checkPoliticianDigilockerStatus(
-          verificationId: verificationId,
-          referenceId: referenceId,
-        );
+        verifiedData = isPersonal
+            ? await BannerRepo.checkPersonalDigilockerStatus(
+                verificationId: verificationId,
+                referenceId: referenceId,
+              )
+            : await BannerRepo.checkPoliticianDigilockerStatus(
+                verificationId: verificationId,
+                referenceId: referenceId,
+              );
       }
 
       if (!mounted) return;
       if (verifiedData['verified'] == true) {
-        final masked = verifiedData['aadhaarMasked']?.toString();
-        setState(() {
-          _errorMessage = null;
-          _hasErrorReplies = false;
-          _addMsg(
-            _ChatMsg(
-              kind: _ChatMsgKind.chip,
-              text: masked != null && masked.isNotEmpty
-                  ? '✓ Aadhaar verified via DigiLocker ($masked)'
-                  : '✓ Aadhaar verified via DigiLocker',
-            ),
-          );
-          _step = _KycChatStep.enterConstituency;
-          _addMsg(
-            const _ChatMsg(
-              kind: _ChatMsgKind.bot,
-              text: 'Enter the Election / Constituency name.',
-            ),
-          );
-        });
+        if (isPersonal) {
+          final docType = (verifiedData['documentType'] ?? 'ID').toString();
+          final masked = verifiedData['maskedId']?.toString() ?? '';
+          final profMap = verifiedData['profile'];
+          final profile = profMap is Map<String, dynamic>
+              ? BannerKycProfile.fromJson(profMap)
+              : null;
+          setState(() {
+            _errorMessage = null;
+            _hasErrorReplies = false;
+            _status = BannerKycStatusResponse(
+              politicalAdsEnabled: _status.politicalAdsEnabled,
+              isVerified: true,
+              isIndian: _status.isIndian,
+              profile: profile ?? _status.profile,
+            );
+            _addMsg(
+              _ChatMsg(
+                kind: _ChatMsgKind.chip,
+                text: masked.isNotEmpty
+                    ? '✓ $docType verified via DigiLocker ($masked)'
+                    : '✓ $docType verified via DigiLocker',
+              ),
+            );
+            _addMsg(
+              const _ChatMsg(
+                kind: _ChatMsgKind.bot,
+                text: "All done! You're verified.",
+              ),
+            );
+            _addMsg(
+              _ChatMsg(
+                kind: _ChatMsgKind.statusCard,
+                title: 'Verified advertiser',
+                text: 'Personal ($docType)',
+                isPendingStatus: false,
+                statusButtonLabel: 'View plans',
+              ),
+            );
+            _step = _KycChatStep.done;
+          });
+        } else {
+          final masked = verifiedData['aadhaarMasked']?.toString();
+          setState(() {
+            _errorMessage = null;
+            _hasErrorReplies = false;
+            _addMsg(
+              _ChatMsg(
+                kind: _ChatMsgKind.chip,
+                text: masked != null && masked.isNotEmpty
+                    ? '✓ Aadhaar verified via DigiLocker ($masked)'
+                    : '✓ Aadhaar verified via DigiLocker',
+              ),
+            );
+            _step = _KycChatStep.enterConstituency;
+            _addMsg(
+              const _ChatMsg(
+                kind: _ChatMsgKind.bot,
+                text: 'Enter the Election / Constituency name.',
+              ),
+            );
+          });
+        }
       } else {
         setState(() {
           _addMsg(
@@ -1131,16 +1188,16 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           ),
         if (_selectedTab == 'business' && _step == _KycChatStep.enterGstin)
           KycQuickReplyItem(
-            label: 'Use PAN instead',
-            onTap: () => _selectIndianType('personal', 'Myself (PAN)'),
+            label: 'Use Personal DigiLocker instead',
+            onTap: () => _selectIndianType('personal', 'Myself (PAN / Aadhaar)'),
           ),
       ];
     }
     if (_step == _KycChatStep.chooseType) {
       return [
         KycQuickReplyItem(
-          label: 'Myself (PAN)',
-          onTap: () => _selectIndianType('personal', 'Myself (PAN)'),
+          label: 'Myself (PAN / Aadhaar)',
+          onTap: () => _selectIndianType('personal', 'Myself (PAN / Aadhaar)'),
         ),
         KycQuickReplyItem(
           label: 'My business (GSTIN)',

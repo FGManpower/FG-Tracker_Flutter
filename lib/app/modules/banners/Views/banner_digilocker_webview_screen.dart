@@ -12,6 +12,7 @@ class BannerDigilockerWebViewScreen extends StatefulWidget {
   final String initialUrl;
   final String verificationId;
   final String? referenceId;
+  final bool isPersonal;
   final String callbackUrlPrefix;
 
   const BannerDigilockerWebViewScreen({
@@ -19,6 +20,7 @@ class BannerDigilockerWebViewScreen extends StatefulWidget {
     required this.initialUrl,
     required this.verificationId,
     this.referenceId,
+    this.isPersonal = false,
     this.callbackUrlPrefix =
         'https://fgtracker.fgmanpower.co.in/digilocker-callback',
   });
@@ -80,10 +82,15 @@ class _BannerDigilockerWebViewScreenState
     if (_checking || _completed || !mounted) return;
     _checking = true;
     try {
-      final res = await BannerRepo.checkPoliticianDigilockerStatus(
-        verificationId: widget.verificationId,
-        referenceId: widget.referenceId,
-      );
+      final res = widget.isPersonal
+          ? await BannerRepo.checkPersonalDigilockerStatus(
+              verificationId: widget.verificationId,
+              referenceId: widget.referenceId,
+            )
+          : await BannerRepo.checkPoliticianDigilockerStatus(
+              verificationId: widget.verificationId,
+              referenceId: widget.referenceId,
+            );
       if (res['verified'] == true && mounted && !_completed) {
         _completed = true;
         _pollTimer?.cancel();
@@ -120,7 +127,9 @@ class _BannerDigilockerWebViewScreenState
         foregroundColor: AppColors.white,
         elevation: 0,
         title: Text(
-          'DigiLocker Aadhaar Verification',
+          widget.isPersonal
+              ? 'DigiLocker KYC (PAN / Aadhaar)'
+              : 'DigiLocker Aadhaar Verification',
           style: TextStyle(
             fontSize: 15.sp,
             fontFamily: FontFamily.interBold,

@@ -70,9 +70,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   final RxBool isSaving = false.obs;
   final RxList<SafeZoneModel> savedZones = <SafeZoneModel>[].obs;
 
-  final List<double> radiusOptions = [100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0];
-  final RxInt individualRadiusIndex = 2.obs;
-  final RxInt groupRadiusIndex = 2.obs;
+  final List<double> radiusOptions = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0];
+  final RxInt individualRadiusIndex = 3.obs;
+  final RxInt groupRadiusIndex = 3.obs;
 
   final Rx<LatLng> selectedLocation = const LatLng(19.0522, 72.8973).obs;
   final RxString locationName = 'Chembur, Mumbai'.obs;

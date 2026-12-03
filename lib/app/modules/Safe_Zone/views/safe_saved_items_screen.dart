@@ -141,6 +141,280 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     );
   }
 
+  void _openZoneDetailAndEdit(SafeZoneModel z) {
+    final nameCtrl = TextEditingController(text: z.name);
+    final radiusCtrl = TextEditingController(text: (z.radiusMeters ?? 500).toString());
+    final RxBool scheduleEnabled = z.scheduleEnabled.obs;
+    final RxString startTime = (z.startTime ?? '09:00').obs;
+    final RxString endTime = (z.endTime ?? '18:00').obs;
+    final RxBool isActive = z.isActive.obs;
+    final RxBool saving = false.obs;
+    final RxList<dynamic> memberStates = <dynamic>[].obs;
+
+    SafeModuleRepo.getSafeZoneById(z.id).then((detail) {
+      if (detail['memberStates'] is List) {
+        memberStates.assignAll(detail['memberStates'] as List);
+      }
+    }).catchError((_) {});
+
+    Get.bottomSheet(
+      Container(
+        padding: EdgeInsets.all(18.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Safe Zone Details & Edit', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              SizedBox(height: 6.h),
+              Text(
+                'Type: ${z.targetType.toUpperCase()} • Shape: ${z.zoneShape.toUpperCase()}',
+                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+              ),
+              SizedBox(height: 12.h),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Zone Name', border: OutlineInputBorder()),
+              ),
+              if (z.zoneShape == 'circle') ...[
+                SizedBox(height: 10.h),
+                TextField(
+                  controller: radiusCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Radius (meters, min 50)', border: OutlineInputBorder()),
+                ),
+              ],
+              SizedBox(height: 10.h),
+              Obx(() => SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Zone Active'),
+                    value: isActive.value,
+                    activeColor: SafeColors.primary,
+                    onChanged: (v) => isActive.value = v,
+                  )),
+              Obx(() => SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Schedule Enabled'),
+                    value: scheduleEnabled.value,
+                    activeColor: SafeColors.primary,
+                    onChanged: (v) => scheduleEnabled.value = v,
+                  )),
+              Obx(() {
+                if (!scheduleEnabled.value) return const SizedBox.shrink();
+                return Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: const TimeOfDay(hour: 9, minute: 0),
+                          );
+                          if (picked != null) {
+                            startTime.value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                          }
+                        },
+                        child: Text('Start: ${startTime.value}'),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: const TimeOfDay(hour: 18, minute: 0),
+                          );
+                          if (picked != null) {
+                            endTime.value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                          }
+                        },
+                        child: Text('End: ${endTime.value}'),
+                      ),
+                    ),
+                  ],
+                );
+              }),
+              Obx(() {
+                if (memberStates.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 10.h),
+                    Text('Live Member Status', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
+                    ...memberStates.whereType<Map>().map((ms) {
+                      final u = ms['user'] as Map?;
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text((u?['Name'] ?? 'Member #${ms['userId']}').toString()),
+                        trailing: Chip(label: Text((ms['status'] ?? 'unknown').toString())),
+                      );
+                    }),
+                  ],
+                );
+              }),
+              SizedBox(height: 14.h),
+              Obx(() => SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: saving.value
+                          ? null
+                          : () async {
+                              saving.value = true;
+                              try {
+                                final payload = <String, dynamic>{
+                                  'name': nameCtrl.text.trim(),
+                                  'isActive': isActive.value,
+                                  'scheduleEnabled': scheduleEnabled.value,
+                                  if (scheduleEnabled.value) ...{
+                                    'startTime': startTime.value,
+                                    'endTime': endTime.value,
+                                  },
+                                  if (z.zoneShape == 'circle')
+                                    'radiusMeters': (int.tryParse(radiusCtrl.text.trim()) ?? 500).clamp(50, 50000),
+                                };
+                                await SafeModuleRepo.updateSafeZone(z.id, payload);
+                                Get.back();
+                                await _loadAll();
+                                Get.snackbar('Updated', 'Safe Zone updated successfully.');
+                              } catch (e) {
+                                Get.snackbar('Error', e.toString());
+                              } finally {
+                                saving.value = false;
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SafeColors.primary,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(saving.value ? 'Saving...' : 'Save Changes'),
+                    ),
+                  )),
+            ],
+          ),
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
+  void _openRouteDetailAndEdit(SafeRouteModel r) {
+    final nameCtrl = TextEditingController(text: r.name);
+    final corridorCtrl = TextEditingController(text: r.corridorRadiusMeters.toString());
+    final RxString status = r.status.obs;
+    final RxBool saving = false.obs;
+    final RxList<dynamic> memberStates = <dynamic>[].obs;
+
+    SafeModuleRepo.getSafeRouteById(r.id).then((detail) {
+      if (detail['memberStates'] is List) {
+        memberStates.assignAll(detail['memberStates'] as List);
+      }
+    }).catchError((_) {});
+
+    Get.bottomSheet(
+      Container(
+        padding: EdgeInsets.all(18.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Safe Route Details & Edit', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              SizedBox(height: 6.h),
+              Text(
+                '${r.originName ?? 'Origin'} → ${r.destinationName ?? 'Destination'}',
+                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+              ),
+              SizedBox(height: 12.h),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Route Name', border: OutlineInputBorder()),
+              ),
+              SizedBox(height: 10.h),
+              TextField(
+                controller: corridorCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Deviation Limit (meters, min 50)', border: OutlineInputBorder()),
+              ),
+              SizedBox(height: 10.h),
+              Obx(() => DropdownButtonFormField<String>(
+                    value: status.value,
+                    decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
+                    items: const [
+                      DropdownMenuItem(value: 'active', child: Text('Active')),
+                      DropdownMenuItem(value: 'completed', child: Text('Completed')),
+                      DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) status.value = v;
+                    },
+                  )),
+              Obx(() {
+                if (memberStates.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 10.h),
+                    Text('Live Member Route Status', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
+                    ...memberStates.whereType<Map>().map((ms) {
+                      final u = ms['user'] as Map?;
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text((u?['Name'] ?? 'Member #${ms['userId']}').toString()),
+                        trailing: Chip(label: Text((ms['status'] ?? 'unknown').toString())),
+                      );
+                    }),
+                  ],
+                );
+              }),
+              SizedBox(height: 14.h),
+              Obx(() => SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: saving.value
+                          ? null
+                          : () async {
+                              saving.value = true;
+                              try {
+                                await SafeModuleRepo.updateSafeRoute(r.id, {
+                                  'name': nameCtrl.text.trim(),
+                                  'corridorRadiusMeters': (int.tryParse(corridorCtrl.text.trim()) ?? 150).clamp(50, 50000),
+                                  'status': status.value,
+                                });
+                                Get.back();
+                                await _loadAll();
+                                Get.snackbar('Updated', 'Safe Route updated successfully.');
+                              } catch (e) {
+                                Get.snackbar('Error', e.toString());
+                              } finally {
+                                saving.value = false;
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SafeColors.primary,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(saving.value ? 'Saving...' : 'Save Changes'),
+                    ),
+                  )),
+            ],
+          ),
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
   Widget _buildZonesList() {
     if (_zones.isEmpty) {
       return const Center(child: Text('No Safe Zones created yet.'));
@@ -151,38 +425,41 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       separatorBuilder: (_, __) => SizedBox(height: 10.h),
       itemBuilder: (_, i) {
         final z = _zones[i];
-        return Container(
-          padding: EdgeInsets.all(14.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(color: SafeColors.border),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                    SizedBox(height: 4.h),
-                    Text(
-                      '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'}',
-                      style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-                    ),
-                  ],
+        return InkWell(
+          onTap: () => _openZoneDetailAndEdit(z),
+          child: Container(
+            padding: EdgeInsets.all(14.w),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: SafeColors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
+                      SizedBox(height: 4.h),
+                      Text(
+                        '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'} • Tap to view/edit',
+                        style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Switch(
-                value: z.isActive,
-                activeColor: SafeColors.primary,
-                onChanged: (_) => _toggleZone(z),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                onPressed: () => _deleteZone(z),
-              ),
-            ],
+                Switch(
+                  value: z.isActive,
+                  activeColor: SafeColors.primary,
+                  onChanged: (_) => _toggleZone(z),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  onPressed: () => _deleteZone(z),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -199,46 +476,49 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       separatorBuilder: (_, __) => SizedBox(height: 10.h),
       itemBuilder: (_, i) {
         final r = _routes[i];
-        return Container(
-          padding: EdgeInsets.all(14.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(color: SafeColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                  ),
-                  Chip(label: Text(r.status, style: TextStyle(fontSize: 11.sp))),
-                ],
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m',
-                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-              ),
-              if (r.status == 'active') ...[
-                SizedBox(height: 8.h),
+        return InkWell(
+          onTap: () => _openRouteDetailAndEdit(r),
+          child: Container(
+            padding: EdgeInsets.all(14.w),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: SafeColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    TextButton(
-                      onPressed: () => _updateRouteStatus(r, 'completed'),
-                      child: const Text('Mark Completed'),
+                    Expanded(
+                      child: Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
                     ),
-                    TextButton(
-                      onPressed: () => _updateRouteStatus(r, 'cancelled'),
-                      child: const Text('Cancel Route', style: TextStyle(color: Colors.red)),
-                    ),
+                    Chip(label: Text(r.status, style: TextStyle(fontSize: 11.sp))),
                   ],
                 ),
+                SizedBox(height: 4.h),
+                Text(
+                  '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m • Tap to view/edit',
+                  style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                ),
+                if (r.status == 'active') ...[
+                  SizedBox(height: 8.h),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => _updateRouteStatus(r, 'completed'),
+                        child: const Text('Mark Completed'),
+                      ),
+                      TextButton(
+                        onPressed: () => _updateRouteStatus(r, 'cancelled'),
+                        child: const Text('Cancel Route', style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },

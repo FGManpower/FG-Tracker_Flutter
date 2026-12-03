@@ -553,8 +553,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 Slider(
                   value: idx.toDouble(),
                   min: 0,
-                  max: 5,
-                  divisions: 5,
+                  max: 6,
+                  divisions: 6,
                   activeColor: SafeColors.primary,
                   onChanged: (v) => controller.onSliderChanged(v, isGroup: _isGroup),
                 ),

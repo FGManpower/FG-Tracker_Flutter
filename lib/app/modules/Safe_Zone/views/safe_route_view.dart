@@ -322,13 +322,38 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             ],
           ),
         ),
-        SizedBox(height: 14.h),
+        SizedBox(height: 12.h),
+        Obx(() => Row(
+              children: [
+                ChoiceChip(
+                  avatar: const Icon(Icons.directions_car, size: 16),
+                  label: const Text('Driving'),
+                  selected: controller.routeMode.value == 'driving',
+                  onSelected: (_) => controller.setRouteMode('driving'),
+                ),
+                SizedBox(width: 8.w),
+                ChoiceChip(
+                  avatar: const Icon(Icons.directions_walk, size: 16),
+                  label: const Text('Walking'),
+                  selected: controller.routeMode.value == 'walking',
+                  onSelected: (_) => controller.setRouteMode('walking'),
+                ),
+                SizedBox(width: 8.w),
+                ChoiceChip(
+                  avatar: const Icon(Icons.directions_bike, size: 16),
+                  label: const Text('Cycling'),
+                  selected: controller.routeMode.value == 'cycling',
+                  onSelected: (_) => controller.setRouteMode('cycling'),
+                ),
+              ],
+            )),
+        SizedBox(height: 10.h),
         Obx(() => SizedBox(
               height: 220.h,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14.r),
                 child: GoogleMap(
-                  key: ValueKey('route_map_${controller.selectedRouteId.value}_${controller.routes.length}'),
+                  key: ValueKey('route_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}'),
                   initialCameraPosition: CameraPosition(target: controller.startLatLng, zoom: 12.2),
                   onMapCreated: (m) => controller.onMapCreated(m, isGroup: _isGroup),
                   markers: controller.routeMarkers,
@@ -418,8 +443,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             Slider(
               value: idx.toDouble(),
               min: 0,
-              max: 5,
-              divisions: 5,
+              max: 6,
+              divisions: 6,
               activeColor: SafeColors.primary,
               onChanged: (v) => controller.onDeviationSlider(v, isGroup: _isGroup),
             ),

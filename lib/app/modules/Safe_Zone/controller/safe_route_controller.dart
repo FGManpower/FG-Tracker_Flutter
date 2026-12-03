@@ -137,9 +137,11 @@ class SafeRouteController extends GetxController
 
   final RxString selectedRouteId = "A".obs;
 
-  final List<double> deviationOptions = [100, 250, 500, 1000, 2000, 5000];
-  final RxInt individualDeviationIndex = 2.obs;
-  final RxInt groupDeviationIndex = 2.obs;
+  final List<double> deviationOptions = [50, 100, 250, 500, 1000, 2000, 5000];
+  final RxInt individualDeviationIndex = 3.obs;
+  final RxInt groupDeviationIndex = 3.obs;
+  final RxString routeMode = 'driving'.obs; // 'driving' | 'walking' | 'cycling'
+  final RxInt routeRevision = 0.obs;
 
   final Rx<LatLng> startLatLngRx = const LatLng(19.0522, 72.8973).obs;
   final Rx<LatLng> endLatLngRx = const LatLng(19.0863, 72.9080).obs;
@@ -305,48 +307,111 @@ class SafeRouteController extends GetxController
     await fetchAlternativeRoutes();
   }
 
+  Future<void> setRouteMode(String mode) async {
+    if (routeMode.value == mode) return;
+    routeMode.value = mode;
+    await fetchAlternativeRoutes();
+  }
+
   Future<void> fetchAlternativeRoutes() async {
     try {
       isFetchingRoutes.value = true;
-      final url =
-          'https://router.project-osrm.org/route/v1/driving/${startLatLng.longitude},${startLatLng.latitude};${endLatLng.longitude},${endLatLng.latitude}';
-      final response = await _dio.get(
-        url,
-        queryParameters: {'alternatives': 'true', 'overview': 'full', 'geometries': 'geojson'},
-      );
-      if (response.data is! Map) return;
-      final rawRoutes = (response.data['routes'] as List?) ?? const [];
-      if (rawRoutes.isEmpty) return;
-
       const labels = ['A', 'B', 'C'];
       final parsed = <RouteOption>[];
-      for (int i = 0; i < rawRoutes.length && i < 3; i++) {
-        final r = rawRoutes[i] as Map;
-        final distKm = ((r['distance'] as num?)?.toDouble() ?? 0.0) / 1000.0;
-        final etaMin = (((r['duration'] as num?)?.toDouble() ?? 0.0) / 60.0).round().clamp(1, 9999);
-        final coords = ((r['geometry']?['coordinates']) as List?) ?? const [];
-        final pts = coords
-            .whereType<List>()
-            .where((c) => c.length >= 2)
-            .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
-            .toList();
 
-        parsed.add(
-          RouteOption(
-            labels[i],
-            'Route ${labels[i]}',
-            double.parse(distKm.toStringAsFixed(1)),
-            etaMin,
-            recommended: i == 0,
-            color: i == 0 ? const Color(0xFF5A3EFE) : const Color(0xFFB8B0FF),
-            points: pts,
-          ),
+      // 1. Primary: Backend Directions API (supports driving/walking/cycling + 3 alternatives)
+      try {
+        final backendRoutes = await SafeModuleRepo.getDirections(
+          originLat: startLatLng.latitude,
+          originLng: startLatLng.longitude,
+          destinationLat: endLatLng.latitude,
+          destinationLng: endLatLng.longitude,
+          mode: routeMode.value,
         );
+        for (int i = 0; i < backendRoutes.length && i < 3; i++) {
+          final r = backendRoutes[i];
+          final rawPts = (r['points'] as List?) ?? const [];
+          final pts = rawPts
+              .whereType<Map>()
+              .map((p) => LatLng(
+                    (p['lat'] as num).toDouble(),
+                    (p['lng'] as num).toDouble(),
+                  ))
+              .toList();
+          if (pts.isEmpty) continue;
+          parsed.add(
+            RouteOption(
+              (r['id'] ?? labels[i]).toString(),
+              (r['name'] ?? 'Route ${labels[i]}').toString(),
+              ((r['distanceKm'] as num?)?.toDouble() ?? 0.0),
+              ((r['etaMin'] as num?)?.toInt() ?? 1),
+              recommended: r['recommended'] == true || i == 0,
+              color: i == 0 ? const Color(0xFF5A3EFE) : const Color(0xFFB8B0FF),
+              points: pts,
+            ),
+          );
+        }
+      } catch (_) {}
+
+      // 2. Fallback: Direct OSRM if backend call failed
+      if (parsed.isEmpty) {
+        final profile = routeMode.value == 'walking'
+            ? 'foot'
+            : (routeMode.value == 'cycling' ? 'bike' : 'driving');
+        final url =
+            'https://router.project-osrm.org/route/v1/$profile/${startLatLng.longitude},${startLatLng.latitude};${endLatLng.longitude},${endLatLng.latitude}';
+        final response = await _dio.get(
+          url,
+          queryParameters: {'alternatives': 'true', 'overview': 'full', 'geometries': 'geojson'},
+        );
+        if (response.data is Map) {
+          final rawRoutes = (response.data['routes'] as List?) ?? const [];
+          for (int i = 0; i < rawRoutes.length && i < 3; i++) {
+            final r = rawRoutes[i] as Map;
+            final distKm = ((r['distance'] as num?)?.toDouble() ?? 0.0) / 1000.0;
+            final etaMin = (((r['duration'] as num?)?.toDouble() ?? 0.0) / 60.0).round().clamp(1, 9999);
+            final coords = ((r['geometry']?['coordinates']) as List?) ?? const [];
+            final pts = coords
+                .whereType<List>()
+                .where((c) => c.length >= 2)
+                .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
+                .toList();
+
+            parsed.add(
+              RouteOption(
+                labels[i],
+                'Route ${labels[i]}',
+                double.parse(distKm.toStringAsFixed(1)),
+                etaMin,
+                recommended: i == 0,
+                color: i == 0 ? const Color(0xFF5A3EFE) : const Color(0xFFB8B0FF),
+                points: pts,
+              ),
+            );
+          }
+        }
       }
 
       if (parsed.isNotEmpty) {
         routes.assignAll(parsed);
         selectedRouteId.value = parsed.first.id;
+        routeRevision.value++;
+        fitRouteBounds(isGroup: isGroupTab);
+      } else {
+        // Fallback straight line between updated start and end so map still updates
+        routes.assignAll([
+          RouteOption(
+            'A',
+            'Direct Route',
+            0.0,
+            1,
+            recommended: true,
+            color: const Color(0xFF5A3EFE),
+            points: [startLatLng, endLatLng],
+          ),
+        ]);
+        selectedRouteId.value = 'A';
+        routeRevision.value++;
         fitRouteBounds(isGroup: isGroupTab);
       }
     } catch (e) {

@@ -347,11 +347,28 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     final isSelected = _selectedPlan?.id == plan.id;
     final p = plan.pricing;
     final perDay = p.baseAmount / plan.durationDays;
-    final slideText = plan.slotNumber != null
-        ? 'Slide ${plan.slotNumber} (${plan.slotNumber! <= 7 ? 'Premium Global' : 'Location-Wise'})'
-        : (plan.targetScope == 'all'
-            ? 'Premium Global • Slides 1–7'
-            : 'Location-Wise (${plan.targetScope.toUpperCase()}) • Slides 8–14');
+    String slideText;
+    if (plan.slotNumber != null) {
+      final s = plan.slotNumber!;
+      final tierLabel = s <= 5
+          ? 'Global'
+          : (s <= 8 ? 'State-Wise' : (s <= 11 ? 'City-Wise' : 'Pincode-Wise'));
+      slideText = 'Slide $s ($tierLabel)';
+    } else {
+      switch (plan.targetScope) {
+        case 'state':
+          slideText = 'State-Wise • Slides 6–8';
+          break;
+        case 'city':
+          slideText = 'City-Wise • Slides 9–11';
+          break;
+        case 'pincode':
+          slideText = 'Pincode-Wise • Slides 12–14';
+          break;
+        default:
+          slideText = 'Global • Slides 1–5';
+      }
+    }
 
     // "Best value" = lowest per-day cost among all plans
     final lowestPerDay = _plans.isNotEmpty
@@ -622,7 +639,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                           Text('14 Days Plan',
                               style: TextStyle(fontSize: 15.sp)),
                           SizedBox(height: 3.h),
-                          Text('Any slide 1–7',
+                          Text('Any slide 1–5',
                               style: TextStyle(fontSize: 12.sp)),
                         ],
                       ),
