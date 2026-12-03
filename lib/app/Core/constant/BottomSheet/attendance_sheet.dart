@@ -12,6 +12,7 @@ import '../../../modules/Attendance/models/attendance_subscription_models.dart';
 import '../../../modules/Attendance/views/attendance_assign_member_screen.dart';
 import '../../../modules/Attendance/views/attendance_history_screen.dart';
 import '../../../modules/Attendance/views/attendance_plan_details_screen.dart';
+import '../../../modules/Attendance/views/attendance_safe_zone_picker_screen.dart';
 import '../../../modules/Attendance/views/attendance_trial_details_screen.dart';
 
 Future<void> showAttendanceSheet({
@@ -1553,15 +1554,57 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                       ),
                     ),
                   ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _fetchingSafeZoneLoc.value
+                          ? null
+                          : _captureSafeZoneLocation,
+                      icon: Icon(Icons.my_location_rounded, size: 14.sp),
+                      label: Text(
+                        _fetchingSafeZoneLoc.value
+                            ? 'Fetching...'
+                            : 'Use Current',
+                        style: TextStyle(fontSize: 11.5.sp),
+                      ),
+                    ),
+                  ),
                   SizedBox(width: 8.w),
-                  OutlinedButton.icon(
-                    onPressed: _fetchingSafeZoneLoc.value
-                        ? null
-                        : _captureSafeZoneLocation,
-                    icon: Icon(Icons.my_location_rounded, size: 14.sp),
-                    label: Text(
-                      _fetchingSafeZoneLoc.value ? 'Fetching...' : 'Use Current',
-                      style: TextStyle(fontSize: 11.5.sp),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final res = await Navigator.of(context)
+                            .push<AttendanceSafeZonePickResult>(
+                          MaterialPageRoute(
+                            builder: (_) => AttendanceSafeZonePickerScreen(
+                              initialLat: _safeZoneLat.value,
+                              initialLng: _safeZoneLng.value,
+                              initialName: _safeZoneName.value,
+                              initialRadiusMeters: _safeZoneRadiusMeters.value,
+                            ),
+                          ),
+                        );
+                        if (res != null) {
+                          _safeZoneLat.value = res.lat;
+                          _safeZoneLng.value = res.lng;
+                          _safeZoneName.value = res.name;
+                          _safeZoneRadiusMeters.value = res.radiusMeters;
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF5A3EFE),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                      ),
+                      icon: Icon(Icons.map_rounded, size: 14.sp),
+                      label: Text(
+                        'Search on Map',
+                        style: TextStyle(fontSize: 11.5.sp),
+                      ),
                     ),
                   ),
                 ],

@@ -147,6 +147,11 @@ class SafeZoneModel {
   final List<int>? activeDays;
   final String timezone;
   final bool isActive;
+  final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
+  final String? adminName;
+  final String? targetName;
+
+  bool get isCreatedByMe => ownershipRole == 'created_by_me';
 
   SafeZoneModel({
     required this.id,
@@ -167,6 +172,9 @@ class SafeZoneModel {
     this.activeDays,
     this.timezone = 'Asia/Kolkata',
     this.isActive = true,
+    this.ownershipRole = 'created_by_me',
+    this.adminName,
+    this.targetName,
   });
 
   factory SafeZoneModel.fromJson(Map<String, dynamic> json) {
@@ -204,6 +212,9 @@ class SafeZoneModel {
       activeDays: days,
       timezone: (json['timezone'] ?? 'Asia/Kolkata').toString(),
       isActive: json['isActive'] != false,
+      ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
+      adminName: json['adminName']?.toString(),
+      targetName: json['targetName']?.toString(),
     );
   }
 }
@@ -225,6 +236,11 @@ class SafeRouteModel {
   final String? encodedPolyline;
   final int corridorRadiusMeters;
   final String status;
+  final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
+  final String? adminName;
+  final String? targetName;
+
+  bool get isCreatedByMe => ownershipRole == 'created_by_me';
 
   SafeRouteModel({
     required this.id,
@@ -243,6 +259,9 @@ class SafeRouteModel {
     this.encodedPolyline,
     this.corridorRadiusMeters = 150,
     this.status = 'active',
+    this.ownershipRole = 'created_by_me',
+    this.adminName,
+    this.targetName,
   });
 
   factory SafeRouteModel.fromJson(Map<String, dynamic> json) {
@@ -263,6 +282,9 @@ class SafeRouteModel {
       encodedPolyline: json['encodedPolyline']?.toString(),
       corridorRadiusMeters: (json['corridorRadiusMeters'] as num?)?.toInt() ?? 150,
       status: (json['status'] ?? 'active').toString(),
+      ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
+      adminName: json['adminName']?.toString(),
+      targetName: json['targetName']?.toString(),
     );
   }
 }

@@ -18,6 +18,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isLoading = true;
+  String _roleFilter = 'all'; // 'all' | 'created_by_me' | 'assigned_to_me'
   List<SafeZoneModel> _zones = [];
   List<SafeRouteModel> _routes = [];
   List<SafeAlertModel> _alerts = [];
@@ -629,113 +630,188 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     );
   }
 
+  Widget _buildRoleFilterBar() {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
+      child: Row(
+        children: [
+          _filterChip('All', 'all'),
+          SizedBox(width: 8.w),
+          _filterChip('Created by Me', 'created_by_me'),
+          SizedBox(width: 8.w),
+          _filterChip('Assigned to Me', 'assigned_to_me'),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, String val) {
+    final selected = _roleFilter == val;
+    return ChoiceChip(
+      label: Text(label, style: TextStyle(fontSize: 11.sp)),
+      selected: selected,
+      selectedColor: SafeColors.primary.withOpacity(0.18),
+      onSelected: (_) => setState(() => _roleFilter = val),
+    );
+  }
+
+  Widget _buildRoleBadge({required bool isCreatedByMe, String? adminName, String? targetName}) {
+    final text = isCreatedByMe
+        ? 'CREATED BY YOU${targetName != null ? ' → $targetName' : ''}'
+        : 'ASSIGNED BY ${adminName ?? 'Admin'}';
+    final bg = isCreatedByMe ? const Color(0xFFEDE9FE) : const Color(0xFFCCFBF1);
+    final fg = isCreatedByMe ? SafeColors.primary : Colors.teal.shade800;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: 6.h),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6.r)),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold, color: fg),
+      ),
+    );
+  }
+
   Widget _buildZonesList() {
-    if (_zones.isEmpty) {
-      return const Center(child: Text('No Safe Zones created yet.'));
-    }
-    return ListView.separated(
-      padding: EdgeInsets.all(16.w),
-      itemCount: _zones.length,
-      separatorBuilder: (_, __) => SizedBox(height: 10.h),
-      itemBuilder: (_, i) {
-        final z = _zones[i];
-        return InkWell(
-          onTap: () => _openZoneDetailAndEdit(z),
-          child: Container(
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: SafeColors.border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                      SizedBox(height: 4.h),
-                      Text(
-                        '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'} • Tap to view/edit',
-                        style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+    final filtered = _roleFilter == 'all'
+        ? _zones
+        : _zones.where((z) => z.ownershipRole == _roleFilter).toList();
+
+    return Column(
+      children: [
+        _buildRoleFilterBar(),
+        Expanded(
+          child: filtered.isEmpty
+              ? const Center(child: Text('No Safe Zones found for this filter.'))
+              : ListView.separated(
+                  padding: EdgeInsets.all(16.w),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                  itemBuilder: (_, i) {
+                    final z = filtered[i];
+                    return InkWell(
+                      onTap: z.isCreatedByMe ? () => _openZoneDetailAndEdit(z) : null,
+                      child: Container(
+                        padding: EdgeInsets.all(14.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14.r),
+                          border: Border.all(color: SafeColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildRoleBadge(
+                                    isCreatedByMe: z.isCreatedByMe,
+                                    adminName: z.adminName,
+                                    targetName: z.targetName,
+                                  ),
+                                  Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'}${z.isCreatedByMe ? ' • Tap to view/edit' : ' • Read-only'}',
+                                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (z.isCreatedByMe) ...[
+                              Switch(
+                                value: z.isActive,
+                                activeColor: SafeColors.primary,
+                                onChanged: (_) => _toggleZone(z),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                onPressed: () => _deleteZone(z),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                Switch(
-                  value: z.isActive,
-                  activeColor: SafeColors.primary,
-                  onChanged: (_) => _toggleZone(z),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.red),
-                  onPressed: () => _deleteZone(z),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+        ),
+      ],
     );
   }
 
   Widget _buildRoutesList() {
-    if (_routes.isEmpty) {
-      return const Center(child: Text('No Safe Routes created yet.'));
-    }
-    return ListView.separated(
-      padding: EdgeInsets.all(16.w),
-      itemCount: _routes.length,
-      separatorBuilder: (_, __) => SizedBox(height: 10.h),
-      itemBuilder: (_, i) {
-        final r = _routes[i];
-        return InkWell(
-          onTap: () => _openRouteDetailAndEdit(r),
-          child: Container(
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: SafeColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                    ),
-                    Chip(label: Text(r.status, style: TextStyle(fontSize: 11.sp))),
-                  ],
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m • Tap to view/edit',
-                  style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-                ),
-                if (r.status == 'active') ...[
-                  SizedBox(height: 8.h),
-                  Row(
-                    children: [
-                      TextButton(
-                        onPressed: () => _updateRouteStatus(r, 'completed'),
-                        child: const Text('Mark Completed'),
+    final filtered = _roleFilter == 'all'
+        ? _routes
+        : _routes.where((r) => r.ownershipRole == _roleFilter).toList();
+
+    return Column(
+      children: [
+        _buildRoleFilterBar(),
+        Expanded(
+          child: filtered.isEmpty
+              ? const Center(child: Text('No Safe Routes found for this filter.'))
+              : ListView.separated(
+                  padding: EdgeInsets.all(16.w),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                  itemBuilder: (_, i) {
+                    final r = filtered[i];
+                    return InkWell(
+                      onTap: r.isCreatedByMe ? () => _openRouteDetailAndEdit(r) : null,
+                      child: Container(
+                        padding: EdgeInsets.all(14.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14.r),
+                          border: Border.all(color: SafeColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildRoleBadge(
+                              isCreatedByMe: r.isCreatedByMe,
+                              adminName: r.adminName,
+                              targetName: r.targetName,
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
+                                ),
+                                Chip(label: Text(r.status, style: TextStyle(fontSize: 11.sp))),
+                              ],
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m${r.isCreatedByMe ? ' • Tap to view/edit' : ' • Read-only'}',
+                              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                            ),
+                            if (r.isCreatedByMe && r.status == 'active') ...[
+                              SizedBox(height: 8.h),
+                              Row(
+                                children: [
+                                  TextButton(
+                                    onPressed: () => _updateRouteStatus(r, 'completed'),
+                                    child: const Text('Mark Completed'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => _updateRouteStatus(r, 'cancelled'),
+                                    child: const Text('Cancel Route', style: TextStyle(color: Colors.red)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      TextButton(
-                        onPressed: () => _updateRouteStatus(r, 'cancelled'),
-                        child: const Text('Cancel Route', style: TextStyle(color: Colors.red)),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 
