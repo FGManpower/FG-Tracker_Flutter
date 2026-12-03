@@ -4,7 +4,9 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 class PlaceSuggestion {
   final String description;
   final double latitude;
@@ -128,6 +130,14 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     String? customName,
   }) async {
     if (isSaving.value) return false;
+    if (isGroup && selectedGroupId.value == null) {
+      Get.snackbar('Select Group', 'Please select a group you admin before saving.');
+      return false;
+    }
+    if (isPolygonMode.value && polygonPoints.length < 3) {
+      Get.snackbar('Polygon Incomplete', 'Please tap at least 3 corners on the map for Polygon mode.');
+      return false;
+    }
     try {
       isSaving.value = true;
       final payload = <String, dynamic>{
@@ -158,10 +168,19 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
       final created = await SafeModuleRepo.createSafeZone(payload);
       savedZones.insert(0, created);
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        Get.find<SafetyDashboardController>().loadDashboardData();
+      }
       Get.snackbar('Safe Zone Active', '${created.name} saved and monitoring started.');
       return true;
     } catch (e) {
-      Get.snackbar('Safe Zone', e.toString());
+      final msg = e.toString();
+      if (msg.toLowerCase().contains('subscription') || msg.toLowerCase().contains('trial')) {
+        Get.snackbar('Plan Required', 'Please activate a Safe Zone plan or 7-day free trial.');
+        Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone'));
+      } else {
+        Get.snackbar('Safe Zone Error', msg);
+      }
       return false;
     } finally {
       isSaving.value = false;

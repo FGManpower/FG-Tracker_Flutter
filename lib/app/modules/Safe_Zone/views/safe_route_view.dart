@@ -93,7 +93,10 @@ class SafeRouteView extends StatelessWidget {
           SizedBox(height: 20.h),
           SafeSaveButton(
             text: appL10n.safeRoute_saveActivate,
-            onPressed: () => c.saveAndActivateSafeRoute(isGroup: false),
+            onPressed: () async {
+              final ok = await c.saveAndActivateSafeRoute(isGroup: false);
+              if (ok) Get.back();
+            },
           ),
           const SafeFooterNote(),
         ],
@@ -151,7 +154,10 @@ class SafeRouteView extends StatelessWidget {
           SizedBox(height: 20.h),
           SafeSaveButton(
             text: appL10n.safeRoute_saveActivateGroup,
-            onPressed: () => c.saveAndActivateSafeRoute(isGroup: true),
+            onPressed: () async {
+              final ok = await c.saveAndActivateSafeRoute(isGroup: true);
+              if (ok) Get.back();
+            },
           ),
           const SafeFooterNote(),
         ],

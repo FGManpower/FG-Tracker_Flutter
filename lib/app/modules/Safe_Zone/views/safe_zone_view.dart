@@ -73,7 +73,9 @@ class SafeZoneView extends StatelessWidget {
             child: _buildMapCard(controller, isGroup: false),
           ),
           SizedBox(height: 16.h),
-          _buildCombinedRadiusLocationCard(controller, isGroup: false),
+          Obx(() => controller.isPolygonMode.value
+              ? const SizedBox.shrink()
+              : _buildCombinedRadiusLocationCard(controller, isGroup: false)),
           SizedBox(height: 16.h),
           _buildScheduleCard(context, controller),
           SizedBox(height: 16.h),
@@ -92,7 +94,7 @@ class SafeZoneView extends StatelessWidget {
             onPressed: () async {
               final ok = await controller.saveAndActivateSafeZone(isGroup: false);
               if (ok && context.mounted) {
-                showSafeZoneAlertSheet(context);
+                Get.back();
               }
             },
           ),
@@ -128,7 +130,9 @@ class SafeZoneView extends StatelessWidget {
             child: _buildMapCard(controller, isGroup: true),
           ),
           SizedBox(height: 16.h),
-          _buildCombinedRadiusLocationCard(controller, isGroup: true),
+          Obx(() => controller.isPolygonMode.value
+              ? const SizedBox.shrink()
+              : _buildCombinedRadiusLocationCard(controller, isGroup: true)),
           SizedBox(height: 16.h),
           _buildScheduleCard(context, controller),
           SizedBox(height: 16.h),
@@ -147,7 +151,7 @@ class SafeZoneView extends StatelessWidget {
             onPressed: () async {
               final ok = await controller.saveAndActivateSafeZone(isGroup: true);
               if (ok && context.mounted) {
-                showSafeZoneAlertSheet(context);
+                Get.back();
               }
             },
           ),
