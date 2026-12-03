@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/logoutuser.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:get/get.dart';
@@ -71,6 +72,51 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.on('force_logout', (data) {
       log("force_logout received on location socket: $data");
       LogoutUser().handleForceLogout();
+    });
+
+    void handleSafeAlert(dynamic res) {
+      try {
+        if (res is Map) {
+          final map = Map<String, dynamic>.from(res);
+          if (Get.isRegistered<SafetyDashboardController>()) {
+            Get.find<SafetyDashboardController>().onIncomingSocketAlert(map);
+          }
+          final data = (map['data'] as Map?) ?? map;
+          final msg = (data['message'] ?? '').toString();
+          if (msg.isNotEmpty) {
+            Get.snackbar('Safe Alert', msg);
+          }
+        }
+      } catch (e) {
+        log("Error parsing safe alert: $e");
+      }
+    }
+
+    _socket?.off('safe-zone-alert');
+    _socket?.on('safe-zone-alert', handleSafeAlert);
+    _socket?.off('safe-route-alert');
+    _socket?.on('safe-route-alert', handleSafeAlert);
+
+    _socket?.off('safe-zone-assigned');
+    _socket?.on('safe-zone-assigned', (res) {
+      if (res is Map) {
+        final data = (res['data'] as Map?) ?? res;
+        Get.snackbar(
+          'Safe Zone Assigned',
+          '${data['adminName'] ?? 'Admin'} added you to Safe Zone "${data['name'] ?? ''}"',
+        );
+      }
+    });
+
+    _socket?.off('safe-route-assigned');
+    _socket?.on('safe-route-assigned', (res) {
+      if (res is Map) {
+        final data = (res['data'] as Map?) ?? res;
+        Get.snackbar(
+          'Safe Route Assigned',
+          '${data['adminName'] ?? 'Admin'} assigned you to Safe Route "${data['name'] ?? ''}"',
+        );
+      }
     });
 
     _socket?.off("group_dashboard_counts");
