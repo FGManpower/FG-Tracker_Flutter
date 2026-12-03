@@ -176,7 +176,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     setState(() => _isSubmitting = true);
     try {
       final hasLivePhoto =
-          poll.requiresPhoto(option.id) && _attendancePhoto != null;
+          poll.requiresPhoto(option?.id) && _attendancePhoto != null;
       await _controller.vote(
         pollId: poll.id,
         optionId: option!.id,
