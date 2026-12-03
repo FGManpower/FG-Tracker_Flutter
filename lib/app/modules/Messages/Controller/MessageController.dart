@@ -34,6 +34,7 @@ import '../../../Data/Services/Socket/Socket_Message_Services.dart';
 import '../../../Data/Services/chat_message_cache.dart';
 import '../../../Core/util/refresh_bar_log.dart';
 import '../../../Data/Services/chat_translation_service.dart';
+import '../../../Data/Services/scheduled_message_service.dart';
 import '../../../Data/Services/active_chat_tracker.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'chat_list_controller.dart';
@@ -1843,6 +1844,29 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     } finally {
       isSending.value = false;
     }
+  }
+
+  /// Schedules a 1-to-1 text message for future automatic dispatch.
+  Future<void> scheduleTextMessage({
+    required String text,
+    required DateTime scheduledAt,
+  }) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final receiverId = memberData.userId?.toString() ?? '';
+    if (receiverId.isEmpty) return;
+
+    await ScheduledMessageService.instance.scheduleMessage(
+      receiverId: receiverId,
+      receiverName: memberData.name?.toString() ?? '',
+      content: clean,
+      scheduledAt: scheduledAt,
+      replyId: replyMessage.value?.id,
+      replyMessage: replyMessage.value?.content,
+      replyType: replyMessage.value?.messageType,
+      replySender: replyMessage.value?.senderName,
+    );
+    clearReply();
   }
 
   /// Private messages go over the socket (and are queued in socketService if connecting).

@@ -1,18 +1,51 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
-import 'package:fgtracker/app/config/themes_data.dart';
-import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/advertiser_kyc_widgets.dart';
-import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:pin_code_fields/pin_code_fields.dart';
+
+enum _KycChatStep {
+  chooseType,
+  enterPan,
+  enterGstin,
+  enterAadhaar,
+  enterOtp,
+  enterConstituency,
+  enterParty,
+  attachMcmc,
+  intlChooseType,
+  intlFullName,
+  intlBizName,
+  intlAttachDoc,
+  done,
+}
+
+enum _ChatMsgKind { bot, user, error, chip, otpPreview, fileCard, statusCard }
+
+class _ChatMsg {
+  final _ChatMsgKind kind;
+  final String text;
+  final String? title;
+  final bool isWarning;
+  final bool canChangeType;
+  final bool isPendingStatus;
+  final String? statusButtonLabel;
+
+  const _ChatMsg({
+    required this.kind,
+    this.text = '',
+    this.title,
+    this.isWarning = false,
+    this.canChangeType = false,
+    this.isPendingStatus = false,
+    this.statusButtonLabel,
+  });
+}
 
 class AdvertiserKycScreen extends StatefulWidget {
   final BannerKycStatusResponse initialStatus;
@@ -23,25 +56,22 @@ class AdvertiserKycScreen extends StatefulWidget {
   State<AdvertiserKycScreen> createState() => _AdvertiserKycScreenState();
 }
 
-class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
+class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
+    with WidgetsBindingObserver {
   late BannerKycStatusResponse _status = widget.initialStatus;
   String _selectedTab = 'personal'; // 'personal' | 'business' | 'politician'
   bool _submitting = false;
   String? _errorMessage;
+  bool _hasErrorReplies = false;
 
-  // Personal PAN
+  // Existing controllers preserved
   final _panCtrl = TextEditingController();
-
-  // Business GSTIN
   final _gstCtrl = TextEditingController();
-
-  // International ID / Business Doc
   final _intlNameCtrl = TextEditingController();
   final _intlBizCtrl = TextEditingController();
   String _intlType = 'personal';
   File? _intlDocFile;
 
-  // Politician Aadhaar + MCMC
   final _aadhaarCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _constituencyCtrl = TextEditingController();
@@ -50,25 +80,42 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
   String? _aadhaarLast4;
   File? _mcmcFile;
 
+  // Local UI-only chat state
+  final _composerCtrl = TextEditingController();
+  final _composerFocus = FocusNode();
+  final _scrollCtrl = ScrollController();
+  final List<_ChatMsg> _messages = [];
+  late _KycChatStep _step;
+  String _lastSubmittedInput = '';
+
   @override
   void initState() {
     super.initState();
-    _gstCtrl.addListener(_onFieldChanged);
-    _aadhaarCtrl.addListener(_onFieldChanged);
-    _otpCtrl.addListener(_onFieldChanged);
-    _constituencyCtrl.addListener(_onFieldChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _composerCtrl.addListener(_onComposerChanged);
+    _seedInitialChat();
   }
 
-  void _onFieldChanged() {
+  void _onComposerChanged() {
+    if (_step == _KycChatStep.enterOtp) {
+      _otpCtrl.text = _composerCtrl.text;
+    }
     if (mounted) setState(() {});
   }
 
   @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    _scrollToBottom();
+  }
+
+  @override
   void dispose() {
-    _gstCtrl.removeListener(_onFieldChanged);
-    _aadhaarCtrl.removeListener(_onFieldChanged);
-    _otpCtrl.removeListener(_onFieldChanged);
-    _constituencyCtrl.removeListener(_onFieldChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    _composerCtrl.removeListener(_onComposerChanged);
+    _composerCtrl.dispose();
+    _composerFocus.dispose();
+    _scrollCtrl.dispose();
     _gstCtrl.dispose();
     _panCtrl.dispose();
     _intlNameCtrl.dispose();
@@ -80,17 +127,197 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
     super.dispose();
   }
 
-  Future<void> _refreshStatus() async {
-    try {
-      final latest = await BannerRepo.getKycStatus();
-      if (mounted) {
-        setState(() => _status = latest);
-        if (latest.isVerified) {
-          Navigator.pop(context, true);
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollCtrl.hasClients) return;
+      _scrollCtrl.animateTo(
+        _scrollCtrl.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  void _addMsg(_ChatMsg msg) {
+    _messages.add(msg);
+    _scrollToBottom();
+  }
+
+  void _seedInitialChat() {
+    final profile = _status.profile;
+    if (profile != null && profile.verificationStatus == 'pending') {
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.chip,
+          text: 'KYC submitted · Review pending',
+          isWarning: true,
+        ),
+      );
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.statusCard,
+          title: 'Pending Admin Approval',
+          text:
+              'Your KYC details have been submitted. Admin approval is pending.',
+          isPendingStatus: true,
+          statusButtonLabel: 'Refresh Status',
+        ),
+      );
+      _step = _KycChatStep.done;
+      return;
+    }
+
+    if (profile != null && profile.verificationStatus == 'rejected') {
+      _addMsg(
+        _ChatMsg(
+          kind: _ChatMsgKind.error,
+          title: 'Previous KYC Rejected',
+          text: profile.rejectionReason ?? 'Please resubmit valid details',
+        ),
+      );
+    }
+
+    if (_status.isIndian) {
+      _step = _KycChatStep.chooseType;
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.bot,
+          text: "Hi! Who's running this ad?",
+        ),
+      );
+    } else {
+      _step = _KycChatStep.intlChooseType;
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.bot,
+          text: "Hi! Who's running this ad?",
+        ),
+      );
+    }
+  }
+
+  void _resetToTypeChoice() {
+    _composerCtrl.clear();
+    _errorMessage = null;
+    _hasErrorReplies = false;
+    _aadhaarRefId = null;
+    _aadhaarLast4 = null;
+    _mcmcFile = null;
+    _intlDocFile = null;
+    setState(() {
+      _step = _status.isIndian
+          ? _KycChatStep.chooseType
+          : _KycChatStep.intlChooseType;
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.bot,
+          text: "Sure, choose again: who's running this ad?",
+        ),
+      );
+    });
+  }
+
+  void _selectIndianType(String tab, String userLabel) {
+    _composerCtrl.clear();
+    _errorMessage = null;
+    _hasErrorReplies = false;
+    setState(() {
+      _selectedTab = tab;
+      _addMsg(
+        _ChatMsg(kind: _ChatMsgKind.user, text: userLabel, canChangeType: true),
+      );
+      if (tab == 'personal') {
+        _step = _KycChatStep.enterPan;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: 'Enter your 10-character PAN.',
+          ),
+        );
+      } else if (tab == 'business') {
+        _step = _KycChatStep.enterGstin;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: 'Great! Enter your 15-digit GSTIN.',
+          ),
+        );
+      } else {
+        if (!_status.politicalAdsEnabled) {
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.error,
+              title: 'Political ads are closed',
+              text:
+                  'Political / Election advertisements are currently closed. They are enabled only during active election windows.',
+            ),
+          );
+          _step = _KycChatStep.chooseType;
+        } else {
+          _step = _KycChatStep.enterAadhaar;
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.bot,
+              text: 'Enter your Aadhaar number to get an OTP.',
+            ),
+          );
         }
       }
+    });
+  }
+
+  void _selectIntlType(String type, String userLabel) {
+    _composerCtrl.clear();
+    _errorMessage = null;
+    _hasErrorReplies = false;
+    setState(() {
+      _intlType = type;
+      _addMsg(
+        _ChatMsg(kind: _ChatMsgKind.user, text: userLabel, canChangeType: true),
+      );
+      _step = _KycChatStep.intlFullName;
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.bot,
+          text: 'Enter your full name.',
+        ),
+      );
+    });
+  }
+
+  Future<void> _refreshStatus() async {
+    setState(() => _submitting = true);
+    try {
+      final latest = await BannerRepo.getKycStatus();
+      if (!mounted) return;
+      setState(() => _status = latest);
+      if (latest.isVerified) {
+        Navigator.pop(context, true);
+      } else {
+        setState(() {
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.chip,
+              text: 'Review is still pending',
+              isWarning: true,
+            ),
+          );
+        });
+      }
     } catch (e) {
-      Fluttertoast.showToast(msg: e.toString());
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Status check failed',
+            text: e.toString(),
+          ),
+        );
+      });
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -98,62 +325,78 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
     FocusScope.of(context).unfocus();
     final pan = _panCtrl.text.trim().toUpperCase();
     if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$').hasMatch(pan)) {
-      setState(() => _errorMessage = 'Enter a valid 10-character PAN (e.g. ABCDE1234F)');
-      Fluttertoast.showToast(msg: 'Enter a valid 10-character PAN');
+      const msg = 'Enter a valid 10-character PAN (e.g. ABCDE1234F)';
+      setState(() {
+        _errorMessage = msg;
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: "This PAN doesn't look right",
+            text: msg,
+          ),
+        );
+      });
       return;
     }
     setState(() {
       _submitting = true;
       _errorMessage = null;
+      _hasErrorReplies = false;
     });
     try {
-      await BannerRepo.verifyPersonalPan(pan);
-      Fluttertoast.showToast(msg: 'Personal PAN verified!');
-      if (mounted) Navigator.pop(context, true);
+      final profile = await BannerRepo.verifyPersonalPan(pan);
+      if (!mounted) return;
+      final displayName = (profile.verifiedName?.trim().isNotEmpty ?? false)
+          ? profile.verifiedName!.trim()
+          : null;
+      setState(() {
+        _status = BannerKycStatusResponse(
+          politicalAdsEnabled: _status.politicalAdsEnabled,
+          isVerified: true,
+          isIndian: _status.isIndian,
+          profile: profile,
+        );
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: displayName != null
+                ? '✓ Found\n$displayName'
+                : '✓ PAN verified',
+          ),
+        );
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: "All done! Here's your status:",
+          ),
+        );
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.statusCard,
+            title: 'Verified advertiser',
+            text: displayName != null
+                ? 'Personal (PAN) · $displayName'
+                : 'Personal (PAN)',
+            isPendingStatus: false,
+            statusButtonLabel: 'View plans',
+          ),
+        );
+        _step = _KycChatStep.done;
+      });
     } catch (e) {
-      if (mounted) setState(() => _errorMessage = e.toString());
-      Fluttertoast.showToast(msg: e.toString());
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  Future<void> _pickIntlDoc() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
-    );
-    if (result != null && result.files.single.path != null && mounted) {
-      setState(() => _intlDocFile = File(result.files.single.path!));
-    }
-  }
-
-  Future<void> _submitIntlKyc() async {
-    FocusScope.of(context).unfocus();
-    if (_intlNameCtrl.text.trim().isEmpty) {
-      setState(() => _errorMessage = 'Full name is required');
-      return;
-    }
-    if (_intlDocFile == null) {
-      setState(() => _errorMessage = 'Please upload your ID or Business document');
-      return;
-    }
-    setState(() {
-      _submitting = true;
-      _errorMessage = null;
-    });
-    try {
-      await BannerRepo.submitInternationalKyc(
-        advertiserType: _intlType,
-        fullName: _intlNameCtrl.text.trim(),
-        businessName: _intlBizCtrl.text.trim(),
-        docFile: _intlDocFile!,
-      );
-      Fluttertoast.showToast(msg: 'Submitted for Admin approval!');
-      await _refreshStatus();
-    } catch (e) {
-      if (mounted) setState(() => _errorMessage = e.toString());
-      Fluttertoast.showToast(msg: e.toString());
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _hasErrorReplies = true;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'PAN verification failed',
+            text: e.toString(),
+          ),
+        );
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -163,21 +406,88 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
     FocusScope.of(context).unfocus();
     final gst = _gstCtrl.text.trim().toUpperCase();
     if (gst.length != 15) {
-      setState(() => _errorMessage = 'Enter a valid 15-character GSTIN');
-      Fluttertoast.showToast(msg: 'Enter a valid 15-character GSTIN');
+      const msg = 'It starts with a 2-digit state code, like 27.';
+      setState(() {
+        _errorMessage = 'Enter a valid 15-character GSTIN';
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: "This GSTIN doesn't look right",
+            text: msg,
+          ),
+        );
+      });
       return;
     }
     setState(() {
       _submitting = true;
       _errorMessage = null;
+      _hasErrorReplies = false;
     });
     try {
-      await BannerRepo.verifyBusinessGstin(gst);
-      Fluttertoast.showToast(msg: 'Business GSTIN verified!');
-      if (mounted) Navigator.pop(context, true);
+      final profile = await BannerRepo.verifyBusinessGstin(gst);
+      if (!mounted) return;
+      final legalName = (profile.gstLegalName?.trim().isNotEmpty ?? false)
+          ? profile.gstLegalName!.trim()
+          : ((profile.verifiedName?.trim().isNotEmpty ?? false)
+              ? profile.verifiedName!.trim()
+              : null);
+      final preview = GstinPreviewData.fromText(gst);
+      final stateName = preview.stateChip?.split(' · ').lastOrNull;
+      final detailParts = <String>[
+        if (legalName != null) legalName,
+        if (stateName != null && stateName != preview.stateChip) stateName,
+        if (profile.verificationStatus.trim().isNotEmpty)
+          profile.verificationStatus,
+      ];
+      setState(() {
+        _status = BannerKycStatusResponse(
+          politicalAdsEnabled: _status.politicalAdsEnabled,
+          isVerified: true,
+          isIndian: _status.isIndian,
+          profile: profile,
+        );
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: detailParts.isNotEmpty
+                ? '✓ Found\n${detailParts.join(' · ')}'
+                : '✓ GSTIN verified',
+          ),
+        );
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: "All done! Here's your status:",
+          ),
+        );
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.statusCard,
+            title: 'Verified advertiser',
+            text: legalName != null
+                ? 'Business (GSTIN) · $legalName'
+                : 'Business (GSTIN)',
+            isPendingStatus: false,
+            statusButtonLabel: 'View plans',
+          ),
+        );
+        _step = _KycChatStep.done;
+      });
     } catch (e) {
-      if (mounted) setState(() => _errorMessage = e.toString());
-      Fluttertoast.showToast(msg: e.toString());
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _hasErrorReplies = true;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'GSTIN verification failed',
+            text: e.toString(),
+          ),
+        );
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -187,13 +497,24 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
     FocusScope.of(context).unfocus();
     final digits = _aadhaarCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length != 12) {
-      setState(() => _errorMessage = 'Enter a valid 12-digit Aadhaar number');
-      Fluttertoast.showToast(msg: 'Enter a valid 12-digit Aadhaar number');
+      const msg = 'Enter a valid 12-digit Aadhaar number';
+      setState(() {
+        _errorMessage = msg;
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Invalid Aadhaar number',
+            text: msg,
+          ),
+        );
+      });
       return;
     }
     setState(() {
       _submitting = true;
       _errorMessage = null;
+      _hasErrorReplies = false;
     });
     try {
       final res = await BannerRepo.sendPoliticianAadhaarOtp(digits);
@@ -203,18 +524,33 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
           res['message']?.toString() ?? 'Failed to receive OTP reference ID',
         );
       }
-      if (mounted) {
-        setState(() {
-          _aadhaarRefId = ref;
-          _aadhaarLast4 = digits.substring(8);
-        });
-        Fluttertoast.showToast(
-          msg: res['message']?.toString() ?? 'OTP sent to Aadhaar mobile',
+      if (!mounted) return;
+      setState(() {
+        _aadhaarRefId = ref;
+        _aadhaarLast4 = digits.substring(8);
+        _otpCtrl.clear();
+        _composerCtrl.clear();
+        _step = _KycChatStep.enterOtp;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.otpPreview,
+            text: 'Enter OTP',
+          ),
         );
-      }
+      });
     } catch (e) {
-      if (mounted) setState(() => _errorMessage = e.toString());
-      Fluttertoast.showToast(msg: e.toString());
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _hasErrorReplies = true;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Failed to send OTP',
+            text: e.toString(),
+          ),
+        );
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -226,29 +562,68 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
       allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
     );
     if (result != null && result.files.single.path != null && mounted) {
-      setState(() => _mcmcFile = File(result.files.single.path!));
+      final file = File(result.files.single.path!);
+      setState(() {
+        _mcmcFile = file;
+        _hasErrorReplies = false;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.fileCard,
+            text: file.path.split(Platform.pathSeparator).last,
+          ),
+        );
+      });
+      await _verifyPolitician();
     }
   }
 
   Future<void> _verifyPolitician() async {
     if (_aadhaarRefId == null || _otpCtrl.text.trim().isEmpty) {
-      Fluttertoast.showToast(msg: 'Please send and enter Aadhaar OTP');
+      setState(() {
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Aadhaar OTP required',
+            text: 'Please send and enter Aadhaar OTP',
+          ),
+        );
+      });
       return;
     }
     if (_constituencyCtrl.text.trim().isEmpty) {
-      Fluttertoast.showToast(msg: 'Election / Constituency name is required');
+      setState(() {
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Constituency required',
+            text: 'Election / Constituency name is required',
+          ),
+        );
+      });
       return;
     }
     if (_mcmcFile == null) {
-      Fluttertoast.showToast(
-        msg: 'Please upload MCMC Pre-Certification document',
-      );
+      setState(() {
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'MCMC certificate required',
+            text: 'Please upload MCMC Pre-Certification document',
+          ),
+        );
+      });
       return;
     }
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _hasErrorReplies = false;
+    });
     try {
-      await BannerRepo.verifyPoliticianAadhaarAndMcmc(
+      final profile = await BannerRepo.verifyPoliticianAadhaarAndMcmc(
         refId: _aadhaarRefId!,
         otp: _otpCtrl.text.trim(),
         aadhaarLast4: _aadhaarLast4 ?? 'XXXX',
@@ -256,859 +631,599 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen> {
         partyName: _partyCtrl.text.trim(),
         mcmcFile: _mcmcFile!,
       );
-      Fluttertoast.showToast(
-        msg: 'Submitted! Pending Admin MCMC verification.',
-      );
-      await _refreshStatus();
+      if (!mounted) return;
+      final isPending = profile.verificationStatus == 'pending';
+      setState(() {
+        _status = BannerKycStatusResponse(
+          politicalAdsEnabled: _status.politicalAdsEnabled,
+          isVerified: !isPending,
+          isIndian: _status.isIndian,
+          profile: profile,
+        );
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.chip,
+            text: '✓ Aadhaar verified',
+          ),
+        );
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: "All done! Here's your status:",
+          ),
+        );
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.statusCard,
+            title: isPending ? 'Submitted for review' : 'Verified advertiser',
+            text: 'Politician / party',
+            isPendingStatus: isPending,
+            statusButtonLabel: isPending ? 'Refresh Status' : 'View plans',
+          ),
+        );
+        _step = _KycChatStep.done;
+      });
     } catch (e) {
-      Fluttertoast.showToast(msg: e.toString());
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _hasErrorReplies = true;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Submission failed',
+            text: e.toString(),
+          ),
+        );
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
+  Future<void> _pickIntlDoc() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+    );
+    if (result != null && result.files.single.path != null && mounted) {
+      final file = File(result.files.single.path!);
+      setState(() {
+        _intlDocFile = file;
+        _hasErrorReplies = false;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.fileCard,
+            text: file.path.split(Platform.pathSeparator).last,
+          ),
+        );
+      });
+      await _submitIntlKyc();
+    }
+  }
+
+  Future<void> _submitIntlKyc() async {
+    FocusScope.of(context).unfocus();
+    if (_intlNameCtrl.text.trim().isEmpty) {
+      setState(() {
+        _errorMessage = 'Full name is required';
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Full name required',
+            text: 'Full name is required',
+          ),
+        );
+      });
+      return;
+    }
+    if (_intlDocFile == null) {
+      setState(() {
+        _errorMessage = 'Please upload your ID or Business document';
+        _hasErrorReplies = true;
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Document required',
+            text: 'Please upload your ID or Business document',
+          ),
+        );
+      });
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+      _hasErrorReplies = false;
+    });
+    try {
+      final profile = await BannerRepo.submitInternationalKyc(
+        advertiserType: _intlType,
+        fullName: _intlNameCtrl.text.trim(),
+        businessName: _intlBizCtrl.text.trim(),
+        docFile: _intlDocFile!,
+      );
+      if (!mounted) return;
+      final isPending = profile.verificationStatus == 'pending';
+      setState(() {
+        _status = BannerKycStatusResponse(
+          politicalAdsEnabled: _status.politicalAdsEnabled,
+          isVerified: !isPending,
+          isIndian: _status.isIndian,
+          profile: profile,
+        );
+        _addMsg(
+          const _ChatMsg(
+            kind: _ChatMsgKind.bot,
+            text: "All done! Here's your status:",
+          ),
+        );
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.statusCard,
+            title: isPending ? 'Submitted for review' : 'Verified advertiser',
+            text: _intlType == 'business' ? 'International Business' : 'Personal',
+            isPendingStatus: isPending,
+            statusButtonLabel: isPending ? 'Refresh Status' : 'View plans',
+          ),
+        );
+        _step = _KycChatStep.done;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _hasErrorReplies = true;
+        _addMsg(
+          _ChatMsg(
+            kind: _ChatMsgKind.error,
+            title: 'Submission failed',
+            text: e.toString(),
+          ),
+        );
+      });
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _onSendPressed() async {
+    if (_submitting) return;
+    if (_step == _KycChatStep.attachMcmc) {
+      await _pickMcmcFile();
+      return;
+    }
+    if (_step == _KycChatStep.intlAttachDoc) {
+      await _pickIntlDoc();
+      return;
+    }
+
+    final raw = _composerCtrl.text.trim();
+    if (raw.isEmpty) return;
+    _lastSubmittedInput = raw;
+    _hasErrorReplies = false;
+
+    switch (_step) {
+      case _KycChatStep.enterPan:
+        final pan = raw.toUpperCase();
+        _panCtrl.text = pan;
+        _composerCtrl.clear();
+        setState(() => _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: pan)));
+        await _verifyPan();
+        break;
+
+      case _KycChatStep.enterGstin:
+        final gst = raw.toUpperCase();
+        _gstCtrl.text = gst;
+        _composerCtrl.clear();
+        setState(() => _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: gst)));
+        await _verifyGstin();
+        break;
+
+      case _KycChatStep.enterAadhaar:
+        final digits = raw.replaceAll(RegExp(r'\D'), '');
+        _aadhaarCtrl.text = digits;
+        _composerCtrl.clear();
+        final masked = digits.length == 12
+            ? 'XXXX XXXX ${digits.substring(8)}'
+            : raw;
+        setState(
+          () => _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: masked)),
+        );
+        await _sendAadhaarOtp();
+        break;
+
+      case _KycChatStep.enterOtp:
+        _otpCtrl.text = raw;
+        _composerCtrl.clear();
+        setState(() {
+          _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
+          _step = _KycChatStep.enterConstituency;
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.bot,
+              text: 'Enter the Election / Constituency name.',
+            ),
+          );
+        });
+        break;
+
+      case _KycChatStep.enterConstituency:
+        _constituencyCtrl.text = raw;
+        _composerCtrl.clear();
+        setState(() {
+          _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
+          _step = _KycChatStep.enterParty;
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.bot,
+              text: "Enter the Party name (or tap 'Independent').",
+            ),
+          );
+        });
+        break;
+
+      case _KycChatStep.enterParty:
+        _partyCtrl.text = raw;
+        _composerCtrl.clear();
+        setState(() {
+          _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
+          _step = _KycChatStep.attachMcmc;
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.bot,
+              text: 'Last step: attach your MCMC pre-certificate.',
+            ),
+          );
+        });
+        break;
+
+      case _KycChatStep.intlFullName:
+        _intlNameCtrl.text = raw;
+        _composerCtrl.clear();
+        setState(() {
+          _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
+          if (_intlType == 'business') {
+            _step = _KycChatStep.intlBizName;
+            _addMsg(
+              const _ChatMsg(
+                kind: _ChatMsgKind.bot,
+                text: 'Enter your Business name (optional).',
+              ),
+            );
+          } else {
+            _step = _KycChatStep.intlAttachDoc;
+            _addMsg(
+              const _ChatMsg(
+                kind: _ChatMsgKind.bot,
+                text: 'Last step: attach your ID document.',
+              ),
+            );
+          }
+        });
+        break;
+
+      case _KycChatStep.intlBizName:
+        _intlBizCtrl.text = raw;
+        _composerCtrl.clear();
+        setState(() {
+          _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
+          _step = _KycChatStep.intlAttachDoc;
+          _addMsg(
+            const _ChatMsg(
+              kind: _ChatMsgKind.bot,
+              text: 'Last step: attach your Business registration document.',
+            ),
+          );
+        });
+        break;
+
+      case _KycChatStep.attachMcmc:
+      case _KycChatStep.intlAttachDoc:
+      case _KycChatStep.chooseType:
+      case _KycChatStep.intlChooseType:
+      case _KycChatStep.done:
+        break;
+    }
+  }
+
+  void _onRetryTapped() {
+    if (_step == _KycChatStep.attachMcmc) {
+      _pickMcmcFile();
+      return;
+    }
+    if (_step == _KycChatStep.intlAttachDoc) {
+      _pickIntlDoc();
+      return;
+    }
+    setState(() {
+      _hasErrorReplies = false;
+      _composerCtrl.text = _lastSubmittedInput;
+      _composerCtrl.selection = TextSelection.collapsed(
+        offset: _composerCtrl.text.length,
+      );
+    });
+    _composerFocus.requestFocus();
+  }
+
+  bool get _composerEnabled {
+    if (_submitting) return false;
+    return _step != _KycChatStep.chooseType &&
+        _step != _KycChatStep.intlChooseType &&
+        _step != _KycChatStep.done;
+  }
+
+  bool get _isAttachMode =>
+      _step == _KycChatStep.attachMcmc || _step == _KycChatStep.intlAttachDoc;
+
+  bool get _canSend {
+    if (_isAttachMode) return true;
+    final text = _composerCtrl.text.trim();
+    switch (_step) {
+      case _KycChatStep.enterPan:
+        return text.isNotEmpty;
+      case _KycChatStep.enterGstin:
+        return text.isNotEmpty;
+      case _KycChatStep.enterAadhaar:
+        return text.replaceAll(RegExp(r'\D'), '').length == 12;
+      case _KycChatStep.enterOtp:
+        return text.isNotEmpty;
+      case _KycChatStep.enterConstituency:
+      case _KycChatStep.enterParty:
+      case _KycChatStep.intlFullName:
+      case _KycChatStep.intlBizName:
+        return text.isNotEmpty;
+      case _KycChatStep.attachMcmc:
+      case _KycChatStep.intlAttachDoc:
+        return true;
+      case _KycChatStep.chooseType:
+      case _KycChatStep.intlChooseType:
+      case _KycChatStep.done:
+        return false;
+    }
+  }
+
+  String get _composerHint {
+    switch (_step) {
+      case _KycChatStep.chooseType:
+      case _KycChatStep.intlChooseType:
+        return 'Choose an option above…';
+      case _KycChatStep.enterPan:
+        return 'Enter 10-character PAN…';
+      case _KycChatStep.enterGstin:
+        return 'Enter 15-digit GSTIN…';
+      case _KycChatStep.enterAadhaar:
+        return 'Enter 12-digit Aadhaar…';
+      case _KycChatStep.enterOtp:
+        return 'Enter OTP…';
+      case _KycChatStep.enterConstituency:
+        return 'Enter constituency…';
+      case _KycChatStep.enterParty:
+        return 'Enter party name…';
+      case _KycChatStep.intlFullName:
+        return 'Enter full name…';
+      case _KycChatStep.intlBizName:
+        return 'Enter business name…';
+      case _KycChatStep.attachMcmc:
+      case _KycChatStep.intlAttachDoc:
+        return 'Attach file…';
+      case _KycChatStep.done:
+        return 'Verification complete';
+    }
+  }
+
+  TextInputType get _keyboardType {
+    if (_step == _KycChatStep.enterAadhaar || _step == _KycChatStep.enterOtp) {
+      return TextInputType.number;
+    }
+    return TextInputType.text;
+  }
+
+  TextCapitalization get _textCapitalization {
+    if (_step == _KycChatStep.enterPan || _step == _KycChatStep.enterGstin) {
+      return TextCapitalization.characters;
+    }
+    return TextCapitalization.words;
+  }
+
+  int? get _maxLength {
+    switch (_step) {
+      case _KycChatStep.enterPan:
+        return 10;
+      case _KycChatStep.enterGstin:
+        return 15;
+      case _KycChatStep.enterOtp:
+        return 6;
+      default:
+        return null;
+    }
+  }
+
+  List<TextInputFormatter>? get _inputFormatters {
+    switch (_step) {
+      case _KycChatStep.enterPan:
+        return [_UpperCaseFormatter(), LengthLimitingTextInputFormatter(10)];
+      case _KycChatStep.enterGstin:
+        return [_UpperCaseFormatter(), LengthLimitingTextInputFormatter(15)];
+      case _KycChatStep.enterAadhaar:
+        return [AadhaarNumberFormatter()];
+      case _KycChatStep.enterOtp:
+        return [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(6),
+        ];
+      default:
+        return null;
+    }
+  }
+
+  List<KycQuickReplyItem> get _quickReplies {
+    if (_submitting) return const [];
+    if (_hasErrorReplies && (_errorMessage == null || _errorMessage!.isNotEmpty)) {
+      return [
+        KycQuickReplyItem(label: 'Try again', onTap: _onRetryTapped),
+        if (_selectedTab == 'business' && _step == _KycChatStep.enterGstin)
+          KycQuickReplyItem(
+            label: 'Use PAN instead',
+            onTap: () => _selectIndianType('personal', 'Myself (PAN)'),
+          ),
+      ];
+    }
+    if (_step == _KycChatStep.chooseType) {
+      return [
+        KycQuickReplyItem(
+          label: 'Myself (PAN)',
+          onTap: () => _selectIndianType('personal', 'Myself (PAN)'),
+        ),
+        KycQuickReplyItem(
+          label: 'My business (GSTIN)',
+          onTap: () => _selectIndianType('business', 'My business (GSTIN)'),
+        ),
+        KycQuickReplyItem(
+          label: 'Politician / party',
+          onTap: () => _selectIndianType('politician', 'Politician / party'),
+        ),
+      ];
+    }
+    if (_step == _KycChatStep.intlChooseType) {
+      return [
+        KycQuickReplyItem(
+          label: 'Personal (Individual)',
+          onTap: () => _selectIntlType('personal', 'Personal (Individual)'),
+        ),
+        KycQuickReplyItem(
+          label: 'Business / Company',
+          onTap: () => _selectIntlType('business', 'Business / Company'),
+        ),
+      ];
+    }
+    if (_step == _KycChatStep.enterOtp && _aadhaarRefId != null) {
+      return [
+        KycQuickReplyItem(label: 'Resend OTP', onTap: _sendAadhaarOtp),
+      ];
+    }
+    if (_step == _KycChatStep.enterParty) {
+      return [
+        KycQuickReplyItem(
+          label: 'Independent',
+          onTap: () {
+            _composerCtrl.text = 'Independent';
+            _onSendPressed();
+          },
+        ),
+      ];
+    }
+    if (_step == _KycChatStep.intlBizName) {
+      return [
+        KycQuickReplyItem(
+          label: 'Skip',
+          onTap: () {
+            _intlBizCtrl.clear();
+            _composerCtrl.clear();
+            setState(() {
+              _addMsg(const _ChatMsg(kind: _ChatMsgKind.user, text: 'Skip'));
+              _step = _KycChatStep.intlAttachDoc;
+              _addMsg(
+                const _ChatMsg(
+                  kind: _ChatMsgKind.bot,
+                  text: 'Last step: attach your ID / Business document.',
+                ),
+              );
+            });
+          },
+        ),
+      ];
+    }
+    return const [];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final profile = _status.profile;
-    final isPending = profile != null && profile.verificationStatus == 'pending';
-    final isBusiness = _selectedTab == 'business';
+    final replies = _quickReplies;
+    final stackedReplies =
+        _step == _KycChatStep.chooseType || _step == _KycChatStep.intlChooseType;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: _buildAppBar(),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.fromLTRB(
-                      18.w.clamp(14.0, 24.0),
-                      14.h.clamp(10.0, 18.0),
-                      18.w.clamp(14.0, 24.0),
-                      14.h.clamp(10.0, 18.0),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (isPending) ...[
-                          _buildPendingCard(),
-                          SizedBox(height: 14.h),
-                        ],
-                        if (profile != null &&
-                            profile.verificationStatus == 'rejected') ...[
-                          _buildRejectedCard(profile.rejectionReason),
-                          SizedBox(height: 14.h),
-                        ],
-                        _buildHeaderCopy(isBusiness),
-                        SizedBox(height: 16.h),
-                        if (_status.isIndian) ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ChoiceChip(
-                                  label: const Center(child: Text('Personal (PAN)')),
-                                  selected: _selectedTab == 'personal',
-                                  onSelected: (_) => setState(() {
-                                    _selectedTab = 'personal';
-                                    _errorMessage = null;
-                                  }),
-                                ),
-                              ),
-                              SizedBox(width: 6.w),
-                              Expanded(
-                                child: ChoiceChip(
-                                  label: const Center(child: Text('Business (GST)')),
-                                  selected: _selectedTab == 'business',
-                                  onSelected: (_) => setState(() {
-                                    _selectedTab = 'business';
-                                    _errorMessage = null;
-                                  }),
-                                ),
-                              ),
-                              SizedBox(width: 6.w),
-                              Expanded(
-                                child: ChoiceChip(
-                                  label: const Center(child: Text('Politics')),
-                                  selected: _selectedTab == 'politician',
-                                  onSelected: (_) => setState(() {
-                                    _selectedTab = 'politician';
-                                    _errorMessage = null;
-                                  }),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 18.h),
-                          if (_errorMessage != null && _errorMessage!.isNotEmpty) ...[
-                            _buildErrorBanner(),
-                          ],
-                          if (_selectedTab == 'personal')
-                            _buildPersonalPanForm()
-                          else if (isBusiness)
-                            _buildBusinessForm()
-                          else
-                            _buildPoliticianForm(),
-                        ] else ...[
-                          if (_errorMessage != null && _errorMessage!.isNotEmpty)
-                            _buildErrorBanner(),
-                          _buildInternationalForm(),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                if (_status.isIndian &&
-                    (_selectedTab == 'business' || _selectedTab == 'politician'))
-                  _buildPinnedBottomBar(isBusiness),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: ToggleThemeData.darkPurple,
-      elevation: 4,
-      centerTitle: false,
-      scrolledUnderElevation: 4,
-      surfaceTintColor: AppBarStyle.surfaceTintColor,
-      toolbarHeight: 64.h.clamp(58.0, 72.0),
-      automaticallyImplyLeading: false,
-      leadingWidth: AppBarStyle.leadingWidth,
-      leading: AppBarStyle.leading(onTap: () => Navigator.pop(context)),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: KycChatPalette.lavenderBg,
+      body: Column(
         children: [
-          Text(
-            'Advertiser Verification',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontFamily: FontFamily.interBold,
-              fontWeight: FontWeight.w700,
-              color: AppColors.white,
-            ),
-          ),
-          SizedBox(height: 1.h),
-          Text(
-            'Business GSTIN or Political KYC',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontFamily: FontFamily.interRegular,
-              color: AppColors.white.withValues(alpha: 0.80),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderCopy(bool isBusiness) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          isBusiness ? 'ADVERTISER VERIFICATION' : 'POLITICIAN OR PARTY',
-          style: TextStyle(
-            fontSize: 11.sp.clamp(10.0, 12.0),
-            letterSpacing: 1.0,
-            fontFamily: FontFamily.interBold,
-            fontWeight: FontWeight.w700,
-            color: KycColors.primary,
-          ),
-        ),
-        SizedBox(height: 6.h),
-        Text(
-          isBusiness ? "Who's running\nthis ad?" : 'Two quick checks',
-          style: TextStyle(
-            fontSize: 21.sp.clamp(19.0, 24.0),
-            height: 1.2,
-            fontFamily: FontFamily.interBold,
-            fontWeight: FontWeight.w800,
-            color: KycColors.darkInk,
-          ),
-        ),
-        if (!isBusiness) ...[
-          SizedBox(height: 6.h),
-          Text(
-            'Required for election-related ads.',
-            style: TextStyle(
-              fontSize: 12.5.sp.clamp(11.5, 14.0),
-              fontFamily: FontFamily.interRegular,
-              color: KycColors.muted,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildPendingCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: KycColors.warningBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: KycColors.warningText.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'KYC Pending Admin Approval',
-            style: TextStyle(
-              fontSize: 15,
-              fontFamily: FontFamily.interBold,
-              fontWeight: FontWeight.w700,
-              color: KycColors.warningText,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Your Aadhaar & MCMC certificate have been submitted. Once Admin approves, you can book political banner ads.',
-            style: TextStyle(
-              fontSize: 13,
-              fontFamily: FontFamily.interRegular,
-              color: KycColors.darkInk,
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton(
-            onPressed: _refreshStatus,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: KycColors.primary,
-              side: const BorderSide(color: KycColors.primary, width: 1.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-              minimumSize: const Size(0, 44),
-            ),
-            child: const Text(
-              'Refresh Status',
-              style: TextStyle(
-                fontFamily: FontFamily.interSemiBold,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRejectedCard(String? reason) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: KycColors.pdfBadgeBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: KycColors.error.withValues(alpha: 0.25)),
-      ),
-      child: Text(
-        'Previous KYC Rejected: ${reason ?? 'Please resubmit valid details'}',
-        style: const TextStyle(
-          fontSize: 13,
-          fontFamily: FontFamily.interMedium,
-          color: KycColors.error,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInlineError(String message) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: KycColors.pdfBadgeBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: KycColors.error.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, color: KycColors.error, size: 18),
-          const SizedBox(width: 8),
+          KycChatHeader(onBack: () => Navigator.pop(context)),
           Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: KycColors.error,
-                fontSize: 12.5,
-                fontFamily: FontFamily.interMedium,
-              ),
+            child: ListView.separated(
+              controller: _scrollCtrl,
+              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
+              itemCount: _messages.length + (_submitting ? 1 : 0),
+              separatorBuilder: (_, __) => SizedBox(height: 10.h),
+              itemBuilder: (context, index) {
+                if (_submitting && index == _messages.length) {
+                  return const KycTypingBubble();
+                }
+                final m = _messages[index];
+                switch (m.kind) {
+                  case _ChatMsgKind.bot:
+                    return KycBotBubble(text: m.text);
+                  case _ChatMsgKind.user:
+                    return KycUserBubble(
+                      text: m.text,
+                      onChangeType: m.canChangeType && !_submitting
+                          ? _resetToTypeChoice
+                          : null,
+                    );
+                  case _ChatMsgKind.error:
+                    return KycErrorBotBubble(
+                      title: m.title ?? 'Error',
+                      message: m.text,
+                    );
+                  case _ChatMsgKind.chip:
+                    return KycSystemChip(text: m.text, isWarning: m.isWarning);
+                  case _ChatMsgKind.otpPreview:
+                    return KycBotBubble(
+                      text: m.text,
+                      child: KycOtpBoxesPreview(
+                        otpText: _step == _KycChatStep.enterOtp
+                            ? _composerCtrl.text
+                            : _otpCtrl.text,
+                      ),
+                    );
+                  case _ChatMsgKind.fileCard:
+                    return KycFileCardBubble(
+                      fileName: m.text,
+                      uploading: _submitting && index == _messages.length - 1,
+                    );
+                  case _ChatMsgKind.statusCard:
+                    return KycStatusCardBubble(
+                      title: m.title ?? 'Verified advertiser',
+                      subtitle: m.text,
+                      isPending: m.isPendingStatus,
+                      buttonLabel: m.statusButtonLabel ?? 'Plans dekho',
+                      onButtonTap: m.isPendingStatus
+                          ? _refreshStatus
+                          : () => Navigator.pop(context, true),
+                    );
+                }
+              },
             ),
+          ),
+          if (replies.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+              child: KycQuickReplyList(items: replies, stacked: stackedReplies),
+            ),
+          KycChatComposer(
+            controller: _composerCtrl,
+            focusNode: _composerFocus,
+            hintText: _composerHint,
+            enabled: _composerEnabled,
+            isAttachMode: _isAttachMode,
+            canSend: _canSend,
+            keyboardType: _keyboardType,
+            textCapitalization: _textCapitalization,
+            maxLength: _maxLength,
+            inputFormatters: _inputFormatters,
+            onSendOrAttach: _onSendPressed,
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildErrorBanner() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(12.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: Colors.red.shade200),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, color: Colors.red.shade700, size: 18.sp),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Text(
-              _errorMessage!,
-              style: TextStyle(color: Colors.red.shade800, fontSize: 12.sp),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPersonalPanForm() {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Advertise without GST! Verify your Personal PAN Card via Cashfree Secure ID (Instant).',
-          ),
-          SizedBox(height: 12.h),
-          TextField(
-            controller: _panCtrl,
-            textCapitalization: TextCapitalization.characters,
-            maxLength: 10,
-            decoration: const InputDecoration(
-              labelText: '10-Character PAN Number *',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          SizedBox(height: 12.h),
-          SizedBox(
-            width: double.infinity,
-            height: 46.h,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryDarkblue,
-                foregroundColor: AppColors.white,
-              ),
-              onPressed: _submitting ? null : _verifyPan,
-              child: _submitting
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Verify PAN & Continue'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInternationalForm() {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'International Advertiser Verification: Upload your Government ID or Business Registration for Admin review.',
-          ),
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Expanded(
-                child: ChoiceChip(
-                  label: const Center(child: Text('Personal')),
-                  selected: _intlType == 'personal',
-                  onSelected: (_) => setState(() => _intlType = 'personal'),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: ChoiceChip(
-                  label: const Center(child: Text('Business')),
-                  selected: _intlType == 'business',
-                  onSelected: (_) => setState(() => _intlType = 'business'),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          TextField(
-            controller: _intlNameCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Full Name *',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          if (_intlType == 'business') ...[
-            SizedBox(height: 10.h),
-            TextField(
-              controller: _intlBizCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Business / Company Name',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-          SizedBox(height: 10.h),
-          OutlinedButton.icon(
-            onPressed: _pickIntlDoc,
-            icon: const Icon(Icons.upload_file),
-            label: Text(
-              _intlDocFile != null
-                  ? 'Selected: ${_intlDocFile!.path.split(Platform.pathSeparator).last}'
-                  : 'Upload Passport / ID / Business Doc *',
-            ),
-          ),
-          SizedBox(height: 14.h),
-          SizedBox(
-            width: double.infinity,
-            height: 46.h,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryDarkblue,
-                foregroundColor: AppColors.white,
-              ),
-              onPressed: _submitting ? null : _submitIntlKyc,
-              child: _submitting
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Submit for Admin Approval'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBusinessForm() {
-    final hasError = _errorMessage != null && _errorMessage!.isNotEmpty;
-    final preview = GstinPreviewData.fromText(_gstCtrl.text);
-    final isComplete = preview.length == 15;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Enter your GSTIN',
-          style: TextStyle(
-            fontSize: 13.sp.clamp(12.0, 14.0),
-            fontFamily: FontFamily.interBold,
-            fontWeight: FontWeight.w700,
-            color: KycColors.darkInk,
-          ),
-        ),
-        SizedBox(height: 6.h),
-        TextField(
-          controller: _gstCtrl,
-          textCapitalization: TextCapitalization.characters,
-          maxLength: 15,
-          inputFormatters: [
-            _UpperCaseFormatter(),
-            LengthLimitingTextInputFormatter(15),
-          ],
-          style: TextStyle(
-            fontSize: 18.sp.clamp(16.0, 21.0),
-            letterSpacing: 1.6,
-            fontFamily: FontFamily.interBold,
-            fontWeight: FontWeight.w700,
-            color: KycColors.darkInk,
-          ),
-          decoration: InputDecoration(
-            hintText: '24AAAGM0289C1ZP',
-            hintStyle: TextStyle(
-              fontSize: 18.sp.clamp(16.0, 21.0),
-              letterSpacing: 1.6,
-              fontFamily: FontFamily.interBold,
-              fontWeight: FontWeight.w700,
-              color: KycColors.upcomingText.withValues(alpha: 0.45),
-            ),
-            counterText: '',
-            isDense: true,
-            contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: hasError ? KycColors.error : KycColors.primary,
-                width: 2,
-              ),
-            ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: hasError ? KycColors.error : KycColors.primary,
-                width: 2,
-              ),
-            ),
-          ),
-        ),
-        if (hasError) ...[
-          SizedBox(height: 6.h),
-          Text(
-            _errorMessage!,
-            style: TextStyle(
-              fontSize: 12.sp.clamp(11.0, 13.0),
-              fontFamily: FontFamily.interMedium,
-              color: KycColors.error,
-            ),
-          ),
-        ],
-        SizedBox(height: 12.h),
-        Wrap(
-          spacing: 8.w,
-          runSpacing: 8.h,
-          children: [
-            if (preview.stateChip != null)
-              _buildInfoChip(preview.stateChip!, success: false),
-            if (preview.panChip != null)
-              _buildInfoChip(preview.panChip!, success: false),
-            _buildInfoChip(
-              isComplete ? '15/15 ✓' : '${preview.length}/15',
-              success: isComplete,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInfoChip(String label, {required bool success}) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
-      decoration: BoxDecoration(
-        color: success ? KycColors.successBg : KycColors.chipBg,
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11.5.sp.clamp(10.5, 12.5),
-          fontFamily: FontFamily.interSemiBold,
-          fontWeight: FontWeight.w600,
-          color: success ? KycColors.successText : KycColors.chipText,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPoliticianForm() {
-    if (!_status.politicalAdsEnabled) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: KycColors.fileCardBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: KycColors.border),
-        ),
-        child: const Text(
-          'Political / Election advertisements are currently closed. They are enabled only during active election windows.',
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.4,
-            fontFamily: FontFamily.interRegular,
-            color: KycColors.muted,
-          ),
-        ),
-      );
-    }
-
-    final otpSent = _aadhaarRefId != null;
-    final step1Done =
-        otpSent &&
-        _otpCtrl.text.trim().isNotEmpty &&
-        _constituencyCtrl.text.trim().isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        KycTimelineStep(
-          stepNumber: 1,
-          status: step1Done ? KycTimelineStatus.done : KycTimelineStatus.current,
-          title: 'Aadhaar number',
-          description: otpSent
-              ? 'Enter the 6-digit OTP & constituency details below.'
-              : 'Verify Aadhaar via Cashfree Secure ID.',
-          child: _buildAadhaarStepContent(otpSent),
-        ),
-        KycTimelineStep(
-          stepNumber: 2,
-          status: !otpSent
-              ? KycTimelineStatus.upcoming
-              : (_mcmcFile != null
-                  ? KycTimelineStatus.done
-                  : KycTimelineStatus.current),
-          title: !otpSent
-              ? 'MCMC certificate'
-              : 'Upload MCMC certificate',
-          description: !otpSent
-              ? 'Unlocks after Aadhaar OTP is sent'
-              : "Pre-certification from the Election Commission's media committee.",
-          child: !otpSent
-              ? null
-              : (_mcmcFile == null
-                  ? KycDashedUploadBox(onTap: _submitting ? null : _pickMcmcFile)
-                  : KycSelectedFileCard(
-                      fileName: _mcmcFile!.path.split(Platform.pathSeparator).last,
-                      uploading: _submitting,
-                      onReplaceTap: _pickMcmcFile,
-                    )),
-        ),
-        const KycTimelineStep(
-          stepNumber: 3,
-          status: KycTimelineStatus.upcoming,
-          title: 'Manual review',
-          description: 'Pending Admin MCMC verification',
-          isLast: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAadhaarStepContent(bool otpSent) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _aadhaarCtrl,
-          keyboardType: TextInputType.number,
-          inputFormatters: [AadhaarNumberFormatter()],
-          style: TextStyle(
-            fontSize: 17.sp.clamp(15.0, 20.0),
-            letterSpacing: 1.4,
-            fontFamily: FontFamily.interBold,
-            fontWeight: FontWeight.w700,
-            color: KycColors.darkInk,
-          ),
-          decoration: InputDecoration(
-            hintText: '1212 1212 1212',
-            hintStyle: TextStyle(
-              fontSize: 17.sp.clamp(15.0, 20.0),
-              letterSpacing: 1.4,
-              fontFamily: FontFamily.interBold,
-              fontWeight: FontWeight.w700,
-              color: KycColors.upcomingText.withValues(alpha: 0.45),
-            ),
-            isDense: true,
-            contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: KycColors.primary, width: 2),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: KycColors.primary, width: 2),
-            ),
-          ),
-        ),
-        SizedBox(height: 10.h),
-        SizedBox(
-          height: 44.h.clamp(42.0, 48.0),
-          child: OutlinedButton(
-            onPressed: _submitting ? null : _sendAadhaarOtp,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: KycColors.primary,
-              side: const BorderSide(color: KycColors.primary, width: 1.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24.r),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 18.w),
-            ),
-            child: Text(
-              otpSent ? 'Resend OTP' : 'Send OTP',
-              style: TextStyle(
-                fontSize: 13.sp.clamp(12.0, 14.0),
-                fontFamily: FontFamily.interBold,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        if (otpSent) ...[
-          SizedBox(height: 16.h),
-          Text(
-            'Aadhaar OTP *',
-            style: TextStyle(
-              fontSize: 12.5.sp.clamp(11.5, 13.5),
-              fontFamily: FontFamily.interBold,
-              fontWeight: FontWeight.w700,
-              color: KycColors.darkInk,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final boxW = ((constraints.maxWidth - 40) / 6).clamp(32.0, 44.0);
-              return PinCodeTextField(
-                appContext: context,
-                length: 6,
-                controller: _otpCtrl,
-                autoDisposeControllers: false,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                animationType: AnimationType.fade,
-                enableActiveFill: true,
-                textStyle: TextStyle(
-                  fontSize: 16.sp.clamp(14.0, 18.0),
-                  fontFamily: FontFamily.interBold,
-                  fontWeight: FontWeight.w700,
-                  color: KycColors.darkInk,
-                ),
-                pinTheme: PinTheme(
-                  shape: PinCodeFieldShape.box,
-                  borderRadius: BorderRadius.circular(10.r),
-                  fieldHeight: 44.h.clamp(42.0, 50.0),
-                  fieldWidth: boxW,
-                  borderWidth: 1.5,
-                  inactiveColor: KycColors.otpBorder,
-                  activeColor: KycColors.primary,
-                  selectedColor: KycColors.primary,
-                  inactiveFillColor: Colors.white,
-                  activeFillColor: KycColors.selectedBg,
-                  selectedFillColor: Colors.white,
-                ),
-                onChanged: (_) {},
-              );
-            },
-          ),
-          SizedBox(height: 6.h),
-          TextField(
-            controller: _constituencyCtrl,
-            style: TextStyle(
-              fontSize: 14.sp.clamp(13.0, 15.0),
-              fontFamily: FontFamily.interMedium,
-              color: KycColors.darkInk,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Election / Constituency *',
-              labelStyle: TextStyle(
-                fontSize: 12.5.sp.clamp(11.5, 13.5),
-                fontFamily: FontFamily.interMedium,
-                color: KycColors.muted,
-              ),
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-              enabledBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: KycColors.border, width: 1.5),
-              ),
-              focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: KycColors.primary, width: 2),
-              ),
-            ),
-          ),
-          SizedBox(height: 12.h),
-          TextField(
-            controller: _partyCtrl,
-            style: TextStyle(
-              fontSize: 14.sp.clamp(13.0, 15.0),
-              fontFamily: FontFamily.interMedium,
-              color: KycColors.darkInk,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Party Name (or Independent)',
-              labelStyle: TextStyle(
-                fontSize: 12.5.sp.clamp(11.5, 13.5),
-                fontFamily: FontFamily.interMedium,
-                color: KycColors.muted,
-              ),
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-              enabledBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: KycColors.border, width: 1.5),
-              ),
-              focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: KycColors.primary, width: 2),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildPinnedBottomBar(bool isBusiness) {
-    if (!isBusiness && !_status.politicalAdsEnabled) {
-      return const SizedBox.shrink();
-    }
-
-    final horizontalPad = 18.w.clamp(14.0, 24.0);
-    final bottomPad = 16.h.clamp(12.0, 24.0);
-
-    if (isBusiness) {
-      final canVerify = _gstCtrl.text.trim().length == 15;
-      return Padding(
-        padding: EdgeInsets.fromLTRB(horizontalPad, 6.h, horizontalPad, bottomPad),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Verified securely by Cashfree. Never shown on your banner.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5.sp.clamp(10.5, 12.5),
-                fontFamily: FontFamily.interRegular,
-                color: KycColors.muted,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            KycBottomPillButton(
-              label: 'Verify & continue',
-              enabled: canVerify,
-              loading: _submitting,
-              onPressed: _verifyGstin,
-            ),
-          ],
-        ),
-      );
-    }
-
-    final otpReady =
-        _aadhaarRefId != null && _otpCtrl.text.trim().isNotEmpty;
-    final constituencyReady = _constituencyCtrl.text.trim().isNotEmpty;
-    final fileReady = _mcmcFile != null;
-    final allReady = otpReady && constituencyReady && fileReady;
-
-    String label;
-    if (_submitting) {
-      label = 'Uploading…';
-    } else if (!otpReady) {
-      label = 'Verify Aadhaar to continue';
-    } else if (!constituencyReady) {
-      label = 'Enter constituency to continue';
-    } else if (!fileReady) {
-      label = 'Upload certificate to continue';
-    } else {
-      label = 'Submit for review';
-    }
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(horizontalPad, 6.h, horizontalPad, bottomPad),
-      child: KycBottomPillButton(
-        label: label,
-        enabled: allReady,
-        loading: _submitting,
-        onPressed: _verifyPolitician,
       ),
     );
   }

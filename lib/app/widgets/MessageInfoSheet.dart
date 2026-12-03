@@ -474,7 +474,9 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
     }
   }
 
-  /// Group, WhatsApp style: "READ BY", "DELIVERED TO", "REMAINING", and optional "PLAYED BY".
+  /// Group, iOS WhatsApp style (matching reference screenshots):
+  /// Header (`✓✓ READ BY`, `✓✓ DELIVERED TO`) sits above each rounded card;
+  /// empty state shows `○○○`; DELIVERED TO hides once all readers moved to READ BY.
   List<Widget> _buildGroupSections() {
     final summary = MessageReceipts.summarizeMaps(
       senderId: widget.message.senderId,
@@ -496,14 +498,12 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
     // 0. Optional Played section for Audio / Voice
     if (isAudio && _groupPlayed.isNotEmpty) {
       cards.addAll([
-        SizedBox(height: 10.h),
-        _groupCard(
+        SizedBox(height: 14.h),
+        _groupSection(
           key: const ValueKey('msg_info_played_card'),
           icon: Icons.mic,
           iconColor: const Color(0xFF34B7F1),
           title: "PLAYED BY",
-          count: _groupPlayed.length,
-          emptyText: "Not played yet",
           rows: [
             for (final e in newestFirst(_groupPlayed))
               _groupMemberTile(e.key, time: e.value, kind: _RowKind.played),
@@ -519,14 +519,12 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
     };
 
     cards.addAll([
-      SizedBox(height: 10.h),
-      _groupCard(
+      SizedBox(height: 14.h),
+      _groupSection(
         key: const ValueKey('msg_info_read_card'),
         icon: Icons.done_all,
         iconColor: const Color(0xFF34B7F1),
         title: "READ BY",
-        count: readFiltered.length,
-        emptyText: appL10n.widget_notSeenYet,
         rows: [
           for (final e in newestFirst(readFiltered))
             _groupMemberTile(e.key, time: e.value, kind: _RowKind.read),
@@ -534,37 +532,18 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
       ),
     ]);
 
-    // 2. Delivered to
-    cards.addAll([
-      SizedBox(height: 10.h),
-      _groupCard(
-        key: const ValueKey('msg_info_delivered_card'),
-        icon: Icons.done_all,
-        iconColor: Colors.grey.shade600,
-        title: "DELIVERED TO",
-        count: summary.delivered.length,
-        emptyText: appL10n.chatSys_notDeliveredYet,
-        rows: [
-          for (final e in newestFirst(summary.delivered))
-            _groupMemberTile(e.key, time: e.value, kind: _RowKind.delivered),
-        ],
-      ),
-    ]);
-
-    // 3. Remaining (Jinko deliver nahi hua)
-    if (summary.remaining.isNotEmpty) {
+    // 2. Delivered to (shown while someone has only delivered, or if nothing read/delivered yet)
+    if (summary.delivered.isNotEmpty || readFiltered.isEmpty) {
       cards.addAll([
-        SizedBox(height: 10.h),
-        _groupCard(
-          key: const ValueKey('msg_info_remaining_card'),
-          icon: Icons.access_time_rounded,
-          iconColor: Colors.grey.shade500,
-          title: "REMAINING",
-          count: summary.remaining.length,
-          emptyText: null,
+        SizedBox(height: 14.h),
+        _groupSection(
+          key: const ValueKey('msg_info_delivered_card'),
+          icon: Icons.done_all,
+          iconColor: Colors.grey.shade600,
+          title: "DELIVERED TO",
           rows: [
-            for (final userId in summary.remaining)
-              _groupMemberTile(userId, time: null, kind: _RowKind.remaining),
+            for (final e in newestFirst(summary.delivered))
+              _groupMemberTile(e.key, time: e.value, kind: _RowKind.delivered),
           ],
         ),
       ]);
@@ -573,63 +552,63 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
     return cards;
   }
 
-  Widget _groupCard({
+  Widget _groupSection({
     required Key key,
     required IconData icon,
     required Color iconColor,
     required String title,
     required List<Widget> rows,
-    int? count,
-    String? emptyText,
   }) {
-    return Container(
+    return Column(
       key: key,
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 6.h),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    count != null && count > 0 ? "$title ($count)" : title,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1E202B),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-                Icon(icon, color: iconColor, size: 18.sp),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F1F5)),
-          if (rows.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-              child: Text(
-                emptyText ?? "---",
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(22.w, 0, 22.w, 8.h),
+          child: Row(
+            children: [
+              Icon(icon, color: iconColor, size: 17.sp),
+              SizedBox(width: 8.w),
+              Text(
+                title,
                 style: TextStyle(
-                  fontSize: 13.sp,
-                  color: Colors.grey.shade500,
-                  fontStyle: FontStyle.italic,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade600,
+                  letterSpacing: 0.5,
                 ),
               ),
-            )
-          else
-            ...rows,
-          SizedBox(height: 4.h),
-        ],
-      ),
+            ],
+          ),
+        ),
+        Container(
+          margin: EdgeInsets.symmetric(horizontal: 16.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: rows.isEmpty
+              ? Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  child: const Center(child: _ThreeEmptyDots()),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int i = 0; i < rows.length; i++) ...[
+                      rows[i],
+                      if (i < rows.length - 1)
+                        Divider(
+                          height: 1,
+                          indent: 62.w,
+                          color: const Color(0xFFF1F1F5),
+                        ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
     );
   }
 
@@ -647,31 +626,8 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
         ? image
         : "${ConstRes.aImageBaseUrl}$image";
 
-    final IconData icon;
-    final Color iconColor;
-    final String timeDisplay;
-    switch (kind) {
-      case _RowKind.played:
-        icon = Icons.mic;
-        iconColor = const Color(0xFF34B7F1);
-        timeDisplay = _formatTimestamp(time);
-        break;
-      case _RowKind.read:
-        icon = Icons.done_all;
-        iconColor = const Color(0xFF34B7F1);
-        timeDisplay = _formatTimestamp(time);
-        break;
-      case _RowKind.delivered:
-        icon = Icons.done_all;
-        iconColor = Colors.grey.shade600;
-        timeDisplay = _formatTimestamp(time);
-        break;
-      case _RowKind.remaining:
-        icon = Icons.access_time_rounded;
-        iconColor = Colors.grey.shade400;
-        timeDisplay = "Pending";
-        break;
-    }
+    final String timeDisplay =
+        kind == _RowKind.remaining ? "Pending" : _formatTimestamp(time);
 
     return InkWell(
       key: ValueKey('msg_info_${kind.name}_$userId'),
@@ -709,20 +665,13 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
               ),
             ),
             SizedBox(width: 8.w),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  timeDisplay,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                SizedBox(width: 6.w),
-                Icon(icon, color: iconColor, size: 16.sp),
-              ],
+            Text(
+              timeDisplay,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ],
         ),
@@ -848,65 +797,18 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
                     if (_isGroup)
                       ..._buildGroupSections()
                     else ...[
-                      // 0. Played Section for Voice/Audio (if played)
-                      if (isPlayed) ...[
-                        SizedBox(height: 10.h),
-                        _buildSectionCard(
-                          icon: Icons.mic,
-                          iconColor: const Color(0xFF34B7F1),
-                          title: "PLAYED",
-                          child: _buildPrivateMemberRow(
-                            name: widget.memberData?.name,
-                            image: widget.memberData?.profileImage,
-                            time: rawPlayedAt,
-                            secondaryTime: rawDeliveredAt,
-                            icon: Icons.mic,
-                            tickColor: const Color(0xFF34B7F1),
-                            userId: widget.memberData?.userId,
-                            mobileNo: widget.memberData?.mobileNo,
-                            chatId: widget.memberData?.chatId,
-                          ),
-                        ),
-                      ] else if (isSeen) ...[
-                        // 1. Read / Seen Section (ONLY when seen and not played)
-                        SizedBox(height: 10.h),
-                        _buildSectionCard(
-                          icon: Icons.done_all,
-                          iconColor: const Color(0xFF34B7F1),
-                          title: "READ",
-                          child: _buildPrivateMemberRow(
-                            name: widget.memberData?.name,
-                            image: widget.memberData?.profileImage,
-                            time: rawSeenAt,
-                            secondaryTime: rawDeliveredAt,
-                            icon: Icons.done_all,
-                            tickColor: const Color(0xFF34B7F1),
-                            userId: widget.memberData?.userId,
-                            mobileNo: widget.memberData?.mobileNo,
-                            chatId: widget.memberData?.chatId,
-                          ),
-                        ),
-                      ] else ...[
-                        // 2. Delivered Section (ONLY when NOT seen / read yet!)
-                        SizedBox(height: 10.h),
-                        _buildSectionCard(
-                          icon: Icons.done_all,
-                          iconColor: Colors.grey.shade600,
-                          title: "DELIVERED",
-                          child: isDelivered
-                              ? _buildPrivateMemberRow(
-                                  name: widget.memberData?.name,
-                                  image: widget.memberData?.profileImage,
-                                  time: rawDeliveredAt,
-                                  icon: Icons.done_all,
-                                  tickColor: Colors.grey.shade600,
-                                  userId: widget.memberData?.userId,
-                                  mobileNo: widget.memberData?.mobileNo,
-                                  chatId: widget.memberData?.chatId,
-                                )
-                              : _buildEmptyTile(appL10n.chatSys_notDeliveredYet),
-                        ),
-                      ],
+                      // iOS WhatsApp 1-to-1 Message Info: single grouped card with
+                      // Played (voice), Read, and Delivered rows + inset dividers.
+                      SizedBox(height: 12.h),
+                      _buildIosPrivateInfoCard(
+                        isAudio: isAudio,
+                        isPlayed: isPlayed,
+                        rawPlayedAt: rawPlayedAt,
+                        isSeen: isSeen,
+                        rawSeenAt: rawSeenAt,
+                        isDelivered: isDelivered,
+                        rawDeliveredAt: rawDeliveredAt,
+                      ),
                     ],
 
                     SizedBox(height: 20.h),
@@ -1139,168 +1041,131 @@ class _MessageInfoSheetState extends State<MessageInfoSheet>
     return appL10n.chat_previewAttendancePoll;
   }
 
-  Widget _buildSectionCard({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required Widget child,
+  Widget _buildIosPrivateInfoCard({
+    required bool isAudio,
+    required bool isPlayed,
+    required dynamic rawPlayedAt,
+    required bool isSeen,
+    required dynamic rawSeenAt,
+    required bool isDelivered,
+    required dynamic rawDeliveredAt,
   }) {
+    String? statusTime(bool achieved, dynamic ts) {
+      if (!achieved) return null;
+      if (ts != null) return _formatTimestamp(ts);
+      return _isLoading ? 'Loading...' : null;
+    }
+
     return Container(
+      key: const ValueKey('msg_info_ios_private_card'),
       margin: EdgeInsets.symmetric(horizontal: 16.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 6.h),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1E202B),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-                Icon(icon, color: iconColor, size: 18.sp),
-              ],
+          if (isAudio) ...[
+            _buildIosPrivateStatusRow(
+              key: const ValueKey('msg_info_private_played_row'),
+              icon: Icons.mic,
+              iconColor: isPlayed
+                  ? const Color(0xFF34B7F1)
+                  : Colors.grey.shade400,
+              label: 'Played',
+              timeText: statusTime(isPlayed, rawPlayedAt),
             ),
+            Divider(height: 1, indent: 46.w, color: const Color(0xFFF1F1F5)),
+          ],
+          _buildIosPrivateStatusRow(
+            key: const ValueKey('msg_info_private_read_row'),
+            icon: Icons.done_all,
+            iconColor:
+                isSeen ? const Color(0xFF34B7F1) : Colors.grey.shade400,
+            label: 'Read',
+            timeText: statusTime(isSeen, rawSeenAt),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F1F5)),
-          child,
-          SizedBox(height: 4.h),
+          Divider(height: 1, indent: 46.w, color: const Color(0xFFF1F1F5)),
+          _buildIosPrivateStatusRow(
+            key: const ValueKey('msg_info_private_delivered_row'),
+            icon: Icons.done_all,
+            iconColor:
+                isDelivered ? Colors.grey.shade600 : Colors.grey.shade400,
+            label: 'Delivered',
+            timeText: statusTime(isDelivered, rawDeliveredAt),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPrivateMemberRow({
-    required dynamic name,
-    required dynamic image,
-    required dynamic time,
+  Widget _buildIosPrivateStatusRow({
+    Key? key,
     required IconData icon,
-    required Color tickColor,
-    dynamic secondaryTime,
-    IconData? secondaryIcon,
-    Color? secondaryTickColor,
-    dynamic userId,
-    dynamic mobileNo,
-    dynamic chatId,
+    required Color iconColor,
+    required String label,
+    required String? timeText,
   }) {
-    final displayName = (name != null && name.toString().trim().isNotEmpty)
-        ? name.toString().trim()
-        : appL10n.chat_unknown;
-    final imageStr = image?.toString() ?? "";
-    final imageUrl = imageStr.startsWith('http://') || imageStr.startsWith('https://')
-        ? imageStr
-        : "${ConstRes.aImageBaseUrl}$imageStr";
-    final timeStr = time != null
-        ? _formatTimestamp(time)
-        : (_isLoading ? "Loading..." : "Pending");
-
-    return InkWell(
-      onTap: () => showUserQuickProfile(
-        userId: userId is int ? userId : int.tryParse(userId?.toString() ?? ''),
-        name: displayName,
-        profileImage: imageStr,
-        mobileNo: mobileNo?.toString(),
-        chatId: chatId is int ? chatId : int.tryParse(chatId?.toString() ?? ''),
-      ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 20.r,
-              backgroundColor: const Color(0xFFEDE9FE),
-              backgroundImage: imageStr.isNotEmpty ? NetworkImage(imageUrl) : null,
-              child: imageStr.isEmpty
-                  ? Icon(Icons.person,
-                      size: 20.sp, color: const Color(0xFF5D47F1))
-                  : null,
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Text(
-                displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF1E202B),
-                ),
+    return Padding(
+      key: key,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 19.sp),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF1E202B),
               ),
             ),
-            SizedBox(width: 8.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      timeStr,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: Colors.grey.shade700,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(width: 5.w),
-                    Icon(icon, color: tickColor, size: 16.sp),
-                  ],
-                ),
-                if (secondaryTime != null) ...[
-                  SizedBox(height: 3.h),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatTimestamp(secondaryTime),
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          color: Colors.grey.shade500,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      SizedBox(width: 4.w),
-                      Icon(
-                        secondaryIcon ?? Icons.done_all,
-                        color: secondaryTickColor ?? Colors.grey.shade500,
-                        size: 14.sp,
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
+          ),
+          SizedBox(width: 8.w),
+          if (timeText != null)
+            Text(
+              timeText,
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w400,
+              ),
+            )
+          else
+            const _ThreeEmptyDots(),
+        ],
       ),
     );
   }
+}
 
-  Widget _buildEmptyTile(String text) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: Colors.grey.shade500,
-          fontStyle: FontStyle.italic,
-        ),
-      ),
+class _ThreeEmptyDots extends StatelessWidget {
+  const _ThreeEmptyDots();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int i = 0; i < 3; i++) ...[
+          Container(
+            width: 5.5.r,
+            height: 5.5.r,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.grey.shade500,
+                width: 1.1,
+              ),
+            ),
+          ),
+          if (i < 2) SizedBox(width: 4.w),
+        ],
+      ],
     );
   }
 }

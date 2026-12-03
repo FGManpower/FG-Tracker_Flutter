@@ -391,6 +391,16 @@ class MessageRepo {
     return ProfileDetailsModel.fromJson(response);
   }
 
+  static Future<ProfileDetailsModel> getProfileDetailsByPeer({
+    required String peerUserId,
+  }) async {
+    final response = await HttpUtil().get(
+      "/chat/profile-details?type=private&userId=$peerUserId",
+    );
+
+    return ProfileDetailsModel.fromJson(response);
+  }
+
 
   static Future<GroupProfileDetailsModel> getGroupProfileDetails({
     required int groupId,

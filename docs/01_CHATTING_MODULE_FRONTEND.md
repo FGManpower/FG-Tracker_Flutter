@@ -1,6 +1,6 @@
 # FG Tracker Chat Module: Flutter (Frontend) Implementation Guide
 
-> **Document version:** `F-1.3.5` · **Date:** 2026-12-02 · **Branch:** `46Solution`
+> **Document version:** `F-1.3.8` · **Date:** 2026-12-03 · **Branch:** `46Solution`
 > **Pairs with:** backend `FLUTTER_CHAT_INTEGRATION_GUIDE.md` **v2.8.0**
 > **Scope:** chat module only (private chat, group chat, chat notifications, forwarding, long-press options, chat list, group membership: create / join / add / remove / exit and their success sheets).
 > **Owner:** Flutter team. **Readers:** Flutter + Node.js developers.
@@ -1189,3 +1189,34 @@ Socket behaviour of the chat list is unchanged, except for the four fixes in the
   - Uses Google Translate GTX (`translate.googleapis.com/translate_a/single`) as primary for all target languages (`hi`, `en`) with `clients5.google.com/translate_a/t` as fallback (no longer sends `hi` targets to the transliteration-only endpoint first).
   - Splits long paragraphs into `<= 350`-character chunks while preserving `\n` paragraph breaks so GET requests stay well below URI length limits.
 - **Unit tests:** `test/chat_translation_service_test.dart` (5/5 passing).
+
+---
+
+## 17. Message Info Sheet WhatsApp Parity (F-1.3.6, 2026-12-03)
+
+- **1-to-1 Private Chat (`MessageInfoSheet.dart`):**
+  - Uses iOS WhatsApp's single grouped card layout on both Android and iOS: **Played** (audio only, blue mic + time), **Read** (blue double-tick + time), and **Delivered** (grey double-tick + time) rows separated by inset dividers, showing three hollow circles (`○○○`) when pending.
+- **Group Chat (`MessageInfoSheet.dart`):**
+  - Renders `PLAYED BY` (audio), `READ BY`, and `DELIVERED TO` headers above rounded member cards (with `○○○` when empty), and hides `DELIVERED TO` once all recipients have read the message.
+
+---
+
+## 18. Schedule Message — Single & Group Chat (F-1.3.7, 2026-12-03)
+
+- **Trigger (`ChatInputArea.dart`):**
+  - Long-pressing the Send button in 1-to-1 private chat (`MessageController`) or group chat (`GroupMessageController`) when `!isEditing && !hasRecordedAudio` opens `ScheduleMessageSheet.showPicker`.
+- **Persistence & Auto-Dispatch (`ScheduledMessageService`, `main.dart`):**
+  - Stores pending scheduled text messages per user in `SharedPreferences` (`scheduled_private_messages_<userId>`, with `isGroup` and `groupId` for groups).
+  - Arms a `Timer` for the next scheduled item and also processes due items on app startup and `AppLifecycleState.resumed`, dispatching via `SocketMessageService.sendPrivateMessage` or `SocketMessageService.sendGroupMessage`.
+- **Management UI (`schedule_message_sheet.dart`):**
+  - Inline WhatsApp-style wheel `CupertinoDatePicker` (`mode: dateAndTime`) with centered `Schedule message` title, close `X` button, and live CTA button (`Send <Day> at <Time>`).
+  - Displays a compact pill above the chat input bar (`You scheduled a message. View`) allowing **Send now** or **Cancel schedule**.
+
+---
+
+## 19. Group Sender Profile Data Enrichment (F-1.3.8, 2026-12-03)
+
+- **Profile Navigation (`profile_navigation.dart`):**
+  - `openUserProfile` enriches `name`, `profileImage`, `mobileNo`, `isOnline`, `lastSeen`, `location`, and `chatId` from `ChatListController`, `ContactController`, and `GroupMessageController.groupMembers` so navigating from Group Chat → Sender Quick Profile → `UserProfileScreen` always populates Contact & Info and fetches `getProfileDetails` whenever a private `chatId` exists.
+- **Fallback Row (`UserProfileScreen.dart`):**
+  - Renders a clean fallback info row inside `Contact & Info` when no phone/location is available yet.

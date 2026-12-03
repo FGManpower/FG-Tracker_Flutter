@@ -165,6 +165,8 @@ class GroupMemberInfo {
   String? lastSeen;
   bool? locationSharing;
   final int? chatId;
+  final String? phone;
+  final dynamic location;
 
   GroupMemberInfo({
     this.userId,
@@ -177,6 +179,8 @@ class GroupMemberInfo {
     this.lastSeen,
     this.locationSharing,
     this.chatId,
+    this.phone,
+    this.location,
   });
 
   factory GroupMemberInfo.fromJson(Map<String, dynamic> json) {
@@ -203,6 +207,13 @@ class GroupMemberInfo {
       chatId: _toInt(
         json['chatId'] ?? json['chat_id'] ?? json['conversationId'] ?? userMap?['chatId'],
       ),
+      phone: (json['phone'] ??
+              json['mobileNo'] ??
+              json['mobile_no'] ??
+              userMap?['phone'] ??
+              userMap?['mobileNo'])
+          ?.toString(),
+      location: json['location'] ?? userMap?['location'],
     );
   }
 

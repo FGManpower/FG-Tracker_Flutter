@@ -35,8 +35,18 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
-  final UserProfileDetailsController _apiController =
-      Get.put(UserProfileDetailsController());
+  late final String _controllerTag =
+      'user_profile_${widget.userData?.userId ?? widget.chatId ?? identityHashCode(this)}';
+  late final UserProfileDetailsController _apiController =
+      Get.put(UserProfileDetailsController(), tag: _controllerTag);
+
+  @override
+  void dispose() {
+    if (Get.isRegistered<UserProfileDetailsController>(tag: _controllerTag)) {
+      Get.delete<UserProfileDetailsController>(tag: _controllerTag);
+    }
+    super.dispose();
+  }
 
   MessageController? get _chatController =>
       Get.isRegistered<MessageController>()
@@ -86,19 +96,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       }
     }
 
-    if (cId != 0) {
-      _apiController.fetchProfileDetails(cId).then((_) {
-        if (_chatController != null &&
-            _apiController.profileData.value?.blockStatus != null) {
-          final bs = _apiController.profileData.value!.blockStatus!;
-          if (bs.isBlocked == true || bs.blockedByMe == true) {
-            _chatController!.isBlocked.value = true;
+    final uidStr = (widget.userData?.userId ?? widget.userData?.id)?.toString();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (cId != 0) {
+        _apiController.fetchProfileDetails(cId).then((_) {
+          if (_chatController != null &&
+              _apiController.profileData.value?.blockStatus != null) {
+            final bs = _apiController.profileData.value!.blockStatus!;
+            if (bs.isBlocked == true || bs.blockedByMe == true) {
+              _chatController!.isBlocked.value = true;
+            }
           }
-        }
-      });
-    } else {
-      _apiController.isLoading.value = false;
-    }
+        });
+      } else if (uidStr != null && uidStr.isNotEmpty && uidStr != 'null') {
+        _apiController.fetchProfileDetailsByPeer(uidStr);
+      } else {
+        _apiController.isLoading.value = false;
+      }
+    });
   }
 
   ProfileDetailsData? get _profileData {
@@ -844,6 +860,29 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       color: Colors.grey.shade700,
                       fontWeight: FontWeight.w500,
                       height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (phone.isEmpty && user.locationSharing != false) ...[
+            SizedBox(height: 14.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: _lightPurple,
+                  size: 19.sp,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    'No contact info available',
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),

@@ -7,6 +7,7 @@ import 'package:fgtracker/app/modules/banners/Views/advertiser_kyc_screen.dart';
 import 'package:fgtracker/app/modules/banners/Views/create_banner_ad_screen.dart';
 import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
+import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -28,6 +29,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   List<BannerPlanModel> _plans = [];
   BannerPlanModel? _selectedPlan;
   BannerKycStatusResponse? _kycStatus;
+  bool _showVerifiedToast = false;
 
   @override
   void initState() {
@@ -74,6 +76,20 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     }
   }
 
+  Future<void> _openKycChat() async {
+    if (_kycStatus == null) return;
+    final ok = await Get.to(
+      () => AdvertiserKycScreen(initialStatus: _kycStatus!),
+    );
+    if (ok == true && mounted) {
+      setState(() => _showVerifiedToast = true);
+      Future.delayed(const Duration(milliseconds: 2500), () {
+        if (mounted) setState(() => _showVerifiedToast = false);
+      });
+      _loadPlans();
+    }
+  }
+
   void _onSelectSlot() {
     if (_selectedPlan == null) return;
     Get.to(
@@ -116,63 +132,84 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                           : (_kycStatus != null &&
                                   !_kycStatus!.isVerified &&
                                   widget.renewBanner == null)
-                              ? _buildStatusView(
-                                  icon: Icons.verified_user_outlined,
-                                  message:
-                                      'Verify as a Business (GSTIN) or Politician (Aadhaar + MCMC) before booking paid banner ads.',
-                                  buttonLabel: 'Complete KYC Verification',
-                                  onPressed: () async {
-                                    final ok = await Get.to(
-                                      () => AdvertiserKycScreen(
-                                        initialStatus: _kycStatus!,
-                                      ),
-                                    );
-                                    if (ok == true) _loadPlans();
-                                  },
-                                )
+                              ? _buildUnverifiedView()
                               : _plans.isEmpty
-                              ? _buildStatusView(
-                                  icon: Icons.campaign_outlined,
-                                  message: 'No banner plans available right now.',
-                                  buttonLabel: 'Refresh',
-                                  onPressed: _loadPlans,
-                                )
-                              : RefreshIndicator(
-                                  color: AppColors.primaryDarkblue,
-                                  onRefresh: _loadPlans,
-                                  child: ListView(
-                                    physics: const AlwaysScrollableScrollPhysics(
-                                      parent: BouncingScrollPhysics(),
-                                    ),
-                                    padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
-                                    children: [
-                                      _buildInfoRow(),
-                                      SizedBox(height: 10.h),
-                                      ..._plans.asMap().entries.map((e) {
-                                        final isLast = e.key == _plans.length - 1;
-                                        return Column(
-                                          children: [
-                                            _buildPlanCard(e.value),
-                                            if (!isLast) SizedBox(height: 10.h),
-                                          ],
-                                        );
-                                      }),
-                                      SizedBox(height: 8.h),
-                                      Text(
-                                        'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          fontFamily: FontFamily.interRegular,
-                                          color: AppColors.primarySecondaryElementText,
+                                  ? _buildStatusView(
+                                      icon: Icons.campaign_outlined,
+                                      message:
+                                          'No banner plans available right now.',
+                                      buttonLabel: 'Refresh',
+                                      onPressed: _loadPlans,
+                                    )
+                                  : RefreshIndicator(
+                                      color: AppColors.primaryDarkblue,
+                                      onRefresh: _loadPlans,
+                                      child: ListView(
+                                        physics:
+                                            const AlwaysScrollableScrollPhysics(
+                                          parent: BouncingScrollPhysics(),
                                         ),
+                                        padding: EdgeInsets.fromLTRB(
+                                            16.w, 10.h, 16.w, 12.h),
+                                        children: [
+                                          _buildInfoRow(),
+                                          SizedBox(height: 10.h),
+                                          ..._plans.asMap().entries.map((e) {
+                                            final isLast =
+                                                e.key == _plans.length - 1;
+                                            return Column(
+                                              children: [
+                                                _buildPlanCard(e.value),
+                                                if (!isLast)
+                                                  SizedBox(height: 10.h),
+                                              ],
+                                            );
+                                          }),
+                                          SizedBox(height: 8.h),
+                                          Text(
+                                            'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              fontFamily:
+                                                  FontFamily.interRegular,
+                                              color: AppColors
+                                                  .primarySecondaryElementText,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ),
+                                    ),
                 ),
               ),
             ),
-            if (!_loading && _error == null && _plans.isNotEmpty)
+            if (_showVerifiedToast)
+              Padding(
+                padding: EdgeInsets.only(bottom: 8.h),
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: KycChatPalette.darkInk,
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    '✓ Verified via chat',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontFamily: FontFamily.interSemiBold,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            if (!_loading &&
+                _error == null &&
+                _kycStatus != null &&
+                !_kycStatus!.isVerified &&
+                widget.renewBanner == null)
+              _buildVerifyBottomBar()
+            else if (!_loading && _error == null && _plans.isNotEmpty)
               _buildStickyBottomBar(),
           ],
         ),
@@ -208,7 +245,9 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           ),
           SizedBox(height: 1.h),
           Text(
-            isRenew ? 'Select a plan to renew' : 'Choose a duration & home slide',
+            isRenew
+                ? 'Select a plan to renew'
+                : 'Choose a duration & home slide',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -220,6 +259,26 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
         ],
       ),
       actions: [
+        if (_kycStatus?.isVerified == true)
+          Padding(
+            padding: EdgeInsets.only(right: isRenew ? 12.w : 8.w),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Text(
+                '✓ Verified',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                  color: KycChatPalette.successText,
+                ),
+              ),
+            ),
+          ),
         if (!isRenew)
           Padding(
             padding: EdgeInsets.only(right: 12.w),
@@ -267,7 +326,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 16.sp, color: AppColors.primaryDarkblue),
+          Icon(Icons.info_outline_rounded,
+              size: 16.sp, color: AppColors.primaryDarkblue),
           SizedBox(width: 8.w),
           Text(
             'Longer plans cost less per day.',
@@ -295,8 +355,9 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
 
     // "Best value" = lowest per-day cost among all plans
     final lowestPerDay = _plans.isNotEmpty
-        ? _plans.map((pl) => pl.pricing.baseAmount / pl.durationDays).reduce(
-            (a, b) => a < b ? a : b)
+        ? _plans
+            .map((pl) => pl.pricing.baseAmount / pl.durationDays)
+            .reduce((a, b) => a < b ? a : b)
         : double.infinity;
     final isBestValue = (perDay - lowestPerDay).abs() < 0.01;
 
@@ -306,11 +367,14 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.authIconBgCircle : AppColors.primaryBackground,
+          color: isSelected
+              ? KycChatPalette.selectedPlanBg
+              : AppColors.primaryBackground,
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
-            color: isSelected ? AppColors.primaryDarkblue : AppColors.textbordercolor,
-            width: isSelected ? 1.8 : 1,
+            color:
+                isSelected ? KycChatPalette.primary : AppColors.textbordercolor,
+            width: isSelected ? 1.5 : 1,
           ),
           boxShadow: [
             BoxShadow(
@@ -358,7 +422,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                       if (isBestValue) ...[
                         SizedBox(width: 8.w),
                         Container(
-                          padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 7.w, vertical: 2.h),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDCFCE7),
                             borderRadius: BorderRadius.circular(6.r),
@@ -472,32 +537,37 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   ],
                 ),
               ),
-              SizedBox(width: 12.w),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryDarkblue,
-                  foregroundColor: AppColors.white,
-                  elevation: 0,
-                  minimumSize: Size(140.w, 48.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14.r),
+              Expanded(
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: KycChatPalette.primaryGradient,
+                    borderRadius: BorderRadius.circular(24.r),
                   ),
-                ),
-                onPressed: _onSelectSlot,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Select Slot',
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.r),
+                      ),
+                    ),
+                    onPressed: _onSelectSlot,
+                    child: Text(
+                      p != null && _selectedPlan != null
+                          ? 'Book ${_selectedPlan!.name} · ${p.formatAmount(p.totalAmount)}'
+                          : 'Select Slot',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 13.5.sp.clamp(12.5, 15.0),
                         fontFamily: FontFamily.interBold,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(width: 6.w),
-                    Icon(Icons.arrow_forward_rounded, size: 17.sp),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -540,7 +610,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                       height: 22.w,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.textbordercolor, width: 1.5),
+                        border: Border.all(
+                            color: AppColors.textbordercolor, width: 1.5),
                       ),
                     ),
                     SizedBox(width: 12.w),
@@ -548,9 +619,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('14 Days Plan', style: TextStyle(fontSize: 15.sp)),
+                          Text('14 Days Plan',
+                              style: TextStyle(fontSize: 15.sp)),
                           SizedBox(height: 3.h),
-                          Text('Any slide 1–7', style: TextStyle(fontSize: 12.sp)),
+                          Text('Any slide 1–7',
+                              style: TextStyle(fontSize: 12.sp)),
                         ],
                       ),
                     ),
@@ -568,6 +641,141 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildUnverifiedView() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
+      children: [
+        const BannerVerifyPromptCard(),
+        if (_plans.isNotEmpty) ...[
+          SizedBox(height: 12.h),
+          ..._plans.map(
+            (plan) => Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: GestureDetector(
+                onTap: _openKycChat,
+                child: Container(
+                  padding: EdgeInsets.all(14.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14.r),
+                    border: Border.all(color: KycChatPalette.cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${plan.name} · ${plan.durationDays} days',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontFamily: FontFamily.interBold,
+                                fontWeight: FontWeight.w700,
+                                color: KycChatPalette.darkInk,
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              plan.targetScope == 'all'
+                                  ? 'All groups'
+                                  : 'Location-wise',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontFamily: FontFamily.interRegular,
+                                color: KycChatPalette.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 5.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1EFF7),
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 13,
+                              color: KycChatPalette.muted,
+                            ),
+                            SizedBox(width: 4.w),
+                            Text(
+                              'Locked',
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontFamily: FontFamily.interSemiBold,
+                                fontWeight: FontWeight.w600,
+                                color: KycChatPalette.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildVerifyBottomBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.primaryBackground,
+        border: Border(top: BorderSide(color: KycChatPalette.cardBorder)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+          child: Container(
+            width: double.infinity,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: KycChatPalette.primaryGradient,
+              borderRadius: BorderRadius.circular(24.r),
+            ),
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24.r),
+                ),
+              ),
+              onPressed: _openKycChat,
+              child: Text(
+                'Verify in chat',
+                style: TextStyle(
+                  fontSize: 14.5.sp.clamp(13.5, 16.0),
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -598,7 +806,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   color: AppColors.authIconBgCircle,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 26.sp, color: AppColors.primaryDarkblue),
+                child:
+                    Icon(icon, size: 26.sp, color: AppColors.primaryDarkblue),
               ),
               SizedBox(height: 14.h),
               Text(

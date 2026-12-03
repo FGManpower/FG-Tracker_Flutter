@@ -31,6 +31,7 @@ import 'package:location/location.dart' as loc_pkg;
 import '../../Track/Controller/SocketServices.dart';
 import '../../../Data/Services/Socket/Socket_Message_Services.dart';
 import '../../../Data/Services/chat_translation_service.dart';
+import '../../../Data/Services/scheduled_message_service.dart';
 import '../../../Data/Services/active_chat_tracker.dart';
 import '../../../Data/Services/chat_message_cache.dart';
 import '../../../Core/util/refresh_bar_log.dart';
@@ -1632,6 +1633,30 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     } finally {
       isSending.value = false;
     }
+  }
+
+  /// Schedules a group text message for future automatic dispatch.
+  Future<void> scheduleTextMessage({
+    required String text,
+    required DateTime scheduledAt,
+  }) async {
+    if (_blockIfDeactivated()) return;
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+
+    await ScheduledMessageService.instance.scheduleMessage(
+      isGroup: true,
+      groupId: groupId,
+      receiverId: 'group_$groupId',
+      receiverName: groupName.value,
+      content: clean,
+      scheduledAt: scheduledAt,
+      replyId: replyMessage.value?.id,
+      replyMessage: replyMessage.value?.content,
+      replyType: replyMessage.value?.messageType,
+      replySender: replyMessage.value?.senderName,
+    );
+    clearReply();
   }
 
   /// Called after POST /attendance/create succeeds. The backend broadcasts the

@@ -13,6 +13,7 @@ import 'package:fgtracker/app/modules/mediaStream/Widget/call_permission_sheet.d
 import 'package:socket_io_client/socket_io_client.dart' show Socket;
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
+import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.dart';
@@ -172,6 +173,8 @@ Future<void> main() async {
   unawaited(ChatMessageCache.warmUp());
   // Same for the other cached screens (doc 07).
   unawaited(AppCache.warmUp());
+  // Single-chat scheduled messages: resume timers / send due messages on open.
+  Get.put(ScheduledMessageService(), permanent: true);
   // App language saved on this phone ("app_language"); applied by
   // GetMaterialApp below and changed via Get.updateLocale.
   await Get.put(LanguageController(), permanent: true).load();
