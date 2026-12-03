@@ -372,8 +372,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             final s = controller.suggestions[idx];
                             return ListTile(
                               dense: true,
-                              leading: const Icon(Icons.location_on, size: 18),
-                              title: Text(s.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              leading: const Icon(Icons.location_on, size: 18, color: SafeColors.primary),
+                              title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(s.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.sp)),
                               onTap: () => controller.selectSuggestion(s),
                             );
                           },

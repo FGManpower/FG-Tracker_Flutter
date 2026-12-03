@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_route_controller.dart';
 import 'package:flutter/material.dart';
@@ -573,6 +574,7 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
   final TextEditingController qCtrl = TextEditingController();
   final RxList<Map<String, dynamic>> results = <Map<String, dynamic>>[].obs;
   final RxBool searching = false.obs;
+  Timer? debounceTimer;
 
   Get.bottomSheet(
     Container(
@@ -593,7 +595,7 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
             controller: qCtrl,
             autofocus: true,
             decoration: InputDecoration(
-              hintText: 'Search city, area or landmark...',
+              hintText: 'Search area, city, state, country or pincode...',
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: SafeColors.searchBg,
@@ -602,15 +604,18 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
                 borderSide: BorderSide.none,
               ),
             ),
-            onChanged: (val) async {
-              if (val.trim().length < 3) {
+            onChanged: (val) {
+              debounceTimer?.cancel();
+              if (val.trim().length < 2) {
                 results.clear();
                 return;
               }
-              searching.value = true;
-              final list = await controller.searchPlaces(val);
-              results.assignAll(list);
-              searching.value = false;
+              debounceTimer = Timer(const Duration(milliseconds: 350), () async {
+                searching.value = true;
+                final list = await controller.searchPlaces(val);
+                results.assignAll(list);
+                searching.value = false;
+              });
             },
           ),
           SizedBox(height: 10.h),
@@ -621,7 +626,7 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
             if (results.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('Type at least 3 characters to search'),
+                child: Text('Search by area, city, state, country, or pincode'),
               );
             }
             return Flexible(
@@ -632,8 +637,20 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
                   final item = results[idx];
                   return ListTile(
                     leading: Icon(isStart ? Icons.trip_origin : Icons.location_on, color: SafeColors.primary),
-                    title: Text(item['name'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    title: Text(
+                      (item['title'] ?? item['name'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      (item['subtitle'] ?? '').toString(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.sp),
+                    ),
                     onTap: () async {
+                      debounceTimer?.cancel();
                       Get.back();
                       if (isStart) {
                         await controller.setStartPlace(item['name'], item['lat'], item['lng']);

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -8,11 +9,15 @@ import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_cont
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 class PlaceSuggestion {
+  final String title;
+  final String subtitle;
   final String description;
   final double latitude;
   final double longitude;
 
   PlaceSuggestion({
+    required this.title,
+    required this.subtitle,
     required this.description,
     required this.latitude,
     required this.longitude,
@@ -31,7 +36,16 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   final RxList<PlaceSuggestion> suggestions = <PlaceSuggestion>[].obs;
   final RxBool isSearching = false.obs;
 
-  final GetConnect _connect = GetConnect();
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      headers: {
+        'User-Agent': 'FGTrackerMobile/1.0 (https://fgtracker.in)',
+        'Accept': 'application/json',
+      },
+    ),
+  );
 
   final RxString selectedIndividualMember = 'Select Member'.obs;
   final RxString memberPhone = ''.obs;
@@ -208,37 +222,62 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   }
 
   Future<void> fetchAutocompleteSuggestions(String query) async {
-    if (query.trim() == locationName.value) return;
+    final trimmed = query.trim();
+    if (trimmed.isEmpty || trimmed == locationName.value) return;
 
     try {
       isSearching.value = true;
-      final response = await _connect.get(
+      final response = await _dio.get(
         'https://nominatim.openstreetmap.org/search',
-        query: {
-          'q': query,
+        queryParameters: {
+          'q': trimmed,
           'format': 'json',
-          'limit': '5',
-          'addressdetails': '1',
-        },
-        headers: {
-          'User-Agent': 'SafeZoneApp/1.0',
+          'limit': 8,
+          'addressdetails': 1,
         },
       );
 
-      if (response.status.hasError) {
-        isSearching.value = false;
-        return;
-      }
+      final List<dynamic> data = response.data is List ? response.data as List : const [];
+      suggestions.value = data.whereType<Map>().map((item) {
+        final addr = (item['address'] as Map?) ?? const {};
+        final area = (addr['suburb'] ??
+                addr['neighbourhood'] ??
+                addr['residential'] ??
+                addr['road'] ??
+                addr['village'] ??
+                addr['town'] ??
+                '')
+            .toString()
+            .trim();
+        final city = (addr['city'] ??
+                addr['town'] ??
+                addr['state_district'] ??
+                addr['county'] ??
+                '')
+            .toString()
+            .trim();
+        final state = (addr['state'] ?? '').toString().trim();
+        final country = (addr['country'] ?? '').toString().trim();
+        final pincode = (addr['postcode'] ?? '').toString().trim();
 
-      final List<dynamic> data = response.body ?? [];
-      suggestions.value = data.map((item) {
-        final String displayName = item['display_name'] ?? '';
-        final double lat = double.tryParse(item['lat']?.toString() ?? '') ?? 0.0;
-        final double lon = double.tryParse(item['lon']?.toString() ?? '') ?? 0.0;
+        final displayName = (item['display_name'] ?? '').toString();
+        final title = area.isNotEmpty
+            ? area
+            : (city.isNotEmpty ? city : displayName.split(',').first.trim());
+        final subParts = <String>[
+          if (city.isNotEmpty && city != title) city,
+          if (state.isNotEmpty) state,
+          if (country.isNotEmpty) country,
+          if (pincode.isNotEmpty) 'PIN: $pincode',
+        ];
+        final subtitle = subParts.isNotEmpty ? subParts.join(', ') : displayName;
+
         return PlaceSuggestion(
+          title: title,
+          subtitle: subtitle,
           description: displayName,
-          latitude: lat,
-          longitude: lon,
+          latitude: double.tryParse(item['lat']?.toString() ?? '') ?? 0.0,
+          longitude: double.tryParse(item['lon']?.toString() ?? '') ?? 0.0,
         );
       }).toList();
     } catch (e) {

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -142,7 +143,16 @@ class SafeRouteController extends GetxController
   LatLng get startLatLng => startLatLngRx.value;
   LatLng get endLatLng => endLatLngRx.value;
 
-  final GetConnect _connect = GetConnect();
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      headers: {
+        'User-Agent': 'FGTrackerMobile/1.0 (https://fgtracker.in)',
+        'Accept': 'application/json',
+      },
+    ),
+  );
   final RxBool isFetchingRoutes = false.obs;
 
   @override
@@ -163,23 +173,60 @@ class SafeRouteController extends GetxController
   }
 
   Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
-    if (query.trim().length < 3) return [];
+    if (query.trim().length < 2) return [];
     try {
-      final response = await _connect.get(
+      final response = await _dio.get(
         'https://nominatim.openstreetmap.org/search',
-        query: {'q': query.trim(), 'format': 'json', 'limit': '6'},
-        headers: {'User-Agent': 'FGTrackerApp/1.0'},
+        queryParameters: {
+          'q': query.trim(),
+          'format': 'json',
+          'limit': 8,
+          'addressdetails': 1,
+        },
       );
-      if (response.status.hasError || response.body is! List) return [];
-      return (response.body as List)
-          .whereType<Map>()
-          .map((item) => {
-                'name': (item['display_name'] ?? '').toString(),
-                'lat': double.tryParse(item['lat']?.toString() ?? '0') ?? 0.0,
-                'lng': double.tryParse(item['lon']?.toString() ?? '0') ?? 0.0,
-              })
-          .toList();
-    } catch (_) {
+      if (response.data is! List) return [];
+      return (response.data as List).whereType<Map>().map((item) {
+        final addr = (item['address'] as Map?) ?? const {};
+        final area = (addr['suburb'] ??
+                addr['neighbourhood'] ??
+                addr['residential'] ??
+                addr['road'] ??
+                addr['village'] ??
+                addr['town'] ??
+                '')
+            .toString()
+            .trim();
+        final city = (addr['city'] ??
+                addr['town'] ??
+                addr['state_district'] ??
+                addr['county'] ??
+                '')
+            .toString()
+            .trim();
+        final state = (addr['state'] ?? '').toString().trim();
+        final country = (addr['country'] ?? '').toString().trim();
+        final pincode = (addr['postcode'] ?? '').toString().trim();
+        final displayName = (item['display_name'] ?? '').toString();
+
+        final title = area.isNotEmpty
+            ? area
+            : (city.isNotEmpty ? city : displayName.split(',').first.trim());
+        final subParts = <String>[
+          if (city.isNotEmpty && city != title) city,
+          if (state.isNotEmpty) state,
+          if (country.isNotEmpty) country,
+          if (pincode.isNotEmpty) 'PIN: $pincode',
+        ];
+        return {
+          'title': title,
+          'subtitle': subParts.isNotEmpty ? subParts.join(', ') : displayName,
+          'name': displayName,
+          'lat': double.tryParse(item['lat']?.toString() ?? '0') ?? 0.0,
+          'lng': double.tryParse(item['lon']?.toString() ?? '0') ?? 0.0,
+        };
+      }).toList();
+    } catch (e) {
+      AppLog.e('searchPlaces error: $e');
       return [];
     }
   }
@@ -201,12 +248,12 @@ class SafeRouteController extends GetxController
       isFetchingRoutes.value = true;
       final url =
           'https://router.project-osrm.org/route/v1/driving/${startLatLng.longitude},${startLatLng.latitude};${endLatLng.longitude},${endLatLng.latitude}';
-      final response = await _connect.get(
+      final response = await _dio.get(
         url,
-        query: {'alternatives': 'true', 'overview': 'full', 'geometries': 'geojson'},
+        queryParameters: {'alternatives': 'true', 'overview': 'full', 'geometries': 'geojson'},
       );
-      if (response.status.hasError || response.body is! Map) return;
-      final rawRoutes = (response.body['routes'] as List?) ?? const [];
+      if (response.data is! Map) return;
+      final rawRoutes = (response.data['routes'] as List?) ?? const [];
       if (rawRoutes.isEmpty) return;
 
       const labels = ['A', 'B', 'C'];
