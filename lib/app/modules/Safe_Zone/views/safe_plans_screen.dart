@@ -24,7 +24,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   String _planType = 'all'; // 'all' | 'single' | 'group'
   int _seats = 2;
   bool _isLoading = true;
+  bool _isStartingTrial = false;
   List<SafePlanModel> _plans = [];
+  List<dynamic> _trials = [];
   String? _error;
 
   @override
@@ -40,13 +42,21 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       _error = null;
     });
     try {
-      final list = await SafeModuleRepo.getPlans(
-        featureType: _featureType,
-        planType: _planType == 'all' ? null : _planType,
-      );
+      final results = await Future.wait([
+        SafeModuleRepo.getPlans(
+          featureType: _featureType,
+          planType: _planType == 'all' ? null : _planType,
+        ),
+        SafeModuleRepo.getMySubscriptions().catchError(
+          (_) => (owned: <SafeSubscriptionModel>[], trials: <dynamic>[]),
+        ),
+      ]);
       if (!mounted) return;
+      final list = results[0] as List<SafePlanModel>;
+      final subs = results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
       setState(() {
         _plans = list;
+        _trials = subs.trials;
         _isLoading = false;
       });
     } catch (e) {
@@ -59,14 +69,19 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   }
 
   Future<void> _startFreeTrial() async {
+    if (_isStartingTrial) return;
+    setState(() => _isStartingTrial = true);
     try {
       await SafeModuleRepo.startTrial(featureType: _featureType);
+      await _loadPlans();
       Get.snackbar('Trial Started', '7-day free trial activated for $_featureType.');
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
     } catch (e) {
       Get.snackbar('Free Trial', e.toString());
+    } finally {
+      if (mounted) setState(() => _isStartingTrial = false);
     }
   }
 
@@ -278,6 +293,45 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   }
 
   Widget _buildTrialBanner() {
+    final matchingTrial = _trials
+        .whereType<Map>()
+        .firstWhereOrNull((t) => t['featureType']?.toString() == _featureType);
+
+    if (matchingTrial != null) {
+      final expiresAt = DateTime.tryParse(matchingTrial['expiresAt']?.toString() ?? '');
+      final isActive = expiresAt != null && expiresAt.isAfter(DateTime.now());
+      final daysLeft = isActive ? expiresAt.difference(DateTime.now()).inDays + 1 : 0;
+
+      return Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFFDCFCE7) : Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isActive ? Icons.check_circle_outline : Icons.history_toggle_off,
+              color: isActive ? Colors.green.shade700 : Colors.grey.shade700,
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                isActive
+                    ? '7-Day Free Trial Active ($daysLeft day${daysLeft == 1 ? '' : 's'} remaining)'
+                    : '7-Day Free Trial Used — Choose a plan below',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  color: isActive ? Colors.green.shade900 : Colors.grey.shade800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
@@ -295,8 +349,8 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
             ),
           ),
           TextButton(
-            onPressed: _startFreeTrial,
-            child: const Text('Start Trial'),
+            onPressed: _isStartingTrial ? null : _startFreeTrial,
+            child: Text(_isStartingTrial ? 'Starting...' : 'Start Trial'),
           ),
         ],
       ),
