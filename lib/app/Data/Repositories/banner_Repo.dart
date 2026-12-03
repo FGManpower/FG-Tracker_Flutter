@@ -149,6 +149,59 @@ class BannerRepo {
     );
   }
 
+  static Future<Map<String, dynamic>> createPoliticianDigilockerUrl({
+    String? redirectUrl,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycDigilockerCreateUrl,
+      data: {
+        if (redirectUrl != null && redirectUrl.trim().isNotEmpty)
+          'redirectUrl': redirectUrl.trim(),
+      },
+    );
+    return (response['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<BannerKycProfile> verifyPoliticianDigilockerAndMcmc({
+    required String verificationId,
+    String? referenceId,
+    required String constituency,
+    String? partyName,
+    required File mcmcFile,
+  }) async {
+    final fileName = mcmcFile.path.split(Platform.pathSeparator).last;
+    final ext = fileName.split('.').last.toLowerCase();
+    final contentType = ext == 'pdf'
+        ? MediaType('application', 'pdf')
+        : MediaType(
+            'image',
+            ext == 'png' ? 'png' : (ext == 'webp' ? 'webp' : 'jpeg'),
+          );
+
+    final formData = dio.FormData.fromMap({
+      'verificationId': verificationId,
+      if (referenceId != null && referenceId.trim().isNotEmpty)
+        'referenceId': referenceId.trim(),
+      'constituency': constituency.trim(),
+      if (partyName != null && partyName.trim().isNotEmpty)
+        'partyName': partyName.trim(),
+      'mcmc_document': await dio.MultipartFile.fromFile(
+        mcmcFile.path,
+        filename: fileName,
+        contentType: contentType,
+      ),
+    });
+
+    final response = await HttpUtil().Authpost(
+      Urls.bannerKycDigilockerVerify,
+      formdata: formData,
+      type: 'formdata',
+    );
+    return BannerKycProfile.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
   static Future<List<BannerPlanModel>> getPlans({
     String? currency,
     String? advertiserType,

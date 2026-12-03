@@ -8,13 +8,13 @@ import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 enum _KycChatStep {
   chooseType,
   enterPan,
   enterGstin,
-  enterAadhaar,
-  enterOtp,
+  verifyDigilocker,
   enterConstituency,
   enterParty,
   attachMcmc,
@@ -25,7 +25,7 @@ enum _KycChatStep {
   done,
 }
 
-enum _ChatMsgKind { bot, user, error, chip, otpPreview, fileCard, statusCard }
+enum _ChatMsgKind { bot, user, error, chip, fileCard, statusCard }
 
 class _ChatMsg {
   final _ChatMsgKind kind;
@@ -72,12 +72,11 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
   String _intlType = 'personal';
   File? _intlDocFile;
 
-  final _aadhaarCtrl = TextEditingController();
-  final _otpCtrl = TextEditingController();
   final _constituencyCtrl = TextEditingController();
   final _partyCtrl = TextEditingController();
-  String? _aadhaarRefId;
-  String? _aadhaarLast4;
+  String? _digilockerVerificationId;
+  String? _digilockerReferenceId;
+  String? _digilockerUrl;
   File? _mcmcFile;
 
   // Local UI-only chat state
@@ -97,9 +96,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
   }
 
   void _onComposerChanged() {
-    if (_step == _KycChatStep.enterOtp) {
-      _otpCtrl.text = _composerCtrl.text;
-    }
     if (mounted) setState(() {});
   }
 
@@ -120,8 +116,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     _panCtrl.dispose();
     _intlNameCtrl.dispose();
     _intlBizCtrl.dispose();
-    _aadhaarCtrl.dispose();
-    _otpCtrl.dispose();
     _constituencyCtrl.dispose();
     _partyCtrl.dispose();
     super.dispose();
@@ -200,8 +194,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     _composerCtrl.clear();
     _errorMessage = null;
     _hasErrorReplies = false;
-    _aadhaarRefId = null;
-    _aadhaarLast4 = null;
+    _digilockerVerificationId = null;
+    _digilockerReferenceId = null;
+    _digilockerUrl = null;
     _mcmcFile = null;
     _intlDocFile = null;
     setState(() {
@@ -254,11 +249,12 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           );
           _step = _KycChatStep.chooseType;
         } else {
-          _step = _KycChatStep.enterAadhaar;
+          _step = _KycChatStep.verifyDigilocker;
           _addMsg(
             const _ChatMsg(
               kind: _ChatMsgKind.bot,
-              text: 'Enter your Aadhaar number to get an OTP.',
+              text:
+                  "Verify your Aadhaar via DigiLocker. Tap 'Open DigiLocker' below to authorize, then tap 'I have verified' once done.",
             ),
           );
         }
@@ -493,48 +489,46 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     }
   }
 
-  Future<void> _sendAadhaarOtp() async {
+  Future<void> _startDigilockerVerification() async {
     FocusScope.of(context).unfocus();
-    final digits = _aadhaarCtrl.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length != 12) {
-      const msg = 'Enter a valid 12-digit Aadhaar number';
-      setState(() {
-        _errorMessage = msg;
-        _hasErrorReplies = true;
-        _addMsg(
-          const _ChatMsg(
-            kind: _ChatMsgKind.error,
-            title: 'Invalid Aadhaar number',
-            text: msg,
-          ),
-        );
-      });
-      return;
-    }
     setState(() {
       _submitting = true;
       _errorMessage = null;
       _hasErrorReplies = false;
     });
     try {
-      final res = await BannerRepo.sendPoliticianAadhaarOtp(digits);
-      final ref = res['refId']?.toString();
-      if (ref == null || ref.isEmpty) {
-        throw Exception(
-          res['message']?.toString() ?? 'Failed to receive OTP reference ID',
-        );
+      String? url = _digilockerUrl;
+      String? verificationId = _digilockerVerificationId;
+      String? referenceId = _digilockerReferenceId;
+
+      if (url == null || url.isEmpty || verificationId == null || verificationId.isEmpty) {
+        final res = await BannerRepo.createPoliticianDigilockerUrl();
+        url = res['url']?.toString();
+        verificationId = res['verificationId']?.toString();
+        referenceId = res['referenceId']?.toString();
+        if (url == null || url.isEmpty || verificationId == null || verificationId.isEmpty) {
+          throw Exception(
+            res['message']?.toString() ?? 'Failed to get DigiLocker URL',
+          );
+        }
+      }
+
+      final launched = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        throw Exception('Could not open DigiLocker in browser');
       }
       if (!mounted) return;
       setState(() {
-        _aadhaarRefId = ref;
-        _aadhaarLast4 = digits.substring(8);
-        _otpCtrl.clear();
-        _composerCtrl.clear();
-        _step = _KycChatStep.enterOtp;
+        _digilockerUrl = url;
+        _digilockerVerificationId = verificationId;
+        _digilockerReferenceId = referenceId;
         _addMsg(
           const _ChatMsg(
-            kind: _ChatMsgKind.otpPreview,
-            text: 'Enter OTP',
+            kind: _ChatMsgKind.chip,
+            text: 'DigiLocker opened · Complete Aadhaar authorization & return',
           ),
         );
       });
@@ -546,7 +540,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Failed to send OTP',
+            title: 'DigiLocker launch failed',
             text: e.toString(),
           ),
         );
@@ -554,6 +548,24 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  void _confirmDigilockerDone() {
+    if (_digilockerVerificationId == null || _digilockerVerificationId!.isEmpty) {
+      return;
+    }
+    setState(() {
+      _errorMessage = null;
+      _hasErrorReplies = false;
+      _addMsg(const _ChatMsg(kind: _ChatMsgKind.user, text: 'I have verified ✓'));
+      _step = _KycChatStep.enterConstituency;
+      _addMsg(
+        const _ChatMsg(
+          kind: _ChatMsgKind.bot,
+          text: 'Enter the Election / Constituency name.',
+        ),
+      );
+    });
   }
 
   Future<void> _pickMcmcFile() async {
@@ -578,14 +590,14 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
   }
 
   Future<void> _verifyPolitician() async {
-    if (_aadhaarRefId == null || _otpCtrl.text.trim().isEmpty) {
+    if (_digilockerVerificationId == null || _digilockerVerificationId!.isEmpty) {
       setState(() {
         _hasErrorReplies = true;
         _addMsg(
           const _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Aadhaar OTP required',
-            text: 'Please send and enter Aadhaar OTP',
+            title: 'DigiLocker verification required',
+            text: 'Please verify your Aadhaar via DigiLocker first',
           ),
         );
       });
@@ -623,10 +635,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       _hasErrorReplies = false;
     });
     try {
-      final profile = await BannerRepo.verifyPoliticianAadhaarAndMcmc(
-        refId: _aadhaarRefId!,
-        otp: _otpCtrl.text.trim(),
-        aadhaarLast4: _aadhaarLast4 ?? 'XXXX',
+      final profile = await BannerRepo.verifyPoliticianDigilockerAndMcmc(
+        verificationId: _digilockerVerificationId!,
+        referenceId: _digilockerReferenceId,
         constituency: _constituencyCtrl.text.trim(),
         partyName: _partyCtrl.text.trim(),
         mcmcFile: _mcmcFile!,
@@ -821,32 +832,12 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         await _verifyGstin();
         break;
 
-      case _KycChatStep.enterAadhaar:
-        final digits = raw.replaceAll(RegExp(r'\D'), '');
-        _aadhaarCtrl.text = digits;
-        _composerCtrl.clear();
-        final masked = digits.length == 12
-            ? 'XXXX XXXX ${digits.substring(8)}'
-            : raw;
-        setState(
-          () => _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: masked)),
-        );
-        await _sendAadhaarOtp();
-        break;
-
-      case _KycChatStep.enterOtp:
-        _otpCtrl.text = raw;
-        _composerCtrl.clear();
-        setState(() {
-          _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
-          _step = _KycChatStep.enterConstituency;
-          _addMsg(
-            const _ChatMsg(
-              kind: _ChatMsgKind.bot,
-              text: 'Enter the Election / Constituency name.',
-            ),
-          );
-        });
+      case _KycChatStep.verifyDigilocker:
+      case _KycChatStep.attachMcmc:
+      case _KycChatStep.intlAttachDoc:
+      case _KycChatStep.chooseType:
+      case _KycChatStep.intlChooseType:
+      case _KycChatStep.done:
         break;
 
       case _KycChatStep.enterConstituency:
@@ -951,6 +942,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_submitting) return false;
     return _step != _KycChatStep.chooseType &&
         _step != _KycChatStep.intlChooseType &&
+        _step != _KycChatStep.verifyDigilocker &&
         _step != _KycChatStep.done;
   }
 
@@ -965,10 +957,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         return text.isNotEmpty;
       case _KycChatStep.enterGstin:
         return text.isNotEmpty;
-      case _KycChatStep.enterAadhaar:
-        return text.replaceAll(RegExp(r'\D'), '').length == 12;
-      case _KycChatStep.enterOtp:
-        return text.isNotEmpty;
       case _KycChatStep.enterConstituency:
       case _KycChatStep.enterParty:
       case _KycChatStep.intlFullName:
@@ -979,6 +967,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         return true;
       case _KycChatStep.chooseType:
       case _KycChatStep.intlChooseType:
+      case _KycChatStep.verifyDigilocker:
       case _KycChatStep.done:
         return false;
     }
@@ -989,14 +978,12 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       case _KycChatStep.chooseType:
       case _KycChatStep.intlChooseType:
         return 'Choose an option above…';
+      case _KycChatStep.verifyDigilocker:
+        return 'Use DigiLocker buttons above…';
       case _KycChatStep.enterPan:
         return 'Enter 10-character PAN…';
       case _KycChatStep.enterGstin:
         return 'Enter 15-digit GSTIN…';
-      case _KycChatStep.enterAadhaar:
-        return 'Enter 12-digit Aadhaar…';
-      case _KycChatStep.enterOtp:
-        return 'Enter OTP…';
       case _KycChatStep.enterConstituency:
         return 'Enter constituency…';
       case _KycChatStep.enterParty:
@@ -1013,12 +1000,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     }
   }
 
-  TextInputType get _keyboardType {
-    if (_step == _KycChatStep.enterAadhaar || _step == _KycChatStep.enterOtp) {
-      return TextInputType.number;
-    }
-    return TextInputType.text;
-  }
+  TextInputType get _keyboardType => TextInputType.text;
 
   TextCapitalization get _textCapitalization {
     if (_step == _KycChatStep.enterPan || _step == _KycChatStep.enterGstin) {
@@ -1033,8 +1015,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         return 10;
       case _KycChatStep.enterGstin:
         return 15;
-      case _KycChatStep.enterOtp:
-        return 6;
       default:
         return null;
     }
@@ -1046,13 +1026,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         return [_UpperCaseFormatter(), LengthLimitingTextInputFormatter(10)];
       case _KycChatStep.enterGstin:
         return [_UpperCaseFormatter(), LengthLimitingTextInputFormatter(15)];
-      case _KycChatStep.enterAadhaar:
-        return [AadhaarNumberFormatter()];
-      case _KycChatStep.enterOtp:
-        return [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(6),
-        ];
       default:
         return null;
     }
@@ -1063,6 +1036,11 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_hasErrorReplies && (_errorMessage == null || _errorMessage!.isNotEmpty)) {
       return [
         KycQuickReplyItem(label: 'Try again', onTap: _onRetryTapped),
+        if (_selectedTab == 'politician')
+          KycQuickReplyItem(
+            label: 'Open DigiLocker',
+            onTap: _startDigilockerVerification,
+          ),
         if (_selectedTab == 'business' && _step == _KycChatStep.enterGstin)
           KycQuickReplyItem(
             label: 'Use PAN instead',
@@ -1098,9 +1076,17 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         ),
       ];
     }
-    if (_step == _KycChatStep.enterOtp && _aadhaarRefId != null) {
+    if (_step == _KycChatStep.verifyDigilocker) {
       return [
-        KycQuickReplyItem(label: 'Resend OTP', onTap: _sendAadhaarOtp),
+        KycQuickReplyItem(
+          label: 'Open DigiLocker',
+          onTap: _startDigilockerVerification,
+        ),
+        if (_digilockerVerificationId != null)
+          KycQuickReplyItem(
+            label: 'I have verified ✓',
+            onTap: _confirmDigilockerDone,
+          ),
       ];
     }
     if (_step == _KycChatStep.enterParty) {
@@ -1177,15 +1163,6 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
                     );
                   case _ChatMsgKind.chip:
                     return KycSystemChip(text: m.text, isWarning: m.isWarning);
-                  case _ChatMsgKind.otpPreview:
-                    return KycBotBubble(
-                      text: m.text,
-                      child: KycOtpBoxesPreview(
-                        otpText: _step == _KycChatStep.enterOtp
-                            ? _composerCtrl.text
-                            : _otpCtrl.text,
-                      ),
-                    );
                   case _ChatMsgKind.fileCard:
                     return KycFileCardBubble(
                       fileName: m.text,

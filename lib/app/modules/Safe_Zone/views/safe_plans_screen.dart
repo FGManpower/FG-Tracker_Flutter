@@ -2,10 +2,10 @@ import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_order_summary_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class SafePlansScreen extends StatefulWidget {
   final String initialFeatureType; // 'safe_zone' | 'safe_route'
@@ -21,30 +21,17 @@ class SafePlansScreen extends StatefulWidget {
 
 class _SafePlansScreenState extends State<SafePlansScreen> {
   late String _featureType;
-  String _planType = 'single';
+  String _planType = 'all'; // 'all' | 'single' | 'group'
   int _seats = 2;
   bool _isLoading = true;
-  bool _isPaying = false;
   List<SafePlanModel> _plans = [];
   String? _error;
-
-  late Razorpay _razorpay;
 
   @override
   void initState() {
     super.initState();
     _featureType = widget.initialFeatureType;
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {});
     _loadPlans();
-  }
-
-  @override
-  void dispose() {
-    _razorpay.clear();
-    super.dispose();
   }
 
   Future<void> _loadPlans() async {
@@ -55,7 +42,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     try {
       final list = await SafeModuleRepo.getPlans(
         featureType: _featureType,
-        planType: _planType,
+        planType: _planType == 'all' ? null : _planType,
       );
       if (!mounted) return;
       setState(() {
@@ -83,55 +70,16 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     }
   }
 
-  Future<void> _checkoutPlan(SafePlanModel plan) async {
-    if (_isPaying) return;
-    setState(() => _isPaying = true);
-    try {
-      final orderData = await SafeModuleRepo.createOrder(
-        planId: plan.id,
-        purchasedSeats: plan.planType == 'single' ? 1 : _seats,
-      );
-      final keyId = (orderData['keyId'] ?? '').toString();
-      final orderId = (orderData['orderId'] ?? '').toString();
-      final amount = (orderData['amount'] as num?)?.toInt() ?? 0;
-      final currency = (orderData['currency'] ?? plan.currency).toString();
-
-      _razorpay.open({
-        'key': keyId,
-        'amount': amount,
-        'currency': currency,
-        'order_id': orderId,
-        'name': 'FG Tracker',
-        'description': plan.name,
-      });
-    } catch (e) {
-      setState(() => _isPaying = false);
-      Get.snackbar('Checkout Error', e.toString());
+  Future<void> _openOrderSummary(SafePlanModel plan) async {
+    final result = await Get.to(
+      () => SafeOrderSummaryScreen(
+        plan: plan,
+        initialSeats: plan.planType == 'single' ? 1 : _seats,
+      ),
+    );
+    if (result == true && mounted) {
+      Navigator.of(context).pop(true);
     }
-  }
-
-  Future<void> _onPaymentSuccess(PaymentSuccessResponse response) async {
-    try {
-      await SafeModuleRepo.verifyPayment(
-        razorpayOrderId: response.orderId ?? '',
-        razorpayPaymentId: response.paymentId ?? '',
-        razorpaySignature: response.signature ?? '',
-      );
-      if (Get.isRegistered<SafetyDashboardController>()) {
-        await Get.find<SafetyDashboardController>().loadDashboardData();
-      }
-      Get.snackbar('Subscription Active', 'Your Safe Zone / Safe Route plan is now active.');
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
-      Get.snackbar('Verification Failed', e.toString());
-    } finally {
-      if (mounted) setState(() => _isPaying = false);
-    }
-  }
-
-  void _onPaymentError(PaymentFailureResponse response) {
-    if (mounted) setState(() => _isPaying = false);
-    Get.snackbar('Payment Cancelled', response.message ?? 'Payment failed');
   }
 
   @override
@@ -223,6 +171,19 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       children: [
         Expanded(
           child: _segmentChip(
+            label: 'All Plans',
+            selected: _planType == 'all',
+            onTap: () {
+              if (_planType != 'all') {
+                setState(() => _planType = 'all');
+                _loadPlans();
+              }
+            },
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: _segmentChip(
             label: 'Single User',
             selected: _planType == 'single',
             onTap: () {
@@ -233,7 +194,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
             },
           ),
         ),
-        SizedBox(width: 10.w),
+        SizedBox(width: 8.w),
         Expanded(
           child: _segmentChip(
             label: 'Group Plan',
@@ -272,7 +233,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
             style: TextStyle(
               color: selected ? Colors.white : Colors.black87,
               fontWeight: FontWeight.w600,
-              fontSize: 13.sp,
+              fontSize: 12.sp,
             ),
           ),
         ),
@@ -356,6 +317,30 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: plan.planType == 'group'
+                      ? const Color(0xFFDCFCE7)
+                      : const Color(0xFFEDE9FE),
+                  borderRadius: BorderRadius.circular(6.r),
+                ),
+                child: Text(
+                  plan.planType == 'group' ? 'GROUP PLAN' : 'SINGLE USER',
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.bold,
+                    color: plan.planType == 'group'
+                        ? Colors.green.shade800
+                        : SafeColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
@@ -398,7 +383,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: _isPaying ? null : () => _checkoutPlan(plan),
+              onPressed: () => _openOrderSummary(plan),
               style: ElevatedButton.styleFrom(
                 backgroundColor: SafeColors.primary,
                 foregroundColor: Colors.white,
@@ -407,7 +392,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                   borderRadius: BorderRadius.circular(12.r),
                 ),
               ),
-              child: Text(_isPaying ? 'Processing...' : 'Buy Now'),
+              child: const Text('Continue to Order Summary'),
             ),
           ),
         ],
