@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -361,6 +362,27 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   void clearSearch() {
     searchController.clear();
     suggestions.clear();
+  }
+
+  Future<void> useCurrentLocation({required bool isGroup}) async {
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        Get.snackbar('Location Permission', 'Please allow location access to use your current location.');
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      selectedLocation.value = LatLng(pos.latitude, pos.longitude);
+      locationName.value = 'Current Location (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})';
+      searchController.text = 'Current Location';
+      suggestions.clear();
+      updateMapZoom(isGroup: isGroup);
+    } catch (e) {
+      Get.snackbar('Location Error', e.toString());
+    }
   }
 
   void onSliderChanged(double value, {required bool isGroup}) {

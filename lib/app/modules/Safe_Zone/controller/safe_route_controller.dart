@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -305,6 +306,27 @@ class SafeRouteController extends GetxController
     destinationLocation.value = name.split(',').take(2).join(', ').trim();
     endLatLngRx.value = LatLng(lat, lng);
     await fetchAlternativeRoutes();
+  }
+
+  Future<void> useCurrentLocation({required bool isStart}) async {
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        Get.snackbar('Location Permission', 'Please allow location access to use your current location.');
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      if (isStart) {
+        await setStartPlace('Current Location', pos.latitude, pos.longitude);
+      } else {
+        await setDestinationPlace('Current Location', pos.latitude, pos.longitude);
+      }
+    } catch (e) {
+      Get.snackbar('Location Error', e.toString());
+    }
   }
 
   Future<void> setRouteMode(String mode) async {

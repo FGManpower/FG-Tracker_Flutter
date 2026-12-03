@@ -634,7 +634,19 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       child: Column(
         children: [
           Text(msg, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade600)),
-          SizedBox(height: 10.h),
+          SizedBox(height: 8.h),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.my_location, color: SafeColors.primary),
+            title: const Text('Use Current Location', style: TextStyle(fontWeight: FontWeight.w600)),
+            onTap: () async {
+              debounceTimer?.cancel();
+              Get.back();
+              await controller.useCurrentLocation(isStart: isStart);
+            },
+          ),
+          const Divider(height: 1),
+          SizedBox(height: 6.h),
           TextButton(
             onPressed: controller.loadMonitorTargets,
             child: const Text('Retry'),
@@ -683,7 +695,19 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
             isStart ? 'Select Start Location' : 'Select Destination',
             style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 8.h),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.my_location, color: SafeColors.primary),
+            title: const Text('Use Current Location', style: TextStyle(fontWeight: FontWeight.w600)),
+            onTap: () async {
+              debounceTimer?.cancel();
+              Get.back();
+              await controller.useCurrentLocation(isStart: isStart);
+            },
+          ),
+          const Divider(height: 1),
+          SizedBox(height: 6.h),
           TextField(
             controller: qCtrl,
             autofocus: true,
@@ -711,7 +735,19 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
               });
             },
           ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 8.h),
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.my_location, color: SafeColors.primary),
+            title: const Text('Use Current Location', style: TextStyle(fontWeight: FontWeight.w600)),
+            onTap: () async {
+              debounceTimer?.cancel();
+              Get.back();
+              await controller.useCurrentLocation(isStart: isStart);
+            },
+          ),
+          const Divider(height: 1),
+          SizedBox(height: 6.h),
           Obx(() {
             if (searching.value) {
               return const Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator());

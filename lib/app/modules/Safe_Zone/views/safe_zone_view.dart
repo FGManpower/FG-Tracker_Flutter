@@ -383,6 +383,11 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                     onSelected: (_) => controller.isPolygonMode.value = true,
                   ),
                   const Spacer(),
+                  ActionChip(
+                    avatar: const Icon(Icons.my_location, size: 16, color: SafeColors.primary),
+                    label: Text('Current', style: TextStyle(fontSize: 11.sp)),
+                    onPressed: () => controller.useCurrentLocation(isGroup: _isGroup),
+                  ),
                   if (isPoly && controller.polygonPoints.isNotEmpty) ...[
                     TextButton(
                       onPressed: () => controller.polygonPoints.removeLast(),
