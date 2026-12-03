@@ -35,6 +35,21 @@ class AttendanceSubscriptionRepo {
     return (currency: detectedCurrency, plans: plans);
   }
 
+  static Future<List<AttendanceCouponModel>> getEligibleCoupons({
+    required int planId,
+    required int purchasedSeats,
+  }) async {
+    final response = await HttpUtil().get(
+      '/attendance/coupons/eligible?planId=$planId&purchasedSeats=$purchasedSeats',
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    final raw = (data['coupons'] as List?) ?? const [];
+    return raw
+        .whereType<Map<String, dynamic>>()
+        .map(AttendanceCouponModel.fromJson)
+        .toList();
+  }
+
   static Future<AttendanceOrderSummaryModel> getOrderSummary({
     required int planId,
     required int purchasedSeats,

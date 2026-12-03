@@ -38,6 +38,7 @@ class _AttendanceOrderSummaryScreenState
   bool _loading = true;
   bool _paying = false;
   AttendanceOrderSummaryModel? _summary;
+  List<AttendanceCouponModel> _eligibleCoupons = [];
   AttendancePaymentOrderModel? _pendingOrder;
 
   @override
@@ -62,15 +63,22 @@ class _AttendanceOrderSummaryScreenState
   Future<void> _loadSummary() async {
     setState(() => _loading = true);
     try {
-      final summary = await AttendanceSubscriptionRepo.getOrderSummary(
-        planId: widget.plan.id,
-        purchasedSeats: widget.purchasedSeats,
-        couponCode: _couponController.text.trim(),
-        orderPurpose: widget.orderPurpose,
-      );
+      final results = await Future.wait([
+        AttendanceSubscriptionRepo.getOrderSummary(
+          planId: widget.plan.id,
+          purchasedSeats: widget.purchasedSeats,
+          couponCode: _couponController.text.trim(),
+          orderPurpose: widget.orderPurpose,
+        ),
+        AttendanceSubscriptionRepo.getEligibleCoupons(
+          planId: widget.plan.id,
+          purchasedSeats: widget.purchasedSeats,
+        ).catchError((_) => <AttendanceCouponModel>[]),
+      ]);
       if (mounted) {
         setState(() {
-          _summary = summary;
+          _summary = results[0] as AttendanceOrderSummaryModel;
+          _eligibleCoupons = results[1] as List<AttendanceCouponModel>;
           _loading = false;
         });
       }
@@ -80,6 +88,16 @@ class _AttendanceOrderSummaryScreenState
         Fluttertoast.showToast(msg: e.toString());
       }
     }
+  }
+
+  void _selectCoupon(String code) {
+    _couponController.text = code;
+    _loadSummary();
+  }
+
+  void _removeCoupon() {
+    _couponController.clear();
+    _loadSummary();
   }
 
   Future<void> _proceedToPay() async {
@@ -356,8 +374,11 @@ class _AttendanceOrderSummaryScreenState
       plan: widget.plan,
       purchasedSeats: widget.purchasedSeats,
       summary: _summary,
+      eligibleCoupons: _eligibleCoupons,
       couponController: _couponController,
       onApplyCoupon: _loadSummary,
+      onSelectCoupon: _selectCoupon,
+      onRemoveCoupon: _removeCoupon,
       onProceedToPay: _proceedToPay,
     );
   }

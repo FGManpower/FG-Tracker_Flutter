@@ -12,8 +12,11 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
   final AttendancePlanModel plan;
   final int purchasedSeats;
   final AttendanceOrderSummaryModel? summary;
+  final List<AttendanceCouponModel> eligibleCoupons;
   final TextEditingController couponController;
   final VoidCallback onApplyCoupon;
+  final ValueChanged<String>? onSelectCoupon;
+  final VoidCallback? onRemoveCoupon;
   final VoidCallback onProceedToPay;
 
   const AttendanceOrderSummaryV2Body({
@@ -23,8 +26,11 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
     required this.plan,
     required this.purchasedSeats,
     required this.summary,
+    this.eligibleCoupons = const [],
     required this.couponController,
     required this.onApplyCoupon,
+    this.onSelectCoupon,
+    this.onRemoveCoupon,
     required this.onProceedToPay,
   });
 
@@ -248,24 +254,55 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                           ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: onApplyCoupon,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AttendanceV2Theme.primary,
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 12.w, vertical: 6.h),
-                        ),
-                        child: Text(
-                          'Apply',
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w600,
+                      if (summary!.couponApplied && onRemoveCoupon != null)
+                        TextButton(
+                          onPressed: onRemoveCoupon,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.red.shade600,
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.w, vertical: 6.h),
+                          ),
+                          child: Text(
+                            'Remove',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
+                      else
+                        TextButton(
+                          onPressed: onApplyCoupon,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AttendanceV2Theme.primary,
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 12.w, vertical: 6.h),
+                          ),
+                          child: Text(
+                            'Apply',
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
+                if (eligibleCoupons.isNotEmpty) ...[
+                  SizedBox(height: 10.h),
+                  Text(
+                    'Available Coupons',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AttendanceV2Theme.textSecondary,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  for (final c in eligibleCoupons)
+                    _buildCouponItem(c, curr),
+                ],
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 12.h),
                   child: const Divider(
@@ -280,6 +317,91 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                   valueColor: AttendanceV2Theme.primary,
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCouponItem(AttendanceCouponModel c, String curr) {
+    final isApplied = summary?.couponApplied == true &&
+        (summary?.couponCode ?? '').toUpperCase() == c.code.toUpperCase();
+    final discountLabel = c.discountType == 'percentage'
+        ? '${c.discountValue.toStringAsFixed(0)}% OFF'
+        : '${formatAttendanceCurrency(c.discountValue, curr)} OFF';
+
+    return Container(
+      margin: EdgeInsets.only(bottom: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: isApplied
+            ? AttendanceV2Theme.primary.withValues(alpha: 0.06)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: isApplied
+              ? AttendanceV2Theme.primary
+              : AttendanceV2Theme.cardBorder,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+            decoration: BoxDecoration(
+              color: AttendanceV2Theme.tint,
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Text(
+              c.code,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w700,
+                color: AttendanceV2Theme.primary,
+              ),
+            ),
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$discountLabel${c.estimatedDiscount > 0 ? ' • Save ${formatAttendanceCurrency(c.estimatedDiscount, curr)}' : ''}',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AttendanceV2Theme.textPrimary,
+                  ),
+                ),
+                if (c.description != null && c.description!.isNotEmpty)
+                  Text(
+                    c.description!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: AttendanceV2Theme.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: isApplied
+                ? onRemoveCoupon
+                : () => onSelectCoupon?.call(c.code),
+            style: TextButton.styleFrom(
+              foregroundColor:
+                  isApplied ? Colors.red.shade600 : AttendanceV2Theme.primary,
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              isApplied ? 'Applied ×' : 'Apply',
+              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
             ),
           ),
         ],

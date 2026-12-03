@@ -857,9 +857,9 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: _isSubmitting ? null : () => _logExtraFieldLocation(poll),
-                icon: Icon(Icons.add_location_alt_outlined, size: 16.sp),
+                icon: Icon(Icons.camera_alt_outlined, size: 16.sp),
                 label: Text(
-                  'Log Another Field Location (${poll.myVote!.fieldLocations.length} logged)',
+                  'Punch In New Field Location (${poll.myVote!.fieldLocations.length} logged)',
                   style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -877,6 +877,18 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   Future<void> _logExtraFieldLocation(AttendancePoll poll) async {
     final myVote = poll.myVote;
     if (myVote == null || _isSubmitting) return;
+    // Repeat photo attendance capture for every new field punch-in
+    final photoPath = await Navigator.push<String?>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AttendanceCameraScreen(
+          groupName: widget.groupName,
+          memberCount: widget.groupMembers?.length ?? 0,
+        ),
+      ),
+    );
+    if (photoPath == null || photoPath.isEmpty || !mounted) return;
+
     setState(() => _isSubmitting = true);
     try {
       await _controller.vote(
@@ -884,9 +896,13 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         optionId: myVote.optionId,
         workMode: 'field_location',
         addFieldLocation: true,
+        photoPath: photoPath,
       );
       if (!mounted) return;
-      _showSnack('Location Logged', 'Field visit location added to today\'s attendance.');
+      _showSnack(
+        'Field Punch-In Logged',
+        'Photo & location recorded for your field visit.',
+      );
     } catch (e) {
       if (mounted) _showSnack('Failed', e.toString(), isError: true);
     } finally {

@@ -406,6 +406,41 @@ class AttendanceMyMembersRes {
   }
 }
 
+class AttendanceCouponModel {
+  final int id;
+  final String code;
+  final String? description;
+  final String discountType;
+  final double discountValue;
+  final double? maxDiscountAmount;
+  final double estimatedDiscount;
+
+  AttendanceCouponModel({
+    required this.id,
+    required this.code,
+    this.description,
+    required this.discountType,
+    required this.discountValue,
+    this.maxDiscountAmount,
+    this.estimatedDiscount = 0,
+  });
+
+  factory AttendanceCouponModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceCouponModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      code: (json['code'] ?? '').toString(),
+      description: json['description']?.toString(),
+      discountType: (json['discountType'] ?? 'percentage').toString(),
+      discountValue: double.tryParse('${json['discountValue'] ?? 0}') ?? 0.0,
+      maxDiscountAmount: json['maxDiscountAmount'] != null
+          ? double.tryParse('${json['maxDiscountAmount']}')
+          : null,
+      estimatedDiscount:
+          double.tryParse('${json['estimatedDiscount'] ?? 0}') ?? 0.0,
+    );
+  }
+}
+
 String formatAttendanceCurrency(num amount, String currency) {
   return CurrencyFormat.format(amount, currency);
 }

@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +83,8 @@ class SafetyDashboardView extends StatelessWidget {
                 _buildTopBanner(),
                 SizedBox(height: 12.h),
                 _buildPlansBanner(),
+                SizedBox(height: 10.h),
+                _buildManageSavedBanner(),
                 SizedBox(height: 18.h),
                 _buildSectionTitle(context.l10n.safety_chooseFeature),
                 SizedBox(height: 13.h),
@@ -145,6 +148,38 @@ class SafetyDashboardView extends StatelessWidget {
             Expanded(
               child: Text(
                 'View Single & Group Plans / Start 7-Day Free Trial',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                  color: _textColorDark,
+                ),
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios, size: 14.sp, color: _primaryColor),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManageSavedBanner() {
+    return GestureDetector(
+      onTap: () => Get.to(() => const SafeSavedItemsScreen()),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.list_alt_rounded, color: _primaryColor, size: 22.sp),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                'View Created Zones, Routes & Alert Logs',
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
