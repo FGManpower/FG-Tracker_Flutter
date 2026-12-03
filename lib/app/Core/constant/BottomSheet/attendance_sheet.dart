@@ -1533,7 +1533,8 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     final status = widget.subscriptionStatus;
     if (status == null || !mounted) return;
     try {
-      final plans = await AttendanceSubscriptionRepo.getPlans();
+      final plansRes = await AttendanceSubscriptionRepo.getPlans();
+      final plans = plansRes.plans;
       if (!mounted) return;
       final match = plans.where((p) => p.id == status.planId && p.safeZoneAddonEnabled).toList();
       final fallback = plans.where((p) => p.safeZoneAddonEnabled).toList();
