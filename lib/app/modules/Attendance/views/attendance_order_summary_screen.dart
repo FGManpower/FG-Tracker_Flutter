@@ -45,6 +45,7 @@ class _AttendanceOrderSummaryScreenState
   @override
   void initState() {
     super.initState();
+    _includeSafeZone = widget.orderPurpose == 'topup_safezone';
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);

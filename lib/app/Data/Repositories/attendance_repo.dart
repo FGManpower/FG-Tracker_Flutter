@@ -196,6 +196,7 @@ class AttendanceRepo {
     required String startTime,
     required String endTime,
     int notifyBeforeMinutes = 30,
+    List<int>? activeDays,
     String? fixedLocationName,
     bool safeZoneEnabled = false,
     String? safeZoneName,
@@ -219,6 +220,7 @@ class AttendanceRepo {
         "startTime": startTime,
         "endTime": endTime,
         "notifyBeforeMinutes": notifyBeforeMinutes,
+        if (activeDays != null) "activeDays": activeDays,
         if (fixedLocationName != null && fixedLocationName.isNotEmpty)
           "fixedLocationName": fixedLocationName,
         if (safeZoneEnabled) ...{

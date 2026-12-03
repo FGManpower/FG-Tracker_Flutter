@@ -11,6 +11,7 @@ import '../../../modules/Attendance/controller/attendance_controller.dart';
 import '../../../modules/Attendance/models/attendance_subscription_models.dart';
 import '../../../modules/Attendance/views/attendance_assign_member_screen.dart';
 import '../../../modules/Attendance/views/attendance_history_screen.dart';
+import '../../../modules/Attendance/views/attendance_order_summary_screen.dart';
 import '../../../modules/Attendance/views/attendance_plan_details_screen.dart';
 import '../../../modules/Attendance/views/attendance_safe_zone_picker_screen.dart';
 import '../../../modules/Attendance/views/attendance_trial_details_screen.dart';
@@ -118,6 +119,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       const TimeOfDay(hour: 9, minute: 30).obs;
   final Rx<TimeOfDay> _endTime =
       const TimeOfDay(hour: 18, minute: 30).obs;
+  final RxList<int> _activeDays = <int>[0, 1, 2, 3, 4, 5, 6].obs;
 
   // Safe Zone Geofence Add-On fields
   final RxBool _safeZoneEnabled = false.obs;
@@ -135,8 +137,6 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
   /// Option that requires a live photo (-1 = none). Defaults to "Present".
   final RxInt _selectedOptionIndex = 0.obs;
   final RxBool _allowVoteChange = true.obs;
-  /// "Close at end of day" is coming soon: off and not changeable for now.
-  final RxBool _autoClose = false.obs;
 
   void _toggleOption(int index) {
     if (_selectedOptionIndex.value == index) {
@@ -418,6 +418,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
           startTime: fmtTime(_startTime.value),
           endTime: fmtTime(_endTime.value),
           notifyBeforeMinutes: 30,
+          activeDays: _activeDays.toList(),
           safeZoneEnabled: _safeZoneEnabled.value,
           safeZoneName: _safeZoneName.value,
           safeZoneLat: _safeZoneLat.value,
@@ -1438,6 +1439,55 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                   ),
                 ],
               ),
+              SizedBox(height: 10.h),
+              Text(
+                'Active Days',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF475569),
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Wrap(
+                spacing: 6.w,
+                runSpacing: 6.h,
+                children: const [
+                  MapEntry(0, 'Sun'),
+                  MapEntry(1, 'Mon'),
+                  MapEntry(2, 'Tue'),
+                  MapEntry(3, 'Wed'),
+                  MapEntry(4, 'Thu'),
+                  MapEntry(5, 'Fri'),
+                  MapEntry(6, 'Sat'),
+                ].map((entry) {
+                  final sel = _activeDays.contains(entry.key);
+                  return FilterChip(
+                    selected: sel,
+                    label: Text(
+                      entry.value,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: sel ? Colors.white : const Color(0xFF334155),
+                      ),
+                    ),
+                    selectedColor: const Color(0xFF5A3EFE),
+                    checkmarkColor: Colors.white,
+                    backgroundColor: Colors.white,
+                    onSelected: (checked) {
+                      if (checked) {
+                        if (!_activeDays.contains(entry.key)) {
+                          _activeDays.add(entry.key);
+                          _activeDays.sort();
+                        }
+                      } else if (_activeDays.length > 1) {
+                        _activeDays.remove(entry.key);
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
               SizedBox(height: 8.h),
               Row(
                 children: [
@@ -1479,8 +1529,47 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     }
   }
 
+  Future<void> _unlockSafeZone() async {
+    final status = widget.subscriptionStatus;
+    if (status == null || !mounted) return;
+    try {
+      final plans = await AttendanceSubscriptionRepo.getPlans();
+      if (!mounted) return;
+      final match = plans.where((p) => p.id == status.planId && p.safeZoneAddonEnabled).toList();
+      final fallback = plans.where((p) => p.safeZoneAddonEnabled).toList();
+      final plan = match.isNotEmpty
+          ? match.first
+          : (fallback.isNotEmpty ? fallback.first : null);
+      if (plan == null) {
+        _showError('Safe Zone Unavailable', 'No Safe Zone add-on plan is currently available.');
+        return;
+      }
+      final unlocked = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => AttendanceOrderSummaryScreen(
+            plan: plan,
+            purchasedSeats: status.purchasedSeats > 0 ? status.purchasedSeats : 1,
+            groupId: widget.groupId,
+            subscriptionId: status.subscriptionId,
+            orderPurpose: 'topup_safezone',
+          ),
+        ),
+      );
+      if (unlocked == true && mounted) {
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showError('Unable to Open Upgrade', e.toString());
+      }
+    }
+  }
+
   Widget _buildSafeZoneSection() {
     final hasSafeZone = widget.subscriptionStatus?.hasSafeZone == true;
+    final canTopupSafeZone = !hasSafeZone &&
+        widget.subscriptionStatus?.hasActiveSubscription == true &&
+        widget.subscriptionStatus?.accessType == 'subscription';
     const radii = [100, 250, 500, 1000, 2000];
 
     return Obx(() {
@@ -1538,6 +1627,31 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                 ),
               ],
             ),
+            if (canTopupSafeZone) ...[
+              SizedBox(height: 8.h),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _unlockSafeZone,
+                  icon: Icon(Icons.add_moderator_rounded,
+                      size: 16.sp, color: const Color(0xFF5A3EFE)),
+                  label: Text(
+                    'Unlock Safe Zone Add-On',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF5A3EFE),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFF5A3EFE)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (hasSafeZone && enabled) ...[
               SizedBox(height: 10.h),
               Row(
@@ -1766,14 +1880,6 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
             title: appL10n.attendance_allowChange,
             subtitle: appL10n.attendance_allowChangeSubtitle,
             value: _allowVoteChange,
-          ),
-          toggleRow(
-            icon: Icons.timer_outlined,
-            title: appL10n.attendance_closeEndOfDay,
-            subtitle: appL10n.attendance_closeEndOfDaySubtitle(
-                appTime(DateTime(2000, 1, 1, 23, 59))),
-            value: _autoClose,
-            comingSoon: true,
           ),
         ],
       ),

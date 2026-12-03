@@ -62,6 +62,7 @@ class _AttendanceSafeZonePickerScreenState
   bool _searching = false;
   bool _resolvingAddress = false;
   List<Map<String, dynamic>> _suggestions = [];
+  final Map<String, List<Map<String, dynamic>>> _searchCache = {};
 
   @override
   void initState() {
@@ -94,13 +95,19 @@ class _AttendanceSafeZonePickerScreenState
       if (_suggestions.isNotEmpty) setState(() => _suggestions = []);
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 350), () {
+    _debounce = Timer(const Duration(milliseconds: 500), () {
       _fetchSuggestions(q);
     });
   }
 
   Future<void> _fetchSuggestions(String query) async {
     if (!mounted) return;
+    final key = query.toLowerCase();
+    final cached = _searchCache[key];
+    if (cached != null) {
+      setState(() => _suggestions = cached);
+      return;
+    }
     setState(() => _searching = true);
     try {
       final res = await _dio.get(
@@ -122,6 +129,10 @@ class _AttendanceSafeZonePickerScreenState
                 })
             .where((e) => e['lat'] != null && e['lng'] != null)
             .toList();
+        if (_searchCache.length >= 50) {
+          _searchCache.remove(_searchCache.keys.first);
+        }
+        _searchCache[key] = list;
         setState(() => _suggestions = list);
         return;
       }
@@ -224,17 +235,19 @@ class _AttendanceSafeZonePickerScreenState
               : (fallbackName ??
                   '${target.latitude.toStringAsFixed(5)}, ${target.longitude.toStringAsFixed(5)}');
         });
-        return;
       }
-    } catch (_) {}
-    if (mounted) {
-      setState(() {
-        if (_placeName.isEmpty) {
-          _placeName = fallbackName ??
-              '${target.latitude.toStringAsFixed(5)}, ${target.longitude.toStringAsFixed(5)}';
-        }
-        _resolvingAddress = false;
-      });
+    } catch (_) {
+      // Fallback handled in finally
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (_placeName.isEmpty) {
+            _placeName = fallbackName ??
+                '${target.latitude.toStringAsFixed(5)}, ${target.longitude.toStringAsFixed(5)}';
+          }
+          _resolvingAddress = false;
+        });
+      }
     }
   }
 
