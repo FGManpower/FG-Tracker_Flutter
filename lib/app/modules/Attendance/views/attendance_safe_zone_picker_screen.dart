@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -46,6 +48,12 @@ class _AttendanceSafeZonePickerScreenState
   static const List<int> _radii = [100, 250, 500, 1000, 2000];
 
   final TextEditingController _searchController = TextEditingController();
+  final Dio _dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 5),
+    receiveTimeout: const Duration(seconds: 5),
+    headers: {'User-Agent': 'FGTrackerApp/1.0'},
+  ));
+  Timer? _debounce;
   GoogleMapController? _mapController;
 
   late LatLng _selected;
@@ -53,6 +61,7 @@ class _AttendanceSafeZonePickerScreenState
   String _placeName = '';
   bool _searching = false;
   bool _resolvingAddress = false;
+  List<Map<String, dynamic>> _suggestions = [];
 
   @override
   void initState() {
@@ -72,9 +81,70 @@ class _AttendanceSafeZonePickerScreenState
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     _mapController?.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    final q = value.trim();
+    if (q.length < 2) {
+      if (_suggestions.isNotEmpty) setState(() => _suggestions = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      _fetchSuggestions(q);
+    });
+  }
+
+  Future<void> _fetchSuggestions(String query) async {
+    if (!mounted) return;
+    setState(() => _searching = true);
+    try {
+      final res = await _dio.get(
+        'https://nominatim.openstreetmap.org/search',
+        queryParameters: {
+          'q': query,
+          'format': 'jsonv2',
+          'limit': 6,
+          'addressdetails': 1,
+        },
+      );
+      if (res.data is List && mounted) {
+        final list = (res.data as List)
+            .whereType<Map>()
+            .map((e) => {
+                  'lat': double.tryParse('${e['lat']}'),
+                  'lng': double.tryParse('${e['lon']}'),
+                  'name': (e['display_name'] ?? query).toString(),
+                })
+            .where((e) => e['lat'] != null && e['lng'] != null)
+            .toList();
+        setState(() => _suggestions = list);
+        return;
+      }
+    } catch (_) {
+      // Fallback to device geocoder
+      try {
+        final locs =
+            await locationFromAddress(query).timeout(const Duration(seconds: 5));
+        if (mounted && locs.isNotEmpty) {
+          final items = <Map<String, dynamic>>[];
+          for (final l in locs.take(5)) {
+            items.add({
+              'lat': l.latitude,
+              'lng': l.longitude,
+              'name': '$query (${l.latitude.toStringAsFixed(4)}, ${l.longitude.toStringAsFixed(4)})',
+            });
+          }
+          setState(() => _suggestions = items);
+        }
+      } catch (_) {}
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
   }
 
   Future<void> _goToCurrentLocation() async {
@@ -100,22 +170,25 @@ class _AttendanceSafeZonePickerScreenState
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
     FocusScope.of(context).unfocus();
-    setState(() => _searching = true);
-    try {
-      final locations =
-          await locationFromAddress(query).timeout(const Duration(seconds: 6));
-      if (locations.isEmpty) {
-        Fluttertoast.showToast(msg: 'Location not found. Try a fuller address.');
-        return;
-      }
-      final first = locations.first;
-      final target = LatLng(first.latitude, first.longitude);
-      await _moveSelection(target, fallbackName: query);
-    } catch (_) {
-      Fluttertoast.showToast(msg: 'Could not find "$query".');
-    } finally {
-      if (mounted) setState(() => _searching = false);
+    await _fetchSuggestions(query);
+    if (_suggestions.isNotEmpty && mounted) {
+      final first = _suggestions.first;
+      await _selectSuggestion(first);
+    } else {
+      Fluttertoast.showToast(msg: 'Location not found. Try a fuller address.');
     }
+  }
+
+  Future<void> _selectSuggestion(Map<String, dynamic> item) async {
+    final lat = (item['lat'] as num).toDouble();
+    final lng = (item['lng'] as num).toDouble();
+    final name = item['name'].toString();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _suggestions = [];
+      _placeName = name;
+    });
+    await _moveSelection(LatLng(lat, lng), fallbackName: name);
   }
 
   Future<void> _moveSelection(LatLng target, {String? fallbackName}) async {
@@ -204,50 +277,104 @@ class _AttendanceSafeZonePickerScreenState
             },
           ),
 
-          // Search bar overlay
+          // Search bar + suggestions dropdown overlay
           Positioned(
             top: 12.h,
             left: 14.w,
             right: 14.w,
-            child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(14.r),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: Colors.white,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Material(
+                  elevation: 4,
                   borderRadius: BorderRadius.circular(14.r),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search_rounded, color: _accent),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => _searchLocation(),
-                        decoration: const InputDecoration(
-                          hintText: 'Search area, office address, city...',
-                          border: InputBorder.none,
-                          isDense: true,
+                  child: Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search_rounded, color: _accent),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            textInputAction: TextInputAction.search,
+                            onChanged: _onSearchChanged,
+                            onSubmitted: (_) => _searchLocation(),
+                            decoration: const InputDecoration(
+                              hintText: 'Search area, office address, city...',
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
                         ),
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _suggestions = []);
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                        SizedBox(width: 6.w),
+                        if (_searching)
+                          SizedBox(
+                            width: 18.w,
+                            height: 18.w,
+                            child: const CircularProgressIndicator(
+                                strokeWidth: 2),
+                          )
+                        else
+                          TextButton(
+                            onPressed: _searchLocation,
+                            child: const Text('Go'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_suggestions.isNotEmpty)
+                  Material(
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: Container(
+                      margin: EdgeInsets.only(top: 6.h),
+                      constraints: BoxConstraints(maxHeight: 240.h),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.symmetric(vertical: 4.h),
+                        itemCount: _suggestions.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1),
+                        itemBuilder: (_, idx) {
+                          final item = _suggestions[idx];
+                          return ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.location_on_outlined,
+                                color: _accent, size: 20),
+                            title: Text(
+                              item['name'].toString(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5.sp),
+                            ),
+                            onTap: () => _selectSuggestion(item),
+                          );
+                        },
                       ),
                     ),
-                    if (_searching)
-                      SizedBox(
-                        width: 18.w,
-                        height: 18.w,
-                        child: const CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    else
-                      TextButton(
-                        onPressed: _searchLocation,
-                        child: const Text('Go'),
-                      ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
           ),
 
