@@ -84,8 +84,11 @@ class SafeZoneView extends StatelessWidget {
           SizedBox(height: 24.h),
           SafeSaveButton(
             text: context.l10n.safeZone_saveActivate,
-            onPressed: () {
-              showSafeZoneAlertSheet(context);
+            onPressed: () async {
+              final ok = await controller.saveAndActivateSafeZone(isGroup: false);
+              if (ok && context.mounted) {
+                showSafeZoneAlertSheet(context);
+              }
             },
           ),
           const SafeFooterNote(),
@@ -131,8 +134,11 @@ class SafeZoneView extends StatelessWidget {
           SizedBox(height: 24.h),
           SafeSaveButton(
             text: context.l10n.safeZone_saveActivateGroup,
-            onPressed: () {
-              showSafeZoneAlertSheet(context);
+            onPressed: () async {
+              final ok = await controller.saveAndActivateSafeZone(isGroup: true);
+              if (ok && context.mounted) {
+                showSafeZoneAlertSheet(context);
+              }
             },
           ),
           const SafeFooterNote(),

@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 class PlaceSuggestion {
   final String description;
   final double latitude;
@@ -31,8 +33,20 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   final RxString selectedIndividualMember = 'Vikram Singh'.obs;
   final RxString memberPhone = '+91 98765 43211'.obs;
+  final RxnInt selectedTargetUserId = RxnInt();
 
   final RxString selectedGroup = 'FG Manpower Team'.obs;
+  final RxnInt selectedGroupId = RxnInt();
+
+  final RxBool isPolygonMode = false.obs;
+  final RxList<LatLng> polygonPoints = <LatLng>[].obs;
+  final RxBool scheduleEnabled = false.obs;
+  final RxString startTime = '09:00'.obs;
+  final RxString endTime = '18:00'.obs;
+  final RxList<int> activeDays = <int>[1, 2, 3, 4, 5].obs;
+
+  final RxBool isSaving = false.obs;
+  final RxList<SafeZoneModel> savedZones = <SafeZoneModel>[].obs;
 
   final List<double> radiusOptions = [100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0];
   final RxInt individualRadiusIndex = 2.obs;
@@ -64,6 +78,62 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         suggestions.clear();
       }
     }, time: const Duration(milliseconds: 200));
+
+    loadSavedZones();
+  }
+
+  Future<void> loadSavedZones() async {
+    try {
+      final zones = await SafeModuleRepo.getSafeZones();
+      savedZones.assignAll(zones);
+    } catch (e) {
+      AppLog.e('loadSavedZones error: $e');
+    }
+  }
+
+  Future<bool> saveAndActivateSafeZone({
+    required bool isGroup,
+    String? customName,
+  }) async {
+    if (isSaving.value) return false;
+    try {
+      isSaving.value = true;
+      final payload = <String, dynamic>{
+        'name': (customName != null && customName.trim().isNotEmpty)
+            ? customName.trim()
+            : (locationName.value.isNotEmpty ? locationName.value : 'Safe Zone'),
+        'targetType': isGroup ? 'group' : 'single',
+        if (isGroup && selectedGroupId.value != null) 'groupId': selectedGroupId.value,
+        if (!isGroup && selectedTargetUserId.value != null)
+          'targetUserId': selectedTargetUserId.value,
+        'zoneShape': isPolygonMode.value ? 'polygon' : 'circle',
+        if (!isPolygonMode.value) ...{
+          'centerLat': selectedLocation.value.latitude,
+          'centerLng': selectedLocation.value.longitude,
+          'radiusMeters': radiusFor(isGroup: isGroup).round(),
+        } else ...{
+          'polygonCoords': polygonPoints
+              .map((p) => {'lat': p.latitude, 'lng': p.longitude})
+              .toList(),
+        },
+        'scheduleEnabled': scheduleEnabled.value,
+        if (scheduleEnabled.value) ...{
+          'startTime': startTime.value,
+          'endTime': endTime.value,
+          'activeDays': activeDays.toList(),
+        },
+      };
+
+      final created = await SafeModuleRepo.createSafeZone(payload);
+      savedZones.insert(0, created);
+      Get.snackbar('Safe Zone Active', '${created.name} saved and monitoring started.');
+      return true;
+    } catch (e) {
+      Get.snackbar('Safe Zone', e.toString());
+      return false;
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   @override

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 
 class RouteOption {
   final String id;
@@ -50,11 +53,16 @@ class SafeRouteController extends GetxController
 
   final RxString selectedMember = "Rahul Verma".obs;
   final RxString memberPhone = "+91 98765 43210".obs;
+  final RxnInt selectedTargetUserId = RxnInt();
   final RxString startLocation = "Chembur, Mumbai".obs;
   final RxString destinationLocation = "Ghatkopar, Mumbai".obs;
 
   final RxString selectedGroup = "FG Manpower Team".obs;
+  final RxnInt selectedGroupId = RxnInt();
   final RxInt selectedGroupMemberIndex = 0.obs;
+
+  final RxBool isSaving = false.obs;
+  final RxList<SafeRouteModel> savedRoutes = <SafeRouteModel>[].obs;
 
   final List<GroupRouteMember> groupMembers = [
     GroupRouteMember(
@@ -136,6 +144,55 @@ class SafeRouteController extends GetxController
         reCenter(isGroup: tabController.index == 1);
       }
     });
+
+    loadSavedRoutes();
+  }
+
+  Future<void> loadSavedRoutes() async {
+    try {
+      final list = await SafeModuleRepo.getSafeRoutes();
+      savedRoutes.assignAll(list);
+    } catch (e) {
+      AppLog.e('loadSavedRoutes error: $e');
+    }
+  }
+
+  Future<bool> saveAndActivateSafeRoute({required bool isGroup}) async {
+    if (isSaving.value) return false;
+    try {
+      isSaving.value = true;
+      final points = polylineFor(selectedRouteId.value);
+      final routeOpt = selectedRoute;
+      final payload = <String, dynamic>{
+        'name': '${startLocation.value} -> ${destinationLocation.value} (${routeOpt.name})',
+        'targetType': isGroup ? 'group' : 'single',
+        if (isGroup && selectedGroupId.value != null) 'groupId': selectedGroupId.value,
+        if (!isGroup && selectedTargetUserId.value != null)
+          'targetUserId': selectedTargetUserId.value,
+        'originName': startLocation.value,
+        'originLat': points.first.latitude,
+        'originLng': points.first.longitude,
+        'destinationName': destinationLocation.value,
+        'destinationLat': points.last.latitude,
+        'destinationLng': points.last.longitude,
+        'waypoints': points
+            .map((p) => {'lat': p.latitude, 'lng': p.longitude})
+            .toList(),
+        'distanceMeters': (routeOpt.distanceKm * 1000).round(),
+        'durationSeconds': routeOpt.etaMin * 60,
+        'corridorRadiusMeters': deviationFor(isGroup: isGroup).round(),
+      };
+
+      final created = await SafeModuleRepo.createSafeRoute(payload);
+      savedRoutes.insert(0, created);
+      Get.snackbar('Safe Route Active', '${created.name} saved and monitoring started.');
+      return true;
+    } catch (e) {
+      Get.snackbar('Safe Route', e.toString());
+      return false;
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   @override

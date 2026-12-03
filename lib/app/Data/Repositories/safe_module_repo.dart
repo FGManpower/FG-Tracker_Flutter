@@ -1,0 +1,178 @@
+import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+
+class SafeModuleRepo {
+  // ── Plans, Checkout & Subscriptions ───────────────────────────────────────
+  static Future<List<SafePlanModel>> getPlans({
+    String? featureType,
+    String? planType,
+    String? currency,
+  }) async {
+    final query = <String, dynamic>{};
+    if (featureType != null) query['featureType'] = featureType;
+    if (planType != null) query['planType'] = planType;
+    if (currency != null) query['currency'] = currency;
+
+    final response = await HttpUtil().get('/safe/plans', data: query);
+    final rawList = (response['data'] as List?) ?? const [];
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(SafePlanModel.fromJson)
+        .toList();
+  }
+
+  static Future<SafeOrderSummaryModel> getOrderSummary({
+    required int planId,
+    int purchasedSeats = 1,
+    String? couponCode,
+    String orderPurpose = 'new_subscription',
+  }) async {
+    final response = await HttpUtil().Authpost(
+      '/safe/orders/summary',
+      data: {
+        'planId': planId,
+        'purchasedSeats': purchasedSeats,
+        'orderPurpose': orderPurpose,
+        if (couponCode != null && couponCode.trim().isNotEmpty)
+          'couponCode': couponCode.trim(),
+      },
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return SafeOrderSummaryModel.fromJson(data);
+  }
+
+  static Future<Map<String, dynamic>> createOrder({
+    required int planId,
+    int? groupId,
+    int purchasedSeats = 1,
+    String? couponCode,
+    String orderPurpose = 'new_subscription',
+    int? subscriptionId,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      '/safe/payment/create-order',
+      data: {
+        'planId': planId,
+        if (groupId != null) 'groupId': groupId,
+        'purchasedSeats': purchasedSeats,
+        'orderPurpose': orderPurpose,
+        if (subscriptionId != null) 'subscriptionId': subscriptionId,
+        if (couponCode != null && couponCode.trim().isNotEmpty)
+          'couponCode': couponCode.trim(),
+      },
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> verifyPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      '/safe/payment/verify',
+      data: {
+        'razorpayOrderId': razorpayOrderId,
+        'razorpayPaymentId': razorpayPaymentId,
+        'razorpaySignature': razorpaySignature,
+      },
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> startTrial({
+    required String featureType,
+    int? groupId,
+  }) async {
+    final response = await HttpUtil().Authpost(
+      '/safe/trial/start',
+      data: {
+        'featureType': featureType,
+        if (groupId != null) 'groupId': groupId,
+      },
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<({List<SafeSubscriptionModel> owned, List<dynamic> trials})> getMySubscriptions() async {
+    final response = await HttpUtil().get('/safe/subscriptions/my');
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    final rawOwned = (data['myOwnedSubscriptions'] as List?) ?? const [];
+    final owned = rawOwned
+        .whereType<Map<String, dynamic>>()
+        .map(SafeSubscriptionModel.fromJson)
+        .toList();
+    final trials = (data['trials'] as List?) ?? const [];
+    return (owned: owned, trials: trials);
+  }
+
+  // ── Safe Zones ────────────────────────────────────────────────────────────
+  static Future<SafeZoneModel> createSafeZone(Map<String, dynamic> payload) async {
+    final response = await HttpUtil().Authpost('/safe-zones', data: payload);
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return SafeZoneModel.fromJson(data);
+  }
+
+  static Future<List<SafeZoneModel>> getSafeZones() async {
+    final response = await HttpUtil().get('/safe-zones');
+    final rawList = (response['data'] as List?) ?? const [];
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(SafeZoneModel.fromJson)
+        .toList();
+  }
+
+  static Future<SafeZoneModel> updateSafeZone(int id, Map<String, dynamic> payload) async {
+    final response = await HttpUtil().Authpatch('/safe-zones/$id', data: payload);
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return SafeZoneModel.fromJson(data);
+  }
+
+  static Future<void> deleteSafeZone(int id) async {
+    await HttpUtil().Authdelete('/safe-zones/$id');
+  }
+
+  // ── Safe Routes ───────────────────────────────────────────────────────────
+  static Future<SafeRouteModel> createSafeRoute(Map<String, dynamic> payload) async {
+    final response = await HttpUtil().Authpost('/safe-routes', data: payload);
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return SafeRouteModel.fromJson(data);
+  }
+
+  static Future<List<SafeRouteModel>> getSafeRoutes() async {
+    final response = await HttpUtil().get('/safe-routes');
+    final rawList = (response['data'] as List?) ?? const [];
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(SafeRouteModel.fromJson)
+        .toList();
+  }
+
+  static Future<SafeRouteModel> updateSafeRoute(int id, Map<String, dynamic> payload) async {
+    final response = await HttpUtil().Authpatch('/safe-routes/$id', data: payload);
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    return SafeRouteModel.fromJson(data);
+  }
+
+  // ── Alerts ────────────────────────────────────────────────────────────────
+  static Future<List<SafeAlertModel>> getAlerts({
+    String? category,
+    bool unreadOnly = false,
+  }) async {
+    final query = <String, dynamic>{};
+    if (category != null) query['category'] = category;
+    if (unreadOnly) query['unreadOnly'] = 'true';
+
+    final response = await HttpUtil().get('/safe/alerts', data: query);
+    final data = (response['data'] as Map<String, dynamic>?) ?? const {};
+    final rawAlerts = (data['alerts'] as List?) ?? const [];
+    return rawAlerts
+        .whereType<Map<String, dynamic>>()
+        .map(SafeAlertModel.fromJson)
+        .toList();
+  }
+
+  static Future<void> markAlertRead(int alertId) async {
+    await HttpUtil().Authpatch('/safe/alerts/$alertId/read', data: {});
+  }
+}
