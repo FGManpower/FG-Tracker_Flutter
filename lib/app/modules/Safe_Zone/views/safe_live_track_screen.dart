@@ -1,0 +1,643 @@
+import 'dart:async';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+class SafeLiveTrackScreen extends StatefulWidget {
+  final SafeZoneModel? zone;
+  final SafeRouteModel? route;
+  final VoidCallback? onEditPressed;
+
+  const SafeLiveTrackScreen({
+    Key? key,
+    this.zone,
+    this.route,
+    this.onEditPressed,
+  })  : assert(zone != null || route != null),
+        super(key: key);
+
+  @override
+  State<SafeLiveTrackScreen> createState() => _SafeLiveTrackScreenState();
+}
+
+class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
+  GoogleMapController? _mapCtrl;
+  StreamSubscription<Map<String, dynamic>>? _liveSub;
+  StreamSubscription<Map<String, dynamic>>? _consentSub;
+
+  bool _loading = true;
+  bool _followTarget = true;
+  int? _focusedUserId;
+  String _parentConsentStatus = 'accepted';
+  final List<SafeLiveMemberModel> _members = [];
+  List<LatLng> _routePoints = [];
+
+  bool get _isZone => widget.zone != null;
+  int get _refId => _isZone ? widget.zone!.id : widget.route!.id;
+  String get _title => _isZone ? widget.zone!.name : widget.route!.name;
+
+  @override
+  void initState() {
+    super.initState();
+    _parentConsentStatus =
+        _isZone ? widget.zone!.consentStatus : widget.route!.consentStatus;
+    if (!_isZone && widget.route!.encodedPolyline != null) {
+      _routePoints = _decodePolyline(widget.route!.encodedPolyline!);
+    }
+    _fetchLiveDetails();
+    _listenSockets();
+  }
+
+  @override
+  void dispose() {
+    _liveSub?.cancel();
+    _consentSub?.cancel();
+    _mapCtrl?.dispose();
+    super.dispose();
+  }
+
+  void _listenSockets() {
+    final socketService = SocketService.instance;
+    _liveSub = socketService.safeLiveUpdateStream.listen((data) {
+      final cat = data['category']?.toString();
+      final idKey = _isZone ? 'safeZoneId' : 'safeRouteId';
+      final expectedCat = _isZone ? 'safe_zone' : 'safe_route';
+      if (cat != expectedCat) return;
+      if ((data[idKey] as num?)?.toInt() != _refId) return;
+
+      final uid = (data['userId'] as num?)?.toInt();
+      final lat = double.tryParse(data['latitude']?.toString() ?? '');
+      final lng = double.tryParse(data['longitude']?.toString() ?? '');
+      if (uid == null || lat == null || lng == null) return;
+
+      if (!mounted) return;
+      setState(() {
+        _parentConsentStatus = 'accepted';
+        final idx = _members.indexWhere((m) => m.userId == uid);
+        final memberStatus = (data['memberStatus'] ?? 'unknown').toString();
+        final dist = (data['distanceMeters'] as num?)?.toDouble();
+        final checkedAt = data['lastCheckedAt'] != null
+            ? DateTime.tryParse(data['lastCheckedAt'].toString())
+            : DateTime.now();
+
+        if (idx >= 0) {
+          _members[idx]
+            ..latitude = lat
+            ..longitude = lng
+            ..status = memberStatus
+            ..consentStatus = 'accepted'
+            ..isOnline = true
+            ..distanceMeters = dist
+            ..lastSeen = checkedAt ?? DateTime.now();
+        } else {
+          _members.add(
+            SafeLiveMemberModel(
+              userId: uid,
+              name: 'Member #$uid',
+              status: memberStatus,
+              consentStatus: 'accepted',
+              latitude: lat,
+              longitude: lng,
+              isOnline: true,
+              lastSeen: checkedAt ?? DateTime.now(),
+              distanceMeters: dist,
+            ),
+          );
+        }
+      });
+
+      if (_followTarget && (_focusedUserId == null || _focusedUserId == uid)) {
+        _animateTo(LatLng(lat, lng));
+      }
+    });
+
+    _consentSub = socketService.safeConsentUpdateStream.listen((data) {
+      final cat = data['category']?.toString();
+      final expectedCat = _isZone ? 'safe_zone' : 'safe_route';
+      if (cat != expectedCat) return;
+      if ((data['referenceId'] as num?)?.toInt() != _refId) return;
+
+      final uid = (data['userId'] as num?)?.toInt();
+      final newConsent = (data['consentStatus'] ?? 'pending').toString();
+      if (!mounted) return;
+
+      setState(() {
+        if ((_isZone ? widget.zone!.targetType : widget.route!.targetType) == 'single') {
+          _parentConsentStatus = newConsent;
+        }
+        if (uid != null) {
+          final idx = _members.indexWhere((m) => m.userId == uid);
+          if (idx >= 0) {
+            _members[idx].consentStatus = newConsent;
+          }
+        }
+      });
+
+      if (newConsent == 'accepted') {
+        _fetchLiveDetails();
+      }
+    });
+  }
+
+  Future<void> _fetchLiveDetails() async {
+    try {
+      final detail = _isZone
+          ? await SafeModuleRepo.getSafeZoneById(_refId)
+          : await SafeModuleRepo.getSafeRouteById(_refId);
+      if (!mounted) return;
+
+      final rawStates = (detail['memberStates'] as List?) ?? const [];
+      final parsedMembers = rawStates
+          .whereType<Map>()
+          .map((e) => SafeLiveMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      List<LatLng> pts = _routePoints;
+      if (!_isZone && detail['waypoints'] is List) {
+        final wps = (detail['waypoints'] as List)
+            .whereType<Map>()
+            .map((e) {
+              final la = double.tryParse(e['lat']?.toString() ?? '');
+              final ln = double.tryParse(e['lng']?.toString() ?? '');
+              return (la != null && ln != null) ? LatLng(la, ln) : null;
+            })
+            .whereType<LatLng>()
+            .toList();
+        if (wps.isNotEmpty) pts = wps;
+      }
+
+      setState(() {
+        _parentConsentStatus =
+            (detail['consentStatus'] ?? _parentConsentStatus).toString();
+        _members
+          ..clear()
+          ..addAll(parsedMembers);
+        _routePoints = pts;
+        _loading = false;
+      });
+
+      // Focus first accepted member with coordinates
+      final firstWithLoc = _members.firstWhereOrNull(
+        (m) => m.consentStatus == 'accepted' && m.latitude != null && m.longitude != null,
+      );
+      if (firstWithLoc != null) {
+        _focusedUserId ??= firstWithLoc.userId;
+        _animateTo(LatLng(firstWithLoc.latitude!, firstWithLoc.longitude!));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _animateTo(LatLng target) {
+    _mapCtrl?.animateCamera(CameraUpdate.newLatLngZoom(target, 16));
+  }
+
+  LatLng _initialCenter() {
+    final live = _members.firstWhereOrNull(
+      (m) => m.consentStatus == 'accepted' && m.latitude != null && m.longitude != null,
+    );
+    if (live != null) return LatLng(live.latitude!, live.longitude!);
+
+    if (_isZone) {
+      final z = widget.zone!;
+      if (z.centerLat != null && z.centerLng != null) {
+        return LatLng(z.centerLat!, z.centerLng!);
+      }
+      if (z.polygonCoords != null && z.polygonCoords!.isNotEmpty) {
+        return LatLng(z.polygonCoords!.first['lat']!, z.polygonCoords!.first['lng']!);
+      }
+      return const LatLng(19.0760, 72.8777);
+    } else {
+      return LatLng(widget.route!.originLat, widget.route!.originLng);
+    }
+  }
+
+  Set<Circle> _buildCircles() {
+    if (_isZone && widget.zone!.zoneShape == 'circle') {
+      final z = widget.zone!;
+      if (z.centerLat != null && z.centerLng != null) {
+        return {
+          Circle(
+            circleId: CircleId('zone_${z.id}'),
+            center: LatLng(z.centerLat!, z.centerLng!),
+            radius: (z.radiusMeters ?? 200).toDouble(),
+            fillColor: SafeColors.primary.withOpacity(0.16),
+            strokeColor: SafeColors.primary,
+            strokeWidth: 2,
+          ),
+        };
+      }
+    }
+    return {};
+  }
+
+  Set<Polygon> _buildPolygons() {
+    if (_isZone &&
+        widget.zone!.zoneShape == 'polygon' &&
+        (widget.zone!.polygonCoords?.length ?? 0) >= 3) {
+      final pts = widget.zone!.polygonCoords!
+          .map((e) => LatLng(e['lat']!, e['lng']!))
+          .toList();
+      return {
+        Polygon(
+          polygonId: PolygonId('poly_${widget.zone!.id}'),
+          points: pts,
+          fillColor: SafeColors.primary.withOpacity(0.16),
+          strokeColor: SafeColors.primary,
+          strokeWidth: 2,
+        ),
+      };
+    }
+    return {};
+  }
+
+  Set<Polyline> _buildPolylines() {
+    if (!_isZone && _routePoints.length >= 2) {
+      return {
+        Polyline(
+          polylineId: PolylineId('route_${widget.route!.id}'),
+          points: _routePoints,
+          color: SafeColors.primary,
+          width: 5,
+        ),
+      };
+    }
+    return {};
+  }
+
+  Set<Marker> _buildMarkers() {
+    final markers = <Marker>{};
+
+    if (!_isZone) {
+      final r = widget.route!;
+      markers.add(
+        Marker(
+          markerId: const MarkerId('origin'),
+          position: LatLng(r.originLat, r.originLng),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          infoWindow: InfoWindow(title: 'Start', snippet: r.originName ?? ''),
+        ),
+      );
+      markers.add(
+        Marker(
+          markerId: const MarkerId('destination'),
+          position: LatLng(r.destinationLat, r.destinationLng),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
+          infoWindow: InfoWindow(title: 'Destination', snippet: r.destinationName ?? ''),
+        ),
+      );
+    }
+
+    for (final m in _members) {
+      if (m.consentStatus != 'accepted' || m.latitude == null || m.longitude == null) {
+        continue;
+      }
+      double hue = BitmapDescriptor.hueOrange;
+      if (m.status == 'inside' || m.status == 'on_route') {
+        hue = BitmapDescriptor.hueGreen;
+      } else if (m.status == 'outside' || m.status == 'deviated') {
+        hue = BitmapDescriptor.hueRed;
+      } else if (m.status == 'arrived') {
+        hue = BitmapDescriptor.hueBlue;
+      }
+      markers.add(
+        Marker(
+          markerId: MarkerId('member_${m.userId}'),
+          position: LatLng(m.latitude!, m.longitude!),
+          icon: BitmapDescriptor.defaultMarkerWithHue(hue),
+          infoWindow: InfoWindow(
+            title: m.name,
+            snippet: _formatStatusLabel(m.status, m.distanceMeters),
+          ),
+        ),
+      );
+    }
+    return markers;
+  }
+
+  String _formatStatusLabel(String status, double? dist) {
+    switch (status) {
+      case 'inside':
+        return 'Inside Safe Zone';
+      case 'outside':
+        return 'Outside Safe Zone';
+      case 'on_route':
+        return 'On Route';
+      case 'deviated':
+        return dist != null ? 'Deviated (${dist.round()}m off route)' : 'Off Route';
+      case 'arrived':
+        return 'Arrived at Destination';
+      default:
+        return 'Waiting for GPS ping';
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'inside':
+      case 'on_route':
+        return Colors.green.shade700;
+      case 'outside':
+      case 'deviated':
+        return Colors.red.shade700;
+      case 'arrived':
+        return Colors.blue.shade700;
+      default:
+        return Colors.orange.shade700;
+    }
+  }
+
+  String _timeAgo(DateTime? dt) {
+    if (dt == null) return 'No ping yet';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inSeconds < 15) return 'Just now';
+    if (diff.inSeconds < 60) return '${diff.inSeconds}s ago';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    return '${diff.inHours}h ago';
+  }
+
+  List<LatLng> _decodePolyline(String encoded) {
+    final List<LatLng> poly = [];
+    int index = 0, len = encoded.length;
+    int lat = 0, lng = 0;
+    while (index < len) {
+      int b, shift = 0, result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      final dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+      lat += dlat;
+      shift = 0;
+      result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      final dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+      lng += dlng;
+      poly.add(LatLng(lat / 1e5, lng / 1e5));
+    }
+    return poly;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final socketConnected = SocketService.instance.isSocketConnected;
+    final targetType = _isZone ? widget.zone!.targetType : widget.route!.targetType;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: SafeColors.primary,
+        foregroundColor: Colors.white,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_title, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+            Row(
+              children: [
+                Icon(
+                  Icons.circle,
+                  size: 8.r,
+                  color: socketConnected ? Colors.greenAccent : Colors.orangeAccent,
+                ),
+                SizedBox(width: 5.w),
+                Text(
+                  socketConnected ? 'LIVE TRACKING' : 'RECONNECTING...',
+                  style: TextStyle(fontSize: 10.sp, color: Colors.white70),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _fetchLiveDetails,
+          ),
+          if (widget.onEditPressed != null)
+            IconButton(
+              tooltip: 'Edit',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onEditPressed?.call();
+              },
+            ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          GoogleMap(
+            initialCameraPosition: CameraPosition(target: _initialCenter(), zoom: 15),
+            onMapCreated: (ctrl) => _mapCtrl = ctrl,
+            onCameraMoveStarted: () {
+              if (_followTarget) setState(() => _followTarget = false);
+            },
+            circles: _buildCircles(),
+            polygons: _buildPolygons(),
+            polylines: _buildPolylines(),
+            markers: _buildMarkers(),
+            myLocationButtonEnabled: false,
+            zoomControlsEnabled: false,
+          ),
+          if (_loading)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LinearProgressIndicator(minHeight: 3),
+            ),
+          Positioned(
+            right: 14.w,
+            bottom: 185.h,
+            child: FloatingActionButton.small(
+              backgroundColor: Colors.white,
+              foregroundColor: SafeColors.primary,
+              onPressed: () {
+                setState(() => _followTarget = true);
+                final focus = _members.firstWhereOrNull(
+                  (m) =>
+                      (_focusedUserId == null || m.userId == _focusedUserId) &&
+                      m.consentStatus == 'accepted' &&
+                      m.latitude != null &&
+                      m.longitude != null,
+                );
+                if (focus != null) {
+                  _animateTo(LatLng(focus.latitude!, focus.longitude!));
+                } else {
+                  _animateTo(_initialCenter());
+                }
+              },
+              child: Icon(_followTarget ? Icons.gps_fixed : Icons.gps_not_fixed),
+            ),
+          ),
+          Positioned(
+            left: 12.w,
+            right: 12.w,
+            bottom: 16.h,
+            child: Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: targetType == 'single' && _parentConsentStatus != 'accepted'
+                  ? _buildConsentBanner(_parentConsentStatus)
+                  : _buildMembersPanel(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConsentBanner(String consent) {
+    final isPending = consent == 'pending';
+    return Row(
+      children: [
+        Icon(
+          isPending ? Icons.hourglass_top_rounded : Icons.block_rounded,
+          color: isPending ? Colors.orange.shade700 : Colors.red.shade700,
+          size: 26.r,
+        ),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isPending ? 'Waiting for User Acceptance' : 'Tracking Declined by User',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 2.h),
+              Text(
+                isPending
+                    ? 'Live location will appear automatically once the user accepts this request.'
+                    : 'The user rejected tracking for this ${_isZone ? 'Safe Zone' : 'Safe Route'}.',
+                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMembersPanel() {
+    if (_members.isEmpty) {
+      return Text(
+        'Waiting for initial GPS data from monitored member(s)...',
+        style: TextStyle(fontSize: 13.sp, color: Colors.grey.shade700),
+      );
+    }
+
+    return SizedBox(
+      height: 112.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _members.length,
+        separatorBuilder: (_, __) => SizedBox(width: 10.w),
+        itemBuilder: (_, i) {
+          final m = _members[i];
+          final accepted = m.consentStatus == 'accepted';
+          final color = accepted ? _statusColor(m.status) : Colors.grey.shade700;
+          final isFocused = _focusedUserId == m.userId;
+
+          return InkWell(
+            onTap: () {
+              setState(() {
+                _focusedUserId = m.userId;
+                _followTarget = true;
+              });
+              if (accepted && m.latitude != null && m.longitude != null) {
+                _animateTo(LatLng(m.latitude!, m.longitude!));
+              }
+            },
+            child: Container(
+              width: _members.length == 1 ? 310.w : 230.w,
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                color: isFocused ? SafeColors.primary.withOpacity(0.06) : Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: isFocused ? SafeColors.primary : SafeColors.border,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 9.r,
+                        color: accepted && m.isOnline ? Colors.green : Colors.grey,
+                      ),
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          m.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp),
+                        ),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                        decoration: BoxDecoration(
+                          color: color.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          accepted
+                              ? _formatStatusLabel(m.status, m.distanceMeters)
+                              : m.consentStatus.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.bold,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    accepted
+                        ? (m.latitude != null
+                            ? '${m.latitude!.toStringAsFixed(5)}, ${m.longitude!.toStringAsFixed(5)}'
+                            : 'No coordinates yet')
+                        : 'Consent ${m.consentStatus}',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700),
+                  ),
+                  Text(
+                    'Updated: ${_timeAgo(m.lastSeen)}',
+                    style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade500),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

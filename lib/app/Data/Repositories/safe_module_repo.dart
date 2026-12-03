@@ -221,4 +221,20 @@ class SafeModuleRepo {
     final response = await HttpUtil().get('/safe-routes/$id');
     return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
   }
+
+  static Future<Map<String, dynamic>> respondToSafeZone(int id, String action) async {
+    final response = await HttpUtil().Authpost(
+      '/safe-zones/$id/respond',
+      data: {'action': action},
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> respondToSafeRoute(int id, String action) async {
+    final response = await HttpUtil().Authpost(
+      '/safe-routes/$id/respond',
+      data: {'action': action},
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
 }

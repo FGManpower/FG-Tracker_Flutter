@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -96,6 +97,36 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       await SafeModuleRepo.markAlertRead(a.id);
       await _loadAll();
     } catch (_) {}
+  }
+
+  Future<void> _respondToZone(SafeZoneModel z, String action) async {
+    try {
+      await SafeModuleRepo.respondToSafeZone(z.id, action);
+      await _loadAll();
+      Get.snackbar(
+        action == 'accept' ? 'Accepted' : 'Declined',
+        action == 'accept'
+            ? 'Live tracking is now enabled for "${z.name}".'
+            : 'You declined tracking for "${z.name}".',
+      );
+    } catch (e) {
+      Get.snackbar('Error', e.toString());
+    }
+  }
+
+  Future<void> _respondToRoute(SafeRouteModel r, String action) async {
+    try {
+      await SafeModuleRepo.respondToSafeRoute(r.id, action);
+      await _loadAll();
+      Get.snackbar(
+        action == 'accept' ? 'Accepted' : 'Declined',
+        action == 'accept'
+            ? 'Live tracking is now enabled for "${r.name}".'
+            : 'You declined tracking for "${r.name}".',
+      );
+    } catch (e) {
+      Get.snackbar('Error', e.toString());
+    }
   }
 
   @override
@@ -691,7 +722,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   itemBuilder: (_, i) {
                     final z = filtered[i];
                     return InkWell(
-                      onTap: z.isCreatedByMe ? () => _openZoneDetailAndEdit(z) : null,
+                      onTap: z.isCreatedByMe
+                          ? () => Get.to(
+                                () => SafeLiveTrackScreen(
+                                  zone: z,
+                                  onEditPressed: () => _openZoneDetailAndEdit(z),
+                                ),
+                              )
+                          : null,
                       child: Container(
                         padding: EdgeInsets.all(14.w),
                         decoration: BoxDecoration(
@@ -699,35 +737,73 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           borderRadius: BorderRadius.circular(14.r),
                           border: Border.all(color: SafeColors.border),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildRoleBadge(
-                                    isCreatedByMe: z.isCreatedByMe,
-                                    adminName: z.adminName,
-                                    targetName: z.targetName,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _buildRoleBadge(
+                                        isCreatedByMe: z.isCreatedByMe,
+                                        adminName: z.adminName,
+                                        targetName: z.targetName,
+                                      ),
+                                      Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'}${z.isCreatedByMe ? ' • Tap for live map' : ' • ${z.myConsentStatus.toUpperCase()}'}',
+                                        style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                                      ),
+                                    ],
                                   ),
-                                  Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'}${z.isCreatedByMe ? ' • Tap to view/edit' : ' • Read-only'}',
-                                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                                ),
+                                if (z.isCreatedByMe) ...[
+                                  IconButton(
+                                    tooltip: 'Edit',
+                                    icon: const Icon(Icons.edit_outlined, color: SafeColors.primary),
+                                    onPressed: () => _openZoneDetailAndEdit(z),
+                                  ),
+                                  Switch(
+                                    value: z.isActive,
+                                    activeColor: SafeColors.primary,
+                                    onChanged: (_) => _toggleZone(z),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                    onPressed: () => _deleteZone(z),
                                   ),
                                 ],
-                              ),
+                              ],
                             ),
-                            if (z.isCreatedByMe) ...[
-                              Switch(
-                                value: z.isActive,
-                                activeColor: SafeColors.primary,
-                                onChanged: (_) => _toggleZone(z),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                onPressed: () => _deleteZone(z),
+                            if (!z.isCreatedByMe && z.isConsentPending) ...[
+                              SizedBox(height: 10.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () => _respondToZone(z, 'reject'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                        side: const BorderSide(color: Colors.red),
+                                      ),
+                                      child: const Text('Reject'),
+                                    ),
+                                  ),
+                                  SizedBox(width: 10.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => _respondToZone(z, 'accept'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: SafeColors.primary,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Accept'),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],
@@ -759,7 +835,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   itemBuilder: (_, i) {
                     final r = filtered[i];
                     return InkWell(
-                      onTap: r.isCreatedByMe ? () => _openRouteDetailAndEdit(r) : null,
+                      onTap: r.isCreatedByMe
+                          ? () => Get.to(
+                                () => SafeLiveTrackScreen(
+                                  route: r,
+                                  onEditPressed: () => _openRouteDetailAndEdit(r),
+                                ),
+                              )
+                          : null,
                       child: Container(
                         padding: EdgeInsets.all(14.w),
                         decoration: BoxDecoration(
@@ -781,14 +864,48 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                 Expanded(
                                   child: Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
                                 ),
+                                if (r.isCreatedByMe)
+                                  IconButton(
+                                    tooltip: 'Edit',
+                                    icon: const Icon(Icons.edit_outlined, color: SafeColors.primary),
+                                    onPressed: () => _openRouteDetailAndEdit(r),
+                                  ),
                                 Chip(label: Text(r.status, style: TextStyle(fontSize: 11.sp))),
                               ],
                             ),
                             SizedBox(height: 4.h),
                             Text(
-                              '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m${r.isCreatedByMe ? ' • Tap to view/edit' : ' • Read-only'}',
+                              '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m${r.isCreatedByMe ? ' • Tap for live map' : ' • ${r.myConsentStatus.toUpperCase()}'}',
                               style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
                             ),
+                            if (!r.isCreatedByMe && r.isConsentPending) ...[
+                              SizedBox(height: 10.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () => _respondToRoute(r, 'reject'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                        side: const BorderSide(color: Colors.red),
+                                      ),
+                                      child: const Text('Reject'),
+                                    ),
+                                  ),
+                                  SizedBox(width: 10.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => _respondToRoute(r, 'accept'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: SafeColors.primary,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Accept'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                             if (r.isCreatedByMe && r.status == 'active') ...[
                               SizedBox(height: 8.h),
                               Row(

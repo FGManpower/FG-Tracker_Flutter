@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -16,6 +17,14 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   bool get isSocketConnected => _socket?.connected == true;
 
   final Set<String> connectedGroupIds = {};
+
+  final StreamController<Map<String, dynamic>> _safeLiveUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _safeConsentUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  Stream<Map<String, dynamic>> get safeLiveUpdateStream => _safeLiveUpdateController.stream;
+  Stream<Map<String, dynamic>> get safeConsentUpdateStream => _safeConsentUpdateController.stream;
 
   IO.Socket get socket {
     if (_socket == null) {
@@ -118,6 +127,38 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         );
       }
     });
+
+    void handleLiveUpdate(String category, dynamic res) {
+      if (res is Map) {
+        final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
+        data['category'] = category;
+        _safeLiveUpdateController.add(data);
+      }
+    }
+
+    _socket?.off('safe-zone-live-update');
+    _socket?.on('safe-zone-live-update', (res) => handleLiveUpdate('safe_zone', res));
+    _socket?.off('safe-route-live-update');
+    _socket?.on('safe-route-live-update', (res) => handleLiveUpdate('safe_route', res));
+
+    void handleConsentUpdate(String category, dynamic res) {
+      if (res is Map) {
+        final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
+        data['category'] = category;
+        _safeConsentUpdateController.add(data);
+        final statusText = data['consentStatus'] == 'accepted' ? 'Accepted' : 'Declined';
+        final label = category == 'safe_zone' ? 'Safe Zone' : 'Safe Route';
+        Get.snackbar(
+          '$label $statusText',
+          '${data['userName'] ?? 'Member'} $statusText tracking',
+        );
+      }
+    }
+
+    _socket?.off('safe-zone-consent-updated');
+    _socket?.on('safe-zone-consent-updated', (res) => handleConsentUpdate('safe_zone', res));
+    _socket?.off('safe-route-consent-updated');
+    _socket?.on('safe-route-consent-updated', (res) => handleConsentUpdate('safe_route', res));
 
     _socket?.off("group_dashboard_counts");
     _socket?.on("group_dashboard_counts", (res) {

@@ -148,10 +148,13 @@ class SafeZoneModel {
   final String timezone;
   final bool isActive;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
+  final String consentStatus; // 'pending' | 'accepted' | 'rejected'
+  final String myConsentStatus; // 'pending' | 'accepted' | 'rejected'
   final String? adminName;
   final String? targetName;
 
   bool get isCreatedByMe => ownershipRole == 'created_by_me';
+  bool get isConsentPending => myConsentStatus == 'pending';
 
   SafeZoneModel({
     required this.id,
@@ -173,6 +176,8 @@ class SafeZoneModel {
     this.timezone = 'Asia/Kolkata',
     this.isActive = true,
     this.ownershipRole = 'created_by_me',
+    this.consentStatus = 'accepted',
+    this.myConsentStatus = 'accepted',
     this.adminName,
     this.targetName,
   });
@@ -213,6 +218,8 @@ class SafeZoneModel {
       timezone: (json['timezone'] ?? 'Asia/Kolkata').toString(),
       isActive: json['isActive'] != false,
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
+      consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
+      myConsentStatus: (json['myConsentStatus'] ?? json['consentStatus'] ?? 'accepted').toString(),
       adminName: json['adminName']?.toString(),
       targetName: json['targetName']?.toString(),
     );
@@ -237,10 +244,13 @@ class SafeRouteModel {
   final int corridorRadiusMeters;
   final String status;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
+  final String consentStatus; // 'pending' | 'accepted' | 'rejected'
+  final String myConsentStatus; // 'pending' | 'accepted' | 'rejected'
   final String? adminName;
   final String? targetName;
 
   bool get isCreatedByMe => ownershipRole == 'created_by_me';
+  bool get isConsentPending => myConsentStatus == 'pending';
 
   SafeRouteModel({
     required this.id,
@@ -260,6 +270,8 @@ class SafeRouteModel {
     this.corridorRadiusMeters = 150,
     this.status = 'active',
     this.ownershipRole = 'created_by_me',
+    this.consentStatus = 'accepted',
+    this.myConsentStatus = 'accepted',
     this.adminName,
     this.targetName,
   });
@@ -283,8 +295,58 @@ class SafeRouteModel {
       corridorRadiusMeters: (json['corridorRadiusMeters'] as num?)?.toInt() ?? 150,
       status: (json['status'] ?? 'active').toString(),
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
+      consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
+      myConsentStatus: (json['myConsentStatus'] ?? json['consentStatus'] ?? 'accepted').toString(),
       adminName: json['adminName']?.toString(),
       targetName: json['targetName']?.toString(),
+    );
+  }
+}
+
+class SafeLiveMemberModel {
+  final int userId;
+  final String name;
+  final String mobileNo;
+  String status;
+  String consentStatus;
+  double? latitude;
+  double? longitude;
+  bool isOnline;
+  DateTime? lastSeen;
+  bool locationSharing;
+  double? distanceMeters;
+
+  SafeLiveMemberModel({
+    required this.userId,
+    required this.name,
+    this.mobileNo = '',
+    this.status = 'unknown',
+    this.consentStatus = 'pending',
+    this.latitude,
+    this.longitude,
+    this.isOnline = false,
+    this.lastSeen,
+    this.locationSharing = true,
+    this.distanceMeters,
+  });
+
+  factory SafeLiveMemberModel.fromJson(Map<String, dynamic> json) {
+    final userMap = json['user'] as Map<String, dynamic>?;
+    return SafeLiveMemberModel(
+      userId: (json['userId'] as num?)?.toInt() ?? (userMap?['UserId'] as num?)?.toInt() ?? 0,
+      name: (userMap?['Name'] ?? json['userName'] ?? 'Member').toString(),
+      mobileNo: (userMap?['MobileNo'] ?? '').toString(),
+      status: (json['status'] ?? 'unknown').toString(),
+      consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
+      latitude: double.tryParse((json['latitude'] ?? json['lastLat'])?.toString() ?? ''),
+      longitude: double.tryParse((json['longitude'] ?? json['lastLng'])?.toString() ?? ''),
+      isOnline: json['isOnline'] == true,
+      lastSeen: json['lastSeen'] != null
+          ? DateTime.tryParse(json['lastSeen'].toString())
+          : (json['lastCheckedAt'] != null ? DateTime.tryParse(json['lastCheckedAt'].toString()) : null),
+      locationSharing: json['locationSharing'] != false,
+      distanceMeters: (json['lastDeviationDistanceMeters'] as num?)?.toDouble() ??
+          (json['distanceMeters'] as num?)?.toDouble(),
     );
   }
 }
