@@ -362,6 +362,11 @@ class AttendancePoll {
   final String? eventDate;
   final String? eventTime;
   final String? location;
+  final bool safeZoneEnabled;
+  final String? safeZoneName;
+  final double? safeZoneLat;
+  final double? safeZoneLng;
+  final int? safeZoneRadiusMeters;
   final List<AttendanceOption> options;
   final String? photoRequiredOptionId;
   final bool allowVoteChange;
@@ -394,6 +399,11 @@ class AttendancePoll {
     this.eventDate,
     this.eventTime,
     this.location,
+    this.safeZoneEnabled = false,
+    this.safeZoneName,
+    this.safeZoneLat,
+    this.safeZoneLng,
+    this.safeZoneRadiusMeters,
     this.options = const [],
     this.photoRequiredOptionId,
     this.allowVoteChange = true,
@@ -488,6 +498,13 @@ class AttendancePoll {
       eventDate: _nonEmpty(json["eventDate"]),
       eventTime: _nonEmpty(json["eventTime"]),
       location: _nonEmpty(json["location"]),
+      safeZoneEnabled: json["safeZoneEnabled"] == true,
+      safeZoneName: _nonEmpty(json["safeZoneName"]),
+      safeZoneLat: _toDouble(json["safeZoneLat"]),
+      safeZoneLng: _toDouble(json["safeZoneLng"]),
+      safeZoneRadiusMeters: json["safeZoneRadiusMeters"] != null
+          ? _toInt(json["safeZoneRadiusMeters"])
+          : null,
       options: options,
       photoRequiredOptionId: _nonEmpty(json["photoRequiredOptionId"]),
       allowVoteChange: json["allowVoteChange"] is bool

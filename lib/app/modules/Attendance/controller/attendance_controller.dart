@@ -384,6 +384,11 @@ class AttendanceController extends GetxController {
     String? photoRequiredOptionLabel,
     bool allowVoteChange = true,
     DateTime? deadlineAt,
+    bool safeZoneEnabled = false,
+    String? safeZoneName,
+    double? safeZoneLat,
+    double? safeZoneLng,
+    int? safeZoneRadiusMeters,
   }) async {
     final res = await AttendanceRepo.createPoll(
       groupId: groupId,
@@ -393,6 +398,11 @@ class AttendanceController extends GetxController {
       eventTime: eventTime,
       startTime: startTime,
       endTime: endTime,
+      safeZoneEnabled: safeZoneEnabled,
+      safeZoneName: safeZoneName,
+      safeZoneLat: safeZoneLat,
+      safeZoneLng: safeZoneLng,
+      safeZoneRadiusMeters: safeZoneRadiusMeters,
       options: [
         for (int i = 0; i < options.length; i++)
           {

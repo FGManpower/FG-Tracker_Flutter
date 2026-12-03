@@ -55,6 +55,7 @@ class AttendanceSubscriptionRepo {
     required int purchasedSeats,
     String? couponCode,
     String orderPurpose = 'new_subscription',
+    bool includeSafeZone = false,
   }) async {
     final response = await HttpUtil().Authpost(
       '/attendance/orders/summary',
@@ -62,6 +63,7 @@ class AttendanceSubscriptionRepo {
         'planId': planId,
         'purchasedSeats': purchasedSeats,
         'orderPurpose': orderPurpose,
+        'includeSafeZone': includeSafeZone,
         if (couponCode != null && couponCode.trim().isNotEmpty)
           'couponCode': couponCode.trim().toUpperCase(),
       },
@@ -93,6 +95,7 @@ class AttendanceSubscriptionRepo {
     String? couponCode,
     String orderPurpose = 'new_subscription',
     int? subscriptionId,
+    bool includeSafeZone = false,
   }) async {
     final response = await HttpUtil().Authpost(
       '/attendance/payment/create-order',
@@ -101,6 +104,7 @@ class AttendanceSubscriptionRepo {
         'planId': planId,
         'purchasedSeats': purchasedSeats,
         'orderPurpose': orderPurpose,
+        'includeSafeZone': includeSafeZone,
         if (subscriptionId != null) 'subscriptionId': subscriptionId,
         if (couponCode != null && couponCode.trim().isNotEmpty)
           'couponCode': couponCode.trim().toUpperCase(),
@@ -116,12 +120,14 @@ class AttendanceSubscriptionRepo {
     int? planId,
     int? purchasedSeats,
     String? couponCode,
+    bool includeSafeZone = false,
   }) async {
     final response = await HttpUtil().Authpost(
       '/attendance/payment/renew',
       data: {
         if (groupId != null) 'groupId': groupId,
         'subscriptionId': subscriptionId,
+        'includeSafeZone': includeSafeZone,
         if (planId != null) 'planId': planId,
         if (purchasedSeats != null) 'purchasedSeats': purchasedSeats,
         if (couponCode != null && couponCode.trim().isNotEmpty)

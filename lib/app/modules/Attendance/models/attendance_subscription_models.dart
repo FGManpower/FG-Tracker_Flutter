@@ -7,6 +7,8 @@ class AttendancePlanModel {
   final String billingInterval;
   final int durationMonths;
   final double pricePerMember;
+  final bool safeZoneAddonEnabled;
+  final double safeZoneAddonPrice;
   final String currency;
   final int minMembers;
   final int? maxMembers;
@@ -18,6 +20,8 @@ class AttendancePlanModel {
     required this.billingInterval,
     required this.durationMonths,
     required this.pricePerMember,
+    this.safeZoneAddonEnabled = false,
+    this.safeZoneAddonPrice = 0,
     required this.currency,
     required this.minMembers,
     this.maxMembers,
@@ -31,6 +35,9 @@ class AttendancePlanModel {
       billingInterval: (json['billingInterval'] ?? 'monthly').toString(),
       durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 1,
       pricePerMember: double.tryParse('${json['pricePerMember'] ?? 0}') ?? 0.0,
+      safeZoneAddonEnabled: json['safeZoneAddonEnabled'] == true,
+      safeZoneAddonPrice:
+          double.tryParse('${json['safeZoneAddonPrice'] ?? 0}') ?? 0.0,
       currency: (json['currency'] ?? 'INR').toString().toUpperCase(),
       minMembers: (json['minMembers'] as num?)?.toInt() ?? 1,
       maxMembers: (json['maxMembers'] as num?)?.toInt(),
@@ -41,6 +48,8 @@ class AttendancePlanModel {
 class AttendancePricingModel {
   final double pricePerMember;
   final int purchasedSeats;
+  final bool includeSafeZone;
+  final double safeZoneAddonAmount;
   final double subtotal;
   final double discountAmount;
   final double amountAfterDiscount;
@@ -53,6 +62,8 @@ class AttendancePricingModel {
   AttendancePricingModel({
     required this.pricePerMember,
     required this.purchasedSeats,
+    this.includeSafeZone = false,
+    this.safeZoneAddonAmount = 0,
     required this.subtotal,
     required this.discountAmount,
     required this.amountAfterDiscount,
@@ -67,6 +78,9 @@ class AttendancePricingModel {
     return AttendancePricingModel(
       pricePerMember: double.tryParse('${json['pricePerMember'] ?? 0}') ?? 0.0,
       purchasedSeats: (json['purchasedSeats'] as num?)?.toInt() ?? 1,
+      includeSafeZone: json['includeSafeZone'] == true,
+      safeZoneAddonAmount:
+          double.tryParse('${json['safeZoneAddonAmount'] ?? 0}') ?? 0.0,
       subtotal: double.tryParse('${json['subtotal'] ?? 0}') ?? 0.0,
       discountAmount: double.tryParse('${json['discountAmount'] ?? 0}') ?? 0.0,
       amountAfterDiscount:
@@ -118,6 +132,7 @@ class AttendanceSubscriptionStatusModel {
   final bool allowed;
   final String accessType;
   final bool hasActiveSubscription;
+  final bool hasSafeZone;
   final bool isExpired;
   final bool canStartTrial;
   final bool canCreateAttendance;
@@ -136,6 +151,7 @@ class AttendanceSubscriptionStatusModel {
     required this.allowed,
     required this.accessType,
     required this.hasActiveSubscription,
+    this.hasSafeZone = false,
     this.isExpired = false,
     required this.canStartTrial,
     required this.canCreateAttendance,
@@ -160,6 +176,7 @@ class AttendanceSubscriptionStatusModel {
       allowed: json['allowed'] == true,
       accessType: (json['accessType'] ?? 'none').toString(),
       hasActiveSubscription: json['hasActiveSubscription'] == true,
+      hasSafeZone: json['hasSafeZone'] == true || sub?['hasSafeZone'] == true,
       isExpired: json['isExpired'] == true,
       canStartTrial: json['canStartTrial'] == true,
       canCreateAttendance: json['canCreateAttendance'] == true,

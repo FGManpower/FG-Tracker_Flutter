@@ -118,6 +118,14 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
   final Rx<TimeOfDay> _endTime =
       const TimeOfDay(hour: 18, minute: 30).obs;
 
+  // Safe Zone Geofence Add-On fields
+  final RxBool _safeZoneEnabled = false.obs;
+  final RxBool _fetchingSafeZoneLoc = false.obs;
+  final RxnDouble _safeZoneLat = RxnDouble();
+  final RxnDouble _safeZoneLng = RxnDouble();
+  final RxnString _safeZoneName = RxnString();
+  final RxInt _safeZoneRadiusMeters = 250.obs;
+
   final RxList<AttendanceOptionItem> _options = <AttendanceOptionItem>[
     AttendanceOptionItem(index: 1, text: "Present"),
     AttendanceOptionItem(index: 2, text: "Absent"),
@@ -380,6 +388,16 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     FocusScope.of(context).unfocus();
 
     try {
+      if (_safeZoneEnabled.value &&
+          (_safeZoneLat.value == null || _safeZoneLng.value == null)) {
+        _isSubmitting.value = false;
+        _showError(
+          'Safe Zone Location Required',
+          'Please fetch or set your Safe Zone location before creating.',
+        );
+        return;
+      }
+
       if (_isScheduleMode.value) {
         String fmtDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
@@ -399,6 +417,11 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
           startTime: fmtTime(_startTime.value),
           endTime: fmtTime(_endTime.value),
           notifyBeforeMinutes: 30,
+          safeZoneEnabled: _safeZoneEnabled.value,
+          safeZoneName: _safeZoneName.value,
+          safeZoneLat: _safeZoneLat.value,
+          safeZoneLng: _safeZoneLng.value,
+          safeZoneRadiusMeters: _safeZoneRadiusMeters.value,
         );
         if (res['status'] != true) {
           throw res['message']?.toString() ?? 'Failed to create schedule';
@@ -435,6 +458,11 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
         photoRequiredOptionLabel: photoOption,
         allowVoteChange: _allowVoteChange.value,
         deadlineAt: deadline,
+        safeZoneEnabled: _safeZoneEnabled.value,
+        safeZoneName: _safeZoneName.value,
+        safeZoneLat: _safeZoneLat.value,
+        safeZoneLng: _safeZoneLng.value,
+        safeZoneRadiusMeters: _safeZoneRadiusMeters.value,
       );
       rtLog("[ATTENDANCE_DEBUG] response received: $data");
 
@@ -703,6 +731,11 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
                   // ── Poll Options ──
                   _buildPollSection(),
+
+                  SizedBox(height: 14.h),
+
+                  // ── Safe Zone Geofence (Paid Add-On) ──
+                  _buildSafeZoneSection(),
 
                   SizedBox(height: 14.h),
 
@@ -1421,6 +1454,140 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+
+  Future<void> _captureSafeZoneLocation() async {
+    _fetchingSafeZoneLoc.value = true;
+    try {
+      final fix = await AttendanceController.instance
+          .prefetchLocation(forceRefresh: true);
+      if (fix != null) {
+        _safeZoneLat.value = fix.position.latitude;
+        _safeZoneLng.value = fix.position.longitude;
+        _safeZoneName.value = fix.placeName ??
+            '${fix.position.latitude.toStringAsFixed(5)}, ${fix.position.longitude.toStringAsFixed(5)}';
+      }
+    } finally {
+      _fetchingSafeZoneLoc.value = false;
+    }
+  }
+
+  Widget _buildSafeZoneSection() {
+    final hasSafeZone = widget.subscriptionStatus?.hasSafeZone == true;
+    const radii = [100, 250, 500, 1000, 2000];
+
+    return Obx(() {
+      final enabled = _safeZoneEnabled.value;
+      return Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F8FE),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.radar_rounded,
+                    size: 18.sp, color: const Color(0xFF5A3EFE)),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Safe Zone Geofence',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      Text(
+                        hasSafeZone
+                            ? 'Restrict members to mark attendance inside a radius'
+                            : 'Optional Add-On — upgrade plan with Safe Zone to unlock',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: hasSafeZone && enabled,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: const Color(0xFF5A3EFE),
+                  onChanged: hasSafeZone
+                      ? (v) {
+                          _safeZoneEnabled.value = v;
+                          if (v && _safeZoneLat.value == null) {
+                            _captureSafeZoneLocation();
+                          }
+                        }
+                      : null,
+                ),
+              ],
+            ),
+            if (hasSafeZone && enabled) ...[
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _safeZoneName.value ?? 'No location captured yet',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  OutlinedButton.icon(
+                    onPressed: _fetchingSafeZoneLoc.value
+                        ? null
+                        : _captureSafeZoneLocation,
+                    icon: Icon(Icons.my_location_rounded, size: 14.sp),
+                    label: Text(
+                      _fetchingSafeZoneLoc.value ? 'Fetching...' : 'Use Current',
+                      style: TextStyle(fontSize: 11.5.sp),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                'Allowed Radius',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 6.h,
+                children: radii.map((r) {
+                  final sel = _safeZoneRadiusMeters.value == r;
+                  return ChoiceChip(
+                    selected: sel,
+                    label: Text(r >= 1000 ? '${r ~/ 1000} km' : '${r}m',
+                        style: TextStyle(fontSize: 11.5.sp)),
+                    onSelected: (_) => _safeZoneRadiusMeters.value = r,
+                  );
+                }).toList(),
               ),
             ],
           ],

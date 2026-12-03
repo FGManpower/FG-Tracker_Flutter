@@ -46,6 +46,13 @@ class _SafeRouteViewState extends State<SafeRouteView> {
     final ok = await controller.saveAndActivateSafeRoute(isGroup: _isGroup);
     if (ok && mounted) {
       Get.back();
+      Get.snackbar(
+        'Safe Route Activated',
+        'Safe Route created and live monitoring has started.',
+        backgroundColor: Colors.green.shade700,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
     }
   }
 
@@ -194,6 +201,15 @@ class _SafeRouteViewState extends State<SafeRouteView> {
         ),
         SizedBox(height: 10.h),
         Obx(() {
+          if (controller.isLoadingTargets.value) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (controller.targetsError.value != null) {
+            return _emptyTargetCard('Failed to load: ${controller.targetsError.value}');
+          }
           if (!_isGroup) {
             if (controller.availableMembers.isEmpty) {
               return _emptyTargetCard('No members found.');
@@ -203,10 +219,13 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 final selected = controller.selectedTargetUserId.value == m.userId;
                 return _targetTile(
                   title: m.name,
-                  subtitle: m.mobileNo,
-                  icon: Icons.person,
+                  subtitle: m.locationSharing
+                      ? m.mobileNo
+                      : 'Location Disabled (Private Mode)',
+                  icon: m.locationSharing ? Icons.person : Icons.location_off,
                   selected: selected,
-                  onTap: () => controller.selectMember(m),
+                  disabled: !m.locationSharing,
+                  onTap: m.locationSharing ? () => controller.selectMember(m) : null,
                 );
               }).toList(),
             );
@@ -214,17 +233,51 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             if (controller.availableGroups.isEmpty) {
               return _emptyTargetCard('No admin groups found. Create a group first.');
             }
+            final groupMembers = controller.membersForSelectedGroup;
             return Column(
-              children: controller.availableGroups.map((g) {
-                final selected = controller.selectedGroupId.value == g.id;
-                return _targetTile(
-                  title: g.groupName,
-                  subtitle: 'All members in this group follow this route',
-                  icon: Icons.group,
-                  selected: selected,
-                  onTap: () => controller.selectGroup(g),
-                );
-              }).toList(),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...controller.availableGroups.map((g) {
+                  final selected = controller.selectedGroupId.value == g.id;
+                  return _targetTile(
+                    title: g.groupName,
+                    subtitle: 'Tap to select & choose members below',
+                    icon: Icons.group,
+                    selected: selected,
+                    onTap: () => controller.selectGroup(g),
+                  );
+                }),
+                if (controller.selectedGroupId.value != null && groupMembers.isNotEmpty) ...[
+                  SizedBox(height: 12.h),
+                  Text(
+                    'Select Members in Group (${controller.selectedGroupMemberIds.length} selected)',
+                    style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 8.h),
+                  ...groupMembers.map((m) {
+                    final checked = controller.selectedGroupMemberIds.contains(m.userId);
+                    return Opacity(
+                      opacity: m.locationSharing ? 1.0 : 0.55,
+                      child: CheckboxListTile(
+                        value: m.locationSharing && checked,
+                        onChanged: m.locationSharing
+                            ? (_) => controller.toggleGroupMember(m.userId)
+                            : null,
+                        title: Text(m.name, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          m.locationSharing ? m.mobileNo : 'Location Disabled (Private Mode)',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: m.locationSharing ? Colors.grey.shade600 : Colors.red.shade700,
+                          ),
+                        ),
+                        activeColor: SafeColors.primary,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 8.w),
+                      ),
+                    );
+                  }),
+                ],
+              ],
             );
           }
         }),
@@ -493,37 +546,52 @@ class _SafeRouteViewState extends State<SafeRouteView> {
     required String subtitle,
     required IconData icon,
     required bool selected,
-    required VoidCallback onTap,
+    bool disabled = false,
+    VoidCallback? onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: EdgeInsets.only(bottom: 10.h),
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFEDE9FE) : Colors.white,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: selected ? SafeColors.primary : SafeColors.border),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: selected ? SafeColors.primary : SafeColors.searchBg,
-              child: Icon(icon, color: selected ? Colors.white : SafeColors.primary),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
-                  if (subtitle.isNotEmpty)
-                    Text(subtitle, style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-                ],
+    return Opacity(
+      opacity: disabled ? 0.55 : 1.0,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: EdgeInsets.only(bottom: 10.h),
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFFEDE9FE) : Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: selected ? SafeColors.primary : SafeColors.border),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: disabled
+                    ? Colors.red.shade50
+                    : (selected ? SafeColors.primary : SafeColors.searchBg),
+                child: Icon(
+                  icon,
+                  color: disabled ? Colors.red : (selected ? Colors.white : SafeColors.primary),
+                ),
               ),
-            ),
-            if (selected) const Icon(Icons.check_circle, color: SafeColors.primary),
-          ],
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: disabled ? Colors.red.shade700 : Colors.grey.shade600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (selected && !disabled) const Icon(Icons.check_circle, color: SafeColors.primary),
+            ],
+          ),
         ),
       ),
     );

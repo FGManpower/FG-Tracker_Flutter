@@ -187,4 +187,10 @@ class SafeModuleRepo {
       members: rawMembers.whereType<Map<String, dynamic>>().map(SafeTargetMemberModel.fromJson).toList(),
     );
   }
+
+  static Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
+    final response = await HttpUtil().get('/safe/places/search', data: {'q': query.trim()});
+    final rawList = (response['data'] as List?) ?? const [];
+    return rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
 }

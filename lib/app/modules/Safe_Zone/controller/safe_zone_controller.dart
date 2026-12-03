@@ -56,6 +56,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
   final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
+  final RxList<int> selectedGroupMemberIds = <int>[].obs;
+  final RxBool isLoadingTargets = true.obs;
+  final RxnString targetsError = RxnString();
 
   final RxBool isPolygonMode = false.obs;
   final RxList<LatLng> polygonPoints = <LatLng>[].obs;
@@ -104,30 +107,58 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   Future<void> loadMonitorTargets() async {
     try {
+      isLoadingTargets.value = true;
+      targetsError.value = null;
       final res = await SafeModuleRepo.getMonitorTargets();
       availableGroups.assignAll(res.groups);
       availableMembers.assignAll(res.members);
 
-      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
-        selectMember(res.members.first);
+      final enabledMembers = res.members.where((m) => m.locationSharing).toList();
+      if (enabledMembers.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(enabledMembers.first);
       }
       if (res.groups.isNotEmpty && selectedGroupId.value == null) {
         selectGroup(res.groups.first);
       }
     } catch (e) {
       AppLog.e('loadMonitorTargets error: $e');
+      targetsError.value = e.toString();
+    } finally {
+      isLoadingTargets.value = false;
     }
   }
 
   void selectMember(SafeTargetMemberModel member) {
+    if (!member.locationSharing) return;
     selectedTargetUserId.value = member.userId;
     selectedIndividualMember.value = member.name;
     memberPhone.value = member.mobileNo;
   }
 
+  List<SafeTargetMemberModel> get membersForSelectedGroup {
+    final gid = selectedGroupId.value;
+    if (gid == null) return const [];
+    return availableMembers
+        .where((m) => m.groupId == gid || m.groupIds.contains(gid))
+        .toList();
+  }
+
   void selectGroup(SafeTargetGroupModel group) {
     selectedGroupId.value = group.id;
     selectedGroup.value = group.groupName;
+    final enabledIds = availableMembers
+        .where((m) => (m.groupId == group.id || m.groupIds.contains(group.id)) && m.locationSharing)
+        .map((m) => m.userId)
+        .toList();
+    selectedGroupMemberIds.assignAll(enabledIds);
+  }
+
+  void toggleGroupMember(int userId) {
+    if (selectedGroupMemberIds.contains(userId)) {
+      selectedGroupMemberIds.remove(userId);
+    } else {
+      selectedGroupMemberIds.add(userId);
+    }
   }
 
   Future<void> loadSavedZones() async {
@@ -160,6 +191,8 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
             : (locationName.value.isNotEmpty ? locationName.value : 'Safe Zone'),
         'targetType': isGroup ? 'group' : 'single',
         if (isGroup && selectedGroupId.value != null) 'groupId': selectedGroupId.value,
+        if (isGroup && selectedGroupMemberIds.isNotEmpty)
+          'selectedMemberIds': selectedGroupMemberIds.toList(),
         if (!isGroup && selectedTargetUserId.value != null)
           'targetUserId': selectedTargetUserId.value,
         'zoneShape': isPolygonMode.value ? 'polygon' : 'circle',
@@ -185,7 +218,6 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
-      Get.snackbar('Safe Zone Active', '${created.name} saved and monitoring started.');
       return true;
     } catch (e) {
       final msg = e.toString();
@@ -227,104 +259,66 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
     try {
       isSearching.value = true;
-      // 1. Primary: Photon (fast real-time autocomplete)
       List<PlaceSuggestion> parsed = [];
+
+      // 1. Primary: Backend proxy (Photon + Nominatim, immune to mobile IP blocks)
       try {
-        final photonRes = await _dio.get(
-          'https://photon.komoot.io/api/',
-          queryParameters: {'q': trimmed, 'limit': 8, 'lang': 'en'},
-        );
-        final features = (photonRes.data is Map ? photonRes.data['features'] : null) as List?;
-        if (features != null && features.isNotEmpty) {
-          parsed = features.whereType<Map>().map((f) {
-            final props = (f['properties'] as Map?) ?? const {};
-            final coords = ((f['geometry']?['coordinates']) as List?) ?? const [];
-            final lng = coords.length >= 2 ? (coords[0] as num).toDouble() : 0.0;
-            final lat = coords.length >= 2 ? (coords[1] as num).toDouble() : 0.0;
-
-            final name = (props['name'] ?? props['street'] ?? '').toString().trim();
-            final area = (props['district'] ?? props['locality'] ?? props['suburb'] ?? '').toString().trim();
-            final city = (props['city'] ?? props['county'] ?? '').toString().trim();
-            final state = (props['state'] ?? '').toString().trim();
-            final country = (props['country'] ?? '').toString().trim();
-            final pincode = (props['postcode'] ?? '').toString().trim();
-
-            final title = name.isNotEmpty ? name : (area.isNotEmpty ? area : city);
-            final subParts = <String>[
-              if (area.isNotEmpty && area != title) area,
-              if (city.isNotEmpty && city != title) city,
-              if (state.isNotEmpty) state,
-              if (country.isNotEmpty) country,
-              if (pincode.isNotEmpty) 'PIN: $pincode',
-            ];
-            final subtitle = subParts.join(', ');
-            final full = [title, if (subtitle.isNotEmpty) subtitle].join(', ');
-
-            return PlaceSuggestion(
-              title: title.isNotEmpty ? title : full,
-              subtitle: subtitle,
-              description: full,
-              latitude: lat,
-              longitude: lng,
-            );
-          }).where((s) => s.latitude != 0.0 || s.longitude != 0.0).toList();
-        }
+        final backendList = await SafeModuleRepo.searchPlaces(trimmed);
+        parsed = backendList
+            .map((item) => PlaceSuggestion(
+                  title: (item['title'] ?? '').toString(),
+                  subtitle: (item['subtitle'] ?? '').toString(),
+                  description: (item['description'] ?? item['title'] ?? '').toString(),
+                  latitude: (item['lat'] as num?)?.toDouble() ?? 0.0,
+                  longitude: (item['lng'] as num?)?.toDouble() ?? 0.0,
+                ))
+            .where((s) => s.latitude != 0.0 || s.longitude != 0.0)
+            .toList();
       } catch (_) {}
 
-      // 2. Fallback: Nominatim (if Photon returned nothing, e.g., specific pincode)
+      // 2. Direct fallback: Photon
       if (parsed.isEmpty) {
-        final response = await _dio.get(
-          'https://nominatim.openstreetmap.org/search',
-          queryParameters: {
-            'q': trimmed,
-            'format': 'json',
-            'limit': 8,
-            'addressdetails': 1,
-          },
-        );
-        final List<dynamic> data = response.data is List ? response.data as List : const [];
-        parsed = data.whereType<Map>().map((item) {
-          final addr = (item['address'] as Map?) ?? const {};
-          final area = (addr['suburb'] ??
-                  addr['neighbourhood'] ??
-                  addr['residential'] ??
-                  addr['road'] ??
-                  addr['village'] ??
-                  addr['town'] ??
-                  '')
-              .toString()
-              .trim();
-          final city = (addr['city'] ??
-                  addr['town'] ??
-                  addr['state_district'] ??
-                  addr['county'] ??
-                  '')
-              .toString()
-              .trim();
-          final state = (addr['state'] ?? '').toString().trim();
-          final country = (addr['country'] ?? '').toString().trim();
-          final pincode = (addr['postcode'] ?? '').toString().trim();
-
-          final displayName = (item['display_name'] ?? '').toString();
-          final title = area.isNotEmpty
-              ? area
-              : (city.isNotEmpty ? city : displayName.split(',').first.trim());
-          final subParts = <String>[
-            if (city.isNotEmpty && city != title) city,
-            if (state.isNotEmpty) state,
-            if (country.isNotEmpty) country,
-            if (pincode.isNotEmpty) 'PIN: $pincode',
-          ];
-          final subtitle = subParts.isNotEmpty ? subParts.join(', ') : displayName;
-
-          return PlaceSuggestion(
-            title: title,
-            subtitle: subtitle,
-            description: displayName,
-            latitude: double.tryParse(item['lat']?.toString() ?? '') ?? 0.0,
-            longitude: double.tryParse(item['lon']?.toString() ?? '') ?? 0.0,
+        try {
+          final photonRes = await _dio.get(
+            'https://photon.komoot.io/api/',
+            queryParameters: {'q': trimmed, 'limit': 8, 'lang': 'en'},
           );
-        }).toList();
+          final features = (photonRes.data is Map ? photonRes.data['features'] : null) as List?;
+          if (features != null && features.isNotEmpty) {
+            parsed = features.whereType<Map>().map((f) {
+              final props = (f['properties'] as Map?) ?? const {};
+              final coords = ((f['geometry']?['coordinates']) as List?) ?? const [];
+              final lng = coords.length >= 2 ? (coords[0] as num).toDouble() : 0.0;
+              final lat = coords.length >= 2 ? (coords[1] as num).toDouble() : 0.0;
+
+              final name = (props['name'] ?? props['street'] ?? '').toString().trim();
+              final area = (props['district'] ?? props['locality'] ?? props['suburb'] ?? '').toString().trim();
+              final city = (props['city'] ?? props['county'] ?? '').toString().trim();
+              final state = (props['state'] ?? '').toString().trim();
+              final country = (props['country'] ?? '').toString().trim();
+              final pincode = (props['postcode'] ?? '').toString().trim();
+
+              final title = name.isNotEmpty ? name : (area.isNotEmpty ? area : city);
+              final subParts = <String>[
+                if (area.isNotEmpty && area != title) area,
+                if (city.isNotEmpty && city != title) city,
+                if (state.isNotEmpty) state,
+                if (country.isNotEmpty) country,
+                if (pincode.isNotEmpty) 'PIN: $pincode',
+              ];
+              final subtitle = subParts.join(', ');
+              final full = [title, if (subtitle.isNotEmpty) subtitle].join(', ');
+
+              return PlaceSuggestion(
+                title: title.isNotEmpty ? title : full,
+                subtitle: subtitle,
+                description: full,
+                latitude: lat,
+                longitude: lng,
+              );
+            }).where((s) => s.latitude != 0.0 || s.longitude != 0.0).toList();
+          }
+        } catch (_) {}
       }
 
       suggestions.value = parsed;

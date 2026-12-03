@@ -19,6 +19,11 @@ class AttendanceRepo {
     String? startTime,
     String? endTime,
     String? location,
+    bool safeZoneEnabled = false,
+    String? safeZoneName,
+    double? safeZoneLat,
+    double? safeZoneLng,
+    int? safeZoneRadiusMeters,
     required List<Map<String, dynamic>> options,
     String? photoRequiredOptionLabel,
     bool allowVoteChange = true,
@@ -36,6 +41,15 @@ class AttendanceRepo {
         if (startTime != null) "startTime": startTime,
         if (endTime != null) "endTime": endTime,
         if (location != null && location.isNotEmpty) "location": location,
+        if (safeZoneEnabled) ...{
+          "safeZoneEnabled": true,
+          if (safeZoneName != null && safeZoneName.isNotEmpty)
+            "safeZoneName": safeZoneName,
+          if (safeZoneLat != null) "safeZoneLat": safeZoneLat,
+          if (safeZoneLng != null) "safeZoneLng": safeZoneLng,
+          if (safeZoneRadiusMeters != null)
+            "safeZoneRadiusMeters": safeZoneRadiusMeters,
+        },
         "options": options,
         if (photoRequiredOptionLabel != null)
           "photoRequiredOptionLabel": photoRequiredOptionLabel,
@@ -183,6 +197,11 @@ class AttendanceRepo {
     required String endTime,
     int notifyBeforeMinutes = 30,
     String? fixedLocationName,
+    bool safeZoneEnabled = false,
+    String? safeZoneName,
+    double? safeZoneLat,
+    double? safeZoneLng,
+    int? safeZoneRadiusMeters,
   }) async {
     final response = await HttpUtil().Authpost(
       "/groups/$groupId/attendance/schedules",
@@ -202,6 +221,15 @@ class AttendanceRepo {
         "notifyBeforeMinutes": notifyBeforeMinutes,
         if (fixedLocationName != null && fixedLocationName.isNotEmpty)
           "fixedLocationName": fixedLocationName,
+        if (safeZoneEnabled) ...{
+          "safeZoneEnabled": true,
+          if (safeZoneName != null && safeZoneName.isNotEmpty)
+            "safeZoneName": safeZoneName,
+          if (safeZoneLat != null) "safeZoneLat": safeZoneLat,
+          if (safeZoneLng != null) "safeZoneLng": safeZoneLng,
+          if (safeZoneRadiusMeters != null)
+            "safeZoneRadiusMeters": safeZoneRadiusMeters,
+        },
       },
     );
     return _map(response);

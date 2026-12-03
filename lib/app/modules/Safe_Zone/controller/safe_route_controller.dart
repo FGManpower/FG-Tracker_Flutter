@@ -68,6 +68,9 @@ class SafeRouteController extends GetxController
 
   final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
   final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
+  final RxList<int> selectedGroupMemberIds = <int>[].obs;
+  final RxBool isLoadingTargets = true.obs;
+  final RxnString targetsError = RxnString();
 
   final RxBool isSaving = false.obs;
   final RxList<SafeRouteModel> savedRoutes = <SafeRouteModel>[].obs;
@@ -176,7 +179,21 @@ class SafeRouteController extends GetxController
     final trimmed = query.trim();
     if (trimmed.length < 2) return [];
     try {
-      // 1. Primary: Photon (fast real-time autocomplete)
+      // 1. Primary: Backend proxy (Photon + Nominatim)
+      try {
+        final backendList = await SafeModuleRepo.searchPlaces(trimmed);
+        if (backendList.isNotEmpty) {
+          return backendList.map((item) => {
+                'title': (item['title'] ?? '').toString(),
+                'subtitle': (item['subtitle'] ?? '').toString(),
+                'name': (item['description'] ?? item['title'] ?? '').toString(),
+                'lat': (item['lat'] as num?)?.toDouble() ?? 0.0,
+                'lng': (item['lng'] as num?)?.toDouble() ?? 0.0,
+              }).toList();
+        }
+      } catch (_) {}
+
+      // 2. Direct fallback: Photon
       try {
         final photonRes = await _dio.get(
           'https://photon.komoot.io/api/',
@@ -341,30 +358,58 @@ class SafeRouteController extends GetxController
 
   Future<void> loadMonitorTargets() async {
     try {
+      isLoadingTargets.value = true;
+      targetsError.value = null;
       final res = await SafeModuleRepo.getMonitorTargets();
       availableGroups.assignAll(res.groups);
       availableMembers.assignAll(res.members);
 
-      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
-        selectMember(res.members.first);
+      final enabledMembers = res.members.where((m) => m.locationSharing).toList();
+      if (enabledMembers.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(enabledMembers.first);
       }
       if (res.groups.isNotEmpty && selectedGroupId.value == null) {
         selectGroup(res.groups.first);
       }
     } catch (e) {
       AppLog.e('loadMonitorTargets error: $e');
+      targetsError.value = e.toString();
+    } finally {
+      isLoadingTargets.value = false;
     }
   }
 
   void selectMember(SafeTargetMemberModel member) {
+    if (!member.locationSharing) return;
     selectedTargetUserId.value = member.userId;
     selectedMember.value = member.name;
     memberPhone.value = member.mobileNo;
   }
 
+  List<SafeTargetMemberModel> get membersForSelectedGroup {
+    final gid = selectedGroupId.value;
+    if (gid == null) return const [];
+    return availableMembers
+        .where((m) => m.groupId == gid || m.groupIds.contains(gid))
+        .toList();
+  }
+
   void selectGroup(SafeTargetGroupModel group) {
     selectedGroupId.value = group.id;
     selectedGroup.value = group.groupName;
+    final enabledIds = availableMembers
+        .where((m) => (m.groupId == group.id || m.groupIds.contains(group.id)) && m.locationSharing)
+        .map((m) => m.userId)
+        .toList();
+    selectedGroupMemberIds.assignAll(enabledIds);
+  }
+
+  void toggleGroupMember(int userId) {
+    if (selectedGroupMemberIds.contains(userId)) {
+      selectedGroupMemberIds.remove(userId);
+    } else {
+      selectedGroupMemberIds.add(userId);
+    }
   }
 
   Future<void> loadSavedRoutes() async {
@@ -390,6 +435,8 @@ class SafeRouteController extends GetxController
         'name': '${startLocation.value} -> ${destinationLocation.value} (${routeOpt.name})',
         'targetType': isGroup ? 'group' : 'single',
         if (isGroup && selectedGroupId.value != null) 'groupId': selectedGroupId.value,
+        if (isGroup && selectedGroupMemberIds.isNotEmpty)
+          'selectedMemberIds': selectedGroupMemberIds.toList(),
         if (!isGroup && selectedTargetUserId.value != null)
           'targetUserId': selectedTargetUserId.value,
         'originName': startLocation.value,
@@ -411,7 +458,6 @@ class SafeRouteController extends GetxController
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
-      Get.snackbar('Safe Route Active', '${created.name} saved and monitoring started.');
       return true;
     } catch (e) {
       final msg = e.toString();

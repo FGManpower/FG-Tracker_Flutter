@@ -337,20 +337,30 @@ class SafeTargetMemberModel {
   final String name;
   final String mobileNo;
   final int groupId;
+  final List<int> groupIds;
+  final bool locationSharing;
 
   SafeTargetMemberModel({
     required this.userId,
     required this.name,
     required this.mobileNo,
     required this.groupId,
+    this.groupIds = const [],
+    this.locationSharing = true,
   });
 
   factory SafeTargetMemberModel.fromJson(Map<String, dynamic> json) {
+    final rawGroupIds = json['groupIds'];
+    final List<int> parsedGroupIds = rawGroupIds is List
+        ? rawGroupIds.map((e) => int.tryParse(e.toString()) ?? 0).where((id) => id > 0).toList()
+        : const [];
     return SafeTargetMemberModel(
       userId: (json['userId'] as num?)?.toInt() ?? 0,
       name: (json['name'] ?? '').toString(),
       mobileNo: (json['mobileNo'] ?? '').toString(),
       groupId: (json['groupId'] as num?)?.toInt() ?? 0,
+      groupIds: parsedGroupIds,
+      locationSharing: json['locationSharing'] != false,
     );
   }
 }

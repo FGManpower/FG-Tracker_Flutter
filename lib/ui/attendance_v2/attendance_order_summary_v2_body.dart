@@ -13,6 +13,8 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
   final int purchasedSeats;
   final AttendanceOrderSummaryModel? summary;
   final List<AttendanceCouponModel> eligibleCoupons;
+  final bool includeSafeZone;
+  final ValueChanged<bool>? onToggleSafeZone;
   final TextEditingController couponController;
   final VoidCallback onApplyCoupon;
   final ValueChanged<String>? onSelectCoupon;
@@ -27,6 +29,8 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
     required this.purchasedSeats,
     required this.summary,
     this.eligibleCoupons = const [],
+    this.includeSafeZone = false,
+    this.onToggleSafeZone,
     required this.couponController,
     required this.onApplyCoupon,
     this.onSelectCoupon,
@@ -204,9 +208,74 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                 ),
                 SizedBox(height: 10.h),
                 _row(
-                  'Subtotal ($purchasedSeats × ${formatAttendanceCurrency(pricing.pricePerMember, curr)})',
-                  formatAttendanceCurrency(pricing.subtotal, curr),
+                  'Seats ($purchasedSeats × ${formatAttendanceCurrency(pricing.pricePerMember, curr)})',
+                  formatAttendanceCurrency(
+                      pricing.pricePerMember * purchasedSeats, curr),
                 ),
+                if (plan.safeZoneAddonEnabled &&
+                    plan.safeZoneAddonPrice > 0 &&
+                    onToggleSafeZone != null) ...[
+                  SizedBox(height: 8.h),
+                  Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: includeSafeZone
+                          ? AttendanceV2Theme.primary.withValues(alpha: 0.08)
+                          : AttendanceV2Theme.tint,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: includeSafeZone
+                            ? AttendanceV2Theme.primary
+                            : AttendanceV2Theme.cardBorder,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.radar_rounded,
+                          size: 18.sp,
+                          color: AttendanceV2Theme.primary,
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Safe Zone Geofence Add-On',
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AttendanceV2Theme.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Restrict attendance marking to a radius (+${formatAttendanceCurrency(plan.safeZoneAddonPrice, curr)})',
+                                style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  color: AttendanceV2Theme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: includeSafeZone,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: AttendanceV2Theme.primary,
+                          onChanged: onToggleSafeZone,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                ],
+                if (pricing.safeZoneAddonAmount > 0)
+                  _row(
+                    'Safe Zone Add-On',
+                    formatAttendanceCurrency(pricing.safeZoneAddonAmount, curr),
+                  ),
                 if (pricing.discountAmount > 0)
                   _row(
                     'Coupon Discount',

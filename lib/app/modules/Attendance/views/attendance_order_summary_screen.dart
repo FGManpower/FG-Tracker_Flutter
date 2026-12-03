@@ -37,6 +37,7 @@ class _AttendanceOrderSummaryScreenState
 
   bool _loading = true;
   bool _paying = false;
+  bool _includeSafeZone = false;
   AttendanceOrderSummaryModel? _summary;
   List<AttendanceCouponModel> _eligibleCoupons = [];
   AttendancePaymentOrderModel? _pendingOrder;
@@ -69,6 +70,7 @@ class _AttendanceOrderSummaryScreenState
           purchasedSeats: widget.purchasedSeats,
           couponCode: _couponController.text.trim(),
           orderPurpose: widget.orderPurpose,
+          includeSafeZone: _includeSafeZone,
         ),
         AttendanceSubscriptionRepo.getEligibleCoupons(
           planId: widget.plan.id,
@@ -119,12 +121,14 @@ class _AttendanceOrderSummaryScreenState
                   planId: widget.plan.id,
                   purchasedSeats: widget.purchasedSeats,
                   couponCode: _couponController.text.trim(),
+                  includeSafeZone: _includeSafeZone,
                 )
               : await AttendanceSubscriptionRepo.createOrder(
                   groupId: widget.groupId,
                   planId: widget.plan.id,
                   purchasedSeats: widget.purchasedSeats,
                   couponCode: _couponController.text.trim(),
+                  includeSafeZone: _includeSafeZone,
                 );
 
       _pendingOrder = order;
@@ -375,6 +379,13 @@ class _AttendanceOrderSummaryScreenState
       purchasedSeats: widget.purchasedSeats,
       summary: _summary,
       eligibleCoupons: _eligibleCoupons,
+      includeSafeZone: _includeSafeZone,
+      onToggleSafeZone: widget.orderPurpose == 'topup_seats'
+          ? null
+          : (val) {
+              setState(() => _includeSafeZone = val);
+              _loadSummary();
+            },
       couponController: _couponController,
       onApplyCoupon: _loadSummary,
       onSelectCoupon: _selectCoupon,

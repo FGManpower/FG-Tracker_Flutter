@@ -1039,6 +1039,34 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
             _buildOptionTile(i + 1, poll.options[i], poll),
             SizedBox(height: 10.h),
           ],
+          if (poll.safeZoneEnabled && poll.safeZoneRadiusMeters != null) ...[
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+              margin: EdgeInsets.only(bottom: 10.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF2FF),
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(
+                    color: _accent.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.radar_rounded, size: 15.sp, color: _accent),
+                  SizedBox(width: 6.w),
+                  Expanded(
+                    child: Text(
+                      'Safe Zone: ${poll.safeZoneName ?? 'Designated Area'} (${poll.safeZoneRadiusMeters}m radius)',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           _buildWorkModeSelector(),
           SizedBox(height: 12.h),
           if (needsPhoto) ...[
