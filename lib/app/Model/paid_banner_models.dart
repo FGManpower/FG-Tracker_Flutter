@@ -352,3 +352,82 @@ class UserBannerAdModel {
     return '$base/$path';
   }
 }
+
+class BannerTargetLocation {
+  final String state;
+  final String city;
+  final String locality;
+  final String pincode;
+  final double latitude;
+  final double longitude;
+  final String displayAddress;
+
+  const BannerTargetLocation({
+    required this.state,
+    required this.city,
+    required this.locality,
+    required this.pincode,
+    required this.latitude,
+    required this.longitude,
+    required this.displayAddress,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'state': state.trim(),
+        'city': city.trim(),
+        'locality': locality.trim(),
+        'pincode': pincode.trim(),
+        'latitude': latitude,
+        'longitude': longitude,
+        'displayAddress': displayAddress.trim(),
+      };
+
+  String dedupKey(String scope) {
+    switch (scope) {
+      case 'state':
+        return state.trim().toUpperCase();
+      case 'city':
+        return '${city.trim().toUpperCase()}|${state.trim().toUpperCase()}';
+      case 'locality':
+        return '${locality.trim().toUpperCase()}|${city.trim().toUpperCase()}';
+      case 'pincode':
+        return pincode.trim().toUpperCase();
+      default:
+        return '${latitude.toStringAsFixed(4)},${longitude.toStringAsFixed(4)}';
+    }
+  }
+
+  String shortLabel(String scope) {
+    switch (scope) {
+      case 'state':
+        return state.isNotEmpty ? state : displayAddress;
+      case 'city':
+        final parts = [city, state].where((s) => s.trim().isNotEmpty).toList();
+        return parts.isNotEmpty ? parts.join(', ') : displayAddress;
+      case 'locality':
+        final parts = [locality, city].where((s) => s.trim().isNotEmpty).toList();
+        return parts.isNotEmpty ? parts.join(', ') : displayAddress;
+      case 'pincode':
+        final area = locality.isNotEmpty ? locality : city;
+        if (area.isNotEmpty && pincode.isNotEmpty) return '$area • $pincode';
+        return pincode.isNotEmpty ? pincode : displayAddress;
+      default:
+        return displayAddress;
+    }
+  }
+
+  bool isValidForScope(String scope) {
+    switch (scope) {
+      case 'state':
+        return state.trim().isNotEmpty;
+      case 'city':
+        return city.trim().isNotEmpty;
+      case 'locality':
+        return locality.trim().isNotEmpty;
+      case 'pincode':
+        return pincode.trim().isNotEmpty;
+      default:
+        return true;
+    }
+  }
+}

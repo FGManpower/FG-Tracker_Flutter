@@ -175,12 +175,15 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
 
     setState(() => _isSubmitting = true);
     try {
+      final hasLivePhoto =
+          poll.requiresPhoto(option.id) && _attendancePhoto != null;
       await _controller.vote(
         pollId: poll.id,
         optionId: option!.id,
         workMode: _workMode,
-        photoPath:
-            poll.requiresPhoto(option.id) ? _attendancePhoto?.path : null,
+        photoPath: hasLivePhoto ? _attendancePhoto?.path : null,
+        livenessPassed: hasLivePhoto ? true : null,
+        livenessMethod: hasLivePhoto ? 'random_headturn_blink_v2' : null,
       );
       if (!mounted) return;
       setState(() {
@@ -897,6 +900,8 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         workMode: 'field_location',
         addFieldLocation: true,
         photoPath: photoPath,
+        livenessPassed: true,
+        livenessMethod: 'random_headturn_blink_v2',
       );
       if (!mounted) return;
       _showSnack(

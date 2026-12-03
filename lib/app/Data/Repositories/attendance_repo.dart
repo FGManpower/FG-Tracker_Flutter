@@ -56,6 +56,9 @@ class AttendanceRepo {
     required String clientRequestId,
     String? workMode,
     bool addFieldLocation = false,
+    bool isMocked = false,
+    bool? livenessPassed,
+    String? livenessMethod,
     double? latitude,
     double? longitude,
     String? locationName,
@@ -67,6 +70,10 @@ class AttendanceRepo {
       "clientRequestId": clientRequestId,
       if (workMode != null && workMode.isNotEmpty) "workMode": workMode,
       if (addFieldLocation) "addFieldLocation": "true",
+      "isMocked": isMocked ? "1" : "0",
+      if (livenessPassed != null) "livenessPassed": livenessPassed ? "1" : "0",
+      if (livenessMethod != null && livenessMethod.isNotEmpty)
+        "livenessMethod": livenessMethod,
       if (latitude != null) "latitude": latitude.toString(),
       if (longitude != null) "longitude": longitude.toString(),
       if (locationName != null && locationName.isNotEmpty)

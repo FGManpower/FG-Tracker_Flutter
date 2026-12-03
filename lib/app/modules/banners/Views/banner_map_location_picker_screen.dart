@@ -1,0 +1,521 @@
+import 'dart:async';
+
+import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/Model/paid_banner_models.dart';
+import 'package:fgtracker/app/config/themes_data.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+class BannerMapLocationPickerScreen extends StatefulWidget {
+  final String targetScope;
+  final List<BannerTargetLocation> initialLocations;
+
+  const BannerMapLocationPickerScreen({
+    super.key,
+    required this.targetScope,
+    this.initialLocations = const [],
+  });
+
+  @override
+  State<BannerMapLocationPickerScreen> createState() =>
+      _BannerMapLocationPickerScreenState();
+}
+
+class _BannerMapLocationPickerScreenState
+    extends State<BannerMapLocationPickerScreen> {
+  static const LatLng _defaultCenter = LatLng(20.5937, 78.9629); // India center
+
+  GoogleMapController? _mapCtrl;
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  LatLng _currentCenter = _defaultCenter;
+  bool _resolvingAddress = false;
+  bool _searching = false;
+  BannerTargetLocation? _pinnedLocation;
+  late final List<BannerTargetLocation> _selectedLocations =
+      List<BannerTargetLocation>.from(widget.initialLocations);
+
+  @override
+  void initState() {
+    super.initState();
+    _initLocation();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _mapCtrl?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initLocation() async {
+    if (widget.initialLocations.isNotEmpty) {
+      final first = widget.initialLocations.last;
+      _currentCenter = LatLng(first.latitude, first.longitude);
+      await _reverseGeocode(_currentCenter);
+      return;
+    }
+    await _goToCurrentLocation(silentFallback: true);
+  }
+
+  Future<void> _goToCurrentLocation({bool silentFallback = false}) async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!silentFallback) {
+          Fluttertoast.showToast(msg: 'Location service is disabled');
+        }
+        await _reverseGeocode(_currentCenter);
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (!silentFallback) {
+          Fluttertoast.showToast(msg: 'Location permission denied');
+        }
+        await _reverseGeocode(_currentCenter);
+        return;
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+      final target = LatLng(pos.latitude, pos.longitude);
+      _currentCenter = target;
+      await _mapCtrl?.animateCamera(
+        CameraUpdate.newLatLngZoom(target, 14.5),
+      );
+      await _reverseGeocode(target);
+    } catch (_) {
+      await _reverseGeocode(_currentCenter);
+    }
+  }
+
+  Future<void> _searchPlace() async {
+    final query = _searchCtrl.text.trim();
+    if (query.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _searching = true);
+    try {
+      final results = await locationFromAddress(query);
+      if (results.isEmpty) {
+        Fluttertoast.showToast(msg: 'Location not found');
+        return;
+      }
+      final target = LatLng(results.first.latitude, results.first.longitude);
+      _currentCenter = target;
+      final zoom = widget.targetScope == 'state'
+          ? 7.0
+          : (widget.targetScope == 'city' ? 11.5 : 14.5);
+      await _mapCtrl?.animateCamera(
+        CameraUpdate.newLatLngZoom(target, zoom),
+      );
+      await _reverseGeocode(target);
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Could not find "$query"');
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  Future<void> _reverseGeocode(LatLng latLng) async {
+    if (!mounted) return;
+    setState(() => _resolvingAddress = true);
+    try {
+      final placemarks = await placemarkFromCoordinates(
+        latLng.latitude,
+        latLng.longitude,
+      );
+      if (!mounted) return;
+      if (placemarks.isNotEmpty) {
+        final p = placemarks.first;
+        final state = (p.administrativeArea ?? '').trim();
+        final city = (p.locality?.trim().isNotEmpty ?? false)
+            ? p.locality!.trim()
+            : (p.subAdministrativeArea ?? '').trim();
+        final locality = (p.subLocality?.trim().isNotEmpty ?? false)
+            ? p.subLocality!.trim()
+            : ((p.thoroughfare?.trim().isNotEmpty ?? false)
+                ? p.thoroughfare!.trim()
+                : (p.name ?? '').trim());
+        final pincode = (p.postalCode ?? '').trim();
+        final addressParts = [
+          locality,
+          city,
+          state,
+          pincode,
+        ].where((e) => e.isNotEmpty).toSet().toList();
+
+        setState(() {
+          _pinnedLocation = BannerTargetLocation(
+            state: state,
+            city: city,
+            locality: locality,
+            pincode: pincode,
+            latitude: latLng.latitude,
+            longitude: latLng.longitude,
+            displayAddress: addressParts.isNotEmpty
+                ? addressParts.join(', ')
+                : '${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)}',
+          );
+        });
+      }
+    } catch (_) {
+      // Keep previous or show coords
+    } finally {
+      if (mounted) setState(() => _resolvingAddress = false);
+    }
+  }
+
+  void _addPinnedLocation() {
+    final loc = _pinnedLocation;
+    if (loc == null) return;
+    if (!loc.isValidForScope(widget.targetScope)) {
+      Fluttertoast.showToast(
+        msg:
+            'No ${widget.targetScope} detected at this pin. Move the pin slightly.',
+      );
+      return;
+    }
+    final key = loc.dedupKey(widget.targetScope);
+    final exists = _selectedLocations
+        .any((e) => e.dedupKey(widget.targetScope) == key);
+    if (exists) {
+      Fluttertoast.showToast(msg: '${loc.shortLabel(widget.targetScope)} already added');
+      return;
+    }
+    setState(() => _selectedLocations.add(loc));
+  }
+
+  Set<Marker> get _markers => _selectedLocations
+      .asMap()
+      .entries
+      .map(
+        (entry) => Marker(
+          markerId: MarkerId('loc_${entry.key}_${entry.value.dedupKey(widget.targetScope)}'),
+          position: LatLng(entry.value.latitude, entry.value.longitude),
+          infoWindow: InfoWindow(
+            title: entry.value.shortLabel(widget.targetScope),
+            snippet: entry.value.displayAddress,
+          ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueViolet,
+          ),
+        ),
+      )
+      .toSet();
+
+  @override
+  Widget build(BuildContext context) {
+    final scopeLabel = widget.targetScope.toUpperCase();
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      appBar: AppBar(
+        backgroundColor: ToggleThemeData.darkPurple,
+        foregroundColor: AppColors.white,
+        elevation: 0,
+        title: Text(
+          'Pick $scopeLabel on Google Map',
+          style: TextStyle(
+            fontSize: 15.sp,
+            fontFamily: FontFamily.interBold,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _selectedLocations.isEmpty
+                ? null
+                : () => Navigator.pop(context, _selectedLocations),
+            child: Text(
+              'Done (${_selectedLocations.length})',
+              style: TextStyle(
+                color: _selectedLocations.isEmpty
+                    ? Colors.white54
+                    : Colors.white,
+                fontFamily: FontFamily.interBold,
+                fontWeight: FontWeight.w700,
+                fontSize: 13.sp,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Stack(
+              children: [
+                GoogleMap(
+                  initialCameraPosition: CameraPosition(
+                    target: _currentCenter,
+                    zoom: widget.initialLocations.isNotEmpty ? 12 : 5,
+                  ),
+                  myLocationEnabled: true,
+                  myLocationButtonEnabled: false,
+                  zoomControlsEnabled: false,
+                  markers: _markers,
+                  onMapCreated: (ctrl) => _mapCtrl = ctrl,
+                  onCameraMove: (pos) => _currentCenter = pos.target,
+                  onCameraIdle: () => _reverseGeocode(_currentCenter),
+                  onTap: (latLng) async {
+                    _currentCenter = latLng;
+                    await _mapCtrl?.animateCamera(
+                      CameraUpdate.newLatLng(latLng),
+                    );
+                  },
+                ),
+
+                // Fixed Center Pin
+                const IgnorePointer(
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 36),
+                      child: Icon(
+                        Icons.location_pin,
+                        size: 46,
+                        color: Color(0xFF7B2CBF),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Top Search Box
+                Positioned(
+                  top: 12.h,
+                  left: 12.w,
+                  right: 12.w,
+                  child: Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search,
+                            color: ToggleThemeData.darkPurple,
+                            size: 20.sp,
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchCtrl,
+                              textInputAction: TextInputAction.search,
+                              onSubmitted: (_) => _searchPlace(),
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                hintText:
+                                    'Search city, area, locality or pincode...',
+                              ),
+                            ),
+                          ),
+                          if (_searching)
+                            SizedBox(
+                              width: 18.w,
+                              height: 18.w,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          else
+                            IconButton(
+                              onPressed: _searchPlace,
+                              icon: const Icon(Icons.arrow_forward_rounded),
+                              color: ToggleThemeData.darkPurple,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // My Location FAB
+                Positioned(
+                  right: 14.w,
+                  bottom: 14.h,
+                  child: FloatingActionButton.small(
+                    heroTag: 'banner_map_my_loc',
+                    backgroundColor: AppColors.white,
+                    foregroundColor: ToggleThemeData.darkPurple,
+                    onPressed: _goToCurrentLocation,
+                    child: const Icon(Icons.my_location_rounded),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Bottom Panel: Pinned Details + Add Button + Selected Chips
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 14.h),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, -3),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _resolvingAddress
+                                  ? 'Resolving Google Map address...'
+                                  : (_pinnedLocation?.shortLabel(widget.targetScope) ??
+                                      'Move map to select location'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontFamily: FontFamily.interBold,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.authTextNavy,
+                              ),
+                            ),
+                            if (_pinnedLocation != null)
+                              Text(
+                                _pinnedLocation!.displayAddress,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      ElevatedButton.icon(
+                        onPressed:
+                            _resolvingAddress ? null : _addPinnedLocation,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ToggleThemeData.darkPurple,
+                          foregroundColor: AppColors.white,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 8.h,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_location_alt, size: 18),
+                        label: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                  if (_selectedLocations.isNotEmpty) ...[
+                    SizedBox(height: 10.h),
+                    Text(
+                      'Selected Locations (${_selectedLocations.length})',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.authTextNavy,
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: 96.h),
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: 6.w,
+                          runSpacing: 6.h,
+                          children: _selectedLocations.asMap().entries.map((e) {
+                            return Chip(
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              backgroundColor: ToggleThemeData.darkPurple
+                                  .withValues(alpha: 0.08),
+                              label: Text(
+                                e.value.shortLabel(widget.targetScope),
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color: ToggleThemeData.darkPurple,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              deleteIcon: Icon(
+                                Icons.close_rounded,
+                                size: 16.sp,
+                                color: ToggleThemeData.darkPurple,
+                              ),
+                              onDeleted: () {
+                                setState(
+                                  () => _selectedLocations.removeAt(e.key),
+                                );
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 10.h),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _selectedLocations.isEmpty
+                          ? null
+                          : () => Navigator.pop(context, _selectedLocations),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ToggleThemeData.darkPurple,
+                        foregroundColor: AppColors.white,
+                        padding: EdgeInsets.symmetric(vertical: 11.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text(
+                        _selectedLocations.isEmpty
+                            ? 'Tap "Add" to select 1 or more locations'
+                            : 'Confirm ${_selectedLocations.length} Location${_selectedLocations.length == 1 ? '' : 's'}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontFamily: FontFamily.interBold,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

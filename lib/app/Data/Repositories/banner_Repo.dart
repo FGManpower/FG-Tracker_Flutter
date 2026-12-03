@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart' as dio;
@@ -233,6 +234,7 @@ class BannerRepo {
     String? targetCity,
     String? targetLocality,
     String? targetPincode,
+    List<BannerTargetLocation>? targetLocations,
   }) async {
     final response = await HttpUtil().get(
       Urls.bannerSlotsAvailability,
@@ -248,6 +250,9 @@ class BannerRepo {
           'targetLocality': targetLocality.trim(),
         if (targetPincode != null && targetPincode.trim().isNotEmpty)
           'targetPincode': targetPincode.trim(),
+        if (targetLocations != null && targetLocations.isNotEmpty)
+          'targetLocations':
+              jsonEncode(targetLocations.map((e) => e.toJson()).toList()),
       },
     );
     return SlotAvailabilityResponse.fromJson(
@@ -264,6 +269,7 @@ class BannerRepo {
     String? targetCity,
     String? targetLocality,
     String? targetPincode,
+    List<BannerTargetLocation>? targetLocations,
     required String title,
     String? description,
     String? targetUrl,
@@ -289,6 +295,9 @@ class BannerRepo {
         'targetLocality': targetLocality.trim(),
       if (targetPincode != null && targetPincode.trim().isNotEmpty)
         'targetPincode': targetPincode.trim(),
+      if (targetLocations != null && targetLocations.isNotEmpty)
+        'targetLocations':
+            jsonEncode(targetLocations.map((e) => e.toJson()).toList()),
       'title': title.trim(),
       if (description != null && description.trim().isNotEmpty)
         'description': description.trim(),

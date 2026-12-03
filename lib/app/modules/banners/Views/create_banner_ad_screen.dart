@@ -12,6 +12,7 @@ import 'package:fgtracker/app/global_widget/payment_processing_overlay.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
+import 'package:fgtracker/app/modules/banners/Views/banner_map_location_picker_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -56,6 +57,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   final _pincodeCtrl = TextEditingController();
   final _picker = ImagePicker();
   late String _targetScope = widget.plan.targetScope;
+  final List<BannerTargetLocation> _selectedLocations = [];
 
   late Razorpay _razorpay;
 
@@ -179,6 +181,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         targetCity: _cityCtrl.text,
         targetLocality: _localityCtrl.text,
         targetPincode: _pincodeCtrl.text,
+        targetLocations: _selectedLocations,
       );
       if (mounted) {
         setState(() {
@@ -242,7 +245,45 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
+  Future<void> _openMapLocationPicker() async {
+    final result = await Navigator.push<List<BannerTargetLocation>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BannerMapLocationPickerScreen(
+          targetScope: _targetScope,
+          initialLocations: _selectedLocations,
+        ),
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() {
+        _selectedLocations
+          ..clear()
+          ..addAll(result);
+        if (_selectedLocations.isNotEmpty) {
+          final first = _selectedLocations.first;
+          _stateCtrl.text = first.state;
+          _cityCtrl.text = first.city;
+          _localityCtrl.text = first.locality;
+          _pincodeCtrl.text = first.pincode;
+        } else {
+          _stateCtrl.clear();
+          _cityCtrl.clear();
+          _localityCtrl.clear();
+          _pincodeCtrl.clear();
+        }
+      });
+      await _fetchSlots();
+    }
+  }
+
   Future<void> _startCheckout() async {
+    if (_targetScope != 'all' && _selectedLocations.isEmpty) {
+      Fluttertoast.showToast(
+        msg: 'Please select at least 1 location from Google Map',
+      );
+      return;
+    }
     if (_selectedSlot == null) {
       Fluttertoast.showToast(msg: 'Please select an available slide slot');
       return;
@@ -272,6 +313,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   targetCity: _cityCtrl.text,
                   targetLocality: _localityCtrl.text,
                   targetPincode: _pincodeCtrl.text,
+                  targetLocations: _selectedLocations,
                   title: _titleCtrl.text,
                   description: _descCtrl.text,
                   targetUrl: _buildNormalizedTargetUrl(),
@@ -903,55 +945,100 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 ? null
                 : (val) {
                     if (val == null) return;
-                    setState(() => _targetScope = val);
+                    setState(() {
+                      _targetScope = val;
+                      _selectedLocations.clear();
+                      _stateCtrl.clear();
+                      _cityCtrl.clear();
+                      _localityCtrl.clear();
+                      _pincodeCtrl.clear();
+                    });
                     _fetchSlots();
                   },
           ),
           if (_targetScope != 'all') ...[
-            SizedBox(height: 8.h),
-            TextFormField(
-              controller: _stateCtrl,
-              decoration: _bannerInputDecoration(
-                hint: 'State * (e.g. Maharashtra)',
-                icon: Icons.map_outlined,
+            SizedBox(height: 10.h),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _openMapLocationPicker,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ToggleThemeData.darkPurple,
+                  side: BorderSide(color: ToggleThemeData.darkPurple),
+                  padding: EdgeInsets.symmetric(vertical: 11.h, horizontal: 12.w),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                ),
+                icon: const Icon(Icons.map_outlined, size: 20),
+                label: Text(
+                  _selectedLocations.isEmpty
+                      ? 'Pick Locations on Google Live Map'
+                      : 'Add / Edit Locations on Google Map (${_selectedLocations.length})',
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
-          ],
-          if (_targetScope == 'city' || _targetScope == 'locality' || _targetScope == 'pincode') ...[
-            SizedBox(height: 8.h),
-            TextFormField(
-              controller: _cityCtrl,
-              decoration: _bannerInputDecoration(
-                hint: 'City * (e.g. Mumbai)',
-                icon: Icons.location_city_outlined,
+            if (_selectedLocations.isNotEmpty) ...[
+              SizedBox(height: 10.h),
+              Wrap(
+                spacing: 6.w,
+                runSpacing: 6.h,
+                children: _selectedLocations.asMap().entries.map((entry) {
+                  final loc = entry.value;
+                  return Chip(
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor:
+                        ToggleThemeData.darkPurple.withValues(alpha: 0.08),
+                    label: Text(
+                      loc.shortLabel(_targetScope),
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: ToggleThemeData.darkPurple,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    deleteIcon: Icon(
+                      Icons.close_rounded,
+                      size: 16.sp,
+                      color: ToggleThemeData.darkPurple,
+                    ),
+                    onDeleted: () {
+                      setState(() {
+                        _selectedLocations.removeAt(entry.key);
+                        if (_selectedLocations.isNotEmpty) {
+                          final first = _selectedLocations.first;
+                          _stateCtrl.text = first.state;
+                          _cityCtrl.text = first.city;
+                          _localityCtrl.text = first.locality;
+                          _pincodeCtrl.text = first.pincode;
+                        } else {
+                          _stateCtrl.clear();
+                          _cityCtrl.clear();
+                          _localityCtrl.clear();
+                          _pincodeCtrl.clear();
+                        }
+                      });
+                      _fetchSlots();
+                    },
+                  );
+                }).toList(),
               ),
-            ),
-          ],
-          if (_targetScope == 'locality' || _targetScope == 'pincode') ...[
-            SizedBox(height: 8.h),
-            TextFormField(
-              controller: _localityCtrl,
-              decoration: _bannerInputDecoration(
-                hint: _targetScope == 'locality'
-                    ? 'Locality / Area * (e.g. Andheri West)'
-                    : 'Locality / Area (Optional)',
-                icon: Icons.place_outlined,
+            ] else ...[
+              SizedBox(height: 6.h),
+              Text(
+                'Tap above to select one or more ${_targetScope.toUpperCase()} locations from Google Live Map.',
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  color: Colors.grey.shade600,
+                ),
               ),
-            ),
-          ],
-          if (_targetScope == 'pincode') ...[
-            SizedBox(height: 8.h),
-            TextFormField(
-              controller: _pincodeCtrl,
-              keyboardType: TextInputType.number,
-              decoration: _bannerInputDecoration(
-                hint: 'Pincode * (e.g. 400001)',
-                icon: Icons.pin_drop_outlined,
-              ),
-            ),
-          ],
-          if (_targetScope != 'all') ...[
-            SizedBox(height: 8.h),
+            ],
+            SizedBox(height: 6.h),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
