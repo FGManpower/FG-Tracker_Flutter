@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
@@ -13,11 +14,13 @@ class AttendanceTrialV2Body extends StatelessWidget {
   final AttendanceSubscriptionStatusModel? initialStatus;
   final bool trialActive;
   final int trialDays;
+  final int? groupId;
   final String Function(String? iso) formatDate;
   final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
   final VoidCallback onOpenPlans;
   final VoidCallback onOpenAssignMembers;
+  final VoidCallback? onOpenHistory;
   final void Function(AttendanceOwnedSubscriptionModel sub) onOpenSubAssign;
   final void Function(AttendanceOwnedSubscriptionModel sub) onRenewSub;
 
@@ -29,11 +32,13 @@ class AttendanceTrialV2Body extends StatelessWidget {
     required this.initialStatus,
     required this.trialActive,
     required this.trialDays,
+    this.groupId,
     required this.formatDate,
     required this.onRefresh,
     required this.onRetry,
     required this.onOpenPlans,
     required this.onOpenAssignMembers,
+    this.onOpenHistory,
     required this.onOpenSubAssign,
     required this.onRenewSub,
   });
@@ -47,6 +52,67 @@ class AttendanceTrialV2Body extends StatelessWidget {
     return null;
   }
 
+  int? _resolveGroupId() {
+    if (groupId != null && groupId! > 0) return groupId;
+    final assignedPlans = myPlan?.myAssignedPlans;
+    if (assignedPlans != null && assignedPlans.isNotEmpty) {
+      return assignedPlans.first.groupId;
+    }
+    return null;
+  }
+
+  void _openAttendanceHistory(BuildContext context) {
+    if (onOpenHistory != null) {
+      onOpenHistory!();
+      return;
+    }
+    final resolvedId = _resolveGroupId();
+    if (resolvedId == null || resolvedId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Group not found for attendance history')),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AttendanceHistoryScreen(
+          groupId: resolvedId,
+          isAdmin: true,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppBarHistoryAction(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(right: 12.w),
+      child: Semantics(
+        button: true,
+        label: 'Attendance history',
+        child: Tooltip(
+          message: 'Attendance history',
+          child: InkWell(
+            onTap: () => _openAttendanceHistory(context),
+            borderRadius: BorderRadius.circular(100.r),
+            child: Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: AttendanceV2Theme.tint,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.receipt_long_rounded,
+                color: AttendanceV2Theme.primary,
+                size: 20.sp,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -56,6 +122,7 @@ class AttendanceTrialV2Body extends StatelessWidget {
         subtitle: 'Manage seats & subscription',
         backgroundColor: AttendanceV2Theme.pageBg,
         onBack: () => Navigator.of(context).maybePop(),
+        actions: [_buildAppBarHistoryAction(context)],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -66,8 +133,8 @@ class AttendanceTrialV2Body extends StatelessWidget {
                 child: loading
                     ? _buildSkeleton()
                     : error != null
-                        ? _buildErrorState()
-                        : _buildContent(context),
+                    ? _buildErrorState()
+                    : _buildContent(context),
               ),
               if (!loading && error == null) _buildBottomActions(),
             ],
@@ -244,28 +311,28 @@ class AttendanceTrialV2Body extends StatelessWidget {
     final gradient = hasActiveSub
         ? AttendanceV2Theme.heroSuccessGradient
         : (trialActive
-            ? AttendanceV2Theme.heroPurpleGradient
-            : AttendanceV2Theme.heroExpiredGradient);
+        ? AttendanceV2Theme.heroPurpleGradient
+        : AttendanceV2Theme.heroExpiredGradient);
 
     final int ringDays = hasActiveSub ? activeSub.daysRemaining : trialDays;
     final int ringMax = hasActiveSub ? 30 : 7;
     final String headline = hasActiveSub
         ? '${activeSub.planName} active'
         : (trialActive
-            ? '7-Day Free Trial Active'
-            : '7-Day Free Trial Expired');
+        ? '7-Day Free Trial Active'
+        : '7-Day Free Trial Expired');
 
     final String? dateSubline = hasActiveSub
         ? 'Valid till ${formatDate(activeSub.expiresAt)}'
         : (myPlan?.trialExpiresAt != null && myPlan!.trialExpiresAt!.isNotEmpty
-            ? '${trialActive ? 'Ends' : 'Ended'} ${formatDate(myPlan!.trialExpiresAt)}'
-            : null);
+        ? '${trialActive ? 'Ends' : 'Ended'} ${formatDate(myPlan!.trialExpiresAt)}'
+        : null);
 
     final String bodyText = hasActiveSub
         ? 'Seats: ${activeSub.seatsUsed} / ${activeSub.purchasedSeats} assigned'
         : (trialActive
-            ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
-            : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.');
+        ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
+        : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.');
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -275,8 +342,8 @@ class AttendanceTrialV2Body extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (hasActiveSub
-                    ? AttendanceV2Theme.successHero
-                    : AttendanceV2Theme.primary)
+                ? AttendanceV2Theme.successHero
+                : AttendanceV2Theme.primary)
                 .withValues(alpha: 0.25),
             blurRadius: 18,
             offset: const Offset(0, 8),
@@ -662,8 +729,8 @@ class AttendanceTrialV2Body extends StatelessWidget {
                   seat.status == 'removed'
                       ? 'Revoked'
                       : seat.status == 'expired'
-                          ? 'Expired'
-                          : '${seat.daysRemaining}d left',
+                      ? 'Expired'
+                      : '${seat.daysRemaining}d left',
                   style: TextStyle(
                     color: isBad
                         ? AttendanceV2Theme.errorRed

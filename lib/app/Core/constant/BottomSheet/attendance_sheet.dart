@@ -540,7 +540,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                     decoration: BoxDecoration(
                       color: AttendanceTokens.dragHandle,
                       borderRadius:
-                          BorderRadius.circular(AttendanceTokens.radiusPill),
+                      BorderRadius.circular(AttendanceTokens.radiusPill),
                     ),
                   ),
                 ),
@@ -601,7 +601,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                Icons.history_rounded,
+                                Icons.receipt_long_rounded,
                                 color: AttendanceTokens.primary,
                                 size: 20.sp,
                               ),
@@ -657,7 +657,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                       decoration: BoxDecoration(
                         color: AttendanceTokens.primarySoft,
                         borderRadius:
-                            BorderRadius.circular(AttendanceTokens.radiusInput),
+                        BorderRadius.circular(AttendanceTokens.radiusInput),
                       ),
                       child: Row(
                         children: [
@@ -694,10 +694,10 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                                   MaterialPageRoute(
                                     builder: (_) =>
                                         AttendancePlanDetailsScreen(
-                                      groupId: widget.groupId,
-                                      initialSeats: widget
-                                          .subscriptionStatus!.groupMemberCount,
-                                    ),
+                                          groupId: widget.groupId,
+                                          initialSeats: widget
+                                              .subscriptionStatus!.groupMemberCount,
+                                        ),
                                   ),
                                 );
                               } else {
@@ -705,16 +705,16 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                                   MaterialPageRoute(
                                     builder: (_) =>
                                         AttendanceAssignMemberScreen(
-                                      groupId: widget.groupId,
-                                      subscriptionId: widget
-                                          .subscriptionStatus!.subscriptionId,
-                                      purchasedSeats: widget
-                                          .subscriptionStatus!.purchasedSeats,
-                                      groupMembers: widget.groupMembers,
-                                      initialAssignedIds: widget
-                                          .subscriptionStatus!
-                                          .assignedMemberIds,
-                                    ),
+                                          groupId: widget.groupId,
+                                          subscriptionId: widget
+                                              .subscriptionStatus!.subscriptionId,
+                                          purchasedSeats: widget
+                                              .subscriptionStatus!.purchasedSeats,
+                                          groupMembers: widget.groupMembers,
+                                          initialAssignedIds: widget
+                                              .subscriptionStatus!
+                                              .assignedMemberIds,
+                                        ),
                                   ),
                                 );
                               }
@@ -780,12 +780,12 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                   width: double.infinity,
                   height: 52.h,
                   child: Obx(
-                    () => ElevatedButton(
+                        () => ElevatedButton(
                       onPressed: _isSubmitting.value ? null : _submit,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AttendanceTokens.primary,
                         disabledBackgroundColor:
-                            AttendanceTokens.primary.withValues(alpha: 0.6),
+                        AttendanceTokens.primary.withValues(alpha: 0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
@@ -794,23 +794,23 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                       ),
                       child: _isSubmitting.value
                           ? SizedBox(
-                              width: 22.w,
-                              height: 22.w,
-                              child: const CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: AttendanceTokens.surface,
-                              ),
-                            )
+                        width: 22.w,
+                        height: 22.w,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AttendanceTokens.surface,
+                        ),
+                      )
                           : Text(
-                              _isScheduleMode.value
-                                  ? 'Create schedule'
-                                  : appL10n.attendance_createTitle,
-                              style: AttendanceTokens.textStyle(
-                                size: 16,
-                                weight: FontWeight.w700,
-                                color: AttendanceTokens.surface,
-                              ),
-                            ),
+                        _isScheduleMode.value
+                            ? 'Create schedule'
+                            : appL10n.attendance_createTitle,
+                        style: AttendanceTokens.textStyle(
+                          size: 16,
+                          weight: FontWeight.w700,
+                          color: AttendanceTokens.surface,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -821,7 +821,6 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       ),
     );
   }
-
   Widget _sheetCard({required Widget child}) {
     return Container(
       width: double.infinity,

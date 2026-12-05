@@ -228,6 +228,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       automaticallyImplyLeading: false,
       leadingWidth: AppBarStyle.leadingWidth,
       leading: AppBarStyle.leading(onTap: () => Get.back()),
+      titleSpacing: 4.w,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -237,7 +238,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 18.sp,
+              fontSize: 17.5.sp.clamp(16.0, 18.5),
               fontFamily: FontFamily.interBold,
               fontWeight: FontWeight.w700,
               color: AppColors.white,
@@ -251,7 +252,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11.sp,
+              fontSize: 10.5.sp.clamp(10.0, 11.5),
               fontFamily: FontFamily.interRegular,
               color: AppColors.white.withValues(alpha: 0.80),
             ),
@@ -261,20 +262,21 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       actions: [
         if (_kycStatus?.isVerified == true)
           Padding(
-            padding: EdgeInsets.only(right: isRenew ? 12.w : 8.w),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              child: Text(
-                '✓ Verified',
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontFamily: FontFamily.interBold,
-                  fontWeight: FontWeight.w700,
-                  color: KycChatPalette.successText,
+            padding: EdgeInsets.only(right: isRenew ? 12.w : 6.w),
+            child: Tooltip(
+              message: 'Verified Advertiser',
+              child: Container(
+                width: 38.r,
+                height: 38.r,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.verified_rounded,
+                  size: 24.sp,
+                  color: const Color(0xFF6EE7B7),
                 ),
               ),
             ),
@@ -285,27 +287,27 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             child: GestureDetector(
               onTap: () => Get.to(() => const MyBannersScreen()),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 6.h),
                 decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.18),
+                  color: AppColors.white,
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.campaign_rounded,
-                      size: 15.sp,
-                      color: AppColors.white,
+                      Icons.layers_outlined,
+                      size: 13.5.sp,
+                      color: ToggleThemeData.darkPurple,
                     ),
-                    SizedBox(width: 5.w),
+                    SizedBox(width: 4.w),
                     Text(
-                      'My Ads',
+                      'My',
                       style: TextStyle(
-                        fontSize: 12.sp,
-                        fontFamily: FontFamily.interSemiBold,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.white,
+                        fontSize: 11.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w700,
+                        color: ToggleThemeData.darkPurple,
                       ),
                     ),
                   ],
@@ -316,7 +318,6 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       ],
     );
   }
-
   Widget _buildInfoRow() {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
