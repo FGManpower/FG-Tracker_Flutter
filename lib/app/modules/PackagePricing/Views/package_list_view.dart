@@ -1,46 +1,90 @@
+import 'dart:async';
+
 import 'package:fgtracker/app/Model/package_pricing_model.dart';
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/PackagePricing/Controller/package_list_controller.dart';
-import 'package:fgtracker/app/modules/PackagePricing/widgets/package_card.dart';
+import 'package:fgtracker/app/modules/PackagePricing/widgets/module_feature_list.dart';
+import 'package:fgtracker/app/modules/PackagePricing/widgets/module_slider_card.dart';
 import 'package:fgtracker/app/modules/PackagePricing/widgets/package_common_widgets.dart';
+import 'package:fgtracker/app/modules/PackagePricing/widgets/slider_dots.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:fgtracker/l10n/l10n.dart';
 
-/// Packages & Pricing — pick a module to open its plans.
+/// Packages & Pricing — animated card slider to pick a module and view its plans.
 class PackageListView extends GetView<PackageListController> {
   const PackageListView({super.key});
+
+  static const Color _screenBg = Color(0xFFF4F3FA);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PackageUi.bg,
+      backgroundColor: _screenBg,
+      appBar: _buildAppBar(context),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: PackageUi.maxContentWidth),
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 8.h),
-                  child: PackageHeader(
-                    title: context.l10n.package_title,
-                    subtitle: context.l10n.package_subtitle,
-                    onBack: () => Get.back(),
-                  ),
-                ),
-                Expanded(child: Obx(_body)),
-              ],
-            ),
-          ),
-        ),
+        top: false,
+        child: Obx(() => _body(context)),
       ),
     );
   }
 
-  Widget _body() {
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: _screenBg,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: AppBarStyle.surfaceTintColor,
+      toolbarHeight: 54.h.clamp(50.0, 65.0),
+      automaticallyImplyLeading: false,
+      title: Row(
+        children: [
+          Semantics(
+            label: context.l10n.common_back,
+            button: true,
+            excludeSemantics: true,
+            child: AppBackButton(onTap: () => Get.back()),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  context.l10n.package_title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 17.sp.clamp(16.0, 19.0),
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF17142B),
+                  ),
+                ),
+                SizedBox(height: 1.h),
+                Text(
+                  context.l10n.package_subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5.sp.clamp(10.5, 13.0),
+                    fontFamily: FontFamily.interRegular,
+                    color: const Color(0xFF5E5A73),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     final items = controller.packages;
     final error = controller.errorMessage.value;
 
@@ -48,31 +92,15 @@ class PackageListView extends GetView<PackageListController> {
 
     if (items.isEmpty) {
       return PackageStatusView(
-        message: error.isNotEmpty
-            ? error
-            : appL10n.package_noPackages,
+        message: error.isNotEmpty ? error : appL10n.package_noPackages,
         isEmpty: error.isEmpty,
         onRetry: () => controller.fetchPackages(),
       );
     }
 
-    return RefreshIndicator(
-      color: PackageUi.accent,
-      onRefresh: () => controller.fetchPackages(silent: true),
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics()),
-        padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
-        itemCount: items.length,
-        separatorBuilder: (_, __) => SizedBox(height: 12.h),
-        itemBuilder: (_, i) {
-          final item = items[i];
-          return PackageCard(
-            item: item,
-            onTap: () => controller.openPackage(item),
-          );
-        },
-      ),
+    return _PackageSliderBody(
+      items: items.toList(),
+      onOpenModule: controller.openPackage,
     );
   }
 
@@ -80,13 +108,315 @@ class PackageListView extends GetView<PackageListController> {
     final placeholder = PackageItem.placeholder();
     return Skeletonizer(
       enabled: true,
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
-        itemCount: 4,
-        separatorBuilder: (_, __) => SizedBox(height: 12.h),
-        itemBuilder: (_, __) => PackageCard(item: placeholder),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 360,
+              child: ModuleSliderCard(
+                item: placeholder,
+                isActive: true,
+                height: 360,
+                onTap: () {},
+              ),
+            ),
+            const SizedBox(height: 16),
+            ModuleFeatureList(
+              activeItem: placeholder,
+              accentColor: const Color(0xFF4F2BFF),
+            ),
+            const Spacer(),
+            Container(
+              width: double.infinity,
+              height: 52,
+              decoration: BoxDecoration(
+                color: const Color(0xFF4F2BFF),
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _PackageSliderBody extends StatefulWidget {
+  final List<PackageItem> items;
+  final ValueChanged<PackageItem> onOpenModule;
+
+  const _PackageSliderBody({
+    required this.items,
+    required this.onOpenModule,
+  });
+
+  @override
+  State<_PackageSliderBody> createState() => _PackageSliderBodyState();
+}
+
+class _PackageSliderBodyState extends State<_PackageSliderBody>
+    with WidgetsBindingObserver {
+  static const int _loopMultiplier = 1000;
+
+  late final PageController _pageCtrl = PageController(
+    viewportFraction: 0.77,
+    initialPage: widget.items.length > 1
+        ? widget.items.length * _loopMultiplier
+        : 0,
+  );
+  late int _currentPage = widget.items.length > 1
+      ? widget.items.length * _loopMultiplier
+      : 0;
+  int _activeIndex = 0;
+  Timer? _autoPlayTimer;
+  bool _userInteracted = false;
+  bool _appVisible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAutoPlay();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PackageSliderBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_activeIndex >= widget.items.length) {
+      _activeIndex = 0;
+    }
+    _syncAutoPlay();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appVisible = state == AppLifecycleState.resumed;
+    _syncAutoPlay();
+  }
+
+  void _syncAutoPlay() {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final shouldRun = !_userInteracted &&
+        !reduceMotion &&
+        _appVisible &&
+        routeCurrent &&
+        widget.items.length > 1;
+
+    if (!shouldRun) {
+      _autoPlayTimer?.cancel();
+      _autoPlayTimer = null;
+      return;
+    }
+
+    if (_autoPlayTimer != null && _autoPlayTimer!.isActive) return;
+
+    _autoPlayTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted || !_pageCtrl.hasClients || _userInteracted) return;
+      final routeActive = ModalRoute.of(context)?.isCurrent ?? true;
+      if (!routeActive) return;
+      _pageCtrl.animateToPage(
+        _currentPage + 1,
+        duration: const Duration(milliseconds: 550),
+        curve: const Cubic(0.2, 0.8, 0.2, 1),
+      );
+    });
+  }
+
+  void _stopAutoPlayPermanently() {
+    if (_userInteracted) return;
+    _userInteracted = true;
+    _autoPlayTimer?.cancel();
+    _autoPlayTimer = null;
+  }
+
+  void _animateToRawPage(int rawPage) {
+    _stopAutoPlayPermanently();
+    if (!_pageCtrl.hasClients) return;
+    _pageCtrl.animateToPage(
+      rawPage,
+      duration: const Duration(milliseconds: 550),
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+    );
+  }
+
+  void _animateToModuleIndex(int targetIndex) {
+    final count = widget.items.length;
+    if (count <= 1) return;
+    final currentMod = _currentPage % count;
+    int delta = targetIndex - currentMod;
+    if (delta > count / 2) delta -= count;
+    if (delta < -count / 2) delta += count;
+    _animateToRawPage(_currentPage + delta);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoPlayTimer?.cancel();
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final safeIndex = _activeIndex.clamp(0, widget.items.length - 1);
+    final activeItem = widget.items[safeIndex];
+    final activeTheme = ModuleSliderTheme.of(activeItem.moduleKey);
+    final isEnabled = activeItem.isAvailable ||
+        activeItem.moduleKey == PackageModuleKey.attendance ||
+        activeItem.moduleKey == PackageModuleKey.bannerAds ||
+        activeItem.moduleKey == PackageModuleKey.safeZoneRoute;
+
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxHighlights = widget.items.fold<int>(
+                0,
+                (prev, e) =>
+                    e.highlights.length > prev ? e.highlights.length : prev,
+              );
+              final estimatedFeaturesH =
+                  maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
+              final availableForCard =
+                  constraints.maxHeight - 6 - 32 - estimatedFeaturesH - 36;
+              final cardHeight = availableForCard.clamp(250.0, 420.0);
+
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  children: [
+                    SizedBox(height: 4.h),
+                    SizedBox(
+                      height: cardHeight + 28,
+                      child: NotificationListener<ScrollStartNotification>(
+                        onNotification: (notification) {
+                          if (notification.dragDetails != null) {
+                            _stopAutoPlayPermanently();
+                          }
+                          return false;
+                        },
+                        child: PageView.builder(
+                          controller: _pageCtrl,
+                          clipBehavior: Clip.none,
+                          itemCount:
+                              widget.items.length > 1 ? null : widget.items.length,
+                          onPageChanged: (rawIndex) => setState(() {
+                            _currentPage = rawIndex;
+                            _activeIndex = rawIndex % widget.items.length;
+                          }),
+                          itemBuilder: (_, rawIndex) {
+                            final modIndex = rawIndex % widget.items.length;
+                            final item = widget.items[modIndex];
+                            final isActive = rawIndex == _currentPage;
+                            return AnimatedBuilder(
+                              animation: _pageCtrl,
+                              builder: (context, child) {
+                                double page = _currentPage.toDouble();
+                                if (_pageCtrl.hasClients &&
+                                    _pageCtrl.position.haveDimensions) {
+                                  page = _pageCtrl.page ?? page;
+                                }
+                                final dist = (page - rawIndex).abs().clamp(0.0, 1.0);
+                                final t = Curves.easeOut.transform(1.0 - dist);
+                                final scale = 0.86 + (0.14 * t);
+                                final opacity = 0.55 + (0.45 * t);
+                                return Transform.scale(
+                                  scale: scale,
+                                  alignment: Alignment.center,
+                                  child: Opacity(
+                                    opacity: opacity,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(6, 4, 6, 24),
+                                child: ModuleSliderCard(
+                                  item: item,
+                                  isActive: isActive,
+                                  height: cardHeight,
+                                  onTap: () {
+                                    if (isActive) {
+                                      _stopAutoPlayPermanently();
+                                      widget.onOpenModule(item);
+                                    } else {
+                                      _animateToRawPage(rawIndex);
+                                    }
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    SliderDots(
+                      items: widget.items,
+                      activeIndex: safeIndex,
+                      activeColor: activeTheme.main,
+                      onDotTap: _animateToModuleIndex,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
+                      child: ModuleFeatureList(
+                        activeItem: activeItem,
+                        accentColor: activeTheme.main,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        // Fixed bottom CTA button (always pinned at the bottom)
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOut,
+            width: double.infinity,
+            height: 50.h.clamp(48.0, 54.0),
+            decoration: BoxDecoration(
+              color: activeTheme.main,
+              borderRadius: BorderRadius.circular(16.r),
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () {
+                  _stopAutoPlayPermanently();
+                  widget.onOpenModule(activeItem);
+                },
+                borderRadius: BorderRadius.circular(16.r),
+                child: Center(
+                  child: Text(
+                    isEnabled
+                        ? context.l10n.package_viewPlans
+                        : context.l10n.common_comingSoon,
+                    style: TextStyle(
+                      fontSize: 14.5.sp.clamp(13.5, 16.0),
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

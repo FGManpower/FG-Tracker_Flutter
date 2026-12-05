@@ -405,13 +405,30 @@ class SafeAlertModel {
 class SafeTargetGroupModel {
   final int id;
   final String groupName;
+  final String? groupProfile;
 
-  SafeTargetGroupModel({required this.id, required this.groupName});
+  SafeTargetGroupModel({
+    required this.id,
+    required this.groupName,
+    this.groupProfile,
+  });
 
   factory SafeTargetGroupModel.fromJson(Map<String, dynamic> json) {
+    final rawImg = json['groupProfile'] ??
+        json['group_profile'] ??
+        json['groupImage'] ??
+        json['group_image'] ??
+        json['profileImage'] ??
+        json['ProfileImage'] ??
+        json['profile'] ??
+        json['image'];
+    final imgStr = rawImg?.toString().trim();
     return SafeTargetGroupModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       groupName: (json['groupName'] ?? '').toString(),
+      groupProfile: (imgStr == null || imgStr.isEmpty || imgStr == 'null')
+          ? null
+          : imgStr,
     );
   }
 }
@@ -423,6 +440,7 @@ class SafeTargetMemberModel {
   final int groupId;
   final List<int> groupIds;
   final bool locationSharing;
+  final String? profileImage;
 
   SafeTargetMemberModel({
     required this.userId,
@@ -431,6 +449,7 @@ class SafeTargetMemberModel {
     required this.groupId,
     this.groupIds = const [],
     this.locationSharing = true,
+    this.profileImage,
   });
 
   factory SafeTargetMemberModel.fromJson(Map<String, dynamic> json) {
@@ -438,6 +457,17 @@ class SafeTargetMemberModel {
     final List<int> parsedGroupIds = rawGroupIds is List
         ? rawGroupIds.map((e) => int.tryParse(e.toString()) ?? 0).where((id) => id > 0).toList()
         : const [];
+    final rawImg = json['profileImage'] ??
+        json['ProfileImage'] ??
+        json['profile_image'] ??
+        json['profileImg'] ??
+        json['profile_img'] ??
+        json['userProfile'] ??
+        json['user_profile'] ??
+        json['profile'] ??
+        json['avatar'] ??
+        json['image'];
+    final imgStr = rawImg?.toString().trim();
     return SafeTargetMemberModel(
       userId: (json['userId'] as num?)?.toInt() ?? 0,
       name: (json['name'] ?? '').toString(),
@@ -445,6 +475,9 @@ class SafeTargetMemberModel {
       groupId: (json['groupId'] as num?)?.toInt() ?? 0,
       groupIds: parsedGroupIds,
       locationSharing: json['locationSharing'] != false,
+      profileImage: (imgStr == null || imgStr.isEmpty || imgStr == 'null')
+          ? null
+          : imgStr,
     );
   }
 }

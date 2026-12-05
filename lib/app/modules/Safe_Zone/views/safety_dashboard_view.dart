@@ -1,127 +1,130 @@
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:fgtracker/l10n/l10n.dart';
-// import '../../../routes/app_pages.dart';
+
 import '../../Notification/Controller/Notification_Controller.dart';
 import '../controller/safety_dashboard_controller.dart';
-import '../Widgets/safe_common_widgets.dart';
 
 class SafetyDashboardView extends StatelessWidget {
-   SafetyDashboardView({Key? key}) : super(key: key);
+  SafetyDashboardView({super.key});
 
-  final Color _textColorDark = const Color(0xFF1A1A2C);
-  final Color _textColorGrey = const Color(0xFF7A7A8C);
-  final Color _primaryColor = const Color(0xFF6B4DFF);
-
-  final Color _featureIconBg = const Color(0xFFF3F0FF);
-  final Color _safeNowIconBg = const Color(0xFFE3F6EA);
-  final Color _alertIconBg = const Color(0xFFFCE9E9);
-  final Color _zoneAlertIconBg = const Color(0xFFFCE6E6);
-  final Color _routeAlertIconBg = const Color(0xFFFDF0E1);
   final notificationController = Get.find<NotificationController>();
-
-  List<BoxShadow> get _cardShadow => [
-    BoxShadow(
-      color: const Color(0xFF6B4DFF).withOpacity(0.04),
-      blurRadius: 20,
-      spreadRadius: 2,
-      offset: const Offset(0, 6),
-    )
-  ];
-
-  Widget _circleIconBg(
-      Widget child, {
-        required Color bgColor,
-        double size = 56,
-      }) {
-    return Container(
-      width: size.w,
-      height: size.w,
-      decoration: BoxDecoration(
-        color: bgColor,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Center(child: child),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(SafetyDashboardController());
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FB),
-      appBar: SafeAppBar(
-        title: context.l10n.safety_title,
-        subtitle: context.l10n.safety_tagline,
-        backgroundColor: const Color(0xFFF9F9FB),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: 16.w.clamp(12.0, 24.0),
-              vertical: 8.h,
-            ),
+      backgroundColor: SafetyA4Colors.background,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTopBanner(),
-                SizedBox(height: 12.h),
-                _buildPlansBanner(),
-                SizedBox(height: 10.h),
-                _buildManageSavedBanner(),
-                SizedBox(height: 18.h),
-                _buildSectionTitle(context.l10n.safety_chooseFeature),
-                SizedBox(height: 13.h),
-                _buildFeatureCard(
-                  title: context.l10n.safeZone_title,
-                  tag: context.l10n.safeZone_subtitle,
-                  desc: context.l10n.safeZone_featureDesc,
-                  image: Assets.icons.safeZone.image(
-                    height: 40.w.clamp(34.0, 48.0),
-                    width: 40.w.clamp(34.0, 48.0),
-                    fit: BoxFit.contain,
+                _buildHeader(context),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      14.w.clamp(12.0, 18.0),
+                      0,
+                      14.w.clamp(12.0, 18.0),
+                      16.h,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SafetyStaggerReveal(
+                          delayMs: 60,
+                          child: _buildPlansBanner(),
+                        ),
+                        SizedBox(height: 12.h),
+                        SafetyStaggerReveal(
+                          delayMs: 180,
+                          child: Text(
+                            context.l10n.safety_chooseFeature.toUpperCase(),
+                            style: TextStyle(
+                              fontFamily: FontFamily.interBold,
+                              fontSize: 10.5.sp.clamp(10.0, 11.5),
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.48,
+                              color: SafetyA4Colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 6.h),
+                        SafetyStaggerReveal(
+                          delayMs: 240,
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _buildBentoFeatureCard(
+                                    title: context.l10n.safeZone_title,
+                                    badge: context.l10n.safeZone_subtitle,
+                                    desc: context.l10n.safeZone_featureDesc,
+                                    darkColor: SafetyA4Colors.primaryDark,
+                                    circleColor: SafetyA4Colors.primary,
+                                    icon: Icons.shield_outlined,
+                                    onTap: () =>
+                                        Get.to(() => const SafeZoneView()),
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
+                                Expanded(
+                                  child: _buildBentoFeatureCard(
+                                    title: context.l10n.safeRoute_title,
+                                    badge: context.l10n.safeRoute_subtitle,
+                                    desc: context.l10n.safeRoute_featureDesc,
+                                    darkColor: SafetyA4Colors.routeDark,
+                                    circleColor: SafetyA4Colors.routeBlue,
+                                    icon: Icons.alt_route_rounded,
+                                    onTap: () =>
+                                        Get.to(() => const SafeRouteView()),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 10.h),
+                        SafetyStaggerReveal(
+                          delayMs: 420,
+                          child: _buildRecentAlertsList(context, controller),
+                        ),
+                        SizedBox(height: 10.h),
+                        SafetyStaggerReveal(
+                          delayMs: 480,
+                          child: _buildTopBanner(),
+                        ),
+                      ],
+                    ),
                   ),
-                  onTap: () => Get.to(() => const SafeZoneView()),
                 ),
-                SizedBox(height: 13.h),
-                _buildFeatureCard(
-                  title: context.l10n.safeRoute_title,
-                  tag: context.l10n.safeRoute_subtitle,
-                  desc: context.l10n.safeRoute_featureDesc,
-                  image: Assets.icons.safeRoute.image(
-                    height: 40.w.clamp(34.0, 48.0),
-                    width: 40.w.clamp(34.0, 48.0),
-                    fit: BoxFit.contain,
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    14.w.clamp(12.0, 18.0),
+                    10.h,
+                    14.w.clamp(12.0, 18.0),
+                    12.h,
                   ),
-                  onTap: () => Get.to(() => const SafeRouteView()),
+                  decoration: const BoxDecoration(
+                    color: SafetyA4Colors.surface,
+                    border: Border(top: BorderSide(color: SafetyA4Colors.border)),
+                  ),
+                  child: _buildManageSavedBanner(controller),
                 ),
-                SizedBox(height: 20.h),
-                _buildSectionTitle(context.l10n.safety_quickOverview),
-                SizedBox(height: 13.h),
-                _buildQuickOverviewCard(controller),
-                SizedBox(height: 22.h),
-                _buildSectionTitle(context.l10n.safety_recentAlerts),
-                SizedBox(height: 13.h),
-                _buildRecentAlertsList(controller),
-                SizedBox(height: 28.h),
-                _buildNeedHelpCard(),
-                SizedBox(height: 30.h),
               ],
             ),
           ),
@@ -130,91 +133,72 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildPlansBanner() {
-    return GestureDetector(
-      onTap: () => Get.to(() => const SafePlansScreen()),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: const Color(0xFFEDE9FE),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: _primaryColor.withOpacity(0.2)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.workspace_premium_outlined, color: _primaryColor, size: 22.sp),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: Text(
-                'View Single & Group Plans / Start 7-Day Free Trial',
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: _textColorDark,
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14.w.clamp(12.0, 20.0),
+        10.h,
+        14.w.clamp(12.0, 20.0),
+        10.h,
+      ),
+      child: Row(
+        children: [
+          AppBackButton(onTap: () => Get.back()),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.l10n.safety_title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 18.sp.clamp(17.0, 20.0),
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
                 ),
-              ),
+                SizedBox(height: 1.h),
+                Text(
+                  context.l10n.safety_tagline,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interRegular,
+                    fontSize: 11.5.sp.clamp(10.5, 13.0),
+                    color: SafetyA4Colors.textSecondary,
+                  ),
+                ),
+              ],
             ),
-            Icon(Icons.arrow_forward_ios, size: 14.sp, color: _primaryColor),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildManageSavedBanner() {
-    return GestureDetector(
-      onTap: () => Get.to(() => const SafeSavedItemsScreen()),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.list_alt_rounded, color: _primaryColor, size: 22.sp),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: Text(
-                'View Created Zones, Routes & Alert Logs',
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: _textColorDark,
-                ),
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios, size: 14.sp, color: _primaryColor),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildTopBanner() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: 16.w,
-        vertical: 0,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SafetyA4Colors.surface,
         borderRadius: BorderRadius.circular(14.r),
-        boxShadow: _cardShadow,
+        border: Border.all(color: SafetyA4Colors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: 150.w,
-            height: 150.w,
+            width: 54.w.clamp(48.0, 62.0),
+            height: 54.w.clamp(48.0, 62.0),
             child: Assets.icons.yourSafetyOurPrioty.image(
-              width: 150.w,
-              height: 150.w,
+              width: 54.w.clamp(48.0, 62.0),
+              height: 54.w.clamp(48.0, 62.0),
               fit: BoxFit.contain,
             ),
           ),
@@ -227,21 +211,20 @@ class SafetyDashboardView extends StatelessWidget {
                 Text(
                   appL10n.safety_bannerTitle,
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 12.5.sp.clamp(11.5, 13.5),
                     fontWeight: FontWeight.w700,
-                    color: _textColorDark,
+                    color: SafetyA4Colors.textPrimary,
                   ),
                 ),
-                SizedBox(height: 6.h),
+                SizedBox(height: 2.h),
                 Text(
                   appL10n.safety_bannerBody,
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                    color: _textColorGrey,
+                    fontFamily: FontFamily.interRegular,
+                    fontSize: 10.5.sp.clamp(10.0, 11.5),
+                    height: 1.32,
+                    color: SafetyA4Colors.textSecondary,
                   ),
                 ),
               ],
@@ -252,108 +235,54 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontFamily: 'Inter',
-        fontSize: 14.sp,
-        fontWeight: FontWeight.bold,
-        color: _textColorDark,
-      ),
-    );
-  }
-
-  Widget _buildFeatureCard({
-    required String title,
-    required String tag,
-    required String desc,
-    required Widget image,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
+  Widget _buildPlansBanner() {
+    return SafetyPressableScale(
+      onTap: () => Get.to(() => const SafePlansScreen()),
       child: Container(
-        padding: EdgeInsets.all(15.w),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(13.r),
-          boxShadow: _cardShadow,
+          color: SafetyA4Colors.primary,
+          borderRadius: BorderRadius.circular(16.r),
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _circleIconBg(image, bgColor: _featureIconBg, size: 58),
-            SizedBox(width: 12.w),
+            Container(
+              width: 38.w.clamp(34.0, 42.0),
+              height: 38.w.clamp(34.0, 42.0),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(11.r),
+              ),
+              child: Icon(
+                Icons.card_giftcard_rounded,
+                color: Colors.white,
+                size: 19.sp.clamp(17.0, 21.0),
+              ),
+            ),
+            SizedBox(width: 10.w),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8.w,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                          color: _textColorDark,
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 8.w, vertical: 3.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3F0FF),
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Text(
-                          tag,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w600,
-                            color: _primaryColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    desc,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w600,
-                      color: _textColorGrey,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
+              child: Text(
+                'View Single & Group Plans / Start 7-Day Free Trial',
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 12.5.sp.clamp(11.5, 13.5),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
             SizedBox(width: 8.w),
             Container(
-              width: 34.w,
-              height: 34.w,
-              decoration: BoxDecoration(
-                color: const Color(0xFF6B4DFF).withOpacity(0.06),
+              width: 28.w.clamp(26.0, 32.0),
+              height: 28.w.clamp(26.0, 32.0),
+              decoration: const BoxDecoration(
+                color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  )
-                ],
               ),
               child: Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14.sp,
-                color: _primaryColor,
+                Icons.chevron_right_rounded,
+                color: SafetyA4Colors.primary,
+                size: 18.sp,
               ),
             ),
           ],
@@ -362,136 +291,116 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickOverviewCard(
-      SafetyDashboardController controller,
-      ) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        vertical: 12.h,
-        horizontal: 12.w,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: _cardShadow,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
+  Widget _buildBentoFeatureCard({
+    required String title,
+    required String badge,
+    required String desc,
+    required Color darkColor,
+    required Color circleColor,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return SafetyPressableScale(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: darkColor,
+          borderRadius: BorderRadius.circular(20.r),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
           children: [
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  _circleIconBg(
-                    Icon(
-                      Icons.verified_user_rounded,
-                      color: const Color(0xFF00B960),
-                      size: 30.sp,
-                    ),
-                    bgColor: _safeNowIconBg,
-                    size: 52,
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Obx(
-                              () => Text(
-                            controller.safeNowCount.value.toString(),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF00B960),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          appL10n.safety_safeNow,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF00B960),
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          appL10n.safety_safeNowDesc,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w600,
-                            color: _textColorGrey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            Positioned(
+              right: -24.w,
+              bottom: -24.h,
+              child: Container(
+                width: 96.w,
+                height: 96.w,
+                decoration: BoxDecoration(
+                  color: circleColor,
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6.w),
-              child: VerticalDivider(
-                color: Colors.grey.shade200,
-                thickness: 1,
-              ),
-            ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              padding: EdgeInsets.all(14.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _circleIconBg(
-                    Icon(
-                      Icons.warning_rounded,
-                      color: const Color(0xFFFF3B30),
-                      size: 30.sp,
-                    ),
-                    bgColor: _alertIconBg,
-                    size: 52,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40.w.clamp(36.0, 44.0),
+                        height: 40.w.clamp(36.0, 44.0),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          icon,
+                          color: Colors.white,
+                          size: 20.sp.clamp(18.0, 22.0),
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 15.sp.clamp(14.0, 16.5),
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 5.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.w,
+                          vertical: 2.5.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Text(
+                          badge,
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 9.5.sp.clamp(9.0, 10.5),
+                            fontWeight: FontWeight.w700,
+                            color: darkColor,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      Text(
+                        desc,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interRegular,
+                          fontSize: 11.sp.clamp(10.5, 12.0),
+                          height: 1.38,
+                          color: Colors.white.withValues(alpha: 0.88),
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Obx(
-                              () => Text(
-                            controller.alertsCount.value
-                                .toString()
-                                .padLeft(2, '0'),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFFFF3B30),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          appL10n.safety_alerts,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFFFF3B30),
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          appL10n.safety_alertsDesc,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w600,
-                            color: _textColorGrey,
-                          ),
-                        ),
-                      ],
+                  SizedBox(height: 14.h),
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: Container(
+                      width: 32.w.clamp(28.0, 36.0),
+                      height: 32.w.clamp(28.0, 36.0),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: darkColor,
+                        size: 16.sp,
+                      ),
                     ),
                   ),
                 ],
@@ -499,6 +408,313 @@ class SafetyDashboardView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildManageSavedBanner(SafetyDashboardController controller) {
+    return SafetyPressableScale(
+      onTap: () async {
+        await Get.to(() => const SafeSavedItemsScreen());
+        controller.loadDashboardData();
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
+        decoration: BoxDecoration(
+          color: SafetyA4Colors.primaryDark,
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 68.w,
+              height: 28.w,
+              child: Stack(
+                children: [
+                  _miniCircleBadge(
+                    left: 0,
+                    color: SafetyA4Colors.primary,
+                    icon: Icons.shield_outlined,
+                  ),
+                  _miniCircleBadge(
+                    left: 19.w,
+                    color: SafetyA4Colors.routeBlue,
+                    icon: Icons.alt_route_rounded,
+                  ),
+                  _miniCircleBadge(
+                    left: 38.w,
+                    color: SafetyA4Colors.danger,
+                    icon: Icons.format_list_bulleted_rounded,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                'Manage Safety',
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 12.5.sp.clamp(12.0, 13.5),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white,
+              size: 20.sp,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _miniCircleBadge({
+    required double left,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Positioned(
+      left: left,
+      child: Container(
+        width: 28.w,
+        height: 28.w,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+        child: Icon(icon, color: Colors.white, size: 13.sp),
+      ),
+    );
+  }
+
+  Widget _buildRecentAlertsList(
+    BuildContext context,
+    SafetyDashboardController controller,
+  ) {
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: SafetyA4Colors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: SafetyA4Colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.safety_recentAlerts,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 14.sp.clamp(13.0, 15.5),
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
+                ),
+              ),
+              Obx(() {
+                if (controller.recentAlerts.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () async {
+                      await Get.to(
+                        () => const SafeSavedItemsScreen(initialTabIndex: 2),
+                      );
+                      controller.loadDashboardData();
+                    },
+                    borderRadius: BorderRadius.circular(8.r),
+                    child: Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'View All',
+                            style: TextStyle(
+                              fontFamily: FontFamily.interSemiBold,
+                              fontSize: 11.5.sp.clamp(11.0, 13.0),
+                              fontWeight: FontWeight.w600,
+                              color: SafetyA4Colors.primary,
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16.sp.clamp(15.0, 18.0),
+                            color: SafetyA4Colors.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+          SizedBox(height: 4.h),
+          Obx(() {
+            if (controller.isLoading.value && controller.recentAlerts.isEmpty) {
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: 20.h),
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    color: SafetyA4Colors.primary,
+                  ),
+                ),
+              );
+            }
+            if (controller.recentAlerts.isEmpty) {
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: 16.h),
+                child: Center(
+                  child: Text(
+                    'No alerts yet. Create a Safe Zone or Safe Route to start monitoring.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.sp.clamp(11.0, 13.0),
+                      color: SafetyA4Colors.textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }
+            final visibleAlerts = controller.recentAlerts.take(5).toList();
+            return ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: visibleAlerts.length,
+              separatorBuilder: (_, __) => const Divider(
+                color: SafetyA4Colors.divider,
+                height: 1,
+              ),
+              itemBuilder: (context, index) {
+                final alert = visibleAlerts[index];
+                final isZone = alert.isZone;
+                return InkWell(
+                  onTap: () =>
+                      _showDynamicAlertSheet(context, alert, controller),
+                  borderRadius: BorderRadius.circular(10.r),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10.h),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 36.w.clamp(34.0, 40.0),
+                          height: 36.w.clamp(34.0, 40.0),
+                          decoration: BoxDecoration(
+                            color: isZone
+                                ? SafetyA4Colors.dangerSoft
+                                : SafetyA4Colors.routeSoft,
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          child: Icon(
+                            isZone
+                                ? Icons.gpp_maybe_outlined
+                                : Icons.alt_route_rounded,
+                            color: isZone
+                                ? SafetyA4Colors.danger
+                                : SafetyA4Colors.routeBlue,
+                            size: 18.sp.clamp(17.0, 20.0),
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      alert.type,
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interBold,
+                                        fontSize: 12.5.sp.clamp(12.0, 13.5),
+                                        fontWeight: FontWeight.w700,
+                                        color: SafetyA4Colors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  if (alert.time.isNotEmpty) ...[
+                                    SizedBox(width: 6.w),
+                                    Text(
+                                      alert.time,
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interRegular,
+                                        fontSize: 10.5.sp.clamp(10.0, 11.5),
+                                        color: SafetyA4Colors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              SizedBox(height: 3.h),
+                              Text(
+                                alert.desc,
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interRegular,
+                                  fontSize: 11.5.sp.clamp(11.0, 12.5),
+                                  height: 1.38,
+                                  color: SafetyA4Colors.textBody,
+                                ),
+                              ),
+                              SizedBox(height: 6.h),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8.w,
+                                  vertical: 4.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: SafetyA4Colors.background,
+                                  borderRadius: BorderRadius.circular(8.r),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.location_on_outlined,
+                                      size: 12.sp,
+                                      color: SafetyA4Colors.textSecondary,
+                                    ),
+                                    SizedBox(width: 4.w),
+                                    Flexible(
+                                      child: Text(
+                                        alert.location,
+                                        style: TextStyle(
+                                          fontFamily: FontFamily.interSemiBold,
+                                          fontSize: 10.5.sp.clamp(10.0, 11.5),
+                                          fontWeight: FontWeight.w600,
+                                          color: SafetyA4Colors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          }),
+        ],
       ),
     );
   }
@@ -508,315 +724,24 @@ class SafetyDashboardView extends StatelessWidget {
     SafetyAlert alert,
     SafetyDashboardController controller,
   ) {
-    Get.bottomSheet(
-      Container(
-        padding: EdgeInsets.all(20.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: alert.isZone ? _zoneAlertIconBg : _routeAlertIconBg,
-                  child: Icon(
-                    alert.isZone ? Icons.warning_amber_rounded : Icons.alt_route_rounded,
-                    color: alert.isZone ? Colors.red : Colors.orange,
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        alert.type,
-                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
-                      ),
-                      if (alert.time.isNotEmpty)
-                        Text(
-                          alert.time,
-                          style: TextStyle(fontSize: 12.sp, color: _textColorGrey),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 14.h),
-            Text(alert.desc, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
-            SizedBox(height: 8.h),
-            Row(
-              children: [
-                Icon(Icons.location_on_outlined, size: 16.sp, color: _primaryColor),
-                SizedBox(width: 6.w),
-                Expanded(
-                  child: Text(
-                    alert.location,
-                    style: TextStyle(fontSize: 12.sp, color: _textColorGrey),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 18.h),
-            Row(
-              children: [
-                if (!alert.isRead && alert.id != null)
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        Get.back();
-                        await controller.markAlertAsRead(alert.id);
-                      },
-                      child: const Text('Mark as Read'),
-                    ),
-                  ),
-                if (!alert.isRead && alert.id != null) SizedBox(width: 10.w),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primaryColor,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text('View All Logs'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRecentAlertsList(SafetyDashboardController controller) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: _cardShadow,
-      ),
-      child: Obx(() {
-        if (controller.isLoading.value && controller.recentAlerts.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.symmetric(vertical: 24.h),
-            child: const Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (controller.recentAlerts.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.symmetric(vertical: 22.h, horizontal: 16.w),
-            child: Center(
-              child: Text(
-                'No alerts yet. Create a Safe Zone or Safe Route to start monitoring.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.sp, color: _textColorGrey),
-              ),
-            ),
-          );
-        }
-        return ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: controller.recentAlerts.length,
-          separatorBuilder: (context, index) => Divider(
-            color: Colors.grey.shade100,
-            height: 1,
-            indent: 70.w,
-            endIndent: 20.w,
-          ),
-          itemBuilder: (context, index) {
-            final alert = controller.recentAlerts[index];
-            final bool isZone = alert.isZone;
-
-            return InkWell(
-              onTap: () => _showDynamicAlertSheet(context, alert, controller),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 16.w),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    _circleIconBg(
-                      isZone
-                          ? Assets.icons.safeZoneAlart.image(
-                        height: 34.w,
-                        width: 34.w,
-                        fit: BoxFit.contain,
-                      )
-                          : Assets.icons.safeRoute.image(
-                        height: 34.w,
-                        width: 34.w,
-                        fit: BoxFit.contain,
-                      ),
-                      bgColor: isZone ? _zoneAlertIconBg : _routeAlertIconBg,
-                      size: 44,
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            alert.type,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w700,
-                              color: _textColorDark,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            alert.desc,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w600,
-                              color: _textColorGrey,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.location_on,
-                                size: 12.sp,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(width: 4.w),
-                              Expanded(
-                                child: Text(
-                                  alert.location,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11.sp,
-                                    fontWeight: FontWeight.w500,
-                                    color: _textColorGrey,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          alert.time,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                            color: _textColorGrey,
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 14.sp,
-                          color: Colors.grey.shade400,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      }),
-    );
-  }
-
-  Widget _buildNeedHelpCard() {
-    return Container(
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: _cardShadow,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 24.r,
-            backgroundColor: const Color(0xFFF3F0FF),
-            child: Icon(
-              Icons.headset_mic_rounded,
-              color: _primaryColor,
-              size: 26.sp,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  appL10n.sos_needHelp,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.bold,
-                    color: _textColorDark,
-                  ),
-                ),
-                SizedBox(height: 3.h),
-                Text(
-                  appL10n.safety_needHelpBody,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 9.sp,
-                    fontWeight: FontWeight.w600,
-                    color: _textColorGrey,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: 8.w),
-          SizedBox(
-            height: 31.h,
-            child: ElevatedButton.icon(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(horizontal: 8.w),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                ),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: Icon(Icons.headset_mic_rounded, size: 14.sp),
-              label: Text(
-                appL10n.safety_contactSupport,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10.sp,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ],
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: SafetyA4Colors.scrim,
+      builder: (_) => SafetyA4AlertSheet(
+        alert: alert,
+        onClose: () => Get.back(),
+        onMarkAsRead: (!alert.isRead && alert.id != null)
+            ? () async {
+                Get.back();
+                await controller.markAlertAsRead(alert.id);
+              }
+            : null,
+        onViewAllLogs: () {
+          Get.back();
+          Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
+        },
       ),
     );
   }
