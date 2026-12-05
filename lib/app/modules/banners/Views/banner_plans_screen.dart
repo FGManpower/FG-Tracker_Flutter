@@ -319,44 +319,23 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
 
   Widget _buildInfoRow() {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            KycChatPalette.selectedPlanBg,
-            AppColors.authIconBgCircle.withValues(alpha: 0.65),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primaryDarkblue.withValues(alpha: 0.16),
-        ),
+        color: AppColors.authIconBgCircle,
+        borderRadius: BorderRadius.circular(10.r),
       ),
       child: Row(
         children: [
-          Container(
-            width: 28.w,
-            height: 28.w,
-            decoration: BoxDecoration(
-              color: AppColors.primaryDarkblue.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 15.sp,
+          Icon(Icons.info_outline_rounded,
+              size: 16.sp, color: AppColors.primaryDarkblue),
+          SizedBox(width: 8.w),
+          Text(
+            'Longer plans cost less per day.',
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontFamily: FontFamily.interMedium,
+              fontWeight: FontWeight.w500,
               color: AppColors.primaryDarkblue,
-            ),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Text(
-              'Longer plans save more per day & boost visibility.',
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontFamily: FontFamily.interSemiBold,
-                fontWeight: FontWeight.w600,
-                color: AppColors.authTextNavy,
-              ),
             ),
           ),
         ],
@@ -369,31 +348,25 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     final p = plan.pricing;
     final perDay = p.baseAmount / plan.durationDays;
     String slideText;
-    IconData scopeIcon;
     if (plan.slotNumber != null) {
       final s = plan.slotNumber!;
       final tierLabel = s <= 5
           ? 'Global'
           : (s <= 8 ? 'State-Wise' : (s <= 11 ? 'City-Wise' : 'Pincode-Wise'));
-      slideText = 'Slide $s · $tierLabel';
-      scopeIcon = s <= 5 ? Icons.public_rounded : Icons.location_on_outlined;
+      slideText = 'Slide $s ($tierLabel)';
     } else {
       switch (plan.targetScope) {
         case 'state':
-          slideText = 'State-Wise · Slides 6–8';
-          scopeIcon = Icons.location_on_outlined;
+          slideText = 'State-Wise • Slides 6–8';
           break;
         case 'city':
-          slideText = 'City-Wise · Slides 9–11';
-          scopeIcon = Icons.location_city_rounded;
+          slideText = 'City-Wise • Slides 9–11';
           break;
         case 'pincode':
-          slideText = 'Pincode-Wise · Slides 12–14';
-          scopeIcon = Icons.pin_drop_outlined;
+          slideText = 'Pincode-Wise • Slides 12–14';
           break;
         default:
-          slideText = 'Global · Slides 1–5';
-          scopeIcon = Icons.public_rounded;
+          slideText = 'Global • Slides 1–5';
       }
     }
 
@@ -418,59 +391,32 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           border: Border.all(
             color:
                 isSelected ? KycChatPalette.primary : AppColors.textbordercolor,
-            width: isSelected ? 1.8 : 1,
+            width: isSelected ? 1.5 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: isSelected
-                  ? AppColors.primaryDarkblue.withValues(alpha: 0.14)
-                  : AppColors.authTextNavy.withValues(alpha: 0.04),
-              blurRadius: isSelected ? 14 : 8,
-              offset: const Offset(0, 3),
+              color: AppColors.authTextNavy.withValues(alpha: 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Duration badge
+            // Radio indicator
             Container(
-              width: 46.w.clamp(42.0, 52.0),
-              height: 46.w.clamp(42.0, 52.0),
+              width: 22.w,
+              height: 22.w,
               decoration: BoxDecoration(
-                gradient: isSelected ? KycChatPalette.primaryGradient : null,
-                color: isSelected ? null : KycChatPalette.lavenderBg,
-                borderRadius: BorderRadius.circular(12.r),
-                border: isSelected
-                    ? null
-                    : Border.all(color: KycChatPalette.cardBorder),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${plan.durationDays}',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      height: 1.05,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w800,
-                      color: isSelected ? Colors.white : AppColors.authTextNavy,
-                    ),
-                  ),
-                  Text(
-                    'DAYS',
-                    style: TextStyle(
-                      fontSize: 8.5.sp,
-                      letterSpacing: 0.5,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? Colors.white.withValues(alpha: 0.85)
-                          : KycChatPalette.muted,
-                    ),
-                  ),
-                ],
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected
+                      ? AppColors.primaryDarkblue
+                      : AppColors.primarySecondaryElementText,
+                  width: isSelected ? 5.5 : 1.5,
+                ),
+                color: AppColors.primaryBackground,
               ),
             ),
             SizedBox(width: 12.w),
@@ -479,79 +425,52 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 6.w,
-                    runSpacing: 4.h,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
                     children: [
                       Text(
                         plan.name,
                         style: TextStyle(
-                          fontSize: 14.5.sp,
+                          fontSize: 15.sp,
                           fontFamily: FontFamily.interBold,
                           fontWeight: FontWeight.w700,
                           color: AppColors.authTextNavy,
                         ),
                       ),
-                      if (isBestValue)
+                      if (isBestValue) ...[
+                        SizedBox(width: 8.w),
                         Container(
                           padding: EdgeInsets.symmetric(
-                              horizontal: 7.w, vertical: 2.5.h),
+                              horizontal: 7.w, vertical: 2.h),
                           decoration: BoxDecoration(
-                            color: KycChatPalette.successBg,
-                            borderRadius: BorderRadius.circular(20.r),
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6.r),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 11,
-                                color: KycChatPalette.successText,
-                              ),
-                              SizedBox(width: 2.w),
-                              Text(
-                                'Best value',
-                                style: TextStyle(
-                                  fontSize: 10.sp,
-                                  fontFamily: FontFamily.interSemiBold,
-                                  fontWeight: FontWeight.w700,
-                                  color: KycChatPalette.successText,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'Best value',
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              fontFamily: FontFamily.interSemiBold,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF16A34A),
+                            ),
                           ),
                         ),
+                      ],
                     ],
                   ),
-                  SizedBox(height: 5.h),
-                  Row(
-                    children: [
-                      Icon(
-                        scopeIcon,
-                        size: 13.sp,
-                        color: AppColors.primaryDarkblue,
-                      ),
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text(
-                          slideText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5.sp,
-                            fontFamily: FontFamily.interMedium,
-                            color: KycChatPalette.muted,
-                          ),
-                        ),
-                      ),
-                    ],
+                  SizedBox(height: 3.h),
+                  Text(
+                    slideText,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: AppColors.primaryDarkblue,
+                    ),
                   ),
                 ],
               ),
             ),
-            SizedBox(width: 8.w),
-            // Price block
+            // Price
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -564,23 +483,13 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     color: AppColors.authTextNavy,
                   ),
                 ),
-                SizedBox(height: 3.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.white.withValues(alpha: 0.8)
-                        : KycChatPalette.lavenderBg,
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  child: Text(
-                    '${p.formatAmount(perDay)}/day',
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontFamily: FontFamily.interSemiBold,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryDarkblue,
-                    ),
+                SizedBox(height: 2.h),
+                Text(
+                  '${p.formatAmount(perDay)}/day',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontFamily: FontFamily.interRegular,
+                    color: AppColors.primarySecondaryElementText,
                   ),
                 ),
               ],

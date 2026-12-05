@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:fgtracker/app/Core/util/rt_log.dart';
-import 'package:fgtracker/theme/attendance_tokens.dart';
 
 import '../../../Data/Repositories/attendance_repo.dart';
 import '../../../Data/Repositories/attendance_subscription_repo.dart';
@@ -16,10 +15,6 @@ import '../../../modules/Attendance/views/attendance_order_summary_screen.dart';
 import '../../../modules/Attendance/views/attendance_plan_details_screen.dart';
 import '../../../modules/Attendance/views/attendance_safe_zone_picker_screen.dart';
 import '../../../modules/Attendance/views/attendance_trial_details_screen.dart';
-import '../../../modules/Attendance/widgets/components/day_chip.dart';
-import '../../../modules/Attendance/widgets/components/picker_tile.dart';
-import '../../../modules/Attendance/widgets/components/segmented_pill.dart';
-import '../../../modules/Attendance/widgets/components/setting_toggle_row.dart';
 
 Future<void> showAttendanceSheet({
   BuildContext? context,
@@ -507,11 +502,11 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       decoration: BoxDecoration(
-        color: AttendanceTokens.background,
+        color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF17142B).withValues(alpha: 0.12),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 24,
             offset: const Offset(0, -6),
           ),
@@ -520,652 +515,706 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── White Top Header + Plan Banner ──
-          Container(
-            decoration: BoxDecoration(
-              color: AttendanceTokens.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-              border: const Border(
-                bottom: BorderSide(color: AttendanceTokens.divider, width: 1),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(height: 10.h),
-                Center(
-                  child: Container(
-                    width: 40.w,
-                    height: 4.h,
-                    decoration: BoxDecoration(
-                      color: AttendanceTokens.dragHandle,
-                      borderRadius:
-                          BorderRadius.circular(AttendanceTokens.radiusPill),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AttendanceTokens.screenPadding,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'New attendance',
-                              style: AttendanceTokens.textStyle(
-                                size: 20,
-                                weight: FontWeight.w700,
-                                color: AttendanceTokens.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 2.h),
-                            Text(
-                              appL10n.attendance_createSubtitle,
-                              style: AttendanceTokens.textStyle(
-                                size: 13,
-                                weight: FontWeight.w400,
-                                color: AttendanceTokens.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Semantics(
-                        button: true,
-                        label: 'Attendance history',
-                        child: Tooltip(
-                          message: 'Attendance history',
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => AttendanceHistoryScreen(
-                                    groupId: widget.groupId,
-                                    isAdmin: true,
-                                  ),
-                                ),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(
-                                AttendanceTokens.radiusPill),
-                            child: Container(
-                              width: 40.w,
-                              height: 40.w,
-                              decoration: const BoxDecoration(
-                                color: AttendanceTokens.primarySoft,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.history_rounded,
-                                color: AttendanceTokens.primary,
-                                size: 20.sp,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      Semantics(
-                        button: true,
-                        label: 'Close',
-                        child: Tooltip(
-                          message: 'Close',
-                          child: InkWell(
-                            onTap: () => Navigator.pop(context),
-                            borderRadius: BorderRadius.circular(
-                                AttendanceTokens.radiusPill),
-                            child: Container(
-                              width: 40.w,
-                              height: 40.w,
-                              decoration: const BoxDecoration(
-                                color: AttendanceTokens.background,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.close_rounded,
-                                color: AttendanceTokens.textPrimary,
-                                size: 20.sp,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (widget.subscriptionStatus != null &&
-                    (widget.subscriptionStatus!.accessType == 'trial' ||
-                        widget.subscriptionStatus!.accessType ==
-                            'subscription'))
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AttendanceTokens.screenPadding,
-                      12.h,
-                      AttendanceTokens.screenPadding,
-                      0,
-                    ),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AttendanceTokens.primarySoft,
-                        borderRadius:
-                            BorderRadius.circular(AttendanceTokens.radiusInput),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            widget.subscriptionStatus!.accessType == 'trial'
-                                ? Icons.star_outline_rounded
-                                : Icons.star_outline_rounded,
-                            size: 18.sp,
-                            color: AttendanceTokens.primaryTextOnSoft,
-                          ),
-                          SizedBox(width: 8.w),
-                          Expanded(
-                            child: Text(
-                              widget.subscriptionStatus!.accessType == 'trial'
-                                  ? '7-Day Free Trial · ${widget.subscriptionStatus!.daysRemaining}d left'
-                                  : '${widget.subscriptionStatus!.planName ?? 'Active Plan'} · ${widget.subscriptionStatus!.seatsUsed}/${widget.subscriptionStatus!.purchasedSeats} seats · ${widget.subscriptionStatus!.daysRemaining}d left',
-                              style: AttendanceTokens.textStyle(
-                                size: 12.5,
-                                weight: FontWeight.w600,
-                                color: AttendanceTokens.primaryTextOnSoft,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(horizontal: 8.w),
-                              minimumSize: Size(44.w, 32.h),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () {
-                              if (widget.subscriptionStatus!.accessType ==
-                                  'trial') {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        AttendancePlanDetailsScreen(
-                                      groupId: widget.groupId,
-                                      initialSeats: widget
-                                          .subscriptionStatus!.groupMemberCount,
-                                    ),
-                                  ),
-                                );
-                              } else {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        AttendanceAssignMemberScreen(
-                                      groupId: widget.groupId,
-                                      subscriptionId: widget
-                                          .subscriptionStatus!.subscriptionId,
-                                      purchasedSeats: widget
-                                          .subscriptionStatus!.purchasedSeats,
-                                      groupMembers: widget.groupMembers,
-                                      initialAssignedIds: widget
-                                          .subscriptionStatus!
-                                          .assignedMemberIds,
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                            child: Text(
-                              widget.subscriptionStatus!.accessType == 'trial'
-                                  ? 'Upgrade'
-                                  : 'Manage',
-                              style: AttendanceTokens.textStyle(
-                                size: 13,
-                                weight: FontWeight.w700,
-                                color: AttendanceTokens.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                SizedBox(height: 14.h),
-              ],
-            ),
-          ),
-
-          // ── Scrollable Body ──
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(AttendanceTokens.screenPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildQuestionSection(),
-                  SizedBox(height: AttendanceTokens.cardGap),
-                  _buildPollSection(),
-                  SizedBox(height: AttendanceTokens.cardGap),
-                  _buildScheduleSection(),
-                  SizedBox(height: AttendanceTokens.cardGap),
-                  _buildSettingsCard(),
-                  SizedBox(height: 8.h),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Sticky Footer ──
-          Container(
-            decoration: const BoxDecoration(
-              color: AttendanceTokens.surface,
-              border: Border(
-                top: BorderSide(color: AttendanceTokens.divider, width: 1),
-              ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AttendanceTokens.screenPadding,
-                  12.h,
-                  AttendanceTokens.screenPadding,
-                  14.h,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 52.h,
-                  child: Obx(
-                    () => ElevatedButton(
-                      onPressed: _isSubmitting.value ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AttendanceTokens.primary,
-                        disabledBackgroundColor:
-                            AttendanceTokens.primary.withValues(alpha: 0.6),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                              AttendanceTokens.radiusButton),
-                        ),
-                      ),
-                      child: _isSubmitting.value
-                          ? SizedBox(
-                              width: 22.w,
-                              height: 22.w,
-                              child: const CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: AttendanceTokens.surface,
-                              ),
-                            )
-                          : Text(
-                              _isScheduleMode.value
-                                  ? 'Create schedule'
-                                  : appL10n.attendance_createTitle,
-                              style: AttendanceTokens.textStyle(
-                                size: 16,
-                                weight: FontWeight.w700,
-                                color: AttendanceTokens.surface,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sheetCard({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(AttendanceTokens.cardPadding),
-      decoration: BoxDecoration(
-        color: AttendanceTokens.surface,
-        borderRadius: BorderRadius.circular(AttendanceTokens.radiusSheetCard),
-        border: Border.all(color: AttendanceTokens.border, width: 1),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildQuestionSection() {
-    return _sheetCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  appL10n.attendance_questionLabel,
-                  style: AttendanceTokens.textStyle(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: AttendanceTokens.textSecondary,
-                  ),
-                ),
-              ),
-              Obx(
-                () => Text(
-                  '${_questionLength.value}/$_maxQuestionLength',
-                  style: AttendanceTokens.textStyle(
-                    size: 11,
-                    weight: FontWeight.w500,
-                    color: _questionLength.value >= _maxQuestionLength
-                        ? AttendanceTokens.danger
-                        : AttendanceTokens.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 6.h),
-          Obx(() {
-            final hasError = _questionError.value != null;
-            return Container(
-              constraints: BoxConstraints(minHeight: 46.h),
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-              alignment: Alignment.centerLeft,
+          // ── Top Handle ──
+          SizedBox(height: 10.h),
+          Center(
+            child: Container(
+              width: 44.w,
+              height: 4.h,
               decoration: BoxDecoration(
-                color: AttendanceTokens.inputFill,
-                borderRadius: BorderRadius.circular(AttendanceTokens.radiusInput),
-                border: Border.all(
-                  color: hasError
-                      ? AttendanceTokens.danger
-                      : AttendanceTokens.border,
-                  width: 1.5,
-                ),
+                color: const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(20.r),
               ),
-              child: TextField(
-                controller: _questionController,
-                maxLength: _maxQuestionLength,
-                buildCounter: (
-                  _, {
-                  required currentLength,
-                  required isFocused,
-                  maxLength,
-                }) =>
-                    null,
-                style: AttendanceTokens.textStyle(
-                  size: 15,
-                  weight: FontWeight.w500,
-                  color: AttendanceTokens.textPrimary,
-                ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-                  hintText: appL10n.attendance_questionHint,
-                  hintStyle: AttendanceTokens.textStyle(
-                    size: 15,
-                    weight: FontWeight.w400,
-                    color: AttendanceTokens.textSecondary,
+            ),
+          ),
+          SizedBox(height: 12.h),
+
+          if (widget.subscriptionStatus != null &&
+              (widget.subscriptionStatus!.accessType == 'trial' ||
+                  widget.subscriptionStatus!.accessType == 'subscription'))
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: widget.subscriptionStatus!.accessType == 'trial'
+                      ? const Color(0xFFEEF2FF)
+                      : const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(
+                    color: widget.subscriptionStatus!.accessType == 'trial'
+                        ? const Color(0xFFC7D2FE)
+                        : const Color(0xFFA7F3D0),
                   ),
                 ),
-              ),
-            );
-          }),
-          Obx(() {
-            if (_questionError.value == null) return const SizedBox.shrink();
-            return Padding(
-              padding: EdgeInsets.only(top: 6.h),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.error_outline_rounded,
-                    color: AttendanceTokens.danger,
-                    size: 14.sp,
-                  ),
-                  SizedBox(width: 4.w),
-                  Expanded(
-                    child: Text(
-                      _questionError.value!,
-                      style: AttendanceTokens.textStyle(
-                        size: 11.5,
-                        weight: FontWeight.w500,
-                        color: AttendanceTokens.danger,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-          Obx(() {
-            if (_isScheduleMode.value) return const SizedBox.shrink();
-            return Padding(
-              padding: EdgeInsets.only(top: 10.h),
-              child: Semantics(
-                label: appL10n.attendance_dateTodaySemantics,
-                readOnly: true,
                 child: Row(
                   children: [
                     Icon(
-                      Icons.calendar_today_outlined,
-                      size: 14.sp,
-                      color: AttendanceTokens.textSecondary,
+                      widget.subscriptionStatus!.accessType == 'trial'
+                          ? Icons.timer_outlined
+                          : Icons.verified_user_outlined,
+                      size: 16.sp,
+                      color: widget.subscriptionStatus!.accessType == 'trial'
+                          ? const Color(0xFF4F46E5)
+                          : const Color(0xFF15803D),
                     ),
-                    SizedBox(width: 6.w),
-                    Text(
-                      '${appL10n.attendance_dateToday}: $_formattedDate',
-                      style: AttendanceTokens.textStyle(
-                        size: 12,
-                        weight: FontWeight.w500,
-                        color: AttendanceTokens.textSecondary,
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        widget.subscriptionStatus!.accessType == 'trial'
+                            ? '7-Day Free Trial • ${widget.subscriptionStatus!.daysRemaining}d left'
+                            : '${widget.subscriptionStatus!.planName ?? 'Active Plan'} • ${widget.subscriptionStatus!.seatsUsed}/${widget.subscriptionStatus!.purchasedSeats} seats • ${widget.subscriptionStatus!.daysRemaining}d left',
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF1E293B),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () {
+                        if (widget.subscriptionStatus!.accessType == 'trial') {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AttendancePlanDetailsScreen(
+                                groupId: widget.groupId,
+                                initialSeats:
+                                    widget.subscriptionStatus!.groupMemberCount,
+                              ),
+                            ),
+                          );
+                        } else {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AttendanceAssignMemberScreen(
+                                groupId: widget.groupId,
+                                subscriptionId:
+                                    widget.subscriptionStatus!.subscriptionId,
+                                purchasedSeats:
+                                    widget.subscriptionStatus!.purchasedSeats,
+                                groupMembers: widget.groupMembers,
+                                initialAssignedIds: widget
+                                    .subscriptionStatus!.assignedMemberIds,
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      child: Text(
+                        widget.subscriptionStatus!.accessType == 'trial'
+                            ? 'Upgrade'
+                            : 'Manage Seats',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF4F46E5),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          }),
+            ),
+
+          // ── Header Row ──
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: Row(
+              children: [
+                Container(
+                  width: 42.w,
+                  height: 42.w,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF2FF),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(
+                    Icons.event_available_rounded,
+                    color: const Color(0xFF5A3EFE),
+                    size: 24.sp,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        appL10n.attendance_createTitle,
+                        style: TextStyle(
+                          fontSize: 17.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        appL10n.attendance_createSubtitle,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AttendanceHistoryScreen(
+                          groupId: widget.groupId,
+                          isAdmin: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 34.w,
+                    height: 34.w,
+                    margin: EdgeInsets.only(right: 8.w),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEEF2FF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.history_rounded,
+                      color: const Color(0xFF5A3EFE),
+                      size: 18.sp,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    width: 34.w,
+                    height: 34.w,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEEF2FF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: const Color(0xFF5A3EFE),
+                      size: 18.sp,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          SizedBox(height: 14.h),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+
+          // ── Scrollable Body ──
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Question Input ──
+                  _buildQuestionSection(),
+
+                  SizedBox(height: 12.h),
+
+                  // ── Date & Schedule Selector ──
+                  _buildDateSection(),
+                  SizedBox(height: 10.h),
+                  _buildScheduleSection(),
+
+                  SizedBox(height: 14.h),
+
+                  // ── Poll Options ──
+                  _buildPollSection(),
+
+                  SizedBox(height: 14.h),
+
+                  // ── Safe Zone Geofence (Paid Add-On) ──
+                  _buildSafeZoneSection(),
+
+                  SizedBox(height: 14.h),
+
+                  // ── Settings ──
+                  _buildSettingsSection(),
+
+                  SizedBox(height: 18.h),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Bottom Create Attendance Button ──
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 14.h),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48.h,
+                child: Obx(
+                      () => ElevatedButton(
+                    onPressed: _isSubmitting.value ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF5A3EFE),
+                      disabledBackgroundColor:
+                      const Color(0xFF5A3EFE).withValues(alpha: 0.6),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                    ),
+                    child: _isSubmitting.value
+                        ? SizedBox(
+                      width: 22.w,
+                      height: 22.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                        : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(2.w),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 14.sp,
+                            color: const Color(0xFF5A3EFE),
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        Text(
+                          appL10n.attendance_createTitle,
+                          style: TextStyle(
+                            fontSize: 14.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
+  Widget _buildQuestionSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 42.w,
+              height: 42.w,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF2FF),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(
+                Icons.assignment_outlined,
+                color: const Color(0xFF5A3EFE),
+                size: 22.sp,
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Obx(
+                    () {
+                  final hasError = _questionError.value != null;
+                  return Container(
+                    padding:
+                    EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: hasError
+                            ? const Color(0xFFEF4444)
+                            : const Color(0xFFE2E8F0),
+                        width: hasError ? 1.4 : 1.0,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          appL10n.attendance_questionLabel,
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            color: hasError
+                                ? const Color(0xFFEF4444)
+                                : const Color(0xFF94A3B8),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _questionController,
+                                maxLength: _maxQuestionLength,
+                                buildCounter: (
+                                    _, {
+                                      required currentLength,
+                                      required isFocused,
+                                      maxLength,
+                                    }) =>
+                                null,
+                                style: TextStyle(
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF1E293B),
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                  hintText: appL10n.attendance_questionHint,
+                                  hintStyle: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    color: const Color(0xFF94A3B8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Obx(
+                                  () => Text(
+                                "${_questionLength.value}/$_maxQuestionLength",
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color: _questionLength.value >=
+                                      _maxQuestionLength
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFF94A3B8),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        Obx(() {
+          if (_questionError.value == null) return const SizedBox.shrink();
+          return Padding(
+            padding: EdgeInsets.only(left: 54.w, top: 4.h),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: const Color(0xFFEF4444),
+                  size: 13.sp,
+                ),
+                SizedBox(width: 4.w),
+                Expanded(
+                  child: Text(
+                    _questionError.value!,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: const Color(0xFFEF4444),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildDateSection() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 42.w,
+          height: 42.w,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(12.r),
+          ),
+          child: Icon(
+            Icons.calendar_month_rounded,
+            color: const Color(0xFF5A3EFE),
+            size: 22.sp,
+          ),
+        ),
+        SizedBox(width: 10.w),
+        Expanded(
+          // Fixed to today: no date picker.
+          child: Semantics(
+            label: appL10n.attendance_dateTodaySemantics,
+            readOnly: true,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    appL10n.attendance_dateToday,
+                    style: TextStyle(
+                      fontSize: 10.5.sp,
+                      color: const Color(0xFF94A3B8),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Obx(
+                            () => Text(
+                          _formattedDate,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF1E293B),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        color: const Color(0xFF94A3B8),
+                        size: 18.sp,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPollSection() {
-    return _sheetCard(
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F8FE),
+        borderRadius: BorderRadius.circular(18.r),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Answer options',
-                  style: AttendanceTokens.textStyle(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: AttendanceTokens.textPrimary,
-                  ),
+              Container(
+                width: 38.w,
+                height: 38.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEEF2FF),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Icon(
+                  Icons.bar_chart_rounded,
+                  color: const Color(0xFF5A3EFE),
+                  size: 22.sp,
                 ),
               ),
-              Text(
-                'Tap dot for selfie check',
-                style: AttendanceTokens.textStyle(
-                  size: 11.5,
-                  weight: FontWeight.w500,
-                  color: AttendanceTokens.textSecondary,
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appL10n.attendance_askCommunity,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      appL10n.attendance_selectPhotoOption,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
           SizedBox(height: 10.h),
           Obx(
-            () => Column(
+                () => Column(
               children: _options.asMap().entries.map((entry) {
                 final index = entry.key;
                 final opt = entry.value;
                 final hasError = _optionsError.value != null &&
                     opt.controller.text.trim().isEmpty;
                 final isSelected = _selectedOptionIndex.value == index;
-                final textLower = opt.controller.text.trim().toLowerCase();
-                final isPresent = textLower == 'present' || index == 0;
-                final isAbsent = textLower == 'absent' ||
-                    (index == 1 && textLower != 'present');
 
-                final Color rowBg = isPresent
-                    ? AttendanceTokens.presentBg
-                    : (isAbsent
-                        ? AttendanceTokens.absentBg
-                        : AttendanceTokens.inputFill);
-                final Color rowBorder = hasError
-                    ? AttendanceTokens.danger
-                    : (isPresent
-                        ? AttendanceTokens.presentBorder
-                        : (isAbsent
-                            ? AttendanceTokens.absentBorder
-                            : AttendanceTokens.border));
-                final Color dotColor = isPresent
-                    ? AttendanceTokens.success
-                    : (isAbsent
-                        ? AttendanceTokens.danger
-                        : AttendanceTokens.primary);
-
-                return Container(
-                  margin: EdgeInsets.only(bottom: 8.h),
-                  constraints: BoxConstraints(minHeight: 48.h),
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                  decoration: BoxDecoration(
-                    color: rowBg,
-                    borderRadius:
-                        BorderRadius.circular(AttendanceTokens.radiusInput),
-                    border: Border.all(
-                      color: rowBorder,
-                      width: hasError ? 1.5 : 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Semantics(
-                        button: true,
-                        selected: isSelected,
-                        label: 'Require selfie for option ${index + 1}',
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _toggleOption(index),
-                          child: Padding(
-                            padding: EdgeInsets.all(4.w),
-                            child: Container(
-                              width: 12.w,
-                              height: 12.w,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: dotColor,
+                return GestureDetector(
+                    onTap: () => _toggleOption(index),
+                    child: Container(
+                      margin: EdgeInsets.only(top: 8.h),
+                      padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: hasError
+                              ? const Color(0xFFEF4444)
+                              : (isSelected
+                              ? const Color(0xFF5A3EFE)
+                              : const Color(0xFFEEF2F6)),
+                          width: (hasError || isSelected) ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _toggleOption(index),
+                            child: Padding(
+                              padding: EdgeInsets.all(4.w),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                width: 20.w,
+                                height: 20.w,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? const Color(0xFF5A3EFE)
+                                        : const Color(0xFF94A3B8),
+                                    width: isSelected ? 2.0 : 1.8,
+                                  ),
+                                ),
+                                child: isSelected
+                                    ? Center(
+                                  child: Container(
+                                    width: 10.w,
+                                    height: 10.w,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFF5A3EFE),
+                                    ),
+                                  ),
+                                )
+                                    : null,
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      Expanded(
-                        child: TextField(
-                          controller: opt.controller,
-                          style: AttendanceTokens.textStyle(
-                            size: 14,
-                            weight: FontWeight.w600,
-                            color: AttendanceTokens.textPrimary,
-                          ),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 6.h),
-                            hintText: appL10n.attendance_optionHint,
-                            hintStyle: AttendanceTokens.textStyle(
-                              size: 14,
-                              weight: FontWeight.w400,
-                              color: AttendanceTokens.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (isSelected) ...[
-                        GestureDetector(
-                          onTap: () => _toggleOption(index),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 4.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AttendanceTokens.successSoft,
-                              borderRadius: BorderRadius.circular(
-                                  AttendanceTokens.radiusPill),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.photo_camera_outlined,
-                                  size: 12.sp,
-                                  color: AttendanceTokens.successText,
-                                ),
-                                SizedBox(width: 4.w),
                                 Text(
-                                  'Selfie',
-                                  style: AttendanceTokens.textStyle(
-                                    size: 11,
-                                    weight: FontWeight.w600,
-                                    color: AttendanceTokens.successText,
+                                  isSelected
+                                      ? appL10n.attendance_optionPhotoRequired(index + 1)
+                                      : appL10n.attendance_optionNumber(index + 1),
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    color: const Color(0xFF94A3B8),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                TextField(
+                                  controller: opt.controller,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF1E293B),
+                                  ),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    contentPadding: EdgeInsets.zero,
+                                    hintText: appL10n.attendance_optionHint,
+                                    hintStyle: TextStyle(
+                                      fontSize: 13.sp,
+                                      color: Colors.grey.shade400,
+                                      fontWeight: FontWeight.w400,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
-                      if (_options.length > 2) ...[
-                        SizedBox(width: 6.w),
-                        Semantics(
-                          button: true,
-                          label: 'Remove option',
-                          child: InkWell(
-                            onTap: () => _removeOption(index),
-                            borderRadius: BorderRadius.circular(8.r),
-                            child: Padding(
-                              padding: EdgeInsets.all(6.w),
-                              child: Icon(
-                                Icons.delete_outline_rounded,
-                                color: AttendanceTokens.danger,
-                                size: 18.sp,
+                          if (_options.length > 2) ...[
+                            GestureDetector(
+                              onTap: () => _removeOption(index),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: Colors.red.shade300,
+                                  size: 18.sp,
+                                ),
                               ),
                             ),
+                          ],
+                          Icon(
+                            Icons.drag_indicator_rounded,
+                            color: const Color(0xFFA5B4FC),
+                            size: 20.sp,
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
+                        ],
+                      ),
+                    ));
               }).toList(),
             ),
           ),
           Obx(() {
             if (_optionsError.value == null) return const SizedBox.shrink();
             return Padding(
-              padding: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.only(top: 8.h, left: 4.w),
               child: Row(
                 children: [
                   Icon(
                     Icons.error_outline_rounded,
-                    color: AttendanceTokens.danger,
-                    size: 14.sp,
+                    color: const Color(0xFFEF4444),
+                    size: 13.sp,
                   ),
                   SizedBox(width: 4.w),
                   Expanded(
                     child: Text(
                       _optionsError.value!,
-                      style: AttendanceTokens.textStyle(
-                        size: 11.5,
-                        weight: FontWeight.w500,
-                        color: AttendanceTokens.danger,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        color: const Color(0xFFEF4444),
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -1173,39 +1222,39 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
               ),
             );
           }),
-          SizedBox(height: 4.h),
-          CustomPaint(
-            painter: _DashedBorderPainter(
-              color: AttendanceTokens.dashedBorder,
-              radius: AttendanceTokens.radiusInput,
-            ),
-            child: InkWell(
-              onTap: _addOption,
-              borderRadius:
-                  BorderRadius.circular(AttendanceTokens.radiusInput),
-              child: Container(
-                width: double.infinity,
-                height: AttendanceTokens.minTouchTarget,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.add_rounded,
-                      color: AttendanceTokens.primary,
-                      size: 18.sp,
-                    ),
-                    SizedBox(width: 6.w),
-                    Text(
-                      appL10n.attendance_addOption,
-                      style: AttendanceTokens.textStyle(
-                        size: 13.5,
-                        weight: FontWeight.w600,
-                        color: AttendanceTokens.primary,
-                      ),
-                    ),
-                  ],
+          SizedBox(height: 10.h),
+          InkWell(
+            onTap: _addOption,
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 10.h),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: const Color(0xFFA5B4FC),
+                  width: 1.2,
                 ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_circle_rounded,
+                    color: const Color(0xFF5A3EFE),
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    appL10n.attendance_addOption,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF5A3EFE),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1218,79 +1267,135 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     return Obx(() {
       final isSched = _isScheduleMode.value;
       final today = DateUtils.dateOnly(DateTime.now());
-      final int selectedPreset = !isSched
-          ? 0
-          : (_endDate.value.difference(_startDate.value).inDays >= 28 ? 2 : 1);
 
-      const days = [
-        MapEntry(1, ('M', 'Monday')),
-        MapEntry(2, ('T', 'Tuesday')),
-        MapEntry(3, ('W', 'Wednesday')),
-        MapEntry(4, ('T', 'Thursday')),
-        MapEntry(5, ('F', 'Friday')),
-        MapEntry(6, ('S', 'Saturday')),
-        MapEntry(0, ('S', 'Sunday')),
-      ];
+      Widget presetChip(String label, bool active, VoidCallback onTap) {
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFF5A3EFE) : Colors.white,
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(
+                color: active
+                    ? const Color(0xFF5A3EFE)
+                    : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : const Color(0xFF0F172A),
+              ),
+            ),
+          ),
+        );
+      }
 
-      return _sheetCard(
+      Widget pickerBox(String label, String value, VoidCallback onTap) {
+        return Expanded(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 10.sp, color: const Color(0xFF64748B))),
+                  SizedBox(height: 2.h),
+                  Text(value,
+                      style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A))),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      return Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F8FE),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Schedule',
-              style: AttendanceTokens.textStyle(
-                size: 14,
-                weight: FontWeight.w700,
-                color: AttendanceTokens.textPrimary,
+              'Attendance Schedule',
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF0F172A),
               ),
             ),
-            SizedBox(height: 10.h),
-            SegmentedPill(
-              labels: const ['Today', '7 days', '1 month'],
-              selectedIndex: selectedPreset,
-              onSelected: (index) {
-                if (index == 0) {
-                  _isScheduleMode.value = false;
-                } else if (index == 1) {
-                  _isScheduleMode.value = true;
-                  _startDate.value = today;
-                  _endDate.value = today.add(const Duration(days: 6));
-                } else {
-                  _isScheduleMode.value = true;
-                  _startDate.value = today;
-                  _endDate.value = today.add(const Duration(days: 29));
-                }
-              },
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: [
+                presetChip('Today Only', !isSched,
+                    () => _isScheduleMode.value = false),
+                presetChip(
+                  '7 Days',
+                  isSched &&
+                      _endDate.value.difference(_startDate.value).inDays == 6,
+                  () {
+                    _isScheduleMode.value = true;
+                    _startDate.value = today;
+                    _endDate.value = today.add(const Duration(days: 6));
+                  },
+                ),
+                presetChip(
+                  '1 Month (30d)',
+                  isSched &&
+                      _endDate.value.difference(_startDate.value).inDays >= 28,
+                  () {
+                    _isScheduleMode.value = true;
+                    _startDate.value = today;
+                    _endDate.value = today.add(const Duration(days: 29));
+                  },
+                ),
+              ],
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: 10.h),
             Row(
               children: [
-                Expanded(
-                  child: PickerTile(
-                    label: 'Start time',
-                    value: _startTime.value.format(context),
-                    onTap: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _startTime.value,
-                      );
-                      if (picked != null) _startTime.value = picked;
-                    },
-                  ),
+                pickerBox(
+                  'Start Time',
+                  _startTime.value.format(context),
+                  () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _startTime.value,
+                    );
+                    if (picked != null) _startTime.value = picked;
+                  },
                 ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: PickerTile(
-                    label: 'End time',
-                    value: _endTime.value.format(context),
-                    onTap: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _endTime.value,
-                      );
-                      if (picked != null) _endTime.value = picked;
-                    },
-                  ),
+                SizedBox(width: 8.w),
+                pickerBox(
+                  'End Time',
+                  _endTime.value.format(context),
+                  () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _endTime.value,
+                    );
+                    if (picked != null) _endTime.value = picked;
+                  },
                 ),
               ],
             ),
@@ -1298,79 +1403,80 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
               SizedBox(height: 10.h),
               Row(
                 children: [
-                  Expanded(
-                    child: PickerTile(
-                      label: 'Start date',
-                      value: DateFormat('dd MMM yyyy').format(_startDate.value),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: _startDate.value,
-                          firstDate: today,
-                          lastDate: today.add(const Duration(days: 365)),
-                        );
-                        if (picked != null) {
-                          _startDate.value = picked;
-                          if (_endDate.value.isBefore(picked)) {
-                            _endDate.value = picked;
-                          }
+                  pickerBox(
+                    'Start Date',
+                    DateFormat('dd MMM yyyy').format(_startDate.value),
+                    () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _startDate.value,
+                        firstDate: today,
+                        lastDate: today.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        _startDate.value = picked;
+                        if (_endDate.value.isBefore(picked)) {
+                          _endDate.value = picked;
                         }
-                      },
-                    ),
+                      }
+                    },
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: PickerTile(
-                      label: 'End date',
-                      value: DateFormat('dd MMM yyyy').format(_endDate.value),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: _endDate.value.isBefore(_startDate.value)
-                              ? _startDate.value
-                              : _endDate.value,
-                          firstDate: _startDate.value,
-                          lastDate: today.add(const Duration(days: 365)),
-                        );
-                        if (picked != null) _endDate.value = picked;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 14.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Repeat on',
-                    style: AttendanceTokens.textStyle(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: AttendanceTokens.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    '${_activeDays.length} days a week',
-                    style: AttendanceTokens.textStyle(
-                      size: 12,
-                      weight: FontWeight.w500,
-                      color: AttendanceTokens.textSecondary,
-                    ),
+                  SizedBox(width: 8.w),
+                  pickerBox(
+                    'End Date',
+                    DateFormat('dd MMM yyyy').format(_endDate.value),
+                    () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _endDate.value.isBefore(_startDate.value)
+                            ? _startDate.value
+                            : _endDate.value,
+                        firstDate: _startDate.value,
+                        lastDate: today.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) _endDate.value = picked;
+                    },
                   ),
                 ],
               ),
               SizedBox(height: 10.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: days.map((entry) {
+              Text(
+                'Active Days',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF475569),
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Wrap(
+                spacing: 6.w,
+                runSpacing: 6.h,
+                children: const [
+                  MapEntry(0, 'Sun'),
+                  MapEntry(1, 'Mon'),
+                  MapEntry(2, 'Tue'),
+                  MapEntry(3, 'Wed'),
+                  MapEntry(4, 'Thu'),
+                  MapEntry(5, 'Fri'),
+                  MapEntry(6, 'Sat'),
+                ].map((entry) {
                   final sel = _activeDays.contains(entry.key);
-                  return DayChip(
-                    label: entry.value.$1,
-                    semanticLabel: entry.value.$2,
+                  return FilterChip(
                     selected: sel,
-                    onTap: () {
-                      if (!sel) {
+                    label: Text(
+                      entry.value,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: sel ? Colors.white : const Color(0xFF334155),
+                      ),
+                    ),
+                    selectedColor: const Color(0xFF5A3EFE),
+                    checkmarkColor: Colors.white,
+                    backgroundColor: Colors.white,
+                    onSelected: (checked) {
+                      if (checked) {
                         if (!_activeDays.contains(entry.key)) {
                           _activeDays.add(entry.key);
                           _activeDays.sort();
@@ -1382,36 +1488,23 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                   );
                 }).toList(),
               ),
-              SizedBox(height: 12.h),
-              Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  color: AttendanceTokens.background,
-                  borderRadius:
-                      BorderRadius.circular(AttendanceTokens.radiusInput),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 16.sp,
-                      color: AttendanceTokens.primaryTextOnSoft,
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: Text(
-                        'Auto-posts in group 30 min before Start Time every selected day (separate daily data).',
-                        style: AttendanceTokens.textStyle(
-                          size: 12,
-                          weight: FontWeight.w500,
-                          color: AttendanceTokens.textSecondary,
-                          height: 1.35,
-                        ),
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  Icon(Icons.schedule_send_rounded,
+                      size: 14.sp, color: const Color(0xFF5A3EFE)),
+                  SizedBox(width: 6.w),
+                  Expanded(
+                    child: Text(
+                      'Auto-posts in group 30 min before Start Time every day (separate daily data).',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: const Color(0xFF4F46E5),
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -1473,31 +1566,57 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     }
   }
 
-  Widget _buildSettingsCard() {
+  Widget _buildSafeZoneSection() {
     final hasSafeZone = widget.subscriptionStatus?.hasSafeZone == true;
     final canTopupSafeZone = !hasSafeZone &&
         widget.subscriptionStatus?.hasActiveSubscription == true &&
         widget.subscriptionStatus?.accessType == 'subscription';
     const radii = [100, 250, 500, 1000, 2000];
 
-    return _sheetCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Obx(() {
-            final enabled = _safeZoneEnabled.value;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Obx(() {
+      final enabled = _safeZoneEnabled.value;
+      return Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F8FE),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                SettingToggleRow(
-                  icon: Icons.location_on_outlined,
-                  iconColor: AttendanceTokens.success,
-                  iconBgColor: AttendanceTokens.successSoft,
-                  title: 'Safe Zone check',
-                  subtitle: hasSafeZone
-                      ? 'Present only inside the geofence'
-                      : 'Optional add-on — upgrade plan to unlock',
+                Icon(Icons.radar_rounded,
+                    size: 18.sp, color: const Color(0xFF5A3EFE)),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Safe Zone Geofence',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      Text(
+                        hasSafeZone
+                            ? 'Restrict members to mark attendance inside a radius'
+                            : 'Optional Add-On — upgrade plan with Safe Zone to unlock',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
                   value: hasSafeZone && enabled,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: const Color(0xFF5A3EFE),
                   onChanged: hasSafeZone
                       ? (v) {
                           _safeZoneEnabled.value = v;
@@ -1507,332 +1626,264 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                         }
                       : null,
                 ),
-                if (canTopupSafeZone) ...[
-                  SizedBox(height: 10.h),
-                  SizedBox(
-                    width: double.infinity,
-                    height: AttendanceTokens.minTouchTarget,
-                    child: OutlinedButton.icon(
-                      onPressed: _unlockSafeZone,
-                      icon: Icon(Icons.add_moderator_outlined,
-                          size: 16.sp, color: AttendanceTokens.primary),
-                      label: Text(
-                        'Unlock Safe Zone Add-On',
-                        style: AttendanceTokens.textStyle(
-                          size: 13,
-                          weight: FontWeight.w600,
-                          color: AttendanceTokens.primary,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                            color: AttendanceTokens.primary, width: 1.5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                              AttendanceTokens.radiusInput),
-                        ),
+              ],
+            ),
+            if (canTopupSafeZone) ...[
+              SizedBox(height: 8.h),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _unlockSafeZone,
+                  icon: Icon(Icons.add_moderator_rounded,
+                      size: 16.sp, color: const Color(0xFF5A3EFE)),
+                  label: Text(
+                    'Unlock Safe Zone Add-On',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF5A3EFE),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFF5A3EFE)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (hasSafeZone && enabled) ...[
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _safeZoneName.value ?? 'No location captured yet',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F172A),
                       ),
                     ),
                   ),
                 ],
-                if (hasSafeZone && enabled) ...[
-                  SizedBox(height: 12.h),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: AttendanceTokens.inputFill,
-                      borderRadius:
-                          BorderRadius.circular(AttendanceTokens.radiusInput),
-                      border:
-                          Border.all(color: AttendanceTokens.border, width: 1.5),
+              ),
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _fetchingSafeZoneLoc.value
+                          ? null
+                          : _captureSafeZoneLocation,
+                      icon: Icon(Icons.my_location_rounded, size: 14.sp),
+                      label: Text(
+                        _fetchingSafeZoneLoc.value
+                            ? 'Fetching...'
+                            : 'Use Current',
+                        style: TextStyle(fontSize: 11.5.sp),
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36.w,
-                          height: 36.w,
-                          decoration: BoxDecoration(
-                            color: _safeZoneLat.value != null
-                                ? AttendanceTokens.successSoft
-                                : AttendanceTokens.primarySoft,
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                          child: Icon(
-                            Icons.place_outlined,
-                            size: 18.sp,
-                            color: _safeZoneLat.value != null
-                                ? AttendanceTokens.success
-                                : AttendanceTokens.primary,
-                          ),
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Selected Safe Zone',
-                                style: AttendanceTokens.textStyle(
-                                  size: 11,
-                                  weight: FontWeight.w600,
-                                  color: AttendanceTokens.textSecondary,
-                                ),
-                              ),
-                              SizedBox(height: 2.h),
-                              Text(
-                                _safeZoneName.value ??
-                                    'No location captured yet',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AttendanceTokens.textStyle(
-                                  size: 13,
-                                  weight: FontWeight.w600,
-                                  color: AttendanceTokens.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AttendanceTokens.primarySoft,
-                            borderRadius: BorderRadius.circular(
-                                AttendanceTokens.radiusPill),
-                          ),
-                          child: Text(
-                            _safeZoneRadiusMeters.value >= 1000
-                                ? '${_safeZoneRadiusMeters.value ~/ 1000} km'
-                                : '${_safeZoneRadiusMeters.value}m',
-                            style: AttendanceTokens.textStyle(
-                              size: 11,
-                              weight: FontWeight.w700,
-                              color: AttendanceTokens.primaryTextOnSoft,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final res = await Navigator.of(context)
+                            .push<AttendanceSafeZonePickResult>(
+                          MaterialPageRoute(
+                            builder: (_) => AttendanceSafeZonePickerScreen(
+                              initialLat: _safeZoneLat.value,
+                              initialLng: _safeZoneLng.value,
+                              initialName: _safeZoneName.value,
+                              initialRadiusMeters: _safeZoneRadiusMeters.value,
                             ),
                           ),
+                        );
+                        if (res != null) {
+                          _safeZoneLat.value = res.lat;
+                          _safeZoneLng.value = res.lng;
+                          _safeZoneName.value = res.name;
+                          _safeZoneRadiusMeters.value = res.radiusMeters;
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF5A3EFE),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                      ),
+                      icon: Icon(Icons.map_rounded, size: 14.sp),
+                      label: Text(
+                        'Search on Map',
+                        style: TextStyle(fontSize: 11.5.sp),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                'Allowed Radius',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 6.h,
+                children: radii.map((r) {
+                  final sel = _safeZoneRadiusMeters.value == r;
+                  return ChoiceChip(
+                    selected: sel,
+                    label: Text(r >= 1000 ? '${r ~/ 1000} km' : '${r}m',
+                        style: TextStyle(fontSize: 11.5.sp)),
+                    onSelected: (_) => _safeZoneRadiusMeters.value = r,
+                  );
+                }).toList(),
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildSettingsSection() {
+    Widget toggleRow({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required RxBool value,
+      bool comingSoon = false,
+    }) {
+      final mutedColor = const Color(0xFF94A3B8);
+      // A "coming soon" row never reads [value], and an Obx without any
+      // observable read throws GetX's "improper use" error, so only live
+      // rows are wrapped in Obx.
+      Widget buildRow(bool current) => Container(
+          margin: EdgeInsets.only(top: 8.h),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+          decoration: BoxDecoration(
+            color: comingSoon ? const Color(0xFFF8FAFC) : Colors.white,
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: const Color(0xFFEEF2F6)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: comingSoon ? mutedColor : const Color(0xFF5A3EFE),
+                size: 20.sp,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6.w,
+                      runSpacing: 2.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                            color: comingSoon
+                                ? mutedColor
+                                : const Color(0xFF1E293B),
+                          ),
                         ),
+                        if (comingSoon)
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 7.w,
+                              vertical: 2.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(20.r),
+                              border:
+                                  Border.all(color: const Color(0xFFFED7AA)),
+                            ),
+                            child: Text(
+                              appL10n.common_comingSoon,
+                              style: TextStyle(
+                                fontSize: 9.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFFC2410C),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: 10.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: AttendanceTokens.minTouchTarget,
-                          child: OutlinedButton.icon(
-                            onPressed: _fetchingSafeZoneLoc.value
-                                ? null
-                                : _captureSafeZoneLocation,
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AttendanceTokens.surface,
-                              foregroundColor: AttendanceTokens.primary,
-                              padding: EdgeInsets.symmetric(horizontal: 8.w),
-                              side: const BorderSide(
-                                  color: AttendanceTokens.border, width: 1.5),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                    AttendanceTokens.radiusInput),
-                              ),
-                            ),
-                            icon: _fetchingSafeZoneLoc.value
-                                ? SizedBox(
-                                    width: 14.w,
-                                    height: 14.w,
-                                    child: const CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AttendanceTokens.primary,
-                                    ),
-                                  )
-                                : Icon(Icons.my_location_rounded, size: 16.sp),
-                            label: Text(
-                              _fetchingSafeZoneLoc.value
-                                  ? 'Fetching...'
-                                  : 'Use Current',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AttendanceTokens.textStyle(
-                                size: 12.5,
-                                weight: FontWeight.w600,
-                                color: AttendanceTokens.primary,
-                              ),
-                            ),
-                          ),
-                        ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: comingSoon
+                            ? mutedColor
+                            : const Color(0xFF64748B),
                       ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: SizedBox(
-                          height: AttendanceTokens.minTouchTarget,
-                          child: ElevatedButton.icon(
-                            onPressed: () async {
-                              final res = await Navigator.of(context)
-                                  .push<AttendanceSafeZonePickResult>(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      AttendanceSafeZonePickerScreen(
-                                    initialLat: _safeZoneLat.value,
-                                    initialLng: _safeZoneLng.value,
-                                    initialName: _safeZoneName.value,
-                                    initialRadiusMeters:
-                                        _safeZoneRadiusMeters.value,
-                                  ),
-                                ),
-                              );
-                              if (res != null) {
-                                _safeZoneLat.value = res.lat;
-                                _safeZoneLng.value = res.lng;
-                                _safeZoneName.value = res.name;
-                                _safeZoneRadiusMeters.value = res.radiusMeters;
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AttendanceTokens.primary,
-                              foregroundColor: AttendanceTokens.surface,
-                              padding: EdgeInsets.symmetric(horizontal: 8.w),
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                    AttendanceTokens.radiusInput),
-                              ),
-                            ),
-                            icon: Icon(Icons.map_outlined, size: 16.sp),
-                            label: Text(
-                              'Search on Map',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AttendanceTokens.textStyle(
-                                size: 12.5,
-                                weight: FontWeight.w600,
-                                color: AttendanceTokens.surface,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  Text(
-                    'Allowed Radius',
-                    style: AttendanceTokens.textStyle(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: AttendanceTokens.textSecondary,
                     ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Row(
-                    children: radii.asMap().entries.map((entry) {
-                      final i = entry.key;
-                      final r = entry.value;
-                      final sel = _safeZoneRadiusMeters.value == r;
-                      return Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                              right: i < radii.length - 1 ? 6.w : 0),
-                          child: GestureDetector(
-                            onTap: () => _safeZoneRadiusMeters.value = r,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 150),
-                              height: 36.h,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: sel
-                                    ? AttendanceTokens.primarySoft
-                                    : AttendanceTokens.inputFill,
-                                borderRadius: BorderRadius.circular(10.r),
-                                border: Border.all(
-                                  color: sel
-                                      ? AttendanceTokens.primary
-                                      : AttendanceTokens.border,
-                                  width: sel ? 1.5 : 1.0,
-                                ),
-                              ),
-                              child: Text(
-                                r >= 1000 ? '${r ~/ 1000} km' : '${r}m',
-                                style: AttendanceTokens.textStyle(
-                                  size: 12,
-                                  weight: sel ? FontWeight.w700 : FontWeight.w500,
-                                  color: sel
-                                      ? AttendanceTokens.primaryTextOnSoft
-                                      : AttendanceTokens.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ],
-            );
-          }),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 14.h),
-            child: const Divider(
-              height: 1,
-              color: AttendanceTokens.divider,
+                  ],
+                ),
+              ),
+              Switch(
+                value: current,
+                activeThumbColor: Colors.white,
+                activeTrackColor: const Color(0xFF5A3EFE),
+                // null disables the switch (greyed out, not tappable).
+                onChanged: comingSoon ? null : (v) => value.value = v,
+              ),
+            ],
+          ),
+        );
+
+      if (comingSoon) return buildRow(false);
+      return Obx(() => buildRow(value.value));
+    }
+
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F8FE),
+        borderRadius: BorderRadius.circular(18.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            appL10n.common_settings,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF0F172A),
             ),
           ),
-          Obx(
-            () => SettingToggleRow(
-              icon: Icons.refresh_rounded,
-              iconColor: AttendanceTokens.primary,
-              iconBgColor: AttendanceTokens.primarySoft,
-              title: appL10n.attendance_allowChange,
-              subtitle: appL10n.attendance_allowChangeSubtitle,
-              value: _allowVoteChange.value,
-              onChanged: (v) => _allowVoteChange.value = v,
+          SizedBox(height: 2.h),
+          Text(
+            appL10n.attendance_sentToAllMembers,
+            style: TextStyle(
+              fontSize: 11.sp,
+              color: const Color(0xFF64748B),
             ),
+          ),
+          toggleRow(
+            icon: Icons.swap_horiz_rounded,
+            title: appL10n.attendance_allowChange,
+            subtitle: appL10n.attendance_allowChangeSubtitle,
+            value: _allowVoteChange,
           ),
         ],
       ),
     );
   }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-  final double radius;
-
-  const _DashedBorderPainter({
-    required this.color,
-    required this.radius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
-    final path = Path()..addRRect(rrect);
-
-    const dashWidth = 6.0;
-    const dashSpace = 4.0;
-    for (final metric in path.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final next = (distance + dashWidth).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance += dashWidth + dashSpace;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
 }

@@ -5,15 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
-import 'package:fgtracker/theme/attendance_tokens.dart';
 import '../controller/attendance_controller.dart';
 import '../models/attendance_poll_model.dart';
 import '../views/view_attendance_sheet.dart';
 import '../views/attendance_plans_screen.dart';
 import '../views/attendance_camera_screen.dart';
-import 'components/attendance_card.dart';
-import 'components/poll_option_bar.dart';
-import 'components/status_chip.dart';
 
 class AttendanceChatCard extends StatefulWidget {
   final int pollId;
@@ -52,11 +48,11 @@ class AttendanceChatCard extends StatefulWidget {
 }
 
 class _AttendanceChatCardState extends State<AttendanceChatCard> {
-  static const _accent = AttendanceTokens.primary;
-  static const _textDark = AttendanceTokens.textPrimary;
-  static const _textMuted = AttendanceTokens.textSecondary;
-  static const _border = AttendanceTokens.border;
-  static const _error = AttendanceTokens.danger;
+  static const _accent = Color(0xFF5A3EFE);
+  static const _textDark = Color(0xFF0F172A);
+  static const _textMuted = Color(0xFF64748B);
+  static const _border = Color(0xFFE2E8F0);
+  static const _error = Color(0xFFEF4444);
 
   final AttendanceController _controller = AttendanceController.instance;
 
@@ -275,9 +271,9 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       margin: EdgeInsets.symmetric(vertical: 6.h),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: AttendanceTokens.inputFill,
-        borderRadius: BorderRadius.circular(AttendanceTokens.radiusTile),
-        border: Border.all(color: AttendanceTokens.border),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -287,11 +283,11 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
           Flexible(
             child: Text(
               appL10n.attendance_deletedText,
-              style: AttendanceTokens.textStyle(
-                size: 12.5,
-                weight: FontWeight.w400,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontStyle: FontStyle.italic,
                 color: _textMuted,
-              ).copyWith(fontStyle: FontStyle.italic),
+              ),
             ),
           ),
         ],
@@ -377,12 +373,12 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         children: [
           CircleAvatar(
             radius: 12.r,
-            backgroundColor: AttendanceTokens.primarySoft,
+            backgroundColor: const Color(0xFFEEF2FF),
             child: Text(
               widget.senderName[0].toUpperCase(),
-              style: AttendanceTokens.textStyle(
-                size: 10,
-                weight: FontWeight.w700,
+              style: TextStyle(
+                fontSize: 10.sp,
+                fontWeight: FontWeight.w700,
                 color: _accent,
               ),
             ),
@@ -392,22 +388,54 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
             child: Text(
               widget.senderName,
               overflow: TextOverflow.ellipsis,
-              style: AttendanceTokens.textStyle(
-                size: 13,
-                weight: FontWeight.w700,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w700,
                 color: _accent,
               ),
             ),
           ),
           SizedBox(width: 6.w),
-          StatusChip.scheduled(label: appL10n.attendance_admin),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEDE9FE),
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Text(
+              appL10n.attendance_admin,
+              style: TextStyle(
+                fontSize: 10.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF6D28D9),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
+  BoxDecoration _cardDecoration({Color color = Colors.white}) {
+    return BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(22.r),
+      border: Border.all(color: _border),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.04),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLoadErrorCard() {
-    return AttendanceCard(
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: _cardDecoration(),
       child: Row(
         children: [
           Icon(Icons.error_outline_rounded, color: _error, size: 20.sp),
@@ -415,7 +443,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
           Expanded(
             child: Text(
               appL10n.attendance_loadFailed,
-              style: AttendanceTokens.textStyle(size: 13, color: _textDark),
+              style: TextStyle(fontSize: 13.sp, color: _textDark),
             ),
           ),
           TextButton(
@@ -428,12 +456,12 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   }
 
   Widget _buildLoadingCard() {
-    return AttendanceCard(
-      child: SizedBox(
-        height: 88.h,
-        child: const Center(
-          child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
-        ),
+    return Container(
+      width: double.infinity,
+      height: 120.h,
+      decoration: _cardDecoration(),
+      child: const Center(
+        child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
       ),
     );
   }
@@ -442,22 +470,22 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     final subtitle = [
       if (poll.longDate.isNotEmpty) poll.longDate,
       if (poll.formattedEventTime != null) poll.formattedEventTime!,
-    ].join(' · ');
+    ].join(" • ");
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 40.w,
-          height: 40.w,
+          width: 42.w,
+          height: 42.w,
           decoration: BoxDecoration(
-            color: AttendanceTokens.primarySoft,
-            borderRadius: BorderRadius.circular(AttendanceTokens.radiusInput),
+            color: const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(12.r),
           ),
           child: Icon(
-            Icons.event_available_outlined,
+            Icons.calendar_month_rounded,
             color: _accent,
-            size: 20.sp,
+            size: 22.sp,
           ),
         ),
         SizedBox(width: 12.w),
@@ -467,11 +495,9 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
             children: [
               Text(
                 poll.title.isNotEmpty ? poll.title : appL10n.attendance_title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AttendanceTokens.textStyle(
-                  size: 15,
-                  weight: FontWeight.w700,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w800,
                   color: _textDark,
                 ),
               ),
@@ -479,49 +505,62 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                 SizedBox(height: 2.h),
                 Text(
                   subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AttendanceTokens.textStyle(
-                    size: 12,
-                    weight: FontWeight.w400,
+                  style: TextStyle(
+                    fontSize: 12.sp,
                     color: _textMuted,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        if (trailing != null) ...[
-          SizedBox(width: 8.w),
-          trailing,
-        ],
+        if (trailing != null) trailing,
       ],
     );
   }
 
-  Color _optionFillColor(AttendanceOption option) {
-    final l = option.label.toLowerCase().trim();
-    if (l == 'present') return AttendanceTokens.successSoft;
-    if (l == 'absent') return AttendanceTokens.dangerSoft;
-    return AttendanceTokens.primarySoft;
+  Widget _buildStatusBadge(String text, Color fg, Color bg, {IconData? icon}) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10.r),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13.sp, color: fg),
+            SizedBox(width: 3.w),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  Color _optionAccentColor(AttendanceOption option) {
-    final l = option.label.toLowerCase().trim();
-    if (l == 'present') return AttendanceTokens.success;
-    if (l == 'absent') return AttendanceTokens.danger;
-    return AttendanceTokens.primary;
-  }
+  Widget _buildCompletedBadge() => _buildStatusBadge(
+        appL10n.attendance_statusCompleted,
+        const Color(0xFF16A34A),
+        const Color(0xFFE8F9EF),
+      );
 
   Widget _buildMyVoteBadge(AttendancePoll poll) {
     final option = poll.optionById(poll.myVote?.optionId);
     if (option == null) return const SizedBox.shrink();
-    final color = _optionAccentColor(option);
-    return StatusChip(
-      label: option.label,
-      tone: StatusChipTone.custom,
-      foregroundColor: color,
-      backgroundColor: _optionFillColor(option),
+    final color = option.displayColor;
+    return _buildStatusBadge(
+      option.label,
+      color,
+      color.withValues(alpha: 0.12),
       icon: Icons.check_rounded,
     );
   }
@@ -530,77 +569,91 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     final denominator = memberCount > 0 ? memberCount : poll.totalVotes;
     return Column(
       children: [
-        for (int i = 0; i < poll.options.length; i++) ...[
-          Builder(
-            builder: (_) {
-              final option = poll.options[i];
-              final count = poll.countFor(option.id);
-              final ratio = denominator > 0
-                  ? (count / denominator).clamp(0.0, 1.0)
-                  : 0.0;
-              return PollOptionBar(
-                label: option.label,
-                isSelected: poll.myVote?.optionId == option.id,
-                showResults: true,
-                count: count,
-                ratio: ratio,
-                fillColor: _optionFillColor(option),
-                accentColor: _optionAccentColor(option),
-              );
-            },
+        for (final option in poll.options) ...[
+          _buildCountRow(
+            option,
+            poll.countFor(option.id),
+            denominator,
           ),
-          if (i < poll.options.length - 1) SizedBox(height: 10.h),
+          SizedBox(height: 10.h),
         ],
       ],
     );
   }
 
-  Widget _buildFooter(AttendancePoll poll, int memberCount) {
-    final respondedLabel = memberCount > 0
-        ? '${poll.totalVotes} of $memberCount responded'
-        : appL10n.attendance_respondedCount(poll.totalVotes);
+  Widget _buildCountRow(AttendanceOption option, int count, int denominator) {
+    final ratio = denominator > 0 ? (count / denominator).clamp(0.0, 1.0) : 0.0;
+    final color = option.displayColor;
+    final label = option.label.toLowerCase();
+    final icon = label == "absent"
+        ? Icons.close_rounded
+        : (label == "present" ? Icons.check_rounded : Icons.circle);
+
     return Row(
       children: [
-        Expanded(
+        Container(
+          width: 24.w,
+          height: 24.w,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: Icon(icon,
+              color: Colors.white, size: icon == Icons.circle ? 8.sp : 15.sp),
+        ),
+        SizedBox(width: 10.w),
+        SizedBox(
+          width: 64.w,
           child: Text(
-            respondedLabel,
-            maxLines: 1,
+            option.label,
             overflow: TextOverflow.ellipsis,
-            style: AttendanceTokens.textStyle(
-              size: 12,
-              weight: FontWeight.w400,
-              color: _textMuted,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
             ),
           ),
         ),
-        if (poll.safeZoneEnabled) ...[
-          SizedBox(width: 8.w),
-          Icon(
-            Icons.location_on_outlined,
-            size: 14.sp,
-            color: _textMuted,
-          ),
-          SizedBox(width: 3.w),
-          Text(
-            'Safe zone',
-            style: AttendanceTokens.textStyle(
-              size: 12,
-              weight: FontWeight.w500,
-              color: _textMuted,
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8.r),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 8.h,
+              backgroundColor: _border,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
-        ],
-        if (_timeLabel.isNotEmpty) ...[
-          SizedBox(width: 8.w),
+        ),
+        SizedBox(width: 12.w),
+        Text(
+          "$count",
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w800,
+            color: _textDark,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooter(AttendancePoll poll, int memberCount) {
+    final members = memberCount > 0
+        ? "${appL10n.common_membersCount(memberCount)} • "
+        : "";
+    return Row(
+      children: [
+        Icon(Icons.groups_rounded, color: _textMuted, size: 16.sp),
+        SizedBox(width: 6.w),
+        Expanded(
+          child: Text(
+            "$members${appL10n.attendance_respondedCount(poll.totalVotes)}",
+            style: TextStyle(fontSize: 11.5.sp, color: _textMuted),
+          ),
+        ),
+        if (_timeLabel.isNotEmpty)
           Text(
             _timeLabel,
-            style: AttendanceTokens.textStyle(
-              size: 11,
-              weight: FontWeight.w400,
-              color: _textMuted,
-            ),
+            style: TextStyle(fontSize: 11.sp, color: const Color(0xFF94A3B8)),
           ),
-        ],
       ],
     );
   }
@@ -608,8 +661,8 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   Widget _buildViewButton(AttendancePoll poll) {
     return SizedBox(
       width: double.infinity,
-      height: AttendanceTokens.minTouchTarget,
-      child: ElevatedButton(
+      height: 44.h,
+      child: OutlinedButton(
         onPressed: () => ViewAttendanceSheet.show(
           context,
           poll.id,
@@ -618,20 +671,19 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
           isAdmin: widget.isAdmin?.value == true,
           memberImages: _memberImages(),
         ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _accent,
-          foregroundColor: AttendanceTokens.surface,
-          elevation: 0,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: _accent, width: 1.4),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AttendanceTokens.radiusButton),
+            borderRadius: BorderRadius.circular(14.r),
           ),
         ),
         child: Text(
           appL10n.attendance_viewTitle,
-          style: AttendanceTokens.textStyle(
-            size: 14,
-            weight: FontWeight.w700,
-            color: AttendanceTokens.surface,
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w700,
+            color: _accent,
           ),
         ),
       ),
@@ -639,25 +691,15 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   }
 
   Widget _buildAdminMenu(AttendancePoll poll) {
-    return Semantics(
-      button: true,
-      label: 'Attendance options',
-      child: SizedBox(
-        width: 36.w,
-        height: 36.w,
-        child: PopupMenuButton<String>(
-          tooltip: 'Attendance options',
-          icon: Icon(Icons.more_vert_rounded, color: _textMuted, size: 20.sp),
-          padding: EdgeInsets.zero,
-          onSelected: (value) {
-            if (value == "close") _closePoll(poll);
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-                value: "close", child: Text(appL10n.attendance_closeAction)),
-          ],
-        ),
-      ),
+    return PopupMenuButton<String>(
+      icon: Icon(Icons.more_vert_rounded, color: _textMuted, size: 20.sp),
+      padding: EdgeInsets.zero,
+      onSelected: (value) {
+        if (value == "close") _closePoll(poll);
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: "close", child: Text(appL10n.attendance_closeAction)),
+      ],
     );
   }
 
@@ -671,37 +713,39 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   }) {
     final canViewVoters = isAdmin || poll.voterVisibility == "all";
 
-    return AttendanceCard(
-      header: _buildTitleRow(
-        poll,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            poll.isOpen ? StatusChip.live() : StatusChip.closed(),
-            if (!isAdmin && poll.myVote != null) ...[
-              SizedBox(width: 6.w),
-              _buildMyVoteBadge(poll),
-            ],
-            if (isAdmin && poll.isOpen) _buildAdminMenu(poll),
-          ],
-        ),
-      ),
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: _cardDecoration(color: const Color(0xFFF7F8FE)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildTitleRow(
+            poll,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (poll.isClosed) _buildCompletedBadge(),
+                if (!isAdmin && poll.myVote != null) ...[
+                  SizedBox(width: 4.w),
+                  _buildMyVoteBadge(poll),
+                ],
+                // The menu's only action is "Close", so it exists only while
+                // the poll is open.
+                if (isAdmin && poll.isOpen) _buildAdminMenu(poll),
+              ],
+            ),
+          ),
           if (poll.description != null) ...[
+            SizedBox(height: 10.h),
             Text(
               poll.description!,
-              style: AttendanceTokens.textStyle(
-                size: 15,
-                weight: FontWeight.w600,
-                color: _textDark,
-              ),
+              style: TextStyle(fontSize: 12.5.sp, color: _textMuted),
             ),
-            SizedBox(height: 12.h),
           ],
+          SizedBox(height: 14.h),
           _buildCountRows(poll, memberCount),
-          SizedBox(height: 12.h),
+          SizedBox(height: 4.h),
           _buildFooter(poll, memberCount),
           if (canViewVoters) ...[
             SizedBox(height: 14.h),
@@ -719,65 +763,48 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     final photo = poll.myVote?.photoFullUrl;
     final canChange = poll.isOpen && poll.allowVoteChange;
 
-    return AttendanceCard(
-      header: _buildTitleRow(
-        poll,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            poll.isOpen ? StatusChip.live() : StatusChip.closed(),
-            SizedBox(width: 6.w),
-            _buildMyVoteBadge(poll),
-          ],
-        ),
-      ),
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (poll.description != null) ...[
-            Text(
-              poll.description!,
-              style: AttendanceTokens.textStyle(
-                size: 15,
-                weight: FontWeight.w600,
-                color: _textDark,
-              ),
-            ),
-            SizedBox(height: 10.h),
-          ],
+          _buildTitleRow(poll, trailing: _buildMyVoteBadge(poll)),
           if (photo != null) ...[
+            SizedBox(height: 12.h),
             ClipRRect(
-              borderRadius: BorderRadius.circular(AttendanceTokens.radiusTile),
+              borderRadius: BorderRadius.circular(14.r),
               child: photo.startsWith("http")
                   ? CachedNetworkImage(
                       imageUrl: photo,
-                      height: 180.h,
+                      height: 200.h,
                       width: double.infinity,
                       fit: BoxFit.cover,
                       errorWidget: (_, __, ___) => const SizedBox.shrink(),
                     )
                   : Image.file(
                       File(photo),
-                      height: 180.h,
+                      height: 200.h,
                       width: double.infinity,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
             ),
-            SizedBox(height: 10.h),
           ],
+          SizedBox(height: 12.h),
           Row(
             children: [
-              Icon(Icons.check_circle_outline_rounded,
-                  size: 16.sp, color: AttendanceTokens.success),
+              Icon(Icons.check_circle_rounded,
+                  size: 16.sp, color: const Color(0xFF16A34A)),
               SizedBox(width: 6.w),
               Expanded(
                 child: Text(
                   appL10n.attendance_markedSuccess,
-                  style: AttendanceTokens.textStyle(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: AttendanceTokens.successText,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF16A34A),
                   ),
                 ),
               ),
@@ -786,10 +813,10 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                   child: AutoFitText(
                     appL10n.attendance_photoVerified,
                     textAlign: TextAlign.end,
-                    style: AttendanceTokens.textStyle(
-                      size: 11,
-                      weight: FontWeight.w600,
-                      color: AttendanceTokens.successText,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF16A34A),
                     ),
                   ),
                 ),
@@ -797,10 +824,10 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
           ),
           SizedBox(height: 12.h),
           _buildCountRows(poll, memberCount),
-          SizedBox(height: 12.h),
+          SizedBox(height: 4.h),
           _buildFooter(poll, memberCount),
           if (canChange) ...[
-            SizedBox(height: 6.h),
+            SizedBox(height: 8.h),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -815,14 +842,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                                   poll.myVote?.workMode ?? 'fixed_location';
                               _attendancePhoto = null;
                             }),
-                    child: AutoFitText(
-                      appL10n.attendance_changeResponse,
-                      style: AttendanceTokens.textStyle(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        color: _accent,
-                      ),
-                    ),
+                    child: AutoFitText(appL10n.attendance_changeResponse),
                   ),
                 ),
                 Flexible(
@@ -830,11 +850,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                     onPressed: _isSubmitting ? null : () => _removeVote(poll),
                     child: AutoFitText(
                       appL10n.common_remove,
-                      style: AttendanceTokens.textStyle(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        color: _error,
-                      ),
+                      style: const TextStyle(color: _error),
                     ),
                   ),
                 ),
@@ -845,32 +861,18 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
             SizedBox(height: 6.h),
             SizedBox(
               width: double.infinity,
-              height: AttendanceTokens.minTouchTarget,
               child: OutlinedButton.icon(
-                onPressed:
-                    _isSubmitting ? null : () => _logExtraFieldLocation(poll),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _accent,
-                  side: const BorderSide(color: _border, width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AttendanceTokens.radiusButton),
-                  ),
-                ),
-                icon: Icon(Icons.photo_camera_outlined, size: 16.sp),
+                onPressed: _isSubmitting ? null : () => _logExtraFieldLocation(poll),
+                icon: Icon(Icons.camera_alt_outlined, size: 16.sp),
                 label: Text(
                   'Punch In New Field Location (${poll.myVote!.fieldLocations.length} logged)',
-                  style: AttendanceTokens.textStyle(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: _accent,
-                  ),
+                  style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
           ],
           if (poll.voterVisibility == "all") ...[
-            SizedBox(height: 10.h),
+            SizedBox(height: 8.h),
             _buildViewButton(poll),
           ],
         ],
@@ -923,16 +925,15 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         child: GestureDetector(
           onTap: () => setState(() => _workMode = value),
           child: Container(
-            constraints: BoxConstraints(minHeight: 40.h),
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 9.h),
             decoration: BoxDecoration(
               color: selected
-                  ? AttendanceTokens.primarySoft
-                  : AttendanceTokens.inputFill,
-              borderRadius: BorderRadius.circular(AttendanceTokens.radiusInput),
+                  ? _accent.withValues(alpha: 0.1)
+                  : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10.r),
               border: Border.all(
                 color: selected ? _accent : _border,
-                width: selected ? 1.5 : 1.5,
+                width: selected ? 1.4 : 1,
               ),
             ),
             child: Row(
@@ -940,21 +941,17 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               children: [
                 Icon(icon,
                     size: 15.sp,
-                    color: selected
-                        ? AttendanceTokens.primaryTextOnSoft
-                        : _textMuted),
+                    color: selected ? _accent : _textMuted),
                 SizedBox(width: 5.w),
                 Flexible(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AttendanceTokens.textStyle(
-                      size: 12,
-                      weight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected
-                          ? AttendanceTokens.primaryTextOnSoft
-                          : _textDark,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? _accent : _textDark,
                     ),
                   ),
                 ),
@@ -970,18 +967,18 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       children: [
         Text(
           'Work Location Mode',
-          style: AttendanceTokens.textStyle(
-            size: 12,
-            weight: FontWeight.w600,
+          style: TextStyle(
+            fontSize: 11.5.sp,
+            fontWeight: FontWeight.w700,
             color: _textMuted,
           ),
         ),
         SizedBox(height: 6.h),
         Row(
           children: [
-            chip('fixed_location', 'Fixed (Office)', Icons.business_outlined),
+            chip('fixed_location', 'Fixed (Office)', Icons.business_rounded),
             SizedBox(width: 8.w),
-            chip('field_location', 'Field (Multiple)', Icons.route_outlined),
+            chip('field_location', 'Field (Multiple)', Icons.route_rounded),
           ],
         ),
       ],
@@ -995,31 +992,37 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     final selected = poll.optionById(_selectedOptionId);
     final needsPhoto = poll.requiresPhoto(_selectedOptionId);
 
-    return AttendanceCard(
-      header: _buildTitleRow(
-        poll,
-        trailing: poll.isOpen ? StatusChip.live() : StatusChip.closed(),
-      ),
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildTitleRow(poll),
+          SizedBox(height: 16.h),
           Text(
-            poll.description ?? appL10n.attendance_markYourAttendance,
-            style: AttendanceTokens.textStyle(
-              size: 15,
-              weight: FontWeight.w600,
+            appL10n.attendance_markYourAttendance,
+            style: TextStyle(
+              fontSize: 14.5.sp,
+              fontWeight: FontWeight.w800,
               color: _textDark,
             ),
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            poll.description ?? appL10n.attendance_selectStatus,
+            style: TextStyle(fontSize: 12.sp, color: _textMuted),
           ),
           if (poll.deadlineAt != null) ...[
             SizedBox(height: 4.h),
             Text(
               appL10n.attendance_closesAt(
                   appDateFormat("dd MMM, hh:mm a").format(poll.deadlineAt!)),
-              style: AttendanceTokens.textStyle(
-                size: 11.5,
-                weight: FontWeight.w600,
-                color: AttendanceTokens.warning,
+              style: TextStyle(
+                fontSize: 11.sp,
+                color: const Color(0xFFF59E0B),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -1027,39 +1030,39 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
             SizedBox(height: 6.h),
             Text(
               _statusError!,
-              style: AttendanceTokens.textStyle(
-                size: 12,
-                weight: FontWeight.w600,
+              style: TextStyle(
+                fontSize: 11.5.sp,
                 color: _error,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
           SizedBox(height: 12.h),
           for (int i = 0; i < poll.options.length; i++) ...[
-            _buildOptionTile(poll.options[i], poll),
-            if (i < poll.options.length - 1) SizedBox(height: 10.h),
+            _buildOptionTile(i + 1, poll.options[i], poll),
+            SizedBox(height: 10.h),
           ],
           if (poll.safeZoneEnabled && poll.safeZoneRadiusMeters != null) ...[
-            SizedBox(height: 12.h),
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+              margin: EdgeInsets.only(bottom: 10.h),
               decoration: BoxDecoration(
-                color: AttendanceTokens.primarySoft,
-                borderRadius:
-                    BorderRadius.circular(AttendanceTokens.radiusInput),
+                color: const Color(0xFFEEF2FF),
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(
+                    color: _accent.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.location_on_outlined,
-                      size: 16.sp, color: AttendanceTokens.primaryTextOnSoft),
+                  Icon(Icons.radar_rounded, size: 15.sp, color: _accent),
                   SizedBox(width: 6.w),
                   Expanded(
                     child: Text(
                       'Safe Zone: ${poll.safeZoneName ?? 'Designated Area'} (${poll.safeZoneRadiusMeters}m radius)',
-                      style: AttendanceTokens.textStyle(
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: AttendanceTokens.primaryTextOnSoft,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _accent,
                       ),
                     ),
                   ),
@@ -1067,7 +1070,6 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               ),
             ),
           ],
-          SizedBox(height: 12.h),
           _buildWorkModeSelector(),
           SizedBox(height: 12.h),
           if (needsPhoto) ...[
@@ -1076,28 +1078,26 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               SizedBox(height: 4.h),
               Text(
                 _photoError!,
-                style: AttendanceTokens.textStyle(
-                  size: 11.5,
-                  weight: FontWeight.w500,
+                style: TextStyle(
+                  fontSize: 11.sp,
                   color: _error,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
-            SizedBox(height: 12.h),
+            SizedBox(height: 10.h),
           ],
           SizedBox(
             width: double.infinity,
-            height: AttendanceTokens.minTouchTarget,
+            height: 46.h,
             child: ElevatedButton(
               onPressed: _isSubmitting ? null : () => _submitVote(poll),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _accent,
-                disabledBackgroundColor: const Color(0xFFE2E0EC),
-                disabledForegroundColor: const Color(0xFF7B778F),
+                disabledBackgroundColor: _accent.withValues(alpha: 0.6),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(AttendanceTokens.radiusButton),
+                  borderRadius: BorderRadius.circular(14.r),
                 ),
               ),
               child: _isSubmitting
@@ -1106,17 +1106,17 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                       height: 20.w,
                       child: const CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AttendanceTokens.surface,
+                        color: Colors.white,
                       ),
                     )
                   : Text(
                       _isChangingVote
                           ? appL10n.attendance_update
                           : appL10n.attendance_submit,
-                      style: AttendanceTokens.textStyle(
-                        size: 14,
-                        weight: FontWeight.w700,
-                        color: AttendanceTokens.surface,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
                     ),
             ),
@@ -1132,17 +1132,10 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                           _statusError = null;
                           _photoError = null;
                         }),
-                child: Text(
-                  appL10n.common_cancel,
-                  style: AttendanceTokens.textStyle(
-                    size: 13,
-                    weight: FontWeight.w600,
-                    color: _textMuted,
-                  ),
-                ),
+                child: Text(appL10n.common_cancel),
               ),
             ),
-          SizedBox(height: 12.h),
+          SizedBox(height: 6.h),
           _buildFooter(poll, memberCount),
         ],
       ),
@@ -1155,11 +1148,11 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
         decoration: BoxDecoration(
-          color: AttendanceTokens.inputFill,
-          borderRadius: BorderRadius.circular(AttendanceTokens.radiusTile),
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: _photoError != null ? _error : _border,
-            width: 1.5,
+            width: _photoError != null ? 1.4 : 1.0,
           ),
         ),
         child: Row(
@@ -1168,12 +1161,10 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               width: 38.w,
               height: 38.w,
               decoration: BoxDecoration(
-                color: AttendanceTokens.primarySoft,
-                borderRadius:
-                    BorderRadius.circular(AttendanceTokens.radiusInput),
+                color: const Color(0xFFEEF2FF),
+                borderRadius: BorderRadius.circular(10.r),
               ),
-              child: Icon(Icons.photo_camera_outlined,
-                  color: _accent, size: 20.sp),
+              child: Icon(Icons.camera_alt_rounded, color: _accent, size: 20.sp),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -1182,9 +1173,9 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                 children: [
                   Text(
                     appL10n.attendance_photoTitle,
-                    style: AttendanceTokens.textStyle(
-                      size: 13.5,
-                      weight: FontWeight.w700,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w700,
                       color: _textDark,
                     ),
                   ),
@@ -1193,12 +1184,12 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                     _attendancePhoto != null
                         ? appL10n.attendance_photoCapturedTapRetake
                         : appL10n.attendance_photoRequiredFor(option.label),
-                    style: AttendanceTokens.textStyle(
-                      size: 11.5,
-                      weight: FontWeight.w600,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
                       color: _attendancePhoto != null
-                          ? AttendanceTokens.successText
-                          : AttendanceTokens.warning,
+                          ? const Color(0xFF16A34A)
+                          : const Color(0xFFF59E0B),
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -1223,16 +1214,10 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     );
   }
 
-  Widget _buildOptionTile(AttendanceOption option, AttendancePoll poll) {
+  Widget _buildOptionTile(int number, AttendanceOption option, AttendancePoll poll) {
     final isSelected = _selectedOptionId == option.id;
 
-    return PollOptionBar(
-      label: option.label,
-      isSelected: isSelected,
-      showResults: false,
-      requiresPhoto: poll.requiresPhoto(option.id),
-      accentColor: _optionAccentColor(option),
-      fillColor: _optionFillColor(option),
+    return GestureDetector(
       onTap: _isSubmitting
           ? null
           : () {
@@ -1244,6 +1229,76 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               // Warm up GPS so submitting doesn't wait on it.
               _controller.prefetchLocation();
             },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFF6F8FE) : Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+            color: isSelected ? _accent : _border,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 28.w,
+              height: 28.w,
+              decoration: BoxDecoration(
+                color: isSelected ? _accent : const Color(0xFF818CF8),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                "$number",
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                option.label,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: _textDark,
+                ),
+              ),
+            ),
+            if (poll.requiresPhoto(option.id)) ...[
+              Icon(Icons.camera_alt_outlined, size: 16.sp, color: _textMuted),
+              SizedBox(width: 8.w),
+            ],
+            Container(
+              width: 20.w,
+              height: 20.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? _accent : const Color(0xFF94A3B8),
+                  width: isSelected ? 2.0 : 1.5,
+                ),
+              ),
+              child: isSelected
+                  ? Center(
+                      child: Container(
+                        width: 10.w,
+                        height: 10.w,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _accent,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

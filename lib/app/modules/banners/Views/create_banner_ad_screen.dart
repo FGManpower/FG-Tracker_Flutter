@@ -100,8 +100,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     if (_ctaType == 'none') return null;
 
     if (_ctaType == 'whatsapp') {
-      final phoneDigits =
-          _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+      final phoneDigits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
       if (phoneDigits.isEmpty) return null;
       final dialDigits = _selectedDialCode.replaceAll(RegExp(r'[^0-9]'), '');
       final base = 'https://wa.me/$dialDigits$phoneDigits';
@@ -113,8 +112,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
 
     if (_ctaType == 'phone') {
-      final phoneDigits =
-          _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+      final phoneDigits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
       if (phoneDigits.isEmpty) return null;
       final dial = _selectedDialCode.startsWith('+')
           ? _selectedDialCode
@@ -187,8 +185,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         _pendingBannerId = null; // Force fresh order with coupon
       });
       Fluttertoast.showToast(
-        msg:
-            'Coupon ${res.code} applied! Saved ${widget.plan.pricing.formatAmount(res.discountAmount)}',
+        msg: 'Coupon ${res.code} applied! Saved ${widget.plan.pricing.formatAmount(res.discountAmount)}',
       );
     } catch (e) {
       if (mounted) {
@@ -430,8 +427,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         !lower.contains('rejected');
   }
 
-  String get _bannerTitleForReceipt =>
-      _isRenew ? widget.renewBanner!.title : _titleCtrl.text.trim();
+  String get _bannerTitleForReceipt => _isRenew
+      ? widget.renewBanner!.title
+      : _titleCtrl.text.trim();
 
   Future<void> _openBannerPendingScreen({
     String? razorpayOrderId,
@@ -552,11 +550,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   }
 
   // ─── Slot step: continue button ───────────────────────────────────────────
-  bool get _hasValidTargeting =>
-      _targetScope == 'all' || _selectedLocations.isNotEmpty;
-
   void _continueFromSlot() {
-    if (!_hasValidTargeting) return;
     if (_selectedSlot == null) {
       Fluttertoast.showToast(msg: 'Please select an available slide slot');
       return;
@@ -805,37 +799,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 _buildGeoTargetCard(),
                 SizedBox(height: 14.h),
                 // Choose a slide
-                Row(
-                  children: [
-                    Text(
-                      'Choose a slide',
-                      style: TextStyle(
-                        fontSize: 14.5.sp,
-                        fontFamily: FontFamily.interBold,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.authTextNavy,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (_availability != null)
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 9.w, vertical: 3.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE3F4EB),
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Text(
-                          '${_availability!.slots.where((s) => s.available).length} of ${_availability!.slots.length} available',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontFamily: FontFamily.interSemiBold,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF0F7B4A),
-                          ),
-                        ),
-                      ),
-                  ],
+                Text(
+                  'Choose a slide',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.authTextNavy,
+                  ),
                 ),
                 SizedBox(height: 8.h),
                 if (_loadingSlots)
@@ -856,7 +827,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         // Continue button
         _buildBottomButton(
           label: _isRenew ? 'Confirm & Pay →' : 'Continue to banner →',
-          onTap: _hasValidTargeting ? _continueFromSlot : null,
+          onTap: _continueFromSlot,
           isLoading: false,
         ),
       ],
@@ -864,137 +835,77 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   }
 
   Widget _buildPreviewMockup() {
-    final slotsCount = (_availability?.slots.isNotEmpty ?? false)
-        ? _availability!.slots.length
-        : 7;
-    final hasSelection = _selectedSlot != null;
-
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(14.w),
+      padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
         color: AppColors.primaryBackground,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE7E2F4)),
+        border: Border.all(color: AppColors.textbordercolor),
         boxShadow: [
           BoxShadow(
             color: AppColors.authTextNavy.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.smartphone_rounded,
-                size: 14.sp,
-                color: AppColors.primaryDarkblue,
+          Text(
+            'Preview on home screen',
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontFamily: FontFamily.interRegular,
+              color: AppColors.primarySecondaryElementText,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Container(
+            width: double.infinity,
+            height: 80.h,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(
+                color: AppColors.primaryDarkblue.withValues(alpha: 0.5),
+                width: 1.5,
+                strokeAlign: BorderSide.strokeAlignInside,
               ),
-              SizedBox(width: 5.w),
-              Text(
-                'Home screen preview',
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontFamily: FontFamily.interSemiBold,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.authTextNavy,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: hasSelection
-                      ? const Color(0xFFEFEAFD)
-                      : const Color(0xFFF4F1FA),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9.r),
+              child: Container(
+                color: ToggleThemeData.chatBackground,
+                alignment: Alignment.center,
                 child: Text(
-                  hasSelection ? 'Slide $_selectedSlot' : 'No slide',
+                  _selectedSlot != null
+                      ? 'Your banner · Slide $_selectedSlot'
+                      : 'Select a slide below',
                   style: TextStyle(
-                    fontSize: 10.5.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interSemiBold,
                     color: AppColors.primaryDarkblue,
                   ),
                 ),
               ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          Container(
-            width: double.infinity,
-            height: 86.h,
-            decoration: BoxDecoration(
-              gradient: hasSelection
-                  ? const LinearGradient(
-                      colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : null,
-              color: hasSelection ? null : const Color(0xFFF4F1FA),
-              borderRadius: BorderRadius.circular(12.r),
-              border: hasSelection
-                  ? null
-                  : Border.all(
-                      color: AppColors.primaryDarkblue.withValues(alpha: 0.35),
-                      width: 1.2,
-                    ),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  hasSelection
-                      ? Icons.campaign_rounded
-                      : Icons.touch_app_outlined,
-                  size: 22.sp,
-                  color:
-                      hasSelection ? Colors.white : AppColors.primaryDarkblue,
-                ),
-                SizedBox(height: 5.h),
-                Text(
-                  hasSelection
-                      ? 'Your Banner · Home Slide $_selectedSlot'
-                      : 'Tap an available slide below',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.w700,
-                    color:
-                        hasSelection ? Colors.white : AppColors.primaryDarkblue,
-                  ),
-                ),
-              ],
             ),
           ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 8.h),
           // Dots
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(slotsCount.clamp(1, 14), (i) {
-              final slotNum =
-                  _availability != null && i < _availability!.slots.length
-                      ? _availability!.slots[i].slotNumber
-                      : i + 1;
-              final isActive = _selectedSlot == slotNum;
+            children: List.generate(7, (i) {
+              final isActive = _selectedSlot == i + 1;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 margin: EdgeInsets.symmetric(horizontal: 3.w),
-                width: isActive ? 18.w : 6.w,
+                width: isActive ? 16.w : 6.w,
                 height: 6.h,
                 decoration: BoxDecoration(
                   color: isActive
                       ? AppColors.primaryDarkblue
-                      : const Color(0xFFDAD5EC),
+                      : AppColors.textbordercolor,
                   borderRadius: BorderRadius.circular(3.r),
                 ),
               );
@@ -1012,56 +923,40 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
         decoration: BoxDecoration(
           color: AppColors.primaryBackground,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: const Color(0xFFE7E2F4)),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: AppColors.textbordercolor),
           boxShadow: [
             BoxShadow(
               color: AppColors.authTextNavy.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              blurRadius: 6,
             ),
           ],
         ),
         child: Row(
           children: [
-            Container(
-              width: 32.w,
-              height: 32.w,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F1FA),
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              child: Icon(
-                Icons.calendar_today_rounded,
-                size: 15.sp,
-                color: AppColors.primaryDarkblue,
-              ),
-            ),
-            SizedBox(width: 10.w),
             Text(
               'Start date',
               style: TextStyle(
-                fontSize: 13.5.sp,
-                fontFamily: FontFamily.interBold,
-                fontWeight: FontWeight.w700,
+                fontSize: 14.sp,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
                 color: AppColors.authTextNavy,
               ),
             ),
             const Spacer(),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFEAFD),
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              child: Text(
-                '$_formattedDateDisplay → $_endDateDisplay',
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontFamily: FontFamily.interSemiBold,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDarkblue,
-                ),
+            Icon(
+              Icons.calendar_today_rounded,
+              size: 15.sp,
+              color: AppColors.primaryDarkblue,
+            ),
+            SizedBox(width: 6.w),
+            Text(
+              '$_formattedDateDisplay → $_endDateDisplay',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryDarkblue,
               ),
             ),
           ],
@@ -1076,158 +971,39 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         ? [widget.plan.targetScope]
         : const ['all', 'state', 'city', 'pincode'];
 
-    IconData scopeIcon(String s) {
-      switch (s) {
-        case 'state':
-          return Icons.map_outlined;
-        case 'city':
-          return Icons.location_city_rounded;
-        case 'pincode':
-          return Icons.pin_drop_outlined;
-        default:
-          return Icons.public_rounded;
-      }
-    }
-
-    String scopeLabel(String s) =>
-        s == 'all' ? 'Global (All Users)' : '${s.toUpperCase()} Wise';
-
     return Container(
-      padding: EdgeInsets.all(14.w),
+      padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.primaryBackground,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE7E2F4)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.authTextNavy.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.textbordercolor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 28.w,
-                height: 28.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F1FA),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Icon(
-                  scopeIcon(_targetScope),
-                  size: 15.sp,
-                  color: AppColors.primaryDarkblue,
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Text(
-                  'Target Area (Geo-Targeting)',
-                  style: TextStyle(
-                    fontSize: 13.5.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.authTextNavy,
-                  ),
-                ),
-              ),
-              if (planFixedScope)
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECEAF4),
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Text(
-                    'Fixed by plan',
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontFamily: FontFamily.interSemiBold,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF5B5873),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_targetScope),
-            initialValue: _targetScope,
-            isExpanded: true,
-            dropdownColor: Colors.white,
-            borderRadius: BorderRadius.circular(14.r),
-            icon: Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: planFixedScope
-                  ? const Color(0xFF8A87A0)
-                  : AppColors.primaryDarkblue,
-              size: 22.sp,
-            ),
+          Text(
+            'Target Area (Geo-Targeting)',
             style: TextStyle(
-              fontSize: 13.5.sp,
-              fontFamily: FontFamily.interSemiBold,
-              fontWeight: FontWeight.w600,
+              fontSize: 13.sp,
+              fontFamily: FontFamily.interBold,
+              fontWeight: FontWeight.w700,
               color: AppColors.authTextNavy,
             ),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: const Color(0xFFF4F1FA),
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 12.h,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(color: Color(0xFFE7E2F4)),
-              ),
-              disabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(color: Color(0xFFE7E2F4)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: AppColors.primaryDarkblue,
-                  width: 1.5,
-                ),
-              ),
+          ),
+          SizedBox(height: 8.h),
+          DropdownButtonFormField<String>(
+            value: _targetScope,
+            decoration: _bannerInputDecoration(
+              hint: 'Target Scope',
+              icon: Icons.location_on_outlined,
             ),
             items: scopes
-                .map(
-                  (s) => DropdownMenuItem(
-                    value: s,
-                    child: Row(
-                      children: [
-                        Icon(
-                          scopeIcon(s),
-                          size: 16.sp,
-                          color: AppColors.primaryDarkblue,
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: Text(
-                            scopeLabel(s),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5.sp,
-                              fontFamily: FontFamily.interSemiBold,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.authTextNavy,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
+                .map((s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(s == 'all'
+                          ? 'Global (All Users)'
+                          : '${s.toUpperCase()} Wise'),
+                    ))
                 .toList(),
             onChanged: planFixedScope
                 ? null
@@ -1253,8 +1029,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: ToggleThemeData.darkPurple,
                   side: BorderSide(color: ToggleThemeData.darkPurple),
-                  padding:
-                      EdgeInsets.symmetric(vertical: 11.h, horizontal: 12.w),
+                  padding: EdgeInsets.symmetric(vertical: 11.h, horizontal: 12.w),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10.r),
                   ),
@@ -1272,30 +1047,6 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 ),
               ),
             ),
-            if (_selectedLocations.isEmpty) ...[
-              SizedBox(height: 8.h),
-              Row(
-                children: [
-                  Icon(
-                    Icons.error_outline_rounded,
-                    size: 15.sp,
-                    color: Colors.red.shade600,
-                  ),
-                  SizedBox(width: 6.w),
-                  Expanded(
-                    child: Text(
-                      'Please select at least 1 $_targetScope from the map to continue.',
-                      style: TextStyle(
-                        fontSize: 11.5.sp,
-                        fontFamily: FontFamily.interMedium,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.red.shade700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
             if (_selectedLocations.isNotEmpty) ...[
               SizedBox(height: 10.h),
               Wrap(
@@ -1375,7 +1126,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 10.w,
         mainAxisSpacing: 10.h,
-        childAspectRatio: 2.15,
+        childAspectRatio: 2.5,
       ),
       itemCount: slots.length,
       itemBuilder: (_, i) => _buildSlotTile(slots[i]),
@@ -1386,24 +1137,26 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     final selected = _selectedSlot == slot.slotNumber;
     final available = slot.available;
 
+    Color bg;
+    Color border;
     Color titleColor;
     Color subColor;
-    Color badgeBg;
 
     if (selected) {
+      bg = AppColors.primaryDarkblue;
+      border = AppColors.primaryDarkblue;
       titleColor = AppColors.white;
-      subColor = Colors.white;
-      badgeBg = Colors.white.withValues(alpha: 0.22);
+      subColor = AppColors.white.withValues(alpha: 0.85);
     } else if (available) {
+      bg = AppColors.primaryBackground;
+      border = AppColors.textbordercolor;
       titleColor = AppColors.authTextNavy;
-      subColor = const Color(0xFF0F7B4A);
-      badgeBg = const Color(0xFFE3F4EB);
+      subColor = AppColors.primaryElementStatus;
     } else {
+      bg = ToggleThemeData.GreyShade;
+      border = AppColors.textbordercolor;
       titleColor = AppColors.primaryThreeElementText;
-      subColor =
-          !slot.planAllowed ? const Color(0xFF5B5873) : const Color(0xFF8A5A00);
-      badgeBg =
-          !slot.planAllowed ? const Color(0xFFECEAF4) : const Color(0xFFFFF3D6);
+      subColor = AppColors.primaryElementBg;
     }
 
     return GestureDetector(
@@ -1412,108 +1165,47 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
         decoration: BoxDecoration(
-          gradient: selected
-              ? const LinearGradient(
-                  colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: selected
-              ? null
-              : (available
-                  ? AppColors.primaryBackground
-                  : const Color(0xFFF6F4FA)),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: selected
-                ? AppColors.primaryDarkblue
-                : (available
-                    ? const Color(0xFFE7E2F4)
-                    : AppColors.textbordercolor),
-            width: selected ? 1.5 : 1,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primaryDarkblue.withValues(alpha: 0.22),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
+          color: bg,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: border, width: selected ? 1.5 : 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
               children: [
-                Container(
-                  width: 22.w,
-                  height: 22.w,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : const Color(0xFFF4F1FA),
-                    borderRadius: BorderRadius.circular(7.r),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${slot.slotNumber}',
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w800,
-                      color:
-                          selected ? Colors.white : AppColors.primaryDarkblue,
-                    ),
+                Text(
+                  'Slide ${slot.slotNumber}',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: titleColor,
                   ),
                 ),
-                SizedBox(width: 7.w),
-                Expanded(
-                  child: Text(
-                    'Slide ${slot.slotNumber}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                      color: titleColor,
-                    ),
-                  ),
-                ),
-                if (selected)
+                if (selected) ...[
+                  SizedBox(width: 4.w),
                   Icon(Icons.check_circle_rounded,
-                      size: 16.sp, color: AppColors.white)
-                else if (!available)
-                  Icon(Icons.lock_outline_rounded,
-                      size: 13.sp, color: subColor),
+                      size: 13.sp, color: AppColors.white),
+                ],
               ],
             ),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.5.h),
-              decoration: BoxDecoration(
-                color: badgeBg,
-                borderRadius: BorderRadius.circular(6.r),
-              ),
-              child: Text(
-                available
-                    ? 'Available'
-                    : (!slot.planAllowed
-                        ? 'Not in plan'
-                        : 'Free ${slot.nextAvailableDate}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.sp,
-                  fontFamily: FontFamily.interSemiBold,
-                  fontWeight: FontWeight.w600,
-                  color: subColor,
-                ),
+            SizedBox(height: 2.h),
+            Text(
+              available
+                  ? 'available'
+                  : (!slot.planAllowed
+                      ? 'not in plan'
+                      : 'free ${slot.nextAvailableDate}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontFamily: FontFamily.interMedium,
+                color: subColor,
               ),
             ),
           ],
@@ -1720,8 +1412,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                               vertical: 5.h,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.authTextNavy
-                                  .withValues(alpha: 0.75),
+                              color:
+                                  AppColors.authTextNavy.withValues(alpha: 0.75),
                               borderRadius: BorderRadius.circular(20.r),
                             ),
                             child: Row(
@@ -1803,8 +1495,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                                     children: [
                                       if (_ctaType == 'whatsapp') ...[
                                         Icon(Icons.chat_bubble_outline_rounded,
-                                            size: 11.sp,
-                                            color: AppColors.white),
+                                            size: 11.sp, color: AppColors.white),
                                         SizedBox(width: 4.w),
                                       ],
                                       Text(
@@ -1895,9 +1586,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   : 'This is how your banner will look on the home screen.'),
           style: TextStyle(
             fontSize: hasImageError ? 12.sp : 11.5.sp,
-            fontFamily: hasImageError
-                ? FontFamily.interMedium
-                : FontFamily.interRegular,
+            fontFamily:
+                hasImageError ? FontFamily.interMedium : FontFamily.interRegular,
             color: hasImageError
                 ? AppColors.darkRed
                 : AppColors.primarySecondaryElementText,
@@ -2535,9 +2225,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   Widget _buildBannerFooter() {
     final pricing = widget.plan.pricing;
-    final double displayTotal = _appliedCoupon != null
-        ? _appliedCoupon!.totalAmount
-        : pricing.totalAmount;
+    final double displayTotal =
+        _appliedCoupon != null ? _appliedCoupon!.totalAmount : pricing.totalAmount;
     final bool ready = _isBannerStepReady;
     return Container(
       decoration: BoxDecoration(
@@ -2604,15 +2293,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ready
                           ? AppColors.primaryDarkblue
-                          : const Color(0xFFE2E0EC),
-                      disabledBackgroundColor: _isSubmitting
-                          ? AppColors.primaryDarkblue.withValues(alpha: 0.65)
-                          : const Color(0xFFE2E0EC),
-                      disabledForegroundColor: _isSubmitting
-                          ? AppColors.white
-                          : const Color(0xFF7B778F),
-                      foregroundColor:
-                          ready ? AppColors.white : const Color(0xFF7B778F),
+                          : AppColors.primaryDarkblue.withValues(alpha: 0.45),
+                      disabledBackgroundColor:
+                          AppColors.primaryDarkblue.withValues(alpha: 0.65),
+                      disabledForegroundColor: AppColors.white,
+                      foregroundColor: AppColors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14.r),
@@ -2663,7 +2348,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   // ─── Shared bottom button ─────────────────────────────────────────────────
   Widget _buildBottomButton({
     required String label,
-    required VoidCallback? onTap,
+    required VoidCallback onTap,
     required bool isLoading,
   }) {
     return Container(
@@ -2688,11 +2373,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryDarkblue,
                 foregroundColor: AppColors.white,
-                disabledBackgroundColor: isLoading
-                    ? AppColors.primaryDarkblue.withValues(alpha: 0.6)
-                    : const Color(0xFFE2E0EC),
-                disabledForegroundColor:
-                    isLoading ? AppColors.white : const Color(0xFF7B778F),
+                disabledBackgroundColor:
+                    AppColors.primaryDarkblue.withValues(alpha: 0.6),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),

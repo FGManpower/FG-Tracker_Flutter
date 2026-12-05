@@ -16,11 +16,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../Data/Services/Socket/Socket_Message_Services.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
-import 'package:fgtracker/theme/attendance_tokens.dart';
 import '../controller/attendance_controller.dart';
 import '../models/attendance_poll_model.dart';
-import '../widgets/components/segmented_pill.dart';
-import '../widgets/components/status_chip.dart';
 
 /// Voter filter: all responded, one option, or members who haven't voted.
 class _VoterFilter {
@@ -83,9 +80,9 @@ class ViewAttendanceSheet extends StatefulWidget {
 }
 
 class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
-  static const _accent = AttendanceTokens.primary;
-  static const _textDark = AttendanceTokens.textPrimary;
-  static const _textMuted = AttendanceTokens.textSecondary;
+  static const _accent = Color(0xFF5A3EFE);
+  static const _textDark = Color(0xFF0F172A);
+  static const _textMuted = Color(0xFF64748B);
   static const _pageSize = 50;
 
   final AttendanceController _controller = AttendanceController.instance;
@@ -203,8 +200,8 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
             ),
         ]);
         final merged = perOption.expand((p) => p.voters).toList()
-          ..sort((a, b) =>
-              (b.votedAt ?? DateTime(0)).compareTo(a.votedAt ?? DateTime(0)));
+          ..sort((a, b) => (b.votedAt ?? DateTime(0))
+              .compareTo(a.votedAt ?? DateTime(0)));
         page = AttendanceVotersPage(
           voters: merged,
           total: merged.length,
@@ -286,7 +283,8 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(appL10n.attendance_closeConfirmTitle),
-        content: Text(appL10n.attendance_closeConfirmBody),
+        content: Text(
+            appL10n.attendance_closeConfirmBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -359,8 +357,7 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
         throw appL10n.attendance_reportInvalid;
       }
 
-      final date =
-          poll?.eventDate ?? DateFormat("yyyy-MM-dd").format(DateTime.now());
+      final date = poll?.eventDate ?? DateFormat("yyyy-MM-dd").format(DateTime.now());
       final group = widget.groupName
           .replaceAll(RegExp(r'[^A-Za-z0-9]+'), "_")
           .replaceAll(RegExp(r'^_+|_+$'), "");
@@ -476,7 +473,8 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
           await SharePlus.instance.share(
             ShareParams(
               files: [XFile(file.path, mimeType: "text/csv", name: fileName)],
-              subject: poll != null
+              subject:
+                  poll != null
                   ? appL10n.attendance_reportSubjectWithTitle(poll.title)
                   : appL10n.attendance_reportSubject,
               // Required on iPad, where the share sheet is a popover.
@@ -500,211 +498,200 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
       final poll = _controller.polls[widget.pollId];
 
       return Scaffold(
-        backgroundColor: AttendanceTokens.background,
+        backgroundColor: const Color(0xFFF8FAFC),
         appBar: _buildAppBar(poll),
-        body: Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                color: AttendanceTokens.primary,
-                onRefresh: _refresh,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.all(AttendanceTokens.screenPadding),
-                  children: [
-                    if (poll != null) ...[
-                      _buildSummaryCard(poll),
-                      SizedBox(height: AttendanceTokens.cardGap),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                    children: [
+                      if (poll != null) _buildSummaryCard(poll),
+                      SizedBox(height: 18.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AutoFitText(
+                              widget.memberCount > 0
+                                  ? appL10n.attendance_membersWithCount(widget.memberCount)
+                                  : appL10n.attendance_members,
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: _textDark,
+                              ),
+                            ),
+                          ),
+                          _buildSearchBar(),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+                      if (poll != null) _buildFilterChips(poll),
+                      SizedBox(height: 12.h),
+                      ..._buildVoterList(poll),
+                      SizedBox(height: 16.h),
                     ],
-                    _buildMembersCard(poll),
-                    SizedBox(height: 16.h),
-                  ],
+                  ),
                 ),
               ),
-            ),
-            if (widget.isAdmin) _buildDownloadButton(poll),
-          ],
+              if (widget.isAdmin) _buildDownloadButton(poll),
+            ],
+          ),
         ),
       );
     });
   }
 
-  String _pollTimeSubtitle(AttendancePoll? poll) {
-    final parts = <String>[
-      if (widget.groupName.isNotEmpty) widget.groupName,
-    ];
-    if (poll != null) {
-      final start = poll.formattedEventTime;
-      final end = poll.deadlineAt != null
-          ? DateFormat('hh:mm a').format(poll.deadlineAt!.toLocal())
-          : null;
-      if (start != null && end != null && start != end) {
-        parts.add('$start – $end');
-      } else if (start != null) {
-        parts.add(start);
-      }
-    }
-    return parts.join(' · ');
-  }
-
   PreferredSizeWidget _buildAppBar(AttendancePoll? poll) {
-    final subtitle = _pollTimeSubtitle(poll);
     return AppBar(
-      backgroundColor: AttendanceTokens.surface,
+      backgroundColor: Colors.white,
       elevation: 0,
       surfaceTintColor: AppBarStyle.surfaceTintColor,
       scrolledUnderElevation: AppBarStyle.scrolledUnderElevation,
       leadingWidth: AppBarStyle.leadingWidth,
       leading: AppBarStyle.leading(onTap: () => Navigator.pop(context)),
       titleSpacing: 0,
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, color: AttendanceTokens.divider),
-      ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      title: Row(
         children: [
-          Text(
-            (poll != null && poll.title.isNotEmpty)
-                ? poll.title
-                : appL10n.attendance_title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AttendanceTokens.textStyle(
-              size: 16,
-              weight: FontWeight.w700,
-              color: _textDark,
+          Container(
+            width: 40.w,
+            height: 40.w,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: _accent,
+            ),
+            child: Icon(Icons.groups_rounded, color: Colors.white, size: 22.sp),
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.groupName.isNotEmpty ? widget.groupName : appL10n.attendance_title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: _textDark,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  [
+                    if (widget.memberCount > 0) appL10n.common_membersCount(widget.memberCount),
+                    appL10n.attendance_respondedCount(poll?.totalVotes ?? 0),
+                  ].join(" • "),
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    color: _textMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
-          if (subtitle.isNotEmpty) ...[
-            SizedBox(height: 2.h),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AttendanceTokens.textStyle(
-                size: 12,
-                weight: FontWeight.w400,
-                color: _textMuted,
-              ),
-            ),
-          ],
         ],
       ),
       actions: [
-        if (poll != null)
-          Padding(
-            padding: EdgeInsets.only(
-                right: (widget.isAdmin && poll.isOpen) ? 0 : 12.w),
-            child: Center(
-              child: poll.isOpen ? StatusChip.live() : StatusChip.closed(),
-            ),
-          ),
         if (widget.isAdmin && poll != null && poll.isOpen)
-          Semantics(
-            button: true,
-            label: 'Poll options',
-            child: PopupMenuButton<String>(
-              tooltip: 'Poll options',
-              icon: Icon(Icons.more_vert_rounded, color: _accent, size: 20.sp),
-              onSelected: (value) {
-                if (value == "close") _closePoll();
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                    value: "close",
-                    child: Text(appL10n.attendance_closeAction)),
-              ],
-            ),
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert_rounded, color: _accent, size: 20.sp),
+            onSelected: (value) {
+              if (value == "close") _closePoll();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: "close", child: Text(appL10n.attendance_closeAction)),
+            ],
           ),
       ],
     );
   }
 
   Widget _buildSummaryCard(AttendancePoll poll) {
-    final totalTarget = widget.memberCount > 0
-        ? widget.memberCount
-        : (poll.totalVotes + _notVotedCount);
-    final ratio =
-        totalTarget > 0 ? (poll.totalVotes / totalTarget).clamp(0.0, 1.0) : 0.0;
-    final respondedText = widget.memberCount > 0
-        ? '${poll.totalVotes} of ${widget.memberCount} responded'
-        : appL10n.attendance_respondedCount(poll.totalVotes);
-    final closesText = poll.deadlineAt != null
-        ? 'Closes ${DateFormat('hh:mm a').format(poll.deadlineAt!.toLocal())}'
-        : '';
-
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(AttendanceTokens.cardPadding),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AttendanceTokens.surface,
-        borderRadius: BorderRadius.circular(AttendanceTokens.radiusSheetCard),
-        border: Border.all(color: AttendanceTokens.border, width: 1),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (poll.description != null && poll.description!.isNotEmpty) ...[
-            Text(
-              poll.description!,
-              style: AttendanceTokens.textStyle(
-                size: 15,
-                weight: FontWeight.w600,
-                color: _textDark,
-              ),
-            ),
-            SizedBox(height: 14.h),
-          ],
           Row(
             children: [
-              for (int i = 0; i < poll.options.length; i++) ...[
-                if (i > 0) SizedBox(width: 8.w),
-                Expanded(child: _buildCountTile(poll, poll.options[i])),
-              ],
-              SizedBox(width: 8.w),
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEEF2FF),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(Icons.calendar_month_rounded,
+                    color: _accent, size: 24.sp),
+              ),
+              SizedBox(width: 12.w),
               Expanded(
-                child: _buildRawCountTile(
-                  label: 'Pending',
-                  count: _notVotedCount,
-                  bg: AttendanceTokens.segmentedTrack,
-                  fg: AttendanceTokens.textPrimary,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      poll.title.isNotEmpty ? poll.title : appL10n.attendance_title,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w800,
+                        color: _textDark,
+                      ),
+                    ),
+                    if (poll.description != null) ...[
+                      SizedBox(height: 2.h),
+                      Text(
+                        poll.description!,
+                        style: TextStyle(fontSize: 12.sp, color: _textMuted),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: poll.isOpen
+                      ? const Color(0xFFEEF2FF)
+                      : const Color(0xFFE8F9EF),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  poll.isOpen ? appL10n.attendance_statusOpen : appL10n.attendance_statusCompleted,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: poll.isOpen ? _accent : const Color(0xFF22C55E),
+                  ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 14.h),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AttendanceTokens.radiusPill),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 8.h,
-              backgroundColor: AttendanceTokens.divider,
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(AttendanceTokens.success),
-            ),
-          ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 16.h),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                respondedText,
-                style: AttendanceTokens.textStyle(
-                  size: 12,
-                  weight: FontWeight.w500,
-                  color: _textMuted,
-                ),
-              ),
-              if (closesText.isNotEmpty)
-                Text(
-                  closesText,
-                  style: AttendanceTokens.textStyle(
-                    size: 12,
-                    weight: FontWeight.w500,
-                    color: _textMuted,
-                  ),
-                ),
+              for (int i = 0; i < poll.options.length; i++) ...[
+                if (i > 0) SizedBox(width: 10.w),
+                Expanded(child: _buildCountTile(poll, poll.options[i])),
+              ],
             ],
           ),
         ],
@@ -713,161 +700,109 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
   }
 
   Widget _buildCountTile(AttendancePoll poll, AttendanceOption option) {
-    final lower = option.label.toLowerCase().trim();
-    final Color bg;
-    final Color fg;
-    if (lower == 'present') {
-      bg = AttendanceTokens.successSoft;
-      fg = AttendanceTokens.successText;
-    } else if (lower == 'absent') {
-      bg = AttendanceTokens.dangerSoft;
-      fg = AttendanceTokens.dangerText;
-    } else {
-      bg = AttendanceTokens.primarySoft;
-      fg = AttendanceTokens.primaryTextOnSoft;
-    }
-    return _buildRawCountTile(
-      label: option.label,
-      count: poll.countFor(option.id),
-      bg: bg,
-      fg: fg,
-    );
-  }
-
-  Widget _buildRawCountTile({
-    required String label,
-    required int count,
-    required Color bg,
-    required Color fg,
-  }) {
+    final color = option.displayColor;
     return Container(
-      padding: EdgeInsets.all(12.w),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AttendanceTokens.radiusTile),
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
-            maxLines: 1,
+            option.label,
             overflow: TextOverflow.ellipsis,
-            style: AttendanceTokens.textStyle(
-              size: 11,
-              weight: FontWeight.w600,
-              color: fg,
+            style: TextStyle(
+              fontSize: 12.sp,
+              color: color,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          SizedBox(height: 4.h),
+          SizedBox(height: 2.h),
           Text(
-            '$count',
-            style: AttendanceTokens.textStyle(
-              size: 26,
-              weight: FontWeight.w700,
-              color: fg,
+            "${poll.countFor(option.id)}",
+            style: TextStyle(
+              fontSize: 24.sp,
+              fontWeight: FontWeight.w900,
+              color: _textDark,
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMembersCard(AttendancePoll? poll) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(AttendanceTokens.cardPadding),
-      decoration: BoxDecoration(
-        color: AttendanceTokens.surface,
-        borderRadius: BorderRadius.circular(AttendanceTokens.radiusSheetCard),
-        border: Border.all(color: AttendanceTokens.border, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  appL10n.attendance_members,
-                  style: AttendanceTokens.textStyle(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: _textDark,
-                  ),
-                ),
-              ),
-              _buildSearchBar(),
-            ],
-          ),
-          if (poll != null) ...[
-            SizedBox(height: 12.h),
-            _buildFilterChips(poll),
-          ],
-          SizedBox(height: 12.h),
-          ..._buildVoterList(poll),
         ],
       ),
     );
   }
 
   Widget _buildFilterChips(AttendancePoll poll) {
-    final filters = <({String label, _VoterFilter filter})>[
-      (
-        label: 'Responded ${poll.totalVotes}',
-        filter: const _VoterFilter(),
-      ),
-      for (final o in poll.options)
-        (
-          label: '${o.label} ${poll.countFor(o.id)}',
-          filter: _VoterFilter(optionId: o.id),
+    Widget chip(String label, _VoterFilter filter) {
+      final selected = _filter == filter;
+      return Padding(
+        padding: EdgeInsets.only(right: 8.w),
+        child: ChoiceChip(
+          label: Text(label),
+          selected: selected,
+          onSelected: (_) => _setFilter(filter),
+          selectedColor: _accent,
+          backgroundColor: Colors.white,
+          labelStyle: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : _textDark,
+          ),
+          side: BorderSide(
+            color: selected ? _accent : const Color(0xFFE2E8F0),
+          ),
+          showCheckmark: false,
         ),
-      (
-        label: 'Pending $_notVotedCount',
-        filter: const _VoterFilter(notVoted: true),
-      ),
-    ];
-    final selectedIndex = filters.indexWhere((f) => f.filter == _filter);
+      );
+    }
 
-    return SegmentedPill(
-      labels: filters.map((f) => f.label).toList(),
-      selectedIndex: selectedIndex >= 0 ? selectedIndex : 0,
-      height: 36,
-      onSelected: (index) => _setFilter(filters[index].filter),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          chip(appL10n.attendance_filterResponded(poll.totalVotes), const _VoterFilter()),
+          for (final o in poll.options)
+            chip("${o.label} (${poll.countFor(o.id)})",
+                _VoterFilter(optionId: o.id)),
+          chip(
+            _notVotedCount > 0
+                ? appL10n.attendance_filterNotRespondedCount(_notVotedCount)
+                : appL10n.attendance_notResponded,
+            const _VoterFilter(notVoted: true),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildSearchBar() {
     return Container(
-      width: 155.w,
+      width: 160.w,
       height: 36.h,
       decoration: BoxDecoration(
-        color: AttendanceTokens.inputFill,
-        borderRadius: BorderRadius.circular(AttendanceTokens.radiusInput),
-        border: Border.all(color: AttendanceTokens.border, width: 1),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       padding: EdgeInsets.symmetric(horizontal: 10.w),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 16.sp, color: _textMuted),
+          Icon(Icons.search_rounded,
+              size: 16.sp, color: const Color(0xFF94A3B8)),
           SizedBox(width: 6.w),
           Expanded(
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
-              style: AttendanceTokens.textStyle(
-                size: 12,
-                weight: FontWeight.w500,
-                color: _textDark,
-              ),
+              style: TextStyle(fontSize: 11.5.sp, color: _textDark),
               decoration: InputDecoration(
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
                 hintText: appL10n.attendance_searchMember,
-                hintStyle: AttendanceTokens.textStyle(
-                  size: 12,
-                  weight: FontWeight.w400,
-                  color: _textMuted,
+                hintStyle: TextStyle(
+                  fontSize: 11.5.sp,
+                  color: const Color(0xFF94A3B8),
                 ),
                 border: InputBorder.none,
               ),
@@ -890,75 +825,30 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
       ];
     }
     if (_voters.isEmpty) {
-      final String emptyTitle;
-      final String emptyHelper;
-      if (_error != null) {
-        emptyTitle = 'Unable to load members';
-        emptyHelper = _error!;
-      } else if (_searchController.text.isNotEmpty) {
-        emptyTitle = appL10n.attendance_noMembersMatch;
-        emptyHelper = 'Try a different member name.';
-      } else if (_filter.notVoted) {
-        emptyTitle = appL10n.attendance_everyoneResponded;
-        emptyHelper = 'All group members have marked their attendance.';
-      } else if (_filter.optionId != null) {
-        final optLabel =
-            poll?.optionById(_filter.optionId)?.label ?? 'this option';
-        emptyTitle = 'No one marked ${optLabel.toLowerCase()} yet';
-        emptyHelper = 'Responses will appear here as members mark attendance.';
-      } else {
-        emptyTitle = appL10n.attendance_noResponses;
-        emptyHelper = 'Responses will appear here as members mark attendance.';
-      }
       return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 28.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 52.w,
-                height: 52.w,
-                decoration: const BoxDecoration(
-                  color: AttendanceTokens.primarySoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.groups_outlined,
-                  size: 24.sp,
-                  color: _accent,
-                ),
-              ),
-              SizedBox(height: 10.h),
-              Text(
-                emptyTitle,
-                textAlign: TextAlign.center,
-                style: AttendanceTokens.textStyle(
-                  size: 14,
-                  weight: FontWeight.w600,
-                  color: _textDark,
-                ),
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                emptyHelper,
-                textAlign: TextAlign.center,
-                style: AttendanceTokens.textStyle(
-                  size: 12,
-                  weight: FontWeight.w400,
-                  color: _textMuted,
-                ),
-              ),
-            ],
+          padding: EdgeInsets.symmetric(vertical: 36.h),
+          child: Text(
+            _error ??
+                (_searchController.text.isNotEmpty
+                    ? appL10n.attendance_noMembersMatch
+                    : (_filter.notVoted
+                        ? appL10n.attendance_everyoneResponded
+                        : appL10n.attendance_noResponses)),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              color: const Color(0xFF94A3B8),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ];
     }
     return [
-      for (int i = 0; i < _voters.length; i++) ...[
-        _buildVoterCard(_voters[i], poll),
-        if (i < _voters.length - 1)
-          const Divider(height: 1, color: AttendanceTokens.divider),
+      for (final voter in _voters) ...[
+        _buildVoterCard(voter, poll),
+        SizedBox(height: 12.h),
       ],
       if (_hasNext)
         Center(
@@ -1001,46 +891,28 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
 
   Widget _buildVoterCard(AttendanceVoter voter, AttendancePoll? poll) {
     final option = poll?.optionById(voter.optionId);
-    final label = voter.optionLabel ?? option?.label ?? 'Pending';
+    final color = option?.displayColor ?? const Color(0xFF94A3B8);
+    final label = voter.optionLabel ?? option?.label ?? appL10n.attendance_notResponded;
     final location = voter.location;
 
-    final lower = label.toLowerCase().trim();
-    final StatusChip statusChip;
-    if (!voter.hasVoted) {
-      statusChip = StatusChip.closed(label: 'Pending');
-    } else if (lower == 'present') {
-      statusChip = StatusChip(
-        label: label,
-        tone: StatusChipTone.custom,
-        foregroundColor: AttendanceTokens.successText,
-        backgroundColor: AttendanceTokens.successSoft,
-      );
-    } else if (lower == 'absent') {
-      statusChip = StatusChip(
-        label: label,
-        tone: StatusChipTone.custom,
-        foregroundColor: AttendanceTokens.dangerText,
-        backgroundColor: AttendanceTokens.dangerSoft,
-      );
-    } else {
-      statusChip = StatusChip.scheduled(label: label);
-    }
-
-    final subParts = <String>[
-      if (voter.hasVoted && voter.time.isNotEmpty) 'Marked ${voter.time}',
-      if (!voter.hasVoted) 'Not responded yet',
-      if (voter.workMode == 'field_location')
-        'Field (${voter.fieldLocations.isNotEmpty ? voter.fieldLocations.length : 1} punch-ins)'
-      else if (voter.workMode == 'fixed_location')
-        'Fixed (Office)',
-    ];
-
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10.h),
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildAvatar(voter),
               SizedBox(width: 12.w),
@@ -1050,34 +922,85 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                   children: [
                     Text(
                       voter.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AttendanceTokens.textStyle(
-                        size: 14,
-                        weight: FontWeight.w600,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
                         color: _textDark,
                       ),
                     ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      subParts.join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AttendanceTokens.textStyle(
-                        size: 12,
-                        weight: FontWeight.w400,
-                        color: _textMuted,
-                      ),
+                    SizedBox(height: 5.h),
+                    Wrap(
+                      spacing: 6.w,
+                      runSpacing: 4.h,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 8.w, vertical: 3.h),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                        if (voter.workMode == 'field_location')
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.w, vertical: 3.h),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF2FF),
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: Text(
+                              'Field (${voter.fieldLocations.isNotEmpty ? voter.fieldLocations.length : 1} punch-ins)',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: _accent,
+                              ),
+                            ),
+                          )
+                        else if (voter.workMode == 'fixed_location')
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.w, vertical: 3.h),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: Text(
+                              'Fixed (Office)',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: _textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              SizedBox(width: 8.w),
-              statusChip,
+              if (voter.time.isNotEmpty)
+                Text(
+                  voter.time,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w500,
+                    color: _textMuted,
+                  ),
+                ),
             ],
           ),
           if (voter.hasVoted) ...[
-            SizedBox(height: 10.h),
+            SizedBox(height: 12.h),
             if (voter.workMode == 'field_location' &&
                 voter.fieldLocations.isNotEmpty) ...[
               for (int idx = 0; idx < voter.fieldLocations.length; idx++) ...[
@@ -1087,7 +1010,7 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
               ],
             ] else ...[
               _buildInfoRow(
-                icon: Icons.location_on_outlined,
+                icon: Icons.location_on_rounded,
                 title: location == null
                     ? appL10n.attendance_noLocation
                     : (location.name ??
@@ -1100,7 +1023,7 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
               if (voter.photoFullUrl != null) ...[
                 SizedBox(height: 8.h),
                 _buildInfoRow(
-                  icon: Icons.photo_camera_outlined,
+                  icon: Icons.camera_alt_rounded,
                   title: appL10n.attendance_photoProof,
                   onView: () => _previewPhoto(voter),
                 ),
@@ -1158,8 +1081,7 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                   icon: Icon(Icons.map_outlined, size: 14.sp),
                   label: Text('View Map', style: TextStyle(fontSize: 11.5.sp)),
                   style: TextButton.styleFrom(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -1172,11 +1094,9 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                     time: timeStr.isNotEmpty ? timeStr : voter.time,
                   ),
                   icon: Icon(Icons.camera_alt_outlined, size: 14.sp),
-                  label:
-                      Text('View Photo', style: TextStyle(fontSize: 11.5.sp)),
+                  label: Text('View Photo', style: TextStyle(fontSize: 11.5.sp)),
                   style: TextButton.styleFrom(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -1270,8 +1190,8 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
     final hasNetworkAvatar = avatar != null && avatar.startsWith("http");
 
     return CircleAvatar(
-      radius: 18.r,
-      backgroundColor: AttendanceTokens.primarySoft,
+      radius: 22.r,
+      backgroundColor: const Color(0xFFEEF2FF),
       backgroundImage:
           hasNetworkAvatar ? CachedNetworkImageProvider(avatar) : null,
       onBackgroundImageError: hasNetworkAvatar ? (_, __) {} : null,
@@ -1279,9 +1199,9 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
           ? null
           : Text(
               voter.name.isNotEmpty ? voter.name[0].toUpperCase() : "M",
-              style: AttendanceTokens.textStyle(
-                size: 13,
-                weight: FontWeight.w700,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w800,
                 color: _accent,
               ),
             ),
@@ -1376,61 +1296,47 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
 
   Widget _buildDownloadButton(AttendancePoll? poll) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AttendanceTokens.surface,
-        border: Border(
-          top: BorderSide(color: AttendanceTokens.divider, width: 1),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 18.h),
-          child: SizedBox(
-            width: double.infinity,
-            height: 52.h,
-            child: ElevatedButton(
-              onPressed: _isExporting ? null : () => _exportReport(poll),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _accent,
-                disabledBackgroundColor: const Color(0xFFE2E0EC),
-                disabledForegroundColor: const Color(0xFF7B778F),
-                foregroundColor: AttendanceTokens.surface,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(AttendanceTokens.radiusButton),
-                ),
-              ),
-              child: _isExporting
-                  ? SizedBox(
-                      width: 20.w,
-                      height: 20.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AttendanceTokens.surface,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.file_download_outlined,
-                            color: AttendanceTokens.surface, size: 20.sp),
-                        SizedBox(width: 8.w),
-                        Flexible(
-                          child: AutoFitText(
-                            appL10n.attendance_downloadReport,
-                            style: AttendanceTokens.textStyle(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              color: AttendanceTokens.surface,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+      color: Colors.white,
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48.h,
+        child: OutlinedButton(
+          onPressed: _isExporting ? null : () => _exportReport(poll),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: _accent, width: 1.4),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14.r),
             ),
           ),
+          child: _isExporting
+              ? SizedBox(
+                  width: 20.w,
+                  height: 20.w,
+                  child: const CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _accent,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.file_download_outlined,
+                        color: _accent, size: 20.sp),
+                    SizedBox(width: 8.w),
+                    Flexible(
+                      child: AutoFitText(
+                        appL10n.attendance_downloadReport,
+                        style: TextStyle(
+                          fontSize: 14.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: _accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

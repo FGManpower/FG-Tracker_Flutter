@@ -1,9 +1,6 @@
 import 'dart:async';
-import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_route_controller.dart';
-import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -21,24 +18,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   int _currentStep = 0;
   bool _isGroup = false;
 
-  static const _stepTitles = ['Target', 'Route', 'Corridor', 'Action'];
-
-  bool _canProceed() {
-    switch (_currentStep) {
-      case 0:
-        if (_isGroup) {
-          return controller.selectedGroupId.value != null &&
-              controller.selectedGroupMemberIds.isNotEmpty;
-        }
-        return controller.selectedTargetUserId.value != null;
-      case 1:
-        return !controller.isFetchingRoutes.value &&
-            controller.routes.isNotEmpty &&
-            controller.selectedRouteId.value.isNotEmpty;
-      default:
-        return true;
-    }
-  }
+  static const _stepTitles = ['Target', 'Route', 'Corridor', 'Activate'];
 
   void _nextStep() {
     if (_currentStep == 0) {
@@ -65,197 +45,86 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   Future<void> _activate() async {
     final ok = await controller.saveAndActivateSafeRoute(isGroup: _isGroup);
     if (ok && mounted) {
-      final targetLabel = _isGroup
-          ? controller.selectedGroup.value
-          : controller.selectedMember.value;
-      final r = controller.selectedRoute;
-      final dev = controller.formatDeviation(
-        controller.deviationFor(isGroup: _isGroup),
+      Get.back();
+      Get.snackbar(
+        'Safe Route Activated',
+        'Safe Route created and live monitoring has started.',
+        backgroundColor: Colors.green.shade700,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
       );
-      await showModalBottomSheet<void>(
-        context: context,
-        isDismissible: false,
-        enableDrag: false,
-        backgroundColor: Colors.transparent,
-        barrierColor: SafetyA4Colors.scrim,
-        builder: (sheetCtx) => Container(
-          padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 24.h),
-          decoration: const BoxDecoration(
-            color: SafetyA4Colors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56.w,
-                  height: 56.w,
-                  decoration: const BoxDecoration(
-                    color: SafetyA4Colors.success,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    color: Colors.white,
-                    size: 30,
-                  ),
-                ),
-                SizedBox(height: 14.h),
-                Text(
-                  'Safe Route Activated',
-                  style: TextStyle(
-                    fontFamily: FontFamily.interBold,
-                    fontSize: 17.sp.clamp(16.0, 19.0),
-                    fontWeight: FontWeight.w700,
-                    color: SafetyA4Colors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '$targetLabel • ${r.name} • $dev allowed',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: FontFamily.interRegular,
-                    fontSize: 12.sp.clamp(11.0, 13.0),
-                    color: SafetyA4Colors.textSecondary,
-                  ),
-                ),
-                SizedBox(height: 18.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48.h.clamp(44.0, 52.0),
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(sheetCtx).pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SafetyA4Colors.primaryDark,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                    ),
-                    child: Text(
-                      'Done',
-                      style: TextStyle(
-                        fontFamily: FontFamily.interBold,
-                        fontSize: 14.sp.clamp(13.0, 15.0),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      if (mounted) Get.back();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SafetyA4Colors.background,
+      backgroundColor: SafeColors.bg,
       appBar: const SafeAppBar(
         title: 'Create Safe Route',
         subtitle: '4-step guided route setup',
-        backgroundColor: SafetyA4Colors.background,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Column(
-            children: [
-              _buildStepIndicator(),
-              Expanded(
-                child: _currentStep == 0
-                    ? _buildStep1Target()
-                    : SingleChildScrollView(
-                        padding: EdgeInsets.all(14.w.clamp(12.0, 20.0)),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: _buildCurrentStep(),
-                        ),
-                      ),
+      body: Column(
+        children: [
+          _buildStepIndicator(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(16.w),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _buildCurrentStep(),
               ),
-              _buildBottomNavBar(),
-            ],
+            ),
           ),
-        ),
+          _buildBottomNavBar(),
+        ],
       ),
     );
   }
 
   Widget _buildStepIndicator() {
     return Container(
-      decoration: const BoxDecoration(
-        color: SafetyA4Colors.surface,
-        border: Border(bottom: BorderSide(color: SafetyA4Colors.border)),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      color: Colors.white,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
         children: List.generate(_stepTitles.length, (index) {
           final isActive = index == _currentStep;
           final isDone = index < _currentStep;
-          final badgeColor = isDone
-              ? SafetyA4Colors.success
-              : (isActive ? SafetyA4Colors.primary : SafetyA4Colors.background);
           return Expanded(
             child: GestureDetector(
-              onTap: index < _currentStep
-                  ? () => setState(() => _currentStep = index)
-                  : null,
+              onTap: index < _currentStep ? () => setState(() => _currentStep = index) : null,
               child: Column(
                 children: [
                   Row(
                     children: [
                       Expanded(
                         child: Container(
-                          height: 2.5.h,
+                          height: 3.h,
                           color: index == 0
                               ? Colors.transparent
-                              : (isDone || isActive
-                                  ? SafetyA4Colors.primary
-                                  : SafetyA4Colors.border),
+                              : (isDone || isActive ? SafeColors.primary : Colors.grey.shade300),
                         ),
                       ),
-                      Container(
-                        width: 24.w,
-                        height: 24.w,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: badgeColor,
-                          shape: BoxShape.circle,
-                          border: isDone || isActive
-                              ? null
-                              : Border.all(color: SafetyA4Colors.border),
-                        ),
+                      CircleAvatar(
+                        radius: 13.r,
+                        backgroundColor: isDone || isActive ? SafeColors.primary : Colors.grey.shade200,
                         child: isDone
-                            ? Icon(Icons.check_rounded,
-                                size: 13.sp, color: Colors.white)
+                            ? Icon(Icons.check, size: 14.sp, color: Colors.white)
                             : Text(
                                 '${index + 1}',
                                 style: TextStyle(
-                                  fontFamily: FontFamily.interBold,
-                                  fontSize: 11.sp.clamp(10.0, 12.0),
-                                  fontWeight: FontWeight.w700,
-                                  color: isActive
-                                      ? Colors.white
-                                      : SafetyA4Colors.textSecondary,
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: isActive ? Colors.white : Colors.grey.shade600,
                                 ),
                               ),
                       ),
                       Expanded(
                         child: Container(
-                          height: 2.5.h,
+                          height: 3.h,
                           color: index == _stepTitles.length - 1
                               ? Colors.transparent
-                              : (isDone
-                                  ? SafetyA4Colors.primary
-                                  : SafetyA4Colors.border),
+                              : (isDone ? SafeColors.primary : Colors.grey.shade300),
                         ),
                       ),
                     ],
@@ -264,16 +133,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   Text(
                     _stepTitles[index],
                     style: TextStyle(
-                      fontFamily: isActive
-                          ? FontFamily.interBold
-                          : FontFamily.interMedium,
-                      fontSize: 10.5.sp.clamp(10.0, 12.0),
-                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                      color: isActive
-                          ? SafetyA4Colors.primary
-                          : (isDone
-                              ? SafetyA4Colors.textPrimary
-                              : SafetyA4Colors.textSecondary),
+                      fontSize: 11.sp,
+                      fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                      color: isActive ? SafeColors.primary : Colors.grey.shade600,
                     ),
                   ),
                 ],
@@ -304,304 +166,121 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       key: const ValueKey('route_step_0'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            14.w.clamp(12.0, 20.0),
-            12.h,
-            14.w.clamp(12.0, 20.0),
-            0,
+        Container(
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: SafeColors.border),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(4.w),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAE8F3),
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _modeTab(
-                        label: 'Single User',
-                        icon: Icons.person_outline_rounded,
-                        selected: !_isGroup,
-                        onTap: () => setState(() => _isGroup = false),
-                      ),
-                    ),
-                    Expanded(
-                      child: _modeTab(
-                        label: 'Group',
-                        icon: Icons.groups_outlined,
-                        selected: _isGroup,
-                        onTap: () => setState(() => _isGroup = true),
-                      ),
-                    ),
-                  ],
+              Expanded(
+                child: _modeTab(
+                  label: 'Single User',
+                  icon: Icons.person_outline,
+                  selected: !_isGroup,
+                  onTap: () => setState(() => _isGroup = false),
                 ),
               ),
-              SizedBox(height: 14.h),
-              Text(
-                _isGroup ? 'SELECT GROUP FOR ROUTE' : 'SELECT MEMBER FOR ROUTE',
-                style: TextStyle(
-                  fontFamily: FontFamily.interBold,
-                  fontSize: 11.sp.clamp(10.5, 12.0),
-                  letterSpacing: 0.48,
-                  fontWeight: FontWeight.w700,
-                  color: SafetyA4Colors.textSecondary,
+              Expanded(
+                child: _modeTab(
+                  label: 'Group',
+                  icon: Icons.groups_outlined,
+                  selected: _isGroup,
+                  onTap: () => setState(() => _isGroup = true),
                 ),
               ),
-              SizedBox(height: 8.h),
             ],
           ),
         ),
-        Expanded(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              14.w.clamp(12.0, 20.0),
-              0,
-              14.w.clamp(12.0, 20.0),
-              14.h,
-            ),
-            child: Obx(() {
-              if (controller.isLoadingTargets.value) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: SafetyA4Colors.primary,
-                    ),
-                  ),
-                );
-              }
-              if (controller.targetsError.value != null) {
-                return _emptyTargetCard(
-                    'Failed to load: ${controller.targetsError.value}');
-              }
-              if (!_isGroup) {
-                if (controller.availableMembers.isEmpty) {
-                  return _emptyTargetCard('No members found.');
-                }
-                return Container(
-                  decoration: BoxDecoration(
-                    color: SafetyA4Colors.surface,
-                    borderRadius: BorderRadius.circular(18.r),
-                    border: Border.all(color: SafetyA4Colors.border),
-                  ),
-                  child: Column(
-                    children:
-                        List.generate(controller.availableMembers.length, (i) {
-                      final m = controller.availableMembers[i];
-                      final selected =
-                          controller.selectedTargetUserId.value == m.userId;
-                      return Column(
-                        children: [
-                          _targetTile(
-                            title: m.name,
-                            subtitle: m.locationSharing
-                                ? m.mobileNo
-                                : 'Location Disabled (Private Mode)',
-                            imageUrl: m.profileImage,
-                            selected: selected,
-                            disabled: !m.locationSharing,
-                            onTap: m.locationSharing
-                                ? () => controller.selectMember(m)
-                                : null,
-                          ),
-                          if (i < controller.availableMembers.length - 1)
-                            Divider(
-                              height: 1,
-                              indent: 64.w,
-                              color: SafetyA4Colors.divider,
-                            ),
-                        ],
-                      );
-                    }),
-                  ),
-                );
-              } else {
-                if (controller.availableGroups.isEmpty) {
-                  return _emptyTargetCard(
-                      'No admin groups found. Create a group first.');
-                }
-                final groupMembers = controller.membersForSelectedGroup;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: SafetyA4Colors.surface,
-                        borderRadius: BorderRadius.circular(18.r),
-                        border: Border.all(color: SafetyA4Colors.border),
-                      ),
-                      child: Column(
-                        children: List.generate(
-                            controller.availableGroups.length, (i) {
-                          final g = controller.availableGroups[i];
-                          final selected =
-                              controller.selectedGroupId.value == g.id;
-                          return Column(
-                            children: [
-                              _targetTile(
-                                title: g.groupName,
-                                subtitle:
-                                    'Tap to select & choose members below',
-                                imageUrl: g.groupProfile,
-                                selected: selected,
-                                onTap: () => controller.selectGroup(g),
-                              ),
-                              if (i < controller.availableGroups.length - 1)
-                                Divider(
-                                  height: 1,
-                                  indent: 64.w,
-                                  color: SafetyA4Colors.divider,
-                                ),
-                            ],
-                          );
-                        }),
-                      ),
-                    ),
-                    if (controller.selectedGroupId.value != null &&
-                        groupMembers.isNotEmpty) ...[
-                      SizedBox(height: 14.h),
-                      Text(
-                        'SELECT MEMBERS IN GROUP (${controller.selectedGroupMemberIds.length} SELECTED)',
-                        style: TextStyle(
-                          fontFamily: FontFamily.interBold,
-                          fontSize: 11.sp.clamp(10.5, 12.0),
-                          letterSpacing: 0.48,
-                          fontWeight: FontWeight.w700,
-                          color: SafetyA4Colors.textSecondary,
-                        ),
-                      ),
-                      SizedBox(height: 8.h),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: SafetyA4Colors.surface,
-                          borderRadius: BorderRadius.circular(18.r),
-                          border: Border.all(color: SafetyA4Colors.border),
-                        ),
-                        child: Column(
-                          children: List.generate(groupMembers.length, (i) {
-                            final m = groupMembers[i];
-                            final checked = controller.selectedGroupMemberIds
-                                .contains(m.userId);
-                            return Column(
-                              children: [
-                                Opacity(
-                                  opacity: m.locationSharing ? 1.0 : 0.55,
-                                  child: InkWell(
-                                    onTap: m.locationSharing
-                                        ? () => controller
-                                            .toggleGroupMember(m.userId)
-                                        : null,
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 12.w,
-                                        vertical: 8.h,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          _buildAvatar(
-                                            title: m.name,
-                                            imageUrl: m.profileImage,
-                                            disabled: !m.locationSharing,
-                                          ),
-                                          SizedBox(width: 10.w),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  m.name,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily:
-                                                        FontFamily.interBold,
-                                                    fontSize: 13.sp
-                                                        .clamp(12.0, 14.5),
-                                                    fontWeight: FontWeight.w700,
-                                                    color: SafetyA4Colors
-                                                        .textPrimary,
-                                                  ),
-                                                ),
-                                                SizedBox(height: 1.5.h),
-                                                Text(
-                                                  m.locationSharing
-                                                      ? m.mobileNo
-                                                      : 'Location Disabled (Private Mode)',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily:
-                                                        FontFamily.interRegular,
-                                                    fontSize: 11.sp
-                                                        .clamp(10.0, 12.0),
-                                                    color: m.locationSharing
-                                                        ? SafetyA4Colors
-                                                            .textSecondary
-                                                        : SafetyA4Colors.danger,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          SizedBox(width: 8.w),
-                                          Container(
-                                            width: 20.w,
-                                            height: 20.w,
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  m.locationSharing && checked
-                                                      ? SafetyA4Colors.primary
-                                                      : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(6.r),
-                                              border: Border.all(
-                                                color:
-                                                    m.locationSharing && checked
-                                                        ? SafetyA4Colors.primary
-                                                        : SafetyA4Colors.border,
-                                                width: 1.5,
-                                              ),
-                                            ),
-                                            child: m.locationSharing && checked
-                                                ? const Icon(
-                                                    Icons.check_rounded,
-                                                    color: Colors.white,
-                                                    size: 14,
-                                                  )
-                                                : null,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (i < groupMembers.length - 1)
-                                  Divider(
-                                    height: 1,
-                                    indent: 56.w,
-                                    color: SafetyA4Colors.divider,
-                                  ),
-                              ],
-                            );
-                          }),
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              }
-            }),
-          ),
+        SizedBox(height: 16.h),
+        Text(
+          _isGroup ? 'Select Group for Route' : 'Select Member for Route',
+          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
         ),
+        SizedBox(height: 10.h),
+        Obx(() {
+          if (controller.isLoadingTargets.value) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (controller.targetsError.value != null) {
+            return _emptyTargetCard('Failed to load: ${controller.targetsError.value}');
+          }
+          if (!_isGroup) {
+            if (controller.availableMembers.isEmpty) {
+              return _emptyTargetCard('No members found.');
+            }
+            return Column(
+              children: controller.availableMembers.map((m) {
+                final selected = controller.selectedTargetUserId.value == m.userId;
+                return _targetTile(
+                  title: m.name,
+                  subtitle: m.locationSharing
+                      ? m.mobileNo
+                      : 'Location Disabled (Private Mode)',
+                  icon: m.locationSharing ? Icons.person : Icons.location_off,
+                  selected: selected,
+                  disabled: !m.locationSharing,
+                  onTap: m.locationSharing ? () => controller.selectMember(m) : null,
+                );
+              }).toList(),
+            );
+          } else {
+            if (controller.availableGroups.isEmpty) {
+              return _emptyTargetCard('No admin groups found. Create a group first.');
+            }
+            final groupMembers = controller.membersForSelectedGroup;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...controller.availableGroups.map((g) {
+                  final selected = controller.selectedGroupId.value == g.id;
+                  return _targetTile(
+                    title: g.groupName,
+                    subtitle: 'Tap to select & choose members below',
+                    icon: Icons.group,
+                    selected: selected,
+                    onTap: () => controller.selectGroup(g),
+                  );
+                }),
+                if (controller.selectedGroupId.value != null && groupMembers.isNotEmpty) ...[
+                  SizedBox(height: 12.h),
+                  Text(
+                    'Select Members in Group (${controller.selectedGroupMemberIds.length} selected)',
+                    style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 8.h),
+                  ...groupMembers.map((m) {
+                    final checked = controller.selectedGroupMemberIds.contains(m.userId);
+                    return Opacity(
+                      opacity: m.locationSharing ? 1.0 : 0.55,
+                      child: CheckboxListTile(
+                        value: m.locationSharing && checked,
+                        onChanged: m.locationSharing
+                            ? (_) => controller.toggleGroupMember(m.userId)
+                            : null,
+                        title: Text(m.name, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          m.locationSharing ? m.mobileNo : 'Location Disabled (Private Mode)',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: m.locationSharing ? Colors.grey.shade600 : Colors.red.shade700,
+                          ),
+                        ),
+                        activeColor: SafeColors.primary,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 8.w),
+                      ),
+                    );
+                  }),
+                ],
+              ],
+            );
+          }
+        }),
       ],
     );
   }
@@ -611,595 +290,135 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       key: const ValueKey('route_step_1'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Connected Start -> Destination Trip Planner Card
-        Container(
-          padding: EdgeInsets.all(14.w),
-          decoration: BoxDecoration(
-            color: SafetyA4Colors.surface,
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(color: SafetyA4Colors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        SafeCard(
+          title: 'Start & Destination',
+          innerCard: true,
+          child: Row(
             children: [
-              Text(
-                'TRIP ROUTE',
-                style: TextStyle(
-                  fontFamily: FontFamily.interBold,
-                  fontSize: 10.5.sp.clamp(10.0, 11.5),
-                  letterSpacing: 0.5,
-                  fontWeight: FontWeight.w700,
-                  color: SafetyA4Colors.textSecondary,
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => _showRoutePlaceSearchSheet(controller, isStart: true),
+                  child: Obx(() => SafeLocationInput(
+                        label: 'Start',
+                        value: controller.startLocation.value,
+                        dotColor: Colors.green,
+                      )),
                 ),
               ),
-              SizedBox(height: 10.h),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Vertical origin -> destination connector
-                  Column(
-                    children: [
-                      Container(
-                        width: 11.w,
-                        height: 11.w,
-                        decoration: BoxDecoration(
-                          color: SafetyA4Colors.success,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white,
-                            width: 2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  SafetyA4Colors.success.withValues(alpha: 0.35),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        width: 2,
-                        height: 28.h,
-                        margin: EdgeInsets.symmetric(vertical: 3.h),
-                        decoration: BoxDecoration(
-                          color: SafetyA4Colors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      Container(
-                        width: 11.w,
-                        height: 11.w,
-                        decoration: BoxDecoration(
-                          color: SafetyA4Colors.danger,
-                          borderRadius: BorderRadius.circular(3.r),
-                          border: Border.all(
-                            color: Colors.white,
-                            width: 2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  SafetyA4Colors.danger.withValues(alpha: 0.35),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        InkWell(
-                          onTap: () => _showRoutePlaceSearchSheet(controller,
-                              isStart: true),
-                          borderRadius: BorderRadius.circular(10.r),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 4.h),
-                            child: Obx(() => Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'START',
-                                            style: TextStyle(
-                                              fontFamily:
-                                                  FontFamily.interSemiBold,
-                                              fontSize: 9.5.sp.clamp(9.0, 10.5),
-                                              letterSpacing: 0.4,
-                                              color:
-                                                  SafetyA4Colors.textSecondary,
-                                            ),
-                                          ),
-                                          SizedBox(height: 1.h),
-                                          Text(
-                                            controller
-                                                    .startLocation.value.isEmpty
-                                                ? 'Tap to select start'
-                                                : controller
-                                                    .startLocation.value,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: FontFamily.interBold,
-                                              fontSize:
-                                                  13.sp.clamp(12.0, 14.5),
-                                              fontWeight: FontWeight.w700,
-                                              color: SafetyA4Colors.textPrimary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18.sp,
-                                      color: SafetyA4Colors.chevronMuted,
-                                    ),
-                                  ],
-                                )),
-                          ),
-                        ),
-                        const Divider(height: 10, color: SafetyA4Colors.divider),
-                        InkWell(
-                          onTap: () => _showRoutePlaceSearchSheet(controller,
-                              isStart: false),
-                          borderRadius: BorderRadius.circular(10.r),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 4.h),
-                            child: Obx(() => Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'DESTINATION',
-                                            style: TextStyle(
-                                              fontFamily:
-                                                  FontFamily.interSemiBold,
-                                              fontSize: 9.5.sp.clamp(9.0, 10.5),
-                                              letterSpacing: 0.4,
-                                              color:
-                                                  SafetyA4Colors.textSecondary,
-                                            ),
-                                          ),
-                                          SizedBox(height: 1.h),
-                                          Text(
-                                            controller.destinationLocation.value
-                                                    .isEmpty
-                                                ? 'Tap to select destination'
-                                                : controller
-                                                    .destinationLocation.value,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: FontFamily.interBold,
-                                              fontSize:
-                                                  13.sp.clamp(12.0, 14.5),
-                                              fontWeight: FontWeight.w700,
-                                              color: SafetyA4Colors.textPrimary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18.sp,
-                                      color: SafetyA4Colors.chevronMuted,
-                                    ),
-                                  ],
-                                )),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Material(
-                    color: SafetyA4Colors.primarySoft,
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: InkWell(
-                      onTap: controller.swapLocations,
-                      borderRadius: BorderRadius.circular(12.r),
-                      child: const SizedBox(
-                        width: 38,
-                        height: 38,
-                        child: Icon(
-                          Icons.swap_vert_rounded,
-                          color: SafetyA4Colors.primary,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              IconButton(
+                icon: const Icon(Icons.swap_horiz, color: SafeColors.primary),
+                onPressed: controller.swapLocations,
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => _showRoutePlaceSearchSheet(controller, isStart: false),
+                  child: Obx(() => SafeLocationInput(
+                        label: 'Destination',
+                        value: controller.destinationLocation.value,
+                        dotColor: Colors.red,
+                      )),
+                ),
               ),
             ],
           ),
         ),
-        SizedBox(height: 10.h),
-        // Full-width 3-segment transport mode bar
-        Obx(() => Container(
-              padding: EdgeInsets.all(4.w),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAE8F3),
-                borderRadius: BorderRadius.circular(14.r),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _routeModeChip(
-                      icon: Icons.directions_car_rounded,
-                      label: 'Driving',
-                      selected: controller.routeMode.value == 'driving',
-                      onTap: () => controller.setRouteMode('driving'),
-                    ),
-                  ),
-                  Expanded(
-                    child: _routeModeChip(
-                      icon: Icons.directions_walk_rounded,
-                      label: 'Walking',
-                      selected: controller.routeMode.value == 'walking',
-                      onTap: () => controller.setRouteMode('walking'),
-                    ),
-                  ),
-                  Expanded(
-                    child: _routeModeChip(
-                      icon: Icons.directions_bike_rounded,
-                      label: 'Cycling',
-                      selected: controller.routeMode.value == 'cycling',
-                      onTap: () => controller.setRouteMode('cycling'),
-                    ),
-                  ),
-                ],
-              ),
+        SizedBox(height: 12.h),
+        Obx(() => Row(
+              children: [
+                ChoiceChip(
+                  avatar: const Icon(Icons.directions_car, size: 16),
+                  label: const Text('Driving'),
+                  selected: controller.routeMode.value == 'driving',
+                  onSelected: (_) => controller.setRouteMode('driving'),
+                ),
+                SizedBox(width: 8.w),
+                ChoiceChip(
+                  avatar: const Icon(Icons.directions_walk, size: 16),
+                  label: const Text('Walking'),
+                  selected: controller.routeMode.value == 'walking',
+                  onSelected: (_) => controller.setRouteMode('walking'),
+                ),
+                SizedBox(width: 8.w),
+                ChoiceChip(
+                  avatar: const Icon(Icons.directions_bike, size: 16),
+                  label: const Text('Cycling'),
+                  selected: controller.routeMode.value == 'cycling',
+                  onSelected: (_) => controller.setRouteMode('cycling'),
+                ),
+              ],
             )),
         SizedBox(height: 10.h),
-        // Map preview with floating Fit button + live route badge
-        Obx(() {
-          final activeRoute = controller.selectedRoute;
-          return Stack(
-            children: [
-              Container(
-                height: 215.h.clamp(185.0, 250.0),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18.r),
-                  border: Border.all(color: SafetyA4Colors.border),
-                ),
-                clipBehavior: Clip.antiAlias,
+        Obx(() => SizedBox(
+              height: 220.h,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14.r),
                 child: GoogleMap(
-                  key: ValueKey(
-                      'route_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}'),
-                  initialCameraPosition:
-                      CameraPosition(target: controller.startLatLng, zoom: 12.2),
-                  onMapCreated: (m) =>
-                      controller.onMapCreated(m, isGroup: _isGroup),
+                  key: ValueKey('route_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}'),
+                  initialCameraPosition: CameraPosition(target: controller.startLatLng, zoom: 12.2),
+                  onMapCreated: (m) => controller.onMapCreated(m, isGroup: _isGroup),
                   markers: controller.routeMarkers,
                   polylines: controller.currentPolylines,
                   zoomControlsEnabled: false,
                   myLocationButtonEnabled: false,
                 ),
               ),
-              Positioned(
-                top: 10.h,
-                right: 10.w,
-                child: Material(
-                  color: Colors.white.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(10.r),
-                  child: InkWell(
-                    onTap: () => controller.fitRouteBounds(isGroup: _isGroup),
-                    borderRadius: BorderRadius.circular(10.r),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(color: SafetyA4Colors.border),
-                      ),
-                      child: const Icon(
-                        Icons.fit_screen_rounded,
-                        size: 18,
-                        color: SafetyA4Colors.primary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (controller.routes.isNotEmpty)
-                Positioned(
-                  left: 10.w,
-                  bottom: 10.h,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10.w,
-                      vertical: 5.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(10.r),
-                      border: Border.all(color: SafetyA4Colors.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.alt_route_rounded,
-                          size: 13,
-                          color: SafetyA4Colors.primary,
-                        ),
-                        SizedBox(width: 5.w),
-                        Text(
-                          '${activeRoute.name} • ${activeRoute.distanceKm} km • ${activeRoute.etaMin} min',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interBold,
-                            fontSize: 10.5.sp.clamp(10.0, 11.5),
-                            fontWeight: FontWeight.w700,
-                            color: SafetyA4Colors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          );
-        }),
+            )),
         SizedBox(height: 14.h),
         Obx(() {
           if (controller.isFetchingRoutes.value) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: CircularProgressIndicator(
-                  color: SafetyA4Colors.primary,
-                ),
-              ),
-            );
+            return const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()));
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    'SELECT ROUTE OPTION',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interBold,
-                      fontSize: 11.sp.clamp(10.5, 12.0),
-                      letterSpacing: 0.48,
-                      fontWeight: FontWeight.w700,
-                      color: SafetyA4Colors.textSecondary,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (controller.routes.length > 1)
-                    Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                      decoration: BoxDecoration(
-                        color: SafetyA4Colors.primarySoft,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Scroll',
-                            style: TextStyle(
-                              fontFamily: FontFamily.interBold,
-                              fontSize: 10.sp.clamp(9.5, 11.0),
-                              fontWeight: FontWeight.w700,
-                              color: SafetyA4Colors.primary,
-                            ),
-                          ),
-                          SizedBox(width: 2.w),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 12.sp,
-                            color: SafetyA4Colors.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+              Text('Select Route Option', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
               SizedBox(height: 8.h),
-              SizedBox(
-                height: 76.h.clamp(68.0, 86.0),
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: controller.routes.length,
-                  separatorBuilder: (_, __) => SizedBox(width: 10.w),
-                  itemBuilder: (_, idx) {
-                    final r = controller.routes[idx];
-                    final selected = controller.selectedRouteId.value == r.id;
-                    return Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16.r),
-                        onTap: () {
-                          controller.selectRoute(r.id);
-                          controller.fitRouteBounds(isGroup: _isGroup);
-                        },
-                        child: Container(
-                          width: controller.routes.length == 1 ? 300.w : 216.w,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12.w,
-                            vertical: 10.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? SafetyA4Colors.primarySoft
-                                : SafetyA4Colors.surface,
-                            borderRadius: BorderRadius.circular(16.r),
-                            border: Border.all(
-                              color: selected
-                                  ? SafetyA4Colors.primary
-                                  : SafetyA4Colors.border,
-                              width: selected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 34.w,
-                                height: 34.w,
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? SafetyA4Colors.primary
-                                      : SafetyA4Colors.primarySoft,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                ),
-                                child: Icon(
-                                  Icons.alt_route_rounded,
-                                  size: 17.sp,
-                                  color: selected
-                                      ? Colors.white
-                                      : SafetyA4Colors.primary,
-                                ),
-                              ),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            r.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: FontFamily.interBold,
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 12.5.sp.clamp(11.5, 14.0),
-                                              color: SafetyA4Colors.textPrimary,
-                                            ),
-                                          ),
-                                        ),
-                                        if (r.recommended) ...[
-                                          SizedBox(width: 5.w),
-                                          Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 5.w,
-                                              vertical: 1.5.h,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: SafetyA4Colors.success
-                                                  .withValues(alpha: 0.12),
-                                              borderRadius:
-                                                  BorderRadius.circular(6.r),
-                                            ),
-                                            child: Text(
-                                              'Best',
-                                              style: TextStyle(
-                                                fontFamily: FontFamily.interBold,
-                                                fontSize: 9.sp.clamp(8.5, 10.0),
-                                                fontWeight: FontWeight.w700,
-                                                color: SafetyA4Colors.success,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    SizedBox(height: 3.h),
-                                    Text(
-                                      '${r.distanceKm} km • ${r.etaMin} min',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: FontFamily.interMedium,
-                                        fontSize: 11.sp.clamp(10.0, 12.0),
-                                        color: SafetyA4Colors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+              ...controller.routes.map((r) {
+                final selected = controller.selectedRouteId.value == r.id;
+                return GestureDetector(
+                  onTap: () {
+                    controller.selectRoute(r.id);
+                    controller.fitRouteBounds(isGroup: _isGroup);
+                  },
+                  child: Container(
+                    margin: EdgeInsets.only(bottom: 8.h),
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: selected ? const Color(0xFFEDE9FE) : Colors.white,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: selected ? SafeColors.primary : SafeColors.border),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.route, color: selected ? SafeColors.primary : Colors.grey),
+                            SizedBox(width: 10.w),
+                            Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp)),
+                            if (r.recommended) ...[
                               SizedBox(width: 6.w),
                               Container(
-                                width: 20.w,
-                                height: 20.w,
+                                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
                                 decoration: BoxDecoration(
-                                  color: selected
-                                      ? SafetyA4Colors.primaryDark
-                                      : Colors.transparent,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: selected
-                                        ? SafetyA4Colors.primaryDark
-                                        : SafetyA4Colors.border,
-                                    width: 1.5,
-                                  ),
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(6.r),
                                 ),
-                                child: selected
-                                    ? const Icon(Icons.check_rounded,
-                                        color: Colors.white, size: 13)
-                                    : null,
+                                child: Text('Recommended', style: TextStyle(fontSize: 10.sp, color: Colors.green.shade700)),
                               ),
                             ],
-                          ),
+                          ],
                         ),
-                      ),
-                    );
-                  },
-                ),
-              ),
+                        Text('${r.distanceKm} km • ${r.etaMin} min', style: TextStyle(fontSize: 12.sp)),
+                      ],
+                    ),
+                  ),
+                );
+              }),
             ],
           );
         }),
       ],
-    );
-  }
-
-  Widget _routeModeChip({
-    required IconData icon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(vertical: 8.h),
-        decoration: BoxDecoration(
-          color: selected ? SafetyA4Colors.primaryDark : Colors.transparent,
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 15.sp,
-              color: selected ? Colors.white : SafetyA4Colors.textSecondary,
-            ),
-            SizedBox(width: 5.w),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: FontFamily.interBold,
-                fontSize: 11.5.sp.clamp(11.0, 13.0),
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : SafetyA4Colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1209,227 +428,56 @@ class _SafeRouteViewState extends State<SafeRouteView> {
           ? controller.groupDeviationIndex.value
           : controller.individualDeviationIndex.value;
       final val = controller.deviationOptions[idx];
-      return Column(
+      return SafeCard(
         key: const ValueKey('route_step_2'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              Container(
-                height: 200.h.clamp(170.0, 230.0),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18.r),
-                  border: Border.all(color: SafetyA4Colors.border),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: GoogleMap(
-                  key: ValueKey(
-                      'corridor_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}_$val'),
-                  initialCameraPosition: CameraPosition(
-                      target: controller.startLatLng, zoom: 12.2),
-                  markers: controller.routeMarkers,
-                  polylines: controller.currentPolylines,
-                  zoomControlsEnabled: false,
-                  myLocationButtonEnabled: false,
-                ),
-              ),
-              Positioned(
-                top: 10.h,
-                left: 10.w,
-                child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(10.r),
-                    border: Border.all(color: SafetyA4Colors.border),
-                  ),
-                  child: Text(
-                    'Allowed corridor along route',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interSemiBold,
-                      fontSize: 10.5.sp.clamp(10.0, 11.5),
-                      fontWeight: FontWeight.w600,
-                      color: SafetyA4Colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Container(
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: SafetyA4Colors.surface,
-              borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(color: SafetyA4Colors.border),
+        title: 'Allowed Deviation Limit (${controller.formatDeviation(val)})',
+        innerCard: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'If a member moves more than ${controller.formatDeviation(val)} off the selected route for 3 consecutive pings, an alert is sent to you.',
+              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Allowed Deviation',
-                      style: TextStyle(
-                        fontFamily: FontFamily.interBold,
-                        fontSize: 13.5.sp.clamp(12.5, 14.5),
-                        fontWeight: FontWeight.w700,
-                        color: SafetyA4Colors.textPrimary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 4.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: SafetyA4Colors.primarySoft,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Text(
-                        controller.formatDeviation(val),
-                        style: TextStyle(
-                          fontFamily: FontFamily.interBold,
-                          fontSize: 12.sp.clamp(11.0, 13.5),
-                          fontWeight: FontWeight.w700,
-                          color: SafetyA4Colors.primaryDark,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 6.h),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4.5,
-                    activeTrackColor: SafetyA4Colors.primary,
-                    inactiveTrackColor: SafetyA4Colors.primarySoft,
-                    thumbColor: SafetyA4Colors.primaryDark,
-                    overlayColor:
-                        SafetyA4Colors.primary.withValues(alpha: 0.14),
-                    tickMarkShape: const RoundSliderTickMarkShape(
-                      tickMarkRadius: 2.5,
-                    ),
-                    activeTickMarkColor: Colors.white,
-                    inactiveTickMarkColor:
-                        SafetyA4Colors.primary.withValues(alpha: 0.35),
-                  ),
-                  child: Slider(
-                    value: idx.toDouble(),
-                    min: 0,
-                    max: (controller.deviationOptions.length - 1).toDouble(),
-                    divisions: controller.deviationOptions.length - 1,
-                    onChanged: (v) => controller.onDeviationSlider(
-                      v,
-                      isGroup: _isGroup,
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children:
-                      List.generate(controller.deviationOptions.length, (i) {
-                    final d = controller.deviationOptions[i];
-                    final isSelected = idx == i;
-                    return Text(
-                      controller.formatDeviation(d),
-                      style: TextStyle(
-                        fontFamily: isSelected
-                            ? FontFamily.interBold
-                            : FontFamily.interMedium,
-                        fontSize: 9.5.sp.clamp(9.0, 11.0),
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
-                            ? SafetyA4Colors.primaryDark
-                            : SafetyA4Colors.textSecondary,
-                      ),
-                    );
-                  }),
-                ),
-                SizedBox(height: 10.h),
-                Text(
-                  'An alert is sent if a member moves more than ${controller.formatDeviation(val)} off the selected route.',
-                  style: TextStyle(
-                    fontFamily: FontFamily.interRegular,
-                    fontSize: 11.5.sp.clamp(11.0, 12.5),
-                    color: SafetyA4Colors.textSecondary,
-                    height: 1.35,
-                  ),
-                ),
-              ],
+            SizedBox(height: 12.h),
+            Slider(
+              value: idx.toDouble(),
+              min: 0,
+              max: 6,
+              divisions: 6,
+              activeColor: SafeColors.primary,
+              onChanged: (v) => controller.onDeviationSlider(v, isGroup: _isGroup),
             ),
-          ),
-        ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: controller.deviationOptions
+                  .map((d) => Text(controller.formatDeviation(d), style: TextStyle(fontSize: 10.sp)))
+                  .toList(),
+            ),
+          ],
+        ),
       );
     });
   }
 
   Widget _buildStep4Review() {
     return Obx(() {
-      final targetLabel = _isGroup
-          ? controller.selectedGroup.value
-          : controller.selectedMember.value;
+      final targetLabel = _isGroup ? controller.selectedGroup.value : controller.selectedMember.value;
       final r = controller.selectedRoute;
-      final dev = controller.formatDeviation(
-        controller.deviationFor(isGroup: _isGroup),
-      );
-      final modeLabel = controller.routeMode.value.isNotEmpty
-          ? '${controller.routeMode.value[0].toUpperCase()}${controller.routeMode.value.substring(1)}'
-          : 'Driving';
+      final dev = controller.formatDeviation(controller.deviationFor(isGroup: _isGroup));
 
-      return Container(
+      return SafeCard(
         key: const ValueKey('route_step_3'),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: SafetyA4Colors.primaryDark,
-          borderRadius: BorderRadius.circular(22.r),
-        ),
-        child: Stack(
+        title: 'Live Preview Summary',
+        innerCard: true,
+        child: Column(
           children: [
-            Positioned(
-              top: -36,
-              right: -36,
-              child: Container(
-                width: 130,
-                height: 130,
-                decoration: const BoxDecoration(
-                  color: SafetyA4Colors.primary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'LIVE PREVIEW SUMMARY',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interBold,
-                      fontSize: 11.sp.clamp(10.5, 12.0),
-                      letterSpacing: 0.6,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.78),
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  _summaryRow('Target',
-                      '${_isGroup ? 'Group' : 'Single'}: $targetLabel'),
-                  _summaryRow('Route',
-                      '${controller.startLocation.value} → ${controller.destinationLocation.value} (${r.name})'),
-                  _summaryRow(
-                      'Mode', '$modeLabel • ${r.distanceKm} km • ${r.etaMin} min'),
-                  _summaryRow('Allowed Deviation', dev),
-                  _summaryRow('Alert Trigger',
-                      'Notifies Admin when member deviates from route'),
-                ],
-              ),
-            ),
+            _summaryRow('Target', '${_isGroup ? 'Group' : 'Single'}: $targetLabel'),
+            _summaryRow('Origin', controller.startLocation.value),
+            _summaryRow('Destination', controller.destinationLocation.value),
+            _summaryRow('Selected Route', '${r.name} (${r.distanceKm} km, ${r.etaMin} min)'),
+            _summaryRow('Corridor Limit', dev),
+            _summaryRow('Alert Trigger', 'Notifies Admin on route deviation or arrival'),
           ],
         ),
       );
@@ -1438,98 +486,49 @@ class _SafeRouteViewState extends State<SafeRouteView> {
 
   Widget _buildBottomNavBar() {
     return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 14.h),
-      decoration: const BoxDecoration(
-        color: SafetyA4Colors.surface,
-        border: Border(top: BorderSide(color: SafetyA4Colors.border)),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
       ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            if (_currentStep > 0)
-              Expanded(
-                child: SizedBox(
-                  height: 48.h.clamp(44.0, 52.0),
-                  child: OutlinedButton(
-                    onPressed: _prevStep,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: SafetyA4Colors.textPrimary,
-                      side: const BorderSide(color: SafetyA4Colors.border),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                    ),
-                    child: Text(
-                      'Back',
-                      style: TextStyle(
-                        fontFamily: FontFamily.interSemiBold,
-                        fontSize: 13.5.sp.clamp(12.5, 15.0),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (_currentStep > 0) SizedBox(width: 10.w),
+      child: Row(
+        children: [
+          if (_currentStep > 0)
             Expanded(
-              flex: 2,
-              child: Obx(() {
-                final saving = controller.isSaving.value;
-                final canProceed = _canProceed();
-                return SizedBox(
-                  height: 48.h.clamp(44.0, 52.0),
-                  child: ElevatedButton(
-                    onPressed: (saving || !canProceed)
-                        ? null
-                        : (_currentStep < 3 ? _nextStep : _activate),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SafetyA4Colors.primaryDark,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFE2E0EC),
-                      disabledForegroundColor: const Color(0xFF7B778F),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                    ),
-                    child: saving
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Text(
-                                'Saving...',
-                                style: TextStyle(
-                                  fontFamily: FontFamily.interBold,
-                                  fontSize: 13.5.sp.clamp(12.5, 15.0),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          )
-                        : Text(
-                            _currentStep < 3 ? 'Continue' : 'Create Safe Route',
-                            style: TextStyle(
-                              fontFamily: FontFamily.interBold,
-                              fontSize: 13.5.sp.clamp(12.5, 15.0),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                  ),
-                );
-              }),
+              child: OutlinedButton(
+                onPressed: _prevStep,
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: 13.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: const Text('Back'),
+              ),
             ),
-          ],
-        ),
+          if (_currentStep > 0) SizedBox(width: 12.w),
+          Expanded(
+            flex: 2,
+            child: Obx(() {
+              final saving = controller.isSaving.value;
+              return ElevatedButton(
+                onPressed: saving ? null : (_currentStep < 3 ? _nextStep : _activate),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SafeColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 13.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: Text(
+                  saving
+                      ? 'Saving...'
+                      : _currentStep < 3
+                          ? 'Continue'
+                          : 'Save & Activate Route',
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+                ),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }
@@ -1542,34 +541,23 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(vertical: 9.h),
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 10.h),
         decoration: BoxDecoration(
-          color: selected ? SafetyA4Colors.surface : Colors.transparent,
+          color: selected ? SafeColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(10.r),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color.fromRGBO(23, 20, 43, 0.08),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(icon, size: 18.sp, color: selected ? Colors.white : Colors.grey.shade700),
+            SizedBox(width: 6.w),
             Text(
               label,
               style: TextStyle(
-                fontFamily: FontFamily.interBold,
-                fontSize: 12.5.sp.clamp(12.0, 14.0),
-                fontWeight: FontWeight.w700,
-                color: selected
-                    ? SafetyA4Colors.textPrimary
-                    : SafetyA4Colors.textSecondary,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: selected ? Colors.white : Colors.grey.shade700,
               ),
             ),
           ],
@@ -1578,137 +566,55 @@ class _SafeRouteViewState extends State<SafeRouteView> {
     );
   }
 
-  String _initials(String name) {
-    final parts =
-        name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
-  String? _resolveImageUrl(String? raw) {
-    final trimmed = raw?.trim() ?? '';
-    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
-    if (trimmed.startsWith('http')) return trimmed;
-    final clean = trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
-    return '${ConstRes.production}$clean';
-  }
-
-  Widget _buildAvatar({
-    required String title,
-    String? imageUrl,
-    bool disabled = false,
-  }) {
-    final size = 34.w.clamp(32.0, 38.0);
-    final initials = Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color:
-            disabled ? SafetyA4Colors.dangerSoft : SafetyA4Colors.primarySoft,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        _initials(title),
-        style: TextStyle(
-          fontFamily: FontFamily.interBold,
-          fontSize: 12.sp.clamp(11.0, 13.5),
-          fontWeight: FontWeight.w700,
-          color:
-              disabled ? SafetyA4Colors.danger : SafetyA4Colors.primaryDark,
-        ),
-      ),
-    );
-    final resolved = _resolveImageUrl(imageUrl);
-    if (resolved == null) return initials;
-    return ClipOval(
-      child: Image.network(
-        resolved,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => initials,
-      ),
-    );
-  }
-
   Widget _targetTile({
     required String title,
     required String subtitle,
-    String? imageUrl,
+    required IconData icon,
     required bool selected,
     bool disabled = false,
     VoidCallback? onTap,
   }) {
     return Opacity(
       opacity: disabled ? 0.55 : 1.0,
-      child: InkWell(
+      child: GestureDetector(
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+        child: Container(
+          margin: EdgeInsets.only(bottom: 10.h),
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFFEDE9FE) : Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: selected ? SafeColors.primary : SafeColors.border),
+          ),
           child: Row(
             children: [
-              _buildAvatar(
-                title: title,
-                imageUrl: imageUrl,
-                disabled: disabled,
+              CircleAvatar(
+                backgroundColor: disabled
+                    ? Colors.red.shade50
+                    : (selected ? SafeColors.primary : SafeColors.searchBg),
+                child: Icon(
+                  icon,
+                  color: disabled ? Colors.red : (selected ? Colors.white : SafeColors.primary),
+                ),
               ),
-              SizedBox(width: 10.w),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: FontFamily.interBold,
-                        fontSize: 13.5.sp.clamp(12.5, 15.0),
-                        fontWeight: FontWeight.w700,
-                        color: SafetyA4Colors.textPrimary,
-                      ),
-                    ),
-                    if (subtitle.isNotEmpty) ...[
-                      SizedBox(height: 3.h),
+                    Text(title, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                    if (subtitle.isNotEmpty)
                       Text(
                         subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: FontFamily.interRegular,
-                          fontSize: 11.5.sp.clamp(10.5, 12.5),
-                          color: disabled
-                              ? SafetyA4Colors.danger
-                              : SafetyA4Colors.textSecondary,
+                          fontSize: 12.sp,
+                          color: disabled ? Colors.red.shade700 : Colors.grey.shade600,
                         ),
                       ),
-                    ],
                   ],
                 ),
               ),
-              SizedBox(width: 8.w),
-              Container(
-                width: 22.w,
-                height: 22.w,
-                decoration: BoxDecoration(
-                  color: selected && !disabled
-                      ? SafetyA4Colors.primaryDark
-                      : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected && !disabled
-                        ? SafetyA4Colors.primaryDark
-                        : SafetyA4Colors.border,
-                    width: 1.5,
-                  ),
-                ),
-                child: selected && !disabled
-                    ? const Icon(Icons.check_rounded,
-                        color: Colors.white, size: 14)
-                    : null,
-              ),
+              if (selected && !disabled) const Icon(Icons.check_circle, color: SafeColors.primary),
             ],
           ),
         ),
@@ -1721,27 +627,16 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: SafetyA4Colors.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: SafetyA4Colors.border),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: SafeColors.border),
       ),
       child: Column(
         children: [
-          Text(
-            msg,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: FontFamily.interRegular,
-              fontSize: 12.5.sp,
-              color: SafetyA4Colors.textSecondary,
-            ),
-          ),
+          Text(msg, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade600)),
           SizedBox(height: 10.h),
           TextButton(
             onPressed: controller.loadMonitorTargets,
-            style: TextButton.styleFrom(
-              foregroundColor: SafetyA4Colors.primary,
-            ),
             child: const Text('Retry'),
           ),
         ],
@@ -1751,31 +646,16 @@ class _SafeRouteViewState extends State<SafeRouteView> {
 
   Widget _summaryRow(String label, String value) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 5.h),
+      padding: EdgeInsets.symmetric(vertical: 6.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 96.w,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: FontFamily.interMedium,
-                fontSize: 11.5.sp.clamp(11.0, 12.5),
-                color: Colors.white.withValues(alpha: 0.72),
-              ),
-            ),
+            width: 100.w,
+            child: Text(label, style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontFamily: FontFamily.interBold,
-                fontSize: 12.sp.clamp(11.5, 13.5),
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
+            child: Text(value, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
           ),
         ],
       ),

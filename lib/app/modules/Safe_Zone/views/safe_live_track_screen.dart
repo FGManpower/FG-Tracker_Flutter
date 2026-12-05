@@ -1,11 +1,8 @@
 import 'dart:async';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
-import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
-import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -398,12 +395,50 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
     final targetType = _isZone ? widget.zone!.targetType : widget.route!.targetType;
 
     return Scaffold(
-      backgroundColor: SafetyA4Colors.background,
+      appBar: AppBar(
+        backgroundColor: SafeColors.primary,
+        foregroundColor: Colors.white,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_title, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+            Row(
+              children: [
+                Icon(
+                  Icons.circle,
+                  size: 8.r,
+                  color: socketConnected ? Colors.greenAccent : Colors.orangeAccent,
+                ),
+                SizedBox(width: 5.w),
+                Text(
+                  socketConnected ? 'LIVE TRACKING' : 'RECONNECTING...',
+                  style: TextStyle(fontSize: 10.sp, color: Colors.white70),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _fetchLiveDetails,
+          ),
+          if (widget.onEditPressed != null)
+            IconButton(
+              tooltip: 'Edit',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onEditPressed?.call();
+              },
+            ),
+        ],
+      ),
       body: Stack(
         children: [
           GoogleMap(
-            initialCameraPosition:
-                CameraPosition(target: _initialCenter(), zoom: 15),
+            initialCameraPosition: CameraPosition(target: _initialCenter(), zoom: 15),
             onMapCreated: (ctrl) => _mapCtrl = ctrl,
             onCameraMoveStarted: () {
               if (_followTarget) setState(() => _followTarget = false);
@@ -415,261 +450,57 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
             myLocationButtonEnabled: false,
             zoomControlsEnabled: false,
           ),
-          // Floating A4 Top Header
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 0),
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.96),
-                    borderRadius: BorderRadius.circular(18.r),
-                    border: Border.all(color: SafetyA4Colors.border),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color.fromRGBO(23, 20, 43, 0.10),
-                        blurRadius: 16,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 9.h,
-                        ),
-                        child: Row(
-                          children: [
-                            AppBackButton(
-                              onTap: () => Navigator.of(context).pop(),
-                            ),
-                            SizedBox(width: 10.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14.sp.clamp(13.0, 15.5),
-                                      fontFamily: FontFamily.interBold,
-                                      fontWeight: FontWeight.w700,
-                                      color: SafetyA4Colors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 3.h),
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 6.w,
-                                          vertical: 2.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _isZone
-                                              ? SafetyA4Colors.primarySoft
-                                              : SafetyA4Colors.routeSoft,
-                                          borderRadius:
-                                              BorderRadius.circular(6.r),
-                                        ),
-                                        child: Text(
-                                          _isZone ? 'SAFE ZONE' : 'SAFE ROUTE',
-                                          style: TextStyle(
-                                            fontSize: 9.sp.clamp(8.5, 10.0),
-                                            fontFamily: FontFamily.interBold,
-                                            fontWeight: FontWeight.w700,
-                                            color: _isZone
-                                                ? SafetyA4Colors.primary
-                                                : SafetyA4Colors.routeBlue,
-                                            letterSpacing: 0.3,
-                                          ),
-                                        ),
-                                      ),
-                                      SizedBox(width: 6.w),
-                                      Icon(
-                                        Icons.circle,
-                                        size: 7.r,
-                                        color: socketConnected
-                                            ? SafetyA4Colors.success
-                                            : Colors.orange,
-                                      ),
-                                      SizedBox(width: 4.w),
-                                      Flexible(
-                                        child: Text(
-                                          socketConnected
-                                              ? 'LIVE TRACKING'
-                                              : 'RECONNECTING...',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 9.5.sp.clamp(9.0, 10.5),
-                                            fontFamily:
-                                                FontFamily.interSemiBold,
-                                            fontWeight: FontWeight.w600,
-                                            color: socketConnected
-                                                ? SafetyA4Colors.success
-                                                : Colors.orange.shade800,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(width: 6.w),
-                            Semantics(
-                              button: true,
-                              label: 'Refresh live location',
-                              child: Material(
-                                color: SafetyA4Colors.background,
-                                borderRadius: BorderRadius.circular(10.r),
-                                child: InkWell(
-                                  onTap: _fetchLiveDetails,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: const SizedBox(
-                                    width: 36,
-                                    height: 36,
-                                    child: Icon(
-                                      Icons.refresh_rounded,
-                                      color: SafetyA4Colors.textPrimary,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (widget.onEditPressed != null) ...[
-                              SizedBox(width: 6.w),
-                              Semantics(
-                                button: true,
-                                label: 'Edit',
-                                child: Material(
-                                  color: SafetyA4Colors.primarySoft,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: InkWell(
-                                    onTap: () {
-                                      Navigator.of(context).pop();
-                                      widget.onEditPressed?.call();
-                                    },
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    child: const SizedBox(
-                                      width: 36,
-                                      height: 36,
-                                      child: Icon(
-                                        Icons.edit_outlined,
-                                        color: SafetyA4Colors.primary,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (_loading)
-                        const LinearProgressIndicator(
-                          minHeight: 2.5,
-                          color: SafetyA4Colors.primary,
-                          backgroundColor: SafetyA4Colors.primarySoft,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+          if (_loading)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LinearProgressIndicator(minHeight: 3),
             ),
-          ),
           Positioned(
             right: 14.w,
-            bottom: 204.h,
-            child: Semantics(
-              button: true,
-              label: 'Center map on member',
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: SafetyA4Colors.border),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color.fromRGBO(23, 20, 43, 0.12),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(14.r),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14.r),
-                    onTap: () {
-                      setState(() => _followTarget = true);
-                      final focus = _members.firstWhereOrNull(
-                        (m) =>
-                            (_focusedUserId == null ||
-                                m.userId == _focusedUserId) &&
-                            m.consentStatus == 'accepted' &&
-                            m.latitude != null &&
-                            m.longitude != null,
-                      );
-                      if (focus != null) {
-                        _animateTo(LatLng(focus.latitude!, focus.longitude!));
-                      } else {
-                        _animateTo(_initialCenter());
-                      }
-                    },
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        _followTarget ? Icons.gps_fixed : Icons.gps_not_fixed,
-                        color: SafetyA4Colors.primary,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            bottom: 185.h,
+            child: FloatingActionButton.small(
+              backgroundColor: Colors.white,
+              foregroundColor: SafeColors.primary,
+              onPressed: () {
+                setState(() => _followTarget = true);
+                final focus = _members.firstWhereOrNull(
+                  (m) =>
+                      (_focusedUserId == null || m.userId == _focusedUserId) &&
+                      m.consentStatus == 'accepted' &&
+                      m.latitude != null &&
+                      m.longitude != null,
+                );
+                if (focus != null) {
+                  _animateTo(LatLng(focus.latitude!, focus.longitude!));
+                } else {
+                  _animateTo(_initialCenter());
+                }
+              },
+              child: Icon(_followTarget ? Icons.gps_fixed : Icons.gps_not_fixed),
             ),
           ),
           Positioned(
             left: 12.w,
             right: 12.w,
-            bottom: 14.h,
-            child: SafeArea(
-              top: false,
-              child: Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(color: SafetyA4Colors.border),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color.fromRGBO(23, 20, 43, 0.12),
-                      blurRadius: 18,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: targetType == 'single' && _parentConsentStatus != 'accepted'
-                    ? _buildConsentBanner(_parentConsentStatus)
-                    : _buildMembersPanel(),
+            bottom: 16.h,
+            child: Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
+              child: targetType == 'single' && _parentConsentStatus != 'accepted'
+                  ? _buildConsentBanner(_parentConsentStatus)
+                  : _buildMembersPanel(),
             ),
           ),
         ],
@@ -679,26 +510,12 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
 
   Widget _buildConsentBanner(String consent) {
     final isPending = consent == 'pending';
-    final badgeBg = isPending
-        ? const Color(0xFFFFF4E5)
-        : SafetyA4Colors.dangerSoft;
-    final badgeColor =
-        isPending ? Colors.orange.shade800 : SafetyA4Colors.danger;
-
     return Row(
       children: [
-        Container(
-          width: 42.w,
-          height: 42.w,
-          decoration: BoxDecoration(
-            color: badgeBg,
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          child: Icon(
-            isPending ? Icons.hourglass_top_rounded : Icons.block_rounded,
-            color: badgeColor,
-            size: 22.r,
-          ),
+        Icon(
+          isPending ? Icons.hourglass_top_rounded : Icons.block_rounded,
+          color: isPending ? Colors.orange.shade700 : Colors.red.shade700,
+          size: 26.r,
         ),
         SizedBox(width: 12.w),
         Expanded(
@@ -707,27 +524,15 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                isPending
-                    ? 'Waiting for User Acceptance'
-                    : 'Tracking Declined by User',
-                style: TextStyle(
-                  fontSize: 13.5.sp.clamp(12.5, 15.0),
-                  fontFamily: FontFamily.interBold,
-                  fontWeight: FontWeight.w700,
-                  color: SafetyA4Colors.textPrimary,
-                ),
+                isPending ? 'Waiting for User Acceptance' : 'Tracking Declined by User',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 3.h),
+              SizedBox(height: 2.h),
               Text(
                 isPending
                     ? 'Live location will appear automatically once the user accepts this request.'
                     : 'The user rejected tracking for this ${_isZone ? 'Safe Zone' : 'Safe Route'}.',
-                style: TextStyle(
-                  fontSize: 11.5.sp.clamp(11.0, 13.0),
-                  fontFamily: FontFamily.interRegular,
-                  color: SafetyA4Colors.textSecondary,
-                  height: 1.35,
-                ),
+                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
               ),
             ],
           ),
@@ -736,271 +541,103 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
     );
   }
 
-  String _initials(String name) {
-    final parts =
-        name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
   Widget _buildMembersPanel() {
     if (_members.isEmpty) {
-      return Row(
-        children: [
-          Container(
-            width: 38.w,
-            height: 38.w,
-            decoration: BoxDecoration(
-              color: SafetyA4Colors.primarySoft,
-              borderRadius: BorderRadius.circular(11.r),
-            ),
-            child: Icon(
-              Icons.gps_not_fixed_rounded,
-              color: SafetyA4Colors.primary,
-              size: 19.r,
-            ),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Text(
-              'Waiting for initial GPS data from monitored member(s)...',
-              style: TextStyle(
-                fontSize: 12.5.sp.clamp(11.5, 13.5),
-                fontFamily: FontFamily.interMedium,
-                color: SafetyA4Colors.textSecondary,
-              ),
-            ),
-          ),
-        ],
+      return Text(
+        'Waiting for initial GPS data from monitored member(s)...',
+        style: TextStyle(fontSize: 13.sp, color: Colors.grey.shade700),
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: 2.w, right: 2.w, bottom: 8.h),
-          child: Row(
-            children: [
-              Text(
-                'Monitored Members (${_members.length})',
-                style: TextStyle(
-                  fontSize: 11.5.sp.clamp(11.0, 12.5),
-                  fontFamily: FontFamily.interBold,
-                  fontWeight: FontWeight.w700,
-                  color: SafetyA4Colors.textPrimary,
+    return SizedBox(
+      height: 112.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _members.length,
+        separatorBuilder: (_, __) => SizedBox(width: 10.w),
+        itemBuilder: (_, i) {
+          final m = _members[i];
+          final accepted = m.consentStatus == 'accepted';
+          final color = accepted ? _statusColor(m.status) : Colors.grey.shade700;
+          final isFocused = _focusedUserId == m.userId;
+
+          return InkWell(
+            onTap: () {
+              setState(() {
+                _focusedUserId = m.userId;
+                _followTarget = true;
+              });
+              if (accepted && m.latitude != null && m.longitude != null) {
+                _animateTo(LatLng(m.latitude!, m.longitude!));
+              }
+            },
+            child: Container(
+              width: _members.length == 1 ? 310.w : 230.w,
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                color: isFocused ? SafeColors.primary.withOpacity(0.06) : Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: isFocused ? SafeColors.primary : SafeColors.border,
                 ),
               ),
-              const Spacer(),
-              if (_members.length > 1)
-                Text(
-                  'Tap to focus',
-                  style: TextStyle(
-                    fontSize: 10.5.sp.clamp(10.0, 11.5),
-                    fontFamily: FontFamily.interMedium,
-                    color: SafetyA4Colors.textSecondary,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 114.h,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _members.length,
-            separatorBuilder: (_, __) => SizedBox(width: 10.w),
-            itemBuilder: (_, i) {
-              final m = _members[i];
-              final accepted = m.consentStatus == 'accepted';
-              final color =
-                  accepted ? _statusColor(m.status) : SafetyA4Colors.textSecondary;
-              final isFocused = _focusedUserId == m.userId;
-
-              return Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16.r),
-                  onTap: () {
-                    setState(() {
-                      _focusedUserId = m.userId;
-                      _followTarget = true;
-                    });
-                    if (accepted && m.latitude != null && m.longitude != null) {
-                      _animateTo(LatLng(m.latitude!, m.longitude!));
-                    }
-                  },
-                  child: Container(
-                    width: _members.length == 1 ? 312.w : 244.w,
-                    padding: EdgeInsets.all(11.w),
-                    decoration: BoxDecoration(
-                      color: isFocused
-                          ? SafetyA4Colors.primarySoft.withValues(alpha: 0.65)
-                          : SafetyA4Colors.background,
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: isFocused
-                            ? SafetyA4Colors.primary
-                            : SafetyA4Colors.border,
-                        width: isFocused ? 1.5 : 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 9.r,
+                        color: accepted && m.isOnline ? Colors.green : Colors.grey,
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  width: 30.w,
-                                  height: 30.w,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isFocused
-                                        ? SafetyA4Colors.primary
-                                        : SafetyA4Colors.primaryDark,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    _initials(m.name),
-                                    style: TextStyle(
-                                      fontSize: 10.5.sp.clamp(9.5, 11.5),
-                                      fontFamily: FontFamily.interBold,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: -1,
-                                  bottom: -1,
-                                  child: Container(
-                                    width: 10.w,
-                                    height: 10.w,
-                                    decoration: BoxDecoration(
-                                      color: accepted && m.isOnline
-                                          ? SafetyA4Colors.success
-                                          : Colors.grey.shade400,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: Text(
-                                m.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: FontFamily.interBold,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13.sp.clamp(12.0, 14.5),
-                                  color: SafetyA4Colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 6.w),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 7.w,
-                                vertical: 3.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8.r),
-                              ),
-                              child: Text(
-                                accepted
-                                    ? _formatStatusLabel(
-                                        m.status, m.distanceMeters)
-                                    : m.consentStatus.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 9.5.sp.clamp(9.0, 10.5),
-                                  fontFamily: FontFamily.interBold,
-                                  fontWeight: FontWeight.w700,
-                                  color: color,
-                                ),
-                              ),
-                            ),
-                          ],
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          m.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.sp),
                         ),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8.r),
-                            border: Border.all(color: SafetyA4Colors.border),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.location_on_outlined,
-                                size: 12.r,
-                                color: SafetyA4Colors.primary,
-                              ),
-                              SizedBox(width: 4.w),
-                              Flexible(
-                                child: Text(
-                                  accepted
-                                      ? (m.latitude != null
-                                          ? '${m.latitude!.toStringAsFixed(5)}, ${m.longitude!.toStringAsFixed(5)}'
-                                          : 'No coordinates yet')
-                                      : 'Consent ${m.consentStatus}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10.5.sp.clamp(10.0, 11.5),
-                                    fontFamily: FontFamily.interSemiBold,
-                                    fontWeight: FontWeight.w600,
-                                    color: SafetyA4Colors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                        decoration: BoxDecoration(
+                          color: color.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          accepted
+                              ? _formatStatusLabel(m.status, m.distanceMeters)
+                              : m.consentStatus.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.bold,
+                            color: color,
                           ),
                         ),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.access_time_rounded,
-                              size: 11.r,
-                              color: SafetyA4Colors.textSecondary,
-                            ),
-                            SizedBox(width: 4.w),
-                            Text(
-                              'Updated ${_timeAgo(m.lastSeen)}',
-                              style: TextStyle(
-                                fontSize: 10.sp.clamp(9.5, 11.0),
-                                fontFamily: FontFamily.interMedium,
-                                color: SafetyA4Colors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+                  Text(
+                    accepted
+                        ? (m.latitude != null
+                            ? '${m.latitude!.toStringAsFixed(5)}, ${m.longitude!.toStringAsFixed(5)}'
+                            : 'No coordinates yet')
+                        : 'Consent ${m.consentStatus}',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700),
+                  ),
+                  Text(
+                    'Updated: ${_timeAgo(m.lastSeen)}',
+                    style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade500),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

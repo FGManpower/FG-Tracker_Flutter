@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
-import 'package:fgtracker/app/global_widget/app_back_button.dart';
-import 'package:fgtracker/theme/attendance_tokens.dart';
+import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -44,6 +43,8 @@ class AttendanceSafeZonePickerScreen extends StatefulWidget {
 
 class _AttendanceSafeZonePickerScreenState
     extends State<AttendanceSafeZonePickerScreen> {
+  static const Color _primary = AppColors.primaryDarkblue;
+  static const Color _accent = Color(0xFF5A3EFE);
   static const List<int> _radii = [100, 250, 500, 1000, 2000];
 
   final TextEditingController _searchController = TextEditingController();
@@ -253,469 +254,258 @@ class _AttendanceSafeZonePickerScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AttendanceTokens.background,
       appBar: AppBar(
-        backgroundColor: AttendanceTokens.primary,
-        foregroundColor: AttendanceTokens.surface,
-        elevation: 0,
-        scrolledUnderElevation: AppBarStyle.scrolledUnderElevation,
-        surfaceTintColor: AppBarStyle.surfaceTintColor,
-        leadingWidth: AppBarStyle.leadingWidth,
-        leading: AppBarStyle.leading(onTap: () => Navigator.of(context).pop()),
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Pick Safe Zone',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AttendanceTokens.textStyle(
-                size: 18,
-                weight: FontWeight.w700,
-                color: AttendanceTokens.surface,
-              ),
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              'Tap map or drag pin to adjust location',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AttendanceTokens.textStyle(
-                size: 12,
-                weight: FontWeight.w400,
-                color: AttendanceTokens.surface.withValues(alpha: 0.82),
-              ),
-            ),
-          ],
-        ),
+        title: const Text('Pick Safe Zone on Map'),
+        backgroundColor: _primary,
+        foregroundColor: Colors.white,
       ),
       body: Stack(
         children: [
-                GoogleMap(
-                  initialCameraPosition: CameraPosition(
-                    target: _selected,
-                    zoom: _radiusMeters >= 1000 ? 14 : 16,
-                  ),
-                  myLocationEnabled: true,
-                  myLocationButtonEnabled: false,
-                  onMapCreated: (c) => _mapController = c,
-                  onTap: (latLng) => _moveSelection(latLng),
-                  markers: {
-                    Marker(
-                      markerId: const MarkerId('safe_zone_center'),
-                      position: _selected,
-                      draggable: true,
-                      onDragEnd: (latLng) => _moveSelection(latLng),
-                    ),
-                  },
-                  circles: {
-                    Circle(
-                      circleId: const CircleId('safe_zone_circle'),
-                      center: _selected,
-                      radius: _radiusMeters.toDouble(),
-                      fillColor:
-                          AttendanceTokens.primary.withValues(alpha: 0.16),
-                      strokeColor: AttendanceTokens.primary,
-                      strokeWidth: 2,
-                    ),
-                  },
-                ),
+          GoogleMap(
+            initialCameraPosition: CameraPosition(
+              target: _selected,
+              zoom: _radiusMeters >= 1000 ? 14 : 16,
+            ),
+            myLocationEnabled: true,
+            myLocationButtonEnabled: false,
+            onMapCreated: (c) => _mapController = c,
+            onTap: (latLng) => _moveSelection(latLng),
+            markers: {
+              Marker(
+                markerId: const MarkerId('safe_zone_center'),
+                position: _selected,
+                draggable: true,
+                onDragEnd: (latLng) => _moveSelection(latLng),
+              ),
+            },
+            circles: {
+              Circle(
+                circleId: const CircleId('safe_zone_circle'),
+                center: _selected,
+                radius: _radiusMeters.toDouble(),
+                fillColor: _accent.withValues(alpha: 0.16),
+                strokeColor: _accent,
+                strokeWidth: 2,
+              ),
+            },
+          ),
 
-                // Search bar + suggestions dropdown overlay
-                Positioned(
-                  top: 14.h,
-                  left: AttendanceTokens.screenPadding,
-                  right: AttendanceTokens.screenPadding,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 12.w, vertical: 6.h),
-                        decoration: BoxDecoration(
-                          color: AttendanceTokens.surface,
-                          borderRadius: BorderRadius.circular(
-                              AttendanceTokens.radiusTile),
-                          border: Border.all(
-                              color: AttendanceTokens.border, width: 1),
-                          boxShadow: AttendanceTokens.cardShadow,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.search_rounded,
-                                color: AttendanceTokens.primary, size: 20.sp),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: TextField(
-                                controller: _searchController,
-                                textInputAction: TextInputAction.search,
-                                onChanged: _onSearchChanged,
-                                onSubmitted: (_) => _searchLocation(),
-                                style: AttendanceTokens.textStyle(
-                                  size: 14,
-                                  weight: FontWeight.w500,
-                                  color: AttendanceTokens.textPrimary,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText:
-                                      'Search area, office address, city...',
-                                  hintStyle: AttendanceTokens.textStyle(
-                                    size: 14,
-                                    weight: FontWeight.w400,
-                                    color: AttendanceTokens.textSecondary,
-                                  ),
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding:
-                                      EdgeInsets.symmetric(vertical: 8.h),
-                                ),
-                              ),
-                            ),
-                            if (_searchController.text.isNotEmpty)
-                              Semantics(
-                                button: true,
-                                label: 'Clear search',
-                                child: IconButton(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() => _suggestions = []);
-                                  },
-                                  icon: Icon(Icons.close_rounded,
-                                      size: 18.sp,
-                                      color: AttendanceTokens.textSecondary),
-                                  padding: EdgeInsets.zero,
-                                  constraints: BoxConstraints(
-                                      minWidth: 32.w, minHeight: 32.w),
-                                ),
-                              ),
-                            SizedBox(width: 6.w),
-                            if (_searching)
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w),
-                                child: SizedBox(
-                                  width: 18.w,
-                                  height: 18.w,
-                                  child: const CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AttendanceTokens.primary,
-                                  ),
-                                ),
-                              )
-                            else
-                              Material(
-                                color: AttendanceTokens.primarySoft,
-                                borderRadius: BorderRadius.circular(10.r),
-                                child: InkWell(
-                                  onTap: _searchLocation,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 12.w,
-                                      vertical: 7.h,
-                                    ),
-                                    child: Text(
-                                      'Go',
-                                      style: AttendanceTokens.textStyle(
-                                        size: 13,
-                                        weight: FontWeight.w700,
-                                        color: AttendanceTokens.primaryTextOnSoft,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (_suggestions.isNotEmpty)
-                        Container(
-                          margin: EdgeInsets.only(top: 8.h),
-                          constraints: BoxConstraints(maxHeight: 240.h),
-                          decoration: BoxDecoration(
-                            color: AttendanceTokens.surface,
-                            borderRadius: BorderRadius.circular(
-                                AttendanceTokens.radiusTile),
-                            border: Border.all(
-                                color: AttendanceTokens.border, width: 1),
-                            boxShadow: AttendanceTokens.cardShadow,
-                          ),
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            padding: EdgeInsets.symmetric(vertical: 4.h),
-                            itemCount: _suggestions.length,
-                            separatorBuilder: (_, __) => const Divider(
-                              height: 1,
-                              color: AttendanceTokens.divider,
-                            ),
-                            itemBuilder: (_, idx) {
-                              final item = _suggestions[idx];
-                              return ListTile(
-                                dense: true,
-                                leading: Container(
-                                  width: 32.w,
-                                  height: 32.w,
-                                  decoration: BoxDecoration(
-                                    color: AttendanceTokens.primarySoft,
-                                    borderRadius: BorderRadius.circular(8.r),
-                                  ),
-                                  child: Icon(
-                                    Icons.location_on_outlined,
-                                    color: AttendanceTokens.primary,
-                                    size: 18.sp,
-                                  ),
-                                ),
-                                title: Text(
-                                  item['name'].toString(),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AttendanceTokens.textStyle(
-                                    size: 13,
-                                    weight: FontWeight.w500,
-                                    color: AttendanceTokens.textPrimary,
-                                  ),
-                                ),
-                                onTap: () => _selectSuggestion(item),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                // Current location FAB
-                Positioned(
-                  right: AttendanceTokens.screenPadding,
-                  bottom: 230.h,
-                  child: Semantics(
-                    button: true,
-                    label: 'Use current location',
-                    child: Tooltip(
-                      message: 'Use current location',
-                      child: Material(
-                        color: AttendanceTokens.surface,
-                        borderRadius:
-                            BorderRadius.circular(AttendanceTokens.radiusTile),
-                        elevation: 4,
-                        shadowColor:
-                            AttendanceTokens.primary.withValues(alpha: 0.2),
-                        child: InkWell(
-                          onTap: _goToCurrentLocation,
-                          borderRadius: BorderRadius.circular(
-                              AttendanceTokens.radiusTile),
-                          child: Container(
-                            width: AttendanceTokens.minTouchTarget,
-                            height: AttendanceTokens.minTouchTarget,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(
-                                  AttendanceTokens.radiusTile),
-                              border: Border.all(
-                                  color: AttendanceTokens.border, width: 1),
-                            ),
-                            child: Icon(
-                              Icons.my_location_rounded,
-                              color: AttendanceTokens.primary,
-                              size: 20.sp,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Bottom confirm panel
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
+          // Search bar + suggestions dropdown overlay
+          Positioned(
+            top: 12.h,
+            left: 14.w,
+            right: 14.w,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(14.r),
                   child: Container(
-                    padding: EdgeInsets.fromLTRB(
-                      AttendanceTokens.screenPadding,
-                      10.h,
-                      AttendanceTokens.screenPadding,
-                      16.h,
-                    ),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: AttendanceTokens.surface,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(AttendanceTokens.radiusCard),
-                      ),
-                      boxShadow: AttendanceTokens.cardShadow,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14.r),
                     ),
-                    child: SafeArea(
-                      top: false,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: Container(
-                              width: 40.w,
-                              height: 4.h,
-                              decoration: BoxDecoration(
-                                color: AttendanceTokens.dragHandle,
-                                borderRadius: BorderRadius.circular(
-                                    AttendanceTokens.radiusPill),
-                              ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search_rounded, color: _accent),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            textInputAction: TextInputAction.search,
+                            onChanged: _onSearchChanged,
+                            onSubmitted: (_) => _searchLocation(),
+                            decoration: const InputDecoration(
+                              hintText: 'Search area, office address, city...',
+                              border: InputBorder.none,
+                              isDense: true,
                             ),
                           ),
-                          SizedBox(height: 12.h),
-                          Row(
-                            children: [
-                              Container(
-                                width: 38.w,
-                                height: 38.w,
-                                decoration: BoxDecoration(
-                                  color: AttendanceTokens.successSoft,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                ),
-                                child: Icon(
-                                  Icons.location_on_outlined,
-                                  color: AttendanceTokens.success,
-                                  size: 20.sp,
-                                ),
-                              ),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Selected location',
-                                      style: AttendanceTokens.textStyle(
-                                        size: 11,
-                                        weight: FontWeight.w600,
-                                        color: AttendanceTokens.textSecondary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2.h),
-                                    Text(
-                                      _resolvingAddress && _placeName.isEmpty
-                                          ? 'Resolving address...'
-                                          : (_placeName.isNotEmpty
-                                              ? _placeName
-                                              : '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}'),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AttendanceTokens.textStyle(
-                                        size: 14,
-                                        weight: FontWeight.w700,
-                                        color: AttendanceTokens.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                        ),
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _suggestions = []);
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
                           ),
-                          SizedBox(height: 12.h),
-                          Text(
-                            'Allowed radius',
-                            style: AttendanceTokens.textStyle(
-                              size: 12,
-                              weight: FontWeight.w600,
-                              color: AttendanceTokens.textSecondary,
-                            ),
-                          ),
-                          SizedBox(height: 8.h),
-                          Row(
-                            children: _radii.asMap().entries.map((entry) {
-                              final i = entry.key;
-                              final r = entry.value;
-                              final sel = _radiusMeters == r;
-                              return Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                      right: i < _radii.length - 1 ? 6.w : 0),
-                                  child: GestureDetector(
-                                    onTap: () =>
-                                        setState(() => _radiusMeters = r),
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 150),
-                                      height: 36.h,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: sel
-                                            ? AttendanceTokens.primarySoft
-                                            : AttendanceTokens.inputFill,
-                                        borderRadius:
-                                            BorderRadius.circular(10.r),
-                                        border: Border.all(
-                                          color: sel
-                                              ? AttendanceTokens.primary
-                                              : AttendanceTokens.border,
-                                          width: sel ? 1.5 : 1.0,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        r >= 1000
-                                            ? '${r ~/ 1000} km'
-                                            : '${r}m',
-                                        style: AttendanceTokens.textStyle(
-                                          size: 12,
-                                          weight: sel
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: sel
-                                              ? AttendanceTokens
-                                                  .primaryTextOnSoft
-                                              : AttendanceTokens.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                          SizedBox(height: 14.h),
+                        SizedBox(width: 6.w),
+                        if (_searching)
                           SizedBox(
-                            width: double.infinity,
-                            height: 50.h,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                final resolvedName = _placeName.isNotEmpty
-                                    ? _placeName
-                                    : '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}';
-                                Navigator.pop(
-                                  context,
-                                  AttendanceSafeZonePickResult(
-                                    lat: _selected.latitude,
-                                    lng: _selected.longitude,
-                                    name: resolvedName,
-                                    radiusMeters: _radiusMeters,
-                                  ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AttendanceTokens.primary,
-                                foregroundColor: AttendanceTokens.surface,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                      AttendanceTokens.radiusButton),
-                                ),
-                              ),
-                              child: Text(
-                                'Confirm Safe Zone',
-                                style: AttendanceTokens.textStyle(
-                                  size: 15.5,
-                                  weight: FontWeight.w700,
-                                  color: AttendanceTokens.surface,
-                                ),
-                              ),
-                            ),
+                            width: 18.w,
+                            height: 18.w,
+                            child: const CircularProgressIndicator(
+                                strokeWidth: 2),
+                          )
+                        else
+                          TextButton(
+                            onPressed: _searchLocation,
+                            child: const Text('Go'),
                           ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
+                if (_suggestions.isNotEmpty)
+                  Material(
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: Container(
+                      margin: EdgeInsets.only(top: 6.h),
+                      constraints: BoxConstraints(maxHeight: 240.h),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.symmetric(vertical: 4.h),
+                        itemCount: _suggestions.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1),
+                        itemBuilder: (_, idx) {
+                          final item = _suggestions[idx];
+                          return ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.location_on_outlined,
+                                color: _accent, size: 20),
+                            title: Text(
+                              item['name'].toString(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5.sp),
+                            ),
+                            onTap: () => _selectSuggestion(item),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
               ],
             ),
+          ),
+
+          // Current location FAB
+          Positioned(
+            right: 14.w,
+            bottom: 225.h,
+            child: FloatingActionButton.small(
+              heroTag: 'att_sz_my_loc',
+              backgroundColor: Colors.white,
+              foregroundColor: _primary,
+              onPressed: _goToCurrentLocation,
+              child: const Icon(Icons.my_location_rounded),
+            ),
+          ),
+
+          // Bottom confirm panel
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 18.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.location_on_rounded,
+                            color: _accent, size: 18.sp),
+                        SizedBox(width: 6.w),
+                        Expanded(
+                          child: Text(
+                            _resolvingAddress && _placeName.isEmpty
+                                ? 'Resolving address...'
+                                : (_placeName.isNotEmpty
+                                    ? _placeName
+                                    : '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 10.h),
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 6.h,
+                      children: _radii.map((r) {
+                        final sel = _radiusMeters == r;
+                        return ChoiceChip(
+                          selected: sel,
+                          label: Text(r >= 1000 ? '${r ~/ 1000} km' : '${r}m',
+                              style: TextStyle(fontSize: 11.5.sp)),
+                          onSelected: (_) => setState(() => _radiusMeters = r),
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: 12.h),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46.h,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final resolvedName = _placeName.isNotEmpty
+                              ? _placeName
+                              : '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}';
+                          Navigator.pop(
+                            context,
+                            AttendanceSafeZonePickResult(
+                              lat: _selected.latitude,
+                              lng: _selected.longitude,
+                              name: resolvedName,
+                              radiusMeters: _radiusMeters,
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _accent,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: Text(
+                          'Confirm Safe Zone',
+                          style: TextStyle(
+                            fontSize: 14.5.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

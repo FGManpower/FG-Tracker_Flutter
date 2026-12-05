@@ -1,12 +1,17 @@
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
+import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_page_dots.dart';
+import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_period_colors.dart';
+import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_swipe_card.dart';
+import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_total_bar.dart';
+import 'package:fgtracker/ui/attendance_v2/plan_swipe/seat_stepper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// UI-only v2 presentation body for Select Attendance Plan (Screenshot 03).
-class AttendancePlanSelectV2Body extends StatelessWidget {
+/// UI-only presentation body for Select Attendance Plan (swipe-card design).
+/// All data and actions come from the parent; this widget only renders them.
+class AttendancePlanSelectV2Body extends StatefulWidget {
   final bool loading;
   final String? error;
   final String currency;
@@ -37,53 +42,337 @@ class AttendancePlanSelectV2Body extends StatelessWidget {
   });
 
   @override
+  State<AttendancePlanSelectV2Body> createState() =>
+      _AttendancePlanSelectV2BodyState();
+}
+
+class _AttendancePlanSelectV2BodyState
+    extends State<AttendancePlanSelectV2Body> {
+  static const double _viewportFraction = 0.72;
+  static const Duration _pageDuration = Duration(milliseconds: 550);
+  static const Curve _pageCurve = Cubic(.2, .8, .2, 1);
+
+  PageController? _pageController;
+
+  /// Page currently centred in the slider (visual only).
+  int _visualIndex = 0;
+
+  /// Target page while a tap-triggered animation runs; page-change events
+  /// in between are ignored so intermediate plans are not selected.
+  int? _animatingTo;
+
+  int get _selectedIndex {
+    final sel = widget.selectedPlan;
+    if (sel == null) return 0;
+    final i = widget.plans.indexWhere((p) => p.id == sel.id);
+    return i < 0 ? 0 : i;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureController();
+  }
+
+  void _ensureController() {
+    if (_pageController != null || widget.plans.isEmpty) return;
+    _visualIndex = _selectedIndex;
+    _pageController = PageController(
+      viewportFraction: _viewportFraction,
+      initialPage: _visualIndex,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant AttendancePlanSelectV2Body oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _ensureController();
+    final ctrl = _pageController;
+    if (ctrl == null || _animatingTo != null) return;
+    final target = _selectedIndex;
+    if (target != _visualIndex) {
+      _visualIndex = target;
+      if (ctrl.hasClients) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ctrl.hasClients) ctrl.jumpToPage(target);
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController?.dispose();
+    super.dispose();
+  }
+
+  void _onPageChanged(int index) {
+    if (_animatingTo != null) {
+      setState(() => _visualIndex = index);
+      return;
+    }
+    setState(() => _visualIndex = index);
+    widget.onSelectPlan(widget.plans[index]);
+  }
+
+  Future<void> _goToPage(int index) async {
+    final ctrl = _pageController;
+    if (ctrl == null || !ctrl.hasClients) return;
+    if (index == _visualIndex) {
+      widget.onSelectPlan(widget.plans[index]);
+      return;
+    }
+    widget.onSelectPlan(widget.plans[index]);
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    if (disableAnim) {
+      ctrl.jumpToPage(index);
+      setState(() => _visualIndex = index);
+      return;
+    }
+    _animatingTo = index;
+    try {
+      await ctrl.animateToPage(index,
+          duration: _pageDuration, curve: _pageCurve);
+    } finally {
+      _animatingTo = null;
+      if (mounted) setState(() => _visualIndex = index);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final selected = widget.selectedPlan;
+
     return Scaffold(
-      backgroundColor: AttendanceV2Theme.pageBg,
-      appBar: SafeAppBar(
-        title: 'Select Attendance Plan',
-        subtitle: 'Price per member',
-        backgroundColor: AttendanceV2Theme.pageBg,
-        onBack: () => Navigator.of(context).maybePop(),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Column(
-            children: [
-              Expanded(
-                child: loading
-                    ? _buildSkeleton()
-                    : error != null
-                        ? _buildErrorState()
-                        : plans.isEmpty
-                            ? _buildEmptyState()
-                            : _buildContent(context),
+      backgroundColor: PlanSwipeColors.screenBg,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: _ScreenEntrance(
+              disableAnimations: disableAnim,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: widget.loading
+                        ? _buildSkeleton()
+                        : widget.error != null
+                            ? _withHeader(_buildErrorState())
+                            : widget.plans.isEmpty
+                                ? _withHeader(_buildEmptyState())
+                                : _buildContent(disableAnim),
+                  ),
+                  if (!widget.loading &&
+                      widget.error == null &&
+                      selected != null)
+                    _buildFooter(selected, disableAnim),
+                ],
               ),
-              if (selectedPlan != null) _buildBottomBar(),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  // ───────────────────────── Header ─────────────────────────
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: 'Back',
+            excludeSemantics: true,
+            child: Material(
+              color: PlanSwipeColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              shadowColor: Colors.transparent,
+              child: Ink(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: PlanSwipeColors.tinyShadow,
+                  color: PlanSwipeColors.surface,
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: PlanSwipeColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Select Attendance Plan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: planInter(size: 21.sp, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Price per member',
+                  style: planInter(
+                    size: 13.sp,
+                    color: PlanSwipeColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _withHeader(Widget child) {
+    return Column(
+      children: [
+        _buildHeader(),
+        Expanded(child: child),
+      ],
+    );
+  }
+
+  // ───────────────────────── Content ─────────────────────────
+
+  Widget _buildContent(bool disableAnim) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Header ≈ 76, dots ≈ 52, seats card ≈ 110, card shadow room ≈ 40.
+        final cardHeight =
+            (constraints.maxHeight - 76 - 52 - 110 - 40).clamp(280.0, 330.0);
+        final sliderHeight = cardHeight + 40;
+
+        return RefreshIndicator(
+          color: PlanSwipeColors.primary,
+          onRefresh: widget.onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
+              SliverToBoxAdapter(child: _buildHeader()),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: sliderHeight,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: widget.plans.length,
+                    onPageChanged: _onPageChanged,
+                    clipBehavior: Clip.none,
+                    itemBuilder: (context, i) {
+                      final plan = widget.plans[i];
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(7, 6, 7, 34),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: PlanSwipeCard(
+                            plan: plan,
+                            isActive: i == _visualIndex,
+                            isSelected: widget.selectedPlan?.id == plan.id,
+                            height: cardHeight,
+                            onTap: () => _goToPage(i),
+                            disableAnimations: disableAnim,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: PlanPageDots(
+                  count: widget.plans.length,
+                  activeIndex: _visualIndex,
+                  activeColor: PlanPeriodPalette.of(
+                    widget.plans[_visualIndex.clamp(0, widget.plans.length - 1)]
+                        .billingInterval,
+                  ).main,
+                  semanticLabel: (i) {
+                    final p = widget.plans[i];
+                    return 'Select ${p.name} '
+                        '${formatAttendanceCurrency(p.pricePerMember, p.currency)}';
+                  },
+                  onTapDot: _goToPage,
+                  disableAnimations: disableAnim,
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SeatStepperCard(
+                  seats: widget.seats,
+                  onDecrement: widget.onDecrementSeats,
+                  onIncrement: widget.onIncrementSeats,
+                  disableAnimations: disableAnim,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ───────────────────────── Footer ─────────────────────────
+
+  Widget _buildFooter(AttendancePlanModel plan, bool disableAnim) {
+    final seats = widget.seats;
+    final total = plan.pricePerMember * seats;
+    final breakdown =
+        '${formatAttendanceCurrency(plan.pricePerMember, plan.currency)} × '
+        '$seats ${seats == 1 ? 'seat' : 'seats'}';
+    return PlanTotalBar(
+      breakdown: breakdown,
+      total: formatAttendanceCurrency(total, plan.currency),
+      accent: PlanPeriodPalette.of(plan.billingInterval).main,
+      onContinue: widget.onContinue,
+      disableAnimations: disableAnim,
+    );
+  }
+
+  // ───────────────────────── States ─────────────────────────
+
   Widget _buildSkeleton() {
     return Skeletonizer(
       enabled: true,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 20.h),
+        physics: const NeverScrollableScrollPhysics(),
         children: [
-          for (int i = 0; i < 3; i++) ...[
-            Container(
-              height: 82.h,
-              decoration: AttendanceV2Theme.cardDecoration(),
+          _buildHeader(),
+          Center(
+            child: Container(
+              width: 280,
+              height: 300,
+              decoration: BoxDecoration(
+                color: PlanSwipeColors.surface,
+                borderRadius: BorderRadius.circular(28),
+              ),
             ),
-            SizedBox(height: 12.h),
-          ],
+          ),
+          const SizedBox(height: 24),
           Container(
-            height: 76.h,
-            decoration: AttendanceV2Theme.cardDecoration(),
+            height: 84,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: PlanSwipeColors.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
           ),
         ],
       ),
@@ -96,28 +385,28 @@ class AttendancePlanSelectV2Body extends StatelessWidget {
         padding: EdgeInsets.all(24.w),
         child: Container(
           padding: EdgeInsets.all(20.w),
-          decoration: AttendanceV2Theme.cardDecoration(),
+          decoration: BoxDecoration(
+            color: PlanSwipeColors.surface,
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.error_outline_rounded,
                 size: 40.sp,
-                color: AttendanceV2Theme.errorRed,
+                color: PlanSwipeColors.errorRed,
               ),
               SizedBox(height: 12.h),
               Text(
-                error!,
+                widget.error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AttendanceV2Theme.textPrimary,
-                ),
+                style: planInter(size: 13.sp),
               ),
               SizedBox(height: 16.h),
               AttendanceV2PrimaryButton(
                 label: 'Retry',
-                onPressed: onRetry,
+                onPressed: widget.onRetry,
               ),
             ],
           ),
@@ -132,290 +421,45 @@ class AttendancePlanSelectV2Body extends StatelessWidget {
         padding: EdgeInsets.all(24.w),
         child: Container(
           padding: EdgeInsets.all(20.w),
-          decoration: AttendanceV2Theme.cardDecoration(),
+          decoration: BoxDecoration(
+            color: PlanSwipeColors.surface,
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Text(
-            'No Attendance plans configured for $currency.',
+            'No Attendance plans configured for ${widget.currency}.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AttendanceV2Theme.textSecondary,
-              fontSize: 13.5.sp,
+            style: planInter(
+              size: 13.5.sp,
+              color: PlanSwipeColors.textSecondary,
             ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildContent(BuildContext context) {
-    final disableAnim = MediaQuery.disableAnimationsOf(context);
+/// Screen enters with fade + 16 px slide-up (500 ms), once.
+class _ScreenEntrance extends StatelessWidget {
+  final bool disableAnimations;
+  final Widget child;
+  const _ScreenEntrance({required this.disableAnimations, required this.child});
 
-    return RefreshIndicator(
-      color: AttendanceV2Theme.primary,
-      onRefresh: onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 20.h),
-        children: [
-          ...plans.asMap().entries.map((entry) {
-            final plan = entry.value;
-            final isSelected = selectedPlan?.id == plan.id;
-            return AttendanceV2Entrance(
-              delay: Duration(milliseconds: 35 * entry.key),
-              child: GestureDetector(
-                onTap: () => onSelectPlan(plan),
-                child: AnimatedContainer(
-                  duration: disableAnim
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  margin: EdgeInsets.only(bottom: 12.h),
-                  padding: EdgeInsets.all(16.w),
-                  decoration: AttendanceV2Theme.cardDecoration(
-                    color: isSelected ? AttendanceV2Theme.tint : Colors.white,
-                    borderColor: isSelected
-                        ? AttendanceV2Theme.primary
-                        : AttendanceV2Theme.cardBorder,
-                    borderWidth: isSelected ? 1.8 : 1,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 22.w,
-                        height: 22.w,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected
-                                ? AttendanceV2Theme.primary
-                                : const Color(0xFFCBD5E1),
-                            width: isSelected ? 6 : 1.6,
-                          ),
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              plan.name,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15.sp,
-                                color: AttendanceV2Theme.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 3.h),
-                            Text(
-                              '${plan.billingInterval.toUpperCase()} (${plan.durationMonths} months) • ${plan.minMembers}–${plan.maxMembers?.toString() ?? 'Unlimited'} seats',
-                              style: TextStyle(
-                                color: AttendanceV2Theme.textSecondary,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            formatAttendanceCurrency(
-                                plan.pricePerMember, plan.currency),
-                            style: TextStyle(
-                              color: isSelected
-                                  ? AttendanceV2Theme.primary
-                                  : AttendanceV2Theme.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15.sp,
-                            ),
-                          ),
-                          Text(
-                            '/ member',
-                            style: TextStyle(
-                              color: AttendanceV2Theme.textSecondary,
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-          SizedBox(height: 4.h),
-          AttendanceV2Entrance(
-            delay: const Duration(milliseconds: 120),
-            child: Container(
-              padding: EdgeInsets.all(16.w),
-              decoration: AttendanceV2Theme.cardDecoration(),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Number of Member Seats',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14.5.sp,
-                            color: AttendanceV2Theme.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          'Assign to any group members after payment',
-                          style: TextStyle(
-                            color: AttendanceV2Theme.textSecondary,
-                            fontSize: 11.5.sp,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 10.w),
-                  _buildPillStepper(disableAnim),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPillStepper(bool disableAnim) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: AttendanceV2Theme.tint,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AttendanceV2Theme.cardBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _stepBtn(
-            icon: Icons.remove_rounded,
-            onTap: onDecrementSeats,
-            filled: false,
-          ),
-          SizedBox(
-            width: 34.w,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: disableAnim
-                    ? Duration.zero
-                    : const Duration(milliseconds: 150),
-                child: Text(
-                  '$seats',
-                  key: ValueKey<int>(seats),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15.5.sp,
-                    color: AttendanceV2Theme.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          _stepBtn(
-            icon: Icons.add_rounded,
-            onTap: onIncrementSeats,
-            filled: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _stepBtn({
-    required IconData icon,
-    required VoidCallback? onTap,
-    required bool filled,
-  }) {
-    final enabled = onTap != null;
-    return Material(
-      color: filled
-          ? (enabled ? AttendanceV2Theme.primary : AttendanceV2Theme.tintDeep)
-          : Colors.white,
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 32.w,
-          height: 32.w,
-          child: Icon(
-            icon,
-            size: 18.sp,
-            color: filled
-                ? Colors.white
-                : (enabled
-                    ? AttendanceV2Theme.textPrimary
-                    : AttendanceV2Theme.textSecondary.withValues(alpha: 0.4)),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    if (disableAnimations) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 16 * (1 - t)),
+          child: child,
         ),
       ),
-    );
-  }
-
-  Widget _buildBottomBar() {
-    final total = selectedPlan!.pricePerMember * seats;
-    final formatted = formatAttendanceCurrency(total, selectedPlan!.currency);
-    return AttendanceV2BottomBar(
-      child: Row(
-        children: [
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$seats ${seats == 1 ? 'seat' : 'seats'}',
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    color: AttendanceV2Theme.textSecondary,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    formatted,
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AttendanceV2Theme.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            flex: 6,
-            child: AttendanceV2PrimaryButton(
-              label: 'Continue',
-              trailingIcon: Icons.arrow_forward_rounded,
-              onPressed: onContinue,
-            ),
-          ),
-        ],
-      ),
+      child: child,
     );
   }
 }
