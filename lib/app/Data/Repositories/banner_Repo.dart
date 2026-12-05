@@ -364,10 +364,13 @@ class BannerRepo {
     return (data['id'] as num).toInt();
   }
 
-  static Future<List<BannerCouponItem>> getEligibleCoupons(int planId) async {
+  static Future<List<BannerCouponItem>> getEligibleCoupons(
+    int planId, {
+    int locationCount = 1,
+  }) async {
     final response = await HttpUtil().get(
       Urls.bannerEligibleCoupons,
-      data: {'planId': planId},
+      data: {'planId': planId, 'locationCount': locationCount},
     );
     final data = (response['data'] as Map<String, dynamic>?) ?? const {};
     final list = (data['coupons'] as List?) ?? const [];
@@ -380,10 +383,15 @@ class BannerRepo {
   static Future<BannerCouponApplyResult> applyCoupon({
     required int planId,
     required String code,
+    int locationCount = 1,
   }) async {
     final response = await HttpUtil().Authpost(
       Urls.bannerApplyCoupon,
-      data: {'planId': planId, 'code': code.trim().toUpperCase()},
+      data: {
+        'planId': planId,
+        'code': code.trim().toUpperCase(),
+        'locationCount': locationCount,
+      },
     );
     return BannerCouponApplyResult.fromJson(
       (response['data'] as Map<String, dynamic>?) ?? const {},

@@ -152,10 +152,17 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     _fetchEligibleCoupons();
   }
 
+  int get _locationCount => _targetScope == 'all'
+      ? 1
+      : (_selectedLocations.isEmpty ? 1 : _selectedLocations.length);
+
   Future<void> _fetchEligibleCoupons() async {
     setState(() => _loadingCoupons = true);
     try {
-      final list = await BannerRepo.getEligibleCoupons(widget.plan.id);
+      final list = await BannerRepo.getEligibleCoupons(
+        widget.plan.id,
+        locationCount: _locationCount,
+      );
       if (mounted) {
         setState(() {
           _eligibleCoupons = list;
@@ -179,6 +186,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       final res = await BannerRepo.applyCoupon(
         planId: widget.plan.id,
         code: code,
+        locationCount: _locationCount,
       );
       if (!mounted) return;
       setState(() {
@@ -316,11 +324,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         builder: (_) => BannerMapLocationPickerScreen(
           targetScope: _targetScope,
           initialLocations: _selectedLocations,
+          maxLocations: widget.plan.maxLocations,
         ),
       ),
     );
     if (result != null && mounted) {
       setState(() {
+        _appliedCoupon = null;
+        _couponCtrl.clear();
         _selectedLocations
           ..clear()
           ..addAll(result);
@@ -338,6 +349,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         }
       });
       await _fetchSlots();
+      await _fetchEligibleCoupons();
     }
   }
 
@@ -2535,9 +2547,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   Widget _buildBannerFooter() {
     final pricing = widget.plan.pricing;
+    final int locCount = _locationCount;
+    final double baseForLocations = pricing.baseAmount * locCount;
+    final double gstForLocations =
+        baseForLocations * (pricing.gstPercent / 100.0);
+    final double originalTotal = baseForLocations + gstForLocations;
     final double displayTotal = _appliedCoupon != null
         ? _appliedCoupon!.totalAmount
-        : pricing.totalAmount;
+        : originalTotal;
     final bool ready = _isBannerStepReady;
     return Container(
       decoration: BoxDecoration(
@@ -2574,7 +2591,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                       if (_appliedCoupon != null) ...[
                         SizedBox(width: 6.w),
                         Text(
-                          pricing.formatAmount(pricing.totalAmount),
+                          pricing.formatAmount(originalTotal),
                           style: TextStyle(
                             fontSize: 12.sp,
                             decoration: TextDecoration.lineThrough,
@@ -2586,8 +2603,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   ),
                   Text(
                     _appliedCoupon != null
-                        ? '${_appliedCoupon!.code} applied • ${widget.plan.durationDays} days'
-                        : 'for ${widget.plan.durationDays} days',
+                        ? '${_appliedCoupon!.code} applied • ${locCount > 1 ? '$locCount loc • ' : ''}${widget.plan.durationDays} days'
+                        : '${locCount > 1 ? '$locCount locations • ' : ''}for ${widget.plan.durationDays} days',
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       fontFamily: FontFamily.interRegular,

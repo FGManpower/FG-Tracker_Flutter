@@ -54,6 +54,7 @@ class BannerPlanModel {
   final int? slotNumber;
   final String advertiserType;
   final String targetScope;
+  final int maxLocations;
   final double price;
   final String currency;
   final BannerPlanPricing pricing;
@@ -66,6 +67,7 @@ class BannerPlanModel {
     this.slotNumber,
     this.advertiserType = 'all',
     this.targetScope = 'all',
+    this.maxLocations = 3,
     required this.price,
     required this.currency,
     required this.pricing,
@@ -83,6 +85,7 @@ class BannerPlanModel {
       slotNumber: (json['slotNumber'] as num?)?.toInt(),
       advertiserType: (json['advertiserType'] ?? 'all').toString(),
       targetScope: (json['targetScope'] ?? 'all').toString(),
+      maxLocations: (json['maxLocations'] as num?)?.toInt() ?? 3,
       price: (json['price'] as num?)?.toDouble() ?? pricingObj.baseAmount,
       currency: (json['currency'] ?? pricingObj.currency).toString().toUpperCase(),
       pricing: pricingObj,

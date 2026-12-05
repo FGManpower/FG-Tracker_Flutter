@@ -29,11 +29,13 @@ class _MapSearchSuggestion {
 class BannerMapLocationPickerScreen extends StatefulWidget {
   final String targetScope;
   final List<BannerTargetLocation> initialLocations;
+  final int maxLocations;
 
   const BannerMapLocationPickerScreen({
     super.key,
     required this.targetScope,
     this.initialLocations = const [],
+    this.maxLocations = 3,
   });
 
   @override
@@ -361,6 +363,13 @@ class _BannerMapLocationPickerScreenState
           msg: '${loc.shortLabel(widget.targetScope)} already added');
       return;
     }
+    if (_selectedLocations.length >= widget.maxLocations) {
+      Fluttertoast.showToast(
+        msg:
+            'Maximum ${widget.maxLocations} ${widget.targetScope} location${widget.maxLocations == 1 ? '' : 's'} allowed for this plan',
+      );
+      return;
+    }
     setState(() => _selectedLocations.add(loc));
   }
 
@@ -681,7 +690,7 @@ class _BannerMapLocationPickerScreenState
                   if (_selectedLocations.isNotEmpty) ...[
                     SizedBox(height: 10.h),
                     Text(
-                      'Selected Locations (${_selectedLocations.length})',
+                      'Selected Locations (${_selectedLocations.length} / ${widget.maxLocations} max)',
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w600,
