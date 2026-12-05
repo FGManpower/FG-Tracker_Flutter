@@ -1,7 +1,12 @@
-import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/attendance_repo.dart';
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_poll_model.dart';
 import 'package:fgtracker/app/modules/Attendance/views/view_attendance_sheet.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/components/member_progress_row.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/components/segmented_pill.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/components/stat_card.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/components/status_chip.dart';
+import 'package:fgtracker/theme/attendance_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -26,10 +31,8 @@ class AttendanceHistoryScreen extends StatefulWidget {
 
 class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _primary = AppColors.primaryDarkblue;
-  static const Color _bg = AppColors.primarySecondaryBackground;
-
   late final TabController _tabController;
+  int _activeTab = 0;
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
   bool _loadingPolls = true;
@@ -46,6 +49,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: widget.isAdmin ? 3 : 2, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && _activeTab != _tabController.index) {
+        setState(() => _activeTab = _tabController.index);
+      }
+    });
     _loadAll();
   }
 
@@ -147,52 +155,171 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
 
   @override
   Widget build(BuildContext context) {
+    final tabLabels = <String>[
+      'Daily polls',
+      'Schedules',
+      if (widget.isAdmin) 'Monthly',
+    ];
+
     return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        title: Text(widget.groupName.isNotEmpty
-            ? '${widget.groupName} • Attendance'
-            : 'Group Attendance History'),
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          tabs: [
-            const Tab(text: 'Daily Polls'),
-            const Tab(text: 'Schedules'),
-            if (widget.isAdmin) const Tab(text: 'Monthly Report'),
-          ],
-        ),
-      ),
+      backgroundColor: AttendanceTokens.background,
       body: Column(
         children: [
+          // ── Primary Header with Segmented Tabs ──
           Container(
-            color: Colors.white,
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(
-                  onPressed: () => _shiftMonth(-1),
-                  icon: const Icon(Icons.chevron_left_rounded),
+            color: AttendanceTokens.primary,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AttendanceTokens.screenPadding,
+                  10.h,
+                  AttendanceTokens.screenPadding,
+                  14.h,
                 ),
-                Text(
-                  DateFormat('MMMM yyyy').format(_selectedMonth),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14.5.sp,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        AppBackButton(
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Attendance history',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AttendanceTokens.textStyle(
+                                  size: 18,
+                                  weight: FontWeight.w700,
+                                  color: AttendanceTokens.surface,
+                                ),
+                              ),
+                              if (widget.groupName.isNotEmpty) ...[
+                                SizedBox(height: 2.h),
+                                Text(
+                                  widget.groupName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AttendanceTokens.textStyle(
+                                    size: 12.5,
+                                    weight: FontWeight.w400,
+                                    color: AttendanceTokens.surface
+                                        .withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 14.h),
+                    SegmentedPill(
+                      labels: tabLabels,
+                      selectedIndex: _activeTab,
+                      height: 36,
+                      showSelectedShadow: false,
+                      trackColor:
+                          AttendanceTokens.surface.withValues(alpha: 0.14),
+                      selectedColor: AttendanceTokens.surface,
+                      selectedTextColor: AttendanceTokens.headerTabText,
+                      unselectedTextColor:
+                          AttendanceTokens.surface.withValues(alpha: 0.85),
+                      onSelected: (index) {
+                        setState(() => _activeTab = index);
+                        _tabController.animateTo(index);
+                      },
+                    ),
+                  ],
                 ),
-                IconButton(
-                  onPressed: () => _shiftMonth(1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
+              ),
             ),
           ),
+
+          // ── Month Switcher Card ──
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              AttendanceTokens.screenPadding,
+              AttendanceTokens.cardGap,
+              AttendanceTokens.screenPadding,
+              0,
+            ),
+            child: Container(
+              padding: EdgeInsets.all(6.w),
+              decoration: BoxDecoration(
+                color: AttendanceTokens.surface,
+                borderRadius: BorderRadius.circular(AttendanceTokens.radiusTile),
+                border: Border.all(color: AttendanceTokens.border, width: 1),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Semantics(
+                    button: true,
+                    label: 'Previous month',
+                    child: IconButton(
+                      constraints:
+                          BoxConstraints(minWidth: 40.w, minHeight: 40.w),
+                      tooltip: 'Previous month',
+                      onPressed: () => _shiftMonth(-1),
+                      icon: Icon(
+                        Icons.chevron_left_rounded,
+                        color: AttendanceTokens.textPrimary,
+                        size: 22.sp,
+                      ),
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        DateFormat('MMMM yyyy').format(_selectedMonth),
+                        style: AttendanceTokens.textStyle(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: AttendanceTokens.textPrimary,
+                        ),
+                      ),
+                      if (_activeTab == 0 && !_loadingPolls) ...[
+                        SizedBox(height: 1.h),
+                        Text(
+                          '${_polls.length} ${_polls.length == 1 ? 'poll' : 'polls'} · ${_polls.where((p) => p.isOpen).length} live',
+                          style: AttendanceTokens.textStyle(
+                            size: 11,
+                            weight: FontWeight.w500,
+                            color: AttendanceTokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Semantics(
+                    button: true,
+                    label: 'Next month',
+                    child: IconButton(
+                      constraints:
+                          BoxConstraints(minWidth: 40.w, minHeight: 40.w),
+                      tooltip: 'Next month',
+                      onPressed: () => _shiftMonth(1),
+                      icon: Icon(
+                        Icons.chevron_right_rounded,
+                        color: AttendanceTokens.textPrimary,
+                        size: 22.sp,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Tab Views ──
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -208,257 +335,855 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     );
   }
 
-  Widget _buildDailyTab() {
-    if (_loadingPolls) return const Center(child: CircularProgressIndicator());
-    if (_polls.isEmpty) {
-      return Center(
-        child: Text(
-          'No attendance records for ${DateFormat('MMM yyyy').format(_selectedMonth)}.',
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
-        ),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: _loadPolls,
-      child: ListView.separated(
-        padding: EdgeInsets.all(14.w),
-        itemCount: _polls.length,
-        separatorBuilder: (_, __) => SizedBox(height: 10.h),
-        itemBuilder: (_, i) {
-          final p = _polls[i];
-          return InkWell(
-            onTap: () => ViewAttendanceSheet.show(
-              context,
-              p.id,
-              groupName: widget.groupName,
-              isAdmin: widget.isAdmin,
-            ),
-            borderRadius: BorderRadius.circular(14.r),
-            child: Container(
-              padding: EdgeInsets.all(14.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
+  Widget _buildEmptyState(
+    IconData icon,
+    String title, {
+    String? helper,
+    bool showGoToCurrentMonth = true,
+  }) {
+    final now = DateTime.now();
+    final isCurrentMonth =
+        _selectedMonth.year == now.year && _selectedMonth.month == now.month;
+    final currentMonthLabel = DateFormat('MMMM yyyy').format(now);
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 64.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 102.w,
+              height: 102.w,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.title,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 14.sp),
-                        ),
-                        SizedBox(height: 3.h),
-                        Text(
-                          '${p.longDate.isNotEmpty ? p.longDate : (p.eventDate ?? '')}'
-                          '${p.formattedEventTime != null ? ' • ${p.formattedEventTime}' : ''}',
-                          style: TextStyle(
-                              color: Colors.grey.shade600, fontSize: 12.sp),
-                        ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          'Marked: ${p.totalVotes}',
-                          style: TextStyle(
-                            color: _primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.sp,
-                          ),
-                        ),
-                      ],
+                  Container(
+                    width: 96.w,
+                    height: 96.w,
+                    decoration: BoxDecoration(
+                      color: AttendanceTokens.primarySoft,
+                      borderRadius: BorderRadius.circular(28.r),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 44.sp,
+                      color: AttendanceTokens.primary,
                     ),
                   ),
-                  Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
-                    decoration: BoxDecoration(
-                      color: p.isOpen
-                          ? const Color(0xFFDCFCE7)
-                          : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Text(
-                      p.isOpen ? 'Open' : 'Closed',
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w700,
-                        color: p.isOpen
-                            ? const Color(0xFF15803D)
-                            : Colors.grey.shade700,
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 32.w,
+                      height: 32.w,
+                      decoration: BoxDecoration(
+                        color: AttendanceTokens.surface,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF17142B)
+                                .withValues(alpha: 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.search_rounded,
+                        size: 16.sp,
+                        color: AttendanceTokens.textSecondary,
                       ),
                     ),
                   ),
-                  SizedBox(width: 4.w),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.grey),
                 ],
               ),
             ),
-          );
-        },
+            SizedBox(height: 18.h),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AttendanceTokens.textStyle(
+                size: 17,
+                weight: FontWeight.w700,
+                color: AttendanceTokens.textPrimary,
+              ),
+            ),
+            if (helper != null && helper.isNotEmpty) ...[
+              SizedBox(height: 6.h),
+              Text(
+                helper,
+                textAlign: TextAlign.center,
+                style: AttendanceTokens.textStyle(
+                  size: 13,
+                  weight: FontWeight.w400,
+                  color: AttendanceTokens.textSecondary,
+                  height: 1.5,
+                ),
+              ),
+            ],
+            if (showGoToCurrentMonth && !isCurrentMonth) ...[
+              SizedBox(height: 14.h),
+              TextButton(
+                onPressed: () {
+                  final deltaMonths =
+                      (now.year - _selectedMonth.year) * 12 +
+                          (now.month - _selectedMonth.month);
+                  _shiftMonth(deltaMonths);
+                },
+                child: Text(
+                  'Go to $currentMonthLabel',
+                  style: AttendanceTokens.textStyle(
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: AttendanceTokens.primary,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSchedulesTab() {
-    if (_loadingSchedules) {
-      return const Center(child: CircularProgressIndicator());
+  String _daySectionLabel(AttendancePoll p) {
+    final dt = DateTime.tryParse(p.eventDate ?? '') ?? p.createdAt?.toLocal();
+    if (dt == null) return (p.eventDate ?? 'OTHER').toUpperCase();
+    return DateFormat('EEE, dd MMM').format(dt).toUpperCase();
+  }
+
+  String _pollTimeRange(AttendancePoll p) {
+    final start = p.formattedEventTime;
+    final end = p.deadlineAt != null
+        ? DateFormat('hh:mm a').format(p.deadlineAt!.toLocal())
+        : null;
+    if (start != null && end != null && start != end) {
+      return '$start – $end';
     }
-    if (_schedules.isEmpty) {
-      return Center(
-        child: Text(
-          'No multi-day or monthly schedules created yet.',
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
-        ),
+    if (start != null) return start;
+    if (end != null) return 'Until $end';
+    return p.longDate;
+  }
+
+  Widget _buildDailyTab() {
+    if (_loadingPolls) {
+      return const Center(
+        child: CircularProgressIndicator(color: AttendanceTokens.primary),
       );
     }
+    if (_polls.isEmpty) {
+      return _buildEmptyState(
+        Icons.calendar_today_outlined,
+        'No attendance in ${DateFormat('MMMM yyyy').format(_selectedMonth)}',
+        helper: 'Polls posted in this group will show up here, grouped by day.',
+      );
+    }
+
+    // Group polls by day label while preserving existing order.
+    final grouped = <String, List<AttendancePoll>>{};
+    for (final p in _polls) {
+      final key = _daySectionLabel(p);
+      grouped.putIfAbsent(key, () => []).add(p);
+    }
+    final entries = grouped.entries.toList();
+
     return RefreshIndicator(
-      onRefresh: _loadSchedules,
-      child: ListView.separated(
-        padding: EdgeInsets.all(14.w),
-        itemCount: _schedules.length,
-        separatorBuilder: (_, __) => SizedBox(height: 10.h),
-        itemBuilder: (_, i) {
-          final s = _schedules[i];
-          final isActive = s.status == 'active';
-          final isPaused = s.status == 'paused';
-          return Container(
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: Colors.grey.shade200),
+      color: AttendanceTokens.primary,
+      onRefresh: _loadPolls,
+      child: ListView(
+        padding: EdgeInsets.all(AttendanceTokens.screenPadding),
+        children: [
+          for (int g = 0; g < entries.length; g++) ...[
+            if (g > 0) SizedBox(height: 16.h),
+            Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Text(
+                entries[g].key,
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AttendanceTokens.textSecondary,
+                ).copyWith(letterSpacing: 0.5),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+            for (int i = 0; i < entries[g].value.length; i++) ...[
+              _buildDailyPollCard(entries[g].value[i]),
+              if (i < entries[g].value.length - 1) SizedBox(height: 12.h),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDailyPollCard(AttendancePoll p) {
+    final isLive = p.isOpen;
+    final timeText = _pollTimeRange(p);
+
+    int presentCount = 0;
+    int absentCount = 0;
+    for (final o in p.options) {
+      final lower = o.label.toLowerCase().trim();
+      final c = p.countFor(o.id);
+      if (lower == 'present') {
+        presentCount += c;
+      } else if (lower == 'absent') {
+        absentCount += c;
+      }
+    }
+    final total = p.totalVotes > 0 ? p.totalVotes : (presentCount + absentCount);
+    final presentFlex = total > 0 ? ((presentCount / total) * 1000).round() : 0;
+    final absentFlex = total > 0 ? ((absentCount / total) * 1000).round() : 0;
+    final restFlex = (1000 - presentFlex - absentFlex).clamp(0, 1000);
+
+    return Material(
+      color: AttendanceTokens.surface,
+      borderRadius: BorderRadius.circular(16.r),
+      child: InkWell(
+        onTap: () => ViewAttendanceSheet.show(
+          context,
+          p.id,
+          groupName: widget.groupName,
+          isAdmin: widget.isAdmin,
+        ),
+        borderRadius: BorderRadius.circular(16.r),
+        child: Container(
+          padding: EdgeInsets.all(12.w),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AttendanceTokens.border, width: 1),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  color: isLive
+                      ? AttendanceTokens.primarySoft
+                      : AttendanceTokens.segmentedTrack,
+                  borderRadius:
+                      BorderRadius.circular(AttendanceTokens.radiusInput),
+                ),
+                child: Icon(
+                  Icons.event_available_outlined,
+                  color: isLive
+                      ? AttendanceTokens.primary
+                      : AttendanceTokens.textSecondary,
+                  size: 21.sp,
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        s.title,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 14.sp),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.title.isNotEmpty ? p.title : 'Attendance',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AttendanceTokens.textStyle(
+                              size: 14,
+                              weight: FontWeight.w700,
+                              color: AttendanceTokens.textPrimary,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        isLive ? StatusChip.live() : StatusChip.closed(),
+                      ],
                     ),
-                    Chip(
-                      label: Text(s.status.toUpperCase(),
-                          style: TextStyle(fontSize: 10.sp)),
-                      visualDensity: VisualDensity.compact,
+                    if (timeText.isNotEmpty) ...[
+                      SizedBox(height: 3.h),
+                      Text(
+                        timeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AttendanceTokens.textStyle(
+                          size: 12,
+                          weight: FontWeight.w400,
+                          color: AttendanceTokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: 8.h),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                                AttendanceTokens.radiusPill),
+                            child: SizedBox(
+                              height: 6.h,
+                              child: Row(
+                                children: [
+                                  if (presentFlex > 0)
+                                    Expanded(
+                                      flex: presentFlex,
+                                      child: Container(
+                                          color: AttendanceTokens.success),
+                                    ),
+                                  if (absentFlex > 0)
+                                    Expanded(
+                                      flex: absentFlex,
+                                      child: Container(
+                                          color: AttendanceTokens.danger),
+                                    ),
+                                  if (restFlex > 0)
+                                    Expanded(
+                                      flex: restFlex,
+                                      child: Container(
+                                          color: AttendanceTokens.divider),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        Text(
+                          '${p.totalVotes} marked',
+                          style: AttendanceTokens.textStyle(
+                            size: 11,
+                            weight: FontWeight.w600,
+                            color: AttendanceTokens.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                Text(
-                  '${s.startDate} → ${s.endDate} • ${s.startTime} – ${s.endTime}',
-                  style:
-                      TextStyle(color: Colors.grey.shade700, fontSize: 12.sp),
+              ),
+              SizedBox(width: 6.w),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: AttendanceTokens.textSecondary,
+                size: 20.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatScheduleDate(String raw) {
+    final dt = DateTime.tryParse(raw);
+    return dt != null ? DateFormat('dd MMM yyyy').format(dt) : raw;
+  }
+
+  String _scheduleDurationLabel(AttendanceScheduleModel s) {
+    final start = DateTime.tryParse(s.startDate);
+    final end = DateTime.tryParse(s.endDate);
+    if (start == null || end == null) return '';
+    final days = end.difference(start).inDays + 1;
+    if (days >= 28) return '1 month';
+    if (days == 7) return '7 days';
+    return '$days ${days == 1 ? 'day' : 'days'}';
+  }
+
+  Widget _buildSchedulesTab() {
+    if (_loadingSchedules) {
+      return const Center(
+        child: CircularProgressIndicator(color: AttendanceTokens.primary),
+      );
+    }
+    if (_schedules.isEmpty) {
+      return _buildEmptyState(
+        Icons.schedule_outlined,
+        'No schedules yet',
+        helper:
+            'Multi-day and monthly attendance schedules will appear here.',
+        showGoToCurrentMonth: false,
+      );
+    }
+
+    final running = _schedules
+        .where((s) => s.status == 'active' || s.status == 'paused')
+        .toList();
+    final ended = _schedules
+        .where((s) => s.status != 'active' && s.status != 'paused')
+        .toList();
+
+    return RefreshIndicator(
+      color: AttendanceTokens.primary,
+      onRefresh: _loadSchedules,
+      child: ListView(
+        padding: EdgeInsets.all(AttendanceTokens.screenPadding),
+        children: [
+          if (running.isNotEmpty) ...[
+            Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Text(
+                'RUNNING',
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AttendanceTokens.textSecondary,
+                ).copyWith(letterSpacing: 0.5),
+              ),
+            ),
+            for (int i = 0; i < running.length; i++) ...[
+              _buildRunningScheduleCard(running[i]),
+              if (i < running.length - 1)
+                SizedBox(height: AttendanceTokens.cardGap),
+            ],
+          ],
+          if (ended.isNotEmpty) ...[
+            if (running.isNotEmpty) SizedBox(height: 18.h),
+            Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Text(
+                'ENDED',
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AttendanceTokens.textSecondary,
+                ).copyWith(letterSpacing: 0.5),
+              ),
+            ),
+            for (int i = 0; i < ended.length; i++) ...[
+              _buildEndedScheduleRow(ended[i]),
+              if (i < ended.length - 1) SizedBox(height: 10.h),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRunningScheduleCard(AttendanceScheduleModel s) {
+    final isActive = s.status == 'active';
+    final duration = _scheduleDurationLabel(s);
+    final startFormatted = formatAttendanceTime(s.startTime) ?? s.startTime;
+    final endFormatted = formatAttendanceTime(s.endTime) ?? s.endTime;
+    final subtitleParts = [
+      '$startFormatted – $endFormatted',
+      if (duration.isNotEmpty) duration,
+    ];
+
+    final startDt = DateTime.tryParse(s.startDate);
+    final endDt = DateTime.tryParse(s.endDate);
+    final int totalDays = (startDt != null && endDt != null)
+        ? (endDt.difference(startDt).inDays + 1).clamp(1, 3650)
+        : 1;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final int currentDay = startDt != null
+        ? (today.difference(startDt).inDays + 1).clamp(1, totalDays)
+        : 1;
+    final double progress = (currentDay / totalDays).clamp(0.0, 1.0);
+
+    final StatusChip chip = isActive
+        ? StatusChip.live(label: 'Active')
+        : const StatusChip(
+            label: 'Paused',
+            tone: StatusChipTone.custom,
+            foregroundColor: Color(0xFF8A5200),
+            backgroundColor: Color(0xFFFFF1DC),
+            showDot: true,
+          );
+
+    return Container(
+      padding: EdgeInsets.all(AttendanceTokens.cardPadding),
+      decoration: BoxDecoration(
+        color: AttendanceTokens.surface,
+        borderRadius: BorderRadius.circular(AttendanceTokens.radiusSheetCard),
+        border: Border.all(color: AttendanceTokens.border, width: 1),
+        boxShadow: AttendanceTokens.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  color: AttendanceTokens.primarySoft,
+                  borderRadius:
+                      BorderRadius.circular(AttendanceTokens.radiusInput),
                 ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Auto-posts ${s.notifyBeforeMinutes} min before start time',
-                  style: TextStyle(color: _primary, fontSize: 11.5.sp),
+                child: Icon(
+                  Icons.schedule_outlined,
+                  color: AttendanceTokens.primary,
+                  size: 22.sp,
                 ),
-                if (widget.isAdmin && (isActive || isPaused)) ...[
-                  SizedBox(height: 8.h),
-                  Row(
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => _changeScheduleStatus(
-                            s, isActive ? 'paused' : 'active'),
-                        child: Text(isActive ? 'Pause' : 'Resume'),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AttendanceTokens.textStyle(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: AttendanceTokens.textPrimary,
                       ),
-                      SizedBox(width: 8.w),
-                      TextButton(
-                        onPressed: () =>
-                            _changeScheduleStatus(s, 'cancelled'),
-                        child: const Text('Cancel',
-                            style: TextStyle(color: Colors.red)),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      subtitleParts.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AttendanceTokens.textStyle(
+                        size: 12,
+                        weight: FontWeight.w400,
+                        color: AttendanceTokens.textSecondary,
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              chip,
+            ],
+          ),
+          SizedBox(height: 14.h),
+          Row(
+            children: [
+              Expanded(
+                child: _scheduleInfoTile(
+                    'Starts on', _formatScheduleDate(s.startDate)),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child:
+                    _scheduleInfoTile('Ends on', _formatScheduleDate(s.endDate)),
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AttendanceTokens.radiusPill),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6.h,
+              backgroundColor: AttendanceTokens.divider,
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AttendanceTokens.primary),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Day $currentDay of $totalDays',
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w500,
+                  color: AttendanceTokens.textSecondary,
+                ),
+              ),
+              Text(
+                'Auto-posts ${s.notifyBeforeMinutes} min early',
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w500,
+                  color: AttendanceTokens.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          if (widget.isAdmin) ...[
+            SizedBox(height: 14.h),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: AttendanceTokens.minTouchTarget,
+                    child: OutlinedButton(
+                      onPressed: () => _changeScheduleStatus(
+                          s, isActive ? 'paused' : 'active'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AttendanceTokens.textPrimary,
+                        side: const BorderSide(
+                            color: AttendanceTokens.border, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                              AttendanceTokens.radiusInput),
+                        ),
+                      ),
+                      child: Text(
+                        isActive ? 'Pause' : 'Resume',
+                        style: AttendanceTokens.textStyle(
+                          size: 13.5,
+                          weight: FontWeight.w600,
+                          color: AttendanceTokens.textPrimary,
+                        ),
+                      ),
+                    ),
                   ),
-                ],
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: SizedBox(
+                    height: AttendanceTokens.minTouchTarget,
+                    child: TextButton(
+                      onPressed: () => _changeScheduleStatus(s, 'cancelled'),
+                      style: TextButton.styleFrom(
+                        backgroundColor: AttendanceTokens.dangerSoft,
+                        foregroundColor: AttendanceTokens.dangerText,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                              AttendanceTokens.radiusInput),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel schedule',
+                        style: AttendanceTokens.textStyle(
+                          size: 13.5,
+                          weight: FontWeight.w600,
+                          color: AttendanceTokens.dangerText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
-          );
-        },
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _scheduleInfoTile(String label, String value) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: AttendanceTokens.inputFill,
+        borderRadius: BorderRadius.circular(AttendanceTokens.radiusInput),
+        border: Border.all(color: AttendanceTokens.border, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AttendanceTokens.textStyle(
+              size: 11,
+              weight: FontWeight.w600,
+              color: AttendanceTokens.textSecondary,
+            ),
+          ),
+          SizedBox(height: 3.h),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AttendanceTokens.textStyle(
+              size: 14,
+              weight: FontWeight.w700,
+              color: AttendanceTokens.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEndedScheduleRow(AttendanceScheduleModel s) {
+    final duration = _scheduleDurationLabel(s);
+    final endedLabel = _formatScheduleDate(s.endDate);
+    final sub = [
+      if (duration.isNotEmpty) duration,
+      'ended $endedLabel',
+    ].join(' · ');
+
+    return Opacity(
+      opacity: 0.85,
+      child: Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: AttendanceTokens.surface,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: AttendanceTokens.border, width: 1),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: AttendanceTokens.segmentedTrack,
+                borderRadius:
+                    BorderRadius.circular(AttendanceTokens.radiusInput),
+              ),
+              child: Icon(
+                Icons.schedule_outlined,
+                color: AttendanceTokens.textSecondary,
+                size: 20.sp,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AttendanceTokens.textStyle(
+                      size: 14,
+                      weight: FontWeight.w600,
+                      color: AttendanceTokens.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AttendanceTokens.textStyle(
+                      size: 12,
+                      weight: FontWeight.w400,
+                      color: AttendanceTokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+            StatusChip.closed(
+              label: s.status == 'cancelled' ? 'Cancelled' : 'Ended',
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildReportTab() {
     if (_loadingReport) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final members = (_report?['members'] as List?) ?? const [];
-    final totalDays = _report?['totalDays'] ?? 0;
-    if (members.isEmpty) {
-      return Center(
-        child: Text(
-          'No monthly report data for $_monthParam.',
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
-        ),
+      return const Center(
+        child: CircularProgressIndicator(color: AttendanceTokens.primary),
       );
     }
+    final members =
+        ((_report?['members'] as List?) ?? const []).whereType<Map>().toList();
+    final int totalDays = (_report?['totalDays'] is num)
+        ? (_report!['totalDays'] as num).toInt()
+        : int.tryParse('${_report?['totalDays'] ?? 0}') ?? 0;
+
+    if (members.isEmpty) {
+      return _buildEmptyState(
+        Icons.analytics_outlined,
+        'No report in ${DateFormat('MMMM yyyy').format(_selectedMonth)}',
+        helper: 'Monthly member attendance statistics will appear here.',
+      );
+    }
+
+    int sumMarked = 0;
+    for (final m in members) {
+      final v = m['totalMarked'];
+      sumMarked += (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    }
+    final int avgPresentPct = (totalDays > 0 && members.isNotEmpty)
+        ? ((sumMarked / (members.length * totalDays)) * 100).round().clamp(0, 100)
+        : 0;
+    final int activeSchedulesCount =
+        _schedules.where((s) => s.status == 'active').length;
+
     return RefreshIndicator(
+      color: AttendanceTokens.primary,
       onRefresh: _loadReport,
       child: ListView(
-        padding: EdgeInsets.all(14.w),
+        padding: EdgeInsets.all(AttendanceTokens.screenPadding),
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: StatCard(
+                  label: 'Attendance\ndays',
+                  value: '$totalDays',
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: StatCard(
+                  label: 'Avg\npresent',
+                  value: '$avgPresentPct%',
+                  valueColor: AttendanceTokens.success,
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: StatCard(
+                  label: 'Active\nschedules',
+                  value: '$activeSchedulesCount',
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: AttendanceTokens.cardGap),
           Container(
-            padding: EdgeInsets.all(14.w),
-            margin: EdgeInsets.only(bottom: 12.h),
+            padding: EdgeInsets.all(AttendanceTokens.cardPadding),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
+              color: AttendanceTokens.surface,
+              borderRadius:
+                  BorderRadius.circular(AttendanceTokens.radiusSheetCard),
+              border: Border.all(color: AttendanceTokens.border, width: 1),
             ),
-            child: Text(
-              'Total Attendance Days in $_monthParam: $totalDays',
-              style: TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 14.sp, color: _primary),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Members',
+                      style: AttendanceTokens.textStyle(
+                        size: 13,
+                        weight: FontWeight.w600,
+                        color: AttendanceTokens.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      'Present days',
+                      style: AttendanceTokens.textStyle(
+                        size: 13,
+                        weight: FontWeight.w600,
+                        color: AttendanceTokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 6.h),
+                for (int i = 0; i < members.length; i++) ...[
+                  Builder(
+                    builder: (_) {
+                      final m = members[i];
+                      final marked = (m['totalMarked'] is num)
+                          ? (m['totalMarked'] as num).toInt()
+                          : int.tryParse('${m['totalMarked'] ?? 0}') ?? 0;
+                      final fixed = m['fixedLocationCount'] ?? 0;
+                      final field = m['fieldLocationCount'] ?? 0;
+                      return MemberProgressRow(
+                        name: '${m['name'] ?? 'Member'}',
+                        subtitle: 'Fixed: $fixed · Field: $field',
+                        markedCount: marked,
+                        totalDays: totalDays,
+                      );
+                    },
+                  ),
+                  if (i < members.length - 1)
+                    const Divider(height: 1, color: AttendanceTokens.divider),
+                ],
+              ],
             ),
           ),
-          for (final m in members.whereType<Map>())
-            Container(
-              margin: EdgeInsets.only(bottom: 8.h),
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${m['name'] ?? 'Member'}',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 13.5.sp),
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          'Fixed: ${m['fixedLocationCount'] ?? 0}  •  Field: ${m['fieldLocationCount'] ?? 0}',
-                          style: TextStyle(
-                              fontSize: 11.5.sp, color: Colors.grey.shade600),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '${m['totalMarked'] ?? 0} / $totalDays',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5.sp,
-                      color: _primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );

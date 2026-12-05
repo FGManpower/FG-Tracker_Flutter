@@ -1,7 +1,11 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -71,7 +75,129 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     }
   }
 
+  Future<bool> _confirmActionDialog({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    String cancelLabel = 'Cancel',
+    IconData icon = Icons.delete_outline_rounded,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: SafetyA4Colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22.r),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(18.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48.w,
+                height: 48.w,
+                decoration: const BoxDecoration(
+                  color: SafetyA4Colors.dangerSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: SafetyA4Colors.danger,
+                  size: 24.sp,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 16.sp.clamp(15.0, 18.0),
+                  fontWeight: FontWeight.w700,
+                  color: SafetyA4Colors.textPrimary,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interRegular,
+                  fontSize: 12.5.sp.clamp(11.5, 13.5),
+                  color: SafetyA4Colors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              SizedBox(height: 18.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 44.h.clamp(40.0, 48.0),
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SafetyA4Colors.textPrimary,
+                          side: const BorderSide(color: SafetyA4Colors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: Text(
+                          cancelLabel,
+                          style: TextStyle(
+                            fontFamily: FontFamily.interSemiBold,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44.h.clamp(40.0, 48.0),
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: SafetyA4Colors.danger,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: Text(
+                          confirmLabel,
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
   Future<void> _deleteZone(SafeZoneModel z) async {
+    final confirmed = await _confirmActionDialog(
+      title: 'Delete Safe Zone?',
+      message:
+          'Are you sure you want to delete "${z.name}"? Live monitoring will stop immediately.',
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed) return;
     try {
       await SafeModuleRepo.deleteSafeZone(z.id);
       await _loadAll();
@@ -79,6 +205,19 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     } catch (e) {
       Get.snackbar('Error', e.toString());
     }
+  }
+
+  Future<void> _cancelRouteWithConfirm(SafeRouteModel r) async {
+    final confirmed = await _confirmActionDialog(
+      title: 'Cancel Safe Route?',
+      message:
+          'Are you sure you want to cancel "${r.name}"? Live route monitoring will stop.',
+      confirmLabel: 'Cancel Route',
+      cancelLabel: 'Keep',
+      icon: Icons.cancel_outlined,
+    );
+    if (!confirmed) return;
+    await _updateRouteStatus(r, 'cancelled');
   }
 
   Future<void> _updateRouteStatus(SafeRouteModel r, String status) async {
@@ -131,45 +270,167 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final unreadCount = _alerts.where((a) => !a.isRead).length;
+
     return Scaffold(
-      backgroundColor: SafeColors.bg,
-      appBar: const SafeAppBar(
-        title: 'Zones, Routes & Alert Logs',
-        subtitle: 'Manage created Safe Zones, Safe Routes & Alerts',
-      ),
-      body: Column(
-        children: [
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: SafeColors.primary,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: SafeColors.primary,
-              tabs: const [
-                Tab(text: 'Safe Zones'),
-                Tab(text: 'Safe Routes'),
-                Tab(text: 'Alert Logs'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _loadAll,
-                    child: TabBarView(
+      backgroundColor: SafetyA4Colors.background,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              children: [
+                _buildHeader(context),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    14.w.clamp(12.0, 18.0),
+                    0,
+                    14.w.clamp(12.0, 18.0),
+                    4.h,
+                  ),
+                  child: Container(
+                    padding: EdgeInsets.all(3.5.w),
+                    decoration: BoxDecoration(
+                      color: SafetyA4Colors.surface,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: SafetyA4Colors.border),
+                    ),
+                    child: TabBar(
                       controller: _tabController,
-                      children: [
-                        _buildZonesList(),
-                        _buildRoutesList(),
-                        _buildAlertsList(),
+                      dividerColor: Colors.transparent,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicator: BoxDecoration(
+                        color: SafetyA4Colors.primary,
+                        borderRadius: BorderRadius.circular(9.r),
+                      ),
+                      labelColor: Colors.white,
+                      unselectedLabelColor: SafetyA4Colors.textSecondary,
+                      labelPadding: EdgeInsets.symmetric(horizontal: 4.w),
+                      labelStyle: TextStyle(
+                        fontSize: 11.sp.clamp(10.0, 12.0),
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      unselectedLabelStyle: TextStyle(
+                        fontSize: 11.sp.clamp(10.0, 12.0),
+                        fontFamily: FontFamily.interMedium,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      tabs: [
+                        Tab(height: 34, text: 'Zones (${_zones.length})'),
+                        Tab(height: 34, text: 'Routes (${_routes.length})'),
+                        Tab(height: 34, text: 'Alerts ($unreadCount)'),
                       ],
                     ),
                   ),
+                ),
+                Expanded(
+                  child: _isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: SafetyA4Colors.primary,
+                          ),
+                        )
+                      : RefreshIndicator(
+                          color: SafetyA4Colors.primary,
+                          onRefresh: _loadAll,
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildZonesList(),
+                              _buildRoutesList(),
+                              _buildAlertsList(),
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14.w.clamp(12.0, 20.0),
+        10.h,
+        14.w.clamp(12.0, 20.0),
+        10.h,
+      ),
+      child: Row(
+        children: [
+          AppBackButton(onTap: () => Get.back()),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Zones, Routes & Alert Logs',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 17.5.sp.clamp(16.5, 19.5),
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 1.h),
+                Text(
+                  'Manage created Safe Zones, Safe Routes & Alerts',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interRegular,
+                    fontSize: 11.5.sp.clamp(10.5, 12.5),
+                    color: SafetyA4Colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _emptyState(IconData icon, String message) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      children: [
+        SizedBox(height: 64.h),
+        Center(
+          child: Container(
+            width: 52.w,
+            height: 52.w,
+            decoration: const BoxDecoration(
+              color: SafetyA4Colors.primarySoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 24.sp, color: SafetyA4Colors.primary),
+          ),
+        ),
+        SizedBox(height: 12.h),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 24.w),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5.sp.clamp(11.5, 13.5),
+              fontFamily: FontFamily.interMedium,
+              color: SafetyA4Colors.textSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -663,14 +924,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   Widget _buildRoleFilterBar() {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
       child: Row(
         children: [
-          _filterChip('All', 'all'),
+          Expanded(child: _filterChip('All', 'all')),
           SizedBox(width: 8.w),
-          _filterChip('Created by Me', 'created_by_me'),
+          Expanded(child: _filterChip('Created by Me', 'created_by_me')),
           SizedBox(width: 8.w),
-          _filterChip('Assigned to Me', 'assigned_to_me'),
+          Expanded(child: _filterChip('Assigned to Me', 'assigned_to_me')),
         ],
       ),
     );
@@ -678,11 +939,34 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   Widget _filterChip(String label, String val) {
     final selected = _roleFilter == val;
-    return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 11.sp)),
-      selected: selected,
-      selectedColor: SafeColors.primary.withOpacity(0.18),
-      onSelected: (_) => setState(() => _roleFilter = val),
+    return GestureDetector(
+      onTap: () => setState(() => _roleFilter = val),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 6.w),
+        decoration: BoxDecoration(
+          color: selected ? SafetyA4Colors.primarySoft : SafetyA4Colors.surface,
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(
+            color: selected ? SafetyA4Colors.primary : SafetyA4Colors.border,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.sp.clamp(10.5, 12.0),
+              fontFamily: FontFamily.interSemiBold,
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? SafetyA4Colors.primary
+                  : SafetyA4Colors.textSecondary,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -690,16 +974,26 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     final text = isCreatedByMe
         ? 'CREATED BY YOU${targetName != null ? ' → $targetName' : ''}'
         : 'ASSIGNED BY ${adminName ?? 'Admin'}';
-    final bg = isCreatedByMe ? const Color(0xFFEDE9FE) : const Color(0xFFCCFBF1);
-    final fg = isCreatedByMe ? SafeColors.primary : Colors.teal.shade800;
+    final bg = isCreatedByMe
+        ? SafetyA4Colors.primarySoft
+        : SafetyA4Colors.success.withValues(alpha: 0.12);
+    final fg = isCreatedByMe ? SafetyA4Colors.primary : SafetyA4Colors.success;
 
     return Container(
       margin: EdgeInsets.only(bottom: 6.h),
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6.r)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20.r),
+      ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold, color: fg),
+        style: TextStyle(
+          fontSize: 9.5.sp.clamp(9.0, 11.0),
+          fontFamily: FontFamily.interBold,
+          fontWeight: FontWeight.w700,
+          color: fg,
+        ),
       ),
     );
   }
@@ -714,7 +1008,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         _buildRoleFilterBar(),
         Expanded(
           child: filtered.isEmpty
-              ? const Center(child: Text('No Safe Zones found for this filter.'))
+              ? _emptyState(
+                  Icons.shield_outlined,
+                  'No Safe Zones found for this filter.',
+                )
               : ListView.separated(
                   padding: EdgeInsets.all(16.w),
                   itemCount: filtered.length,
@@ -734,14 +1031,36 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         padding: EdgeInsets.all(14.w),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(color: SafeColors.border),
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(color: const Color(0xFFE7E2F4)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF17142B).withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
+                                Container(
+                                  width: 36.w,
+                                  height: 36.w,
+                                  decoration: BoxDecoration(
+                                    color: SafetyA4Colors.primarySoft,
+                                    borderRadius: BorderRadius.circular(10.r),
+                                  ),
+                                  child: Icon(
+                                    Icons.shield_outlined,
+                                    size: 18.sp,
+                                    color: SafetyA4Colors.primary,
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -751,33 +1070,97 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                         adminName: z.adminName,
                                         targetName: z.targetName,
                                       ),
-                                      Text(z.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                                      SizedBox(height: 4.h),
                                       Text(
-                                        '${z.targetType.toUpperCase()} • ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} • ${z.isActive ? 'Active' : 'Paused'}${z.isCreatedByMe ? ' • Tap for live map' : ' • ${z.myConsentStatus.toUpperCase()}'}',
-                                        style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                                        z.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: FontFamily.interBold,
+                                          fontSize: 13.5.sp.clamp(12.5, 15.0),
+                                          color: SafetyA4Colors.textPrimary,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                if (z.isCreatedByMe) ...[
-                                  IconButton(
-                                    tooltip: 'Edit',
-                                    icon: const Icon(Icons.edit_outlined, color: SafeColors.primary),
-                                    onPressed: () => _openZoneDetailAndEdit(z),
-                                  ),
-                                  Switch(
+                                if (z.isCreatedByMe)
+                                  Switch.adaptive(
                                     value: z.isActive,
-                                    activeColor: SafeColors.primary,
+                                    activeThumbColor: SafetyA4Colors.primary,
                                     onChanged: (_) => _toggleZone(z),
                                   ),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                    onPressed: () => _deleteZone(z),
-                                  ),
-                                ],
                               ],
                             ),
+                            SizedBox(height: 6.h),
+                            Text(
+                              '${z.targetType.toUpperCase()} · ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} · ${z.isActive ? 'Active' : 'Paused'}${z.isCreatedByMe ? ' · Tap for live map' : ' · ${z.myConsentStatus.toUpperCase()}'}',
+                              style: TextStyle(
+                                fontSize: 11.sp.clamp(10.5, 12.0),
+                                color: SafetyA4Colors.textSecondary,
+                              ),
+                            ),
+                            if (z.isCreatedByMe) ...[
+                              SizedBox(height: 8.h),
+                              const Divider(
+                                height: 1,
+                                color: SafetyA4Colors.divider,
+                              ),
+                              SizedBox(height: 4.h),
+                              Row(
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: () => _openZoneDetailAndEdit(z),
+                                    icon: Icon(
+                                      Icons.edit_outlined,
+                                      size: 15.sp,
+                                      color: SafetyA4Colors.primary,
+                                    ),
+                                    label: Text(
+                                      'Edit',
+                                      style: TextStyle(
+                                        fontSize: 11.5.sp,
+                                        fontFamily: FontFamily.interSemiBold,
+                                        color: SafetyA4Colors.primary,
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(44, 34),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8.w,
+                                      ),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    onPressed: () => _deleteZone(z),
+                                    icon: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 15.sp,
+                                      color: SafetyA4Colors.danger,
+                                    ),
+                                    label: Text(
+                                      'Delete',
+                                      style: TextStyle(
+                                        fontSize: 11.5.sp,
+                                        fontFamily: FontFamily.interSemiBold,
+                                        color: SafetyA4Colors.danger,
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(44, 34),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8.w,
+                                      ),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                             if (!z.isCreatedByMe && z.isConsentPending) ...[
                               SizedBox(height: 10.h),
                               Row(
@@ -827,7 +1210,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         _buildRoleFilterBar(),
         Expanded(
           child: filtered.isEmpty
-              ? const Center(child: Text('No Safe Routes found for this filter.'))
+              ? _emptyState(
+                  Icons.alt_route_rounded,
+                  'No Safe Routes found for this filter.',
+                )
               : ListView.separated(
                   padding: EdgeInsets.all(16.w),
                   itemCount: filtered.length,
@@ -847,36 +1233,92 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         padding: EdgeInsets.all(14.w),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(color: SafeColors.border),
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(color: const Color(0xFFE7E2F4)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF17142B).withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildRoleBadge(
-                              isCreatedByMe: r.isCreatedByMe,
-                              adminName: r.adminName,
-                              targetName: r.targetName,
-                            ),
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Expanded(
-                                  child: Text(r.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp)),
-                                ),
-                                if (r.isCreatedByMe)
-                                  IconButton(
-                                    tooltip: 'Edit',
-                                    icon: const Icon(Icons.edit_outlined, color: SafeColors.primary),
-                                    onPressed: () => _openRouteDetailAndEdit(r),
+                                Container(
+                                  width: 36.w,
+                                  height: 36.w,
+                                  decoration: BoxDecoration(
+                                    color: SafetyA4Colors.routeSoft,
+                                    borderRadius: BorderRadius.circular(10.r),
                                   ),
-                                Chip(label: Text(r.status, style: TextStyle(fontSize: 11.sp))),
+                                  child: Icon(
+                                    Icons.alt_route_rounded,
+                                    size: 18.sp,
+                                    color: SafetyA4Colors.routeBlue,
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _buildRoleBadge(
+                                        isCreatedByMe: r.isCreatedByMe,
+                                        adminName: r.adminName,
+                                        targetName: r.targetName,
+                                      ),
+                                      Text(
+                                        r.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: FontFamily.interBold,
+                                          fontSize: 13.5.sp.clamp(12.5, 15.0),
+                                          color: SafetyA4Colors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 9.w,
+                                    vertical: 4.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: r.status == 'active'
+                                        ? const Color(0xFFE3F4EB)
+                                        : SafetyA4Colors.listTileBg,
+                                    borderRadius: BorderRadius.circular(20.r),
+                                  ),
+                                  child: Text(
+                                    r.status,
+                                    style: TextStyle(
+                                      fontSize: 10.5.sp,
+                                      fontFamily: FontFamily.interSemiBold,
+                                      fontWeight: FontWeight.w600,
+                                      color: r.status == 'active'
+                                          ? SafetyA4Colors.success
+                                          : SafetyA4Colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
-                            SizedBox(height: 4.h),
+                            SizedBox(height: 6.h),
                             Text(
-                              '${r.targetType.toUpperCase()} • Corridor ${r.corridorRadiusMeters}m${r.isCreatedByMe ? ' • Tap for live map' : ' • ${r.myConsentStatus.toUpperCase()}'}',
-                              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+                              '${r.targetType.toUpperCase()} · Corridor ${r.corridorRadiusMeters}m${r.isCreatedByMe ? ' · Tap for live map' : ' · ${r.myConsentStatus.toUpperCase()}'}',
+                              style: TextStyle(
+                                fontSize: 11.sp.clamp(10.5, 12.0),
+                                color: SafetyA4Colors.textSecondary,
+                              ),
                             ),
                             if (!r.isCreatedByMe && r.isConsentPending) ...[
                               SizedBox(height: 10.h),
@@ -886,8 +1328,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     child: OutlinedButton(
                                       onPressed: () => _respondToRoute(r, 'reject'),
                                       style: OutlinedButton.styleFrom(
-                                        foregroundColor: Colors.red,
-                                        side: const BorderSide(color: Colors.red),
+                                        foregroundColor: SafetyA4Colors.danger,
+                                        side: const BorderSide(
+                                          color: SafetyA4Colors.danger,
+                                        ),
                                       ),
                                       child: const Text('Reject'),
                                     ),
@@ -897,7 +1341,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     child: ElevatedButton(
                                       onPressed: () => _respondToRoute(r, 'accept'),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: SafeColors.primary,
+                                        backgroundColor: SafetyA4Colors.primary,
                                         foregroundColor: Colors.white,
                                       ),
                                       child: const Text('Accept'),
@@ -906,18 +1350,81 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                 ],
                               ),
                             ],
-                            if (r.isCreatedByMe && r.status == 'active') ...[
+                            if (r.isCreatedByMe) ...[
                               SizedBox(height: 8.h),
+                              const Divider(
+                                height: 1,
+                                color: SafetyA4Colors.divider,
+                              ),
+                              SizedBox(height: 4.h),
                               Row(
                                 children: [
-                                  TextButton(
-                                    onPressed: () => _updateRouteStatus(r, 'completed'),
-                                    child: const Text('Mark Completed'),
+                                  TextButton.icon(
+                                    onPressed: () => _openRouteDetailAndEdit(r),
+                                    icon: Icon(
+                                      Icons.edit_outlined,
+                                      size: 15.sp,
+                                      color: SafetyA4Colors.primary,
+                                    ),
+                                    label: Text(
+                                      'Edit',
+                                      style: TextStyle(
+                                        fontSize: 11.5.sp,
+                                        fontFamily: FontFamily.interSemiBold,
+                                        color: SafetyA4Colors.primary,
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(44, 34),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 6.w,
+                                      ),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
                                   ),
-                                  TextButton(
-                                    onPressed: () => _updateRouteStatus(r, 'cancelled'),
-                                    child: const Text('Cancel Route', style: TextStyle(color: Colors.red)),
-                                  ),
+                                  if (r.status == 'active') ...[
+                                    TextButton(
+                                      onPressed: () =>
+                                          _updateRouteStatus(r, 'completed'),
+                                      style: TextButton.styleFrom(
+                                        minimumSize: const Size(44, 34),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 6.w,
+                                        ),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(
+                                        'Complete',
+                                        style: TextStyle(
+                                          fontSize: 11.5.sp,
+                                          fontFamily: FontFamily.interSemiBold,
+                                          color: SafetyA4Colors.success,
+                                        ),
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    TextButton(
+                                      onPressed: () => _cancelRouteWithConfirm(r),
+                                      style: TextButton.styleFrom(
+                                        minimumSize: const Size(44, 34),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 6.w,
+                                        ),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(
+                                        'Cancel',
+                                        style: TextStyle(
+                                          fontSize: 11.5.sp,
+                                          fontFamily: FontFamily.interSemiBold,
+                                          color: SafetyA4Colors.danger,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ],
@@ -932,51 +1439,209 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     );
   }
 
+  String _formatAlertTime(DateTime? dt) {
+    if (dt == null) return '';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+
+  void _openAlertDetailSheet(SafeAlertModel a) {
+    final isZone = a.alertCategory == 'safe_zone';
+    final alert = SafetyAlert(
+      id: a.id,
+      type: isZone ? 'Safe Zone Alert' : 'Safe Route Alert',
+      desc: a.message,
+      location:
+          '${a.latitude.toStringAsFixed(4)}, ${a.longitude.toStringAsFixed(4)}',
+      time: _formatAlertTime(a.createdAt),
+      isZone: isZone,
+      latitude: a.latitude,
+      longitude: a.longitude,
+      isRead: a.isRead,
+    );
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: SafetyA4Colors.scrim,
+      builder: (_) => SafetyA4AlertSheet(
+        alert: alert,
+        onClose: () => Navigator.of(context).pop(),
+        onMarkAsRead: !a.isRead
+            ? () async {
+                Navigator.of(context).pop();
+                await _markAlertRead(a);
+              }
+            : null,
+        onViewAllLogs: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+
   Widget _buildAlertsList() {
     if (_alerts.isEmpty) {
-      return const Center(child: Text('No alert logs recorded yet.'));
+      return _emptyState(
+        Icons.notifications_none_rounded,
+        'No alert logs recorded yet.',
+      );
     }
     return ListView.separated(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 16.h),
       itemCount: _alerts.length,
-      separatorBuilder: (_, __) => SizedBox(height: 10.h),
+      separatorBuilder: (_, __) => SizedBox(height: 9.h),
       itemBuilder: (_, i) {
         final a = _alerts[i];
+        final isZone = a.alertCategory == 'safe_zone';
+        final isDanger = a.alertType.contains('exit') ||
+            a.alertType.contains('deviation');
+        final timeStr = _formatAlertTime(a.createdAt);
         return InkWell(
-          onTap: () => _markAlertRead(a),
+          onTap: () => _openAlertDetailSheet(a),
+          borderRadius: BorderRadius.circular(18.r),
           child: Container(
-            padding: EdgeInsets.all(14.w),
+            padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: a.isRead ? Colors.white : const Color(0xFFFFF5F5),
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: SafeColors.border),
+              color: a.isRead
+                  ? SafetyA4Colors.surface
+                  : SafetyA4Colors.messageCardBg,
+              borderRadius: BorderRadius.circular(18.r),
+              border: Border.all(
+                color: a.isRead
+                    ? SafetyA4Colors.border
+                    : SafetyA4Colors.messageCardBorder,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF17142B).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      a.alertType.toUpperCase(),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.sp,
-                        color: a.alertType.contains('exit') || a.alertType.contains('deviation')
-                            ? Colors.red
-                            : Colors.green,
-                      ),
-                    ),
-                    if (!a.isRead)
-                      Text('UNREAD', style: TextStyle(fontSize: 10.sp, color: Colors.red, fontWeight: FontWeight.bold)),
-                  ],
+                Container(
+                  width: 36.w,
+                  height: 36.w,
+                  decoration: BoxDecoration(
+                    color: isDanger
+                        ? SafetyA4Colors.dangerSoft
+                        : SafetyA4Colors.routeSoft,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Icon(
+                    isZone
+                        ? Icons.gpp_maybe_outlined
+                        : Icons.alt_route_rounded,
+                    size: 18.sp,
+                    color: isDanger
+                        ? SafetyA4Colors.danger
+                        : SafetyA4Colors.routeBlue,
+                  ),
                 ),
-                SizedBox(height: 4.h),
-                Text(a.message, style: TextStyle(fontSize: 13.sp)),
-                SizedBox(height: 4.h),
-                Text(
-                  '${a.latitude.toStringAsFixed(4)}, ${a.longitude.toStringAsFixed(4)}',
-                  style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isZone ? 'Safe Zone Alert' : 'Safe Route Alert',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interBold,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5.sp.clamp(11.5, 13.5),
+                                color: isDanger
+                                    ? SafetyA4Colors.danger
+                                    : SafetyA4Colors.routeBlue,
+                              ),
+                            ),
+                          ),
+                          if (timeStr.isNotEmpty) ...[
+                            SizedBox(width: 6.w),
+                            Text(
+                              timeStr,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interMedium,
+                                fontSize: 10.5.sp.clamp(9.5, 11.5),
+                                color: SafetyA4Colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                          if (!a.isRead) ...[
+                            SizedBox(width: 6.w),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 7.w,
+                                vertical: 2.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: SafetyA4Colors.dangerSoft,
+                                borderRadius: BorderRadius.circular(20.r),
+                              ),
+                              child: Text(
+                                'UNREAD',
+                                style: TextStyle(
+                                  fontSize: 9.sp,
+                                  fontFamily: FontFamily.interBold,
+                                  color: SafetyA4Colors.danger,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      SizedBox(height: 3.h),
+                      Text(
+                        a.message,
+                        style: TextStyle(
+                          fontSize: 12.sp.clamp(11.0, 13.0),
+                          height: 1.35,
+                          color: SafetyA4Colors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 6.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.w,
+                          vertical: 4.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SafetyA4Colors.background,
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 12.sp,
+                              color: SafetyA4Colors.textSecondary,
+                            ),
+                            SizedBox(width: 4.w),
+                            Text(
+                              '${a.latitude.toStringAsFixed(4)}, ${a.longitude.toStringAsFixed(4)}',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontFamily: FontFamily.interSemiBold,
+                                fontWeight: FontWeight.w600,
+                                color: SafetyA4Colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

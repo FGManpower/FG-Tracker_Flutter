@@ -254,9 +254,12 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     return isGroup ? groupRadius : individualRadius;
   }
 
-  Future<void> fetchAutocompleteSuggestions(String query) async {
+  Future<void> fetchAutocompleteSuggestions(
+    String query, {
+    bool force = false,
+  }) async {
     final trimmed = query.trim();
-    if (trimmed.isEmpty || trimmed == locationName.value) return;
+    if (trimmed.isEmpty || (!force && trimmed == locationName.value)) return;
 
     try {
       isSearching.value = true;
@@ -330,7 +333,8 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
   }
 
-  void selectSuggestion(PlaceSuggestion suggestion) {
+  void selectSuggestion(PlaceSuggestion suggestion, {bool? isGroup}) {
+    final targetIsGroup = isGroup ?? isGroupTab;
     selectedLocation.value = LatLng(suggestion.latitude, suggestion.longitude);
 
     final List<String> parts = suggestion.description.split(',');
@@ -344,17 +348,22 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
 
     suggestions.clear();
-    updateMapZoom(isGroup: isGroupTab);
+    updateMapZoom(isGroup: targetIsGroup);
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  void searchLocation(String query) {
-    if (query.trim().isEmpty) return;
+  Future<void> searchLocation(String query, {bool? isGroup}) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    final targetIsGroup = isGroup ?? isGroupTab;
+    if (suggestions.isEmpty) {
+      await fetchAutocompleteSuggestions(trimmed, force: true);
+    }
     if (suggestions.isNotEmpty) {
-      selectSuggestion(suggestions.first);
+      selectSuggestion(suggestions.first, isGroup: targetIsGroup);
     } else {
-      locationName.value = query.trim();
-      reCenterMap(isGroup: isGroupTab);
+      locationName.value = trimmed;
+      reCenterMap(isGroup: targetIsGroup);
       FocusManager.instance.primaryFocus?.unfocus();
     }
   }

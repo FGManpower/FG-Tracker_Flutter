@@ -436,6 +436,8 @@ class _AttendanceSubscriptionSheetState
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF4F46E5),
               foregroundColor: Colors.white,
+              disabledBackgroundColor: const Color(0xFFE2E0EC),
+              disabledForegroundColor: const Color(0xFF7B778F),
             ),
             child: Text(_busy ? 'Saving...' : 'Save Seat Assignments'),
           ),
@@ -750,6 +752,8 @@ class _AttendanceSubscriptionSheetState
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF4F46E5),
                   foregroundColor: Colors.white,
+                  disabledBackgroundColor: const Color(0xFFE2E0EC),
+                  disabledForegroundColor: const Color(0xFF7B778F),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),

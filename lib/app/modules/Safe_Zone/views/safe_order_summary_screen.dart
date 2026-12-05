@@ -1,10 +1,14 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_payment_result_screens.dart';
+import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class SafeOrderSummaryScreen extends StatefulWidget {
@@ -25,21 +29,30 @@ class SafeOrderSummaryScreen extends StatefulWidget {
 
 class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
   late int _seats;
+  late int _checkoutStep; // 0: Seats (group), 1: Review & Pay
   final TextEditingController _couponController = TextEditingController();
   String? _appliedCoupon;
   SafeOrderSummaryModel? _summary;
   bool _isLoading = true;
   bool _isPaying = false;
   String? _couponError;
+  String? _lastOrderId;
 
   late Razorpay _razorpay;
+
+  bool get _isGroup => widget.plan.planType == 'group';
+  String get _featureLabel => widget.plan.featureType == 'safe_route'
+      ? 'Safe Route (Route Protection)'
+      : 'Safe Zone (Area Protection)';
 
   @override
   void initState() {
     super.initState();
     _seats = widget.plan.planType == 'single'
         ? 1
-        : widget.initialSeats.clamp(widget.plan.minMembers, widget.plan.maxMembers ?? 100);
+        : widget.initialSeats
+            .clamp(widget.plan.minMembers, widget.plan.maxMembers ?? 100);
+    _checkoutStep = _isGroup ? 0 : 1;
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
@@ -88,6 +101,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
   }
 
   Future<void> _applyCoupon() async {
+    FocusScope.of(context).unfocus();
     final code = _couponController.text.trim().toUpperCase();
     if (code.isEmpty) {
       setState(() => _couponError = 'Please enter a coupon code');
@@ -117,6 +131,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       );
       final keyId = (orderData['keyId'] ?? '').toString();
       final orderId = (orderData['orderId'] ?? '').toString();
+      _lastOrderId = orderId;
       final amount = (orderData['amount'] as num?)?.toInt() ?? 0;
       final currency = (orderData['currency'] ?? widget.plan.currency).toString();
 
@@ -134,28 +149,167 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
   }
 
+  bool _isPendingMessage(String msg) {
+    final lowerMsg = msg.toLowerCase();
+    return (lowerMsg.contains('pending') ||
+            lowerMsg.contains('awaiting') ||
+            lowerMsg.contains('processing')) &&
+        !lowerMsg.contains('fail') &&
+        !lowerMsg.contains('decline') &&
+        !lowerMsg.contains('error') &&
+        !lowerMsg.contains('rejected');
+  }
+
+  String _cleanErrorMessage(String? msg, int? code) {
+    if (msg == null ||
+        msg.trim().isEmpty ||
+        msg.toLowerCase() == 'undefined' ||
+        msg.toLowerCase() == 'null') {
+      if (code == Razorpay.PAYMENT_CANCELLED) {
+        return 'Payment was cancelled before completion.';
+      } else if (code == Razorpay.NETWORK_ERROR) {
+        return 'Network issue occurred during payment. Please try again.';
+      }
+      return 'Payment could not be completed. Please try again.';
+    }
+    return msg.replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+  }
+
   Future<void> _onPaymentSuccess(PaymentSuccessResponse response) async {
+    final nowFormatted = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    final amountPaid = _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
+    final cur = _summary?.currency ?? widget.plan.currency;
+    final orderId = (response.orderId?.isNotEmpty ?? false)
+        ? response.orderId
+        : _lastOrderId;
+
     try {
       await SafeModuleRepo.verifyPayment(
-        razorpayOrderId: response.orderId ?? '',
+        razorpayOrderId: orderId ?? '',
         razorpayPaymentId: response.paymentId ?? '',
         razorpaySignature: response.signature ?? '',
       );
       if (Get.isRegistered<SafetyDashboardController>()) {
         await Get.find<SafetyDashboardController>().loadDashboardData();
       }
-      Get.snackbar('Payment Successful', '${widget.plan.name} is now active.');
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      final done = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SafePaymentSuccessScreen(
+            planTitle: widget.plan.name,
+            featureLabel: _featureLabel,
+            isGroup: _isGroup,
+            seats: _seats,
+            amountPaid: amountPaid,
+            currency: cur,
+            orderId: orderId,
+            paymentId: response.paymentId,
+            transactionTime: nowFormatted,
+          ),
+        ),
+      );
+      if (mounted && (done ?? false)) {
+        Navigator.of(context).pop(true);
+      }
     } catch (e) {
-      Get.snackbar('Verification Failed', e.toString());
+      if (!mounted) return;
+      final msg = e.toString();
+      if (_isPendingMessage(msg)) {
+        final done = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => SafePaymentPendingScreen(
+              planTitle: widget.plan.name,
+              featureLabel: _featureLabel,
+              isGroup: _isGroup,
+              seats: _seats,
+              amountPaid: amountPaid,
+              currency: cur,
+              orderId: orderId,
+              paymentId: response.paymentId,
+              signature: response.signature,
+              transactionTime: nowFormatted,
+            ),
+          ),
+        );
+        if (mounted && (done ?? false)) {
+          Navigator.of(context).pop(true);
+        }
+      } else {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => SafePaymentFailedScreen(
+              planTitle: widget.plan.name,
+              featureLabel: _featureLabel,
+              isGroup: _isGroup,
+              seats: _seats,
+              amountPaid: amountPaid,
+              currency: cur,
+              orderId: orderId,
+              transactionTime: nowFormatted,
+              errorMessage: _cleanErrorMessage(msg, null),
+            ),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isPaying = false);
     }
   }
 
-  void _onPaymentError(PaymentFailureResponse response) {
+  Future<void> _onPaymentError(PaymentFailureResponse response) async {
     if (mounted) setState(() => _isPaying = false);
-    Get.snackbar('Payment Cancelled', response.message ?? 'Payment failed');
+    if (!mounted) return;
+
+    final nowFormatted = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    final amountPaid = _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
+    final cur = _summary?.currency ?? widget.plan.currency;
+    final msg = response.message ?? '';
+    final isExplicitlyPending = _isPendingMessage(msg);
+    final cleanError = _cleanErrorMessage(msg, response.code);
+
+    if (isExplicitlyPending) {
+      final done = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SafePaymentPendingScreen(
+            planTitle: widget.plan.name,
+            featureLabel: _featureLabel,
+            isGroup: _isGroup,
+            seats: _seats,
+            amountPaid: amountPaid,
+            currency: cur,
+            orderId: _lastOrderId,
+            transactionTime: nowFormatted,
+          ),
+        ),
+      );
+      if (mounted && (done ?? false)) {
+        Navigator.of(context).pop(true);
+      }
+    } else {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SafePaymentFailedScreen(
+            planTitle: widget.plan.name,
+            featureLabel: _featureLabel,
+            isGroup: _isGroup,
+            seats: _seats,
+            amountPaid: amountPaid,
+            currency: cur,
+            orderId: _lastOrderId,
+            transactionTime: nowFormatted,
+            errorMessage: cleanError,
+          ),
+        ),
+      );
+    }
+  }
+
+  void _handleBack() {
+    if (_checkoutStep == 1 && _isGroup) {
+      setState(() => _checkoutStep = 0);
+      return;
+    }
+    Navigator.of(context).pop(false);
   }
 
   @override
@@ -163,194 +317,586 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     final s = _summary;
     final cur = s?.currency ?? widget.plan.currency;
 
-    return Scaffold(
-      backgroundColor: SafeColors.bg,
-      appBar: const SafeAppBar(
-        title: 'Order Summary',
-        subtitle: 'Apply coupon & review GST before payment',
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPlanHeaderCard(),
-            if (widget.plan.planType == 'group') ...[
-              SizedBox(height: 14.h),
-              _buildSeatSelector(),
-            ],
-            SizedBox(height: 14.h),
-            _buildCouponCard(),
-            SizedBox(height: 14.h),
-            _buildPriceBreakdownCard(s, cur),
-            SizedBox(height: 22.h),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: (_isLoading || _isPaying || s == null) ? null : _proceedToPayment,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: SafeColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 14.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
-                ),
-                child: Text(
-                  _isPaying
-                      ? 'Opening Payment...'
-                      : s != null
-                          ? 'Proceed to Pay ($cur ${s.finalAmount.toStringAsFixed(2)})'
-                          : 'Loading...',
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold),
-                ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: Scaffold(
+        backgroundColor: SafetyA4Colors.background,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                children: [
+                  _buildHeader(context),
+                  _buildTwoStepStepper(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        14.w.clamp(12.0, 20.0),
+                        6.h,
+                        14.w.clamp(12.0, 20.0),
+                        16.h,
+                      ),
+                      child: _checkoutStep == 0
+                          ? _buildSeatsStep(cur)
+                          : _buildReviewAndPayStep(s, cur),
+                    ),
+                  ),
+                  _buildBottomCta(s, cur),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildPlanHeaderCard() {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: SafeColors.border),
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14.w.clamp(12.0, 20.0),
+        10.h,
+        14.w.clamp(12.0, 20.0),
+        8.h,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEDE9FE),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Text(
-                  '${widget.plan.featureType == 'safe_zone' ? 'SAFE ZONE' : 'SAFE ROUTE'} • ${widget.plan.planType.toUpperCase()}',
+          AppBackButton(onTap: _handleBack),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Checkout',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.bold,
-                    color: SafeColors.primary,
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 18.sp.clamp(17.0, 20.0),
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 1.h),
+                Text(
+                  widget.plan.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interRegular,
+                    fontSize: 11.5.sp.clamp(10.5, 13.0),
+                    color: SafetyA4Colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTwoStepStepper() {
+    Widget node(int idx, String label) {
+      final done = _checkoutStep > idx || (!_isGroup && idx == 0);
+      final active = _checkoutStep == idx;
+      final bg = done
+          ? SafetyA4Colors.success
+          : (active ? SafetyA4Colors.primary : SafetyA4Colors.surface);
+      final border = done
+          ? SafetyA4Colors.success
+          : (active ? SafetyA4Colors.primary : SafetyA4Colors.border);
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 22.w,
+            height: 22.w,
+            decoration: BoxDecoration(
+              color: bg,
+              shape: BoxShape.circle,
+              border: Border.all(color: border, width: 1.5),
+            ),
+            alignment: Alignment.center,
+            child: done
+                ? Icon(Icons.check_rounded, size: 13.sp, color: Colors.white)
+                : Text(
+                    '${idx + 1}',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : SafetyA4Colors.chevronMuted,
+                    ),
+                  ),
+          ),
+          SizedBox(width: 6.w),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.sp.clamp(11.0, 13.0),
+              fontFamily: FontFamily.interSemiBold,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+              color: active || done
+                  ? SafetyA4Colors.textPrimary
+                  : SafetyA4Colors.chevronMuted,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14.w.clamp(12.0, 20.0),
+        2.h,
+        14.w.clamp(12.0, 20.0),
+        8.h,
+      ),
+      child: Row(
+        children: [
+          node(0, _isGroup ? 'Seats' : 'Plan'),
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: EdgeInsets.symmetric(horizontal: 10.w),
+              color: (_checkoutStep > 0 || !_isGroup)
+                  ? SafetyA4Colors.success
+                  : SafetyA4Colors.border,
+            ),
+          ),
+          node(1, 'Review & Pay'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeatsStep(String cur) {
+    final unit = widget.plan.pricePerMember;
+    final quickSeats = [2, 5, 10, 20].where((q) {
+      final minOk = q >= widget.plan.minMembers;
+      final maxOk =
+          widget.plan.maxMembers == null || q <= widget.plan.maxMembers!;
+      return minOk && maxOk;
+    }).toList();
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+          decoration: BoxDecoration(
+            color: SafetyA4Colors.surface,
+            borderRadius: BorderRadius.circular(18.r),
+            border: Border.all(color: SafetyA4Colors.border),
+          ),
+          child: Column(
+            children: [
+              Text(
+                'How many members to track?',
+                style: TextStyle(
+                  fontSize: 13.sp.clamp(12.0, 14.0),
+                  fontFamily: FontFamily.interMedium,
+                  color: SafetyA4Colors.textSecondary,
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _circleStepBtn(
+                    icon: Icons.remove_rounded,
+                    enabled: _seats > widget.plan.minMembers,
+                    onTap: () {
+                      setState(() => _seats--);
+                      _fetchSummary();
+                    },
+                  ),
+                  SizedBox(width: 22.w),
+                  Text(
+                    '$_seats',
+                    style: TextStyle(
+                      fontSize: 30.sp.clamp(26.0, 34.0),
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w800,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(width: 22.w),
+                  _circleStepBtn(
+                    icon: Icons.add_rounded,
+                    enabled: widget.plan.maxMembers == null ||
+                        _seats < widget.plan.maxMembers!,
+                    onTap: () {
+                      setState(() => _seats++);
+                      _fetchSummary();
+                    },
+                  ),
+                ],
+              ),
+              SizedBox(height: 10.h),
+              Text(
+                '$cur ${unit.toStringAsFixed(0)} × $_seats = $cur ${(unit * _seats).toStringAsFixed(0)} / ${widget.plan.billingInterval}',
+                style: TextStyle(
+                  fontSize: 12.sp.clamp(11.0, 13.0),
+                  fontFamily: FontFamily.interSemiBold,
+                  fontWeight: FontWeight.w600,
+                  color: SafetyA4Colors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (quickSeats.isNotEmpty) ...[
+          SizedBox(height: 12.h),
+          Row(
+            children: quickSeats
+                .map(
+                  (q) => Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.w),
+                      child: GestureDetector(
+                        onTap: () {
+                          if (_seats != q) {
+                            setState(() => _seats = q);
+                            _fetchSummary();
+                          }
+                        },
+                        child: Container(
+                          padding: EdgeInsets.symmetric(vertical: 9.h),
+                          decoration: BoxDecoration(
+                            color: _seats == q
+                                ? SafetyA4Colors.primarySoft
+                                : SafetyA4Colors.surface,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(
+                              color: _seats == q
+                                  ? SafetyA4Colors.primary
+                                  : SafetyA4Colors.border,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '$q seats',
+                              style: TextStyle(
+                                fontSize: 12.sp.clamp(11.0, 13.0),
+                                fontFamily: FontFamily.interBold,
+                                fontWeight: FontWeight.w700,
+                                color: _seats == q
+                                    ? SafetyA4Colors.primaryDark
+                                    : SafetyA4Colors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _circleStepBtn({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: enabled ? SafetyA4Colors.primarySoft : SafetyA4Colors.listTileBg,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: enabled
+                  ? SafetyA4Colors.plansBorder
+                  : SafetyA4Colors.border,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 20.sp,
+            color: enabled ? SafetyA4Colors.primary : Colors.grey.shade400,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReviewAndPayStep(SafeOrderSummaryModel? s, String cur) {
+    final finalAmt = s != null
+        ? s.finalAmount.toStringAsFixed(2)
+        : (widget.plan.pricePerMember * _seats).toStringAsFixed(2);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Bold A4 Total Payable Hero Card
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: SafetyA4Colors.primaryDark,
+            borderRadius: BorderRadius.circular(20.r),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned(
+                top: -26.h,
+                right: -26.w,
+                child: Container(
+                  width: 100.w,
+                  height: 100.w,
+                  decoration: const BoxDecoration(
+                    color: SafetyA4Colors.primary,
+                    shape: BoxShape.circle,
                   ),
                 ),
               ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Total payable',
+                            style: TextStyle(
+                              fontSize: 11.5.sp.clamp(10.5, 12.5),
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            '$cur $finalAmt',
+                            style: TextStyle(
+                              fontSize: 24.sp.clamp(22.0, 28.0),
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            [
+                              if (_appliedCoupon != null)
+                                '$_appliedCoupon applied',
+                              'GST included',
+                            ].join(' · '),
+                            style: TextStyle(
+                              fontSize: 11.sp.clamp(10.0, 12.0),
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_isGroup)
+                      TextButton(
+                        onPressed: () => setState(() => _checkoutStep = 0),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.18),
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 8.h,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20.r),
+                          ),
+                        ),
+                        child: Text(
+                          '$_seats seats · Edit',
+                          style: TextStyle(
+                            fontSize: 11.sp.clamp(10.5, 12.0),
+                            fontFamily: FontFamily.interSemiBold,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 8.h),
-          Text(widget.plan.name, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
-          if (widget.plan.description != null) ...[
-            SizedBox(height: 4.h),
-            Text(widget.plan.description!, style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
+        ),
+        SizedBox(height: 12.h),
+        _buildCouponCard(s, cur),
+        SizedBox(height: 12.h),
+        _buildPriceBreakdownCard(s, cur),
+        SizedBox(height: 12.h),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 13.sp,
+              color: SafetyA4Colors.textSecondary,
+            ),
+            SizedBox(width: 5.w),
+            Text(
+              'UPI, Cards & Netbanking · Secured by Razorpay',
+              style: TextStyle(
+                fontSize: 11.sp.clamp(10.0, 12.0),
+                color: SafetyA4Colors.textSecondary,
+              ),
+            ),
           ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildSeatSelector() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: SafeColors.border),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text('Group Members (Seats)', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
-          Row(
-            children: [
-              IconButton(
-                onPressed: _seats > widget.plan.minMembers
-                    ? () {
-                        setState(() => _seats--);
-                        _fetchSummary();
-                      }
-                    : null,
-                icon: const Icon(Icons.remove_circle_outline),
-              ),
-              Text('$_seats', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
-              IconButton(
-                onPressed: (widget.plan.maxMembers == null || _seats < widget.plan.maxMembers!)
-                    ? () {
-                        setState(() => _seats++);
-                        _fetchSummary();
-                      }
-                    : null,
-                icon: const Icon(Icons.add_circle_outline),
-              ),
-            ],
+  Widget _buildCouponCard(SafeOrderSummaryModel? s, String cur) {
+    if (_appliedCoupon != null) {
+      final saved = s?.discountAmount ?? 0;
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE3F4EB),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+            color: SafetyA4Colors.success.withValues(alpha: 0.28),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 24.w,
+              height: 24.w,
+              decoration: const BoxDecoration(
+                color: SafetyA4Colors.success,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.check_rounded, size: 14.sp, color: Colors.white),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$_appliedCoupon applied',
+                    style: TextStyle(
+                      fontSize: 12.5.sp.clamp(11.5, 13.5),
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
+                  ),
+                  if (saved > 0)
+                    Text(
+                      '$cur ${saved.toStringAsFixed(2)} saved',
+                      style: TextStyle(
+                        fontSize: 11.sp.clamp(10.5, 12.0),
+                        fontFamily: FontFamily.interSemiBold,
+                        color: SafetyA4Colors.success,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: _removeCoupon,
+              child: Text(
+                'Remove',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontFamily: FontFamily.interSemiBold,
+                  color: SafetyA4Colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
-  Widget _buildCouponCard() {
+    final hasError = _couponError != null && _couponError!.isNotEmpty;
     return Container(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: SafeColors.border),
+        color: SafetyA4Colors.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(
+          color: hasError ? SafetyA4Colors.danger : SafetyA4Colors.border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Coupon Code', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
-          SizedBox(height: 10.h),
           Row(
             children: [
+              Icon(
+                Icons.local_offer_outlined,
+                size: 16.sp,
+                color: SafetyA4Colors.primary,
+              ),
+              SizedBox(width: 8.w),
               Expanded(
                 child: TextField(
                   controller: _couponController,
                   textCapitalization: TextCapitalization.characters,
-                  enabled: _appliedCoupon == null,
+                  style: TextStyle(
+                    fontSize: 12.5.sp.clamp(12.0, 13.5),
+                    fontFamily: FontFamily.interSemiBold,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
                   decoration: InputDecoration(
-                    hintText: 'Enter promo / coupon code',
-                    filled: true,
-                    fillColor: SafeColors.searchBg,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10.r),
-                      borderSide: BorderSide.none,
+                    hintText: 'Have a promo code? Enter here',
+                    hintStyle: TextStyle(
+                      fontSize: 12.sp.clamp(11.0, 13.0),
+                      color: SafetyA4Colors.chevronMuted,
                     ),
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(vertical: 6.h),
                   ),
                 ),
               ),
-              SizedBox(width: 10.w),
-              if (_appliedCoupon == null)
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _applyCoupon,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: SafeColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+              TextButton(
+                onPressed: _isLoading ? null : _applyCoupon,
+                child: Text(
+                  'Apply',
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.primary,
                   ),
-                  child: const Text('Apply'),
-                )
-              else
-                TextButton(
-                  onPressed: _removeCoupon,
-                  child: const Text('Remove', style: TextStyle(color: Colors.red)),
                 ),
+              ),
             ],
           ),
-          if (_appliedCoupon != null) ...[
-            SizedBox(height: 6.h),
+          if (hasError) ...[
+            SizedBox(height: 4.h),
             Text(
-              'Coupon $_appliedCoupon applied!',
-              style: TextStyle(fontSize: 12.sp, color: Colors.green.shade700, fontWeight: FontWeight.w600),
+              _couponError!,
+              style: TextStyle(
+                fontSize: 11.sp.clamp(10.5, 12.0),
+                fontFamily: FontFamily.interMedium,
+                color: SafetyA4Colors.danger,
+              ),
             ),
-          ],
-          if (_couponError != null) ...[
-            SizedBox(height: 6.h),
-            Text(_couponError!, style: TextStyle(fontSize: 12.sp, color: Colors.red)),
           ],
         ],
       ),
@@ -359,30 +905,44 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
 
   Widget _buildPriceBreakdownCard(SafeOrderSummaryModel? s, String cur) {
     if (_isLoading && s == null) {
-      return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: CircularProgressIndicator(color: SafetyA4Colors.primary),
+        ),
+      );
     }
     if (s == null) return const SizedBox.shrink();
 
     Widget row(String label, String val, {bool bold = false, Color? valColor}) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: 5.h),
+        padding: EdgeInsets.symmetric(vertical: 4.h),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               label,
               style: TextStyle(
-                fontSize: bold ? 15.sp : 13.sp,
-                fontWeight: bold ? FontWeight.bold : FontWeight.w500,
-                color: bold ? Colors.black87 : Colors.grey.shade700,
+                fontSize: bold
+                    ? 13.5.sp.clamp(12.5, 15.0)
+                    : 12.sp.clamp(11.0, 13.0),
+                fontFamily: bold ? FontFamily.interBold : FontFamily.interMedium,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                color: bold
+                    ? SafetyA4Colors.textPrimary
+                    : SafetyA4Colors.textSecondary,
               ),
             ),
             Text(
               val,
               style: TextStyle(
-                fontSize: bold ? 16.sp : 13.sp,
-                fontWeight: bold ? FontWeight.bold : FontWeight.w600,
-                color: valColor ?? (bold ? SafeColors.primary : Colors.black87),
+                fontSize: bold
+                    ? 14.5.sp.clamp(13.5, 16.0)
+                    : 12.sp.clamp(11.0, 13.0),
+                fontFamily:
+                    bold ? FontFamily.interBold : FontFamily.interSemiBold,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+                color: valColor ?? SafetyA4Colors.textPrimary,
               ),
             ),
           ],
@@ -391,45 +951,85 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
 
     final isSingle = s.plan.planType == 'single';
-    final unitPrice = s.plan.pricePerMember > 0
-        ? s.plan.pricePerMember
-        : (s.purchasedSeats > 0 ? (s.subtotal / s.purchasedSeats) : s.subtotal);
-    final taxableAmount = (s.subtotal - s.discountAmount).clamp(0.0, double.infinity);
-
     return Container(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SafetyA4Colors.surface,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: SafeColors.border),
+        border: Border.all(color: SafetyA4Colors.border),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Price Summary', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
-          SizedBox(height: 8.h),
-          row(
-            isSingle ? 'Single User Plan Price' : 'Price per Member',
-            '$cur ${unitPrice.toStringAsFixed(2)}',
-          ),
-          row(
-            isSingle ? 'Monitored Users' : 'Selected Members',
-            isSingle ? '1 User' : '${s.purchasedSeats} Members',
-          ),
           row(
             isSingle
-                ? 'Subtotal (1 User)'
-                : 'Subtotal (${s.purchasedSeats} × $cur ${unitPrice.toStringAsFixed(2)})',
+                ? 'Subtotal (1 user)'
+                : 'Subtotal (${s.purchasedSeats} seats)',
             '$cur ${s.subtotal.toStringAsFixed(2)}',
           ),
-          if (s.discountAmount > 0) ...[
-            row('Coupon Discount', '- $cur ${s.discountAmount.toStringAsFixed(2)}', valColor: Colors.green.shade700),
-            row('Amount After Discount', '$cur ${taxableAmount.toStringAsFixed(2)}'),
-          ],
-          row('GST (${s.gstPercent.toStringAsFixed(0)}%)', '$cur ${s.gstAmount.toStringAsFixed(2)}'),
-          const Divider(),
-          row('Total Payable', '$cur ${s.finalAmount.toStringAsFixed(2)}', bold: true),
+          if (s.discountAmount > 0)
+            row(
+              'Coupon ${_appliedCoupon ?? ''}'.trim(),
+              '- $cur ${s.discountAmount.toStringAsFixed(2)}',
+              valColor: SafetyA4Colors.success,
+            ),
+          row(
+            'GST (${s.gstPercent.toStringAsFixed(0)}%)',
+            '$cur ${s.gstAmount.toStringAsFixed(2)}',
+          ),
+          const Divider(height: 14, color: SafetyA4Colors.divider),
+          row('Total', '$cur ${s.finalAmount.toStringAsFixed(2)}', bold: true),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBottomCta(SafeOrderSummaryModel? s, String cur) {
+    final finalAmt = s != null
+        ? s.finalAmount.toStringAsFixed(2)
+        : (widget.plan.pricePerMember * _seats).toStringAsFixed(2);
+
+    String label;
+    VoidCallback? onPressed;
+
+    if (_checkoutStep == 0) {
+      label = 'Next: Review & Pay';
+      onPressed = () => setState(() => _checkoutStep = 1);
+    } else {
+      label = _isPaying ? 'Opening Payment...' : 'Pay $cur $finalAmt';
+      onPressed = (_isLoading || _isPaying || s == null)
+          ? null
+          : _proceedToPayment;
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14.w.clamp(12.0, 20.0),
+        8.h,
+        14.w.clamp(12.0, 20.0),
+        14.h,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48.h.clamp(46.0, 52.0),
+        child: ElevatedButton(
+          onPressed: onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: SafetyA4Colors.primary,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14.r),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5.sp.clamp(12.5, 15.0),
+              fontFamily: FontFamily.interBold,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ),
     );
   }
