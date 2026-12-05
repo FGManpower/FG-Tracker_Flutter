@@ -35,13 +35,14 @@ class SeatStepperCard extends StatelessWidget {
               children: [
                 Text(
                   'Number of Member Seats',
-                  style: planInter(size: 15.sp, weight: FontWeight.w700),
+                  style: planInter(
+                      size: planFs(14, 13, 15), weight: FontWeight.w700),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   'Assign to any group members after payment',
                   style: planInter(
-                    size: 12.sp,
+                    size: planFs(11, 10, 12),
                     color: PlanSwipeColors.textSecondary,
                   ),
                 ),
@@ -109,7 +110,8 @@ class SeatStepper extends StatelessWidget {
                 child: Text(
                   '$seats',
                   key: ValueKey<int>(seats),
-                  style: planInter(size: 20.sp, weight: FontWeight.w700),
+                  style: planInter(
+                      size: planFs(17, 15, 19), weight: FontWeight.w700),
                 ),
               ),
             ),

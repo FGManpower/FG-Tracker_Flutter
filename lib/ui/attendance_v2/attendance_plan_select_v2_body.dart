@@ -52,20 +52,47 @@ class _AttendancePlanSelectV2BodyState
   static const Duration _pageDuration = Duration(milliseconds: 550);
   static const Curve _pageCurve = Cubic(.2, .8, .2, 1);
 
+  /// Loop: the PageView gets [_loopCopies] × plans pages and starts in the
+  /// middle, so the user can keep swiping left/right in a circle.
+  static const int _loopCopies = 1000;
+
   PageController? _pageController;
 
-  /// Page currently centred in the slider (visual only).
-  int _visualIndex = 0;
+  /// Raw PageView page currently centred (visual only).
+  int _visualPage = 0;
 
-  /// Target page while a tap-triggered animation runs; page-change events
-  /// in between are ignored so intermediate plans are not selected.
+  /// Raw target page while a tap-triggered animation runs; page-change
+  /// events in between are ignored so intermediate plans are not selected.
   int? _animatingTo;
+
+  int get _len => widget.plans.length;
+  bool get _loop => _len > 1;
+  int get _itemCount => _loop ? _len * _loopCopies : _len;
+
+  /// Plan index for a raw page.
+  int _planIndexOf(int rawPage) => _len == 0 ? 0 : rawPage % _len;
+
+  /// Plan index of the centred card.
+  int get _visualIndex => _planIndexOf(_visualPage);
 
   int get _selectedIndex {
     final sel = widget.selectedPlan;
     if (sel == null) return 0;
     final i = widget.plans.indexWhere((p) => p.id == sel.id);
     return i < 0 ? 0 : i;
+  }
+
+  /// Raw page in the middle of the loop for a plan index.
+  int _homePage(int planIndex) =>
+      _loop ? _len * (_loopCopies ~/ 2) + planIndex : planIndex;
+
+  /// Nearest raw page (shortest way round the circle) showing [planIndex].
+  int _nearestRawPage(int planIndex) {
+    if (!_loop) return planIndex;
+    var delta = planIndex - _visualIndex;
+    if (delta > _len / 2) delta -= _len;
+    if (delta < -_len / 2) delta += _len;
+    return _visualPage + delta;
   }
 
   @override
@@ -76,11 +103,19 @@ class _AttendancePlanSelectV2BodyState
 
   void _ensureController() {
     if (_pageController != null || widget.plans.isEmpty) return;
-    _visualIndex = _selectedIndex;
+    _visualPage = _homePage(_selectedIndex);
     _pageController = PageController(
       viewportFraction: _viewportFraction,
-      initialPage: _visualIndex,
+      initialPage: _visualPage,
     );
+  }
+
+  void _jumpAfterFrame(int rawPage) {
+    final ctrl = _pageController;
+    if (ctrl == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ctrl.hasClients) ctrl.jumpToPage(rawPage);
+    });
   }
 
   @override
@@ -88,15 +123,17 @@ class _AttendancePlanSelectV2BodyState
     super.didUpdateWidget(oldWidget);
     _ensureController();
     final ctrl = _pageController;
-    if (ctrl == null || _animatingTo != null) return;
+    if (ctrl == null || _animatingTo != null || _len == 0) return;
+    // Plan list size changed (refresh) → re-centre the loop.
+    if (oldWidget.plans.length != _len) {
+      _visualPage = _homePage(_selectedIndex);
+      _jumpAfterFrame(_visualPage);
+      return;
+    }
     final target = _selectedIndex;
     if (target != _visualIndex) {
-      _visualIndex = target;
-      if (ctrl.hasClients) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && ctrl.hasClients) ctrl.jumpToPage(target);
-        });
-      }
+      _visualPage = _nearestRawPage(target);
+      _jumpAfterFrame(_visualPage);
     }
   }
 
@@ -106,36 +143,35 @@ class _AttendancePlanSelectV2BodyState
     super.dispose();
   }
 
-  void _onPageChanged(int index) {
-    if (_animatingTo != null) {
-      setState(() => _visualIndex = index);
-      return;
-    }
-    setState(() => _visualIndex = index);
-    widget.onSelectPlan(widget.plans[index]);
+  void _onPageChanged(int rawPage) {
+    setState(() => _visualPage = rawPage);
+    if (_animatingTo != null) return;
+    widget.onSelectPlan(widget.plans[_planIndexOf(rawPage)]);
   }
 
-  Future<void> _goToPage(int index) async {
+  /// Dot tap: go the short way round to [planIndex].
+  Future<void> _goToPlan(int planIndex) =>
+      _goToRawPage(_nearestRawPage(planIndex));
+
+  /// Card tap / dot tap: animate to [rawPage] and select its plan.
+  Future<void> _goToRawPage(int rawPage) async {
     final ctrl = _pageController;
     if (ctrl == null || !ctrl.hasClients) return;
-    if (index == _visualIndex) {
-      widget.onSelectPlan(widget.plans[index]);
-      return;
-    }
-    widget.onSelectPlan(widget.plans[index]);
+    widget.onSelectPlan(widget.plans[_planIndexOf(rawPage)]);
+    if (rawPage == _visualPage) return;
     final disableAnim = MediaQuery.disableAnimationsOf(context);
     if (disableAnim) {
-      ctrl.jumpToPage(index);
-      setState(() => _visualIndex = index);
+      ctrl.jumpToPage(rawPage);
+      setState(() => _visualPage = rawPage);
       return;
     }
-    _animatingTo = index;
+    _animatingTo = rawPage;
     try {
-      await ctrl.animateToPage(index,
+      await ctrl.animateToPage(rawPage,
           duration: _pageDuration, curve: _pageCurve);
     } finally {
       _animatingTo = null;
-      if (mounted) setState(() => _visualIndex = index);
+      if (mounted) setState(() => _visualPage = rawPage);
     }
   }
 
@@ -222,13 +258,14 @@ class _AttendancePlanSelectV2BodyState
                   'Select Attendance Plan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: planInter(size: 21.sp, weight: FontWeight.w700),
+                  style: planInter(
+                      size: planFs(18, 16, 20), weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Price per member',
                   style: planInter(
-                    size: 13.sp,
+                    size: planFs(11, 10, 13),
                     color: PlanSwipeColors.textSecondary,
                   ),
                 ),
@@ -273,21 +310,21 @@ class _AttendancePlanSelectV2BodyState
                   height: sliderHeight,
                   child: PageView.builder(
                     controller: _pageController,
-                    itemCount: widget.plans.length,
+                    itemCount: _itemCount,
                     onPageChanged: _onPageChanged,
                     clipBehavior: Clip.none,
                     itemBuilder: (context, i) {
-                      final plan = widget.plans[i];
+                      final plan = widget.plans[_planIndexOf(i)];
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(7, 6, 7, 34),
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: PlanSwipeCard(
                             plan: plan,
-                            isActive: i == _visualIndex,
+                            isActive: i == _visualPage,
                             isSelected: widget.selectedPlan?.id == plan.id,
                             height: cardHeight,
-                            onTap: () => _goToPage(i),
+                            onTap: () => _goToRawPage(i),
                             disableAnimations: disableAnim,
                           ),
                         ),
@@ -309,7 +346,7 @@ class _AttendancePlanSelectV2BodyState
                     return 'Select ${p.name} '
                         '${formatAttendanceCurrency(p.pricePerMember, p.currency)}';
                   },
-                  onTapDot: _goToPage,
+                  onTapDot: _goToPlan,
                   disableAnimations: disableAnim,
                 ),
               ),
@@ -401,7 +438,7 @@ class _AttendancePlanSelectV2BodyState
               Text(
                 widget.error!,
                 textAlign: TextAlign.center,
-                style: planInter(size: 13.sp),
+                style: planInter(size: planFs(13, 12, 14)),
               ),
               SizedBox(height: 16.h),
               AttendanceV2PrimaryButton(
@@ -429,7 +466,7 @@ class _AttendancePlanSelectV2BodyState
             'No Attendance plans configured for ${widget.currency}.',
             textAlign: TextAlign.center,
             style: planInter(
-              size: 13.5.sp,
+              size: planFs(13, 12, 14),
               color: PlanSwipeColors.textSecondary,
             ),
           ),

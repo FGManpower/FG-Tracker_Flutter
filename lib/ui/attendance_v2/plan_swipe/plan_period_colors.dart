@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// UI-only colour + typography tokens for the "Select Attendance Plan"
 /// swipe-card screen. No business logic lives here.
@@ -83,3 +84,8 @@ TextStyle planInter({
     height: height,
   );
 }
+
+/// Responsive font size, same convention as the app's SafeAppBar:
+/// scales with screen width (375 design) but stays within [min, max].
+double planFs(double base, double min, double max) =>
+    base.sp.clamp(min, max).toDouble();

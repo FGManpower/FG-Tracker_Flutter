@@ -57,11 +57,11 @@ class PlanSwipeCard extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned(
-                      top: -50,
-                      right: -50,
+                      top: -50.w,
+                      right: -50.w,
                       child: Container(
-                        width: 180,
-                        height: 180,
+                        width: 180.w.clamp(150.0, 210.0),
+                        height: 180.w.clamp(150.0, 210.0),
                         decoration: BoxDecoration(
                           color: palette.main,
                           shape: BoxShape.circle,
@@ -79,10 +79,10 @@ class PlanSwipeCard extends StatelessWidget {
                                 plan.billingInterval.toUpperCase(),
                                 bgAlpha: 0.18,
                                 style: planInter(
-                                  size: 11.sp,
+                                  size: planFs(10, 9, 11),
                                   weight: FontWeight.w700,
                                   color: Colors.white,
-                                  letterSpacing: 11.sp * 0.06,
+                                  letterSpacing: planFs(10, 9, 11) * 0.06,
                                 ),
                               ),
                               const Spacer(),
@@ -99,7 +99,7 @@ class PlanSwipeCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: planInter(
-                              size: 16.sp,
+                              size: planFs(14, 13, 16),
                               weight: FontWeight.w700,
                               color: Colors.white.withValues(alpha: 0.9),
                             ),
@@ -115,7 +115,7 @@ class PlanSwipeCard extends StatelessWidget {
                                 Text(
                                   price,
                                   style: planInter(
-                                    size: 52.sp,
+                                    size: planFs(40, 34, 46),
                                     weight: FontWeight.w700,
                                     color: Colors.white,
                                     height: 1.1,
@@ -125,7 +125,7 @@ class PlanSwipeCard extends StatelessWidget {
                                 Text(
                                   '/ member',
                                   style: planInter(
-                                    size: 14.sp,
+                                    size: planFs(12, 11, 13),
                                     color: Colors.white.withValues(alpha: 0.85),
                                   ),
                                 ),
@@ -163,7 +163,7 @@ class PlanSwipeCard extends StatelessWidget {
         text,
         bgAlpha: 0.16,
         style: planInter(
-          size: 12.sp,
+          size: planFs(11, 10, 12),
           weight: FontWeight.w600,
           color: Colors.white,
         ),

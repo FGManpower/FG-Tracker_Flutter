@@ -43,7 +43,7 @@ class PlanTotalBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: planInter(
-                    size: 12.sp,
+                    size: planFs(11, 10, 12),
                     color: PlanSwipeColors.textSecondary,
                   ),
                 ),
@@ -72,7 +72,8 @@ class PlanTotalBar extends StatelessWidget {
                     child: Text(
                       total,
                       key: ValueKey<String>(total),
-                      style: planInter(size: 26.sp, weight: FontWeight.w700),
+                      style: planInter(
+                          size: planFs(22, 20, 24), weight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -82,7 +83,7 @@ class PlanTotalBar extends StatelessWidget {
           SizedBox(width: 12.w),
           AnimatedContainer(
             duration: dur,
-            height: 54,
+            height: 50.h.clamp(46.0, 54.0),
             decoration: BoxDecoration(
               color: accent,
               borderRadius: BorderRadius.circular(16),
@@ -100,7 +101,7 @@ class PlanTotalBar extends StatelessWidget {
                       Text(
                         'Continue',
                         style: planInter(
-                          size: 16.sp,
+                          size: planFs(15, 14, 16),
                           weight: FontWeight.w700,
                           color: Colors.white,
                         ),
