@@ -16,6 +16,7 @@ import 'package:fgtracker/app/modules/banners/Views/banner_map_location_picker_s
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -101,7 +102,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
     if (_ctaType == 'whatsapp') {
       final phoneDigits =
-          _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+      _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
       if (phoneDigits.isEmpty) return null;
       final dialDigits = _selectedDialCode.replaceAll(RegExp(r'[^0-9]'), '');
       final base = 'https://wa.me/$dialDigits$phoneDigits';
@@ -114,7 +115,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
     if (_ctaType == 'phone') {
       final phoneDigits =
-          _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+      _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
       if (phoneDigits.isEmpty) return null;
       final dial = _selectedDialCode.startsWith('+')
           ? _selectedDialCode
@@ -196,7 +197,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       });
       Fluttertoast.showToast(
         msg:
-            'Coupon ${res.code} applied! Saved ${widget.plan.pricing.formatAmount(res.discountAmount)}',
+        'Coupon ${res.code} applied! Saved ${widget.plan.pricing.formatAmount(res.discountAmount)}',
       );
     } catch (e) {
       if (mounted) {
@@ -375,27 +376,27 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       final int bannerId = _pendingBannerId ??
           (_isRenew
               ? await BannerRepo.renewBanner(
-                  bannerId: widget.renewBanner!.id,
-                  planId: widget.plan.id,
-                  slotNumber: _selectedSlot!,
-                  startDate: _formattedDate,
-                )
+            bannerId: widget.renewBanner!.id,
+            planId: widget.plan.id,
+            slotNumber: _selectedSlot!,
+            startDate: _formattedDate,
+          )
               : await BannerRepo.createDraft(
-                  planId: widget.plan.id,
-                  slotNumber: _selectedSlot!,
-                  startDate: _formattedDate,
-                  targetScope: _targetScope,
-                  targetState: _stateCtrl.text,
-                  targetCity: _cityCtrl.text,
-                  targetLocality: _localityCtrl.text,
-                  targetPincode: _pincodeCtrl.text,
-                  targetLocations: _selectedLocations,
-                  title: _titleCtrl.text,
-                  description: _descCtrl.text,
-                  targetUrl: _buildNormalizedTargetUrl(),
-                  ctaText: _ctaType == 'none' ? null : _ctaCtrl.text,
-                  imageFile: _pickedImage!,
-                ));
+            planId: widget.plan.id,
+            slotNumber: _selectedSlot!,
+            startDate: _formattedDate,
+            targetScope: _targetScope,
+            targetState: _stateCtrl.text,
+            targetCity: _cityCtrl.text,
+            targetLocality: _localityCtrl.text,
+            targetPincode: _pincodeCtrl.text,
+            targetLocations: _selectedLocations,
+            title: _titleCtrl.text,
+            description: _descCtrl.text,
+            targetUrl: _buildNormalizedTargetUrl(),
+            ctaText: _ctaType == 'none' ? null : _ctaCtrl.text,
+            imageFile: _pickedImage!,
+          ));
       _pendingBannerId = bannerId;
 
       final order = await BannerRepo.createOrder(
@@ -434,8 +435,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   bool _isPendingMessage(String? msg) {
     final lower = (msg ?? '').toLowerCase();
     return (lower.contains('pending') ||
-            lower.contains('awaiting') ||
-            lower.contains('processing')) &&
+        lower.contains('awaiting') ||
+        lower.contains('processing')) &&
         !lower.contains('fail') &&
         !lower.contains('decline') &&
         !lower.contains('error') &&
@@ -460,7 +461,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           durationName: '${widget.plan.durationDays} days',
           memberCount: 1,
           amountPaid:
-              order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+          order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
           transactionTime: _nowFormatted(),
           orderId: order?.orderId ?? razorpayOrderId,
           currency: order?.currency ?? widget.plan.pricing.currency,
@@ -489,7 +490,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           durationName: '${widget.plan.durationDays} days',
           memberCount: 1,
           amountPaid:
-              order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+          order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
           transactionTime: _nowFormatted(),
           errorMessage: reason,
           orderId: order?.orderId ?? order?.razorpayOrderId,
@@ -515,7 +516,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       if (mounted) {
         setState(() => _isSubmitting = false);
         Get.offAll(
-          () => WalkieTalkiePurchaseSuccessScreen(
+              () => WalkieTalkiePurchaseSuccessScreen(
             source: 'banner',
             isTeam: true,
             planTitle: widget.plan.name,
@@ -524,7 +525,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             paymentId: response.paymentId,
             orderId: order?.orderId ?? response.orderId,
             amountPaid:
-                order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+            order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
             paymentMethod: appL10n.walkiePlan_payMethodRazorpay,
             transactionTime: _nowFormatted(),
             currency: order?.currency ?? widget.plan.pricing.currency,
@@ -591,8 +592,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   bool get _isBannerStepReady =>
       _pickedImage != null &&
-      _titleCtrl.text.trim().isNotEmpty &&
-      _hasValidBannerDestination;
+          _titleCtrl.text.trim().isNotEmpty &&
+          _hasValidBannerDestination;
 
   String? _destinationErrorText() {
     if (!_showBannerValidation || _ctaType == 'none') return null;
@@ -944,19 +945,19 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             decoration: BoxDecoration(
               gradient: hasSelection
                   ? const LinearGradient(
-                      colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
+                colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
                   : null,
               color: hasSelection ? null : const Color(0xFFF4F1FA),
               borderRadius: BorderRadius.circular(12.r),
               border: hasSelection
                   ? null
                   : Border.all(
-                      color: AppColors.primaryDarkblue.withValues(alpha: 0.35),
-                      width: 1.2,
-                    ),
+                color: AppColors.primaryDarkblue.withValues(alpha: 0.35),
+                width: 1.2,
+              ),
             ),
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             child: Column(
@@ -968,7 +969,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                       : Icons.touch_app_outlined,
                   size: 22.sp,
                   color:
-                      hasSelection ? Colors.white : AppColors.primaryDarkblue,
+                  hasSelection ? Colors.white : AppColors.primaryDarkblue,
                 ),
                 SizedBox(height: 5.h),
                 Text(
@@ -982,7 +983,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     fontFamily: FontFamily.interBold,
                     fontWeight: FontWeight.w700,
                     color:
-                        hasSelection ? Colors.white : AppColors.primaryDarkblue,
+                    hasSelection ? Colors.white : AppColors.primaryDarkblue,
                   ),
                 ),
               ],
@@ -994,9 +995,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(slotsCount.clamp(1, 14), (i) {
               final slotNum =
-                  _availability != null && i < _availability!.slots.length
-                      ? _availability!.slots[i].slotNumber
-                      : i + 1;
+              _availability != null && i < _availability!.slots.length
+                  ? _availability!.slots[i].slotNumber
+                  : i + 1;
               final isActive = _selectedSlot == slotNum;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
@@ -1084,12 +1085,15 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   Widget _buildGeoTargetCard() {
     final planFixedScope = widget.plan.targetScope != 'all';
+
     final scopes = planFixedScope
         ? [widget.plan.targetScope]
         : const ['all', 'state', 'city', 'pincode'];
 
-    IconData scopeIcon(String s) {
-      switch (s) {
+    final bool showDropdown = !planFixedScope && scopes.length > 1;
+
+    IconData scopeIcon(String scope) {
+      switch (scope) {
         case 'state':
           return Icons.map_outlined;
         case 'city':
@@ -1101,8 +1105,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       }
     }
 
-    String scopeLabel(String s) =>
-        s == 'all' ? 'Global (All Users)' : '${s.toUpperCase()} Wise';
+    String scopeLabel(String scope) {
+      return scope == 'all'
+          ? 'Global (All Users)'
+          : '${scope.toUpperCase()} Wise';
+    }
 
     return Container(
       padding: EdgeInsets.all(14.w),
@@ -1150,7 +1157,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               ),
               if (planFixedScope)
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8.w,
+                    vertical: 3.h,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFECEAF4),
                     borderRadius: BorderRadius.circular(20.r),
@@ -1168,64 +1178,61 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             ],
           ),
           SizedBox(height: 10.h),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_targetScope),
-            initialValue: _targetScope,
-            isExpanded: true,
-            dropdownColor: Colors.white,
-            borderRadius: BorderRadius.circular(14.r),
-            icon: Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: planFixedScope
-                  ? const Color(0xFF8A87A0)
-                  : AppColors.primaryDarkblue,
-              size: 22.sp,
-            ),
-            style: TextStyle(
-              fontSize: 13.5.sp,
-              fontFamily: FontFamily.interSemiBold,
-              fontWeight: FontWeight.w600,
-              color: AppColors.authTextNavy,
-            ),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: const Color(0xFFF4F1FA),
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 12.h,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(color: Color(0xFFE7E2F4)),
-              ),
-              disabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(color: Color(0xFFE7E2F4)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: AppColors.primaryDarkblue,
-                  width: 1.5,
+          if (showDropdown)
+            DropdownButtonHideUnderline(
+              child: DropdownButtonFormField<String>(
+                key: ValueKey(_targetScope),
+                initialValue: _targetScope,
+                isExpanded: true,
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+
+                // Dropdown arrow completely removed
+                icon: const SizedBox.shrink(),
+
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontFamily: FontFamily.interSemiBold,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.authTextNavy,
                 ),
-              ),
-            ),
-            items: scopes
-                .map(
-                  (s) => DropdownMenuItem(
-                    value: s,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: const Color(0xFFF4F1FA),
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 12.h,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                    borderSide: const BorderSide(
+                      color: Color(0xFFE7E2F4),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                    borderSide: const BorderSide(
+                      color: AppColors.primaryDarkblue,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                items: scopes
+                    .map(
+                      (scope) => DropdownMenuItem(
+                    value: scope,
                     child: Row(
                       children: [
                         Icon(
-                          scopeIcon(s),
+                          scopeIcon(scope),
                           size: 16.sp,
                           color: AppColors.primaryDarkblue,
                         ),
                         SizedBox(width: 8.w),
                         Expanded(
                           child: Text(
-                            scopeLabel(s),
+                            scopeLabel(scope),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1240,22 +1247,61 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     ),
                   ),
                 )
-                .toList(),
-            onChanged: planFixedScope
-                ? null
-                : (val) {
-                    if (val == null) return;
-                    setState(() {
-                      _targetScope = val;
-                      _selectedLocations.clear();
-                      _stateCtrl.clear();
-                      _cityCtrl.clear();
-                      _localityCtrl.clear();
-                      _pincodeCtrl.clear();
-                    });
-                    _fetchSlots();
-                  },
-          ),
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+
+                  setState(() {
+                    _targetScope = value;
+                    _selectedLocations.clear();
+                    _stateCtrl.clear();
+                    _cityCtrl.clear();
+                    _localityCtrl.clear();
+                    _pincodeCtrl.clear();
+                  });
+
+                  _fetchSlots();
+                },
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: 12.w,
+                vertical: 12.h,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF4F1FA),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: const Color(0xFFE7E2F4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    scopeIcon(_targetScope),
+                    size: 16.sp,
+                    color: AppColors.primaryDarkblue,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      scopeLabel(_targetScope),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.authTextNavy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (_targetScope != 'all') ...[
             SizedBox(height: 10.h),
             SizedBox(
@@ -1264,18 +1310,26 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 onPressed: _openMapLocationPicker,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: ToggleThemeData.darkPurple,
-                  side: BorderSide(color: ToggleThemeData.darkPurple),
-                  padding:
-                      EdgeInsets.symmetric(vertical: 11.h, horizontal: 12.w),
+                  side: BorderSide(
+                    color: ToggleThemeData.darkPurple,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    vertical: 11.h,
+                    horizontal: 12.w,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                 ),
-                icon: const Icon(Icons.map_outlined, size: 20),
+                icon: const Icon(
+                  Icons.map_outlined,
+                  size: 20,
+                ),
                 label: Text(
                   _selectedLocations.isEmpty
                       ? 'Pick Locations on Google Live Map'
-                      : 'Add / Edit Locations on Google Map (${_selectedLocations.length})',
+                      : 'Add / Edit Locations on Google Map '
+                      '(${_selectedLocations.length})',
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontFamily: FontFamily.interSemiBold,
@@ -1296,7 +1350,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   SizedBox(width: 6.w),
                   Expanded(
                     child: Text(
-                      'Please select at least 1 $_targetScope from the map to continue.',
+                      'Please select at least 1 $_targetScope '
+                          'from the map to continue.',
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontFamily: FontFamily.interMedium,
@@ -1314,13 +1369,15 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 spacing: 6.w,
                 runSpacing: 6.h,
                 children: _selectedLocations.asMap().entries.map((entry) {
-                  final loc = entry.value;
+                  final location = entry.value;
+
                   return Chip(
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    backgroundColor:
-                        ToggleThemeData.darkPurple.withValues(alpha: 0.08),
+                    materialTapTargetSize:
+                    MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: ToggleThemeData.darkPurple
+                        .withValues(alpha: 0.08),
                     label: Text(
-                      loc.shortLabel(_targetScope),
+                      location.shortLabel(_targetScope),
                       style: TextStyle(
                         fontSize: 11.sp,
                         color: ToggleThemeData.darkPurple,
@@ -1335,8 +1392,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     onDeleted: () {
                       setState(() {
                         _selectedLocations.removeAt(entry.key);
+
                         if (_selectedLocations.isNotEmpty) {
                           final first = _selectedLocations.first;
+
                           _stateCtrl.text = first.state;
                           _cityCtrl.text = first.city;
                           _localityCtrl.text = first.locality;
@@ -1348,6 +1407,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                           _pincodeCtrl.clear();
                         }
                       });
+
                       _fetchSlots();
                     },
                   );
@@ -1356,9 +1416,12 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             ] else ...[
               SizedBox(height: 6.h),
               Text(
-                'Tap above to select one or more ${_targetScope.toUpperCase()} locations from Google Live Map.',
+                'Tap above to select one or more '
+                    '${_targetScope.toUpperCase()} locations '
+                    'from Google Live Map.',
                 style: TextStyle(
                   fontSize: 11.sp,
+                  fontFamily: FontFamily.interRegular,
                   color: Colors.grey.shade600,
                 ),
               ),
@@ -1368,8 +1431,13 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 onPressed: _fetchSlots,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Check Area Slot Availability'),
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  size: 18,
+                ),
+                label: const Text(
+                  'Check Area Slot Availability',
+                ),
               ),
             ),
           ],
@@ -1413,9 +1481,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     } else {
       titleColor = AppColors.primaryThreeElementText;
       subColor =
-          !slot.planAllowed ? const Color(0xFF5B5873) : const Color(0xFF8A5A00);
+      !slot.planAllowed ? const Color(0xFF5B5873) : const Color(0xFF8A5A00);
       badgeBg =
-          !slot.planAllowed ? const Color(0xFFECEAF4) : const Color(0xFFFFF3D6);
+      !slot.planAllowed ? const Color(0xFFECEAF4) : const Color(0xFFFFF3D6);
     }
 
     return GestureDetector(
@@ -1428,33 +1496,33 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         decoration: BoxDecoration(
           gradient: selected
               ? const LinearGradient(
-                  colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
+            colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
               : null,
           color: selected
               ? null
               : (available
-                  ? AppColors.primaryBackground
-                  : const Color(0xFFF6F4FA)),
+              ? AppColors.primaryBackground
+              : const Color(0xFFF6F4FA)),
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: selected
                 ? AppColors.primaryDarkblue
                 : (available
-                    ? const Color(0xFFE7E2F4)
-                    : AppColors.textbordercolor),
+                ? const Color(0xFFE7E2F4)
+                : AppColors.textbordercolor),
             width: selected ? 1.5 : 1,
           ),
           boxShadow: selected
               ? [
-                  BoxShadow(
-                    color: AppColors.primaryDarkblue.withValues(alpha: 0.22),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
+            BoxShadow(
+              color: AppColors.primaryDarkblue.withValues(alpha: 0.22),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ]
               : null,
         ),
         child: Column(
@@ -1480,7 +1548,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                       fontFamily: FontFamily.interBold,
                       fontWeight: FontWeight.w800,
                       color:
-                          selected ? Colors.white : AppColors.primaryDarkblue,
+                      selected ? Colors.white : AppColors.primaryDarkblue,
                     ),
                   ),
                 ),
@@ -1516,8 +1584,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 available
                     ? 'Available'
                     : (!slot.planAllowed
-                        ? 'Not in plan'
-                        : 'Free ${slot.nextAvailableDate}'),
+                    ? 'Not in plan'
+                    : 'Free ${slot.nextAvailableDate}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1677,234 +1745,234 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           onTap: _pickAndCropImage,
           child: hasImage
               ? ClipRRect(
-                  borderRadius: BorderRadius.circular(14.r),
-                  child: AspectRatio(
-                    aspectRatio: 2 / 1,
-                    child: Stack(
-                      fit: StackFit.expand,
+            borderRadius: BorderRadius.circular(14.r),
+            child: AspectRatio(
+              aspectRatio: 2 / 1,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(_pickedImage!, fit: BoxFit.cover),
+                  // Dark gradient overlay so preview text/CTA stay crisp
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          AppColors.authTextNavy.withValues(alpha: 0.78),
+                        ],
+                        stops: const [0.35, 1.0],
+                      ),
+                    ),
+                  ),
+                  // Top-left Sponsored pill
+                  Positioned(
+                    left: 10.w,
+                    top: 10.h,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        'Sponsored',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          fontFamily: FontFamily.interSemiBold,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.authTextNavy,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Top-right Change button pill
+                  Positioned(
+                    right: 10.w,
+                    top: 10.h,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 5.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.authTextNavy
+                            .withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.edit_rounded,
+                              size: 12.sp, color: AppColors.white),
+                          SizedBox(width: 4.w),
+                          Text(
+                            'Change',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontFamily: FontFamily.interSemiBold,
+                              color: AppColors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Bottom text + CTA preview
+                  Positioned(
+                    left: 12.w,
+                    right: 12.w,
+                    bottom: 10.h,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Image.file(_pickedImage!, fit: BoxFit.cover),
-                        // Dark gradient overlay so preview text/CTA stay crisp
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                AppColors.authTextNavy.withValues(alpha: 0.78),
-                              ],
-                              stops: const [0.35, 1.0],
-                            ),
-                          ),
-                        ),
-                        // Top-left Sponsored pill
-                        Positioned(
-                          left: 10.w,
-                          top: 10.h,
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 3.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.white.withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(6.r),
-                            ),
-                            child: Text(
-                              'Sponsored',
-                              style: TextStyle(
-                                fontSize: 10.sp,
-                                fontFamily: FontFamily.interSemiBold,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.authTextNavy,
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Top-right Change button pill
-                        Positioned(
-                          right: 10.w,
-                          top: 10.h,
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10.w,
-                              vertical: 5.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.authTextNavy
-                                  .withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.edit_rounded,
-                                    size: 12.sp, color: AppColors.white),
-                                SizedBox(width: 4.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (liveTitle.isNotEmpty)
                                 Text(
-                                  'Change',
+                                  liveTitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    fontFamily: FontFamily.interBold,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.white,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              if (liveDesc.isNotEmpty) ...[
+                                SizedBox(height: 2.h),
+                                Text(
+                                  liveDesc,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 11.sp,
-                                    fontFamily: FontFamily.interSemiBold,
-                                    color: AppColors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        // Bottom text + CTA preview
-                        Positioned(
-                          left: 12.w,
-                          right: 12.w,
-                          bottom: 10.h,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (liveTitle.isNotEmpty)
-                                      Text(
-                                        liveTitle,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13.5.sp,
-                                          fontFamily: FontFamily.interBold,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.white,
-                                          height: 1.2,
-                                        ),
-                                      ),
-                                    if (liveDesc.isNotEmpty) ...[
-                                      SizedBox(height: 2.h),
-                                      Text(
-                                        liveDesc,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11.sp,
-                                          fontFamily: FontFamily.interRegular,
-                                          color: AppColors.white
-                                              .withValues(alpha: 0.88),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              if (_ctaType != 'none' && liveCta.isNotEmpty) ...[
-                                SizedBox(width: 8.w),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 10.w,
-                                    vertical: 5.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _ctaType == 'whatsapp'
-                                        ? const Color(0xFF16A34A)
-                                        : AppColors.primaryDarkblue,
-                                    borderRadius: BorderRadius.circular(20.r),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (_ctaType == 'whatsapp') ...[
-                                        Icon(Icons.chat_bubble_outline_rounded,
-                                            size: 11.sp,
-                                            color: AppColors.white),
-                                        SizedBox(width: 4.w),
-                                      ],
-                                      Text(
-                                        liveCta,
-                                        style: TextStyle(
-                                          fontSize: 10.5.sp,
-                                          fontFamily: FontFamily.interSemiBold,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.white,
-                                        ),
-                                      ),
-                                    ],
+                                    fontFamily: FontFamily.interRegular,
+                                    color: AppColors.white
+                                        .withValues(alpha: 0.88),
                                   ),
                                 ),
                               ],
                             ],
                           ),
                         ),
+                        if (_ctaType != 'none' && liveCta.isNotEmpty) ...[
+                          SizedBox(width: 8.w),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10.w,
+                              vertical: 5.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _ctaType == 'whatsapp'
+                                  ? const Color(0xFF16A34A)
+                                  : AppColors.primaryDarkblue,
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_ctaType == 'whatsapp') ...[
+                                  Icon(Icons.chat_bubble_outline_rounded,
+                                      size: 11.sp,
+                                      color: AppColors.white),
+                                  SizedBox(width: 4.w),
+                                ],
+                                Text(
+                                  liveCta,
+                                  style: TextStyle(
+                                    fontSize: 10.5.sp,
+                                    fontFamily: FontFamily.interSemiBold,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                )
+                ],
+              ),
+            ),
+          )
               : CustomPaint(
-                  painter: _DashedBorderPainter(
-                    color: hasImageError
-                        ? AppColors.darkRed
-                        : AppColors.primaryDarkblue.withValues(alpha: 0.40),
-                    radius: 14.r,
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    height: 148.h,
+            painter: _DashedBorderPainter(
+              color: hasImageError
+                  ? AppColors.darkRed
+                  : AppColors.primaryDarkblue.withValues(alpha: 0.40),
+              radius: 14.r,
+            ),
+            child: Container(
+              width: double.infinity,
+              height: 148.h,
+              decoration: BoxDecoration(
+                color: hasImageError
+                    ? AppColors.darkRed.withValues(alpha: 0.05)
+                    : ToggleThemeData.chatBackground,
+                borderRadius: BorderRadius.circular(14.r),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(11.w),
                     decoration: BoxDecoration(
                       color: hasImageError
-                          ? AppColors.darkRed.withValues(alpha: 0.05)
-                          : ToggleThemeData.chatBackground,
-                      borderRadius: BorderRadius.circular(14.r),
+                          ? AppColors.darkRed.withValues(alpha: 0.10)
+                          : AppColors.primaryBackground,
+                      shape: BoxShape.circle,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(11.w),
-                          decoration: BoxDecoration(
-                            color: hasImageError
-                                ? AppColors.darkRed.withValues(alpha: 0.10)
-                                : AppColors.primaryBackground,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.add_photo_alternate_outlined,
-                            size: 24.sp,
-                            color: hasImageError
-                                ? AppColors.darkRed
-                                : AppColors.primaryDarkblue,
-                          ),
-                        ),
-                        SizedBox(height: 8.h),
-                        Text(
-                          'Add banner image',
-                          style: TextStyle(
-                            fontSize: 13.5.sp,
-                            fontFamily: FontFamily.interBold,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.authTextNavy,
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          'Landscape 2:1, at least 1200 × 600 px',
-                          style: TextStyle(
-                            fontSize: 11.5.sp,
-                            fontFamily: FontFamily.interRegular,
-                            color: AppColors.primarySecondaryElementText,
-                          ),
-                        ),
-                      ],
+                    child: Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 24.sp,
+                      color: hasImageError
+                          ? AppColors.darkRed
+                          : AppColors.primaryDarkblue,
                     ),
                   ),
-                ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Add banner image',
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontFamily: FontFamily.interBold,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.authTextNavy,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Landscape 2:1, at least 1200 × 600 px',
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: AppColors.primarySecondaryElementText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
         SizedBox(height: 6.h),
         Text(
           hasImageError
               ? 'Add a banner image to continue'
               : (hasImage
-                  ? 'Live preview. Tap the banner to change the image.'
-                  : 'This is how your banner will look on the home screen.'),
+              ? 'Live preview. Tap the banner to change the image.'
+              : 'This is how your banner will look on the home screen.'),
           style: TextStyle(
             fontSize: hasImageError ? 12.sp : 11.5.sp,
             fontFamily: hasImageError
@@ -2105,8 +2173,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     final List<String> suggestions = _ctaType == 'whatsapp'
         ? const ['Chat on WhatsApp', 'Enquire now', 'Book now']
         : (_ctaType == 'phone'
-            ? const ['Call now', 'Enquire now', 'Book now']
-            : const ['Visit website', 'Shop now', 'Learn more']);
+        ? const ['Call now', 'Enquire now', 'Book now']
+        : const ['Visit website', 'Shop now', 'Learn more']);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2287,7 +2355,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               filled: true,
               fillColor: AppColors.primarySecondaryBackground,
               contentPadding:
-                  EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10.r),
                 borderSide: const BorderSide(color: AppColors.textbordercolor),
@@ -2443,13 +2511,13 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     ),
                     child: _applyingCoupon
                         ? SizedBox(
-                            width: 16.w,
-                            height: 16.w,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
+                      width: 16.w,
+                      height: 16.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                         : const Text('Apply'),
                   ),
                 ),
@@ -2530,8 +2598,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                           color: isApplied
                               ? Colors.green
                               : (c.eligible
-                                  ? ToggleThemeData.darkPurple
-                                  : Colors.grey),
+                              ? ToggleThemeData.darkPurple
+                              : Colors.grey),
                         ),
                       ),
                     ),
@@ -2629,7 +2697,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                           ? AppColors.white
                           : const Color(0xFF7B778F),
                       foregroundColor:
-                          ready ? AppColors.white : const Color(0xFF7B778F),
+                      ready ? AppColors.white : const Color(0xFF7B778F),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14.r),
@@ -2638,35 +2706,35 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     onPressed: _isSubmitting ? null : _continueFromBanner,
                     child: _isSubmitting
                         ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 18.w,
-                                height: 18.w,
-                                child: const CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: AppColors.white,
-                                ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Text(
-                                'Processing...',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontFamily: FontFamily.interBold,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          )
-                        : Text(
-                            'Continue to pay',
-                            style: TextStyle(
-                              fontSize: 14.5.sp,
-                              fontFamily: FontFamily.interBold,
-                              fontWeight: FontWeight.w700,
-                            ),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 18.w,
+                          height: 18.w,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: AppColors.white,
                           ),
+                        ),
+                        SizedBox(width: 8.w),
+                        Text(
+                          'Processing...',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontFamily: FontFamily.interBold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    )
+                        : Text(
+                      'Continue to pay',
+                      style: TextStyle(
+                        fontSize: 14.5.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -2709,7 +2777,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     ? AppColors.primaryDarkblue.withValues(alpha: 0.6)
                     : const Color(0xFFE2E0EC),
                 disabledForegroundColor:
-                    isLoading ? AppColors.white : const Color(0xFF7B778F),
+                isLoading ? AppColors.white : const Color(0xFF7B778F),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
@@ -2718,21 +2786,21 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               onPressed: isLoading ? null : onTap,
               child: isLoading
                   ? SizedBox(
-                      width: 22.w,
-                      height: 22.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: AppColors.white,
-                      ),
-                    )
+                width: 22.w,
+                height: 22.w,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: AppColors.white,
+                ),
+              )
                   : Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontFamily: FontFamily.interBold,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                label,
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
@@ -2761,39 +2829,39 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       counterText: '',
       prefixIcon: prefixText != null
           ? SizedBox(
-              width: 40.w,
-              child: Center(
-                child: Text(
-                  prefixText,
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontFamily: FontFamily.interSemiBold,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDarkblue,
-                  ),
-                ),
-              ),
-            )
+        width: 40.w,
+        child: Center(
+          child: Text(
+            prefixText,
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontFamily: FontFamily.interSemiBold,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryDarkblue,
+            ),
+          ),
+        ),
+      )
           : (icon != null
-              ? Icon(icon, size: 18.sp, color: AppColors.primaryDarkblue)
-              : null),
+          ? Icon(icon, size: 18.sp, color: AppColors.primaryDarkblue)
+          : null),
       suffixIcon: counter != null
           ? Padding(
-              padding: EdgeInsets.only(right: 12.w),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    counter,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: AppColors.primarySecondaryElementText,
-                    ),
-                  ),
-                ],
+        padding: EdgeInsets.only(right: 12.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              counter,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontFamily: FontFamily.interRegular,
+                color: AppColors.primarySecondaryElementText,
               ),
-            )
+            ),
+          ],
+        ),
+      )
           : null,
       filled: true,
       fillColor: AppColors.primaryBackground,
@@ -3011,28 +3079,28 @@ class _PayConfirmSheet extends StatelessWidget {
                   onPressed: isSubmitting ? null : onPay,
                   child: isSubmitting
                       ? SizedBox(
-                          width: 22.w,
-                          height: 22.w,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: AppColors.white,
-                          ),
-                        )
+                    width: 22.w,
+                    height: 22.w,
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: AppColors.white,
+                    ),
+                  )
                       : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.lock_outline_rounded, size: 17.sp),
-                            SizedBox(width: 8.w),
-                            Text(
-                              'Pay ${p.formatAmount(p.totalAmount)} and submit',
-                              style: TextStyle(
-                                fontSize: 15.sp,
-                                fontFamily: FontFamily.interBold,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.lock_outline_rounded, size: 17.sp),
+                      SizedBox(width: 8.w),
+                      Text(
+                        'Pay ${p.formatAmount(p.totalAmount)} and submit',
+                        style: TextStyle(
+                          fontSize: 15.sp,
+                          fontFamily: FontFamily.interBold,
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               SizedBox(height: 6.h),

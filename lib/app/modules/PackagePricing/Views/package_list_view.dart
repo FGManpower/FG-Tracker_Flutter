@@ -88,7 +88,9 @@ class PackageListView extends GetView<PackageListController> {
     final items = controller.packages;
     final error = controller.errorMessage.value;
 
-    if (controller.isLoading.value && items.isEmpty) return _skeleton();
+    if (controller.isLoading.value && items.isEmpty) {
+      return _skeleton();
+    }
 
     if (items.isEmpty) {
       return PackageStatusView(
@@ -106,6 +108,7 @@ class PackageListView extends GetView<PackageListController> {
 
   Widget _skeleton() {
     final placeholder = PackageItem.placeholder();
+
     return Skeletonizer(
       enabled: true,
       child: Padding(
@@ -165,9 +168,11 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
         ? widget.items.length * _loopMultiplier
         : 0,
   );
+
   late int _currentPage = widget.items.length > 1
       ? widget.items.length * _loopMultiplier
       : 0;
+
   int _activeIndex = 0;
   Timer? _autoPlayTimer;
   bool _userInteracted = false;
@@ -188,9 +193,11 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
   @override
   void didUpdateWidget(covariant _PackageSliderBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+
     if (_activeIndex >= widget.items.length) {
       _activeIndex = 0;
     }
+
     _syncAutoPlay();
   }
 
@@ -203,6 +210,7 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
   void _syncAutoPlay() {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+
     final shouldRun = !_userInteracted &&
         !reduceMotion &&
         _appVisible &&
@@ -219,8 +227,11 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
 
     _autoPlayTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (!mounted || !_pageCtrl.hasClients || _userInteracted) return;
+
       final routeActive = ModalRoute.of(context)?.isCurrent ?? true;
+
       if (!routeActive) return;
+
       _pageCtrl.animateToPage(
         _currentPage + 1,
         duration: const Duration(milliseconds: 550),
@@ -231,6 +242,7 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
 
   void _stopAutoPlayPermanently() {
     if (_userInteracted) return;
+
     _userInteracted = true;
     _autoPlayTimer?.cancel();
     _autoPlayTimer = null;
@@ -238,7 +250,9 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
 
   void _animateToRawPage(int rawPage) {
     _stopAutoPlayPermanently();
+
     if (!_pageCtrl.hasClients) return;
+
     _pageCtrl.animateToPage(
       rawPage,
       duration: const Duration(milliseconds: 550),
@@ -248,11 +262,15 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
 
   void _animateToModuleIndex(int targetIndex) {
     final count = widget.items.length;
+
     if (count <= 1) return;
+
     final currentMod = _currentPage % count;
     int delta = targetIndex - currentMod;
+
     if (delta > count / 2) delta -= count;
     if (delta < -count / 2) delta += count;
+
     _animateToRawPage(_currentPage + delta);
   }
 
@@ -264,11 +282,20 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
     super.dispose();
   }
 
+  Color _darken(Color color, [double amount = 0.14]) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl
+        .withLightness((hsl.lightness - amount).clamp(0.0, 1.0))
+        .toColor();
+  }
+
   @override
   Widget build(BuildContext context) {
     final safeIndex = _activeIndex.clamp(0, widget.items.length - 1);
     final activeItem = widget.items[safeIndex];
     final activeTheme = ModuleSliderTheme.of(activeItem.moduleKey);
+    final buttonDark = _darken(activeTheme.main, 0.14);
+
     final isEnabled = activeItem.isAvailable ||
         activeItem.moduleKey == PackageModuleKey.attendance ||
         activeItem.moduleKey == PackageModuleKey.bannerAds ||
@@ -281,13 +308,20 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
             builder: (context, constraints) {
               final maxHighlights = widget.items.fold<int>(
                 0,
-                (prev, e) =>
-                    e.highlights.length > prev ? e.highlights.length : prev,
+                    (previous, item) => item.highlights.length > previous
+                    ? item.highlights.length
+                    : previous,
               );
-              final estimatedFeaturesH =
-                  maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
-              final availableForCard =
-                  constraints.maxHeight - 6 - 32 - estimatedFeaturesH - 36;
+
+              final estimatedFeaturesHeight =
+              maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
+
+              final availableForCard = constraints.maxHeight -
+                  6 -
+                  32 -
+                  estimatedFeaturesHeight -
+                  36;
+
               final cardHeight = availableForCard.clamp(250.0, 420.0);
 
               return SingleChildScrollView(
@@ -302,33 +336,46 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
                           if (notification.dragDetails != null) {
                             _stopAutoPlayPermanently();
                           }
+
                           return false;
                         },
                         child: PageView.builder(
                           controller: _pageCtrl,
                           clipBehavior: Clip.none,
-                          itemCount:
-                              widget.items.length > 1 ? null : widget.items.length,
-                          onPageChanged: (rawIndex) => setState(() {
-                            _currentPage = rawIndex;
-                            _activeIndex = rawIndex % widget.items.length;
-                          }),
+                          itemCount: widget.items.length > 1
+                              ? null
+                              : widget.items.length,
+                          onPageChanged: (rawIndex) {
+                            setState(() {
+                              _currentPage = rawIndex;
+                              _activeIndex = rawIndex % widget.items.length;
+                            });
+                          },
                           itemBuilder: (_, rawIndex) {
-                            final modIndex = rawIndex % widget.items.length;
-                            final item = widget.items[modIndex];
+                            final moduleIndex = rawIndex % widget.items.length;
+
+                            final item = widget.items[moduleIndex];
                             final isActive = rawIndex == _currentPage;
+
                             return AnimatedBuilder(
                               animation: _pageCtrl,
                               builder: (context, child) {
                                 double page = _currentPage.toDouble();
+
                                 if (_pageCtrl.hasClients &&
                                     _pageCtrl.position.haveDimensions) {
                                   page = _pageCtrl.page ?? page;
                                 }
-                                final dist = (page - rawIndex).abs().clamp(0.0, 1.0);
-                                final t = Curves.easeOut.transform(1.0 - dist);
-                                final scale = 0.86 + (0.14 * t);
-                                final opacity = 0.55 + (0.45 * t);
+
+                                final distance =
+                                (page - rawIndex).abs().clamp(0.0, 1.0);
+
+                                final progress =
+                                Curves.easeOut.transform(1.0 - distance);
+
+                                final scale = 0.86 + (0.14 * progress);
+                                final opacity = 0.55 + (0.45 * progress);
+
                                 return Transform.scale(
                                   scale: scale,
                                   alignment: Alignment.center,
@@ -339,8 +386,12 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
                                 );
                               },
                               child: Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(6, 4, 6, 24),
+                                padding: const EdgeInsets.fromLTRB(
+                                  6,
+                                  4,
+                                  6,
+                                  24,
+                                ),
                                 child: ModuleSliderCard(
                                   item: item,
                                   isActive: isActive,
@@ -379,17 +430,27 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
             },
           ),
         ),
-        // Fixed bottom CTA button (always pinned at the bottom)
         Padding(
           padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeOut,
             width: double.infinity,
-            height: 50.h.clamp(48.0, 54.0),
+            height: 54.h.clamp(50.0, 58.0),
             decoration: BoxDecoration(
-              color: activeTheme.main,
-              borderRadius: BorderRadius.circular(16.r),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [activeTheme.main, buttonDark],
+              ),
+              borderRadius: BorderRadius.circular(18.r),
+              boxShadow: [
+                BoxShadow(
+                  color: activeTheme.main.withValues(alpha: 0.28),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -398,18 +459,62 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
                   _stopAutoPlayPermanently();
                   widget.onOpenModule(activeItem);
                 },
-                borderRadius: BorderRadius.circular(16.r),
-                child: Center(
-                  child: Text(
-                    isEnabled
-                        ? context.l10n.package_viewPlans
-                        : context.l10n.common_comingSoon,
-                    style: TextStyle(
-                      fontSize: 14.5.sp.clamp(13.5, 16.0),
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                borderRadius: BorderRadius.circular(18.r),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36.w,
+                        height: 36.w,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            width: 1,
+                          ),
+                        ),
+                        child: Icon(
+                          _getModuleButtonIcon(activeItem.moduleKey),
+                          size: 18.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Text(
+                          isEnabled
+                              ? context.l10n.package_viewPlans
+                              : context.l10n.common_comingSoon,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.sp.clamp(14.0, 16.5),
+                            fontFamily: FontFamily.interBold,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 36.w,
+                        height: 36.w,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.24),
+                            width: 1,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 18.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -418,5 +523,24 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
         ),
       ],
     );
+  }
+
+  IconData _getModuleButtonIcon(String moduleKey) {
+    switch (moduleKey) {
+      case PackageModuleKey.bannerAds:
+        return Icons.ads_click_rounded;
+
+      case PackageModuleKey.walkieTalkie:
+        return Icons.mic_rounded;
+
+      case PackageModuleKey.attendance:
+        return Icons.fact_check_rounded;
+
+      case PackageModuleKey.safeZoneRoute:
+        return Icons.gpp_good_rounded;
+
+      default:
+        return Icons.auto_awesome_rounded;
+    }
   }
 }

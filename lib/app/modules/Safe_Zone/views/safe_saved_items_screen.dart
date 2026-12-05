@@ -498,17 +498,26 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   void _openZoneDetailAndEdit(SafeZoneModel z) {
     final nameCtrl = TextEditingController(text: z.name);
-    final radiusCtrl = TextEditingController(text: (z.radiusMeters ?? 500).toString());
+    final radiusCtrl = TextEditingController(
+      text: (z.radiusMeters ?? 500).toString(),
+    );
+    final searchCtrl = TextEditingController();
+
     final RxDouble editLat = (z.centerLat ?? 19.0522).obs;
     final RxDouble editLng = (z.centerLng ?? 72.8973).obs;
-    final RxString editLocLabel = '${z.centerLat?.toStringAsFixed(4) ?? ''}, ${z.centerLng?.toStringAsFixed(4) ?? ''}'.obs;
-    final searchCtrl = TextEditingController();
-    final RxList<Map<String, dynamic>> placeResults = <Map<String, dynamic>>[].obs;
+    final RxString editLocLabel =
+        '${z.centerLat?.toStringAsFixed(4) ?? ''}, '
+            '${z.centerLng?.toStringAsFixed(4) ?? ''}'
+            .obs;
+
+    final RxList<Map<String, dynamic>> placeResults =
+        <Map<String, dynamic>>[].obs;
     final RxBool scheduleEnabled = z.scheduleEnabled.obs;
     final RxString startTime = (z.startTime ?? '09:00').obs;
     final RxString endTime = (z.endTime ?? '18:00').obs;
     final RxBool isActive = z.isActive.obs;
     final RxBool saving = false.obs;
+    final RxBool removing = false.obs;
     final RxList<dynamic> memberStates = <dynamic>[].obs;
 
     SafeModuleRepo.getSafeZoneById(z.id).then((detail) {
@@ -517,206 +526,934 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       }
     }).catchError((_) {});
 
-    Get.bottomSheet(
-      Container(
-        padding: EdgeInsets.all(18.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+    InputDecoration fieldDecoration({
+      required String label,
+      required IconData icon,
+      String? hint,
+    }) {
+      OutlineInputBorder border(Color color, double width) {
+        return OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11.r),
+          borderSide: BorderSide(color: color, width: width),
+        );
+      }
+
+      return InputDecoration(
+        isDense: true,
+        labelText: label,
+        hintText: hint,
+        filled: true,
+        fillColor: Colors.white,
+        prefixIcon: Icon(
+          icon,
+          size: 19.sp,
+          color: SafetyA4Colors.primary,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Safe Zone Details & Edit', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
-              SizedBox(height: 6.h),
-              Text(
-                'Type: ${z.targetType.toUpperCase()} • Shape: ${z.zoneShape.toUpperCase()}',
-                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-              ),
-              SizedBox(height: 12.h),
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Zone Name', border: OutlineInputBorder()),
-              ),
-              if (z.zoneShape == 'circle') ...[
-                SizedBox(height: 10.h),
-                TextField(
-                  controller: searchCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Change Location (Search area, city, pincode)',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
+        prefixIconConstraints: BoxConstraints(
+          minWidth: 43.w,
+          minHeight: 43.h,
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 12.w,
+          vertical: 12.h,
+        ),
+        labelStyle: TextStyle(
+          fontFamily: FontFamily.interMedium,
+          fontSize: 13.sp.clamp(12.5, 14.0).toDouble(),
+          color: SafetyA4Colors.textSecondary,
+        ),
+        floatingLabelStyle: TextStyle(
+          fontFamily: FontFamily.interSemiBold,
+          fontSize: 13.sp.clamp(12.5, 14.0).toDouble(),
+          color: SafetyA4Colors.primary,
+        ),
+        hintStyle: TextStyle(
+          fontFamily: FontFamily.interRegular,
+          fontSize: 12.sp.clamp(11.5, 13.0).toDouble(),
+          color: SafetyA4Colors.textSecondary,
+        ),
+        border: border(SafetyA4Colors.border, 1),
+        enabledBorder: border(SafetyA4Colors.border, 1),
+        focusedBorder: border(SafetyA4Colors.primary, 1.5),
+      );
+    }
+
+    final inputStyle = TextStyle(
+      fontFamily: FontFamily.interMedium,
+      fontSize: 14.sp.clamp(13.5, 15.0).toDouble(),
+      color: SafetyA4Colors.textPrimary,
+    );
+
+    final sectionStyle = TextStyle(
+      fontFamily: FontFamily.interBold,
+      fontSize: 12.sp.clamp(11.5, 13.0).toDouble(),
+      fontWeight: FontWeight.w700,
+      color: SafetyA4Colors.textPrimary,
+    );
+
+    Get.bottomSheet<void>(
+      Builder(
+        builder: (sheetContext) {
+          final media = MediaQuery.of(sheetContext);
+          final keyboardHeight = media.viewInsets.bottom;
+
+          final maxSheetHeight = (media.size.height -
+              media.padding.top -
+              media.padding.bottom -
+              keyboardHeight -
+              12)
+              .clamp(0.0, media.size.height * 0.90)
+              .toDouble();
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: keyboardHeight),
+            child: SafeArea(
+              top: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 600,
+                    maxHeight: maxSheetHeight,
                   ),
-                  onChanged: (val) async {
-                    if (val.trim().length < 2) {
-                      placeResults.clear();
-                      return;
-                    }
-                    final list = await SafeModuleRepo.searchPlaces(val).catchError((_) => <Map<String, dynamic>>[]);
-                    placeResults.assignAll(list);
-                  },
+                  child: Material(
+                    color: const Color(0xFFF8F7FB),
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(22.r),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Compact header.
+                        Container(
+                          color: Colors.white,
+                          padding: EdgeInsets.fromLTRB(
+                            14.w,
+                            8.h,
+                            8.w,
+                            8.h,
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 36.w,
+                                height: 4.h,
+                                decoration: BoxDecoration(
+                                  color: SafetyA4Colors.border,
+                                  borderRadius: BorderRadius.circular(20.r),
+                                ),
+                              ),
+                              SizedBox(height: 7.h),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 36.w,
+                                    height: 36.w,
+                                    decoration: BoxDecoration(
+                                      color: SafetyA4Colors.primarySoft,
+                                      borderRadius: BorderRadius.circular(10.r),
+                                    ),
+                                    child: Icon(
+                                      Icons.shield_outlined,
+                                      color: SafetyA4Colors.primary,
+                                      size: 20.sp,
+                                    ),
+                                  ),
+                                  SizedBox(width: 9.w),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Edit Safe Zone',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: FontFamily.interBold,
+                                            fontSize: 16.sp
+                                                .clamp(15.0, 18.0)
+                                                .toDouble(),
+                                            fontWeight: FontWeight.w700,
+                                            color:
+                                            SafetyA4Colors.textPrimary,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${z.targetType.toUpperCase()}  •  '
+                                              '${z.zoneShape.toUpperCase()}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily:
+                                            FontFamily.interMedium,
+                                            fontSize: 12.sp
+                                                .clamp(11.5, 13.0)
+                                                .toDouble(),
+                                            color:
+                                            SafetyA4Colors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Close',
+                                    onPressed: () =>
+                                        Navigator.of(sheetContext).pop(),
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      color: SafetyA4Colors.textPrimary,
+                                      size: 21.sp,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Scrollable form.
+                        Flexible(
+                          child: SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              14.w,
+                              12.h,
+                              14.w,
+                              14.h,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('ZONE DETAILS', style: sectionStyle),
+                                SizedBox(height: 8.h),
+
+                                TextField(
+                                  controller: nameCtrl,
+                                  style: inputStyle,
+                                  textCapitalization:
+                                  TextCapitalization.words,
+                                  decoration: fieldDecoration(
+                                    label: 'Zone Name',
+                                    icon: Icons.edit_outlined,
+                                  ),
+                                ),
+
+                                if (z.zoneShape == 'circle') ...[
+                                  SizedBox(height: 9.h),
+                                  TextField(
+                                    controller: searchCtrl,
+                                    style: inputStyle,
+                                    decoration: fieldDecoration(
+                                      label: 'Change Location',
+                                      hint: 'Search area, city or pincode',
+                                      icon: Icons.search_rounded,
+                                    ),
+                                    onChanged: (val) async {
+                                      if (val.trim().length < 2) {
+                                        placeResults.clear();
+                                        return;
+                                      }
+
+                                      final list =
+                                      await SafeModuleRepo.searchPlaces(
+                                        val,
+                                      ).catchError(
+                                            (_) => <Map<String, dynamic>>[],
+                                      );
+
+                                      placeResults.assignAll(list);
+                                    },
+                                  ),
+
+                                  Obx(() {
+                                    if (placeResults.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+
+                                    return Container(
+                                      constraints: BoxConstraints(
+                                        maxHeight: 150.h,
+                                      ),
+                                      margin: EdgeInsets.only(top: 6.h),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius:
+                                        BorderRadius.circular(11.r),
+                                        border: Border.all(
+                                          color: SafetyA4Colors.border,
+                                        ),
+                                      ),
+                                      child: ListView.builder(
+                                        shrinkWrap: true,
+                                        itemCount: placeResults.length,
+                                        itemBuilder: (_, idx) {
+                                          final item = placeResults[idx];
+
+                                          return ListTile(
+                                            dense: true,
+                                            visualDensity:
+                                            VisualDensity.compact,
+                                            leading: Icon(
+                                              Icons.place_outlined,
+                                              color: SafetyA4Colors.primary,
+                                              size: 19.sp,
+                                            ),
+                                            title: Text(
+                                              (item['title'] ?? '').toString(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                FontFamily.interSemiBold,
+                                                fontSize: 13.sp,
+                                                color: SafetyA4Colors
+                                                    .textPrimary,
+                                              ),
+                                            ),
+                                            subtitle: Text(
+                                              (item['subtitle'] ?? '')
+                                                  .toString(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                FontFamily.interRegular,
+                                                fontSize: 12.sp,
+                                                color: SafetyA4Colors
+                                                    .textSecondary,
+                                              ),
+                                            ),
+                                            onTap: () {
+                                              editLat.value =
+                                                  (item['lat'] as num)
+                                                      .toDouble();
+                                              editLng.value =
+                                                  (item['lng'] as num)
+                                                      .toDouble();
+                                              editLocLabel.value =
+                                                  (item['title'] ?? '')
+                                                      .toString();
+
+                                              placeResults.clear();
+                                              searchCtrl.clear();
+                                              FocusScope.of(sheetContext)
+                                                  .unfocus();
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    );
+                                  }),
+
+                                  SizedBox(height: 7.h),
+                                  Obx(
+                                        () => Row(
+                                      children: [
+                                        Icon(
+                                          Icons.location_on_outlined,
+                                          size: 17.sp,
+                                          color: SafetyA4Colors.primary,
+                                        ),
+                                        SizedBox(width: 5.w),
+                                        Expanded(
+                                          child: Text(
+                                            'Selected: ${editLocLabel.value}',
+                                            maxLines: 1,
+                                            overflow:
+                                            TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily:
+                                              FontFamily.interMedium,
+                                              fontSize: 12.sp
+                                                  .clamp(11.5, 13.0)
+                                                  .toDouble(),
+                                              color: SafetyA4Colors
+                                                  .textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  SizedBox(height: 9.h),
+                                  TextField(
+                                    controller: radiusCtrl,
+                                    style: inputStyle,
+                                    keyboardType: TextInputType.number,
+                                    decoration: fieldDecoration(
+                                      label: 'Radius (meters, min 50)',
+                                      icon: Icons.radar_rounded,
+                                    ),
+                                  ),
+                                ],
+
+                                SizedBox(height: 14.h),
+                                Text('MONITORING', style: sectionStyle),
+                                SizedBox(height: 8.h),
+
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 11.w,
+                                    vertical: 3.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius:
+                                    BorderRadius.circular(12.r),
+                                    border: Border.all(
+                                      color: SafetyA4Colors.border,
+                                    ),
+                                  ),
+                                  child: Obx(
+                                        () => Column(
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons
+                                                  .verified_user_outlined,
+                                              color: SafetyA4Colors.primary,
+                                              size: 19.sp,
+                                            ),
+                                            SizedBox(width: 9.w),
+                                            Expanded(
+                                              child: Text(
+                                                'Zone Active',
+                                                style: TextStyle(
+                                                  fontFamily: FontFamily
+                                                      .interSemiBold,
+                                                  fontSize: 13.sp
+                                                      .clamp(12.5, 14.0)
+                                                      .toDouble(),
+                                                  color: SafetyA4Colors
+                                                      .textPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            Switch.adaptive(
+                                              value: isActive.value,
+                                              activeColor:
+                                              SafetyA4Colors.primary,
+                                              materialTapTargetSize:
+                                              MaterialTapTargetSize
+                                                  .shrinkWrap,
+                                              onChanged: (v) =>
+                                              isActive.value = v,
+                                            ),
+                                          ],
+                                        ),
+                                        Divider(
+                                          height: 1,
+                                          color: SafetyA4Colors.divider,
+                                        ),
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.schedule_rounded,
+                                              color: SafetyA4Colors.primary,
+                                              size: 19.sp,
+                                            ),
+                                            SizedBox(width: 9.w),
+                                            Expanded(
+                                              child: Text(
+                                                'Schedule Enabled',
+                                                style: TextStyle(
+                                                  fontFamily: FontFamily
+                                                      .interSemiBold,
+                                                  fontSize: 13.sp
+                                                      .clamp(12.5, 14.0)
+                                                      .toDouble(),
+                                                  color: SafetyA4Colors
+                                                      .textPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            Switch.adaptive(
+                                              value:
+                                              scheduleEnabled.value,
+                                              activeColor:
+                                              SafetyA4Colors.primary,
+                                              materialTapTargetSize:
+                                              MaterialTapTargetSize
+                                                  .shrinkWrap,
+                                              onChanged: (v) =>
+                                              scheduleEnabled.value = v,
+                                            ),
+                                          ],
+                                        ),
+
+                                        if (scheduleEnabled.value) ...[
+                                          SizedBox(height: 4.h),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: OutlinedButton(
+                                                  onPressed: () async {
+                                                    final picked =
+                                                    await showTimePicker(
+                                                      context: sheetContext,
+                                                      initialTime:
+                                                      const TimeOfDay(
+                                                        hour: 9,
+                                                        minute: 0,
+                                                      ),
+                                                    );
+
+                                                    if (picked != null) {
+                                                      startTime.value =
+                                                      '${picked.hour.toString().padLeft(2, '0')}:'
+                                                          '${picked.minute.toString().padLeft(2, '0')}';
+                                                    }
+                                                  },
+                                                  style: OutlinedButton
+                                                      .styleFrom(
+                                                    foregroundColor:
+                                                    SafetyA4Colors
+                                                        .primary,
+                                                    padding:
+                                                    EdgeInsets.symmetric(
+                                                      horizontal: 6.w,
+                                                      vertical: 9.h,
+                                                    ),
+                                                    side: BorderSide(
+                                                      color: SafetyA4Colors
+                                                          .border,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'Start ${startTime.value}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                    TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontFamily: FontFamily
+                                                          .interSemiBold,
+                                                      fontSize: 12.sp,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              SizedBox(width: 8.w),
+                                              Expanded(
+                                                child: OutlinedButton(
+                                                  onPressed: () async {
+                                                    final picked =
+                                                    await showTimePicker(
+                                                      context: sheetContext,
+                                                      initialTime:
+                                                      const TimeOfDay(
+                                                        hour: 18,
+                                                        minute: 0,
+                                                      ),
+                                                    );
+
+                                                    if (picked != null) {
+                                                      endTime.value =
+                                                      '${picked.hour.toString().padLeft(2, '0')}:'
+                                                          '${picked.minute.toString().padLeft(2, '0')}';
+                                                    }
+                                                  },
+                                                  style: OutlinedButton
+                                                      .styleFrom(
+                                                    foregroundColor:
+                                                    SafetyA4Colors
+                                                        .primary,
+                                                    padding:
+                                                    EdgeInsets.symmetric(
+                                                      horizontal: 6.w,
+                                                      vertical: 9.h,
+                                                    ),
+                                                    side: BorderSide(
+                                                      color: SafetyA4Colors
+                                                          .border,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'End ${endTime.value}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                    TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontFamily: FontFamily
+                                                          .interSemiBold,
+                                                      fontSize: 12.sp,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          SizedBox(height: 6.h),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+
+                                // Existing member status, compact presentation.
+                                Obx(() {
+                                  if (memberStates.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+
+                                  return Padding(
+                                    padding: EdgeInsets.only(top: 14.h),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'LIVE MEMBER STATUS',
+                                          style: sectionStyle,
+                                        ),
+                                        SizedBox(height: 8.h),
+                                        Container(
+                                          width: double.infinity,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 11.w,
+                                            vertical: 5.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius:
+                                            BorderRadius.circular(12.r),
+                                            border: Border.all(
+                                              color:
+                                              SafetyA4Colors.border,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            children: memberStates
+                                                .whereType<Map>()
+                                                .map((ms) {
+                                              final u =
+                                              ms['user'] as Map?;
+                                              final name = (u?['Name'] ??
+                                                  'Member #${ms['userId']}')
+                                                  .toString();
+                                              final status =
+                                              (ms['status'] ??
+                                                  'unknown')
+                                                  .toString();
+
+                                              return Padding(
+                                                padding:
+                                                EdgeInsets.symmetric(
+                                                  vertical: 6.h,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons
+                                                          .person_outline_rounded,
+                                                      size: 18.sp,
+                                                      color:
+                                                      SafetyA4Colors
+                                                          .primary,
+                                                    ),
+                                                    SizedBox(width: 8.w),
+                                                    Expanded(
+                                                      child: Text(
+                                                        name,
+                                                        maxLines: 1,
+                                                        overflow:
+                                                        TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontFamily:
+                                                          FontFamily
+                                                              .interMedium,
+                                                          fontSize:
+                                                          13.sp,
+                                                          color:
+                                                          SafetyA4Colors
+                                                              .textPrimary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    SizedBox(width: 8.w),
+                                                    Text(
+                                                      status,
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                        FontFamily
+                                                            .interSemiBold,
+                                                        fontSize: 12.sp,
+                                                        color:
+                                                        SafetyA4Colors
+                                                            .primary,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // Fixed bottom buttons.
+                        Container(
+                          padding: EdgeInsets.fromLTRB(
+                            14.w,
+                            9.h,
+                            14.w,
+                            10.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border(
+                              top: BorderSide(
+                                color: SafetyA4Colors.border,
+                              ),
+                            ),
+                          ),
+                          child: Obx(
+                                () => Row(
+                              children: [
+                                Expanded(
+                                  flex: 4,
+                                  child: SizedBox(
+                                    height: 46.h
+                                        .clamp(44.0, 50.0)
+                                        .toDouble(),
+                                    child: OutlinedButton.icon(
+                                      onPressed: saving.value ||
+                                          removing.value
+                                          ? null
+                                          : () async {
+                                        final confirmed =
+                                        await _confirmActionDialog(
+                                          title:
+                                          'Delete Safe Zone?',
+                                          message:
+                                          'Are you sure you want to delete "${z.name}"? Live monitoring will stop immediately.',
+                                          confirmLabel: 'Delete',
+                                        );
+
+                                        if (!confirmed) return;
+
+                                        removing.value = true;
+                                        try {
+                                          await SafeModuleRepo
+                                              .deleteSafeZone(
+                                            z.id,
+                                          );
+
+                                          if (sheetContext.mounted) {
+                                            Navigator.of(
+                                              sheetContext,
+                                            ).pop();
+                                          }
+
+                                          await _loadAll();
+                                          Get.snackbar(
+                                            'Safe Zone',
+                                            '${z.name} deleted.',
+                                          );
+                                        } catch (e) {
+                                          Get.snackbar(
+                                            'Error',
+                                            e.toString(),
+                                          );
+                                        } finally {
+                                          removing.value = false;
+                                        }
+                                      },
+                                      icon: Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 17.sp,
+                                      ),
+                                      label: Text(
+                                        removing.value
+                                            ? 'Removing'
+                                            : 'Remove',
+                                        maxLines: 1,
+                                        overflow:
+                                        TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: FontFamily
+                                              .interSemiBold,
+                                          fontSize: 12.5.sp,
+                                        ),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor:
+                                        SafetyA4Colors.danger,
+                                        padding:
+                                        EdgeInsets.symmetric(
+                                          horizontal: 5.w,
+                                        ),
+                                        side: BorderSide(
+                                          color:
+                                          SafetyA4Colors.danger,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                          BorderRadius.circular(
+                                            10.r,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  flex: 6,
+                                  child: SizedBox(
+                                    height: 46.h
+                                        .clamp(44.0, 50.0)
+                                        .toDouble(),
+                                    child: ElevatedButton.icon(
+                                      onPressed: saving.value ||
+                                          removing.value
+                                          ? null
+                                          : () async {
+                                        saving.value = true;
+
+                                        try {
+                                          final payload =
+                                          <String, dynamic>{
+                                            'name': nameCtrl.text
+                                                .trim(),
+                                            'isActive':
+                                            isActive.value,
+                                            'scheduleEnabled':
+                                            scheduleEnabled
+                                                .value,
+                                            if (scheduleEnabled
+                                                .value) ...{
+                                              'startTime':
+                                              startTime.value,
+                                              'endTime':
+                                              endTime.value,
+                                            },
+                                            if (z.zoneShape ==
+                                                'circle') ...{
+                                              'centerLat':
+                                              editLat.value,
+                                              'centerLng':
+                                              editLng.value,
+                                              'radiusMeters':
+                                              (int.tryParse(
+                                                radiusCtrl
+                                                    .text
+                                                    .trim(),
+                                              ) ??
+                                                  500)
+                                                  .clamp(
+                                                50,
+                                                50000,
+                                              ),
+                                            },
+                                          };
+
+                                          await SafeModuleRepo
+                                              .updateSafeZone(
+                                            z.id,
+                                            payload,
+                                          );
+
+                                          if (sheetContext.mounted) {
+                                            Navigator.of(
+                                              sheetContext,
+                                            ).pop();
+                                          }
+
+                                          await _loadAll();
+                                          Get.snackbar(
+                                            'Updated',
+                                            'Safe Zone updated successfully.',
+                                          );
+                                        } catch (e) {
+                                          Get.snackbar(
+                                            'Error',
+                                            e.toString(),
+                                          );
+                                        } finally {
+                                          saving.value = false;
+                                        }
+                                      },
+                                      icon: saving.value
+                                          ? SizedBox(
+                                        width: 16.w,
+                                        height: 16.w,
+                                        child:
+                                        const CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                          : Icon(
+                                        Icons.check_rounded,
+                                        size: 18.sp,
+                                      ),
+                                      label: Text(
+                                        saving.value
+                                            ? 'Saving...'
+                                            : 'Save Changes',
+                                        maxLines: 1,
+                                        overflow:
+                                        TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily:
+                                          FontFamily.interBold,
+                                          fontSize: 13.sp,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                        SafetyA4Colors.primary,
+                                        foregroundColor: Colors.white,
+                                        elevation: 0,
+                                        padding:
+                                        EdgeInsets.symmetric(
+                                          horizontal: 5.w,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                          BorderRadius.circular(
+                                            10.r,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                Obx(() => Padding(
-                      padding: EdgeInsets.only(top: 4.h),
-                      child: Text('Selected: ${editLocLabel.value}', style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700)),
-                    )),
-                Obx(() {
-                  if (placeResults.isEmpty) return const SizedBox.shrink();
-                  return Container(
-                    constraints: BoxConstraints(maxHeight: 150.h),
-                    margin: EdgeInsets.only(top: 6.h),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: SafeColors.border),
-                      borderRadius: BorderRadius.circular(8.r),
-                    ),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: placeResults.length,
-                      itemBuilder: (_, idx) {
-                        final item = placeResults[idx];
-                        return ListTile(
-                          dense: true,
-                          title: Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text((item['subtitle'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          onTap: () {
-                            editLat.value = (item['lat'] as num).toDouble();
-                            editLng.value = (item['lng'] as num).toDouble();
-                            editLocLabel.value = (item['title'] ?? '').toString();
-                            placeResults.clear();
-                            searchCtrl.clear();
-                          },
-                        );
-                      },
-                    ),
-                  );
-                }),
-                SizedBox(height: 10.h),
-                TextField(
-                  controller: radiusCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Radius (meters, min 50)', border: OutlineInputBorder()),
-                ),
-              ],
-              SizedBox(height: 10.h),
-              Obx(() => SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Zone Active'),
-                    value: isActive.value,
-                    activeColor: SafeColors.primary,
-                    onChanged: (v) => isActive.value = v,
-                  )),
-              Obx(() => SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Schedule Enabled'),
-                    value: scheduleEnabled.value,
-                    activeColor: SafeColors.primary,
-                    onChanged: (v) => scheduleEnabled.value = v,
-                  )),
-              Obx(() {
-                if (!scheduleEnabled.value) return const SizedBox.shrink();
-                return Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          final picked = await showTimePicker(
-                            context: context,
-                            initialTime: const TimeOfDay(hour: 9, minute: 0),
-                          );
-                          if (picked != null) {
-                            startTime.value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                          }
-                        },
-                        child: Text('Start: ${startTime.value}'),
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          final picked = await showTimePicker(
-                            context: context,
-                            initialTime: const TimeOfDay(hour: 18, minute: 0),
-                          );
-                          if (picked != null) {
-                            endTime.value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                          }
-                        },
-                        child: Text('End: ${endTime.value}'),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-              Obx(() {
-                if (memberStates.isEmpty) return const SizedBox.shrink();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: 10.h),
-                    Text('Live Member Status', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
-                    ...memberStates.whereType<Map>().map((ms) {
-                      final u = ms['user'] as Map?;
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text((u?['Name'] ?? 'Member #${ms['userId']}').toString()),
-                        trailing: Chip(label: Text((ms['status'] ?? 'unknown').toString())),
-                      );
-                    }),
-                  ],
-                );
-              }),
-              SizedBox(height: 14.h),
-              Obx(() => SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: saving.value
-                          ? null
-                          : () async {
-                              saving.value = true;
-                              try {
-                                final payload = <String, dynamic>{
-                                  'name': nameCtrl.text.trim(),
-                                  'isActive': isActive.value,
-                                  'scheduleEnabled': scheduleEnabled.value,
-                                  if (scheduleEnabled.value) ...{
-                                    'startTime': startTime.value,
-                                    'endTime': endTime.value,
-                                  },
-                                  if (z.zoneShape == 'circle') ...{
-                                    'centerLat': editLat.value,
-                                    'centerLng': editLng.value,
-                                    'radiusMeters': (int.tryParse(radiusCtrl.text.trim()) ?? 500).clamp(50, 50000),
-                                  },
-                                };
-                                await SafeModuleRepo.updateSafeZone(z.id, payload);
-                                Get.back();
-                                await _loadAll();
-                                Get.snackbar('Updated', 'Safe Zone updated successfully.');
-                              } catch (e) {
-                                Get.snackbar('Error', e.toString());
-                              } finally {
-                                saving.value = false;
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: SafeColors.primary,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: Text(saving.value ? 'Saving...' : 'Save Changes'),
-                    ),
-                  )),
-            ],
-          ),
-        ),
+              ),
+            ),
+          );
+        },
       ),
+      backgroundColor: Colors.transparent,
+      barrierColor: SafetyA4Colors.scrim,
       isScrollControlled: true,
     );
   }
-
   void _openRouteDetailAndEdit(SafeRouteModel r) {
     final nameCtrl = TextEditingController(text: r.name);
     final corridorCtrl = TextEditingController(text: r.corridorRadiusMeters.toString());

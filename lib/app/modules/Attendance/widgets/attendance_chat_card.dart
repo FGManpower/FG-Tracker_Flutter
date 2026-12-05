@@ -105,7 +105,9 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         isUtc: true,
       ).toLocal();
     }
-    if (!str.endsWith('Z') && str.contains('-') && (str.contains(' ') || str.contains('T'))) {
+    if (!str.endsWith('Z') &&
+        str.contains('-') &&
+        (str.contains(' ') || str.contains('T'))) {
       final isoStr = str.replaceFirst(' ', 'T');
       final withZ = isoStr.endsWith('Z') ? isoStr : '${isoStr}Z';
       final dt = DateTime.tryParse(withZ);
@@ -195,7 +197,8 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         _selectedOptionId = null;
         _attendancePhoto = null;
       });
-      _showSnack(appL10n.attendance_submitted, appL10n.attendance_markedAs(option.label));
+      _showSnack(appL10n.attendance_submitted,
+          appL10n.attendance_markedAs(option.label));
     } catch (e) {
       final msg = e.toString();
       final lower = msg.toLowerCase();
@@ -205,26 +208,22 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               lower.contains('expired'))) {
         showDialog<void>(
           context: context,
-          builder: (dCtx) => AlertDialog(
-            title: const Text('Attendance Access Required'),
-            content: Text(msg),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dCtx),
-                child: const Text('Close'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(dCtx);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AttendancePlansScreen(),
-                    ),
-                  );
-                },
-                child: const Text('View Plans'),
-              ),
-            ],
+          barrierColor: Colors.black.withValues(alpha: 0.45),
+          builder: (dCtx) => _buildActionDialog(
+            ctx: dCtx,
+            title: 'Attendance Access Required',
+            message: msg,
+            cancelLabel: 'Close',
+            confirmLabel: 'View Plans',
+            icon: Icons.lock_outline_rounded,
+            onConfirm: () {
+              Navigator.pop(dCtx);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AttendancePlansScreen(),
+                ),
+              );
+            },
           ),
         );
       } else {
@@ -240,13 +239,15 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       appL10n.attendance_removeResponseTitle,
       appL10n.attendance_removeResponseBody,
       appL10n.common_remove,
+      icon: Icons.delete_outline_rounded,
     );
     if (!ok) return;
     setState(() => _isSubmitting = true);
     try {
       await _controller.removeVote(poll.id);
     } catch (e) {
-      _showSnack(appL10n.attendance_removeFailedShort, e.toString(), isError: true);
+      _showSnack(appL10n.attendance_removeFailedShort, e.toString(),
+          isError: true);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -257,12 +258,14 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       appL10n.attendance_closeConfirmTitle,
       appL10n.attendance_closeConfirmBody,
       appL10n.common_close,
+      icon: Icons.event_busy_outlined,
     );
     if (!ok) return;
     try {
       await _controller.closePoll(poll.id);
     } catch (e) {
-      _showSnack(appL10n.attendance_closeFailedShort, e.toString(), isError: true);
+      _showSnack(appL10n.attendance_closeFailedShort, e.toString(),
+          isError: true);
     }
   }
 
@@ -299,22 +302,133 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
     );
   }
 
-  Future<bool> _confirm(String title, String message, String action) async {
+  Widget _buildActionDialog({
+    required BuildContext ctx,
+    required String title,
+    required String message,
+    required String cancelLabel,
+    required String confirmLabel,
+    required IconData icon,
+    required VoidCallback onConfirm,
+  }) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(22.w, 26.h, 22.w, 22.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72.w,
+              height: 72.w,
+              decoration: BoxDecoration(
+                color: _accent.withValues(alpha: 0.45),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: Colors.white,
+                size: 32.sp,
+              ),
+            ),
+            SizedBox(height: 18.h),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AttendanceTokens.textStyle(
+                size: 18,
+                weight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+            SizedBox(height: 10.h),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AttendanceTokens.textStyle(
+                size: 13.5,
+                weight: FontWeight.w400,
+                color: Colors.black87,
+                height: 1.4,
+              ),
+            ),
+            SizedBox(height: 24.h),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size(0, 44.h),
+                      backgroundColor: Colors.white,
+                      side: BorderSide(color: Colors.grey.shade300, width: 1),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(50.r),
+                      ),
+                    ),
+                    child: Text(
+                      cancelLabel,
+                      style: AttendanceTokens.textStyle(
+                        size: 14,
+                        weight: FontWeight.w600,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 14.w),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: onConfirm,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: Size(0, 44.h),
+                      backgroundColor: _accent,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(50.r),
+                      ),
+                    ),
+                    child: Text(
+                      confirmLabel,
+                      style: AttendanceTokens.textStyle(
+                        size: 14,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirm(
+      String title,
+      String message,
+      String action, {
+        IconData icon = Icons.event_busy_outlined,
+      }) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(appL10n.common_cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(action, style: const TextStyle(color: _error)),
-          ),
-        ],
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (ctx) => _buildActionDialog(
+        ctx: ctx,
+        title: title,
+        message: message,
+        cancelLabel: appL10n.common_cancel,
+        confirmLabel: action,
+        icon: icon,
+        onConfirm: () => Navigator.pop(ctx, true),
       ),
     );
     return result == true;
@@ -647,14 +761,37 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
         height: 36.w,
         child: PopupMenuButton<String>(
           tooltip: 'Attendance options',
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 4,
           icon: Icon(Icons.more_vert_rounded, color: _textMuted, size: 20.sp),
           padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14.r),
+            side: const BorderSide(color: AttendanceTokens.border, width: 1),
+          ),
           onSelected: (value) {
             if (value == "close") _closePoll(poll);
           },
           itemBuilder: (_) => [
             PopupMenuItem(
-                value: "close", child: Text(appL10n.attendance_closeAction)),
+              value: "close",
+              height: 42.h,
+              child: Row(
+                children: [
+                  Icon(Icons.event_busy_outlined, color: _error, size: 18.sp),
+                  SizedBox(width: 10.w),
+                  Text(
+                    appL10n.attendance_closeAction,
+                    style: AttendanceTokens.textStyle(
+                      size: 13.5,
+                      weight: FontWeight.w600,
+                      color: _textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -665,10 +802,10 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   // ── SUMMARY CARD (admin, or any user once closed) ──
   // ════════════════════════════════════════════════════════
   Widget _buildSummaryCard(
-    AttendancePoll poll,
-    int memberCount, {
-    required bool isAdmin,
-  }) {
+      AttendancePoll poll,
+      int memberCount, {
+        required bool isAdmin,
+      }) {
     final canViewVoters = isAdmin || poll.voterVisibility == "all";
 
     return AttendanceCard(
@@ -750,19 +887,19 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               borderRadius: BorderRadius.circular(AttendanceTokens.radiusTile),
               child: photo.startsWith("http")
                   ? CachedNetworkImage(
-                      imageUrl: photo,
-                      height: 180.h,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                    )
+                imageUrl: photo,
+                height: 180.h,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+              )
                   : Image.file(
-                      File(photo),
-                      height: 180.h,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
+                File(photo),
+                height: 180.h,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
             SizedBox(height: 10.h),
           ],
@@ -809,12 +946,12 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                     onPressed: _isSubmitting
                         ? null
                         : () => setState(() {
-                              _isChangingVote = true;
-                              _selectedOptionId = poll.myVote?.optionId;
-                              _workMode =
-                                  poll.myVote?.workMode ?? 'fixed_location';
-                              _attendancePhoto = null;
-                            }),
+                      _isChangingVote = true;
+                      _selectedOptionId = poll.myVote?.optionId;
+                      _workMode =
+                          poll.myVote?.workMode ?? 'fixed_location';
+                      _attendancePhoto = null;
+                    }),
                     child: AutoFitText(
                       appL10n.attendance_changeResponse,
                       style: AttendanceTokens.textStyle(
@@ -848,13 +985,13 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               height: AttendanceTokens.minTouchTarget,
               child: OutlinedButton.icon(
                 onPressed:
-                    _isSubmitting ? null : () => _logExtraFieldLocation(poll),
+                _isSubmitting ? null : () => _logExtraFieldLocation(poll),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _accent,
                   side: const BorderSide(color: _border, width: 1.5),
                   shape: RoundedRectangleBorder(
                     borderRadius:
-                        BorderRadius.circular(AttendanceTokens.radiusButton),
+                    BorderRadius.circular(AttendanceTokens.radiusButton),
                   ),
                 ),
                 icon: Icon(Icons.photo_camera_outlined, size: 16.sp),
@@ -1046,7 +1183,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               decoration: BoxDecoration(
                 color: AttendanceTokens.primarySoft,
                 borderRadius:
-                    BorderRadius.circular(AttendanceTokens.radiusInput),
+                BorderRadius.circular(AttendanceTokens.radiusInput),
               ),
               child: Row(
                 children: [
@@ -1097,28 +1234,28 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius:
-                      BorderRadius.circular(AttendanceTokens.radiusButton),
+                  BorderRadius.circular(AttendanceTokens.radiusButton),
                 ),
               ),
               child: _isSubmitting
                   ? SizedBox(
-                      width: 20.w,
-                      height: 20.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AttendanceTokens.surface,
-                      ),
-                    )
+                width: 20.w,
+                height: 20.w,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AttendanceTokens.surface,
+                ),
+              )
                   : Text(
-                      _isChangingVote
-                          ? appL10n.attendance_update
-                          : appL10n.attendance_submit,
-                      style: AttendanceTokens.textStyle(
-                        size: 14,
-                        weight: FontWeight.w700,
-                        color: AttendanceTokens.surface,
-                      ),
-                    ),
+                _isChangingVote
+                    ? appL10n.attendance_update
+                    : appL10n.attendance_submit,
+                style: AttendanceTokens.textStyle(
+                  size: 14,
+                  weight: FontWeight.w700,
+                  color: AttendanceTokens.surface,
+                ),
+              ),
             ),
           ),
           if (_isChangingVote)
@@ -1127,11 +1264,11 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
                 onPressed: _isSubmitting
                     ? null
                     : () => setState(() {
-                          _isChangingVote = false;
-                          _attendancePhoto = null;
-                          _statusError = null;
-                          _photoError = null;
-                        }),
+                  _isChangingVote = false;
+                  _attendancePhoto = null;
+                  _statusError = null;
+                  _photoError = null;
+                }),
                 child: Text(
                   appL10n.common_cancel,
                   style: AttendanceTokens.textStyle(
@@ -1170,7 +1307,7 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
               decoration: BoxDecoration(
                 color: AttendanceTokens.primarySoft,
                 borderRadius:
-                    BorderRadius.circular(AttendanceTokens.radiusInput),
+                BorderRadius.circular(AttendanceTokens.radiusInput),
               ),
               child: Icon(Icons.photo_camera_outlined,
                   color: _accent, size: 20.sp),
@@ -1236,14 +1373,14 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
       onTap: _isSubmitting
           ? null
           : () {
-              setState(() {
-                _selectedOptionId = option.id;
-                _statusError = null;
-                if (!poll.requiresPhoto(option.id)) _photoError = null;
-              });
-              // Warm up GPS so submitting doesn't wait on it.
-              _controller.prefetchLocation();
-            },
+        setState(() {
+          _selectedOptionId = option.id;
+          _statusError = null;
+          if (!poll.requiresPhoto(option.id)) _photoError = null;
+        });
+        // Warm up GPS so submitting doesn't wait on it.
+        _controller.prefetchLocation();
+      },
     );
   }
 }
