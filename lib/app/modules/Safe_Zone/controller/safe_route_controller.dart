@@ -141,7 +141,8 @@ class SafeRouteController extends GetxController
   final List<double> deviationOptions = [50, 100, 250, 500, 1000, 2000, 5000];
   final RxInt individualDeviationIndex = 3.obs;
   final RxInt groupDeviationIndex = 3.obs;
-  final RxString routeMode = 'driving'.obs; // 'driving' | 'walking' | 'cycling'
+  final RxString routeMode = 'driving'.obs; // 'driving' | 'bike' | 'walking' | 'cycling' | 'custom'
+  final RxList<LatLng> customWaypoints = <LatLng>[].obs;
   final RxInt routeRevision = 0.obs;
 
   final Rx<LatLng> startLatLngRx = const LatLng(19.0522, 72.8973).obs;
@@ -332,10 +333,63 @@ class SafeRouteController extends GetxController
   Future<void> setRouteMode(String mode) async {
     if (routeMode.value == mode) return;
     routeMode.value = mode;
+    if (mode == 'custom') {
+      _rebuildCustomRoute();
+      return;
+    }
     await fetchAlternativeRoutes();
   }
 
+  void addCustomWaypoint(LatLng point) {
+    customWaypoints.add(point);
+    _rebuildCustomRoute();
+  }
+
+  void removeLastCustomWaypoint() {
+    if (customWaypoints.isNotEmpty) {
+      customWaypoints.removeLast();
+      _rebuildCustomRoute();
+    }
+  }
+
+  void clearCustomWaypoints() {
+    customWaypoints.clear();
+    _rebuildCustomRoute();
+  }
+
+  void _rebuildCustomRoute() {
+    final pts = <LatLng>[startLatLng, ...customWaypoints, endLatLng];
+    double totalMeters = 0;
+    for (int i = 0; i < pts.length - 1; i++) {
+      totalMeters += Geolocator.distanceBetween(
+        pts[i].latitude,
+        pts[i].longitude,
+        pts[i + 1].latitude,
+        pts[i + 1].longitude,
+      );
+    }
+    final distKm = double.parse((totalMeters / 1000.0).toStringAsFixed(1));
+    final etaMin = (totalMeters / 1000.0).round().clamp(1, 99999);
+    routes.assignAll([
+      RouteOption(
+        'A',
+        customWaypoints.isEmpty ? 'Direct Corridor' : 'Custom (${customWaypoints.length} pts)',
+        distKm,
+        etaMin,
+        recommended: true,
+        color: const Color(0xFF5A3EFE),
+        points: pts,
+      ),
+    ]);
+    selectedRouteId.value = 'A';
+    routeRevision.value++;
+  }
+
   Future<void> fetchAlternativeRoutes() async {
+    if (routeMode.value == 'custom') {
+      _rebuildCustomRoute();
+      return;
+    }
     try {
       isFetchingRoutes.value = true;
       const labels = ['A', 'B', 'C'];
@@ -538,6 +592,7 @@ class SafeRouteController extends GetxController
         'distanceMeters': (routeOpt.distanceKm * 1000).round(),
         'durationSeconds': routeOpt.etaMin * 60,
         'corridorRadiusMeters': deviationFor(isGroup: isGroup).round(),
+        'routeMode': routeMode.value,
       };
 
       final created = await SafeModuleRepo.createSafeRoute(payload);
@@ -727,20 +782,35 @@ class SafeRouteController extends GetxController
     }
   }
 
-  Set<Marker> get routeMarkers => {
-    Marker(
-      markerId: const MarkerId('start'),
-      position: startLatLng,
-      infoWindow: InfoWindow(title: appL10n.safeRoute_start),
-      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-    ),
-    Marker(
-      markerId: const MarkerId('end'),
-      position: endLatLng,
-      infoWindow: InfoWindow(title: appL10n.safeRoute_end),
-      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-    ),
-  };
+  Set<Marker> get routeMarkers {
+    final markers = <Marker>{
+      Marker(
+        markerId: const MarkerId('start'),
+        position: startLatLng,
+        infoWindow: InfoWindow(title: appL10n.safeRoute_start),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+      ),
+      Marker(
+        markerId: const MarkerId('end'),
+        position: endLatLng,
+        infoWindow: InfoWindow(title: appL10n.safeRoute_end),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+      ),
+    };
+    if (routeMode.value == 'custom') {
+      for (int i = 0; i < customWaypoints.length; i++) {
+        markers.add(
+          Marker(
+            markerId: MarkerId('wp_$i'),
+            position: customWaypoints[i],
+            infoWindow: InfoWindow(title: 'Waypoint ${i + 1}'),
+            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+          ),
+        );
+      }
+    }
+    return markers;
+  }
 
   Set<Polyline> get currentPolylines {
     final id = selectedRouteId.value;

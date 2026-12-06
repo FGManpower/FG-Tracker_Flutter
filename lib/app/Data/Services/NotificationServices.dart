@@ -40,6 +40,8 @@ import 'package:walkie_custom_notification/walkie_custom_notification.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Services/active_chat_tracker.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
 @pragma('vm:entry-point')
 void notificationTapBackground(
     NotificationResponse notificationResponse) async {
@@ -160,6 +162,47 @@ class firebaseNotificationServices {
           DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
         },
       ),
+      DarwinNotificationCategory(
+        'SAFE_ASSIGNMENT',
+        actions: <DarwinNotificationAction>[
+          DarwinNotificationAction.plain(
+            'SAFE_ACCEPT',
+            'Accept',
+            options: <DarwinNotificationActionOption>{
+              DarwinNotificationActionOption.foreground,
+            },
+          ),
+          DarwinNotificationAction.plain(
+            'SAFE_REJECT',
+            'Reject',
+            options: <DarwinNotificationActionOption>{
+              DarwinNotificationActionOption.destructive,
+            },
+          ),
+        ],
+        options: <DarwinNotificationCategoryOption>{
+          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
+        },
+      ),
+      DarwinNotificationCategory(
+        'SAFE_ALERT',
+        actions: <DarwinNotificationAction>[
+          DarwinNotificationAction.plain(
+            'SAFE_VIEW_MAP',
+            'View Live Map',
+            options: <DarwinNotificationActionOption>{
+              DarwinNotificationActionOption.foreground,
+            },
+          ),
+          DarwinNotificationAction.plain(
+            'SAFE_DISMISS',
+            'Dismiss',
+          ),
+        ],
+        options: <DarwinNotificationCategoryOption>{
+          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
+        },
+      ),
     ];
 
     return DarwinInitializationSettings(
@@ -172,6 +215,35 @@ class firebaseNotificationServices {
 
   static void onNotificationResponse(NotificationResponse payload) async {
     final action = (payload.actionId ?? '').toUpperCase();
+    if (action.startsWith('SAFE_')) {
+      final plugin = FlutterLocalNotificationsPlugin();
+      if (payload.id != null) {
+        await plugin.cancel(payload.id!);
+      }
+      if (action == 'SAFE_DISMISS') return;
+      try {
+        if (payload.payload != null && payload.payload!.isNotEmpty) {
+          final data = Map<String, dynamic>.from(jsonDecode(payload.payload!));
+          final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+          final isZone = (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString() == 'safe_zone';
+          if ((action == 'SAFE_ACCEPT' || action == 'SAFE_REJECT') && refId > 0) {
+            final resp = action == 'SAFE_ACCEPT' ? 'accept' : 'reject';
+            if (isZone) {
+              await SafeModuleRepo.respondToSafeZone(refId, resp);
+            } else {
+              await SafeModuleRepo.respondToSafeRoute(refId, resp);
+            }
+            return;
+          }
+          if (action == 'SAFE_VIEW_MAP') {
+            SafeNotificationOverlay.openSafeScreenFromTap(data);
+            return;
+          }
+        }
+      } catch (_) {}
+      return;
+    }
+
     if (action == walkieCancelActionId ||
         action == walkieDeclineActionId ||
         action.contains('CANCEL') ||
@@ -532,6 +604,95 @@ class firebaseNotificationServices {
         peerUserId: senderId);
   }
 
+  static final Map<String, int> _recentSafeNotif = {};
+
+  Future<void> _showSafeModuleNotification(
+    RemoteMessage message,
+    String title,
+    String body,
+  ) async {
+    final data = message.data;
+    final category = (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
+    final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+    final eventType = (data['type'] ?? '').toString();
+    final dedupeKey = '${category}_${refId}_$eventType';
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final prev = _recentSafeNotif[dedupeKey];
+    if (prev != null && nowMs - prev < 4000) return;
+    _recentSafeNotif[dedupeKey] = nowMs;
+
+    final isAssignment = data['isAssignment'] == 'true' ||
+        eventType == 'safe-zone-assigned' ||
+        eventType == 'safe-route-assigned';
+
+    final notifId = 60000 + ((refId > 0 ? refId : dedupeKey.hashCode.abs()) % 10000);
+
+    final androidDetails = AndroidNotificationDetails(
+      'safe_zone_alerts_channel_v1',
+      'Safe Zone & Safe Route Alerts',
+      channelDescription: 'Real-time Safe Zone and Safe Route alerts & assignments',
+      importance: Importance.max,
+      priority: Priority.max,
+      playSound: true,
+      sound: const RawResourceAndroidNotificationSound('recieve_notification'),
+      enableVibration: true,
+      color: const Color(0xFF5B4CF5),
+      styleInformation: BigTextStyleInformation(
+        body,
+        contentTitle: title,
+        summaryText: category == 'safe_route' ? 'Safe Route' : 'Safe Zone',
+      ),
+      actions: isAssignment
+          ? const <AndroidNotificationAction>[
+              AndroidNotificationAction(
+                'SAFE_REJECT',
+                'Reject',
+                showsUserInterface: false,
+                cancelNotification: true,
+              ),
+              AndroidNotificationAction(
+                'SAFE_ACCEPT',
+                'Accept',
+                showsUserInterface: true,
+                cancelNotification: true,
+              ),
+            ]
+          : const <AndroidNotificationAction>[
+              AndroidNotificationAction(
+                'SAFE_DISMISS',
+                'Dismiss',
+                showsUserInterface: false,
+                cancelNotification: true,
+              ),
+              AndroidNotificationAction(
+                'SAFE_VIEW_MAP',
+                'View Live Map',
+                showsUserInterface: true,
+                cancelNotification: true,
+              ),
+            ],
+    );
+
+    final darwinDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'recieve_notification.mp3',
+      categoryIdentifier: isAssignment ? 'SAFE_ASSIGNMENT' : 'SAFE_ALERT',
+      threadIdentifier: 'safe_${category}_$refId',
+      interruptionLevel: InterruptionLevel.timeSensitive,
+    );
+
+    await flutterLocalNotificationsPlugin.show(
+      notifId,
+      title,
+      body,
+      NotificationDetails(android: androidDetails, iOS: darwinDetails),
+      payload: jsonEncode(data),
+    );
+  }
+
   Future<void> showNotification(RemoteMessage message) async {
     final screenName = (message.data['screen_name'] ??
             message.data['screenName'] ??
@@ -614,6 +775,14 @@ class firebaseNotificationServices {
         screen == "callEnded" ||
         screen == "groupCallEnded" ||
         screen == "callCancelled") {
+      return;
+    }
+    if (screen == "safetyDashboard") {
+      await _showSafeModuleNotification(
+        message,
+        title ?? 'Safe Alert',
+        body ?? '',
+      );
       return;
     }
     if ((title == null || title.trim().isEmpty) &&
@@ -847,6 +1016,18 @@ class firebaseNotificationServices {
       sound: RawResourceAndroidNotificationSound('walkie_talkie_ringtone'),
     );
     await androidPlugin?.createNotificationChannel(walkieHeadsUpChannel);
+
+    const AndroidNotificationChannel safeZoneAlertsChannel =
+        AndroidNotificationChannel(
+      'safe_zone_alerts_channel_v1',
+      'Safe Zone & Safe Route Alerts',
+      description: 'Real-time Safe Zone and Safe Route alerts & assignments',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      sound: RawResourceAndroidNotificationSound('recieve_notification'),
+    );
+    await androidPlugin?.createNotificationChannel(safeZoneAlertsChannel);
     try {
       await androidPlugin
           ?.deleteNotificationChannel('fg_tracker_walkie_heads_up_channel_v6');
@@ -999,7 +1180,8 @@ class firebaseNotificationServices {
 
       if (Platform.isAndroid) {
         inItLocalNotification(context, message);
-        if (!_isChatNotificationForOpenChatOrSelf(data)) {
+        final isSafeMsg = data['screen_name']?.toString() == 'safetyDashboard';
+        if (!isSafeMsg && !_isChatNotificationForOpenChatOrSelf(data)) {
           showNotification(message);
         }
         handleMessage(context, message);
@@ -1096,6 +1278,22 @@ class firebaseNotificationServices {
             int.tryParse(message.data["notificationId"]?.toString() ?? "");
         if (notificationId != null) {
           await notificationCtr.markAsRead(notificationId);
+        }
+      } else if (message.data['screen_name'] == 'safetyDashboard') {
+        if (type == "frombackground") {
+          SafeNotificationOverlay.openSafeScreenFromTap(
+            Map<String, dynamic>.from(message.data),
+          );
+        } else if (Platform.isAndroid) {
+          SafeNotificationOverlay.show(
+            data: Map<String, dynamic>.from(message.data),
+            title: message.notification?.title ??
+                message.data['title']?.toString() ??
+                'Safe Alert',
+            body: message.notification?.body ??
+                message.data['body']?.toString() ??
+                '',
+          );
         }
       } else if (message.data['screen_name'] == 'incomingCall') {
         if (CallStateTracker.isIncomingCallScreenOpen) return;

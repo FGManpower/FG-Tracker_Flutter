@@ -826,42 +826,83 @@ class _SafeRouteViewState extends State<SafeRouteView> {
           ),
         ),
         SizedBox(height: 10.h),
-        // Full-width 3-segment transport mode bar
+        // Scrollable transport mode bar: Driving, Bike, Walking, Cycling, Custom
         Obx(() => Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
                 color: const Color(0xFFEAE8F3),
                 borderRadius: BorderRadius.circular(14.r),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _routeModeChip(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _routeModeChip(
                       icon: Icons.directions_car_rounded,
                       label: 'Driving',
                       selected: controller.routeMode.value == 'driving',
                       onTap: () => controller.setRouteMode('driving'),
                     ),
-                  ),
-                  Expanded(
-                    child: _routeModeChip(
+                    SizedBox(width: 4.w),
+                    _routeModeChip(
+                      icon: Icons.two_wheeler_rounded,
+                      label: 'Bike',
+                      selected: controller.routeMode.value == 'bike',
+                      onTap: () => controller.setRouteMode('bike'),
+                    ),
+                    SizedBox(width: 4.w),
+                    _routeModeChip(
                       icon: Icons.directions_walk_rounded,
                       label: 'Walking',
                       selected: controller.routeMode.value == 'walking',
                       onTap: () => controller.setRouteMode('walking'),
                     ),
-                  ),
-                  Expanded(
-                    child: _routeModeChip(
+                    SizedBox(width: 4.w),
+                    _routeModeChip(
                       icon: Icons.directions_bike_rounded,
                       label: 'Cycling',
                       selected: controller.routeMode.value == 'cycling',
                       onTap: () => controller.setRouteMode('cycling'),
                     ),
-                  ),
-                ],
+                    SizedBox(width: 4.w),
+                    _routeModeChip(
+                      icon: Icons.polyline_rounded,
+                      label: 'Custom',
+                      selected: controller.routeMode.value == 'custom',
+                      onTap: () => controller.setRouteMode('custom'),
+                    ),
+                  ],
+                ),
               ),
             )),
+        Obx(() {
+          if (controller.routeMode.value != 'custom') {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: EdgeInsets.only(top: 6.h),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Tap map to add waypoints (${controller.customWaypoints.length}) or keep direct corridor',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700),
+                  ),
+                ),
+                if (controller.customWaypoints.isNotEmpty) ...[
+                  TextButton(
+                    onPressed: controller.removeLastCustomWaypoint,
+                    child: const Text('Undo'),
+                  ),
+                  TextButton(
+                    onPressed: controller.clearCustomWaypoints,
+                    child: const Text('Clear', style: TextStyle(color: Colors.red)),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }),
         SizedBox(height: 10.h),
         // Map preview with floating Fit button + live route badge
         Obx(() {
@@ -882,6 +923,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                       CameraPosition(target: controller.startLatLng, zoom: 12.2),
                   onMapCreated: (m) =>
                       controller.onMapCreated(m, isGroup: _isGroup),
+                  onTap: (latLng) {
+                    if (controller.routeMode.value == 'custom') {
+                      controller.addCustomWaypoint(latLng);
+                    }
+                  },
                   markers: controller.routeMarkers,
                   polylines: controller.currentPolylines,
                   zoomControlsEnabled: false,

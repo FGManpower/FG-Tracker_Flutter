@@ -90,11 +90,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
           if (Get.isRegistered<SafetyDashboardController>()) {
             Get.find<SafetyDashboardController>().onIncomingSocketAlert(map);
           }
-          final data = (map['data'] as Map?) ?? map;
-          final msg = (data['message'] ?? '').toString();
-          if (msg.isNotEmpty) {
-            Get.snackbar('Safe Alert', msg);
-          }
+          // FCM push handles the notification banner + custom sound so we don't fire a duplicate snackbar.
         }
       } catch (e) {
         log("Error parsing safe alert: $e");
@@ -107,25 +103,13 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.on('safe-route-alert', handleSafeAlert);
 
     _socket?.off('safe-zone-assigned');
-    _socket?.on('safe-zone-assigned', (res) {
-      if (res is Map) {
-        final data = (res['data'] as Map?) ?? res;
-        Get.snackbar(
-          'Safe Zone Assigned',
-          '${data['adminName'] ?? 'Admin'} added you to Safe Zone "${data['name'] ?? ''}"',
-        );
-      }
+    _socket?.on('safe-zone-assigned', (_) {
+      // Handled via FCM custom Safe Zone notification card (no duplicate socket snackbar).
     });
 
     _socket?.off('safe-route-assigned');
-    _socket?.on('safe-route-assigned', (res) {
-      if (res is Map) {
-        final data = (res['data'] as Map?) ?? res;
-        Get.snackbar(
-          'Safe Route Assigned',
-          '${data['adminName'] ?? 'Admin'} assigned you to Safe Route "${data['name'] ?? ''}"',
-        );
-      }
+    _socket?.on('safe-route-assigned', (_) {
+      // Handled via FCM custom Safe Route notification card (no duplicate socket snackbar).
     });
 
     void handleLiveUpdate(String category, dynamic res) {
@@ -146,12 +130,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
         data['category'] = category;
         _safeConsentUpdateController.add(data);
-        final statusText = data['consentStatus'] == 'accepted' ? 'Accepted' : 'Declined';
-        final label = category == 'safe_zone' ? 'Safe Zone' : 'Safe Route';
-        Get.snackbar(
-          '$label $statusText',
-          '${data['userName'] ?? 'Member'} $statusText tracking',
-        );
+        // FCM push delivers the notification banner; stream updates the live map immediately.
       }
     }
 

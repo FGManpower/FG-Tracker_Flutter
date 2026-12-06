@@ -242,6 +242,7 @@ class SafeRouteModel {
   final double destinationLng;
   final String? encodedPolyline;
   final int corridorRadiusMeters;
+  final String routeMode;
   final String status;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
@@ -268,6 +269,7 @@ class SafeRouteModel {
     required this.destinationLng,
     this.encodedPolyline,
     this.corridorRadiusMeters = 150,
+    this.routeMode = 'driving',
     this.status = 'active',
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
@@ -293,6 +295,7 @@ class SafeRouteModel {
       destinationLng: double.tryParse(json['destinationLng']?.toString() ?? '0') ?? 0.0,
       encodedPolyline: json['encodedPolyline']?.toString(),
       corridorRadiusMeters: (json['corridorRadiusMeters'] as num?)?.toInt() ?? 150,
+      routeMode: (json['routeMode'] ?? 'driving').toString(),
       status: (json['status'] ?? 'active').toString(),
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
