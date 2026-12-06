@@ -402,13 +402,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                             title: m.name,
                             subtitle: m.locationSharing
                                 ? m.mobileNo
-                                : 'Location Disabled (Private Mode)',
+                                : '${m.mobileNo} • Private Mode',
                             imageUrl: m.profileImage,
                             selected: selected,
-                            disabled: !m.locationSharing,
-                            onTap: m.locationSharing
-                                ? () => controller.selectMember(m)
-                                : null,
+                            disabled: false,
+                            onTap: () => controller.selectMember(m),
                           ),
                           if (i < controller.availableMembers.length - 1)
                             Divider(
@@ -490,97 +488,88 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                 .contains(m.userId);
                             return Column(
                               children: [
-                                Opacity(
-                                  opacity: m.locationSharing ? 1.0 : 0.55,
-                                  child: InkWell(
-                                    onTap: m.locationSharing
-                                        ? () => controller
-                                            .toggleGroupMember(m.userId)
-                                        : null,
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 12.w,
-                                        vertical: 8.h,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          _buildAvatar(
-                                            title: m.name,
-                                            imageUrl: m.profileImage,
-                                            disabled: !m.locationSharing,
-                                          ),
-                                          SizedBox(width: 10.w),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  m.name,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily:
-                                                        FontFamily.interBold,
-                                                    fontSize: 13.sp
-                                                        .clamp(12.0, 14.5),
-                                                    fontWeight: FontWeight.w700,
-                                                    color: SafetyA4Colors
-                                                        .textPrimary,
-                                                  ),
+                                InkWell(
+                                  onTap: () => controller
+                                      .toggleGroupMember(m.userId),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 12.w,
+                                      vertical: 8.h,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        _buildAvatar(
+                                          title: m.name,
+                                          imageUrl: m.profileImage,
+                                          disabled: false,
+                                        ),
+                                        SizedBox(width: 10.w),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                m.name,
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      FontFamily.interBold,
+                                                  fontSize: 13.sp
+                                                      .clamp(12.0, 14.5),
+                                                  fontWeight: FontWeight.w700,
+                                                  color: SafetyA4Colors
+                                                      .textPrimary,
                                                 ),
-                                                SizedBox(height: 1.5.h),
-                                                Text(
-                                                  m.locationSharing
-                                                      ? m.mobileNo
-                                                      : 'Location Disabled (Private Mode)',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily:
-                                                        FontFamily.interRegular,
-                                                    fontSize: 11.sp
-                                                        .clamp(10.0, 12.0),
-                                                    color: m.locationSharing
-                                                        ? SafetyA4Colors
-                                                            .textSecondary
-                                                        : SafetyA4Colors.danger,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          SizedBox(width: 8.w),
-                                          Container(
-                                            width: 20.w,
-                                            height: 20.w,
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  m.locationSharing && checked
-                                                      ? SafetyA4Colors.primary
-                                                      : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(6.r),
-                                              border: Border.all(
-                                                color:
-                                                    m.locationSharing && checked
-                                                        ? SafetyA4Colors.primary
-                                                        : SafetyA4Colors.border,
-                                                width: 1.5,
                                               ),
-                                            ),
-                                            child: m.locationSharing && checked
-                                                ? const Icon(
-                                                    Icons.check_rounded,
-                                                    color: Colors.white,
-                                                    size: 14,
-                                                  )
-                                                : null,
+                                              SizedBox(height: 1.5.h),
+                                              Text(
+                                                m.locationSharing
+                                                    ? m.mobileNo
+                                                    : '${m.mobileNo} • Private Mode',
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      FontFamily.interRegular,
+                                                  fontSize: 11.sp
+                                                      .clamp(10.0, 12.0),
+                                                  color: SafetyA4Colors
+                                                      .textSecondary,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Container(
+                                          width: 20.w,
+                                          height: 20.w,
+                                          decoration: BoxDecoration(
+                                            color: checked
+                                                ? SafetyA4Colors.primary
+                                                : Colors.transparent,
+                                            borderRadius:
+                                                BorderRadius.circular(6.r),
+                                            border: Border.all(
+                                              color: checked
+                                                  ? SafetyA4Colors.primary
+                                                  : SafetyA4Colors.border,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          child: checked
+                                              ? const Icon(
+                                                  Icons.check_rounded,
+                                                  color: Colors.white,
+                                                  size: 14,
+                                                )
+                                              : null,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),

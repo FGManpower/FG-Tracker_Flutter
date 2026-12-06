@@ -505,9 +505,8 @@ class SafeRouteController extends GetxController
       availableGroups.assignAll(res.groups);
       availableMembers.assignAll(res.members);
 
-      final enabledMembers = res.members.where((m) => m.locationSharing).toList();
-      if (enabledMembers.isNotEmpty && selectedTargetUserId.value == null) {
-        selectMember(enabledMembers.first);
+      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(res.members.first);
       }
       if (res.groups.isNotEmpty && selectedGroupId.value == null) {
         selectGroup(res.groups.first);
@@ -521,7 +520,6 @@ class SafeRouteController extends GetxController
   }
 
   void selectMember(SafeTargetMemberModel member) {
-    if (!member.locationSharing) return;
     selectedTargetUserId.value = member.userId;
     selectedMember.value = member.name;
     memberPhone.value = member.mobileNo;
@@ -538,11 +536,11 @@ class SafeRouteController extends GetxController
   void selectGroup(SafeTargetGroupModel group) {
     selectedGroupId.value = group.id;
     selectedGroup.value = group.groupName;
-    final enabledIds = availableMembers
-        .where((m) => (m.groupId == group.id || m.groupIds.contains(group.id)) && m.locationSharing)
+    final memberIds = availableMembers
+        .where((m) => m.groupId == group.id || m.groupIds.contains(group.id))
         .map((m) => m.userId)
         .toList();
-    selectedGroupMemberIds.assignAll(enabledIds);
+    selectedGroupMemberIds.assignAll(memberIds);
   }
 
   void toggleGroupMember(int userId) {
