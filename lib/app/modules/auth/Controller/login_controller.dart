@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:country_code_picker/country_code_picker.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/modules/auth/Auth_Widget/english_country_picker.dart';
 import 'package:fgtracker/app/Core/theme/AppText.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -114,7 +116,38 @@ class Login_Controller extends GetxController {
   void onInit() {
     super.onInit();
     phoneFocusNode = FocusNode();
+    _detectInitialCountry();
   }
+
+  /// Auto-detects the user's country from the device locale (no permission needed),
+  /// falling back to India (+91) if unavailable.
+  void _detectInitialCountry([String? overrideIso]) {
+    try {
+      final rawIso = overrideIso ??
+          WidgetsBinding.instance.platformDispatcher.locale.countryCode;
+      final iso = rawIso?.trim().toUpperCase();
+      if (iso != null && iso.isNotEmpty) {
+        final match = codes.cast<Map<String, String>?>().firstWhere(
+              (c) => c?['code']?.toUpperCase() == iso,
+              orElse: () => null,
+            );
+        if (match != null) {
+          selectedCountryIso.value = match['code'] ?? 'IN';
+          selectedDialCode.value = match['dial_code'] ?? '+91';
+          selectedCountryName.value = CountrySearchHelper.englishName(match);
+          return;
+        }
+      }
+    } catch (_) {}
+
+    selectedCountryIso.value = 'IN';
+    selectedDialCode.value = '+91';
+    selectedCountryName.value = 'India';
+  }
+
+  /// Exposed for unit testing locale-based country detection.
+  void detectCountryForTesting(String? iso) =>
+      _detectInitialCountry(iso ?? '');
 
   @override
   void dispose() {

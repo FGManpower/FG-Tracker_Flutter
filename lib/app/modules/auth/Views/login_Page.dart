@@ -1,5 +1,5 @@
-import 'package:country_code_picker/country_code_picker.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/modules/auth/Auth_Widget/english_country_picker.dart';
 import 'package:fgtracker/app/modules/auth/Controller/login_controller.dart';
 import 'package:fgtracker/app/modules/auth/Auth_Widget/hexagon_badge.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
@@ -283,29 +283,59 @@ class LoginPage extends GetView<Login_Controller> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 105.w,
-            child: CountryCodePicker(
-              onChanged: (country) {
-                controller.selectedDialCode.value = country.dialCode ?? '+91';
-                controller.selectedCountryIso.value = country.code ?? '';
-                controller.selectedCountryName.value = country.name ?? '';
-              },
-              initialSelection: 'IN',
-              favorite: const ['+91', 'IN'],
-              showFlagDialog: true,
-              showFlagMain: true,
-              flagWidth: 20.sp,
-              textStyle: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.authTextNavy,
-                fontWeight: FontWeight.w600,
-                fontFamily: FontFamily.interMedium,
+          InkWell(
+            borderRadius: BorderRadius.circular(24.r),
+            onTap: () {
+              showDialog<void>(
+                context: context,
+                builder: (_) => EnglishCountryPickerDialog(
+                  selectedIso: controller.selectedCountryIso.value,
+                  onSelected: (country) {
+                    controller.selectedDialCode.value =
+                        country['dial_code'] ?? '+91';
+                    controller.selectedCountryIso.value =
+                        country['code'] ?? 'IN';
+                    controller.selectedCountryName.value =
+                        CountrySearchHelper.englishName(country);
+                  },
+                ),
+              );
+            },
+            child: Obx(
+              () => Container(
+                width: 105.w,
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'flags/${controller.selectedCountryIso.value.toLowerCase()}.png',
+                      package: 'country_code_picker',
+                      width: 20.sp,
+                      errorBuilder: (_, __, ___) => SizedBox(width: 20.sp),
+                    ),
+                    SizedBox(width: 5.w),
+                    Flexible(
+                      child: Text(
+                        controller.selectedDialCode.value,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: AppColors.authTextNavy,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: FontFamily.interMedium,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_drop_down,
+                      size: 18.sp,
+                      color: AppColors.authTextNavy,
+                    ),
+                  ],
+                ),
               ),
-              padding: EdgeInsets.zero,
-              showCountryOnly: false,
-              showOnlyCountryWhenClosed: false,
-              alignLeft: false,
             ),
           ),
           Container(
