@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_controller.dart';
-import 'package:fgtracker/app/modules/call/widget/call_widget.dart' show normalizePhone;
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -50,17 +50,21 @@ class ContactController extends GetxController {
     if (cached != null) return cached;
 
     final Map<String, String> map = {};
-    for (final u in _nc.matchedUsers) {
-      if (u.mobileNo != null && u.name != null) {
-        final norm = normalizePhone(u.mobileNo!);
-        if (norm.isNotEmpty) map[norm] = u.name!;
+    void addKeys(UserListData u) {
+      if (u.mobileNo == null || u.name == null) return;
+      for (final key in PhoneNormalizer.lookupKeys(
+        u.mobileNo!,
+        countryCode: u.countryCode,
+      )) {
+        map.putIfAbsent(key, () => u.name!);
       }
     }
+
+    for (final u in _nc.matchedUsers) {
+      addKeys(u);
+    }
     for (final u in _nc.otherUsers) {
-      if (u.mobileNo != null && u.name != null) {
-        final norm = normalizePhone(u.mobileNo!);
-        if (norm.isNotEmpty) map[norm] = u.name!;
-      }
+      addKeys(u);
     }
     _cachedPhoneContactNameMap = map;
     return map;

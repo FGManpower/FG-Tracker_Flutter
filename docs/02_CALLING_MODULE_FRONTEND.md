@@ -899,7 +899,7 @@ The backend reported all 13 points of the second request done (TURN endpoint, ri
 
 | Step | What happens |
 |---|---|
-| Phonebook | `ContactService.getContacts(force: false)`, read with `withThumbnail: false` (fast method-channel transfer, ~50 ms) and in-memory cache (2 min TTL). One entry per 10-digit number (digits only, `91` prefix dropped, last 10 kept). A contact without a name uses its number as the name. |
+| Phonebook | `ContactService.getContacts(force: false)`, read with `withThumbnail: false` (fast method-channel transfer, ~50 ms) and in-memory cache (2 min TTL). One entry per unique normalized number via `PhoneNormalizer` (7–15 digits, supports `+`/IDD `00`, trunk `0`, and country-code-aware matching without cross-country collisions). A contact without a name uses its number as the name. |
 | Users | `GroupRepo.getAllUserData()` (`/getAllUser`, 10 s timeout), started at the same time as the phonebook read. |
 | Match | A phonebook number that belongs to an FG user → **All Contacts** list (phonebook name + phonebook number, server id / photo / online / chat id). Every other number → **Invite to App**. The logged-in user and their own number are left out. |
 | Order | Phonebook order (no re-sorting). |

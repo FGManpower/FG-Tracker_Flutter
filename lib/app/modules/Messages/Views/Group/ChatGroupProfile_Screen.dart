@@ -38,6 +38,7 @@ import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Repositories/TrackRepo.dart';
 import 'package:fgtracker/app/Data/Services/contact_services.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
@@ -1570,11 +1571,11 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
         if (uId == widget.myUserId) continue;
         if (widget.existingMemberIds.contains(uId)) continue;
 
-        String mob = (u.mobileNo ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-        if (mob.startsWith('91') && mob.length > 10) mob = mob.substring(2);
-        if (mob.length > 10) mob = mob.substring(mob.length - 10);
-
-        final bool isSaved = mob.isNotEmpty && contactSet.contains(mob);
+        final keys = PhoneNormalizer.lookupKeys(
+          u.mobileNo ?? '',
+          countryCode: u.countryCode,
+        );
+        final bool isSaved = keys.any(contactSet.contains);
         final bool isInOther = coMemberIdSet.contains(uId);
 
         // ONLY Saved Member OR Who are in other group!

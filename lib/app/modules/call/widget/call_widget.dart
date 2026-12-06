@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -578,14 +579,7 @@ String formatPhoneForDisplay(String raw) {
 }
 
 String normalizePhone(String phone) {
-  String digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-  if (digits.startsWith('91') && digits.length > 10) {
-    digits = digits.substring(2);
-  }
-  if (digits.length > 10) {
-    digits = digits.substring(digits.length - 10);
-  }
-  return digits;
+  return PhoneNormalizer.normalize(phone);
 }
 
 class CallValidation {

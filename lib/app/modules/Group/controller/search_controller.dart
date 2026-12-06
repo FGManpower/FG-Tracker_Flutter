@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/values/loading.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Services/LocationPermission.dart';
 import 'package:fgtracker/app/Data/Services/contact_services.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -48,22 +49,11 @@ class SearchUserController extends GetxController {
         final contactNumberSet = contactNumbers.toSet();
 
         final matchedUsers = users.where((user) {
-          String mobileNo = (user.mobileNo ?? '').replaceAll(
-            RegExp(r'[^0-9]'),
-            '',
+          final keys = PhoneNormalizer.lookupKeys(
+            user.mobileNo ?? '',
+            countryCode: user.countryCode,
           );
-
-          if (mobileNo.startsWith('91') && mobileNo.length > 10) {
-            mobileNo = mobileNo.substring(2);
-          }
-
-          if (mobileNo.length > 10) {
-            mobileNo = mobileNo.substring(
-              mobileNo.length - 10,
-            );
-          }
-
-          return contactNumberSet.contains(mobileNo);
+          return keys.any(contactNumberSet.contains);
         }).toList();
 
         allUserProfileData.value = matchedUsers;

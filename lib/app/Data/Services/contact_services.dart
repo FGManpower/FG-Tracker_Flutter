@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 class ContactService {
@@ -56,24 +57,7 @@ class ContactService {
 
       for (final Contact contact in contacts) {
         for (final Phone phone in contact.phones) {
-          String mobileNo = phone.number;
-
-          mobileNo = mobileNo.replaceAll(
-            RegExp(r'[^0-9]'),
-            '',
-          );
-
-          if (mobileNo.startsWith('91') && mobileNo.length > 10) {
-            mobileNo = mobileNo.substring(2);
-          }
-
-          if (mobileNo.length > 10) {
-            mobileNo = mobileNo.substring(mobileNo.length - 10);
-          }
-
-          if (mobileNo.length == 10) {
-            numbers.add(mobileNo);
-          }
+          numbers.addAll(PhoneNormalizer.lookupKeys(phone.number));
         }
       }
 
