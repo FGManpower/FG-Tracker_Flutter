@@ -103,7 +103,7 @@ class SafeNotificationOverlay {
       final isRoute = (data['category'] ?? '').toString() == 'safe_route';
       Get.to(() => SafeSavedItemsScreen(initialTabIndex: isRoute ? 1 : 0));
     } else {
-      Get.to(() => const SafetyDashboardView());
+      Get.to(() => SafetyDashboardView());
     }
   }
 }
