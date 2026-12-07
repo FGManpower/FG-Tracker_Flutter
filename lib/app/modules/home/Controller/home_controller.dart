@@ -10,6 +10,8 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart
 import 'package:fgtracker/app/Model/ProfileRes.dart';
 import 'package:fgtracker/app/Model/group_count_detail.dart';
 import 'package:fgtracker/app/Model/initialize_model.dart';
+import 'package:fgtracker/app/modules/TrialOverview/trial_overview_screen.dart';
+import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/Model/live_location_model.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
@@ -17,6 +19,7 @@ import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/chat_list_controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/LocationService.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
@@ -243,6 +246,26 @@ class HomeController extends GetxController {
 
         if (result.data?.dashboardCounts != null) {
           GroupCountService.instance.updateFromSocket(result.data?.dashboardCounts);
+        }
+
+        final trialOverview = result.data?.trialOverview;
+        final bool isFromReg = TrialOverviewScreen.pendingNewUserOverview;
+        final bool shouldOpenTrialOverview = !TrialOverviewScreen.hasShownThisSession &&
+            (isFromReg || (trialOverview?.shouldShowTrialOverview == true));
+        if (shouldOpenTrialOverview) {
+          TrialOverviewScreen.pendingNewUserOverview = false;
+          TrialOverviewScreen.hasShownThisSession = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (Get.currentRoute != Routes.trialOverview) {
+              Get.toNamed(
+                Routes.trialOverview,
+                arguments: {
+                  'overview': trialOverview,
+                  'isFromRegistration': isFromReg,
+                },
+              );
+            }
+          });
         }
 
         if (result.data?.notificationMarkers != null) {

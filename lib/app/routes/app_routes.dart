@@ -51,6 +51,7 @@ abstract class Routes {
   static const languageSelect = _Paths.languageSelect;
   static const shorebirdUpdate = _Paths.shorebirdUpdate;
   static const settings = _Paths.settings;
+  static const trialOverview = _Paths.trialOverview;
 }
 
 abstract class _Paths {
@@ -104,4 +105,5 @@ abstract class _Paths {
   static const languageSelect = LanguageController.routeName;
   static const shorebirdUpdate = '/shorebird-update';
   static const settings = '/settings';
+  static const trialOverview = '/trial-overview';
 }

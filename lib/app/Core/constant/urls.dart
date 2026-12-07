@@ -78,6 +78,10 @@ class Urls {
   static const String userWithinRadiusFallback =
       '${ConstRes.aBaseUrl}user-within-radius';
   static const String initialize = '${ConstRes.aBaseUrl}initialize';
+  static const String trialOverview = '${ConstRes.aBaseUrl}trial/overview';
+  static const String walkieTrialStart = '${ConstRes.aBaseUrl}walkie/trial/start';
+  static const String attendanceTrialStart = '${ConstRes.aBaseUrl}attendance/trial/start';
+  static const String safeTrialStart = '${ConstRes.aBaseUrl}safe/trial/start';
   static const String walkiePlans = '${ConstRes.aBaseUrl}walkie/plans';
   static const String walkieEligibleCoupons =
       '${ConstRes.aBaseUrl}walkie/coupons/eligible';

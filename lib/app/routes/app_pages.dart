@@ -20,6 +20,7 @@ import 'package:fgtracker/app/modules/auth/Views/login_Page.dart';
 import 'package:fgtracker/app/modules/auth/Views/registration_screen.dart';
 import 'package:fgtracker/app/modules/home/Views/AboutUs.dart';
 import 'package:fgtracker/app/modules/home/Views/settings_screen.dart';
+import 'package:fgtracker/app/modules/TrialOverview/trial_overview_screen.dart';
 import 'package:fgtracker/app/modules/Legal/Views/legal_document_screen.dart';
 import 'package:fgtracker/app/modules/Legal/Views/legal_screen.dart';
 import 'package:fgtracker/app/modules/home/Views/home_screen.dart';
@@ -391,6 +392,12 @@ class AppPages {
       page: () => const SettingsScreen(),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 400),
+    ),
+    GetPage(
+      name: Routes.trialOverview,
+      page: () => const TrialOverviewScreen(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 350),
     ),
   ];
 }
