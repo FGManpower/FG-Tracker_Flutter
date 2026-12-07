@@ -95,6 +95,14 @@ class Urls {
       '${ConstRes.aBaseUrl}walkie/payment/create-order';
   static const String walkieVerifyPayment =
       '${ConstRes.aBaseUrl}walkie/payment/verify';
+  static const String appleIapProducts =
+      '${ConstRes.aBaseUrl}apple-iap/products';
+  static const String appleIapVerify =
+      '${ConstRes.aBaseUrl}apple-iap/verify';
+  static const String appleIapVerifyOtp =
+      '${ConstRes.aBaseUrl}apple-iap/verify-otp';
+  static const String appleIapRestore =
+      '${ConstRes.aBaseUrl}apple-iap/restore';
   static const String callingStatus = '${ConstRes.aBaseUrl}calling-status';
   static const String walkieUpdateMemberSubscription =
       '${ConstRes.aBaseUrl}walkie/update-member-subscription';

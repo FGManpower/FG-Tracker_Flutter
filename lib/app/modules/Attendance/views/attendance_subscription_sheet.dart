@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 Future<bool?> showAttendanceSubscriptionSheet({
   required BuildContext context,
@@ -42,7 +46,7 @@ class AttendanceSubscriptionSheet extends StatefulWidget {
 
 class _AttendanceSubscriptionSheetState
     extends State<AttendanceSubscriptionSheet> {
-  late Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
   final TextEditingController _couponController = TextEditingController();
 
   bool _loading = true;
@@ -66,9 +70,11 @@ class _AttendanceSubscriptionSheetState
     super.initState();
     _assignedIds =
         Set<int>.from(widget.initialStatus?.assignedMemberIds ?? const []);
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);
+    _razorpay = createPlatformRazorpayGateway();
+    _razorpay.init(
+      onSuccess: _onRazorpaySuccess,
+      onError: _onRazorpayError,
+    );
     _loadData();
   }
 
@@ -159,6 +165,42 @@ class _AttendanceSubscriptionSheetState
   }
 
   Future<void> _startCheckout({bool isTopup = false, bool isRenew = false}) async {
+    if (Platform.isIOS) {
+      setState(() => _busy = true);
+      try {
+        final plan = _selectedPlan;
+        final seats = isTopup ? _topupSeats : (isRenew ? (_status?.purchasedSeats ?? _seats) : _seats);
+        final purpose = isTopup ? 'topup_seats' : (isRenew ? 'renew_subscription' : 'new_subscription');
+        final productId = AppleIapService.instance.resolveAttendanceProductId(
+          billingInterval: plan?.billingInterval ?? 'monthly',
+          orderPurpose: purpose,
+          purchasedSeats: seats,
+        );
+        await AppleIapService.instance.purchaseAndVerify(
+          productId: productId,
+          module: 'attendance',
+          consumable: isTopup,
+          verifyPayload: {
+            'planId': _status?.planId ?? plan?.id,
+            'groupId': widget.groupId,
+            'purchasedSeats': seats,
+            'subscriptionId': _status?.subscriptionId,
+            'orderPurpose': purpose,
+          },
+        );
+        if (mounted) {
+          setState(() => _busy = false);
+          Fluttertoast.showToast(msg: 'Attendance subscription activated');
+          await _loadData();
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _busy = false);
+          Fluttertoast.showToast(msg: e.toString().replaceFirst('Exception: ', ''));
+        }
+      }
+      return;
+    }
     setState(() => _busy = true);
     try {
       final order = isTopup
@@ -210,7 +252,7 @@ class _AttendanceSubscriptionSheetState
     }
   }
 
-  Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
+  Future<void> _onRazorpaySuccess(PlatformPaymentSuccess response) async {
     final pending = _pendingOrder;
     if (pending == null) return;
     try {
@@ -233,7 +275,7 @@ class _AttendanceSubscriptionSheetState
     }
   }
 
-  void _onRazorpayError(PaymentFailureResponse response) {
+  void _onRazorpayError(PlatformPaymentFailure response) {
     if (mounted) {
       setState(() => _busy = false);
       Fluttertoast.showToast(

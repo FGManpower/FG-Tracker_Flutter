@@ -1,4 +1,9 @@
+import 'dart:io';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
@@ -7,7 +12,6 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_order_summary_v2_body.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class AttendanceOrderSummaryScreen extends StatefulWidget {
   final AttendancePlanModel plan;
@@ -32,7 +36,7 @@ class AttendanceOrderSummaryScreen extends StatefulWidget {
 
 class _AttendanceOrderSummaryScreenState
     extends State<AttendanceOrderSummaryScreen> {
-  late Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
   final TextEditingController _couponController = TextEditingController();
 
   bool _loading = true;
@@ -46,12 +50,14 @@ class _AttendanceOrderSummaryScreenState
   void initState() {
     super.initState();
     _includeSafeZone = widget.orderPurpose == 'topup_safezone';
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {
-      if (mounted) setState(() => _paying = false);
-    });
+    _razorpay = createPlatformRazorpayGateway();
+    _razorpay.init(
+      onSuccess: _onRazorpaySuccess,
+      onError: _onRazorpayError,
+      onExternalWallet: () {
+        if (mounted) setState(() => _paying = false);
+      },
+    );
     _loadSummary();
   }
 
@@ -104,6 +110,10 @@ class _AttendanceOrderSummaryScreenState
   }
 
   Future<void> _proceedToPay() async {
+    if (Platform.isIOS) {
+      await _proceedWithAppleIap();
+      return;
+    }
     setState(() => _paying = true);
     try {
       final order = widget.orderPurpose == 'topup_seats'
@@ -259,7 +269,63 @@ class _AttendanceOrderSummaryScreenState
     }
   }
 
-  Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
+  Future<void> _proceedWithAppleIap() async {
+    setState(() => _paying = true);
+    try {
+      final productId = AppleIapService.instance.resolveAttendanceProductId(
+        billingInterval: widget.plan.billingInterval,
+        orderPurpose: widget.orderPurpose,
+        includeSafeZone: _includeSafeZone,
+        purchasedSeats: widget.purchasedSeats,
+      );
+      final res = await AppleIapService.instance.purchaseAndVerify(
+        productId: productId,
+        module: 'attendance',
+        consumable: widget.orderPurpose == 'topup_seats',
+        verifyPayload: {
+          'planId': widget.plan.id,
+          'groupId': widget.groupId,
+          'purchasedSeats': widget.purchasedSeats,
+          'subscriptionId': widget.subscriptionId,
+          'orderPurpose': widget.orderPurpose,
+          'includeSafeZone': _includeSafeZone,
+        },
+      );
+      if (!mounted) return;
+      setState(() => _paying = false);
+      final subData = res['data']?['subscription'] as Map?;
+      final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
+      final expiresAt = subData?['expiresAt']?.toString() ?? '';
+      final txId = res['data']?['transactionId']?.toString() ?? '';
+      final done = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+            source: 'attendance',
+            isTeam: true,
+            planTitle: widget.plan.name,
+            memberCount: widget.purchasedSeats,
+            validTill: expiresAt,
+            paymentId: txId,
+            orderId: txId,
+            amountPaid: _summary?.pricing.finalAmount ?? widget.plan.pricePerMember,
+            paymentMethod: 'Apple In-App Purchase',
+            transactionTime: _nowFormatted(),
+            currency: _summary?.currency ?? 'INR',
+            groupId: widget.groupId,
+            subscriptionId: subId,
+          ),
+        ),
+      );
+      if (mounted) Navigator.pop(context, done == true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _paying = false);
+        Fluttertoast.showToast(msg: e.toString().replaceFirst('Exception: ', ''));
+      }
+    }
+  }
+
+  Future<void> _onRazorpaySuccess(PlatformPaymentSuccess response) async {
     final pending = _pendingOrder;
     if (pending == null) return;
     try {
@@ -323,7 +389,7 @@ class _AttendanceOrderSummaryScreenState
     }
   }
 
-  Future<void> _onRazorpayError(PaymentFailureResponse response) async {
+  Future<void> _onRazorpayError(PlatformPaymentFailure response) async {
     final pending = _pendingOrder;
     if (pending == null) {
       if (mounted) setState(() => _paying = false);

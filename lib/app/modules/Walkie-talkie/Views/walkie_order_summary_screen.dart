@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/Model/walkie_payment_order_model.dart';
@@ -601,6 +602,52 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
   // CARD 3: PAYMENT METHODS & RAZORPAY INITIATION CARD
   // ==========================================
   Widget _buildRazorpayInitiateCard() {
+    if (Platform.isIOS) {
+      return Container(
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: 14.h),
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: _cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.apple_rounded, size: 24.sp, color: Colors.black87),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    'Apple In-App Purchase',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontFamily: FontFamily.interSemiBold,
+                      color: const Color(0xFF111827),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: controller.restoreApplePurchases,
+                  child: const Text('Restore Purchases'),
+                ),
+              ],
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              'Payment will be charged to your Apple ID account at confirmation of purchase.',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontFamily: FontFamily.interRegular,
+                color: const Color(0xFF6B7280),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Obx(() {
       final bool isProcessing = controller.isProcessingPayment.value;
 

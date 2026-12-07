@@ -20,12 +20,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 class WalkieOrderSummaryController extends GetxController {
-  late final Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
   late final Rx<WalkiePaymentOrderModel> order;
 
   final RxBool isProcessingPayment = false.obs;
@@ -473,19 +476,22 @@ class WalkieOrderSummaryController extends GetxController {
   }
 
   void _initRazorpay() {
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    _razorpay = createPlatformRazorpayGateway();
+    if (Platform.isIOS) return;
+    _razorpay.init(
+      onSuccess: _handlePaymentSuccess,
+      onError: _handlePaymentError,
+      onExternalWallet: _handleExternalWallet,
+    );
   }
 
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+  Future<void> _handlePaymentSuccess(PlatformPaymentSuccess response) async {
     AppLog.d("✅ [WalkieOrderSummaryController] Payment Success callback received: ${response.paymentId}");
     isProcessingPayment.value = false;
     HapticFeedback.heavyImpact();
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
+  void _handlePaymentError(PlatformPaymentFailure response) {
     AppLog.d(
         "❌ [WalkieOrderSummaryController] Payment Error: Code ${response.code} | Message: ${response.message}");
     isProcessingPayment.value = false;
@@ -697,13 +703,103 @@ class WalkieOrderSummaryController extends GetxController {
     );
   }
 
-  void _handleExternalWallet(ExternalWalletResponse response) {
-    AppLog.d("💳 Razorpay External Wallet: ${response.walletName}");
+  void _handleExternalWallet() {
+    AppLog.d("💳 Razorpay External Wallet");
     isProcessingPayment.value = false;
+  }
+
+  Future<void> _processAppleIap() async {
+    try {
+      HapticFeedback.mediumImpact();
+      isProcessingPayment.value = true;
+
+      final int planId = summaryData.value?.plan?.id ??
+          order.value.plan?.id ??
+          (order.value.isTeam ? 4 : 1);
+      final String planTypeStr = (summaryData.value?.plan?.planType ??
+              order.value.plan?.planType ??
+              (order.value.isTeam ? 'team' : 'individual'))
+          .toString();
+      final String intervalStr = (summaryData.value?.plan?.billingInterval ??
+              order.value.durationName)
+          .toString();
+
+      final productId = AppleIapService.instance.resolveWalkieProductId(
+        planType: planTypeStr,
+        billingInterval: intervalStr,
+      );
+
+      final res = await AppleIapService.instance.purchaseAndVerify(
+        productId: productId,
+        module: 'walkie',
+        verifyPayload: {
+          'planId': planId,
+          'purchasedSeats': purchasedSeats,
+        },
+      );
+
+      isProcessingPayment.value = false;
+      HapticFeedback.heavyImpact();
+      final txId = res['data']?['transactionId']?.toString() ?? '';
+
+      Get.off(() => WalkieTalkiePurchaseSuccessScreen(
+            isTeam: order.value.isTeam || purchasedSeats > 1,
+            planTitle: planName,
+            memberCount: purchasedSeats,
+            validTill: intervalStr,
+            amountPaid: totalPayable,
+            currency: currencyCode,
+            paymentMethod: 'Apple In-App Purchase',
+            transactionTime:
+                appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+            paymentId: txId,
+            orderId: txId,
+          ));
+    } catch (e) {
+      isProcessingPayment.value = false;
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      if (msg.toLowerCase().contains('cancel')) {
+        showTopWhiteMessage('Purchase cancelled');
+        return;
+      }
+      Get.off(() => WalkieTalkiePaymentFailedScreen(
+            isTeam: order.value.isTeam || purchasedSeats > 1,
+            planTitle: planName,
+            memberCount: purchasedSeats,
+            amountPaid: totalPayable,
+            transactionTime:
+                appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+            errorMessage: msg,
+            orderId: '',
+            source: 'walkie',
+          ));
+    }
+  }
+
+  Future<void> restoreApplePurchases() async {
+    if (!Platform.isIOS || isProcessingPayment.value) return;
+    try {
+      isProcessingPayment.value = true;
+      final restored = await AppleIapService.instance.restorePurchases();
+      isProcessingPayment.value = false;
+      if (restored.isEmpty) {
+        showTopWhiteMessage('No previous App Store purchases found.');
+      } else {
+        showTopWhiteMessage('Purchases restored successfully.');
+      }
+    } catch (e) {
+      isProcessingPayment.value = false;
+      showTopWhiteMessage(e.toString().replaceFirst('Exception: ', ''));
+    }
   }
 
   Future<void> processPayment() async {
     if (isProcessingPayment.value) return;
+
+    if (Platform.isIOS) {
+      await _processAppleIap();
+      return;
+    }
 
     try {
       HapticFeedback.mediumImpact();

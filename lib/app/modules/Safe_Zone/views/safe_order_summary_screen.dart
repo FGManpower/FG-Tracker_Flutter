@@ -1,4 +1,9 @@
+import 'dart:io';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
@@ -9,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class SafeOrderSummaryScreen extends StatefulWidget {
   final SafePlanModel plan;
@@ -38,7 +42,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
   String? _couponError;
   String? _lastOrderId;
 
-  late Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
 
   bool get _isGroup => widget.plan.planType == 'group';
   String get _featureLabel => widget.plan.featureType == 'safe_route'
@@ -53,10 +57,11 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         : widget.initialSeats
             .clamp(widget.plan.minMembers, widget.plan.maxMembers ?? 100);
     _checkoutStep = _isGroup ? 0 : 1;
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {});
+    _razorpay = createPlatformRazorpayGateway();
+    _razorpay.init(
+      onSuccess: _onPaymentSuccess,
+      onError: _onPaymentError,
+    );
     _fetchSummary();
   }
 
@@ -121,6 +126,10 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
 
   Future<void> _proceedToPayment() async {
     if (_isPaying || _summary == null) return;
+    if (Platform.isIOS) {
+      await _proceedWithAppleIap();
+      return;
+    }
     setState(() => _isPaying = true);
     try {
       final orderData = await SafeModuleRepo.createOrder(
@@ -149,6 +158,53 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
   }
 
+  Future<void> _proceedWithAppleIap() async {
+    setState(() => _isPaying = true);
+    try {
+      final productId = AppleIapService.instance.resolveSafeProductId(
+        featureType: widget.plan.featureType,
+        planType: widget.plan.planType,
+        billingInterval: widget.plan.billingInterval,
+      );
+      final res = await AppleIapService.instance.purchaseAndVerify(
+        productId: productId,
+        module: 'safe',
+        verifyPayload: {
+          'planId': widget.plan.id,
+          'groupId': widget.groupId,
+          'purchasedSeats': _seats,
+        },
+      );
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        await Get.find<SafetyDashboardController>().loadDashboardData();
+      }
+      if (!mounted) return;
+      final txId = res['data']?['transactionId']?.toString() ?? '';
+      final done = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SafePaymentSuccessScreen(
+            planTitle: widget.plan.name,
+            featureLabel: _featureLabel,
+            isGroup: _isGroup,
+            seats: _seats,
+            amountPaid: _summary?.finalAmount ?? widget.plan.pricePerMember * _seats,
+            currency: _summary?.currency ?? widget.plan.currency,
+            orderId: txId,
+            paymentId: txId,
+            transactionTime: DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+          ),
+        ),
+      );
+      if (mounted && (done ?? false)) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      Get.snackbar('Payment Error', e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isPaying = false);
+    }
+  }
+
   bool _isPendingMessage(String msg) {
     final lowerMsg = msg.toLowerCase();
     return (lowerMsg.contains('pending') ||
@@ -165,9 +221,9 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         msg.trim().isEmpty ||
         msg.toLowerCase() == 'undefined' ||
         msg.toLowerCase() == 'null') {
-      if (code == Razorpay.PAYMENT_CANCELLED) {
+      if (code == 2) {
         return 'Payment was cancelled before completion.';
-      } else if (code == Razorpay.NETWORK_ERROR) {
+      } else if (code == 0) {
         return 'Network issue occurred during payment. Please try again.';
       }
       return 'Payment could not be completed. Please try again.';
@@ -175,7 +231,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     return msg.replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
   }
 
-  Future<void> _onPaymentSuccess(PaymentSuccessResponse response) async {
+  Future<void> _onPaymentSuccess(PlatformPaymentSuccess response) async {
     final nowFormatted = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
     final amountPaid = _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
     final cur = _summary?.currency ?? widget.plan.currency;
@@ -256,7 +312,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
   }
 
-  Future<void> _onPaymentError(PaymentFailureResponse response) async {
+  Future<void> _onPaymentError(PlatformPaymentFailure response) async {
     if (mounted) setState(() => _isPaying = false);
     if (!mounted) return;
 

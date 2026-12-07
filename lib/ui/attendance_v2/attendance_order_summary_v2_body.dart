@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
@@ -286,8 +287,9 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                   '${pricing.taxName} (${pricing.gstPercent.toStringAsFixed(0)}%)',
                   formatAttendanceCurrency(pricing.gstAmount, curr),
                 ),
-                SizedBox(height: 10.h),
-                Container(
+                if (!Platform.isIOS) ...[
+                  SizedBox(height: 10.h),
+                  Container(
                   padding:
                       EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                   decoration: BoxDecoration(
@@ -371,6 +373,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                   SizedBox(height: 6.h),
                   for (final c in eligibleCoupons)
                     _buildCouponItem(c, curr),
+                  ],
                 ],
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 12.h),

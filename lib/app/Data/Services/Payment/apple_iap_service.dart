@@ -1,0 +1,316 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:fgtracker/app/Core/constant/urls.dart';
+import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+
+/// Unified Apple In-App Purchase (StoreKit) service for all 5 paid modules:
+/// walkie, attendance, safe, banner, and otp_charge.
+class AppleIapService {
+  AppleIapService._();
+  static final AppleIapService instance = AppleIapService._();
+
+  final InAppPurchase _iap = InAppPurchase.instance;
+  StreamSubscription<List<PurchaseDetails>>? _subscription;
+
+  // Pending purchase completion context
+  Completer<Map<String, dynamic>>? _pendingPurchaseCompleter;
+  String? _activeProductId;
+  String? _activeModule;
+  Map<String, dynamic> _activeVerifyPayload = const {};
+  bool _isOtpChargeFlow = false;
+
+  // Restore purchases collector
+  Completer<List<Map<String, dynamic>>>? _restoreCompleter;
+  final List<Map<String, dynamic>> _restoredBuffer = [];
+  Timer? _restoreDebounce;
+
+  static const Set<String> allKnownProductIds = {
+    'com.fg.fgtracker.walkie.individual.monthly',
+    'com.fg.fgtracker.walkie.individual.quarterly',
+    'com.fg.fgtracker.walkie.individual.yearly',
+    'com.fg.fgtracker.walkie.team.monthly',
+    'com.fg.fgtracker.walkie.team.quarterly',
+    'com.fg.fgtracker.walkie.team.yearly',
+    'com.fg.fgtracker.attendance.monthly',
+    'com.fg.fgtracker.attendance.quarterly',
+    'com.fg.fgtracker.attendance.yearly',
+    'com.fg.fgtracker.attendance.safezone.monthly',
+    'com.fg.fgtracker.attendance.seats.5',
+    'com.fg.fgtracker.attendance.seats.10',
+    'com.fg.fgtracker.safezone.single.monthly',
+    'com.fg.fgtracker.safezone.single.yearly',
+    'com.fg.fgtracker.safezone.team.monthly',
+    'com.fg.fgtracker.safezone.team.yearly',
+    'com.fg.fgtracker.saferoute.single.monthly',
+    'com.fg.fgtracker.saferoute.single.yearly',
+    'com.fg.fgtracker.saferoute.team.monthly',
+    'com.fg.fgtracker.saferoute.team.yearly',
+    'com.fg.fgtracker.banner.ad',
+    'com.fg.fgtracker.otp.charge',
+  };
+
+  void ensureListening() {
+    if (_subscription != null || !Platform.isIOS) return;
+    _subscription = _iap.purchaseStream.listen(
+      _onPurchaseUpdated,
+      onError: (Object err) {
+        _pendingPurchaseCompleter?.completeError(err);
+        _pendingPurchaseCompleter = null;
+      },
+    );
+  }
+
+  String resolveWalkieProductId({
+    required String planType,
+    required String billingInterval,
+  }) {
+    final type = planType.toLowerCase().contains('team') ? 'team' : 'individual';
+    final interval = _normalizeInterval(billingInterval);
+    return 'com.fg.fgtracker.walkie.$type.$interval';
+  }
+
+  String resolveAttendanceProductId({
+    required String billingInterval,
+    String orderPurpose = 'new_subscription',
+    bool includeSafeZone = false,
+    int purchasedSeats = 1,
+  }) {
+    if (orderPurpose == 'topup_safezone' || includeSafeZone) {
+      return 'com.fg.fgtracker.attendance.safezone.monthly';
+    }
+    if (orderPurpose == 'topup_seats') {
+      return purchasedSeats >= 10
+          ? 'com.fg.fgtracker.attendance.seats.10'
+          : 'com.fg.fgtracker.attendance.seats.5';
+    }
+    final interval = _normalizeInterval(billingInterval);
+    if (interval == 'quarterly') return 'com.fg.fgtracker.attendance.quarterly';
+    if (interval == 'yearly') return 'com.fg.fgtracker.attendance.yearly';
+    return 'com.fg.fgtracker.attendance.monthly';
+  }
+
+  String resolveSafeProductId({
+    required String featureType,
+    required String planType,
+    required String billingInterval,
+  }) {
+    final feature =
+        featureType.toLowerCase().contains('route') ? 'saferoute' : 'safezone';
+    final type = planType.toLowerCase().contains('team') ? 'team' : 'single';
+    final interval =
+        _normalizeInterval(billingInterval) == 'yearly' ? 'yearly' : 'monthly';
+    return 'com.fg.fgtracker.$feature.$type.$interval';
+  }
+
+  String _normalizeInterval(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('year') || lower.contains('annual')) return 'yearly';
+    if (lower.contains('quarter') || lower.contains('3')) return 'quarterly';
+    return 'monthly';
+  }
+
+  Future<ProductDetails?> fetchProduct(String productId) async {
+    if (!Platform.isIOS) return null;
+    ensureListening();
+    final available = await _iap.isAvailable();
+    if (!available) {
+      throw Exception('Apple In-App Purchase is not available on this device.');
+    }
+    final resp = await _iap.queryProductDetails({productId});
+    if (resp.error != null) {
+      throw Exception(resp.error!.message);
+    }
+    if (resp.productDetails.isEmpty) {
+      return null;
+    }
+    return resp.productDetails.first;
+  }
+
+  /// Launches Apple IAP checkout and verifies the completed transaction on the Node.js backend.
+  Future<Map<String, dynamic>> purchaseAndVerify({
+    required String productId,
+    required String module,
+    bool consumable = false,
+    bool isOtpCharge = false,
+    Map<String, dynamic> verifyPayload = const {},
+  }) async {
+    if (!Platform.isIOS) {
+      throw Exception('Apple IAP is only supported on iOS.');
+    }
+    if (_pendingPurchaseCompleter != null &&
+        !_pendingPurchaseCompleter!.isCompleted) {
+      throw Exception('Another purchase is already in progress.');
+    }
+
+    ensureListening();
+    final product = await fetchProduct(productId);
+    if (product == null) {
+      throw Exception(
+        'Product "$productId" is not configured in App Store Connect / StoreKit.',
+      );
+    }
+
+    final completer = Completer<Map<String, dynamic>>();
+    _pendingPurchaseCompleter = completer;
+    _activeProductId = productId;
+    _activeModule = module;
+    _isOtpChargeFlow = isOtpCharge;
+    _activeVerifyPayload = verifyPayload;
+
+    final param = PurchaseParam(productDetails: product);
+    final started = consumable
+        ? await _iap.buyConsumable(purchaseParam: param, autoConsume: true)
+        : await _iap.buyNonConsumable(purchaseParam: param);
+
+    if (!started) {
+      _pendingPurchaseCompleter = null;
+      throw Exception('Could not start Apple In-App Purchase.');
+    }
+
+    return completer.future;
+  }
+
+  Future<List<Map<String, dynamic>>> restorePurchases() async {
+    if (!Platform.isIOS) return const [];
+    ensureListening();
+    final available = await _iap.isAvailable();
+    if (!available) {
+      throw Exception('Apple In-App Purchase is not available on this device.');
+    }
+
+    _restoredBuffer.clear();
+    final completer = Completer<List<Map<String, dynamic>>>();
+    _restoreCompleter = completer;
+    await _iap.restorePurchases();
+
+    // If StoreKit emits nothing within 3 seconds, complete with empty list
+    _restoreDebounce?.cancel();
+    _restoreDebounce = Timer(const Duration(seconds: 3), () async {
+      await _flushRestoreBuffer();
+    });
+
+    return completer.future;
+  }
+
+  Future<void> _flushRestoreBuffer() async {
+    final completer = _restoreCompleter;
+    if (completer == null || completer.isCompleted) return;
+    _restoreCompleter = null;
+    if (_restoredBuffer.isEmpty) {
+      completer.complete(const []);
+      return;
+    }
+    try {
+      final response = await HttpUtil().Authpost(
+        Urls.appleIapRestore,
+        data: {'transactions': List<Map<String, dynamic>>.from(_restoredBuffer)},
+      );
+      final restored = (response['data']?['restored'] as List?) ?? const [];
+      completer.complete(
+        restored.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      );
+    } catch (e) {
+      completer.completeError(e);
+    }
+  }
+
+  Future<void> _onPurchaseUpdated(List<PurchaseDetails> list) async {
+    for (final details in list) {
+      if (details.status == PurchaseStatus.pending) {
+        continue;
+      }
+
+      if (details.status == PurchaseStatus.error) {
+        if (details.pendingCompletePurchase) {
+          await _iap.completePurchase(details);
+        }
+        if (_pendingPurchaseCompleter != null &&
+            !_pendingPurchaseCompleter!.isCompleted &&
+            details.productID == _activeProductId) {
+          _pendingPurchaseCompleter!.completeError(
+            Exception(details.error?.message ?? 'Apple purchase failed.'),
+          );
+          _pendingPurchaseCompleter = null;
+        }
+        continue;
+      }
+
+      if (details.status == PurchaseStatus.canceled) {
+        if (details.pendingCompletePurchase) {
+          await _iap.completePurchase(details);
+        }
+        if (_pendingPurchaseCompleter != null &&
+            !_pendingPurchaseCompleter!.isCompleted &&
+            details.productID == _activeProductId) {
+          _pendingPurchaseCompleter!.completeError(
+            Exception('Purchase cancelled'),
+          );
+          _pendingPurchaseCompleter = null;
+        }
+        continue;
+      }
+
+      if (details.status == PurchaseStatus.purchased ||
+          details.status == PurchaseStatus.restored) {
+        final txId = details.purchaseID ??
+            'apple_tx_${DateTime.now().millisecondsSinceEpoch}';
+        final verificationData =
+            details.verificationData.serverVerificationData;
+
+        // Handle explicit Restore Purchases flow
+        if (details.status == PurchaseStatus.restored &&
+            _restoreCompleter != null &&
+            !_restoreCompleter!.isCompleted) {
+          _restoredBuffer.add({
+            'productId': details.productID,
+            'transactionId': txId,
+            'verificationData': verificationData,
+          });
+          if (details.pendingCompletePurchase) {
+            await _iap.completePurchase(details);
+          }
+          _restoreDebounce?.cancel();
+          _restoreDebounce = Timer(const Duration(milliseconds: 800), () async {
+            await _flushRestoreBuffer();
+          });
+          continue;
+        }
+
+        // Handle active purchase verification
+        if (_pendingPurchaseCompleter != null &&
+            !_pendingPurchaseCompleter!.isCompleted &&
+            details.productID == _activeProductId) {
+          try {
+            final Map<String, dynamic> body = {
+              'module': _activeModule,
+              'productId': details.productID,
+              'transactionId': txId,
+              'verificationData': verificationData,
+              ..._activeVerifyPayload,
+            };
+
+            final dynamic resp = _isOtpChargeFlow
+                ? await HttpUtil().post(Urls.appleIapVerifyOtp, data: body)
+                : await HttpUtil().Authpost(Urls.appleIapVerify, data: body);
+
+            if (details.pendingCompletePurchase) {
+              await _iap.completePurchase(details);
+            }
+
+            _pendingPurchaseCompleter!.complete(
+              Map<String, dynamic>.from((resp as Map?) ?? const {}),
+            );
+            _pendingPurchaseCompleter = null;
+          } catch (e) {
+            _pendingPurchaseCompleter!.completeError(e);
+            _pendingPurchaseCompleter = null;
+          }
+        } else if (details.pendingCompletePurchase) {
+          await _iap.completePurchase(details);
+        }
+      }
+    }
+  }
+}

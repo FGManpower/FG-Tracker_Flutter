@@ -1,4 +1,10 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/currency_format.dart';
@@ -10,7 +16,6 @@ import 'package:fgtracker/app/Model/otp_charge_model.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
@@ -59,7 +64,7 @@ class OtpChargesController extends GetxController {
   String? _orderId;
   String? _email;
   OtpResendInfo? _otpResend; // handed on to the OTP screen
-  late final Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
 
   // OTP-charge gateway (own test/live mode, never the Walkie key)
   OtpChargeConfig? _gatewayConfig;
@@ -102,10 +107,12 @@ class OtpChargesController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) => isLoading.value = false);
+    _razorpay = createPlatformRazorpayGateway();
+    _razorpay.init(
+      onSuccess: _handlePaymentSuccess,
+      onError: _handlePaymentError,
+      onExternalWallet: () => isLoading.value = false,
+    );
 
     final args = Get.arguments;
     if (args is Map && args['otpCharge'] is OtpChargeInfo) {
@@ -247,6 +254,10 @@ class OtpChargesController extends GetxController {
       _showSessionExpired();
       return;
     }
+    if (Platform.isIOS) {
+      await _payWithAppleIap();
+      return;
+    }
     isLoading.value = true;
     try {
       await _configLoad;
@@ -317,7 +328,31 @@ class OtpChargesController extends GetxController {
     }
   }
 
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+  Future<void> _payWithAppleIap() async {
+    isLoading.value = true;
+    try {
+      await AppleIapService.instance.purchaseAndVerify(
+        productId: 'com.fg.fgtracker.otp.charge',
+        module: 'otp_charge',
+        consumable: true,
+        isOtpCharge: true,
+        verifyPayload: {
+          'otpChargeToken': _otpChargeToken ?? '',
+        },
+      );
+      _expiryTimer?.cancel();
+      isLoading.value = false;
+      _goToOtpScreen();
+    } catch (e) {
+      isLoading.value = false;
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      CommonDialog.errorMessage(
+        msg.isNotEmpty ? msg : appL10n.otpCharges_paymentFailed,
+      );
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PlatformPaymentSuccess response) async {
     _expiryTimer?.cancel();
     // payment-success is idempotent, so retry network failures. If it never
     // gets through, the Razorpay webhook still sends the OTP.
@@ -360,7 +395,7 @@ class OtpChargesController extends GetxController {
     });
   }
 
-  Future<void> _handlePaymentError(PaymentFailureResponse response) async {
+  Future<void> _handlePaymentError(PlatformPaymentFailure response) async {
     isLoading.value = false;
     final message = _errorMessageFor(response);
     if (_orderId != null) {
@@ -384,20 +419,20 @@ class OtpChargesController extends GetxController {
     CommonDialog.errorMessage(message);
   }
 
-  String _errorMessageFor(PaymentFailureResponse response) {
+  String _errorMessageFor(PlatformPaymentFailure response) {
     if (kDebugMode) {
       AppLog.d(
           '[OtpCharges] error code=${response.code} message=${response.message}');
     }
     switch (response.code) {
-      case Razorpay.PAYMENT_CANCELLED:
+      case 2:
         return appL10n.otpCharges_paymentCancelled;
-      case Razorpay.NETWORK_ERROR:
+      case 0:
         return appL10n.otpCharges_noInternet;
-      case Razorpay.TLS_ERROR:
-      case Razorpay.INCOMPATIBLE_PLUGIN:
+      case 6:
+      case 3:
         return appL10n.otpCharges_updateApp;
-      case Razorpay.INVALID_OPTIONS:
+      case 4:
         return appL10n.otpCharges_tryAgainMoment;
       default:
         return appL10n.otpCharges_paymentFailed;

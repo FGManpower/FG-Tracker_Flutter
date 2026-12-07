@@ -5,6 +5,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
@@ -25,7 +29,6 @@ import 'package:get/get.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 /// Step enum for the 4-step booking flow.
 enum _BookStep { slot, banner }
@@ -65,7 +68,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   bool _applyingCoupon = false;
   BannerCouponApplyResult? _appliedCoupon;
 
-  late Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
 
   _BookStep _currentStep = _BookStep.slot;
 
@@ -134,12 +137,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   @override
   void initState() {
     super.initState();
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onRazorpaySuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onRazorpayError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {
-      if (mounted) setState(() => _isSubmitting = false);
-    });
+    _razorpay = createPlatformRazorpayGateway();
+    _razorpay.init(
+      onSuccess: _onRazorpaySuccess,
+      onError: _onRazorpayError,
+      onExternalWallet: () {
+        if (mounted) setState(() => _isSubmitting = false);
+      },
+    );
 
     if (_isRenew) {
       _titleCtrl.text = widget.renewBanner!.title;
@@ -399,6 +404,39 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           ));
       _pendingBannerId = bannerId;
 
+      if (Platform.isIOS) {
+        final iapRes = await AppleIapService.instance.purchaseAndVerify(
+          productId: 'com.fg.fgtracker.banner.ad',
+          module: 'banner',
+          consumable: true,
+          verifyPayload: {
+            'bannerId': bannerId,
+          },
+        );
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+          final txId = iapRes['data']?['transactionId']?.toString() ?? '';
+          Get.offAll(
+            () => WalkieTalkiePurchaseSuccessScreen(
+              source: 'banner',
+              isTeam: true,
+              planTitle: widget.plan.name,
+              memberCount: 1,
+              validTill: '$_formattedDateDisplay – $_endDateDisplay',
+              paymentId: txId,
+              orderId: txId,
+              amountPaid: widget.plan.pricing.totalAmount,
+              paymentMethod: 'Apple In-App Purchase',
+              transactionTime: _nowFormatted(),
+              currency: widget.plan.pricing.currency,
+              bannerSlot: _selectedSlot,
+              bannerTitle: _bannerTitleForReceipt,
+            ),
+          );
+        }
+        return;
+      }
+
       final order = await BannerRepo.createOrder(
         bannerId,
         couponCode: _appliedCoupon?.code,
@@ -505,7 +543,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
-  Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
+  Future<void> _onRazorpaySuccess(PlatformPaymentSuccess response) async {
     final order = _pendingOrder;
     try {
       await BannerRepo.verifyPayment(
@@ -552,7 +590,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
-  Future<void> _onRazorpayError(PaymentFailureResponse response) async {
+  Future<void> _onRazorpayError(PlatformPaymentFailure response) async {
     if (!mounted) return;
     setState(() => _isSubmitting = false);
     if (_isPendingMessage(response.message)) {
