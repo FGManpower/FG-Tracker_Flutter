@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/Core/util/currency_format.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
 import 'package:fgtracker/app/Model/walkie_payment_order_model.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Razorpay/Controller/razorpay_payment_controller.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Razorpay/Model/razorpay_payment_model.dart';
@@ -89,7 +90,7 @@ class _RazorpayPaymentScreenState extends State<RazorpayPaymentScreen> {
     );
   }
 
-  void _onPaymentSuccess(PaymentSuccessResponse response) {
+  void _onPaymentSuccess(PlatformPaymentSuccess response) {
     HapticFeedback.heavyImpact();
 
     // Navigate to Purchase Success Screen
@@ -106,7 +107,7 @@ class _RazorpayPaymentScreenState extends State<RazorpayPaymentScreen> {
         ));
   }
 
-  void _onPaymentFailure(PaymentFailureResponse response) {
+  void _onPaymentFailure(PlatformPaymentFailure response) {
     HapticFeedback.mediumImpact();
   }
 
