@@ -290,14 +290,7 @@ class LoginPage extends GetView<Login_Controller> {
                 context: context,
                 builder: (_) => EnglishCountryPickerDialog(
                   selectedIso: controller.selectedCountryIso.value,
-                  onSelected: (country) {
-                    controller.selectedDialCode.value =
-                        country['dial_code'] ?? '+91';
-                    controller.selectedCountryIso.value =
-                        country['code'] ?? 'IN';
-                    controller.selectedCountryName.value =
-                        CountrySearchHelper.englishName(country);
-                  },
+                  onSelected: controller.selectCountry,
                 ),
               );
             },
