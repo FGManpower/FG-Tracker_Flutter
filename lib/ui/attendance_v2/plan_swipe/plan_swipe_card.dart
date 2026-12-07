@@ -68,6 +68,12 @@ class PlanSwipeCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (plan.safeZoneAddonEnabled)
+                      Positioned(
+                        top: isSelected ? 58.w : 20.w,
+                        right: 16.w,
+                        child: _safeZoneBadge(plan, palette.dark),
+                      ),
                     Padding(
                       padding: EdgeInsets.all(20.w),
                       child: Column(
@@ -137,13 +143,10 @@ class PlanSwipeCard extends StatelessWidget {
                             spacing: 8.w,
                             runSpacing: 6.h,
                             children: [
-                              _infoPill('${plan.durationMonths} months'),
+                              _infoPill(
+                                '${plan.durationMonths} ${plan.durationMonths == 1 ? 'month' : 'months'}',
+                              ),
                               _infoPill(seatsLabel),
-                              if (plan.safeZoneAddonEnabled &&
-                                  plan.safeZoneAddonPrice > 0)
-                                _infoPill(
-                                  '+ Safe Zone ${formatAttendanceCurrency(plan.safeZoneAddonPrice, plan.currency)}',
-                                ),
                             ],
                           ),
                         ],
@@ -155,6 +158,62 @@ class PlanSwipeCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _safeZoneBadge(AttendancePlanModel plan, Color accentColor) {
+    final hasPrice = plan.safeZoneAddonPrice > 0;
+    final priceText = hasPrice
+        ? '+${formatAttendanceCurrency(plan.safeZoneAddonPrice, plan.currency)}'
+        : 'Included';
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(14.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.verified_user_rounded,
+            size: 14.sp,
+            color: accentColor,
+          ),
+          SizedBox(width: 5.w),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Safe Zone',
+                style: planInter(
+                  size: planFs(10, 9, 11),
+                  weight: FontWeight.w700,
+                  color: accentColor,
+                  height: 1.1,
+                ),
+              ),
+              Text(
+                priceText,
+                style: planInter(
+                  size: planFs(9.5, 9, 10.5),
+                  weight: FontWeight.w600,
+                  color: accentColor.withValues(alpha: 0.78),
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

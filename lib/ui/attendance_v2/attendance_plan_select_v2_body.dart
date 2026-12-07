@@ -54,7 +54,9 @@ class _AttendancePlanSelectV2BodyState
 
   /// Loop: the PageView gets [_loopCopies] × plans pages and starts in the
   /// middle, so the user can keep swiping left/right in a circle.
-  static const int _loopCopies = 1000;
+  /// Kept at 100 so itemExtent × itemCount stays within Flutter's
+  /// precisionErrorTolerance (1e-10) when viewportFraction < 1.
+  static const int _loopCopies = 100;
 
   PageController? _pageController;
 

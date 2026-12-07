@@ -186,8 +186,10 @@ class _WalkieTalkiePaymentPendingScreenState
           razorpaySignature: widget.razorpaySignature!,
         );
         final subData = (verifyRes['data'] as Map?)?['subscription'] as Map?;
-        final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
-        final expiresAt = subData?['expiresAt']?.toString() ?? widget.validTill ?? '';
+        final subId =
+            (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
+        final expiresAt =
+            subData?['expiresAt']?.toString() ?? widget.validTill ?? '';
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<bool>(
@@ -216,7 +218,8 @@ class _WalkieTalkiePaymentPendingScreenState
     if (statusStr == 'paid') {
       final subData = rt['subscription'] as Map?;
       final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
-      final expiresAt = subData?['expiresAt']?.toString() ?? widget.validTill ?? '';
+      final expiresAt =
+          subData?['expiresAt']?.toString() ?? widget.validTill ?? '';
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<bool>(
@@ -547,7 +550,8 @@ class _WalkieTalkiePaymentPendingScreenState
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFFEFF2FE),
-                    border: Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
+                    border:
+                        Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFF6366F1).withValues(alpha: 0.15),
@@ -575,7 +579,8 @@ class _WalkieTalkiePaymentPendingScreenState
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFFEFF6FF),
-                    border: Border.all(color: const Color(0xFFBFDBFE), width: 1.5),
+                    border:
+                        Border.all(color: const Color(0xFFBFDBFE), width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
@@ -1025,8 +1030,7 @@ class _WalkieTalkiePaymentPendingScreenState
                 ),
                 SizedBox(width: 6.w),
                 Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                   decoration: BoxDecoration(
                     color: statusBadgeBg,
                     borderRadius: BorderRadius.circular(6.r),

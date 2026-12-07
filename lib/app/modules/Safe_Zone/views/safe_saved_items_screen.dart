@@ -598,26 +598,25 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           final keyboardHeight = media.viewInsets.bottom;
 
           final maxSheetHeight = (media.size.height -
-              media.padding.top -
-              media.padding.bottom -
+              media.viewPadding.top -
+              media.viewPadding.bottom -
               keyboardHeight -
-              12)
-              .clamp(0.0, media.size.height * 0.90)
+              16)
+              .clamp(0.0, media.size.height * 0.88)
               .toDouble();
 
-          return Padding(
-            padding: EdgeInsets.only(bottom: keyboardHeight),
-            child: SafeArea(
-              top: false,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 600,
-                    maxHeight: maxSheetHeight,
-                  ),
-                  child: Material(
+          return SafeArea(
+            top: true,
+            bottom: true,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 600,
+                  maxHeight: maxSheetHeight,
+                ),
+                child: Material(
                     color: const Color(0xFFF8F7FB),
                     clipBehavior: Clip.antiAlias,
                     shape: RoundedRectangleBorder(
@@ -1445,13 +1444,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   ),
                 ),
               ),
-            ),
-          );
+            );
         },
       ),
       backgroundColor: Colors.transparent,
       barrierColor: SafetyA4Colors.scrim,
       isScrollControlled: true,
+      ignoreSafeArea: false,
     );
   }
   void _openRouteDetailAndEdit(SafeRouteModel r) {

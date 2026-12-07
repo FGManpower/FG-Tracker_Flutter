@@ -105,7 +105,42 @@ class _ModuleSliderCardState extends State<ModuleSliderCard>
     final artworkSize = (ringSize * 0.52).clamp(84.0, 112.0).toDouble();
     final moduleKey = widget.item.moduleKey;
 
-    // These four modules use custom-drawn, theme-matched illustrations.
+    if (moduleKey == PackageModuleKey.walkieTalkie) {
+      return SizedBox(
+        width: artworkSize,
+        height: artworkSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: artworkSize * 0.88,
+              height: artworkSize * 0.88,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.28),
+                    Colors.white.withValues(alpha: 0.06),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.58, 1.0],
+                ),
+              ),
+            ),
+            Transform.rotate(
+              angle: -0.06,
+              child: Assets.walkieTalkie.walkieDevice.image(
+                width: artworkSize * 0.86,
+                height: artworkSize * 0.86,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Other modules use custom-drawn, theme-matched illustrations.
     if (_ModuleArtworkPainter.supports(moduleKey)) {
       return SizedBox(
         width: artworkSize,
@@ -343,7 +378,7 @@ class _DashedRingPainter extends CustomPainter {
           oldDelegate.strokeWidth != strokeWidth;
 }
 
-/// Custom vector artwork: megaphone, walkie-talkie, ID card, and safe-zone pin.
+/// Custom vector artwork: megaphone, ID card, and safe-zone pin.
 class _ModuleArtworkPainter extends CustomPainter {
   final ModuleSliderTheme theme;
   final String moduleKey;
@@ -355,7 +390,6 @@ class _ModuleArtworkPainter extends CustomPainter {
 
   static bool supports(String key) =>
       key == PackageModuleKey.bannerAds ||
-          key == PackageModuleKey.walkieTalkie ||
           key == PackageModuleKey.attendance ||
           key == PackageModuleKey.safeZoneRoute;
 
@@ -421,8 +455,6 @@ class _ModuleArtworkPainter extends CustomPainter {
 
     if (moduleKey == PackageModuleKey.bannerAds) {
       _paintBannerAds(canvas);
-    } else if (moduleKey == PackageModuleKey.walkieTalkie) {
-      _paintWalkieTalkie(canvas);
     } else if (moduleKey == PackageModuleKey.attendance) {
       _paintAttendance(canvas);
     } else if (moduleKey == PackageModuleKey.safeZoneRoute) {
@@ -544,109 +576,6 @@ class _ModuleArtworkPainter extends CustomPainter {
       false,
       soundPaint,
     );
-  }
-
-  void _paintWalkieTalkie(Canvas canvas) {
-    // Radio signal.
-    canvas.drawArc(
-      const Rect.fromLTWH(59, 6, 35, 30),
-      -math.pi / 2,
-      math.pi / 2,
-      false,
-      _stroke(
-        Colors.white.withValues(alpha: 0.82),
-        2.4,
-      ),
-    );
-
-    // Antenna.
-    canvas.drawRRect(
-      _rounded(48, 8, 9, 32, 4),
-      Paint()..color = theme.dark,
-    );
-    canvas.drawRRect(
-      _rounded(50, 9, 5, 28, 3),
-      Paint()..color = _light,
-    );
-
-    // Top knob and side push-to-talk button.
-    canvas.drawRRect(
-      _rounded(72, 26, 12, 8, 3),
-      Paint()..color = _light,
-    );
-    canvas.drawRRect(
-      _rounded(28, 49, 10, 23, 4),
-      Paint()..color = theme.dark,
-    );
-
-    // Device body.
-    final body = _rounded(34, 31, 54, 76, 12);
-
-    canvas.drawShadow(
-      Path()..addRRect(body),
-      theme.dark.withValues(alpha: 0.45),
-      9,
-      false,
-    );
-    canvas.drawRRect(
-      body,
-      Paint()..color = theme.dark,
-    );
-    canvas.drawRRect(
-      _rounded(37, 34, 48, 70, 10),
-      _gradient(
-        const Rect.fromLTWH(37, 34, 48, 70),
-        _soft,
-        theme.main,
-      ),
-    );
-
-    // Screen.
-    canvas.drawRRect(
-      _rounded(43, 44, 35, 21, 4),
-      Paint()..color = Colors.white.withValues(alpha: 0.96),
-    );
-
-    for (var i = 0; i < 3; i++) {
-      canvas.drawRRect(
-        _rounded(
-          48 + i * 6.0,
-          54 - i * 3.0,
-          4,
-          6 + i * 3.0,
-          1,
-        ),
-        Paint()..color = theme.main,
-      );
-    }
-
-    canvas.drawLine(
-      const Offset(69, 53),
-      const Offset(74, 53),
-      _stroke(theme.dark, 2),
-    );
-
-    // Speaker grille.
-    final grillePaint = _stroke(
-      Colors.white.withValues(alpha: 0.88),
-      2.7,
-    );
-
-    for (var i = 0; i < 3; i++) {
-      canvas.drawLine(
-        Offset(47, 76 + i * 7.0),
-        Offset(75, 76 + i * 7.0),
-        grillePaint,
-      );
-    }
-
-    canvas.drawCircle(
-      const Offset(61, 99),
-      2.5,
-      Paint()..color = Colors.white,
-    );
-
-    _sparkle(canvas, const Offset(103, 55), 3);
   }
 
   void _paintAttendance(Canvas canvas) {
