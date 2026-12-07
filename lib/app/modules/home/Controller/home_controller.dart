@@ -10,7 +10,6 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart
 import 'package:fgtracker/app/Model/ProfileRes.dart';
 import 'package:fgtracker/app/Model/group_count_detail.dart';
 import 'package:fgtracker/app/Model/initialize_model.dart';
-import 'package:fgtracker/app/modules/TrialOverview/trial_overview_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/Model/live_location_model.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
@@ -30,6 +29,9 @@ import '../../../Model/banner_model.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 class HomeController extends GetxController {
+  static bool pendingNewUserPackageOverview = false;
+  static bool hasShownPackageOverviewThisSession = false;
+
   RxBool ProfileData_loading = false.obs;
   RxString Respone_Error = ''.obs;
   Rx<UserData> userData = UserData().obs;
@@ -249,21 +251,15 @@ class HomeController extends GetxController {
         }
 
         final trialOverview = result.data?.trialOverview;
-        final bool isFromReg = TrialOverviewScreen.pendingNewUserOverview;
-        final bool shouldOpenTrialOverview = !TrialOverviewScreen.hasShownThisSession &&
+        final bool isFromReg = HomeController.pendingNewUserPackageOverview;
+        final bool shouldOpenPackages = !HomeController.hasShownPackageOverviewThisSession &&
             (isFromReg || (trialOverview?.shouldShowTrialOverview == true));
-        if (shouldOpenTrialOverview) {
-          TrialOverviewScreen.pendingNewUserOverview = false;
-          TrialOverviewScreen.hasShownThisSession = true;
+        if (shouldOpenPackages) {
+          HomeController.pendingNewUserPackageOverview = false;
+          HomeController.hasShownPackageOverviewThisSession = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (Get.currentRoute != Routes.trialOverview) {
-              Get.toNamed(
-                Routes.trialOverview,
-                arguments: {
-                  'overview': trialOverview,
-                  'isFromRegistration': isFromReg,
-                },
-              );
+            if (Get.currentRoute != Routes.packagePricing) {
+              Get.toNamed(Routes.packagePricing);
             }
           });
         }

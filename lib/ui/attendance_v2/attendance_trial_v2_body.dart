@@ -14,6 +14,9 @@ class AttendanceTrialV2Body extends StatelessWidget {
   final AttendanceSubscriptionStatusModel? initialStatus;
   final bool trialActive;
   final int trialDays;
+  final bool canStartTrial;
+  final bool startingTrial;
+  final VoidCallback? onStartTrial;
   final int? groupId;
   final String Function(String? iso) formatDate;
   final Future<void> Function() onRefresh;
@@ -32,6 +35,9 @@ class AttendanceTrialV2Body extends StatelessWidget {
     required this.initialStatus,
     required this.trialActive,
     required this.trialDays,
+    this.canStartTrial = false,
+    this.startingTrial = false,
+    this.onStartTrial,
     this.groupId,
     required this.formatDate,
     required this.onRefresh,
@@ -308,31 +314,36 @@ class AttendanceTrialV2Body extends StatelessWidget {
 
   Widget _buildHeroCard(AttendanceOwnedSubscriptionModel? activeSub) {
     final hasActiveSub = activeSub != null;
+    final bool isNotStarted = !hasActiveSub && !trialActive && canStartTrial;
     final gradient = hasActiveSub
         ? AttendanceV2Theme.heroSuccessGradient
-        : (trialActive
+        : (trialActive || isNotStarted
         ? AttendanceV2Theme.heroPurpleGradient
         : AttendanceV2Theme.heroExpiredGradient);
 
-    final int ringDays = hasActiveSub ? activeSub.daysRemaining : trialDays;
+    final int ringDays = hasActiveSub ? activeSub.daysRemaining : (isNotStarted ? 7 : trialDays);
     final int ringMax = hasActiveSub ? 30 : 7;
     final String headline = hasActiveSub
         ? '${activeSub.planName} active'
         : (trialActive
         ? '7-Day Free Trial Active'
-        : '7-Day Free Trial Expired');
+        : (isNotStarted
+        ? '7-Day Free Trial Available'
+        : '7-Day Free Trial Expired'));
 
     final String? dateSubline = hasActiveSub
         ? 'Valid till ${formatDate(activeSub.expiresAt)}'
         : (myPlan?.trialExpiresAt != null && myPlan!.trialExpiresAt!.isNotEmpty
         ? '${trialActive ? 'Ends' : 'Ended'} ${formatDate(myPlan!.trialExpiresAt)}'
-        : null);
+        : (isNotStarted ? 'Starts only when you click Start Trial' : null));
 
     final String bodyText = hasActiveSub
         ? 'Seats: ${activeSub.seatsUsed} / ${activeSub.purchasedSeats} assigned'
         : (trialActive
         ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
-        : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.');
+        : (isNotStarted
+        ? 'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'
+        : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.'));
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -409,6 +420,41 @@ class AttendanceTrialV2Body extends StatelessWidget {
               height: 1.4,
             ),
           ),
+          if (isNotStarted && onStartTrial != null) ...[
+            SizedBox(height: 14.h),
+            SizedBox(
+              width: double.infinity,
+              height: 44.h.clamp(40.0, 48.0),
+              child: ElevatedButton.icon(
+                onPressed: startingTrial ? null : onStartTrial,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AttendanceV2Theme.primary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                ),
+                icon: startingTrial
+                    ? SizedBox(
+                        width: 16.w,
+                        height: 16.w,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AttendanceV2Theme.primary,
+                        ),
+                      )
+                    : const Icon(Icons.play_arrow_rounded, size: 20),
+                label: Text(
+                  startingTrial ? 'Starting Trial...' : 'Start 7-Day Free Trial',
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

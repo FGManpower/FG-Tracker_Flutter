@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fgtracker/app/Model/package_pricing_model.dart';
+import 'package:fgtracker/app/Model/trial_overview_model.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/PackagePricing/Controller/package_list_controller.dart';
 import 'package:fgtracker/app/modules/PackagePricing/widgets/module_feature_list.dart';
@@ -102,6 +103,8 @@ class PackageListView extends GetView<PackageListController> {
 
     return _PackageSliderBody(
       items: items.toList(),
+      trialOverview: controller.trialOverview.value,
+      statusInfoFor: controller.statusInfoFor,
       onOpenModule: controller.openPackage,
     );
   }
@@ -147,10 +150,14 @@ class PackageListView extends GetView<PackageListController> {
 
 class _PackageSliderBody extends StatefulWidget {
   final List<PackageItem> items;
+  final TrialOverviewModel? trialOverview;
+  final ({String text, Color color}) Function(String moduleKey)? statusInfoFor;
   final ValueChanged<PackageItem> onOpenModule;
 
   const _PackageSliderBody({
     required this.items,
+    this.trialOverview,
+    this.statusInfoFor,
     required this.onOpenModule,
   });
 
@@ -301,8 +308,58 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
         activeItem.moduleKey == PackageModuleKey.bannerAds ||
         activeItem.moduleKey == PackageModuleKey.safeZoneRoute;
 
+    final overview = widget.trialOverview;
+
     return Column(
       children: [
+        if (overview != null &&
+            (overview.hasAnyActiveTrial || overview.hasAnyEligibleTrial))
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+              decoration: BoxDecoration(
+                color: overview.hasAnyActiveTrial
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: overview.hasAnyActiveTrial
+                      ? const Color(0xFFA7F3D0)
+                      : const Color(0xFFBFDBFE),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    overview.hasAnyActiveTrial
+                        ? Icons.timer_outlined
+                        : Icons.card_giftcard_rounded,
+                    size: 18.sp,
+                    color: overview.hasAnyActiveTrial
+                        ? const Color(0xFF059669)
+                        : const Color(0xFF2563EB),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      overview.hasAnyActiveTrial
+                          ? 'Free Trial Active • Up to ${overview.maxRemainingDays} ${overview.maxRemainingDays == 1 ? 'day' : 'days'} left. Tap any module for details.'
+                          : '7-Day Free Trial available! Tap any module below to view details & start your trial.',
+                      style: TextStyle(
+                        fontSize: 11.5.sp.clamp(11.0, 13.0),
+                        fontWeight: FontWeight.w600,
+                        color: overview.hasAnyActiveTrial
+                            ? const Color(0xFF065F46)
+                            : const Color(0xFF1E40AF),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -396,6 +453,8 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
                                   item: item,
                                   isActive: isActive,
                                   height: cardHeight,
+                                  statusLabel: widget.statusInfoFor?.call(item.moduleKey).text,
+                                  statusColor: widget.statusInfoFor?.call(item.moduleKey).color,
                                   onTap: () {
                                     if (isActive) {
                                       _stopAutoPlayPermanently();

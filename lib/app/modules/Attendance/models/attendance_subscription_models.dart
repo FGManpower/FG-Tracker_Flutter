@@ -300,6 +300,7 @@ class AttendanceOwnedSubscriptionModel {
 }
 
 class AttendanceMyPlanModel {
+  final bool canStartTrial;
   final String? trialStatus;
   final String? trialExpiresAt;
   final int trialDaysRemaining;
@@ -307,6 +308,7 @@ class AttendanceMyPlanModel {
   final List<AttendanceOwnedSubscriptionModel> myOwnedSubscriptions;
 
   AttendanceMyPlanModel({
+    this.canStartTrial = false,
     this.trialStatus,
     this.trialExpiresAt,
     this.trialDaysRemaining = 0,
@@ -319,6 +321,7 @@ class AttendanceMyPlanModel {
     final assigned = (json['myAssignedPlans'] as List?) ?? const [];
     final owned = (json['myOwnedSubscriptions'] as List?) ?? const [];
     return AttendanceMyPlanModel(
+      canStartTrial: json['canStartTrial'] == true || trial == null,
       trialStatus: trial?['status']?.toString(),
       trialExpiresAt: trial?['expiresAt']?.toString(),
       trialDaysRemaining: (trial?['daysRemaining'] as num?)?.toInt() ?? 0,

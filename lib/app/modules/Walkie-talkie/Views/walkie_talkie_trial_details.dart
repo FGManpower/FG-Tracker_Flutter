@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
@@ -954,8 +955,15 @@ class _WalkieTalkieTrialDetailsScreenState
                         ),
                         elevation: 0,
                       ),
-                      onPressed: () {
-                        Navigator.of(ctx).pop();
+                      onPressed: () async {
+                        try {
+                          await TrialOverviewRepo.startModuleTrial('walkie');
+                          await controller.fetchOverview();
+                        } catch (e) {
+                          Utils().fluttertoast(e.toString());
+                          return;
+                        }
+                        if (ctx.mounted) Navigator.of(ctx).pop();
                         Get.to(() => const WalkieGroupSelectScreen());
                       },
                       child: Row(

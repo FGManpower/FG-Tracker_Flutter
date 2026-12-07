@@ -1,11 +1,15 @@
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/package_api_error.dart';
 import 'package:fgtracker/app/Data/Repositories/package_pricing_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/Model/package_pricing_model.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_plans_screen.dart';
+import 'package:fgtracker/app/Model/trial_overview_model.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
+import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
@@ -21,6 +25,7 @@ class PackageListController extends GetxController {
 
   final RxList<PackageItem> packages = <PackageItem>[].obs;
   final RxBool isLoading = false.obs;
+  final Rx<TrialOverviewModel?> trialOverview = Rx<TrialOverviewModel?>(null);
 
   /// Friendly text for the error state ('' = no error)
   final RxString errorMessage = ''.obs;
@@ -28,6 +33,12 @@ class PackageListController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (Get.isRegistered<HomeController>()) {
+      final cached = Get.find<HomeController>().initializeModel.value?.data?.trialOverview;
+      if (cached != null) {
+        trialOverview.value = cached;
+      }
+    }
     fetchPackages();
   }
 
@@ -37,7 +48,25 @@ class PackageListController extends GetxController {
     if (!silent) isLoading.value = true;
     errorMessage.value = '';
     try {
-      final res = await _load();
+      final results = await Future.wait([
+        _load(),
+        TrialOverviewRepo.getTrialOverview().catchError((_) =>
+            trialOverview.value ??
+            TrialOverviewModel(
+              trialDays: 7,
+              hasAnyActiveTrial: false,
+              hasAnyEligibleTrial: false,
+              activeTrialCount: 0,
+              maxRemainingDays: 0,
+              shouldShowTrialOverview: false,
+              modules: const [],
+            )),
+      ]);
+      final res = results[0] as PackageListResponse;
+      final overview = results[1] as TrialOverviewModel;
+      if (overview.modules.isNotEmpty) {
+        trialOverview.value = overview;
+      }
       final list = res.packages
           .where((p) =>
               p.moduleKey.isNotEmpty &&
@@ -94,28 +123,106 @@ class PackageListController extends GetxController {
       ? e.userMessage
       : appL10n.common_somethingWentWrong;
 
+  ({String text, Color color}) statusInfoFor(String moduleKey) {
+    final overview = trialOverview.value;
+    if (moduleKey == PackageModuleKey.bannerAds) {
+      return (text: 'Paid Plans', color: const Color(0xFFDB2777));
+    }
+
+    if (overview == null) {
+      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+    }
+
+    if (moduleKey == PackageModuleKey.walkieTalkie) {
+      return _statusFromModule(overview.moduleByKey('walkie'));
+    }
+    if (moduleKey == PackageModuleKey.attendance) {
+      return _statusFromModule(overview.moduleByKey('attendance'));
+    }
+    if (moduleKey == PackageModuleKey.safeZoneRoute) {
+      final sz = overview.moduleByKey('safe_zone');
+      final sr = overview.moduleByKey('safe_route');
+      if (sz?.isTrialActive == true || sr?.isTrialActive == true) {
+        final days = [
+          if (sz?.isTrialActive == true) sz!.daysRemaining,
+          if (sr?.isTrialActive == true) sr!.daysRemaining,
+        ].fold<int>(0, (a, b) => a > b ? a : b);
+        return (
+          text: 'Trial Active • ${days}d left',
+          color: const Color(0xFF16A34A),
+        );
+      }
+      if (sz?.hasActiveSubscription == true && sr?.hasActiveSubscription == true) {
+        return (text: 'Plan Active', color: const Color(0xFF16A34A));
+      }
+      if (sz?.hasActiveSubscription == true || sr?.hasActiveSubscription == true) {
+        return (text: 'Plan Active', color: const Color(0xFF16A34A));
+      }
+      if (sz?.canStartTrial == true || sr?.canStartTrial == true) {
+        return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+      }
+      if (sz?.isTrialExpired == true || sr?.isTrialExpired == true) {
+        return (text: 'Trial Expired', color: const Color(0xFFDC2626));
+      }
+      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+    }
+
+    return (text: 'View Plans', color: const Color(0xFF4F46E5));
+  }
+
+  ({String text, Color color}) _statusFromModule(TrialModuleItem? item) {
+    if (item == null) {
+      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+    }
+    if (item.hasActiveSubscription || item.status == 'subscribed') {
+      return (text: 'Plan Active', color: const Color(0xFF16A34A));
+    }
+    if (item.isTrialActive) {
+      return (
+        text: 'Trial Active • ${item.daysRemaining}d left',
+        color: const Color(0xFF16A34A),
+      );
+    }
+    if (item.isTrialExpired) {
+      return (text: 'Trial Expired', color: const Color(0xFFDC2626));
+    }
+    if (item.canStartTrial) {
+      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+    }
+    return (text: 'Paid Plans', color: const Color(0xFF4F46E5));
+  }
+
   Future<void> openPackage(PackageItem item) async {
     if (item.moduleKey == PackageModuleKey.walkieTalkie) {
-      await Get.toNamed(Routes.walkieTalkiePlanScreen);
-      fetchPackages(silent: true);
+      await Get.toNamed(Routes.walkieTalkieTrialDetails);
+      await fetchPackages(silent: true);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().fetchInitializeData();
+      }
       return;
     }
 
     if (item.moduleKey == PackageModuleKey.bannerAds) {
       await Get.to(() => const BannerPlansScreen());
-      fetchPackages(silent: true);
+      await fetchPackages(silent: true);
       return;
     }
 
     if (item.moduleKey == PackageModuleKey.attendance) {
-      await Get.to(() => const AttendancePlansScreen());
-      fetchPackages(silent: true);
+      await Get.to(() => const AttendanceTrialDetailsScreen());
+      await fetchPackages(silent: true);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().fetchInitializeData();
+      }
       return;
     }
 
     if (item.moduleKey == PackageModuleKey.safeZoneRoute) {
       await Get.toNamed(Routes.SafetyDashboard);
-      fetchPackages(silent: true);
+      await fetchPackages(silent: true);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().fetchInitializeData();
+      }
       return;
     }
 

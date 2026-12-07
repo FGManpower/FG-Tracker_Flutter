@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
@@ -27,6 +28,7 @@ class AttendanceTrialDetailsScreen extends StatefulWidget {
 class _AttendanceTrialDetailsScreenState
     extends State<AttendanceTrialDetailsScreen> {
   bool _loading = true;
+  bool _startingTrial = false;
   String? _error;
   AttendanceMyPlanModel? _myPlan;
 
@@ -55,6 +57,22 @@ class _AttendanceTrialDetailsScreenState
         _error = e.toString();
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _startTrial() async {
+    if (_startingTrial) return;
+    setState(() => _startingTrial = true);
+    try {
+      final res = await TrialOverviewRepo.startModuleTrial('attendance');
+      Fluttertoast.showToast(
+        msg: res['message']?.toString() ?? '7-day free Attendance trial started!',
+      );
+      await _loadOverview();
+    } catch (e) {
+      Fluttertoast.showToast(msg: e.toString());
+    } finally {
+      if (mounted) setState(() => _startingTrial = false);
     }
   }
 
@@ -115,6 +133,7 @@ class _AttendanceTrialDetailsScreenState
   Widget build(BuildContext context) {
     final trialActive = _myPlan?.trialStatus == 'active';
     final trialDays = _myPlan?.trialDaysRemaining ?? 0;
+    final canStartTrial = (_myPlan?.canStartTrial ?? false) && _myPlan?.trialStatus == null;
 
     return AttendanceTrialV2Body(
       loading: _loading,
@@ -123,6 +142,9 @@ class _AttendanceTrialDetailsScreenState
       initialStatus: widget.initialStatus,
       trialActive: trialActive,
       trialDays: trialDays,
+      canStartTrial: canStartTrial,
+      startingTrial: _startingTrial,
+      onStartTrial: _startTrial,
       formatDate: _formatDate,
       onRefresh: _loadOverview,
       onRetry: _loadOverview,

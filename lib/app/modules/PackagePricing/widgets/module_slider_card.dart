@@ -64,6 +64,8 @@ class ModuleSliderCard extends StatefulWidget {
   final bool isActive;
   final double height;
   final VoidCallback onTap;
+  final String? statusLabel;
+  final Color? statusColor;
 
   const ModuleSliderCard({
     super.key,
@@ -71,6 +73,8 @@ class ModuleSliderCard extends StatefulWidget {
     required this.isActive,
     required this.height,
     required this.onTap,
+    this.statusLabel,
+    this.statusColor,
   });
 
   @override
@@ -295,6 +299,27 @@ class _ModuleSliderCardState extends State<ModuleSliderCard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (widget.statusLabel != null &&
+                        widget.statusLabel!.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (widget.statusColor ?? Colors.white)
+                              .withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          widget.statusLabel!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
                     const Spacer(),
                     Text(
                       widget.item.title,

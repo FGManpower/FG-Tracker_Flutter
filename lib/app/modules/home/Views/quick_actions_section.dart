@@ -130,15 +130,31 @@ class QuickActionsSection extends StatelessWidget {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
                     : null;
-                final subtitle = _walkieSubtitleLabel(
+                final walkieTrial = homeController
+                    ?.initializeModel.value?.data?.trialOverview
+                    ?.moduleByKey('walkie');
+
+                String subtitle = _walkieSubtitleLabel(
                     context, homeController?.walkieSubtitle ?? "1 hr free");
+                if (walkieTrial != null) {
+                  if (walkieTrial.hasActiveSubscription) {
+                    subtitle = context.l10n.home_walkieSubscribed;
+                  } else if (walkieTrial.isTrialActive) {
+                    subtitle = '${walkieTrial.daysRemaining}d Free Left';
+                  } else if (walkieTrial.canStartTrial) {
+                    subtitle = '7d Free Trial';
+                  } else if (walkieTrial.isTrialExpired) {
+                    subtitle = context.l10n.home_walkieExpired;
+                  }
+                }
+
                 // Display only (badge / colour); the tap below checks live access.
                 final isSubscribed =
                     homeController?.isWalkieSubscribedForDisplay ?? false;
                 final isSubscriptionExpired =
                     homeController?.isWalkieSubscriptionExpired ?? false;
-                final isTrialExpired =
-                    homeController?.isWalkieTrialExpired ?? false;
+                final isTrialExpired = walkieTrial?.isTrialExpired ??
+                    (homeController?.isWalkieTrialExpired ?? false);
                 final hasWalkieBadge =
                     NotificationMarkerService.instance.hasWalkieMarker.value;
 
@@ -151,7 +167,9 @@ class QuickActionsSection extends StatelessWidget {
                           ? const Color(0xFFEA580C)
                           : (isTrialExpired
                               ? const Color(0xFFDC2626)
-                              : const Color(0xFF5338EE))),
+                              : (walkieTrial?.isTrialActive == true
+                                  ? const Color(0xFF16A34A)
+                                  : const Color(0xFF5338EE)))),
                   showBadge: hasWalkieBadge,
                   badgeColor: const Color(0xFFEF4444),
                   isPremium: isSubscribed,
@@ -180,12 +198,56 @@ class QuickActionsSection extends StatelessWidget {
                 imagePath: "assets/icons/new_action_tracking.png",
                 onTap: () => Get.to(() => TrackingScreen()),
               ),
-              _QuickActionCard(
-                title: context.l10n.home_actionSafeZone,
-                imagePath: "assets/icons/new_action_safe_zone.png",
-                onTap: () => Get.to(() => SafetyDashboardView()),
-                // onTap: () => Get.to(() => const SafetyComingSoonMapScreen()),
-              ),
+              Obx(() {
+                final homeController = Get.isRegistered<HomeController>()
+                    ? Get.find<HomeController>()
+                    : null;
+                final overview =
+                    homeController?.initializeModel.value?.data?.trialOverview;
+                final sz = overview?.moduleByKey('safe_zone');
+                final sr = overview?.moduleByKey('safe_route');
+
+                String? safeSubtitle;
+                Color? safeSubtitleColor;
+                bool safeSubscribed = false;
+
+                if (sz != null || sr != null) {
+                  if (sz?.hasActiveSubscription == true ||
+                      sr?.hasActiveSubscription == true) {
+                    safeSubtitle = context.l10n.home_walkieSubscribed;
+                    safeSubtitleColor = const Color(0xFF16A34A);
+                    safeSubscribed = true;
+                  } else if (sz?.isTrialActive == true ||
+                      sr?.isTrialActive == true) {
+                    final days = [
+                      if (sz?.isTrialActive == true) sz!.daysRemaining,
+                      if (sr?.isTrialActive == true) sr!.daysRemaining,
+                    ].fold<int>(0, (a, b) => a > b ? a : b);
+                    safeSubtitle = '${days}d Free Left';
+                    safeSubtitleColor = const Color(0xFF16A34A);
+                  } else if (sz?.canStartTrial == true ||
+                      sr?.canStartTrial == true) {
+                    safeSubtitle = '7d Free Trial';
+                    safeSubtitleColor = const Color(0xFF5338EE);
+                  } else if (sz?.isTrialExpired == true ||
+                      sr?.isTrialExpired == true) {
+                    safeSubtitle = context.l10n.home_walkieExpired;
+                    safeSubtitleColor = const Color(0xFFDC2626);
+                  }
+                }
+
+                return _QuickActionCard(
+                  title: context.l10n.home_actionSafeZone,
+                  subtitle: safeSubtitle,
+                  subtitleColor: safeSubtitleColor,
+                  isPremium: safeSubscribed,
+                  imagePath: "assets/icons/new_action_safe_zone.png",
+                  onTap: () async {
+                    await Get.to(() => SafetyDashboardView());
+                    homeController?.fetchInitializeData();
+                  },
+                );
+              }),
             ],
           ),
         ],

@@ -72,6 +72,13 @@ class TrialOverviewModel {
   final bool shouldShowTrialOverview;
   final List<TrialModuleItem> modules;
 
+  TrialModuleItem? moduleByKey(String key) {
+    for (final m in modules) {
+      if (m.module == key) return m;
+    }
+    return null;
+  }
+
   TrialOverviewModel({
     required this.trialDays,
     required this.hasAnyActiveTrial,
