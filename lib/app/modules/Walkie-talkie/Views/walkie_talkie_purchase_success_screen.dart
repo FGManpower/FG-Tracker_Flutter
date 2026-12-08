@@ -76,9 +76,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
 
   bool get _isAttendance => widget.source == 'attendance';
   bool get _isBanner => widget.source == 'banner';
+  bool get _isSafeZone => widget.source == 'safe_zone';
 
   bool get isTeam {
     if (_isAttendance || _isBanner) return true;
+    if (_isSafeZone) return widget.isTeam;
     if (widget.isTeam == false) return false;
     if (controller.isTeam.value == false) return false;
     if (controller.memberCount.value <= 1 &&
@@ -123,7 +125,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if ((_isAttendance || _isBanner) &&
+    if ((_isAttendance || _isBanner || _isSafeZone) &&
         widget.currency != null &&
         widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
@@ -133,6 +135,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
         (_isAttendance || _isBanner) ? true : widget.isTeam;
     if (!_isAttendance &&
         !_isBanner &&
+        !_isSafeZone &&
         widget.memberCount <= 1 &&
         widget.planTitle.toLowerCase().contains("individual")) {
       controller.isTeam.value = false;
@@ -241,11 +244,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !(_isAttendance || _isBanner),
+      canPop: !(_isAttendance || _isBanner || _isSafeZone),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _isBanner) {
           Get.offAllNamed(Routes.Home_Screen);
-        } else if (!didPop && _isAttendance) {
+        } else if (!didPop && (_isAttendance || _isSafeZone)) {
           Navigator.of(context).pop(true);
         }
       },
@@ -305,9 +308,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                                       ? 'Your banner has been submitted for Admin approval.'
                                       : (_isAttendance
                                           ? 'Your Attendance subscription is now active.'
-                                          : (isTeam
-                                              ? context.l10n.walkiePlan_successTeamActive
-                                              : context.l10n.walkiePlan_successIndividualActive)),
+                                          : (_isSafeZone
+                                              ? 'Your Safe Zone / Route subscription is now active.'
+                                              : (isTeam
+                                                  ? context.l10n.walkiePlan_successTeamActive
+                                                  : context.l10n.walkiePlan_successIndividualActive))),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12.5.sp.clamp(11.0, 14.0),
@@ -396,6 +401,8 @@ class _WalkieTalkiePurchaseSuccessScreenState
             onPressed: () {
               if (_isBanner) {
                 Get.offAllNamed(Routes.Home_Screen);
+              } else if (_isSafeZone) {
+                Navigator.of(context).pop(true);
               } else if (isTeam) {
                 _showNotNowBottomSheet(context);
               } else {
@@ -835,6 +842,22 @@ class _WalkieTalkiePurchaseSuccessScreenState
                     "Status: Completed";
                 Clipboard.setData(ClipboardData(text: receiptText));
                 _showCopiedSnackbar(context.l10n.walkiePlan_successReceiptCopied);
+              } else if (_isSafeZone) {
+                HapticFeedback.lightImpact();
+                final ord = widget.orderId;
+                final receiptText =
+                    "FG Tracker - Safe Zone / Route Payment Receipt\n"
+                    "Plan: $planTitle\n"
+                    "${widget.bannerTitle?.isNotEmpty == true ? 'Protection: ${widget.bannerTitle}\n' : ''}"
+                    "Seats: $memberCount\n"
+                    "Amount: ${controller.money(amountPaid)}\n"
+                    "Payment ID: $paymentId\n"
+                    "${ord != null && ord.isNotEmpty ? 'Order ID: $ord\n' : ''}"
+                    "Date: $formattedDateTime\n"
+                    "Payment Mode: $paymentMethod\n"
+                    "Status: Completed";
+                Clipboard.setData(ClipboardData(text: receiptText));
+                _showCopiedSnackbar(context.l10n.walkiePlan_successReceiptCopied);
               } else {
                 controller.shareReceipt();
               }
@@ -965,7 +988,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ? Icons.campaign_rounded
                   : (_isAttendance
                       ? Icons.event_available_rounded
-                      : (isTeam ? Icons.groups_rounded : Icons.person_rounded)),
+                      : (_isSafeZone
+                          ? Icons.shield_outlined
+                          : (isTeam
+                              ? Icons.groups_rounded
+                              : Icons.person_rounded))),
               color: _primaryPurple,
               size: 22.sp.clamp(19.0, 25.0),
             ),
@@ -980,7 +1007,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  (_isAttendance || _isBanner)
+                  (_isAttendance || _isBanner || _isSafeZone)
                       ? planTitle
                       : walkiePlanTitleText(planTitle, context.l10n),
                   style: TextStyle(
@@ -995,8 +1022,10 @@ class _WalkieTalkiePurchaseSuccessScreenState
                       ? 'Slide ${widget.bannerSlot ?? 1}${widget.bannerTitle?.isNotEmpty == true ? ' • ${widget.bannerTitle}' : ''}'
                       : (_isAttendance
                           ? context.l10n.common_membersCount(memberCount)
-                          : context.l10n.common_membersCount(
-                              isTeam ? memberCount : 1)),
+                          : (_isSafeZone
+                              ? '${widget.bannerTitle?.isNotEmpty == true ? widget.bannerTitle : 'Safe Zone / Route'} • ${context.l10n.common_membersCount(memberCount)}'
+                              : context.l10n.common_membersCount(
+                                  isTeam ? memberCount : 1))),
                   style: TextStyle(
                     fontSize: 12.5.sp.clamp(11.0, 13.5),
                     fontFamily: FontFamily.interMedium,
@@ -1009,7 +1038,13 @@ class _WalkieTalkiePurchaseSuccessScreenState
                       ? 'Runs ${widget.validTill}'
                       : (_isAttendance
                           ? _attendanceValidTillText
-                          : context.l10n.walkiePlan_successValidTill(validTill)),
+                          : (_isSafeZone
+                              ? (widget.validTill.isNotEmpty
+                                  ? context.l10n.walkiePlan_successValidTill(
+                                      widget.validTill)
+                                  : 'Active Subscription')
+                              : context.l10n.walkiePlan_successValidTill(
+                                  validTill))),
                   style: TextStyle(
                     fontSize: 11.5.sp.clamp(10.5, 12.5),
                     fontFamily: FontFamily.interRegular,
@@ -1049,6 +1084,8 @@ class _WalkieTalkiePurchaseSuccessScreenState
       onTap: () {
         if (_isBanner) {
           Get.offAll(() => const MyBannersScreen());
+        } else if (_isSafeZone) {
+          Navigator.of(context).pop(true);
         } else if (isTeam) {
           _navigateToAssignMembers();
         } else {
@@ -1073,8 +1110,8 @@ class _WalkieTalkiePurchaseSuccessScreenState
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Walkie Talkie Device Graphic (Attendance/Banner icon for Attendance/Banner)
-            (_isAttendance || _isBanner)
+            // Walkie Talkie Device Graphic (Attendance/Banner/SafeZone icon)
+            (_isAttendance || _isBanner || _isSafeZone)
                 ? Container(
                     width: 64.w.clamp(58.0, 72.0),
                     height: 64.w.clamp(58.0, 72.0),
@@ -1086,7 +1123,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
                     child: Icon(
                       _isBanner
                           ? Icons.campaign_rounded
-                          : Icons.group_add_rounded,
+                          : (_isSafeZone
+                              ? Icons.shield_outlined
+                              : Icons.group_add_rounded),
                       color: _primaryPurple,
                       size: 30.sp.clamp(26.0, 34.0),
                     ),
@@ -1115,9 +1154,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                         ? 'View in My Ads'
                         : (_isAttendance
                             ? 'Assign Attendance Access'
-                            : (isTeam
-                                ? context.l10n.walkiePlan_successAssignWalkieAccess
-                                : context.l10n.walkiePlan_successStartCommunicating)),
+                            : (_isSafeZone
+                                ? 'Go to Safety Dashboard'
+                                : (isTeam
+                                    ? context.l10n.walkiePlan_successAssignWalkieAccess
+                                    : context.l10n.walkiePlan_successStartCommunicating))),
                     style: TextStyle(
                       fontSize: 14.5.sp.clamp(13.5, 16.0),
                       fontFamily: FontFamily.interBold,
@@ -1130,9 +1171,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                         ? 'Track Admin approval status, impressions & clicks.'
                         : (_isAttendance
                             ? 'Choose which members can mark & manage attendance.'
-                            : (isTeam
-                                ? context.l10n.walkiePlan_successSelectMembersDesc
-                                : context.l10n.walkiePlan_successIndividualActiveDesc)),
+                            : (_isSafeZone
+                                ? 'Create Safe Zones or Safe Routes and start live monitoring.'
+                                : (isTeam
+                                    ? context.l10n.walkiePlan_successSelectMembersDesc
+                                    : context.l10n.walkiePlan_successIndividualActiveDesc))),
                     style: TextStyle(
                       fontSize: 11.5.sp.clamp(10.5, 12.5),
                       fontFamily: FontFamily.interRegular,
@@ -1239,6 +1282,35 @@ class _WalkieTalkiePurchaseSuccessScreenState
             stepNumber: "3",
             title: 'Track & Export Reports',
             subtitle: 'Monitor attendance logs and download summaries.',
+            isCompletedOrActive: false,
+            showConnector: false,
+          ),
+        ],
+      );
+    }
+    if (_isSafeZone) {
+      return Column(
+        children: [
+          _buildTimelineStepItem(
+            stepNumber: "1",
+            title: 'Plan Activated',
+            subtitle:
+                'Your Safe Zone / Route protection plan is now active.',
+            isCompletedOrActive: true,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "2",
+            title: 'Create Safe Zone / Route',
+            subtitle: 'Set up geo-fences or monitored routes for your group.',
+            isCompletedOrActive: false,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "3",
+            title: 'Live Monitoring',
+            subtitle:
+                'Receive instant alerts when members enter or leave.',
             isCompletedOrActive: false,
             showConnector: false,
           ),
@@ -1414,9 +1486,11 @@ class _WalkieTalkiePurchaseSuccessScreenState
                   ? 'You can track approval status, impressions & clicks anytime in My Ads.'
                   : (_isAttendance
                       ? 'You can manage or reassign attendance seats anytime from Attendance Plans.'
-                      : (isTeam
-                          ? context.l10n.walkiePlan_successManageAccessNote
-                          : context.l10n.walkiePlan_successIndividualLinkedNote)),
+                      : (_isSafeZone
+                          ? 'You can manage your Safe Zones, Routes, and seats anytime from the Safety Dashboard.'
+                          : (isTeam
+                              ? context.l10n.walkiePlan_successManageAccessNote
+                              : context.l10n.walkiePlan_successIndividualLinkedNote))),
               style: TextStyle(
                 fontSize: 11.sp.clamp(10.0, 12.0),
                 fontFamily: FontFamily.interMedium,
@@ -1434,6 +1508,35 @@ class _WalkieTalkiePurchaseSuccessScreenState
   // BOTTOM BAR (Assign Members + Maybe Later OR Visit Home Screen)
   // ==========================================
   Widget _buildBottomBar(BuildContext context, bool isWideScreen) {
+    if (_isSafeZone) {
+      return Column(
+        children: [
+          _buildTimelineStepItem(
+            stepNumber: "1",
+            title: 'Plan Activated',
+            subtitle:
+                'Your Safe Zone / Route protection plan is now active.',
+            isCompletedOrActive: true,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "2",
+            title: 'Create Safe Zone / Route',
+            subtitle: 'Set up geo-fences or monitored routes for your group.',
+            isCompletedOrActive: false,
+            showConnector: true,
+          ),
+          _buildTimelineStepItem(
+            stepNumber: "3",
+            title: 'Live Monitoring',
+            subtitle:
+                'Receive instant alerts when members enter or leave.',
+            isCompletedOrActive: false,
+            showConnector: false,
+          ),
+        ],
+      );
+    }
     if (!isTeam) {
       // Individual Plan: Single "Visit Home Screen" Button
       return Container(
@@ -1514,14 +1617,18 @@ class _WalkieTalkiePurchaseSuccessScreenState
               ),
               onPressed: _isBanner
                   ? () => Get.offAll(() => const MyBannersScreen())
-                  : () => _navigateToAssignMembers(),
+                  : (_isSafeZone
+                      ? () => Navigator.of(context).pop(true)
+                      : () => _navigateToAssignMembers()),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     _isBanner
                         ? 'View in My Ads'
-                        : context.l10n.walkiePlan_successAssignMembers,
+                        : (_isSafeZone
+                            ? 'Go to Safety'
+                            : context.l10n.walkiePlan_successAssignMembers),
                     style: TextStyle(
                       fontSize: 14.5.sp.clamp(13.0, 16.0),
                       fontFamily: FontFamily.interBold,
@@ -1545,13 +1652,17 @@ class _WalkieTalkiePurchaseSuccessScreenState
           GestureDetector(
             onTap: _isBanner
                 ? () => Get.offAllNamed(Routes.Home_Screen)
-                : () => _showNotNowBottomSheet(context),
+                : (_isSafeZone
+                    ? () => Navigator.of(context).pop(true)
+                    : () => _showNotNowBottomSheet(context)),
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 12.w),
               child: Text(
                 _isBanner
                     ? 'Back to Home'
-                    : context.l10n.walkiePlan_successMaybeLater,
+                    : (_isSafeZone
+                        ? 'Done'
+                        : context.l10n.walkiePlan_successMaybeLater),
                 style: TextStyle(
                   fontSize: 13.5.sp.clamp(12.0, 14.5),
                   fontFamily: FontFamily.interBold,

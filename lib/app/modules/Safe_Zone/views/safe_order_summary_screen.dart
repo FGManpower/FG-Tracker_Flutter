@@ -8,7 +8,9 @@ import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safe_payment_result_screens.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -142,7 +144,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       final orderId = (orderData['orderId'] ?? '').toString();
       _lastOrderId = orderId;
       final amount = (orderData['amount'] as num?)?.toInt() ?? 0;
-      final currency = (orderData['currency'] ?? widget.plan.currency).toString();
+      final currency =
+          (orderData['currency'] ?? widget.plan.currency).toString();
 
       _razorpay.open({
         'key': keyId,
@@ -182,16 +185,20 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       final txId = res['data']?['transactionId']?.toString() ?? '';
       final done = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => SafePaymentSuccessScreen(
+          builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+            source: 'safe_zone',
+            isTeam: _isGroup,
             planTitle: widget.plan.name,
-            featureLabel: _featureLabel,
-            isGroup: _isGroup,
-            seats: _seats,
-            amountPaid: _summary?.finalAmount ?? widget.plan.pricePerMember * _seats,
+            memberCount: _seats,
+            validTill: '',
+            amountPaid:
+                _summary?.finalAmount ?? widget.plan.pricePerMember * _seats,
             currency: _summary?.currency ?? widget.plan.currency,
             orderId: txId,
             paymentId: txId,
-            transactionTime: DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+            transactionTime:
+                DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+            bannerTitle: _featureLabel,
           ),
         ),
       );
@@ -199,7 +206,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      Get.snackbar('Payment Error', e.toString().replaceFirst('Exception: ', ''));
+      Get.snackbar(
+          'Payment Error', e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isPaying = false);
     }
@@ -232,8 +240,10 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
   }
 
   Future<void> _onPaymentSuccess(PlatformPaymentSuccess response) async {
-    final nowFormatted = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final amountPaid = _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
+    final nowFormatted =
+        DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    final amountPaid =
+        _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
     final cur = _summary?.currency ?? widget.plan.currency;
     final orderId = (response.orderId?.isNotEmpty ?? false)
         ? response.orderId
@@ -251,16 +261,18 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       if (!mounted) return;
       final done = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => SafePaymentSuccessScreen(
+          builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+            source: 'safe_zone',
+            isTeam: _isGroup,
             planTitle: widget.plan.name,
-            featureLabel: _featureLabel,
-            isGroup: _isGroup,
-            seats: _seats,
+            memberCount: _seats,
+            validTill: '',
             amountPaid: amountPaid,
             currency: cur,
             orderId: orderId,
             paymentId: response.paymentId,
             transactionTime: nowFormatted,
+            bannerTitle: _featureLabel,
           ),
         ),
       );
@@ -273,17 +285,20 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       if (_isPendingMessage(msg)) {
         final done = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
-            builder: (_) => SafePaymentPendingScreen(
+            builder: (_) => WalkieTalkiePaymentPendingScreen(
+              source: 'safe_zone',
+              isTeam: _isGroup,
               planTitle: widget.plan.name,
-              featureLabel: _featureLabel,
-              isGroup: _isGroup,
-              seats: _seats,
+              durationName: widget.plan.billingInterval,
+              memberCount: _seats,
               amountPaid: amountPaid,
               currency: cur,
               orderId: orderId,
-              paymentId: response.paymentId,
-              signature: response.signature,
+              razorpayOrderId: orderId,
+              razorpayPaymentId: response.paymentId,
+              razorpaySignature: response.signature,
               transactionTime: nowFormatted,
+              bannerTitle: _featureLabel,
             ),
           ),
         );
@@ -293,16 +308,19 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       } else {
         await Navigator.of(context).push<bool>(
           MaterialPageRoute(
-            builder: (_) => SafePaymentFailedScreen(
+            builder: (_) => WalkieTalkiePaymentFailedScreen(
+              source: 'safe_zone',
+              isTeam: _isGroup,
               planTitle: widget.plan.name,
-              featureLabel: _featureLabel,
-              isGroup: _isGroup,
-              seats: _seats,
+              durationName: widget.plan.billingInterval,
+              memberCount: _seats,
               amountPaid: amountPaid,
               currency: cur,
               orderId: orderId,
               transactionTime: nowFormatted,
               errorMessage: _cleanErrorMessage(msg, null),
+              retryResult: false,
+              bannerTitle: _featureLabel,
             ),
           ),
         );
@@ -316,8 +334,10 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     if (mounted) setState(() => _isPaying = false);
     if (!mounted) return;
 
-    final nowFormatted = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final amountPaid = _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
+    final nowFormatted =
+        DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    final amountPaid =
+        _summary?.finalAmount ?? widget.plan.pricePerMember * _seats;
     final cur = _summary?.currency ?? widget.plan.currency;
     final msg = response.message ?? '';
     final isExplicitlyPending = _isPendingMessage(msg);
@@ -326,15 +346,17 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     if (isExplicitlyPending) {
       final done = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => SafePaymentPendingScreen(
+          builder: (_) => WalkieTalkiePaymentPendingScreen(
+            source: 'safe_zone',
+            isTeam: _isGroup,
             planTitle: widget.plan.name,
-            featureLabel: _featureLabel,
-            isGroup: _isGroup,
-            seats: _seats,
+            durationName: widget.plan.billingInterval,
+            memberCount: _seats,
             amountPaid: amountPaid,
             currency: cur,
             orderId: _lastOrderId,
             transactionTime: nowFormatted,
+            bannerTitle: _featureLabel,
           ),
         ),
       );
@@ -344,16 +366,19 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     } else {
       await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => SafePaymentFailedScreen(
+          builder: (_) => WalkieTalkiePaymentFailedScreen(
+            source: 'safe_zone',
+            isTeam: _isGroup,
             planTitle: widget.plan.name,
-            featureLabel: _featureLabel,
-            isGroup: _isGroup,
-            seats: _seats,
+            durationName: widget.plan.billingInterval,
+            memberCount: _seats,
             amountPaid: amountPaid,
             currency: cur,
             orderId: _lastOrderId,
             transactionTime: nowFormatted,
             errorMessage: cleanError,
+            retryResult: false,
+            bannerTitle: _featureLabel,
           ),
         ),
       );
@@ -490,7 +515,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                       fontSize: 11.sp,
                       fontFamily: FontFamily.interBold,
                       fontWeight: FontWeight.w700,
-                      color: active ? Colors.white : SafetyA4Colors.chevronMuted,
+                      color:
+                          active ? Colors.white : SafetyA4Colors.chevronMuted,
                     ),
                   ),
           ),
@@ -681,9 +707,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: enabled
-                  ? SafetyA4Colors.plansBorder
-                  : SafetyA4Colors.border,
+              color:
+                  enabled ? SafetyA4Colors.plansBorder : SafetyA4Colors.border,
             ),
           ),
           child: Icon(
@@ -844,7 +869,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                 color: SafetyA4Colors.success,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.check_rounded, size: 14.sp, color: Colors.white),
+              child:
+                  Icon(Icons.check_rounded, size: 14.sp, color: Colors.white),
             ),
             SizedBox(width: 10.w),
             Expanded(
@@ -980,10 +1006,10 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: bold
-                    ? 13.5.sp.clamp(12.5, 15.0)
-                    : 12.sp.clamp(11.0, 13.0),
-                fontFamily: bold ? FontFamily.interBold : FontFamily.interMedium,
+                fontSize:
+                    bold ? 13.5.sp.clamp(12.5, 15.0) : 12.sp.clamp(11.0, 13.0),
+                fontFamily:
+                    bold ? FontFamily.interBold : FontFamily.interMedium,
                 fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                 color: bold
                     ? SafetyA4Colors.textPrimary
@@ -993,9 +1019,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             Text(
               val,
               style: TextStyle(
-                fontSize: bold
-                    ? 14.5.sp.clamp(13.5, 16.0)
-                    : 12.sp.clamp(11.0, 13.0),
+                fontSize:
+                    bold ? 14.5.sp.clamp(13.5, 16.0) : 12.sp.clamp(11.0, 13.0),
                 fontFamily:
                     bold ? FontFamily.interBold : FontFamily.interSemiBold,
                 fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
@@ -1053,9 +1078,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       onPressed = () => setState(() => _checkoutStep = 1);
     } else {
       label = _isPaying ? 'Opening Payment...' : 'Pay $cur $finalAmt';
-      onPressed = (_isLoading || _isPaying || s == null)
-          ? null
-          : _proceedToPayment;
+      onPressed =
+          (_isLoading || _isPaying || s == null) ? null : _proceedToPayment;
     }
 
     return Padding(
