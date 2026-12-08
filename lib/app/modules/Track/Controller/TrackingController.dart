@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Repositories/TrackRepo.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Model/GroupRes.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
 import 'package:fgtracker/app/Model/MemberModel.dart';
@@ -1840,6 +1841,9 @@ class TrackController extends GetxController {
       }
 
       final int radiusParam = getApiRadiusParam(radius);
+
+      // Ensure device contacts are synced to backend before querying nearby contacts
+      await ContactService().syncContactsToServer();
 
       final result = await TrackRepo.getUsersWithinRadius(
         userId: userId,
