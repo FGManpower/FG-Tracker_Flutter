@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/Model/profile_details_model.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
@@ -759,7 +760,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   Widget _buildAboutCard(UserDetails user) {
-    final String phone = user.mobileNo ?? user.phone ?? "";
+    final String rawPhone = user.mobileNo ?? user.phone ?? "";
+    final String phone = rawPhone.trim().isNotEmpty
+        ? PhoneNormalizer.formatDisplay(rawPhone)
+        : "";
     String locationStr = "";
     if (user.location != null) {
       if (user.location!.area != null) {

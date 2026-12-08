@@ -670,7 +670,8 @@ class _AllChatsBody extends StatelessWidget {
                                 chat: chat,
                                 typingLabel: controller.typingLabelFor(chat),
                                 name: chatListDisplayName(
-                                    chat.name ?? chat.groupName),
+                                    chat.name ?? chat.groupName,
+                                    phone: chat.phone),
                                 role: chat.role ?? "",
                                 msg: MessagePreviewBuilder.forChat(
                                   chat,

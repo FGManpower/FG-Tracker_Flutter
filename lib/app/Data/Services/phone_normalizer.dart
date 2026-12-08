@@ -204,4 +204,23 @@ class PhoneNormalizer {
       parse(phoneB, countryCode: countryCodeB),
     );
   }
+
+  /// Formats a phone number with its country code extension for display
+  /// across the entire app (e.g. "+91 9876543210").
+  static String formatDisplay(String? rawPhone, {String? countryCode}) {
+    final trimmed = rawPhone?.trim() ?? '';
+    if (trimmed.isEmpty) return '';
+
+    final parsed = parse(trimmed, countryCode: countryCode);
+    if (parsed.countryCode != null && parsed.national.isNotEmpty) {
+      return '+${parsed.countryCode} ${parsed.national}';
+    }
+    if (parsed.national.length == 10) {
+      return '+91 ${parsed.national}';
+    }
+    if (parsed.canonical.isNotEmpty) {
+      return trimmed.startsWith('+') ? trimmed : '+${parsed.canonical}';
+    }
+    return trimmed;
+  }
 }

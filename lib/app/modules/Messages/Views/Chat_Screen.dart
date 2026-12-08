@@ -9,6 +9,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart' show Utils;
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
@@ -521,9 +522,20 @@ class ChatScreen extends GetView<MessageController> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            userData.name?.toString().isEmpty ?? true
-                                ? context.l10n.chat_unknown
-                                : userData.name.toString(),
+                            () {
+                              final rawName = userData.name?.toString().trim() ?? '';
+                              final rawPhone = userData.phone?.toString().trim() ?? '';
+                              if (rawName.isNotEmpty) {
+                                if (RegExp(r'^[0-9]{7,15}$').hasMatch(rawName)) {
+                                  return PhoneNormalizer.formatDisplay(rawName);
+                                }
+                                return rawName;
+                              }
+                              if (rawPhone.isNotEmpty) {
+                                return PhoneNormalizer.formatDisplay(rawPhone);
+                              }
+                              return context.l10n.chat_unknown;
+                            }(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
