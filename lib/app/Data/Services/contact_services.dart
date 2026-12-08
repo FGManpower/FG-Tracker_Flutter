@@ -77,7 +77,9 @@ class ContactService {
       return const [];
     }
 
-    final token = Global.storageServices.get(PrefConst.token)?.toString();
+    final token = Global.storageServices
+        .get(PrefConst.STORAGE_USER_TOKEN_KEY)
+        ?.toString();
     if (token == null || token.isEmpty) return const [];
 
     _isSyncing = true;
