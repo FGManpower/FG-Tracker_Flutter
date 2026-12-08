@@ -373,37 +373,127 @@ private let candidateTokenPrefKeys = [
             binaryMessenger: controller.binaryMessenger
         )
         channel.setMethodCallHandler { [weak self] call, result in
-            if call.method == "set", let args = call.arguments as? [String: Any] {
-                self?.activeChat = args.compactMapValues { $0 as? String }
+            switch call.method {
+            case "set":
+                if let args = call.arguments as? [String: Any] {
+                    self?.activeChat = args.compactMapValues { $0 as? String }
+                    if let rawUrl = args["apiBaseUrl"] as? String, !rawUrl.isEmpty {
+                        UserDefaults.standard.set(rawUrl, forKey: "flutter.api_base_url")
+                    }
+                }
+                result(nil)
+            case "clearThread":
+                let args = call.arguments as? [String: Any]
+                let threadIds = (args?["threadIds"] as? [String]) ?? []
+                self?.removeDeliveredChatNotifications(threadIds: threadIds)
+                result(nil)
+            case "clearAllChatNotifications":
+                let args = call.arguments as? [String: Any]
+                let badgeCount = (args?["badgeCount"] as? Int) ?? 0
+                self?.removeAllDeliveredChatNotifications(badgeCount: badgeCount)
+                result(nil)
+            case "setBadgeCount":
+                let args = call.arguments as? [String: Any]
+                let count = (args?["count"] as? Int) ?? 0
+                DispatchQueue.main.async {
+                    UIApplication.shared.applicationIconBadgeNumber = max(0, count)
+                }
+                result(nil)
+            default:
+                result(FlutterMethodNotImplemented)
             }
-            result(nil)
         }
         activeChatChannel = channel
+    }
+
+    private func resolveNativeApiBaseUrl() -> String {
+        let saved = UserDefaults.standard.string(forKey: "flutter.api_base_url")
+        let raw = (saved != nil && !saved!.isEmpty) ? saved! : apiBaseUrl
+        return raw.hasSuffix("/") ? String(raw.dropLast()) : raw
+    }
+
+    private func removeDeliveredChatNotifications(threadIds: [String]) {
+        guard #available(iOS 10.0, *), !threadIds.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { notifications in
+            let ids = notifications.compactMap { notif -> String? in
+                let content = notif.request.content
+                if threadIds.contains(content.threadIdentifier) {
+                    return notif.request.identifier
+                }
+                let info = content.userInfo
+                let infoThread = (info["threadId"] as? String)
+                    ?? (info["thread_id"] as? String)
+                    ?? ((info["data"] as? [String: Any])?["threadId"] as? String)
+                if let t = infoThread, threadIds.contains(t) {
+                    return notif.request.identifier
+                }
+                return nil
+            }
+            if !ids.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: ids)
+            }
+        }
+    }
+
+    private func removeAllDeliveredChatNotifications(badgeCount: Int) {
+        guard #available(iOS 10.0, *) else { return }
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { notifications in
+            let chatIds = notifications.compactMap { notif -> String? in
+                let cat = notif.request.content.categoryIdentifier
+                let info = notif.request.content.userInfo
+                let screen = (info["screen_name"] as? String)
+                    ?? ((info["data"] as? [String: Any])?["screen_name"] as? String)
+                if cat == "CHAT_MESSAGE" || cat == "GROUP_CHAT_MESSAGE"
+                    || screen == "chatScreen" || screen == "groupChatScreen" {
+                    return notif.request.identifier
+                }
+                return nil
+            }
+            if !chatIds.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: chatIds)
+            }
+            DispatchQueue.main.async {
+                UIApplication.shared.applicationIconBadgeNumber = max(0, badgeCount)
+            }
+        }
     }
 
     /// Same rules as Android: chat notifications only; hide my own message
     /// and the chat that is open.
     private func shouldHideChatBanner(_ info: [AnyHashable: Any]) -> Bool {
+        let dataDict = info["data"] as? [AnyHashable: Any]
         func s(_ key: String) -> String? {
             if let v = info[key] as? String, !v.isEmpty { return v }
             if let v = info[key] as? NSNumber { return v.stringValue }
+            if let d = dataDict {
+                if let v = d[key] as? String, !v.isEmpty { return v }
+                if let v = d[key] as? NSNumber { return v.stringValue }
+            }
             return nil
         }
-        let screen = s("screen_name")
-        guard screen == "chatScreen" || screen == "groupChatScreen" else { return false }
+        let screen = s("screen_name") ?? s("screenName")
+        let type = (s("type") ?? "").uppercased()
+        let isGroupScreen = screen == "groupChatScreen" || screen == "groupChat" || s("chatType") == "group"
+        let isPrivateScreen = screen == "chatScreen" || s("chatType") == "private"
+        guard isGroupScreen || isPrivateScreen || type == "CHAT_MESSAGE" else { return false }
 
         var sender = s("senderId")
-        if screen == "chatScreen", sender == nil,
+        if sender == nil,
            let raw = s("memberData"),
            let data = raw.data(using: .utf8),
            let member = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-            sender = (member["id"] as? NSNumber)?.stringValue ?? (member["id"] as? String)
+            sender = (member["userId"] as? NSNumber)?.stringValue
+                ?? (member["userId"] as? String)
+                ?? (member["id"] as? NSNumber)?.stringValue
+                ?? (member["id"] as? String)
         }
 
         if let me = activeChat["myUserId"], !me.isEmpty, sender == me { return true }
 
-        if screen == "groupChatScreen" {
-            guard let groupId = s("groupId") else { return false }
+        if isGroupScreen {
+            guard let groupId = s("groupId") ?? s("chatId") else { return false }
             return groupId == activeChat["groupId"]
         }
         if let chatId = s("chatId") ?? s("conversationId"), chatId == activeChat["chatId"] {
@@ -453,6 +543,22 @@ private let candidateTokenPrefKeys = [
         }
         if walkieSpeakerName.isEmpty {
             walkieSpeakerName = (userInfo["speakerName"] as? String) ?? (userInfo["speaker_name"] as? String) ?? ""
+        }
+
+        if action == "CHAT_REPLY" || action == "CHAT_MARK_READ" {
+            handleNativeChatNotificationAction(
+                action: action,
+                response: response,
+                completionHandler: completionHandler
+            )
+            return
+        }
+
+        if categoryId == "CHAT_MESSAGE" || categoryId == "GROUP_CHAT_MESSAGE" {
+            let tid = response.notification.request.content.threadIdentifier
+            if !tid.isEmpty {
+                removeDeliveredChatNotifications(threadIds: [tid])
+            }
         }
 
         if isWalkie {
@@ -601,15 +707,153 @@ private let candidateTokenPrefKeys = [
                 intentIdentifiers: [],
                 options: [.customDismissAction]
             )
+            let replyAction = UNTextInputNotificationAction(
+                identifier: "CHAT_REPLY",
+                title: "Reply",
+                options: [],
+                textInputButtonTitle: "Send",
+                textInputPlaceholder: "Type a reply..."
+            )
+            let markReadAction = UNNotificationAction(
+                identifier: "CHAT_MARK_READ",
+                title: "Mark as Read",
+                options: []
+            )
+            let chatCat = UNNotificationCategory(
+                identifier: "CHAT_MESSAGE",
+                actions: [replyAction, markReadAction],
+                intentIdentifiers: [],
+                options: [.customDismissAction]
+            )
+            let groupChatCat = UNNotificationCategory(
+                identifier: "GROUP_CHAT_MESSAGE",
+                actions: [replyAction, markReadAction],
+                intentIdentifiers: [],
+                options: [.customDismissAction]
+            )
             UNUserNotificationCenter.current().getNotificationCategories { existing in
                 var updated = existing
                 updated.insert(cat1)
                 updated.insert(cat2)
                 updated.insert(cat3)
                 updated.insert(cat4)
+                updated.insert(chatCat)
+                updated.insert(groupChatCat)
                 UNUserNotificationCenter.current().setNotificationCategories(updated)
             }
         }
+    }
+
+    private func handleNativeChatNotificationAction(
+        action: String,
+        response: UNNotificationResponse,
+        completionHandler: @escaping () -> Void
+    ) {
+        let userInfo = response.notification.request.content.userInfo
+        let dataDict = userInfo["data"] as? [AnyHashable: Any]
+        func str(_ key: String) -> String? {
+            if let v = userInfo[key] as? String, !v.isEmpty, v != "null" { return v }
+            if let v = userInfo[key] as? NSNumber { return v.stringValue }
+            if let d = dataDict {
+                if let v = d[key] as? String, !v.isEmpty, v != "null" { return v }
+                if let v = d[key] as? NSNumber { return v.stringValue }
+            }
+            return nil
+        }
+
+        let threadId = !response.notification.request.content.threadIdentifier.isEmpty
+            ? response.notification.request.content.threadIdentifier
+            : (str("threadId") ?? str("thread_id") ?? "")
+        if !threadId.isEmpty {
+            removeDeliveredChatNotifications(threadIds: [threadId])
+        }
+
+        guard let token = Self.readAccessToken(), !token.isEmpty else {
+            completionHandler()
+            return
+        }
+
+        let screen = str("screen_name") ?? str("screenName") ?? ""
+        let isGroup = screen == "groupChatScreen" || str("chatType") == "group"
+        let groupId = str("groupId")
+        let chatId = str("chatId") ?? str("conversationId")
+        var receiverId = str("senderId")
+        if receiverId == nil,
+           let rawMember = str("memberData"),
+           let rawData = rawMember.data(using: .utf8),
+           let member = (try? JSONSerialization.jsonObject(with: rawData)) as? [String: Any] {
+            receiverId = (member["userId"] as? NSNumber)?.stringValue
+                ?? (member["userId"] as? String)
+                ?? (member["id"] as? NSNumber)?.stringValue
+                ?? (member["id"] as? String)
+        }
+
+        let base = resolveNativeApiBaseUrl()
+        var taskId = UIBackgroundTaskIdentifier.invalid
+        taskId = UIApplication.shared.beginBackgroundTask(withName: "ChatNotifAction") {
+            if taskId != .invalid {
+                UIApplication.shared.endBackgroundTask(taskId)
+                taskId = .invalid
+            }
+        }
+
+        func finish() {
+            if taskId != .invalid {
+                UIApplication.shared.endBackgroundTask(taskId)
+                taskId = .invalid
+            }
+            completionHandler()
+        }
+
+        let endpointPath: String
+        var payload: [String: Any] = [
+            "chatType": isGroup ? "group" : "private"
+        ]
+        if let gid = groupId, isGroup { payload["groupId"] = gid }
+        if let cid = chatId { payload["chatId"] = cid }
+
+        if action == "CHAT_REPLY",
+           let textResp = response as? UNTextInputNotificationResponse {
+            let replyText = textResp.userText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if replyText.isEmpty {
+                finish()
+                return
+            }
+            endpointPath = "/quick-reply"
+            payload["content"] = replyText
+            if !isGroup, let rid = receiverId {
+                payload["receiverId"] = rid
+            }
+        } else {
+            endpointPath = "/mark-read"
+            if !isGroup, let rid = receiverId {
+                payload["otherUserId"] = rid
+            }
+        }
+
+        guard let url = URL(string: "\(base)\(endpointPath)"),
+              let bodyData = try? JSONSerialization.data(withJSONObject: payload, options: []) else {
+            finish()
+            return
+        }
+
+        var req = URLRequest(url: url, timeoutInterval: 12)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.httpBody = bodyData
+
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            if let data = data,
+               let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+               let badge = (json["unreadBadge"] as? NSNumber)?.intValue {
+                DispatchQueue.main.async {
+                    UIApplication.shared.applicationIconBadgeNumber = max(0, badge)
+                }
+            }
+            finish()
+        }.resume()
     }
 
     func pushRegistry(

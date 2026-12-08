@@ -169,7 +169,7 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="walkie_talkie_live_channel" />
+            android:value="chat_messages_channel_v1" />
 
         <meta-data
             android:name="flutterEmbedding"

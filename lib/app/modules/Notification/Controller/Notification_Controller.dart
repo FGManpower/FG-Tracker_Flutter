@@ -6,6 +6,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 
 import '../../../Core/values/global.dart';
 import '../../../Data/Services/app_cache.dart';
+import '../../../Data/Services/chat_notification_manager.dart';
 import '../../../Data/Repositories/Notification_Repo.dart';
 import '../../../Model/notification_model.dart';
 
@@ -175,6 +176,7 @@ class NotificationController extends GetxController {
     try {
       unreadCount.value =
       await NotificationRepo.getUnreadCount();
+      await ChatNotificationManager.setIosBadgeCount(unreadCount.value);
     } catch (e, stackTrace) {
       log(
         "Unread Count Error: $e",
@@ -226,6 +228,7 @@ class NotificationController extends GetxController {
         applyFilter();
 
         unreadCount.value = 0;
+        await ChatNotificationManager.clearAll(badgeCount: 0);
       }
     } catch (e, stackTrace) {
       log(
@@ -245,6 +248,7 @@ class NotificationController extends GetxController {
         filteredNotifications.clear();
 
         unreadCount.value = 0;
+        await ChatNotificationManager.clearAll(badgeCount: 0);
 
         Get.snackbar(
           appL10n.common_success,

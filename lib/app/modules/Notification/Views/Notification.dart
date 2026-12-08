@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/Core/util/chat_navigation.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:flutter/material.dart';
@@ -589,19 +590,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
             memberData.chatId = chatId;
 
             AppLog.d("Notification chatId => $chatId");
-            Get.toNamed(
-              Routes.chatScreen,
-              arguments: {
-                "userData": memberData,
-                "groupName": "Test",
-                "chatId": chatId,
-                "type": "chatScreen",
-              },
-            );
+            await ChatNavigation.openPrivateChat({
+              "userData": memberData,
+              "groupName": "",
+              "chatId": chatId,
+              "type": "chatScreen",
+              "chatType": "private",
+            });
           }
           else if (notificationData["screen_name"] == "groupChatScreen") {
             final groupId = int.tryParse(
-              item.groupId?.toString() ?? "",
+              (item.groupId ?? notificationData["groupId"] ?? "")?.toString() ?? "",
             );
 
             if (groupId == null) {
@@ -609,14 +608,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
               return;
             }
 
-            Get.toNamed(
-              Routes.groupChatScreen,
-              arguments: {
-                "groupId": groupId.toString(),
-                "groupName": notificationData["groupName"]?.toString() ?? "",
-                "groupImage": notificationData["groupImage"]?.toString() ?? "",
-              },
-            );
+            await ChatNavigation.openGroupChat({
+              "groupId": groupId.toString(),
+              "groupName": notificationData["groupName"]?.toString() ?? "",
+              "groupImage": notificationData["groupImage"]?.toString() ?? "",
+            });
           }
         } catch (e) {
           AppLog.d("Notification Navigation Error => $e");

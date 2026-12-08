@@ -39,12 +39,17 @@ import 'package:walkie_custom_notification/walkie_custom_notification.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Services/active_chat_tracker.dart';
+import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
 @pragma('vm:entry-point')
 void notificationTapBackground(
     NotificationResponse notificationResponse) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (await ChatNotificationManager.handleActionResponse(notificationResponse)) {
+    return;
+  }
   final action = (notificationResponse.actionId ?? '').toUpperCase();
   if (action == firebaseNotificationServices.walkieCancelActionId ||
       action == firebaseNotificationServices.walkieDeclineActionId ||
@@ -93,6 +98,7 @@ class firebaseNotificationServices {
 
   static String fcmToken = "";
   static RemoteMessage? pendingInitialMessage;
+  static bool _localPluginInitialized = false;
 
   static const String walkieAcceptActionId = 'WALKIE_ACCEPT';
   static const String walkieDeclineActionId = 'WALKIE_DECLINE';
@@ -203,6 +209,42 @@ class firebaseNotificationServices {
           DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
         },
       ),
+      DarwinNotificationCategory(
+        ChatNotificationManager.privateCategoryId,
+        actions: <DarwinNotificationAction>[
+          DarwinNotificationAction.text(
+            ChatNotificationManager.replyActionId,
+            'Reply',
+            buttonTitle: 'Send',
+            placeholder: 'Type a reply...',
+          ),
+          DarwinNotificationAction.plain(
+            ChatNotificationManager.markReadActionId,
+            'Mark as Read',
+          ),
+        ],
+        options: <DarwinNotificationCategoryOption>{
+          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
+        },
+      ),
+      DarwinNotificationCategory(
+        ChatNotificationManager.groupCategoryId,
+        actions: <DarwinNotificationAction>[
+          DarwinNotificationAction.text(
+            ChatNotificationManager.replyActionId,
+            'Reply',
+            buttonTitle: 'Send',
+            placeholder: 'Type a reply...',
+          ),
+          DarwinNotificationAction.plain(
+            ChatNotificationManager.markReadActionId,
+            'Mark as Read',
+          ),
+        ],
+        options: <DarwinNotificationCategoryOption>{
+          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
+        },
+      ),
     ];
 
     return DarwinInitializationSettings(
@@ -214,6 +256,9 @@ class firebaseNotificationServices {
   }
 
   static void onNotificationResponse(NotificationResponse payload) async {
+    if (await ChatNotificationManager.handleActionResponse(payload)) {
+      return;
+    }
     final action = (payload.actionId ?? '').toUpperCase();
     if (action.startsWith('SAFE_')) {
       final plugin = FlutterLocalNotificationsPlugin();
@@ -583,21 +628,27 @@ class firebaseNotificationServices {
   /// Backend v2.8.0 §14.2: no banner for a chat message I sent, or for the
   /// chat open on screen (the message is already shown live).
   static bool _isChatNotificationForOpenChatOrSelf(Map<String, dynamic> data) {
-    final screen = data['screen_name']?.toString();
-    if (screen != 'chatScreen' && screen != 'groupChatScreen') return false;
+    final screen = (data['screen_name'] ?? data['screenName'])?.toString();
+    final isChatType = data['type']?.toString().toUpperCase() == 'CHAT_MESSAGE';
+    if (screen != 'chatScreen' && screen != 'groupChatScreen' && !isChatType) {
+      return false;
+    }
     final myId = Global.storageServices.get(PrefConst.userId)?.toString();
     String? senderId = data['senderId']?.toString();
-    if (screen == 'chatScreen' && senderId == null) {
+    if (senderId == null || senderId.isEmpty || senderId == 'null') {
       try {
         final raw = data['memberData'];
         final m = raw is String ? jsonDecode(raw) : raw;
-        if (m is Map) senderId = (m['id'] ?? m['userId'])?.toString();
+        if (m is Map) senderId = (m['userId'] ?? m['id'])?.toString();
       } catch (_) {}
     }
     if (myId != null && myId.isNotEmpty && senderId == myId) return true;
-    if (screen == 'groupChatScreen') {
+    final isGroup = screen == 'groupChatScreen' ||
+        data['chatType']?.toString().toLowerCase() == 'group';
+    if (isGroup) {
       return ActiveChatTracker.isViewing(
-          isGroup: true, groupId: data['groupId']);
+          isGroup: true,
+          groupId: data['groupId'] ?? data['chatId'] ?? data['conversationId']);
     }
     return ActiveChatTracker.isViewing(
         chatId: data['chatId'] ?? data['conversationId'],
@@ -785,25 +836,29 @@ class firebaseNotificationServices {
       );
       return;
     }
+    if (ChatNotificationManager.isChatPayload(message.data)) {
+      await ChatNotificationManager.handleIncomingPush(
+        Map<String, dynamic>.from(message.data),
+        fallbackTitle: title,
+        fallbackBody: body,
+        isBackgroundIsolate: false,
+      );
+      return;
+    }
     if ((title == null || title.trim().isEmpty) &&
         (body == null || body.trim().isEmpty)) {
       AppLog.d("⏭️ Skipping local notification: message has no title/body");
       return;
     }
 
-    AndroidNotificationChannel channel = AndroidNotificationChannel(
-      Random.secure().nextInt(10000).toString(),
-      appL10n.notif_channelHighImportanceName,
-      importance: Importance.max,
-      sound:
-          const RawResourceAndroidNotificationSound('recieve_notification.mp3'),
-    );
+    await ChatNotificationManager.ensureChannels(flutterLocalNotificationsPlugin);
 
-    AndroidNotificationDetails androidNotificationDetails =
+    final AndroidNotificationDetails androidNotificationDetails =
         AndroidNotificationDetails(
-            channel.id.toString(), channel.name.toString(),
+            ChatNotificationManager.highImportanceChannelId,
+            appL10n.notif_channelHighImportanceName,
             channelDescription: appL10n.notif_channelHighImportanceDesc,
-            importance: Importance.high,
+            importance: Importance.max,
             priority: Priority.high,
             ticker: "ticker",
             sound: const RawResourceAndroidNotificationSound(
@@ -822,9 +877,13 @@ class firebaseNotificationServices {
       iOS: darwinNotificationDetails,
     );
 
+    final int notifId = ChatNotificationManager.stableNotifId(
+      '${screen}_${message.messageId ?? title ?? ''}_${DateTime.now().millisecondsSinceEpoch ~/ 1000}',
+    );
+
     Future.delayed(Duration.zero, () {
       flutterLocalNotificationsPlugin.show(
-        0,
+        notifId,
         title,
         body,
         notificationDetails,
@@ -1004,6 +1063,8 @@ class firebaseNotificationServices {
             AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(walkieChannel);
     await androidPlugin?.createNotificationChannel(highImportanceChannel);
+    await ChatNotificationManager.ensureChannels(flutterLocalNotificationsPlugin);
+    _localPluginInitialized = true;
 
     const AndroidNotificationChannel walkieHeadsUpChannel =
         AndroidNotificationChannel(
@@ -1179,7 +1240,10 @@ class firebaseNotificationServices {
       }
 
       if (Platform.isAndroid) {
-        inItLocalNotification(context, message);
+        if (!_localPluginInitialized) {
+          inItLocalNotification(context, message);
+          _localPluginInitialized = true;
+        }
         final isSafeMsg = data['screen_name']?.toString() == 'safetyDashboard';
         if (!isSafeMsg && !_isChatNotificationForOpenChatOrSelf(data)) {
           showNotification(message);
@@ -1242,17 +1306,41 @@ class firebaseNotificationServices {
       } else if (message.data["screen_name"] == "chatScreen") {
         MemberData? memberData;
         try {
-          memberData =
-              MemberData.fromJson(jsonDecode(message.data['memberData']));
+          if (message.data['memberData'] != null) {
+            final raw = message.data['memberData'];
+            memberData = MemberData.fromJson(
+              raw is String ? jsonDecode(raw) : Map<String, dynamic>.from(raw),
+            );
+          }
         } catch (e) {
           AppLog.d("Invalid memberData format: $e");
         }
+        if (memberData == null && message.data['senderId'] != null) {
+          memberData = MemberData(
+            userId: int.tryParse(message.data['senderId'].toString()),
+            name: message.data['senderName']?.toString(),
+            profileImage: message.data['senderAvatar']?.toString(),
+            chatId: int.tryParse(
+                (message.data['chatId'] ?? message.data['conversationId'] ?? '')
+                    .toString()),
+          );
+        }
         if (memberData != null) {
           memberData.groupId = 0;
+          final resolvedChatId = message.data['chatId'] ??
+              message.data['conversationId'] ??
+              memberData.chatId;
+
+          await ChatNotificationManager.clearForChat(
+            isGroup: false,
+            chatId: resolvedChatId,
+            peerUserId: memberData.userId ?? message.data['senderId'],
+          );
 
           // Works even when another private chat is already open.
-          ChatNavigation.openPrivateChat({
+          await ChatNavigation.openPrivateChat({
             "userData": memberData,
+            "chatId": resolvedChatId,
             "groupName": "",
             "type": "chatScreen",
             "chatType": "private",
@@ -1265,13 +1353,21 @@ class firebaseNotificationServices {
           }
         }
       } else if (message.data["screen_name"] == "groupChatScreen") {
-        final groupId =
-            int.tryParse(message.data["groupId"]?.toString() ?? "");
+        final groupId = int.tryParse(
+            (message.data["groupId"] ?? message.data["chatId"] ?? "")
+                .toString());
         if (groupId != null) {
-          ChatNavigation.openGroupChat({
+          await ChatNotificationManager.clearForChat(
+            isGroup: true,
+            groupId: groupId,
+          );
+          await ChatNavigation.openGroupChat({
             "groupId": groupId.toString(),
-            "groupName": message.data["groupName"],
-            "groupImage": "",
+            "groupName": message.data["groupName"]?.toString() ?? "",
+            "groupImage": (message.data["groupProfile"] ??
+                    message.data["groupImage"] ??
+                    "")
+                .toString(),
           });
         }
         final notificationId =

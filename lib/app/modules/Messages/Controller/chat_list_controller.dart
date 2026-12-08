@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -877,6 +878,13 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
       privateChats.refresh();
       _syncChattingNotificationMarker();
     }
+    ChatNotificationManager.clearForChat(
+      isGroup: isGroup,
+      groupId: groupId,
+      chatId: chatId,
+      peerUserId: peerUserId,
+    );
+    ChatNotificationManager.setIosBadgeCount(unreadTotalCount.value);
   }
 
   bool _isSameChat(PrivateChatModel a, PrivateChatModel b) {

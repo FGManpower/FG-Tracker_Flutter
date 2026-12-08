@@ -40,6 +40,7 @@ import 'app/Core/values/logoutuser.dart';
 import 'app/Data/Services/GroupCountService.dart';
 import 'app/Data/Services/notification_marker_service.dart';
 import 'app/Data/Services/NotificationServices.dart';
+import 'app/Data/Services/chat_notification_manager.dart';
 import 'app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart';
 import 'app/modules/Notification/Controller/cubit/notification_count_cubit.dart';
@@ -148,6 +149,17 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     } catch (e, st) {
       log("Error calling showWalkieNotification: $e\n$st");
     }
+    return;
+  }
+
+  // WhatsApp-style background / terminated chat notifications on Android
+  if (Platform.isAndroid && ChatNotificationManager.isChatPayload(d)) {
+    await ChatNotificationManager.handleIncomingPush(
+      Map<String, dynamic>.from(d),
+      fallbackTitle: message.notification?.title ?? d['title']?.toString(),
+      fallbackBody: message.notification?.body ?? d['body']?.toString(),
+      isBackgroundIsolate: true,
+    );
   }
 }
 
