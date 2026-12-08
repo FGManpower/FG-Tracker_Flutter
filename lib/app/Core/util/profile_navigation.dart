@@ -13,6 +13,7 @@ import '../../Model/MemberDataRes.dart';
 import '../../Model/PrivateChatModel.dart';
 import '../../modules/Messages/Controller/GroupChatController.dart';
 import '../../modules/Messages/Controller/chat_list_controller.dart';
+import '../../modules/Messages/Controller/group_profile_details_controller.dart';
 import '../../modules/Messages/Views/UserProfileScreen.dart';
 import 'chat_navigation.dart';
 import '../../modules/call/Controller/contact_controller.dart';
@@ -58,6 +59,16 @@ String profileImageUrl(String? raw) {
 int? _nonZeroInt(dynamic v) {
   final n = v is int ? v : int.tryParse(v?.toString().trim() ?? '');
   return (n != null && n > 0) ? n : null;
+}
+
+bool? _parseBool(dynamic v) {
+  if (v == null) return null;
+  if (v is bool) return v;
+  if (v is num) return v != 0;
+  final s = v.toString().trim().toLowerCase();
+  if (s == 'true' || s == '1') return true;
+  if (s == 'false' || s == '0') return false;
+  return null;
 }
 
 void openUserProfile({
@@ -131,17 +142,38 @@ void openUserProfile({
         .groupMembers
         .firstWhereOrNull((m) => m.userId?.toString() == uid);
     if (gm != null) {
-      bestName ??= gm.name;
-      if (bestImage == null && profileImageUrl(gm.profileImage).isNotEmpty) {
-        bestImage = gm.profileImage;
+      bestName ??= gm.name?.toString();
+      if (bestImage == null &&
+          profileImageUrl(gm.profileImage?.toString()).isNotEmpty) {
+        bestImage = gm.profileImage?.toString();
       }
-      bestMobile ??= (gm.mobileNo?.trim().isNotEmpty ?? false)
-          ? gm.mobileNo!.trim()
-          : null;
-      bestOnline ??= gm.isOnline;
+      final gmMobile = gm.mobileNo?.toString().trim() ?? '';
+      bestMobile ??= gmMobile.isNotEmpty ? gmMobile : null;
+      bestOnline ??= _parseBool(gm.isOnline);
       bestLastSeen ??= gm.lastSeen?.toString();
       bestLocation ??= gm.location;
       resolvedChatId ??= _nonZeroInt(gm.chatId);
+    }
+  }
+
+  if (Get.isRegistered<GroupProfileDetailsController>()) {
+    final gpMember = Get.find<GroupProfileDetailsController>()
+        .profileData
+        .value
+        ?.members
+        ?.firstWhereOrNull((m) => m.userId?.toString() == uid);
+    if (gpMember != null) {
+      bestName ??= gpMember.name;
+      if (bestImage == null &&
+          profileImageUrl(gpMember.profileImage).isNotEmpty) {
+        bestImage = gpMember.profileImage;
+      }
+      final gpPhone = gpMember.phone?.trim() ?? '';
+      bestMobile ??= gpPhone.isNotEmpty ? gpPhone : null;
+      bestOnline ??= gpMember.isOnline;
+      bestLastSeen ??= gpMember.lastSeen;
+      bestLocation ??= gpMember.location;
+      resolvedChatId ??= _nonZeroInt(gpMember.chatId);
     }
   }
 

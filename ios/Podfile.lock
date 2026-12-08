@@ -1619,12 +1619,6 @@ PODS:
   - PromisesObjC (2.4.1)
   - proximity_screen_lock_ios (0.0.1):
     - Flutter
-  - razorpay-core-pod (1.0.9)
-  - razorpay-pod (1.5.9):
-    - razorpay-core-pod (= 1.0.9)
-  - razorpay_flutter (1.1.10):
-    - Flutter
-    - razorpay-pod
   - record_ios (1.2.1):
     - Flutter
   - SDWebImage (5.21.7):
@@ -1714,7 +1708,6 @@ DEPENDENCIES:
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
   - proximity_screen_lock_ios (from `.symlinks/plugins/proximity_screen_lock_ios/ios`)
-  - razorpay_flutter (from `.symlinks/plugins/razorpay_flutter/ios`)
   - record_ios (from `.symlinks/plugins/record_ios/ios`)
   - share_plus (from `.symlinks/plugins/share_plus/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
@@ -1776,8 +1769,6 @@ SPEC REPOS:
     - MLKitVision
     - nanopb
     - PromisesObjC
-    - razorpay-core-pod
-    - razorpay-pod
     - SDWebImage
     - SDWebImageWebPCoder
     - SwiftyGif
@@ -1877,8 +1868,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/permission_handler_apple/ios"
   proximity_screen_lock_ios:
     :path: ".symlinks/plugins/proximity_screen_lock_ios/ios"
-  razorpay_flutter:
-    :path: ".symlinks/plugins/razorpay_flutter/ios"
   record_ios:
     :path: ".symlinks/plugins/record_ios/ios"
   share_plus:
@@ -1997,9 +1986,6 @@ SPEC CHECKSUMS:
   permission_handler_apple: ee2fe0fd04551b304eb002714ff067c371c822ed
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   proximity_screen_lock_ios: 7eea8c0f9af7c70bd13e42b7477de8f0853f0254
-  razorpay-core-pod: 7ecea8ed3c47751e6a958f6c88126ea068f8c8fc
-  razorpay-pod: fc66d89a1f8a64d257b3d9281a8f7c9bcfe950ba
-  razorpay_flutter: 84b3bfd206ae9c9c2a9ba585524a1b3d8102b6c1
   record_ios: 3b171007ae5de51221a3a76d2b379a7105ca98b5
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   SDWebImageWebPCoder: 0e06e365080397465cc73a7a9b472d8a3bd0f377
