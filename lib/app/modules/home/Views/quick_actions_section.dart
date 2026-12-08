@@ -99,48 +99,6 @@ class QuickActionsSection extends StatelessWidget {
             crossAxisSpacing: 8.w,
             childAspectRatio: 0.98,
             children: [
-              Obx(() {
-                final homeController = Get.isRegistered<HomeController>()
-                    ? Get.find<HomeController>()
-                    : null;
-                final attTrial = homeController
-                    ?.initializeModel.value?.data?.trialOverview
-                    ?.moduleByKey('attendance');
-
-                String? attSubtitle;
-                Color? attColor;
-                bool attSubscribed = false;
-
-                if (attTrial != null) {
-                  if (attTrial.hasActiveSubscription) {
-                    attSubtitle = context.l10n.home_walkieSubscribed;
-                    attColor = const Color(0xFF16A34A);
-                    attSubscribed = true;
-                  } else if (attTrial.isTrialActive) {
-                    attSubtitle = '${attTrial.daysRemaining}d Free Left';
-                    attColor = const Color(0xFF16A34A);
-                  } else if (attTrial.canStartTrial) {
-                    attSubtitle = '7d Free Trial';
-                    attColor = const Color(0xFF5338EE);
-                  } else if (attTrial.isTrialExpired) {
-                    attSubtitle = context.l10n.home_walkieExpired;
-                    attColor = const Color(0xFFDC2626);
-                  }
-                }
-
-                return _QuickActionCard(
-                  title: 'Attendance',
-                  iconData: Icons.fact_check_rounded,
-                  iconColor: const Color(0xFF0D9488),
-                  subtitle: attSubtitle,
-                  subtitleColor: attColor,
-                  isPremium: attSubscribed,
-                  onTap: () async {
-                    await Get.to(() => const AttendanceTrialDetailsScreen());
-                    homeController?.fetchInitializeData();
-                  },
-                );
-              }),
               Obx(() => _QuickActionCard(
                 title: context.l10n.home_actionAudioVideoCall,
                 imagePath: "assets/icons/new_action_call.png",
@@ -163,6 +121,11 @@ class QuickActionsSection extends StatelessWidget {
                   Get.to(() => ChatListScreen());
                 },
               )),
+              _QuickActionCard(
+                title: context.l10n.home_actionTracking,
+                imagePath: "assets/icons/new_action_tracking.png",
+                onTap: () => Get.to(() => TrackingScreen()),
+              ),
               Obx(() {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
@@ -242,11 +205,47 @@ class QuickActionsSection extends StatelessWidget {
                   },
                 );
               }),
-              _QuickActionCard(
-                title: context.l10n.home_actionTracking,
-                imagePath: "assets/icons/new_action_tracking.png",
-                onTap: () => Get.to(() => TrackingScreen()),
-              ),
+              Obx(() {
+                final homeController = Get.isRegistered<HomeController>()
+                    ? Get.find<HomeController>()
+                    : null;
+                final attTrial = homeController
+                    ?.initializeModel.value?.data?.trialOverview
+                    ?.moduleByKey('attendance');
+
+                String? attSubtitle;
+                Color? attColor;
+                bool attSubscribed = false;
+
+                if (attTrial != null) {
+                  if (attTrial.hasActiveSubscription) {
+                    attSubtitle = context.l10n.home_walkieSubscribed;
+                    attColor = const Color(0xFF16A34A);
+                    attSubscribed = true;
+                  } else if (attTrial.isTrialActive) {
+                    attSubtitle = '${attTrial.daysRemaining}d Free Left';
+                    attColor = const Color(0xFF16A34A);
+                  } else if (attTrial.canStartTrial) {
+                    attSubtitle = '7d Free Trial';
+                    attColor = const Color(0xFF5338EE);
+                  } else if (attTrial.isTrialExpired) {
+                    attSubtitle = context.l10n.home_walkieExpired;
+                    attColor = const Color(0xFFDC2626);
+                  }
+                }
+
+                return _QuickActionCard(
+                  title: 'Attendance',
+                  imagePath: "assets/icons/new_action_attendance.png",
+                  subtitle: attSubtitle,
+                  subtitleColor: attColor,
+                  isPremium: attSubscribed,
+                  onTap: () async {
+                    await Get.to(() => const AttendanceTrialDetailsScreen());
+                    homeController?.fetchInitializeData();
+                  },
+                );
+              }),
               Obx(() {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
@@ -336,9 +335,7 @@ String _walkieSubtitleLabel(BuildContext context, String raw) {
 class _QuickActionCard extends StatelessWidget {
   const _QuickActionCard({
     required this.title,
-    this.imagePath,
-    this.iconData,
-    this.iconColor,
+    required this.imagePath,
     this.subtitle,
     this.subtitleColor,
     this.onTap,
@@ -348,9 +345,7 @@ class _QuickActionCard extends StatelessWidget {
   });
 
   final String title;
-  final String? imagePath;
-  final IconData? iconData;
-  final Color? iconColor;
+  final String imagePath;
   final String? subtitle;
   final Color? subtitleColor;
   final VoidCallback? onTap;
@@ -360,7 +355,7 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCallIcon = (imagePath ?? '').contains('new_action_call');
+    final bool isCallIcon = imagePath.contains('new_action_call');
 
     return Material(
       color: Colors.transparent,
@@ -401,29 +396,23 @@ class _QuickActionCard extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         child: Center(
-                          child: imagePath != null
-                              ? Transform.scale(
-                                  scale: isCallIcon ? 1.2 : 1.12,
-                                  child: Image.asset(
-                                    imagePath!,
-                                    width: 54.w,
-                                    height: 54.w,
-                                    fit: BoxFit.contain,
-                                    filterQuality: FilterQuality.high,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Icon(
-                                        Icons.apps_rounded,
-                                        color: const Color(0xFF6B4DFF),
-                                        size: 32.sp,
-                                      );
-                                    },
-                                  ),
-                                )
-                              : Icon(
-                                  iconData ?? Icons.apps_rounded,
-                                  color: iconColor ?? const Color(0xFF6B4DFF),
-                                  size: 30.sp,
-                                ),
+                          child: Transform.scale(
+                            scale: isCallIcon ? 1.2 : 1.12,
+                            child: Image.asset(
+                              imagePath,
+                              width: 54.w,
+                              height: 54.w,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(
+                                  Icons.apps_rounded,
+                                  color: const Color(0xFF6B4DFF),
+                                  size: 32.sp,
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ),
                       if (showBadge)
