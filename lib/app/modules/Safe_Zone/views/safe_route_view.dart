@@ -181,13 +181,15 @@ class _SafeRouteViewState extends State<SafeRouteView> {
               Expanded(
                 child: _currentStep == 0
                     ? _buildStep1Target()
-                    : SingleChildScrollView(
-                        padding: EdgeInsets.all(14.w.clamp(12.0, 20.0)),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: _buildCurrentStep(),
-                        ),
-                      ),
+                    : _currentStep == 2
+                        ? _buildStep3Corridor()
+                        : SingleChildScrollView(
+                            padding: EdgeInsets.all(14.w.clamp(12.0, 20.0)),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              child: _buildCurrentStep(),
+                            ),
+                          ),
               ),
               _buildBottomNavBar(),
             ],
@@ -981,56 +983,61 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               ),
                             ],
                           ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            child: Row(
-                              children: [
-                                _routeModeChip(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _routeModeChip(
                                   icon: Icons.directions_car_rounded,
-                                  label: 'Driving',
+                                  tooltip: 'Driving',
                                   selected:
                                       controller.routeMode.value == 'driving',
                                   onTap: () =>
                                       controller.setRouteMode('driving'),
                                 ),
-                                SizedBox(width: 4.w),
-                                _routeModeChip(
+                              ),
+                              SizedBox(width: 4.w),
+                              Expanded(
+                                child: _routeModeChip(
                                   icon: Icons.two_wheeler_rounded,
-                                  label: 'Bike',
+                                  tooltip: 'Bike',
                                   selected:
                                       controller.routeMode.value == 'bike',
                                   onTap: () => controller.setRouteMode('bike'),
                                 ),
-                                SizedBox(width: 4.w),
-                                _routeModeChip(
+                              ),
+                              SizedBox(width: 4.w),
+                              Expanded(
+                                child: _routeModeChip(
                                   icon: Icons.directions_walk_rounded,
-                                  label: 'Walking',
+                                  tooltip: 'Walking',
                                   selected:
                                       controller.routeMode.value == 'walking',
                                   onTap: () =>
                                       controller.setRouteMode('walking'),
                                 ),
-                                SizedBox(width: 4.w),
-                                _routeModeChip(
+                              ),
+                              SizedBox(width: 4.w),
+                              Expanded(
+                                child: _routeModeChip(
                                   icon: Icons.directions_bike_rounded,
-                                  label: 'Cycling',
+                                  tooltip: 'Cycling',
                                   selected:
                                       controller.routeMode.value == 'cycling',
                                   onTap: () =>
                                       controller.setRouteMode('cycling'),
                                 ),
-                                SizedBox(width: 4.w),
-                                _routeModeChip(
-                                  icon: Icons.polyline_rounded,
-                                  label: 'Custom',
-                                  selected:
-                                      controller.routeMode.value == 'custom',
-                                  onTap: () =>
-                                      controller.setRouteMode('custom'),
-                                ),
-                              ],
-                            ),
+                              ),
+                              SizedBox(width: 4.w),
+                              _routeModeChip(
+                                icon: Icons.polyline_rounded,
+                                label: 'Custom',
+                                tooltip: 'Custom',
+                                selected:
+                                    controller.routeMode.value == 'custom',
+                                onTap: () =>
+                                    controller.setRouteMode('custom'),
+                              ),
+                            ],
                           ),
                         )),
                   ],
@@ -1512,206 +1519,252 @@ class _SafeRouteViewState extends State<SafeRouteView> {
 
   Widget _routeModeChip({
     required IconData icon,
-    required String label,
+    String? label,
+    required String tooltip,
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 7.h),
-        decoration: BoxDecoration(
-          color: selected ? SafetyA4Colors.primaryDark : Colors.transparent,
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 15.sp,
-              color: selected ? Colors.white : SafetyA4Colors.textSecondary,
-            ),
-            SizedBox(width: 5.w),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: FontFamily.interBold,
-                fontSize: 11.5.sp.clamp(11.0, 13.0),
-                fontWeight: FontWeight.w700,
+    final hasLabel = label != null && label.isNotEmpty;
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(
+            horizontal: hasLabel ? 12.w : 8.w,
+            vertical: 7.h,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? SafetyA4Colors.primaryDark : Colors.transparent,
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: hasLabel ? 15.sp : 18.sp,
                 color: selected ? Colors.white : SafetyA4Colors.textSecondary,
               ),
-            ),
-          ],
+              if (hasLabel) ...[
+                SizedBox(width: 5.w),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 11.5.sp.clamp(11.0, 13.0),
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : SafetyA4Colors.textSecondary,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildStep3Corridor() {
-    return Obx(() {
-      final idx = _isGroup
-          ? controller.groupDeviationIndex.value
-          : controller.individualDeviationIndex.value;
-      final val = controller.deviationOptions[idx];
-      return Column(
-        key: const ValueKey('route_step_2'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              Container(
-                height: 200.h.clamp(170.0, 230.0),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18.r),
-                  border: Border.all(color: SafetyA4Colors.border),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: GoogleMap(
-                  key: ValueKey(
-                      'corridor_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}_$val'),
-                  initialCameraPosition: CameraPosition(
-                      target: controller.startLatLng, zoom: 12.2),
-                  markers: controller.routeMarkers,
-                  polylines: controller.currentPolylines,
-                  zoomControlsEnabled: false,
-                  myLocationButtonEnabled: false,
-                ),
-              ),
-              Positioned(
-                top: 10.h,
-                left: 10.w,
-                child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(10.r),
-                    border: Border.all(color: SafetyA4Colors.border),
-                  ),
-                  child: Text(
-                    'Allowed corridor along route',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interSemiBold,
-                      fontSize: 10.5.sp.clamp(10.0, 11.5),
-                      fontWeight: FontWeight.w600,
-                      color: SafetyA4Colors.textPrimary,
+    return Padding(
+      key: const ValueKey('route_step_2'),
+      padding: EdgeInsets.all(14.w.clamp(12.0, 20.0)),
+      child: Obx(() {
+        final idx = _isGroup
+            ? controller.groupDeviationIndex.value
+            : controller.individualDeviationIndex.value;
+        final val = controller.deviationOptions[idx];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18.r),
+                      border: Border.all(color: SafetyA4Colors.border),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: GoogleMap(
+                      key: ValueKey(
+                          'corridor_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}_$val'),
+                      initialCameraPosition: CameraPosition(
+                          target: controller.startLatLng, zoom: 12.2),
+                      onMapCreated: (m) =>
+                          controller.onMapCreated(m, isGroup: _isGroup),
+                      markers: controller.routeMarkers,
+                      polylines: controller.currentPolylines,
+                      zoomControlsEnabled: false,
+                      myLocationButtonEnabled: false,
+                      mapToolbarEnabled: false,
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Container(
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: SafetyA4Colors.surface,
-              borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(color: SafetyA4Colors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Allowed Deviation',
-                      style: TextStyle(
-                        fontFamily: FontFamily.interBold,
-                        fontSize: 13.5.sp.clamp(12.5, 14.5),
-                        fontWeight: FontWeight.w700,
-                        color: SafetyA4Colors.textPrimary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 4.h,
-                      ),
+                  Positioned(
+                    top: 10.h,
+                    left: 10.w,
+                    child: Container(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                       decoration: BoxDecoration(
-                        color: SafetyA4Colors.primarySoft,
-                        borderRadius: BorderRadius.circular(20.r),
+                        color: Colors.white.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(color: SafetyA4Colors.border),
                       ),
                       child: Text(
-                        controller.formatDeviation(val),
+                        'Allowed corridor along route',
                         style: TextStyle(
-                          fontFamily: FontFamily.interBold,
-                          fontSize: 12.sp.clamp(11.0, 13.5),
-                          fontWeight: FontWeight.w700,
-                          color: SafetyA4Colors.primaryDark,
+                          fontFamily: FontFamily.interSemiBold,
+                          fontSize: 10.5.sp.clamp(10.0, 11.5),
+                          fontWeight: FontWeight.w600,
+                          color: SafetyA4Colors.textPrimary,
                         ),
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: 6.h),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4.5,
-                    activeTrackColor: SafetyA4Colors.primary,
-                    inactiveTrackColor: SafetyA4Colors.primarySoft,
-                    thumbColor: SafetyA4Colors.primaryDark,
-                    overlayColor:
-                        SafetyA4Colors.primary.withValues(alpha: 0.14),
-                    tickMarkShape: const RoundSliderTickMarkShape(
-                      tickMarkRadius: 2.5,
-                    ),
-                    activeTickMarkColor: Colors.white,
-                    inactiveTickMarkColor:
-                        SafetyA4Colors.primary.withValues(alpha: 0.35),
                   ),
-                  child: Slider(
-                    value: idx.toDouble(),
-                    min: 0,
-                    max: (controller.deviationOptions.length - 1).toDouble(),
-                    divisions: controller.deviationOptions.length - 1,
-                    onChanged: (v) => controller.onDeviationSlider(
-                      v,
-                      isGroup: _isGroup,
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children:
-                      List.generate(controller.deviationOptions.length, (i) {
-                    final d = controller.deviationOptions[i];
-                    final isSelected = idx == i;
-                    return Text(
-                      controller.formatDeviation(d),
-                      style: TextStyle(
-                        fontFamily: isSelected
-                            ? FontFamily.interBold
-                            : FontFamily.interMedium,
-                        fontSize: 9.5.sp.clamp(9.0, 11.0),
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
-                            ? SafetyA4Colors.primaryDark
-                            : SafetyA4Colors.textSecondary,
+                  Positioned(
+                    top: 10.h,
+                    right: 10.w,
+                    child: Material(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(10.r),
+                      child: InkWell(
+                        onTap: () =>
+                            controller.fitRouteBounds(isGroup: _isGroup),
+                        borderRadius: BorderRadius.circular(10.r),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10.r),
+                            border: Border.all(color: SafetyA4Colors.border),
+                          ),
+                          child: const Icon(
+                            Icons.fit_screen_rounded,
+                            size: 18,
+                            color: SafetyA4Colors.primary,
+                          ),
+                        ),
                       ),
-                    );
-                  }),
-                ),
-                SizedBox(height: 10.h),
-                Text(
-                  'An alert is sent if a member moves more than ${controller.formatDeviation(val)} off the selected route.',
-                  style: TextStyle(
-                    fontFamily: FontFamily.interRegular,
-                    fontSize: 11.5.sp.clamp(11.0, 12.5),
-                    color: SafetyA4Colors.textSecondary,
-                    height: 1.35,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      );
-    });
+            SizedBox(height: 12.h),
+            Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: SafetyA4Colors.surface,
+                borderRadius: BorderRadius.circular(18.r),
+                border: Border.all(color: SafetyA4Colors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Allowed Deviation',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 13.5.sp.clamp(12.5, 14.5),
+                          fontWeight: FontWeight.w700,
+                          color: SafetyA4Colors.textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 4.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SafetyA4Colors.primarySoft,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Text(
+                          controller.formatDeviation(val),
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 12.sp.clamp(11.0, 13.5),
+                            fontWeight: FontWeight.w700,
+                            color: SafetyA4Colors.primaryDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 6.h),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 4.5,
+                      activeTrackColor: SafetyA4Colors.primary,
+                      inactiveTrackColor: SafetyA4Colors.primarySoft,
+                      thumbColor: SafetyA4Colors.primaryDark,
+                      overlayColor:
+                          SafetyA4Colors.primary.withValues(alpha: 0.14),
+                      tickMarkShape: const RoundSliderTickMarkShape(
+                        tickMarkRadius: 2.5,
+                      ),
+                      activeTickMarkColor: Colors.white,
+                      inactiveTickMarkColor:
+                          SafetyA4Colors.primary.withValues(alpha: 0.35),
+                    ),
+                    child: Slider(
+                      value: idx.toDouble(),
+                      min: 0,
+                      max: (controller.deviationOptions.length - 1).toDouble(),
+                      divisions: controller.deviationOptions.length - 1,
+                      onChanged: (v) => controller.onDeviationSlider(
+                        v,
+                        isGroup: _isGroup,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children:
+                        List.generate(controller.deviationOptions.length, (i) {
+                      final d = controller.deviationOptions[i];
+                      final isSelected = idx == i;
+                      return Text(
+                        controller.formatDeviation(d),
+                        style: TextStyle(
+                          fontFamily: isSelected
+                              ? FontFamily.interBold
+                              : FontFamily.interMedium,
+                          fontSize: 9.5.sp.clamp(9.0, 11.0),
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected
+                              ? SafetyA4Colors.primaryDark
+                              : SafetyA4Colors.textSecondary,
+                        ),
+                      );
+                    }),
+                  ),
+                  SizedBox(height: 10.h),
+                  Text(
+                    'An alert is sent if a member moves more than ${controller.formatDeviation(val)} off the selected route.',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interRegular,
+                      fontSize: 11.5.sp.clamp(11.0, 12.5),
+                      color: SafetyA4Colors.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      }),
+    );
   }
 
   Widget _buildStep4Review() {

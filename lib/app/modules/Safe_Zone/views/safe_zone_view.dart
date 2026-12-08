@@ -21,6 +21,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   final TextEditingController _zoneNameController = TextEditingController();
   int _currentStep = 0;
   bool _isGroup = false;
+  bool _isZonePanelExpanded = true;
 
   static const _stepTitles = ['Target', 'Zone', 'Schedule', 'Review'];
 
@@ -174,6 +175,13 @@ class _SafeZoneViewState extends State<SafeZoneView> {
 
   @override
   Widget build(BuildContext context) {
+    if (_currentStep == 1) {
+      return Scaffold(
+        backgroundColor: SafetyA4Colors.background,
+        body: _buildStep2Boundary(),
+      );
+    }
+
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
       appBar: const SafeAppBar(
@@ -614,472 +622,966 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   }
 
   Widget _buildStep2Boundary() {
-    return Column(
+    return Stack(
       key: const ValueKey('step_1'),
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Obx(() {
-          final isPoly = controller.isPolygonMode.value;
-          final pos = controller.selectedLocation.value;
-          final radius = controller.radiusFor(isGroup: _isGroup);
-          final points = isPoly
-              ? controller.polygonPoints.toList()
-              : _calculateCirclePoints(pos, radius);
+        // True edge-to-edge full-screen interactive zone map
+        Positioned.fill(
+          child: Obx(() {
+            final isPoly = controller.isPolygonMode.value;
+            final pos = controller.selectedLocation.value;
+            final radius = controller.radiusFor(isGroup: _isGroup);
+            final points = isPoly
+                ? controller.polygonPoints.toList()
+                : _calculateCirclePoints(pos, radius);
 
-          final Set<Polygon> polygons = points.length >= 3
-              ? {
-                  Polygon(
-                    polygonId: PolygonId('zone_${isPoly}_$radius'),
-                    points: points,
-                    fillColor: SafetyA4Colors.primary.withValues(alpha: 0.18),
-                    strokeColor:
-                        isPoly ? SafetyA4Colors.primary : Colors.transparent,
-                    strokeWidth: isPoly ? 2 : 0,
-                  ),
-                }
-              : {};
+            final Set<Polygon> polygons = points.length >= 3
+                ? {
+                    Polygon(
+                      polygonId: PolygonId('zone_${isPoly}_$radius'),
+                      points: points,
+                      fillColor: SafetyA4Colors.primary.withValues(alpha: 0.18),
+                      strokeColor:
+                          isPoly ? SafetyA4Colors.primary : Colors.transparent,
+                      strokeWidth: isPoly ? 2 : 0,
+                    ),
+                  }
+                : {};
 
-          final Set<Polyline> polylines = !isPoly && points.isNotEmpty
-              ? {
-                  Polyline(
-                    polylineId: PolylineId('dash_$radius'),
-                    points: List<LatLng>.from(points)..add(points.first),
-                    color: SafetyA4Colors.primary,
-                    width: 2,
-                    patterns: [PatternItem.dash(12), PatternItem.gap(8)],
-                  ),
-                }
-              : {};
+            final Set<Polyline> polylines = !isPoly && points.isNotEmpty
+                ? {
+                    Polyline(
+                      polylineId: PolylineId('dash_$radius'),
+                      points: List<LatLng>.from(points)..add(points.first),
+                      color: SafetyA4Colors.primary,
+                      width: 2,
+                      patterns: [PatternItem.dash(12), PatternItem.gap(8)],
+                    ),
+                  }
+                : {};
 
-          final Set<Marker> markers = isPoly
-              ? {
-                  for (int i = 0; i < points.length; i++)
+            final Set<Marker> markers = isPoly
+                ? {
+                    for (int i = 0; i < points.length; i++)
+                      Marker(
+                        markerId: MarkerId('pt_$i'),
+                        position: points[i],
+                        draggable: true,
+                        infoWindow:
+                            InfoWindow(title: 'Corner ${i + 1} (Drag to move)'),
+                        onDragEnd: (newPos) {
+                          if (i < controller.polygonPoints.length) {
+                            controller.polygonPoints[i] = newPos;
+                          }
+                        },
+                        icon: BitmapDescriptor.defaultMarkerWithHue(
+                            BitmapDescriptor.hueViolet),
+                      ),
+                  }
+                : {
                     Marker(
-                      markerId: MarkerId('pt_$i'),
-                      position: points[i],
+                      markerId: const MarkerId('center'),
+                      position: pos,
                       draggable: true,
                       infoWindow:
-                          InfoWindow(title: 'Corner ${i + 1} (Drag to move)'),
+                          const InfoWindow(title: 'Zone Center (Drag to move)'),
                       onDragEnd: (newPos) {
-                        if (i < controller.polygonPoints.length) {
-                          controller.polygonPoints[i] = newPos;
-                        }
+                        controller.selectedLocation.value = newPos;
                       },
                       icon: BitmapDescriptor.defaultMarkerWithHue(
                           BitmapDescriptor.hueViolet),
                     ),
-                }
-              : {
-                  Marker(
-                    markerId: const MarkerId('center'),
-                    position: pos,
-                    draggable: true,
-                    infoWindow:
-                        const InfoWindow(title: 'Zone Center (Drag to move)'),
-                    onDragEnd: (newPos) {
-                      controller.selectedLocation.value = newPos;
-                    },
-                    icon: BitmapDescriptor.defaultMarkerWithHue(
-                        BitmapDescriptor.hueViolet),
-                  ),
-                };
+                  };
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+            final topPad = _isZonePanelExpanded ? 215.h : 72.h;
+            final bottomPad = !isPoly
+                ? 195.h
+                : (controller.polygonPoints.isNotEmpty ? 120.h : 78.h);
+
+            return GoogleMap(
+              key: ValueKey('wizard_zone_${_isGroup}_${isPoly}_$radius'),
+              initialCameraPosition: CameraPosition(
+                target: pos,
+                zoom: controller.getZoomLevel(radius),
+              ),
+              padding: EdgeInsets.only(
+                top: topPad,
+                bottom: bottomPad,
+                left: 12.w,
+                right: 12.w,
+              ),
+              onMapCreated: (m) =>
+                  controller.onMapCreated(m, isGroup: _isGroup),
+              onTap: isPoly ? (pt) => controller.polygonPoints.add(pt) : null,
+              markers: markers,
+              polygons: polygons,
+              polylines: polylines,
+              zoomControlsEnabled: false,
+              myLocationButtonEnabled: false,
+              mapToolbarEnabled: false,
+              compassEnabled: false,
+            );
+          }),
+        ),
+
+        // Floating Top Header + Collapsible Mode & Search Controls
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Container(
-                      padding: EdgeInsets.all(3.5.w),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAE8F3),
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () =>
-                                  controller.isPolygonMode.value = false,
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: EdgeInsets.symmetric(vertical: 7.h),
-                                decoration: BoxDecoration(
-                                  color: !isPoly
-                                      ? SafetyA4Colors.primaryDark
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(9.r),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                  // Compact Floating Top Bar (Back + Step 2/4 + Hide/Edit)
+                  Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(color: SafetyA4Colors.border),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color.fromRGBO(23, 20, 43, 0.10),
+                          blurRadius: 16,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Material(
+                          color: SafetyA4Colors.background,
+                          borderRadius: BorderRadius.circular(10.r),
+                          child: InkWell(
+                            onTap: _prevStep,
+                            borderRadius: BorderRadius.circular(10.r),
+                            child: const SizedBox(
+                              width: 34,
+                              height: 34,
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 16,
+                                color: SafetyA4Colors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Obx(() {
+                            final isPoly = controller.isPolygonMode.value;
+                            final radius = controller.radiusFor(isGroup: _isGroup);
+                            final summary = isPoly
+                                ? 'Polygon • ${controller.polygonPoints.length} corners'
+                                : 'Circle • ${controller.formatRadius(radius)}';
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
                                   children: [
-                                    Icon(
-                                      Icons.radio_button_unchecked_rounded,
-                                      size: 14.sp,
-                                      color: !isPoly
-                                          ? Colors.white
-                                          : SafetyA4Colors.textSecondary,
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 7.w,
+                                        vertical: 2.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: SafetyA4Colors.primarySoft,
+                                        borderRadius:
+                                            BorderRadius.circular(6.r),
+                                      ),
+                                      child: Text(
+                                        'STEP 2 OF 4',
+                                        style: TextStyle(
+                                          fontFamily: FontFamily.interBold,
+                                          fontSize: 9.sp.clamp(8.5, 10.0),
+                                          letterSpacing: 0.4,
+                                          fontWeight: FontWeight.w700,
+                                          color: SafetyA4Colors.primary,
+                                        ),
+                                      ),
                                     ),
-                                    SizedBox(width: 5.w),
+                                    SizedBox(width: 6.w),
                                     Text(
-                                      'Circle',
+                                      'Set Zone',
                                       style: TextStyle(
                                         fontFamily: FontFamily.interBold,
-                                        fontSize: 11.5.sp.clamp(11.0, 13.0),
+                                        fontSize: 13.sp.clamp(12.0, 14.5),
                                         fontWeight: FontWeight.w700,
-                                        color: !isPoly
-                                            ? Colors.white
-                                            : SafetyA4Colors.textSecondary,
+                                        color: SafetyA4Colors.textPrimary,
                                       ),
                                     ),
                                   ],
                                 ),
+                                if (!_isZonePanelExpanded) ...[
+                                  SizedBox(height: 2.h),
+                                  Text(
+                                    summary,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: FontFamily.interMedium,
+                                      fontSize: 11.sp.clamp(10.0, 12.0),
+                                      color: SafetyA4Colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          }),
+                        ),
+                        SizedBox(width: 6.w),
+                        Material(
+                          color: SafetyA4Colors.primarySoft,
+                          borderRadius: BorderRadius.circular(10.r),
+                          child: InkWell(
+                            onTap: () => setState(() =>
+                                _isZonePanelExpanded = !_isZonePanelExpanded),
+                            borderRadius: BorderRadius.circular(10.r),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8.w,
+                                vertical: 6.h,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _isZonePanelExpanded
+                                        ? Icons.keyboard_arrow_up_rounded
+                                        : Icons.tune_rounded,
+                                    size: 16,
+                                    color: SafetyA4Colors.primary,
+                                  ),
+                                  SizedBox(width: 3.w),
+                                  Text(
+                                    _isZonePanelExpanded ? 'Hide' : 'Edit',
+                                    style: TextStyle(
+                                      fontFamily: FontFamily.interBold,
+                                      fontSize: 11.sp.clamp(10.0, 12.0),
+                                      fontWeight: FontWeight.w700,
+                                      color: SafetyA4Colors.primary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () =>
-                                  controller.isPolygonMode.value = true,
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: EdgeInsets.symmetric(vertical: 7.h),
-                                decoration: BoxDecoration(
-                                  color: isPoly
-                                      ? SafetyA4Colors.primaryDark
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(9.r),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_isZonePanelExpanded) ...[
+                    SizedBox(height: 8.h),
+                    Obx(() {
+                      final isPoly = controller.isPolygonMode.value;
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Circle / Polygon Mode + Current Location Row
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  padding: EdgeInsets.all(3.5.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.96),
+                                    borderRadius: BorderRadius.circular(13.r),
+                                    border:
+                                        Border.all(color: SafetyA4Colors.border),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color.fromRGBO(23, 20, 43, 0.08),
+                                        blurRadius: 12,
+                                        offset: Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: GestureDetector(
+                                          onTap: () => controller
+                                              .isPolygonMode.value = false,
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                                milliseconds: 160),
+                                            padding: EdgeInsets.symmetric(
+                                                vertical: 7.h),
+                                            decoration: BoxDecoration(
+                                              color: !isPoly
+                                                  ? SafetyA4Colors.primaryDark
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(9.r),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  Icons
+                                                      .radio_button_unchecked_rounded,
+                                                  size: 14.sp,
+                                                  color: !isPoly
+                                                      ? Colors.white
+                                                      : SafetyA4Colors
+                                                          .textSecondary,
+                                                ),
+                                                SizedBox(width: 5.w),
+                                                Text(
+                                                  'Circle',
+                                                  style: TextStyle(
+                                                    fontFamily:
+                                                        FontFamily.interBold,
+                                                    fontSize: 11.5.sp
+                                                        .clamp(11.0, 13.0),
+                                                    fontWeight: FontWeight.w700,
+                                                    color: !isPoly
+                                                        ? Colors.white
+                                                        : SafetyA4Colors
+                                                            .textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: GestureDetector(
+                                          onTap: () => controller
+                                              .isPolygonMode.value = true,
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                                milliseconds: 160),
+                                            padding: EdgeInsets.symmetric(
+                                                vertical: 7.h),
+                                            decoration: BoxDecoration(
+                                              color: isPoly
+                                                  ? SafetyA4Colors.primaryDark
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(9.r),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  Icons.polyline_rounded,
+                                                  size: 14.sp,
+                                                  color: isPoly
+                                                      ? Colors.white
+                                                      : SafetyA4Colors
+                                                          .textSecondary,
+                                                ),
+                                                SizedBox(width: 5.w),
+                                                Flexible(
+                                                  child: Text(
+                                                    'Polygon (${controller.polygonPoints.length})',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontFamily:
+                                                          FontFamily.interBold,
+                                                      fontSize: 11.5.sp
+                                                          .clamp(11.0, 13.0),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: isPoly
+                                                          ? Colors.white
+                                                          : SafetyA4Colors
+                                                              .textSecondary,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.polyline_rounded,
-                                      size: 14.sp,
-                                      color: isPoly
-                                          ? Colors.white
-                                          : SafetyA4Colors.textSecondary,
+                              ),
+                              SizedBox(width: 8.w),
+                              Material(
+                                color: Colors.white.withValues(alpha: 0.96),
+                                borderRadius: BorderRadius.circular(13.r),
+                                child: InkWell(
+                                  onTap: () => controller.useCurrentLocation(
+                                      isGroup: _isGroup),
+                                  borderRadius: BorderRadius.circular(13.r),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 11.w,
+                                      vertical: 9.h,
                                     ),
-                                    SizedBox(width: 5.w),
-                                    Flexible(
-                                      child: Text(
-                                        'Polygon (${controller.polygonPoints.length})',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily: FontFamily.interBold,
-                                          fontSize: 11.5.sp.clamp(11.0, 13.0),
-                                          fontWeight: FontWeight.w700,
-                                          color: isPoly
-                                              ? Colors.white
-                                              : SafetyA4Colors.textSecondary,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(13.r),
+                                      border: Border.all(
+                                          color: SafetyA4Colors.border),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color:
+                                              Color.fromRGBO(23, 20, 43, 0.08),
+                                          blurRadius: 12,
+                                          offset: Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.my_location_rounded,
+                                          size: 15.sp,
+                                          color: SafetyA4Colors.primary,
+                                        ),
+                                        SizedBox(width: 4.w),
+                                        Text(
+                                          'Current',
+                                          style: TextStyle(
+                                            fontFamily: FontFamily.interBold,
+                                            fontSize: 11.5.sp.clamp(11.0, 12.5),
+                                            fontWeight: FontWeight.w700,
+                                            color: SafetyA4Colors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 8.h),
+                          // Floating Search Location Input
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.96),
+                              borderRadius: BorderRadius.circular(14.r),
+                              border: Border.all(color: SafetyA4Colors.border),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color.fromRGBO(23, 20, 43, 0.08),
+                                  blurRadius: 12,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                SizedBox(width: 12.w),
+                                Icon(
+                                  Icons.search_rounded,
+                                  color: SafetyA4Colors.primary,
+                                  size: 18.sp,
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: TextField(
+                                    controller: controller.searchController,
+                                    textInputAction: TextInputAction.search,
+                                    onSubmitted: (val) =>
+                                        controller.searchLocation(val,
+                                            isGroup: _isGroup),
+                                    style: TextStyle(
+                                      fontFamily: FontFamily.interMedium,
+                                      fontSize: 12.5.sp.clamp(11.5, 14.0),
+                                      color: SafetyA4Colors.textPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          'Search address, area, city or landmark...',
+                                      hintStyle: TextStyle(
+                                        fontFamily: FontFamily.interRegular,
+                                        fontSize: 12.sp.clamp(11.0, 13.5),
+                                        color: SafetyA4Colors.chevronMuted,
+                                      ),
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.symmetric(
+                                          vertical: 10.h),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: Icon(
+                                    Icons.clear_rounded,
+                                    color: SafetyA4Colors.chevronMuted,
+                                    size: 17.sp,
+                                  ),
+                                  onPressed: controller.clearSearch,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (controller.isSearching.value)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 6),
+                              child: LinearProgressIndicator(
+                                minHeight: 2.5,
+                                color: SafetyA4Colors.primary,
+                                backgroundColor: SafetyA4Colors.primarySoft,
+                              ),
+                            ),
+                          if (controller.suggestions.isNotEmpty)
+                            Container(
+                              margin: EdgeInsets.only(top: 6.h),
+                              constraints: BoxConstraints(maxHeight: 180.h),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.98),
+                                borderRadius: BorderRadius.circular(14.r),
+                                border:
+                                    Border.all(color: SafetyA4Colors.border),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color.fromRGBO(23, 20, 43, 0.12),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: ListView.separated(
+                                shrinkWrap: true,
+                                padding: EdgeInsets.zero,
+                                itemCount: controller.suggestions.length,
+                                separatorBuilder: (_, __) => const Divider(
+                                    height: 1, color: SafetyA4Colors.divider),
+                                itemBuilder: (_, idx) {
+                                  final s = controller.suggestions[idx];
+                                  return ListTile(
+                                    dense: true,
+                                    leading: const Icon(
+                                      Icons.location_on_rounded,
+                                      size: 18,
+                                      color: SafetyA4Colors.primary,
+                                    ),
+                                    title: Text(
+                                      s.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interSemiBold,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12.5.sp.clamp(11.5, 14.0),
+                                        color: SafetyA4Colors.textPrimary,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      s.subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interRegular,
+                                        fontSize: 11.sp.clamp(10.0, 12.0),
+                                        color: SafetyA4Colors.textSecondary,
+                                      ),
+                                    ),
+                                    onTap: () => controller.selectSuggestion(s,
+                                        isGroup: _isGroup),
+                                  );
+                                },
+                              ),
+                            ),
+                          if (isPoly)
+                            Container(
+                              margin: EdgeInsets.only(top: 6.h),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w, vertical: 4.h),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.95),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border:
+                                    Border.all(color: SafetyA4Colors.border),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color.fromRGBO(23, 20, 43, 0.06),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.touch_app_rounded,
+                                    size: 15,
+                                    color: SafetyA4Colors.primary,
+                                  ),
+                                  SizedBox(width: 6.w),
+                                  Expanded(
+                                    child: Text(
+                                      'Tap map to add corners • Drag markers to move',
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interMedium,
+                                        fontSize: 10.5.sp.clamp(10.0, 12.0),
+                                        color: SafetyA4Colors.textBody,
+                                      ),
+                                    ),
+                                  ),
+                                  if (controller.polygonPoints.isNotEmpty) ...[
+                                    InkWell(
+                                      onTap: () =>
+                                          controller.polygonPoints.removeLast(),
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 6.w, vertical: 4.h),
+                                        child: Text(
+                                          'Undo',
+                                          style: TextStyle(
+                                            fontFamily: FontFamily.interBold,
+                                            fontSize: 11.sp,
+                                            color: SafetyA4Colors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    InkWell(
+                                      onTap: () =>
+                                          controller.polygonPoints.clear(),
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 6.w, vertical: 4.h),
+                                        child: Text(
+                                          'Clear',
+                                          style: TextStyle(
+                                            fontFamily: FontFamily.interBold,
+                                            fontSize: 11.sp,
+                                            color: SafetyA4Colors.danger,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ],
-                                ),
+                                ],
                               ),
                             ),
+                        ],
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        // Floating Right Map Controls (Zoom In / Zoom Out / Re-center)
+        Obx(() {
+          final isPoly = controller.isPolygonMode.value;
+          final bottomInset = MediaQuery.of(context).padding.bottom;
+          final trayOffset = !isPoly
+              ? 188.h
+              : (controller.polygonPoints.isNotEmpty ? 116.h : 76.h);
+          return Positioned(
+            right: 12.w,
+            bottom: bottomInset + trayOffset,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.95),
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: SafetyA4Colors.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color.fromRGBO(23, 20, 43, 0.10),
+                    blurRadius: 12,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _zoneMapControlButton(
+                    icon: Icons.add_rounded,
+                    tooltip: 'Zoom in',
+                    onTap: () => controller.zoomIn(isGroup: _isGroup),
+                  ),
+                  const Divider(height: 1, color: SafetyA4Colors.divider),
+                  _zoneMapControlButton(
+                    icon: Icons.remove_rounded,
+                    tooltip: 'Zoom out',
+                    onTap: () => controller.zoomOut(isGroup: _isGroup),
+                  ),
+                  const Divider(height: 1, color: SafetyA4Colors.divider),
+                  _zoneMapControlButton(
+                    icon: Icons.my_location_rounded,
+                    tooltip: 'Re-center',
+                    iconColor: SafetyA4Colors.primary,
+                    onTap: () => controller.reCenterMap(isGroup: _isGroup),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+
+        // Floating Bottom Radius / Polygon Chips + Action Buttons
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Obx(() {
+                  final isPoly = controller.isPolygonMode.value;
+                  final radius = controller.radiusFor(isGroup: _isGroup);
+                  if (!isPoly) {
+                    return Container(
+                      margin: EdgeInsets.fromLTRB(12.w, 0, 12.w, 8.h),
+                      padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 10.h),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.96),
+                        borderRadius: BorderRadius.circular(18.r),
+                        border: Border.all(color: SafetyA4Colors.border),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color.fromRGBO(23, 20, 43, 0.10),
+                            blurRadius: 14,
+                            offset: Offset(0, 4),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Material(
-                    color: SafetyA4Colors.surface,
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: InkWell(
-                      onTap: () =>
-                          controller.useCurrentLocation(isGroup: _isGroup),
-                      borderRadius: BorderRadius.circular(12.r),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 11.w,
-                          vertical: 9.h,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12.r),
-                          border: Border.all(color: SafetyA4Colors.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.my_location_rounded,
-                              size: 15.sp,
-                              color: SafetyA4Colors.primary,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Zone Radius',
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interBold,
+                                  fontSize: 12.5.sp.clamp(11.5, 14.0),
+                                  fontWeight: FontWeight.w700,
+                                  color: SafetyA4Colors.textPrimary,
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                              Text(
+                                '• Drag pin to move',
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interRegular,
+                                  fontSize: 10.5.sp.clamp(10.0, 11.5),
+                                  color: SafetyA4Colors.textSecondary,
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 9.w,
+                                  vertical: 3.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: SafetyA4Colors.primarySoft,
+                                  borderRadius: BorderRadius.circular(20.r),
+                                ),
+                                child: Text(
+                                  controller.formatRadius(radius),
+                                  style: TextStyle(
+                                    fontFamily: FontFamily.interBold,
+                                    fontSize: 11.5.sp.clamp(10.5, 13.0),
+                                    fontWeight: FontWeight.w700,
+                                    color: SafetyA4Colors.primaryDark,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              trackHeight: 4,
+                              activeTrackColor: SafetyA4Colors.primary,
+                              inactiveTrackColor: SafetyA4Colors.primarySoft,
+                              thumbColor: SafetyA4Colors.primaryDark,
+                              overlayColor: SafetyA4Colors.primary
+                                  .withValues(alpha: 0.14),
+                              thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 8,
+                              ),
+                              overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 16,
+                              ),
+                              tickMarkShape: const RoundSliderTickMarkShape(
+                                tickMarkRadius: 2,
+                              ),
+                              activeTickMarkColor: Colors.white,
+                              inactiveTickMarkColor:
+                                  SafetyA4Colors.primary.withValues(alpha: 0.35),
                             ),
-                            SizedBox(width: 4.w),
-                            Text(
-                              'Current',
-                              style: TextStyle(
-                                fontFamily: FontFamily.interBold,
-                                fontSize: 11.5.sp.clamp(11.0, 12.5),
-                                fontWeight: FontWeight.w700,
-                                color: SafetyA4Colors.textPrimary,
+                            child: Slider(
+                              value: (_isGroup
+                                      ? controller.groupRadiusIndex.value
+                                      : controller.individualRadiusIndex.value)
+                                  .toDouble(),
+                              min: 0,
+                              max: (controller.radiusOptions.length - 1)
+                                  .toDouble(),
+                              divisions: controller.radiusOptions.length - 1,
+                              onChanged: (v) => controller.onSliderChanged(
+                                v,
+                                isGroup: _isGroup,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: List.generate(
+                                controller.radiusOptions.length, (idx) {
+                              final rVal = controller.radiusOptions[idx];
+                              final isSelected = (_isGroup
+                                      ? controller.groupRadiusIndex.value
+                                      : controller
+                                          .individualRadiusIndex.value) ==
+                                  idx;
+                              return Text(
+                                controller.formatRadius(rVal),
+                                style: TextStyle(
+                                  fontFamily: isSelected
+                                      ? FontFamily.interBold
+                                      : FontFamily.interMedium,
+                                  fontSize: 9.5.sp.clamp(9.0, 10.5),
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? SafetyA4Colors.primaryDark
+                                      : SafetyA4Colors.textSecondary,
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              if (isPoly && controller.polygonPoints.isNotEmpty) ...[
-                SizedBox(height: 6.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    InkWell(
-                      onTap: () => controller.polygonPoints.removeLast(),
-                      borderRadius: BorderRadius.circular(8.r),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 8.w, vertical: 3.h),
-                        child: Text(
-                          'Undo',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interBold,
-                            fontSize: 11.5.sp,
-                            color: SafetyA4Colors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 6.w),
-                    InkWell(
-                      onTap: () => controller.polygonPoints.clear(),
-                      borderRadius: BorderRadius.circular(8.r),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 8.w, vertical: 3.h),
-                        child: Text(
-                          'Clear',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interBold,
-                            fontSize: 11.5.sp,
-                            color: SafetyA4Colors.danger,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              SizedBox(height: 8.h),
-              if (controller.isSearching.value)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 6),
-                  child: LinearProgressIndicator(
-                    minHeight: 2.5,
-                    color: SafetyA4Colors.primary,
-                    backgroundColor: SafetyA4Colors.primarySoft,
-                  ),
-                ),
-              if (controller.suggestions.isNotEmpty)
-                Container(
-                  margin: EdgeInsets.only(bottom: 8.h),
-                  constraints: BoxConstraints(maxHeight: 190.h),
-                  decoration: BoxDecoration(
-                    color: SafetyA4Colors.surface,
-                    borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(color: SafetyA4Colors.border),
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: controller.suggestions.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, color: SafetyA4Colors.divider),
-                    itemBuilder: (_, idx) {
-                      final s = controller.suggestions[idx];
-                      return ListTile(
-                        dense: true,
-                        leading: const Icon(
-                          Icons.location_on_rounded,
-                          size: 18,
-                          color: SafetyA4Colors.primary,
-                        ),
-                        title: Text(
-                          s.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: FontFamily.interSemiBold,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.5.sp.clamp(11.5, 14.0),
-                            color: SafetyA4Colors.textPrimary,
-                          ),
-                        ),
-                        subtitle: Text(
-                          s.subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: FontFamily.interRegular,
-                            fontSize: 11.sp.clamp(10.0, 12.0),
-                            color: SafetyA4Colors.textSecondary,
-                          ),
-                        ),
-                        onTap: () =>
-                            controller.selectSuggestion(s, isGroup: _isGroup),
-                      );
-                    },
-                  ),
-                ),
-              Stack(
-                children: [
-                  SafeMapCard(
-                    showContainer: false,
-                    mapKey:
-                        ValueKey('wizard_zone_${_isGroup}_${isPoly}_$radius'),
-                    searchController: controller.searchController,
-                    onSearchSubmit: (val) =>
-                        controller.searchLocation(val, isGroup: _isGroup),
-                    onClearSearch: controller.clearSearch,
-                    onMapCreated: (m) =>
-                        controller.onMapCreated(m, isGroup: _isGroup),
-                    onMapTap: isPoly
-                        ? (pt) => controller.polygonPoints.add(pt)
-                        : null,
-                    onRecenter: () => controller.reCenterMap(isGroup: _isGroup),
-                    onZoomIn: () => controller.zoomIn(isGroup: _isGroup),
-                    onZoomOut: () => controller.zoomOut(isGroup: _isGroup),
-                    initialCamera: CameraPosition(
-                      target: pos,
-                      zoom: controller.getZoomLevel(radius),
-                    ),
-                    mapHeight: 270.h.clamp(220.0, 310.0),
-                    markers: markers,
-                    polygons: polygons,
-                    polylines: polylines,
-                  ),
-                  if (!isPoly)
-                    Positioned(
-                      left: 10.w,
-                      bottom: 10.h,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 5.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.94),
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(color: SafetyA4Colors.border),
-                        ),
-                        child: Text(
-                          'Drag pin to adjust',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interSemiBold,
-                            fontSize: 10.5.sp.clamp(10.0, 11.5),
-                            fontWeight: FontWeight.w600,
-                            color: SafetyA4Colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (!isPoly) ...[
-                SizedBox(height: 12.h),
-                Container(
-                  padding: EdgeInsets.all(14.w),
-                  decoration: BoxDecoration(
-                    color: SafetyA4Colors.surface,
-                    borderRadius: BorderRadius.circular(18.r),
-                    border: Border.all(color: SafetyA4Colors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Zone Radius',
+                    );
+                  }
+                  if (controller.polygonPoints.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Container(
+                    height: 40.h,
+                    margin: EdgeInsets.only(bottom: 8.h),
+                    child: ListView.separated(
+                      padding: EdgeInsets.symmetric(horizontal: 12.w),
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: controller.polygonPoints.length,
+                      separatorBuilder: (_, __) => SizedBox(width: 6.w),
+                      itemBuilder: (_, idx) {
+                        return InputChip(
+                          backgroundColor: Colors.white.withValues(alpha: 0.96),
+                          side: const BorderSide(color: SafetyA4Colors.border),
+                          label: Text(
+                            'Corner ${idx + 1}',
                             style: TextStyle(
-                              fontFamily: FontFamily.interBold,
-                              fontSize: 13.5.sp.clamp(12.5, 14.5),
-                              fontWeight: FontWeight.w700,
+                              fontFamily: FontFamily.interMedium,
+                              fontSize: 11.sp.clamp(10.5, 12.0),
                               color: SafetyA4Colors.textPrimary,
                             ),
                           ),
-                          const Spacer(),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10.w,
-                              vertical: 4.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: SafetyA4Colors.primarySoft,
-                              borderRadius: BorderRadius.circular(20.r),
+                          onDeleted: () =>
+                              controller.polygonPoints.removeAt(idx),
+                          deleteIconColor: SafetyA4Colors.danger,
+                        );
+                      },
+                    ),
+                  );
+                }),
+                // Floating Back & Continue Action Row
+                Padding(
+                  padding: EdgeInsets.fromLTRB(12.w, 0, 12.w, 10.h),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 46.h.clamp(44.0, 50.0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14.r),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color.fromRGBO(23, 20, 43, 0.10),
+                                blurRadius: 10,
+                                offset: Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: OutlinedButton(
+                            onPressed: _prevStep,
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.96),
+                              foregroundColor: SafetyA4Colors.textPrimary,
+                              side: const BorderSide(
+                                  color: SafetyA4Colors.border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14.r),
+                              ),
                             ),
                             child: Text(
-                              controller.formatRadius(radius),
+                              'Back',
                               style: TextStyle(
-                                fontFamily: FontFamily.interBold,
-                                fontSize: 12.sp.clamp(11.0, 13.5),
-                                fontWeight: FontWeight.w700,
-                                color: SafetyA4Colors.primaryDark,
+                                fontFamily: FontFamily.interSemiBold,
+                                fontSize: 13.5.sp.clamp(12.5, 15.0),
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                      SizedBox(height: 6.h),
-                      SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 4.5,
-                          activeTrackColor: SafetyA4Colors.primary,
-                          inactiveTrackColor: SafetyA4Colors.primarySoft,
-                          thumbColor: SafetyA4Colors.primaryDark,
-                          overlayColor:
-                              SafetyA4Colors.primary.withValues(alpha: 0.14),
-                          tickMarkShape: const RoundSliderTickMarkShape(
-                            tickMarkRadius: 2.5,
-                          ),
-                          activeTickMarkColor: Colors.white,
-                          inactiveTickMarkColor:
-                              SafetyA4Colors.primary.withValues(alpha: 0.35),
-                        ),
-                        child: Slider(
-                          value: (_isGroup
-                                  ? controller.groupRadiusIndex.value
-                                  : controller.individualRadiusIndex.value)
-                              .toDouble(),
-                          min: 0,
-                          max: (controller.radiusOptions.length - 1).toDouble(),
-                          divisions: controller.radiusOptions.length - 1,
-                          onChanged: (v) => controller.onSliderChanged(
-                            v,
-                            isGroup: _isGroup,
-                          ),
                         ),
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: List.generate(controller.radiusOptions.length,
-                            (idx) {
-                          final rVal = controller.radiusOptions[idx];
-                          final isSelected = (_isGroup
-                                  ? controller.groupRadiusIndex.value
-                                  : controller.individualRadiusIndex.value) ==
-                              idx;
-                          return Text(
-                            controller.formatRadius(rVal),
-                            style: TextStyle(
-                              fontFamily: isSelected
-                                  ? FontFamily.interBold
-                                  : FontFamily.interMedium,
-                              fontSize: 9.5.sp.clamp(9.0, 11.0),
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? SafetyA4Colors.primaryDark
-                                  : SafetyA4Colors.textSecondary,
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        flex: 2,
+                        child: Obx(() {
+                          final canProceed = _canProceed();
+                          return Container(
+                            height: 46.h.clamp(44.0, 50.0),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14.r),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color.fromRGBO(23, 20, 43, 0.14),
+                                  blurRadius: 12,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: canProceed ? _nextStep : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: SafetyA4Colors.primaryDark,
+                                foregroundColor: Colors.white,
+                                disabledBackgroundColor:
+                                    const Color(0xFFE2E0EC),
+                                disabledForegroundColor:
+                                    const Color(0xFF7B778F),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Continue',
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interBold,
+                                  fontSize: 13.5.sp.clamp(12.5, 15.0),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           );
                         }),
@@ -1088,47 +1590,34 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   ),
                 ),
               ],
-              if (isPoly) ...[
-                Padding(
-                  padding: EdgeInsets.only(top: 8.h),
-                  child: Text(
-                    'Tap map to add corners • Drag markers to move • Tap × below to remove',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interRegular,
-                      fontSize: 11.sp.clamp(10.5, 12.0),
-                      color: SafetyA4Colors.textSecondary,
-                    ),
-                  ),
-                ),
-                if (controller.polygonPoints.isNotEmpty) ...[
-                  SizedBox(height: 6.h),
-                  Wrap(
-                    spacing: 6.w,
-                    runSpacing: 6.h,
-                    children:
-                        List.generate(controller.polygonPoints.length, (idx) {
-                      return InputChip(
-                        backgroundColor: SafetyA4Colors.surface,
-                        side: const BorderSide(color: SafetyA4Colors.border),
-                        label: Text(
-                          'Corner ${idx + 1}',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interMedium,
-                            fontSize: 11.sp.clamp(10.5, 12.0),
-                            color: SafetyA4Colors.textPrimary,
-                          ),
-                        ),
-                        onDeleted: () => controller.polygonPoints.removeAt(idx),
-                        deleteIconColor: SafetyA4Colors.danger,
-                      );
-                    }),
-                  ),
-                ],
-              ],
-            ],
-          );
-        }),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _zoneMapControlButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    Color? iconColor,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10.r),
+        child: SizedBox(
+          width: 38,
+          height: 36,
+          child: Icon(
+            icon,
+            size: 19,
+            color: iconColor ?? SafetyA4Colors.textPrimary,
+          ),
+        ),
+      ),
     );
   }
 
