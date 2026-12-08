@@ -12,6 +12,7 @@ import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
+import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -524,7 +525,10 @@ class ChatScreen extends GetView<MessageController> {
                           Text(
                             () {
                               final rawName = userData.name?.toString().trim() ?? '';
-                              final rawPhone = userData.phone?.toString().trim() ?? '';
+                              final rawPhone = (userData is MemberData
+                                      ? userData.mobileNo?.toString().trim()
+                                      : null) ??
+                                  '';
                               if (rawName.isNotEmpty) {
                                 if (RegExp(r'^[0-9]{7,15}$').hasMatch(rawName)) {
                                   return PhoneNormalizer.formatDisplay(rawName);
