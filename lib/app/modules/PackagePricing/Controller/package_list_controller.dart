@@ -143,12 +143,8 @@ class PackageListController extends GetxController {
       final sz = overview.moduleByKey('safe_zone');
       final sr = overview.moduleByKey('safe_route');
       if (sz?.isTrialActive == true || sr?.isTrialActive == true) {
-        final days = [
-          if (sz?.isTrialActive == true) sz!.daysRemaining,
-          if (sr?.isTrialActive == true) sr!.daysRemaining,
-        ].fold<int>(0, (a, b) => a > b ? a : b);
         return (
-          text: 'Trial Active • ${days}d left',
+          text: 'Trial Active',
           color: const Color(0xFF16A34A),
         );
       }
@@ -179,7 +175,7 @@ class PackageListController extends GetxController {
     }
     if (item.isTrialActive) {
       return (
-        text: 'Trial Active • ${item.daysRemaining}d left',
+        text: 'Trial Active',
         color: const Color(0xFF16A34A),
       );
     }

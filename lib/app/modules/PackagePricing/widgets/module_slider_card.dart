@@ -109,42 +109,7 @@ class _ModuleSliderCardState extends State<ModuleSliderCard>
     final artworkSize = (ringSize * 0.52).clamp(84.0, 112.0).toDouble();
     final moduleKey = widget.item.moduleKey;
 
-    if (moduleKey == PackageModuleKey.walkieTalkie) {
-      return SizedBox(
-        width: artworkSize,
-        height: artworkSize,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: artworkSize * 0.88,
-              height: artworkSize * 0.88,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: 0.28),
-                    Colors.white.withValues(alpha: 0.06),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 0.58, 1.0],
-                ),
-              ),
-            ),
-            Transform.rotate(
-              angle: -0.06,
-              child: Assets.walkieTalkie.walkieDevice.image(
-                width: artworkSize * 0.86,
-                height: artworkSize * 0.86,
-                fit: BoxFit.contain,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Other modules use custom-drawn, theme-matched illustrations.
+    // These four modules use custom-drawn, theme-matched illustrations.
     if (_ModuleArtworkPainter.supports(moduleKey)) {
       return SizedBox(
         width: artworkSize,
@@ -301,24 +266,10 @@ class _ModuleSliderCardState extends State<ModuleSliderCard>
                   children: [
                     if (widget.statusLabel != null &&
                         widget.statusLabel!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (widget.statusColor ?? Colors.white)
-                              .withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          widget.statusLabel!,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
+                      _ModuleStatusBadge(
+                        label: widget.statusLabel!,
+                        accentColor: widget.statusColor ?? Colors.white,
+                        cardDarkColor: theme.dark,
                       ),
                     const Spacer(),
                     Text(
@@ -353,6 +304,93 @@ class _ModuleSliderCardState extends State<ModuleSliderCard>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModuleStatusBadge extends StatelessWidget {
+  final String label;
+  final Color accentColor;
+  final Color cardDarkColor;
+
+  const _ModuleStatusBadge({
+    required this.label,
+    required this.accentColor,
+    required this.cardDarkColor,
+  });
+
+  IconData _resolveIcon() {
+    final lower = label.toLowerCase();
+    if (lower.contains('expired')) return Icons.history_toggle_off_rounded;
+    if (lower.contains('plan active')) return Icons.verified_rounded;
+    if (lower.contains('trial active')) return Icons.bolt_rounded;
+    if (lower.contains('free trial')) return Icons.auto_awesome_rounded;
+    return Icons.workspace_premium_rounded;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Color.lerp(
+      cardDarkColor,
+      const Color(0xFF0B0F19),
+      0.58,
+    )!
+        .withValues(alpha: 0.72);
+    final brightAccent = Color.lerp(accentColor, Colors.white, 0.38)!;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: 152.w.clamp(136.0, 170.0)),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(5.w, 4.h, 10.w, 4.h),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: brightAccent.withValues(alpha: 0.55),
+            width: 1.1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: accentColor.withValues(alpha: 0.28),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.26),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _resolveIcon(),
+                size: 12.5,
+                color: brightAccent,
+              ),
+            ),
+            SizedBox(width: 6.w),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.sp.clamp(10.0, 12.5).toDouble(),
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.15,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -403,7 +441,7 @@ class _DashedRingPainter extends CustomPainter {
           oldDelegate.strokeWidth != strokeWidth;
 }
 
-/// Custom vector artwork: megaphone, ID card, and safe-zone pin.
+/// Custom vector artwork: carousel banner, PTT voice, ID card, and safe-zone pin.
 class _ModuleArtworkPainter extends CustomPainter {
   final ModuleSliderTheme theme;
   final String moduleKey;
@@ -415,6 +453,7 @@ class _ModuleArtworkPainter extends CustomPainter {
 
   static bool supports(String key) =>
       key == PackageModuleKey.bannerAds ||
+          key == PackageModuleKey.walkieTalkie ||
           key == PackageModuleKey.attendance ||
           key == PackageModuleKey.safeZoneRoute;
 
@@ -480,6 +519,8 @@ class _ModuleArtworkPainter extends CustomPainter {
 
     if (moduleKey == PackageModuleKey.bannerAds) {
       _paintBannerAds(canvas);
+    } else if (moduleKey == PackageModuleKey.walkieTalkie) {
+      _paintWalkieTalkie(canvas);
     } else if (moduleKey == PackageModuleKey.attendance) {
       _paintAttendance(canvas);
     } else if (moduleKey == PackageModuleKey.safeZoneRoute) {
@@ -490,116 +531,272 @@ class _ModuleArtworkPainter extends CustomPainter {
   }
 
   void _paintBannerAds(Canvas canvas) {
-    _sparkle(canvas, const Offset(20, 29), 4);
+    _sparkle(canvas, const Offset(17, 22), 3.5);
 
-    // Megaphone handle.
-    final handle = Path()
-      ..moveTo(45, 64)
-      ..lineTo(64, 70)
-      ..lineTo(59, 95)
-      ..quadraticBezierTo(58, 99, 54, 98)
-      ..lineTo(46, 96)
-      ..close();
+    canvas.save();
+    canvas.translate(60, 60);
+    canvas.rotate(-0.07);
+    canvas.translate(-60, -60);
 
+    // Peeking background slide to convey a multi-slide carousel.
+    final backSlide = _rounded(14, 30, 68, 56, 11);
+    canvas.drawRRect(
+      backSlide,
+      Paint()..color = Colors.white.withValues(alpha: 0.24),
+    );
+    canvas.drawRRect(
+      backSlide,
+      _stroke(Colors.white.withValues(alpha: 0.38), 1.2),
+    );
+
+    // Main foreground banner card.
+    final card = _rounded(22, 22, 76, 68, 12);
     canvas.drawShadow(
-      handle,
-      theme.dark.withValues(alpha: 0.40),
-      7,
+      Path()..addRRect(card),
+      theme.dark.withValues(alpha: 0.42),
+      9,
       false,
     );
-    canvas.drawPath(
-      handle,
+    canvas.drawRRect(
+      card,
       _gradient(
-        const Rect.fromLTWH(45, 64, 20, 35),
-        _soft,
-        theme.dark,
-      ),
-    );
-
-    // Main megaphone horn.
-    final horn = Path()
-      ..moveTo(40, 47)
-      ..lineTo(83, 31)
-      ..quadraticBezierTo(89, 29, 89, 35)
-      ..lineTo(89, 74)
-      ..quadraticBezierTo(89, 80, 83, 78)
-      ..lineTo(40, 67)
-      ..close();
-
-    canvas.drawShadow(
-      horn,
-      theme.dark.withValues(alpha: 0.40),
-      8,
-      false,
-    );
-    canvas.drawPath(
-      horn,
-      _gradient(
-        const Rect.fromLTWH(40, 30, 56, 50),
+        const Rect.fromLTWH(22, 22, 76, 68),
         Colors.white,
         _light,
       ),
     );
-    canvas.drawPath(
-      horn,
-      _stroke(
-        Colors.white.withValues(alpha: 0.60),
-        1.8,
+
+    // Featured banner graphic inside the card.
+    final heroRect = _rounded(28, 28, 64, 32, 8);
+    canvas.drawRRect(
+      heroRect,
+      _gradient(
+        const Rect.fromLTWH(28, 28, 64, 32),
+        theme.main,
+        theme.dark,
       ),
     );
 
-    // Highlight on the horn.
-    final shine = Path()
-      ..moveTo(47, 50)
-      ..lineTo(79, 38)
-      ..lineTo(79, 44)
-      ..lineTo(47, 57)
-      ..close();
-
-    canvas.drawPath(
-      shine,
-      Paint()..color = Colors.white.withValues(alpha: 0.55),
+    canvas.drawCircle(
+      const Offset(41, 38),
+      4.2,
+      Paint()..color = Colors.white.withValues(alpha: 0.92),
     );
 
-    // Rear grip.
+    final hills = Path()
+      ..moveTo(30, 58)
+      ..lineTo(47, 43)
+      ..lineTo(59, 52)
+      ..lineTo(73, 39)
+      ..lineTo(90, 58)
+      ..close();
+    canvas.drawPath(
+      hills,
+      Paint()..color = Colors.white.withValues(alpha: 0.28),
+    );
+
+    // Spotlight pill.
     canvas.drawRRect(
-      _rounded(27, 45, 20, 26, 7),
+      _rounded(73, 32, 14, 6.5, 3.2),
+      Paint()..color = Colors.white.withValues(alpha: 0.88),
+    );
+
+    // Card copy lines.
+    canvas.drawRRect(
+      _rounded(29, 66, 36, 4.5, 2.2),
+      Paint()..color = theme.dark.withValues(alpha: 0.72),
+    );
+    canvas.drawRRect(
+      _rounded(29, 74, 24, 3.5, 1.8),
+      Paint()..color = _soft,
+    );
+
+    // Carousel slide indicator dots.
+    canvas.drawRRect(
+      _rounded(29, 81, 12, 3.8, 1.9),
+      Paint()..color = theme.main,
+    );
+    canvas.drawCircle(
+      const Offset(45.5, 82.9),
+      2,
+      Paint()..color = _soft,
+    );
+    canvas.drawCircle(
+      const Offset(52.5, 82.9),
+      2,
+      Paint()..color = _soft,
+    );
+
+    canvas.restore();
+
+    // Floating featured-ad star badge.
+    canvas.drawCircle(
+      const Offset(91, 86),
+      16,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      const Offset(91, 86),
+      13,
+      Paint()..color = theme.main,
+    );
+
+    final star = Path()
+      ..moveTo(91, 77.5)
+      ..quadraticBezierTo(92.4, 84.6, 99.5, 86)
+      ..quadraticBezierTo(92.4, 87.4, 91, 94.5)
+      ..quadraticBezierTo(89.6, 87.4, 82.5, 86)
+      ..quadraticBezierTo(89.6, 84.6, 91, 77.5)
+      ..close();
+    canvas.drawPath(star, Paint()..color = Colors.white);
+  }
+
+  void _paintWalkieTalkie(Canvas canvas) {
+    _sparkle(canvas, const Offset(18, 26), 3.5);
+
+    // Live broadcast signal arcs.
+    canvas.drawArc(
+      const Rect.fromLTWH(64, 10, 26, 26),
+      -math.pi / 2.2,
+      math.pi / 2.2,
+      false,
+      _stroke(Colors.white.withValues(alpha: 0.88), 2.6),
+    );
+    canvas.drawArc(
+      const Rect.fromLTWH(64, 2, 42, 42),
+      -math.pi / 2.2,
+      math.pi / 2.2,
+      false,
+      _stroke(Colors.white.withValues(alpha: 0.46), 2.4),
+    );
+
+    canvas.save();
+    canvas.translate(56, 62);
+    canvas.rotate(-0.06);
+    canvas.translate(-56, -62);
+
+    // Sleek antenna.
+    canvas.drawRRect(
+      _rounded(38, 12, 8, 24, 4),
+      _gradient(
+        const Rect.fromLTWH(38, 12, 8, 24),
+        theme.main,
+        theme.dark,
+      ),
+    );
+    canvas.drawCircle(
+      const Offset(42, 15.5),
+      2,
+      Paint()..color = Colors.white.withValues(alpha: 0.92),
+    );
+
+    // Side PTT tactile button.
+    canvas.drawRRect(
+      _rounded(24, 48, 8, 22, 4),
       Paint()..color = theme.dark,
     );
+
+    // Crisp white communicator body matching Attendance & Safe Zone cards.
+    final body = _rounded(30, 30, 52, 74, 14);
+    canvas.drawShadow(
+      Path()..addRRect(body),
+      theme.dark.withValues(alpha: 0.42),
+      9,
+      false,
+    );
     canvas.drawRRect(
-      _rounded(30, 48, 17, 20, 5),
-      Paint()..color = _light,
+      body,
+      _gradient(
+        const Rect.fromLTWH(30, 30, 52, 74),
+        Colors.white,
+        _light,
+      ),
+    );
+    canvas.drawRRect(
+      body,
+      _stroke(Colors.white.withValues(alpha: 0.72), 1.4),
     );
 
-    // Front opening.
-    canvas.drawOval(
-      const Rect.fromLTWH(83, 33, 13, 45),
+    // Voice waveform display.
+    canvas.drawRRect(
+      _rounded(37, 38, 38, 24, 7),
       _gradient(
-        const Rect.fromLTWH(83, 33, 13, 45),
-        Colors.white,
-        _soft,
+        const Rect.fromLTWH(37, 38, 38, 24),
+        theme.main,
+        theme.dark,
       ),
     );
 
-    // Sound waves.
-    final soundPaint = _stroke(
-      Colors.white.withValues(alpha: 0.88),
-      2.8,
+    const barHeights = [7.0, 13.0, 16.0, 11.0, 6.0];
+    for (var i = 0; i < barHeights.length; i++) {
+      final h = barHeights[i];
+      canvas.drawRRect(
+        _rounded(
+          44.0 + i * 5.5,
+          50.0 - h / 2,
+          3.2,
+          h,
+          1.6,
+        ),
+        Paint()..color = Colors.white,
+      );
+    }
+
+    // Push-to-talk circular speaker ring.
+    canvas.drawCircle(
+      const Offset(56, 82),
+      12,
+      Paint()..color = _soft.withValues(alpha: 0.45),
+    );
+    canvas.drawCircle(
+      const Offset(56, 82),
+      8.5,
+      _gradient(
+        Rect.fromCircle(center: const Offset(56, 82), radius: 8.5),
+        theme.main,
+        theme.dark,
+      ),
+    );
+    canvas.drawCircle(
+      const Offset(56, 82),
+      2.6,
+      Paint()..color = Colors.white,
     );
 
-    canvas.drawArc(
-      const Rect.fromLTWH(87, 39, 22, 31),
-      -math.pi / 3,
-      2 * math.pi / 3,
-      false,
-      soundPaint,
+    canvas.restore();
+
+    // Floating live-voice microphone badge.
+    canvas.drawCircle(
+      const Offset(88, 88),
+      16,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      const Offset(88, 88),
+      13,
+      Paint()..color = theme.main,
+    );
+
+    canvas.drawRRect(
+      _rounded(85, 79.5, 6, 9.5, 3),
+      Paint()..color = Colors.white,
     );
     canvas.drawArc(
-      const Rect.fromLTWH(87, 30, 32, 50),
-      -math.pi / 3,
-      2 * math.pi / 3,
+      const Rect.fromLTWH(82.5, 81.5, 11, 10.5),
+      0,
+      math.pi,
       false,
-      soundPaint,
+      _stroke(Colors.white, 1.8),
+    );
+    canvas.drawLine(
+      const Offset(88, 92),
+      const Offset(88, 95.5),
+      _stroke(Colors.white, 1.8),
+    );
+    canvas.drawLine(
+      const Offset(85, 95.5),
+      const Offset(91, 95.5),
+      _stroke(Colors.white, 1.8),
     );
   }
 
@@ -711,87 +908,121 @@ class _ModuleArtworkPainter extends CustomPainter {
   }
 
   void _paintSafeZone(Canvas canvas) {
-    // Route behind the location pin.
-    final route = Path()
-      ..moveTo(20, 92)
-      ..quadraticBezierTo(30, 75, 41, 81)
-      ..quadraticBezierTo(52, 87, 60, 73);
+    _sparkle(canvas, const Offset(19, 25), 3.5);
 
-    canvas.drawPath(
-      route,
-      _stroke(
-        Colors.white.withValues(alpha: 0.84),
-        3.5,
-      ),
+    // Geofence perimeter rings at the base.
+    canvas.drawOval(
+      const Rect.fromLTWH(20, 74, 72, 26),
+      _stroke(Colors.white.withValues(alpha: 0.26), 2),
     );
-    canvas.drawCircle(
-      const Offset(20, 92),
-      4,
-      Paint()..color = _light,
+    canvas.drawOval(
+      const Rect.fromLTWH(31, 79, 50, 16),
+      _stroke(Colors.white.withValues(alpha: 0.48), 2),
     );
 
-    // Location pin.
-    final pin = Path()
-      ..moveTo(72, 16)
-      ..cubicTo(55, 16, 43, 29, 43, 46)
-      ..cubicTo(43, 66, 64, 91, 72, 103)
-      ..cubicTo(80, 91, 101, 66, 101, 46)
-      ..cubicTo(101, 29, 89, 16, 72, 16)
+    canvas.save();
+    canvas.translate(56, 54);
+    canvas.rotate(-0.05);
+    canvas.translate(-56, -54);
+
+    // Crisp white outer shield matching the unified card/badge style.
+    final outerShield = Path()
+      ..moveTo(56, 15)
+      ..quadraticBezierTo(73, 25, 89, 25)
+      ..lineTo(89, 51)
+      ..quadraticBezierTo(89, 77, 56, 92)
+      ..quadraticBezierTo(23, 77, 23, 51)
+      ..lineTo(23, 25)
+      ..quadraticBezierTo(39, 25, 56, 15)
       ..close();
 
     canvas.drawShadow(
-      pin,
-      theme.dark.withValues(alpha: 0.45),
+      outerShield,
+      theme.dark.withValues(alpha: 0.44),
       10,
       false,
     );
     canvas.drawPath(
-      pin,
+      outerShield,
       _gradient(
-        const Rect.fromLTWH(43, 16, 58, 87),
+        const Rect.fromLTWH(23, 15, 66, 77),
         Colors.white,
         _light,
       ),
     );
     canvas.drawPath(
-      pin,
-      _stroke(
-        Colors.white.withValues(alpha: 0.65),
-        1.8,
-      ),
+      outerShield,
+      _stroke(Colors.white.withValues(alpha: 0.72), 1.5),
     );
 
-    // Shield inside the pin.
-    final shield = Path()
-      ..moveTo(72, 31)
-      ..quadraticBezierTo(80, 36, 87, 36)
-      ..lineTo(87, 47)
-      ..quadraticBezierTo(87, 62, 72, 69)
-      ..quadraticBezierTo(57, 62, 57, 47)
-      ..lineTo(57, 36)
-      ..quadraticBezierTo(64, 36, 72, 31)
+    // Inner theme-colored shield.
+    final innerShield = Path()
+      ..moveTo(56, 24)
+      ..quadraticBezierTo(69, 32, 81, 32)
+      ..lineTo(81, 51)
+      ..quadraticBezierTo(81, 71, 56, 83)
+      ..quadraticBezierTo(31, 71, 31, 51)
+      ..lineTo(31, 32)
+      ..quadraticBezierTo(43, 32, 56, 24)
       ..close();
 
     canvas.drawPath(
-      shield,
+      innerShield,
       _gradient(
-        const Rect.fromLTWH(57, 31, 30, 38),
+        const Rect.fromLTWH(31, 24, 50, 59),
         theme.main,
         theme.dark,
       ),
     );
 
-    final check = Path()
-      ..moveTo(64, 49)
-      ..lineTo(70, 55)
-      ..lineTo(81, 43);
+    // Safe route path inside the shield.
+    final route = Path()
+      ..moveTo(42, 63)
+      ..cubicTo(42, 51, 54, 56, 56, 48)
+      ..cubicTo(58, 40, 68, 43, 68, 36);
 
     canvas.drawPath(
-      check,
-      _stroke(Colors.white, 3.5),
+      route,
+      _stroke(Colors.white.withValues(alpha: 0.94), 3),
+    );
+    canvas.drawCircle(
+      const Offset(42, 63),
+      3.5,
+      Paint()..color = _light,
+    );
+    canvas.drawCircle(
+      const Offset(68, 36),
+      4,
+      Paint()..color = Colors.white,
     );
 
-    _sparkle(canvas, const Offset(28, 30), 4);
+    canvas.restore();
+
+    // Floating location-pin badge.
+    canvas.drawCircle(
+      const Offset(89, 86),
+      16,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      const Offset(89, 86),
+      13,
+      Paint()..color = theme.main,
+    );
+
+    final pin = Path()
+      ..moveTo(89, 77.5)
+      ..cubicTo(84.8, 77.5, 82, 80.5, 82, 84.3)
+      ..cubicTo(82, 88.8, 87.2, 93.4, 89, 95.4)
+      ..cubicTo(90.8, 93.4, 96, 88.8, 96, 84.3)
+      ..cubicTo(96, 80.5, 93.2, 77.5, 89, 77.5)
+      ..close();
+    canvas.drawPath(pin, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      const Offset(89, 84.2),
+      2.3,
+      Paint()..color = theme.main,
+    );
   }
 
   @override
