@@ -1,6 +1,5 @@
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'dart:io';
-import 'dart:math' as math;
 import 'package:fgtracker/l10n/l10n.dart';
 import 'dart:typed_data';
 
@@ -34,9 +33,6 @@ class AttendanceCameraScreen extends StatefulWidget {
 }
 
 enum _BlinkStage {
-  waitingCenter,
-  waitingTurn,
-  waitingReturnCenter,
   waitingOpen,
   waitingClose,
   waitingReopen,
@@ -51,11 +47,9 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
   static const _warn = Color(0xFFF59E0B);
   static const _error = Color(0xFFEF4444);
 
-  // Eye-open probability & head-turn thresholds for active anti-spoof liveness.
-  static const double _eyeOpen = 0.7;
-  static const double _eyeClosed = 0.3;
-  static const double _headTurnDeg = 16.0;
-  static const double _headCenterDeg = 10.0;
+  // Eye-open probability thresholds tuned for smooth, fast blink capture.
+  static const double _eyeOpen = 0.6;
+  static const double _eyeClosed = 0.35;
   static const int _challengeTimeoutSec = 15;
 
   final FaceDetector _faceDetector = FaceDetector(
@@ -75,8 +69,7 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
 
   bool _isDetecting = false;
   bool _isCapturing = false;
-  _BlinkStage _stage = _BlinkStage.waitingCenter;
-  bool _turnLeft = true;
+  _BlinkStage _stage = _BlinkStage.waitingOpen;
   int? _activeTrackingId;
   DateTime? _challengeStartedAt;
   String _status = appL10n.attendance_cameraStarting;
@@ -201,8 +194,7 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
   }
 
   void _resetBlink() {
-    _stage = _BlinkStage.waitingCenter;
-    _turnLeft = math.Random().nextBool();
+    _stage = _BlinkStage.waitingOpen;
     _activeTrackingId = null;
     _challengeStartedAt = DateTime.now();
     _faceReady = false;
@@ -267,12 +259,12 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
     final cy = box.center.dy / frameH;
     final widthRatio = box.width / frameW;
 
-    if (cx < 0.25 || cx > 0.75 || cy < 0.2 || cy > 0.8) {
+    if (cx < 0.2 || cx > 0.8 || cy < 0.18 || cy > 0.82) {
       _resetBlink();
       _setStatus(appL10n.attendance_keepFaceInCircle, _warn);
       return;
     }
-    if (widthRatio < 0.3) {
+    if (widthRatio < 0.25) {
       _resetBlink();
       _setStatus(appL10n.attendance_moveCloser, _warn);
       return;
@@ -290,56 +282,26 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
         DateTime.now().difference(_challengeStartedAt!).inSeconds >
             _challengeTimeoutSec) {
       _resetBlink();
-      _setStatus('Timed out — follow the new live prompt', _warn);
+      _setStatus(appL10n.attendance_faceDetectedBlink, _warn);
       return;
     }
 
     final left = face.leftEyeOpenProbability;
     final right = face.rightEyeOpenProbability;
-    final yaw = face.headEulerAngleY;
-    if (left == null || right == null || yaw == null) {
+    if (left == null || right == null) {
       _setStatus(appL10n.attendance_lookStraight, _warn);
       return;
     }
 
     final open = left > _eyeOpen && right > _eyeOpen;
     final closed = left < _eyeClosed && right < _eyeClosed;
-    final turnPrompt = _turnLeft
-        ? 'Turn head slightly LEFT'
-        : 'Turn head slightly RIGHT';
 
     switch (_stage) {
-      case _BlinkStage.waitingCenter:
-        if (yaw.abs() <= _headCenterDeg && open) {
-          _stage = _BlinkStage.waitingTurn;
-          _faceReady = true;
-          _setStatus('Step 1/2: $turnPrompt', _ok);
-        } else {
-          _setStatus(appL10n.attendance_lookStraight, _warn);
-        }
-        break;
-      case _BlinkStage.waitingTurn:
-        final turned = _turnLeft ? yaw >= _headTurnDeg : yaw <= -_headTurnDeg;
-        if (turned) {
-          _stage = _BlinkStage.waitingReturnCenter;
-          _setStatus('Good! Now look straight', _ok);
-        } else {
-          _setStatus('Step 1/2: $turnPrompt', _ok);
-        }
-        break;
-      case _BlinkStage.waitingReturnCenter:
-        if (yaw.abs() <= _headCenterDeg) {
-          _stage = _BlinkStage.waitingOpen;
-          _setStatus('Step 2/2: ${appL10n.attendance_faceDetectedBlink}', _ok);
-        } else {
-          _setStatus('Look straight at the camera', _warn);
-        }
-        break;
       case _BlinkStage.waitingOpen:
         if (open) {
           _stage = _BlinkStage.waitingClose;
           _faceReady = true;
-          _setStatus('Step 2/2: ${appL10n.attendance_faceDetectedBlink}', _ok);
+          _setStatus(appL10n.attendance_faceDetectedBlink, _ok);
         } else {
           _setStatus(appL10n.attendance_openEyes, _warn);
         }
