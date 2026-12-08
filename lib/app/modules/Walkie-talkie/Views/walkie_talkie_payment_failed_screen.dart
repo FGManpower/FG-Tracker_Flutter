@@ -75,7 +75,7 @@ class _WalkieTalkiePaymentFailedScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if ((_isAttendance || _isBanner) &&
+    if ((_isAttendance || _isBanner || _isSafeZone) &&
         widget.currency != null &&
         widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
@@ -195,6 +195,7 @@ class _WalkieTalkiePaymentFailedScreenState
   bool get _isOtp => widget.source == 'otp';
   bool get _isAttendance => widget.source == 'attendance';
   bool get _isBanner => widget.source == 'banner';
+  bool get _isSafeZone => widget.source == 'safe_zone';
 
   /// OTP flow: back to OTP Charges screen (user taps Pay again there).
   /// Razorpay opened this screen with Get.off, which already removed OTP Charges,
@@ -207,7 +208,7 @@ class _WalkieTalkiePaymentFailedScreenState
     HapticFeedback.lightImpact();
     if (_isOtp) {
       _backToOtpCharges();
-    } else if (_isAttendance || _isBanner) {
+    } else if (_isAttendance || _isBanner || _isSafeZone) {
       Navigator.of(context).pop(widget.retryResult);
     } else {
       Get.back();
@@ -408,6 +409,7 @@ class _WalkieTalkiePaymentFailedScreenState
                           // Plan Details Card (OTP charge details for OTP payments)
                           (!_isAttendance &&
                                   !_isBanner &&
+                                  !_isSafeZone &&
                                   controller.otpChargeBase.value != null)
                               ? _buildOtpChargeDetailsCard()
                               : _buildPlanDetailsCard(),
@@ -450,7 +452,7 @@ class _WalkieTalkiePaymentFailedScreenState
       leading: AppBarStyle.leading(
         onTap: _isOtp
             ? _backToOtpCharges
-            : ((_isAttendance || _isBanner)
+            : ((_isAttendance || _isBanner || _isSafeZone)
                 ? () => Navigator.of(context).pop(false)
                 : () => Get.back()),
       ),
@@ -613,9 +615,11 @@ class _WalkieTalkiePaymentFailedScreenState
                       ? Icons.campaign_rounded
                       : (_isAttendance
                           ? Icons.event_available_rounded
-                          : (widget.isTeam
-                              ? Icons.groups_rounded
-                              : Icons.near_me_rounded)),
+                          : (_isSafeZone
+                              ? Icons.shield_outlined
+                              : (widget.isTeam
+                                  ? Icons.groups_rounded
+                                  : Icons.near_me_rounded))),
                   color: _primaryPurple,
                   size: 20.sp,
                 ),
@@ -629,7 +633,7 @@ class _WalkieTalkiePaymentFailedScreenState
                       children: [
                         Flexible(
                           child: Text(
-                            (_isAttendance || _isBanner)
+                            (_isAttendance || _isBanner || _isSafeZone)
                                 ? _displayTitle
                                 : walkiePlanTitleText(
                                     _displayTitle, context.l10n),
@@ -673,9 +677,14 @@ class _WalkieTalkiePaymentFailedScreenState
                                       widget.orderId!.isNotEmpty
                                   ? 'Attendance • ${widget.orderId}'
                                   : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
-                              : (widget.isTeam
-                                  ? context.l10n.walkiePlan_payTeamFeatures
-                                  : context.l10n.walkiePlan_payIndividualFeatures)),
+                              : (_isSafeZone
+                                  ? (widget.orderId != null &&
+                                          widget.orderId!.isNotEmpty
+                                      ? 'Safe Zone / Route • ${widget.orderId}'
+                                      : 'Safe Zone / Route • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                                  : (widget.isTeam
+                                      ? context.l10n.walkiePlan_payTeamFeatures
+                                      : context.l10n.walkiePlan_payIndividualFeatures))),
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -1176,7 +1185,7 @@ class _WalkieTalkiePaymentFailedScreenState
           width: double.infinity,
           height: 48.h,
           child: OutlinedButton(
-            onPressed: (_isAttendance || _isBanner)
+            onPressed: (_isAttendance || _isBanner || _isSafeZone)
                 ? () => Navigator.of(context).pop(false)
                 : () {
                     Get.to(() => WalkieTalkiePlanScreen(
@@ -1191,7 +1200,7 @@ class _WalkieTalkiePaymentFailedScreenState
               ),
             ),
             child: AutoFitText(
-              (_isAttendance || _isBanner)
+              (_isAttendance || _isBanner || _isSafeZone)
                   ? context.l10n.common_cancel
                   : context.l10n.walkiePlan_payViewPlanDetails,
               style: TextStyle(

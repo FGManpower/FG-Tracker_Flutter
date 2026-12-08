@@ -1263,3 +1263,6 @@ An on-device, completely offline Text Recognition (OCR) feature integrated direc
 - **Packages & Pricing (`package_list_controller.dart`, `package_card.dart`):**
   - `PackageModuleKey.safeZoneRoute` is enabled on `PackageCard` and opens `Routes.SafetyDashboard` (`SafetyDashboardView`) from `PackageListController.openPackage`.
   - `PackageModuleKey.liveTracking` is excluded/commented out on the Packages & Pricing screen (`PackageListController.fetchPackages`), while Home Quick Actions Tracking remains untouched.
+- **Safe Zone Payment Result Screens Unified with Walkie-Talkie (`v2.5.52`, 2026-12-08):**
+  - Replaced `SafePaymentSuccessScreen`, `SafePaymentPendingScreen`, and `SafePaymentFailedScreen` (`safe_payment_result_screens.dart` removed) in `safe_order_summary_screen.dart` with `WalkieTalkiePurchaseSuccessScreen`, `WalkieTalkiePaymentPendingScreen`, and `WalkieTalkiePaymentFailedScreen` using `source: 'safe_zone'`.
+  - Pending screen's `Refresh Status` verifies Safe Zone payments via `SafeModuleRepo.verifyPayment`, refreshes `SafetyDashboardController`, and transitions to `WalkieTalkiePurchaseSuccessScreen`.
