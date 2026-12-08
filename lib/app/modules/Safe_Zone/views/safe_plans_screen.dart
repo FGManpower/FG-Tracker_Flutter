@@ -4,6 +4,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_order_summary_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,10 +12,12 @@ import 'package:get/get.dart';
 
 class SafePlansScreen extends StatefulWidget {
   final String initialFeatureType; // 'safe_zone' | 'safe_route'
+  final bool showContinueToDashboard;
 
   const SafePlansScreen({
     super.key,
     this.initialFeatureType = 'safe_zone',
+    this.showContinueToDashboard = false,
   });
 
   @override
@@ -633,6 +636,31 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                 ),
               ),
             ),
+            if (isActive && widget.showContinueToDashboard) ...[
+              SizedBox(width: 8.w),
+              TextButton(
+                onPressed: () {
+                  Get.off(() => SafetyDashboardView());
+                },
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.green.shade700,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
+                child: Text(
+                  'Open',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       );

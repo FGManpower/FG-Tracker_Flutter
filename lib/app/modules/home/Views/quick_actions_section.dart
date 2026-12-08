@@ -9,7 +9,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../Messages/Views/chatlist_screen.dart';
-import '../../Safe_Zone/views/safety_dashboard_view.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 // import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
@@ -175,18 +176,13 @@ class QuickActionsSection extends StatelessWidget {
                   isPremium: isSubscribed,
                   imagePath: "assets/icons/new_action_walkie_talkie.png",
                   onTap: () async {
-                    // Subscribed or active trial access → channel list;
-                    // Otherwise (expired subscription, expired trial, or unstarted trial) → trial / plans screen.
-                    // Access from the LIVE /initialize answer only (doc 07):
-                    // not answered yet → wait for it; still none → the
-                    // trial / plans screen, which checks with the server.
+                    // Subscribed → channel list directly;
+                    // Unsubscribed (active trial, expired trial, or not started) → Trial Details screen first.
                     final live =
                         await homeController?.ensureLiveWalkieAccess() ?? false;
-                    final canUse =
-                        live && (homeController?.canUseWalkie ?? false);
                     final subscribed =
                         live && (homeController?.isWalkieSubscribed ?? false);
-                    await Get.toNamed((subscribed || canUse)
+                    await Get.toNamed(subscribed
                         ? Routes.WalkieGroupSelect
                         : Routes.walkieTalkieTrialDetails);
                     homeController?.fetchInitializeData();
@@ -209,7 +205,9 @@ class QuickActionsSection extends StatelessWidget {
 
                 String? safeSubtitle;
                 Color? safeSubtitleColor;
-                bool safeSubscribed = false;
+                bool safeSubscribed = homeController?.initializeModel.value?.data
+                        ?.safeRoute?['hasActiveSubscription'] ==
+                    true;
 
                 if (sz != null || sr != null) {
                   if (sz?.hasActiveSubscription == true ||
@@ -243,7 +241,15 @@ class QuickActionsSection extends StatelessWidget {
                   isPremium: safeSubscribed,
                   imagePath: "assets/icons/new_action_safe_zone.png",
                   onTap: () async {
-                    await Get.to(() => SafetyDashboardView());
+                    // Subscribed → SafetyDashboardView directly;
+                    // Unsubscribed (active trial, expired trial, or not started) → SafePlansScreen (Trial Details & Plans) first.
+                    if (safeSubscribed) {
+                      await Get.to(() => SafetyDashboardView());
+                    } else {
+                      await Get.to(() => const SafePlansScreen(
+                            showContinueToDashboard: true,
+                          ));
+                    }
                     homeController?.fetchInitializeData();
                   },
                 );
