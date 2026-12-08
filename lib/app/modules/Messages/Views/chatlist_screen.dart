@@ -69,11 +69,13 @@ class ChatListScreen extends StatelessWidget {
           appBar: _buildAppBar(),
           floatingActionButton: FloatingActionButton(
             onPressed: () => Get.to(() => const NewChatScreen()),
-            backgroundColor: const Color(0xFF6B4DFF),
-            shape: const CircleBorder(),
+            backgroundColor: const Color(0xFF5B4CE6),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18.r),
+            ),
             elevation: 4,
             child: const Icon(
-              Icons.chat_bubble_outline,
+              Icons.add_comment_outlined,
               color: Colors.white,
             ),
           ),
@@ -292,198 +294,118 @@ class QuickCommunicationBar extends StatefulWidget {
 }
 
 class _QuickCommunicationBarState extends State<QuickCommunicationBar> {
-  bool isExpanded = false;
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F7FF),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
+      color: const Color(0xFFF8F7FF),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              onTap: () {
-                setState(() {
-                  isExpanded = !isExpanded;
-                });
-              },
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        top: false,
+        child: Container(
+          margin: EdgeInsets.fromLTRB(14.w, 6.h, 14.w, 10.h),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(color: const Color(0xFFECE9FA), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        reausabletext(
-                          context.l10n.chatList_quickCommTitle,
-                          fontsize: 13.sp,
-                          fontfamily: FontFamily.interBold,
-                          color: const Color(0xFF1B1B50),
-                        ),
-                        SizedBox(height: 2.h),
-                        reausabletext(
-                          context.l10n.chatList_quickCommSubtitle,
-                          fontsize: 10.sp,
-                          color: const Color(0xFF6B4DFF),
-                          fontweight: FontWeight.w500,
-                        ),
-                      ],
+                    Text(
+                      'Quick connect',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontFamily: FontFamily.interBold,
+                        color: const Color(0xFF1B1B50),
+                      ),
                     ),
-                    Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_up_rounded,
-                      color: const Color(0xFF6B4DFF),
-                      size: 28.sp,
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Reach your team instantly',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: Colors.grey.shade600,
+                        fontFamily: FontFamily.interRegular,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-              child: isExpanded
-                  ? Padding(
-                      padding:
-                          EdgeInsets.only(left: 8.w, right: 8.w, bottom: 15.h),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _quickCommCard(
-                            icon: Icons.speaker_phone_rounded,
-                            title: context.l10n.chatList_quickWalkie,
-                            subtitle: context.l10n.chatList_quickWalkieSub,
-                            onTap: () {
-                              Get.toNamed(Routes.WalkieGroupSelect);
-                            },
-                          ),
-                          _quickCommCard(
-                            icon: Icons.location_on,
-                            title: context.l10n.chatList_quickTracking,
-                            subtitle: context.l10n.chatList_quickTrackingSub,
-                            onTap: () {
-                              Get.toNamed(Routes.TrackingScreen);
-                            },
-                          ),
-                          _quickCommCard(
-                            icon: Icons.people_alt_rounded,
-                            title: context.l10n.chatList_quickGroups,
-                            subtitle: context.l10n.chatList_quickGroupsSub,
-                            onTap: () {
-                              Get.toNamed(Routes.GroupsList);
-                            },
-                          ),
-                          _quickCommCard(
-                            icon: Icons.verified_user_rounded,
-                            title: context.l10n.chatList_quickSafeZone,
-                            subtitle: context.l10n.chatList_quickSafeZoneSub,
-                            onTap: () {
-                              Get.toNamed(Routes.SafetyDashboard);
-                            },
-                          ),
-                        ],
-                      ),
-                    )
-                  : SizedBox(width: double.infinity, height: 0.h),
-            ),
-          ],
+              SizedBox(width: 8.w),
+              _quickConnectButton(
+                icon: Icons.speaker_phone_rounded,
+                bgColor: const Color(0xFFFFF3E4),
+                iconColor: const Color(0xFFD9822B),
+                tooltip: context.l10n.chatList_quickWalkie,
+                onTap: () => Get.toNamed(Routes.WalkieGroupSelect),
+              ),
+              SizedBox(width: 8.w),
+              _quickConnectButton(
+                icon: Icons.location_on,
+                bgColor: const Color(0xFFEAF2FF),
+                iconColor: const Color(0xFF3574D8),
+                tooltip: context.l10n.chatList_quickTracking,
+                onTap: () => Get.toNamed(Routes.TrackingScreen),
+              ),
+              SizedBox(width: 8.w),
+              _quickConnectButton(
+                icon: Icons.people_alt_rounded,
+                bgColor: const Color(0xFFE8F8EE),
+                iconColor: const Color(0xFF239B56),
+                tooltip: context.l10n.chatList_quickGroups,
+                onTap: () => Get.toNamed(Routes.GroupsList),
+              ),
+              SizedBox(width: 8.w),
+              _quickConnectButton(
+                icon: Icons.verified_user_rounded,
+                bgColor: const Color(0xFFFDECF3),
+                iconColor: const Color(0xFFD6457A),
+                tooltip: context.l10n.chatList_quickSafeZone,
+                onTap: () => Get.toNamed(Routes.SafetyDashboard),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _quickCommCard({
+  Widget _quickConnectButton({
     required IconData icon,
-    required String title,
-    required String subtitle,
+    required Color bgColor,
+    required Color iconColor,
+    required String tooltip,
     required VoidCallback onTap,
   }) {
-    return Expanded(
-      child: GestureDetector(
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
         child: Container(
-          margin: EdgeInsets.symmetric(horizontal: 4.w),
-          padding: EdgeInsets.symmetric(
-            vertical: 8.h,
-            horizontal: 2.w,
-          ),
+          width: 40.w,
+          height: 40.w,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            color: bgColor,
+            borderRadius: BorderRadius.circular(12.r),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38.w,
-                height: 38.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFE9E7FF),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF6B4DFF).withOpacity(0.12),
-                      blurRadius: 12,
-                      spreadRadius: 1,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    color: const Color(0xFF5B50E8),
-                    size: 24.sp,
-                  ),
-                ),
-              ),
-              SizedBox(height: 8.h),
-              // reausabletext applied .sp to the size again; kept the same.
-              Center(
-                child: AutoFitText(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10.sp.sp,
-                    fontFamily: FontFamily.interBold,
-                    color: const Color(0xFF1B1B50),
-                  ),
-                ),
-              ),
-              SizedBox(height: 2.h),
-              Center(
-                child: AutoFitText(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 8.sp.sp,
-                    fontFamily: FontFamily.interMedium,
-                    color: const Color(0xFF6B4DFF).withOpacity(0.58),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: 19.sp, color: iconColor),
         ),
       ),
     );
@@ -492,10 +414,113 @@ class _QuickCommunicationBarState extends State<QuickCommunicationBar> {
 
 class _AllChatsBody extends StatelessWidget {
   final ChatListController controller;
+  final RxInt _selectedFilter = 0.obs;
 
-  const _AllChatsBody({
+  _AllChatsBody({
     required this.controller,
   });
+
+  List<PrivateChatModel> _filteredChats() {
+    final all = controller.displayedChats;
+    switch (_selectedFilter.value) {
+      case 1:
+        return all
+            .where((c) =>
+                (c.unreadCount ?? 0) > 0 || controller.isChatMarkedUnread(c))
+            .toList();
+      case 2:
+        return all.where((c) => ChatListRules.isGroup(c)).toList();
+      default:
+        return all;
+    }
+  }
+
+  Widget _buildFilterChips() {
+    return Obx(() {
+      final all = controller.displayedChats;
+      final totalCount = all.length;
+      final unreadCount = all
+          .where((c) =>
+              (c.unreadCount ?? 0) > 0 || controller.isChatMarkedUnread(c))
+          .length;
+      final groupCount = all.where((c) => ChatListRules.isGroup(c)).length;
+
+      final items = <(int, String, int)>[
+        (0, 'All', totalCount),
+        (1, 'Unread', unreadCount),
+        (2, 'Groups', groupCount),
+      ];
+
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 10.h),
+        child: Row(
+          children: items.map((item) {
+            final idx = item.$1;
+            final label = item.$2;
+            final count = item.$3;
+            final selected = _selectedFilter.value == idx;
+            return Padding(
+              padding: EdgeInsets.only(right: 8.w),
+              child: GestureDetector(
+                onTap: () => _selectedFilter.value = idx,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF5B4CE6) : Colors.white,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF5B4CE6)
+                          : const Color(0xFFE7E4F6),
+                      width: 1,
+                    ),
+                    boxShadow: selected
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF5B4CE6).withOpacity(0.22),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontFamily: FontFamily.interSemiBold,
+                          color: selected ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      if (count > 0) ...[
+                        SizedBox(width: 5.w),
+                        Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            fontFamily: FontFamily.interMedium,
+                            color: selected
+                                ? Colors.white.withOpacity(0.88)
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -506,6 +531,11 @@ class _AllChatsBody extends StatelessWidget {
           () => controller.isSearching.value
               ? const SizedBox.shrink()
               : StatusSection(),
+        ),
+        Obx(
+          () => controller.isSearching.value
+              ? const SizedBox.shrink()
+              : _buildFilterChips(),
         ),
         Expanded(
           child: RefreshIndicator(
@@ -572,12 +602,16 @@ class _AllChatsBody extends StatelessWidget {
                       ),
                     ),
                     Obx(() {
+                      final visibleChats = controller.isSearching.value
+                          ? controller.displayedChats
+                          : _filteredChats();
+
                       if (controller.isLoading.value &&
                           controller.displayedChats.isEmpty) {
                         return _buildSkeletonList();
                       }
 
-                      if (controller.displayedChats.isEmpty) {
+                      if (visibleChats.isEmpty) {
                         // A failed load / search is never "no chats".
                         if (controller.isSearching.value &&
                             controller.searchFailed.value) {
@@ -598,36 +632,38 @@ class _AllChatsBody extends StatelessWidget {
                             : _emptyChats();
                       }
 
-                      return Container(
-                        margin: EdgeInsets.symmetric(horizontal: 16.w),
-                        padding: EdgeInsets.symmetric(vertical: 4.h),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
-                              blurRadius: 12,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: EdgeInsets.zero,
-                          itemCount: controller.displayedChats.length,
-                          separatorBuilder: (_, __) => Divider(
-                            color: Colors.grey.withOpacity(0.12),
-                            height: 1,
-                            indent: 16.w,
-                            endIndent: 16.w,
-                          ),
-                          itemBuilder: (context, index) {
-                            final chat = controller.displayedChats[index];
+                      return ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        itemCount: visibleChats.length,
+                        itemBuilder: (context, index) {
+                          final chat = visibleChats[index];
 
-                            return KeyedSubtree(
-                              key: ValueKey(ChatListRules.chatKey(chat)),
+                          return KeyedSubtree(
+                            key: ValueKey(ChatListRules.chatKey(chat)),
+                            child: _SwipeableChatCard(
+                              isPinned: chat.isPinned == true,
+                              onPin: () {
+                                if (chat.isPinned == true) {
+                                  controller.unpinChat(chat);
+                                } else {
+                                  controller.pinChat(chat);
+                                }
+                              },
+                              onDelete: () {
+                                CommonDialog.ConfirmationDialog(
+                                  title: appL10n.chatList_deleteChat,
+                                  content: appL10n.chatList_deleteChatConfirm,
+                                  cancel: appL10n.common_no,
+                                  confirm: appL10n.common_delete,
+                                  icon: Icons.delete_outline_rounded,
+                                  onConfirm: () {
+                                    Get.back();
+                                    controller.deleteChat(chat);
+                                  },
+                                );
+                              },
                               child: _chatRow(
                                 context: context,
                                 index: index,
@@ -652,9 +688,9 @@ class _AllChatsBody extends StatelessWidget {
                                 isGroup: ChatListRules.isGroup(chat),
                                 image: chat.image,
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                          );
+                        },
                       );
                     }),
                     SizedBox(height: 20.h),
@@ -974,16 +1010,14 @@ class _AllChatsBody extends StatelessWidget {
 
         await ChatNavigation.openGroupChat({
           "groupId": effectiveGroupId,
-          "groupName": chat.name ??
-              chat.groupName ??
-              appL10n.chatList_groupChatFallback,
+          "groupName":
+              chat.name ?? chat.groupName ?? appL10n.chatList_groupChatFallback,
           "groupProfile": profileImg,
           "groupImage": profileImg,
           "groupCode": groupCode,
           "isCreator": isCreator,
           "isActive": isActive,
-          if (controller.isGroupDeactivated(chat))
-            "groupStatus": "deactivated",
+          if (controller.isGroupDeactivated(chat)) "groupStatus": "deactivated",
         });
         return;
       }
@@ -1263,6 +1297,28 @@ class _AllChatsBody extends StatelessWidget {
                       maxline: 1,
                     ),
                   ),
+                  if (isGroup) ...[
+                    SizedBox(width: 6.w),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 6.w,
+                        vertical: 2.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEEBFF),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        'GROUP',
+                        style: TextStyle(
+                          fontSize: 8.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF5B4CE6),
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
                   // Backend v2.5.0: group deactivated by its admin.
                   if (isGroupDeactivated) ...[
                     SizedBox(width: 6.w),
@@ -1373,9 +1429,11 @@ class _AllChatsBody extends StatelessWidget {
                     Flexible(
                       child: reausabletext(
                         msg.isEmpty ? "" : msg,
-                        fontsize: 10.sp,
+                        fontsize: 10.5.sp,
                         fontfamily: FontFamily.interMedium,
-                        color: const Color(0xFF6B4DFF),
+                        color: msg.toLowerCase().contains('missed')
+                            ? const Color(0xFFD9383A)
+                            : Colors.grey.shade600,
                         maxline: 1,
                       ),
                     ),
@@ -1701,38 +1759,23 @@ class _AllChatsBody extends StatelessWidget {
 
   Widget _archivedChatsRow() {
     return Padding(
-      padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 8.h, bottom: 4.h),
+      padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 2.h, bottom: 8.h),
       child: GestureDetector(
         onTap: () => Get.to(() => const ArchivedChatsScreen()),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.025),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            color: const Color(0xFFF1EFFF),
+            borderRadius: BorderRadius.circular(14.r),
           ),
           child: Row(
             children: [
-              Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFE9E7FF),
-                ),
-                child: Icon(
-                  Icons.archive_outlined,
-                  size: 21.sp,
-                  color: const Color(0xFF6B4DFF),
-                ),
+              Icon(
+                Icons.archive_outlined,
+                size: 19.sp,
+                color: const Color(0xFF5B4CE6),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 10.w),
               Expanded(
                 child: Obx(
                   () => ArchivedEntryLabels(
@@ -1743,8 +1786,8 @@ class _AllChatsBody extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                size: 21.sp,
-                color: Colors.grey,
+                size: 19.sp,
+                color: const Color(0xFF5B4CE6),
               ),
             ],
           ),
@@ -2305,3 +2348,136 @@ class _GroupCardSkeleton extends StatelessWidget {
   }
 }
 */
+
+class _SwipeableChatCard extends StatefulWidget {
+  final Widget child;
+  final bool isPinned;
+  final VoidCallback onPin;
+  final VoidCallback onDelete;
+
+  const _SwipeableChatCard({
+    required this.child,
+    required this.isPinned,
+    required this.onPin,
+    required this.onDelete,
+  });
+
+  @override
+  State<_SwipeableChatCard> createState() => _SwipeableChatCardState();
+}
+
+class _SwipeableChatCardState extends State<_SwipeableChatCard> {
+  double _dragExtent = 0.0;
+  bool _isDragging = false;
+
+  double get _maxReveal => 112.w;
+
+  void _close() {
+    if (_dragExtent != 0.0) {
+      setState(() {
+        _dragExtent = 0.0;
+        _isDragging = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 10.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18.r),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      _close();
+                      widget.onPin();
+                    },
+                    child: Container(
+                      width: _maxReveal / 2,
+                      color: const Color(0xFFEEEBFF),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        widget.isPinned
+                            ? Icons.push_pin
+                            : Icons.push_pin_outlined,
+                        size: 20.sp,
+                        color: const Color(0xFF5B4CE6),
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      _close();
+                      widget.onDelete();
+                    },
+                    child: Container(
+                      width: _maxReveal / 2,
+                      color: const Color(0xFFFFEBEB),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 20.sp,
+                        color: const Color(0xFFD9383A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            GestureDetector(
+              onHorizontalDragStart: (_) {
+                setState(() => _isDragging = true);
+              },
+              onHorizontalDragUpdate: (details) {
+                setState(() {
+                  _dragExtent =
+                      (_dragExtent + details.delta.dx).clamp(-_maxReveal, 0.0);
+                });
+              },
+              onHorizontalDragEnd: (details) {
+                final vx = details.velocity.pixelsPerSecond.dx;
+                setState(() {
+                  _isDragging = false;
+                  if (vx < -250 || _dragExtent < -_maxReveal * 0.45) {
+                    _dragExtent = -_maxReveal;
+                  } else {
+                    _dragExtent = 0.0;
+                  }
+                });
+              },
+              child: AnimatedContainer(
+                duration: _isDragging
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                transform: Matrix4.translationValues(_dragExtent, 0, 0),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18.r),
+                ),
+                child: widget.child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
