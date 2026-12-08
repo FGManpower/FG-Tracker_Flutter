@@ -1,16 +1,26 @@
+import 'dart:async';
 import 'dart:developer';
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class ContactService {
   static List<Contact>? _cachedContacts;
   static DateTime? _lastFetchTime;
+  static DateTime? _lastServerSyncTime;
+  static bool _isSyncing = false;
   static const Duration _cacheDuration = Duration(minutes: 2);
+  static const Duration _serverSyncThrottle = Duration(minutes: 3);
 
   /// Clears in-memory contact cache (e.g., on logout or force refresh).
   static void clearCache() {
     _cachedContacts = null;
     _lastFetchTime = null;
+    _lastServerSyncTime = null;
+    _isSyncing = false;
   }
 
   Future<List<Contact>> getContacts({bool force = false}) async {
@@ -42,10 +52,117 @@ class ContactService {
 
       _cachedContacts = filtered;
       _lastFetchTime = DateTime.now();
+      // Sync to backend in background so Calling, Tracking, and Status know saved contacts
+      unawaited(syncContactsToServer(contacts: filtered));
       return filtered;
     } catch (e) {
       log("Contact Fetch Error: $e");
       return _cachedContacts ?? [];
+    }
+  }
+
+  /// Syncs phonebook contacts to the backend (`POST /sync-contacts`).
+  /// Works on both Android (READ_CONTACTS) and iOS (NSContactsUsageDescription).
+  /// When [requestPermissionIfNeeded] is false, it only syncs if permission
+  /// is already granted (safe for background / app startup).
+  Future<List<Map<String, dynamic>>> syncContactsToServer({
+    List<Contact>? contacts,
+    bool force = false,
+    bool requestPermissionIfNeeded = false,
+  }) async {
+    if (_isSyncing) return const [];
+    if (!force &&
+        _lastServerSyncTime != null &&
+        DateTime.now().difference(_lastServerSyncTime!) < _serverSyncThrottle) {
+      return const [];
+    }
+
+    final token = Global.storageServices.get(PrefConst.token)?.toString();
+    if (token == null || token.isEmpty) return const [];
+
+    _isSyncing = true;
+    try {
+      List<Contact>? sourceContacts = contacts;
+      if (sourceContacts == null) {
+        bool hasPermission = await Permission.contacts.isGranted;
+        if (!hasPermission && requestPermissionIfNeeded) {
+          hasPermission = await FlutterContacts.requestPermission(readonly: true);
+        }
+        if (!hasPermission) {
+          return const [];
+        }
+        sourceContacts = await FlutterContacts.getContacts(
+          withProperties: true,
+          withThumbnail: false,
+        );
+        sourceContacts = sourceContacts.where((c) => c.phones.isNotEmpty).toList();
+        _cachedContacts = sourceContacts;
+        _lastFetchTime = DateTime.now();
+      }
+
+      final List<Map<String, String>> payload = [];
+      final Set<String> seenPhones = {};
+
+      for (final contact in sourceContacts) {
+        final String displayName = contact.displayName.trim();
+        for (final phone in contact.phones) {
+          final String raw = phone.number.trim();
+          if (raw.isEmpty) continue;
+          final String norm = PhoneNormalizer.normalize(raw);
+          if (norm.length < 6 || !seenPhones.add(norm)) continue;
+          payload.add({
+            'name': displayName.isNotEmpty ? displayName : raw,
+            'phoneNumber': raw,
+          });
+        }
+      }
+
+      if (payload.isEmpty) return const [];
+
+      final response = await HttpUtil().Authpost(
+        '/sync-contacts',
+        data: {
+          'contacts': payload,
+          'replaceMissing': true,
+        },
+      );
+
+      _lastServerSyncTime = DateTime.now();
+      if (response is Map && response['status'] == true) {
+        final data = response['data'];
+        if (data is Map && data['contacts'] is List) {
+          return (data['contacts'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+      return const [];
+    } catch (e) {
+      log("Contact Server Sync Error: $e");
+      return const [];
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  /// Fetches registered synced contacts from backend (`GET /contacts`).
+  Future<List<Map<String, dynamic>>> getSyncedContactsFromServer({String? search}) async {
+    try {
+      final path = (search != null && search.trim().isNotEmpty)
+          ? '/contacts?search=${Uri.encodeQueryComponent(search.trim())}'
+          : '/contacts';
+      final response = await HttpUtil().get(path);
+      if (response is Map && response['status'] == true && response['data'] is List) {
+        return (response['data'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return const [];
+    } catch (e) {
+      log("Get Synced Contacts Error: $e");
+      return const [];
     }
   }
 

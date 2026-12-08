@@ -123,6 +123,11 @@ class Urls {
   static String replyStatus(int id) => "status/$id/reply";
   static String deleteStatus(int id) => "status/$id";
 
+  // Contact Sync & Contact Locations
+  static const String syncContacts = '${ConstRes.aBaseUrl}sync-contacts';
+  static const String contacts = '${ConstRes.aBaseUrl}contacts';
+  static const String contactsLocations = '${ConstRes.aBaseUrl}contacts-locations';
+
   ///------------------------ WebRTC TURN / STUN Configuration ------------------------///
   // AWS Production LiveKit TURN Credentials (Mumbai ap-south-1)
   static const String _awsRtcUserName = 'API_fgtracker_sfu_2026';

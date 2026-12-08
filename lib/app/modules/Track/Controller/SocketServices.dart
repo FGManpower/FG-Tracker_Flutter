@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/logoutuser.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:flutter/widgets.dart';
@@ -22,9 +23,12 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<Map<String, dynamic>> _safeConsentUpdateController =
       StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _contactLocationController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get safeLiveUpdateStream => _safeLiveUpdateController.stream;
   Stream<Map<String, dynamic>> get safeConsentUpdateStream => _safeConsentUpdateController.stream;
+  Stream<Map<String, dynamic>> get contactLocationStream => _contactLocationController.stream;
 
   IO.Socket get socket {
     if (_socket == null) {
@@ -66,6 +70,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       }
       requestNotificationMarkers();
       requestGroupCount();
+      unawaited(ContactService().syncContactsToServer());
     });
 
     _socket?.onReconnect((_) {
@@ -75,6 +80,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       }
       requestNotificationMarkers();
       requestGroupCount();
+      unawaited(ContactService().syncContactsToServer());
     });
 
     _socket?.off('force_logout');
@@ -177,6 +183,17 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.on("user-offline", (res) {
       log("[LocationSocket] user-offline received: $res");
       requestGroupCount();
+    });
+
+    _socket?.off("contact-location-update");
+    _socket?.on("contact-location-update", (res) {
+      try {
+        if (res is Map) {
+          _contactLocationController.add(Map<String, dynamic>.from(res));
+        }
+      } catch (e) {
+        log("Error parsing contact-location-update: $e");
+      }
     });
 
     _socket?.off("location-update-success");

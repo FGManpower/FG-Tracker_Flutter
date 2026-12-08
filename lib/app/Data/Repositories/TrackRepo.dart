@@ -233,6 +233,21 @@ class TrackRepo {
     }
   }
 
+  static Future<LocationDataRes> getContactsLocations() async {
+    try {
+      AppLog.d("📍 [TrackRepo] GET /contacts-locations");
+      final response = await HttpUtil().get("/contacts-locations");
+      return LocationDataRes.fromJson(response);
+    } catch (e) {
+      AppLog.d("❌ [TrackRepo] Error in getContactsLocations: $e");
+      return LocationDataRes(
+        status: false,
+        message: appL10n.repo_loadLocationsFailed,
+        locations: [],
+      );
+    }
+  }
+
   static Future<GroupMemberModel> getPrivateMembers({
     String page = '1',
     int limit = 20,
