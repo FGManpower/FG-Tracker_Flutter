@@ -823,6 +823,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
   }
 
   Widget _buildCouponCard(SafeOrderSummaryModel? s, String cur) {
+    if (Platform.isIOS) return const SizedBox.shrink();
     if (_appliedCoupon != null) {
       final saved = s?.discountAmount ?? 0;
       return Container(

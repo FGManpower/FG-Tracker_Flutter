@@ -2457,6 +2457,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   }
 
   Widget _buildCouponCard() {
+    if (Platform.isIOS) return const SizedBox.shrink();
     final pricing = widget.plan.pricing;
     return Container(
       padding: EdgeInsets.all(12.w),

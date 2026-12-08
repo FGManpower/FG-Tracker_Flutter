@@ -119,12 +119,20 @@ class LocalBannerService {
   }
 
   /// Photo access for the banner photo across Android and iOS.
+  /// Android 13+ (SDK >= 33) uses the system Photo Picker and requires no storage/media permission.
   static Future<BannerCameraAccess> ensureGalleryPermission({
     bool retry = false,
-  }) =>
-      _ensure(_galleryPermission, retry: retry);
+  }) async {
+    if (Platform.isAndroid && _androidSdk >= 33) {
+      return BannerCameraAccess.granted;
+    }
+    return _ensure(_galleryPermission, retry: retry);
+  }
 
   static Future<bool> isGalleryGranted() async {
+    if (Platform.isAndroid && _androidSdk >= 33) {
+      return true;
+    }
     try {
       final s = await _galleryPermission.status;
       return s.isGranted || s.isLimited;
