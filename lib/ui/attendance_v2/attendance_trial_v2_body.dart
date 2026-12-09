@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
@@ -74,8 +75,10 @@ class AttendanceTrialV2Body extends StatelessWidget {
     }
     final resolvedId = _resolveGroupId();
     if (resolvedId == null || resolvedId <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Group not found for attendance history')),
+      AttendanceFeedbackDialog.showWarning(
+        context: context,
+        title: 'Group Not Found',
+        message: 'Group not found for attendance history.',
       );
       return;
     }

@@ -1,8 +1,8 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_plan_details_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_assign_members_v2_body.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 
 class AttendanceAssignMemberScreen extends StatefulWidget {
   final int? groupId; // kept for backward compat, not used for filtering
@@ -67,7 +67,11 @@ class _AttendanceAssignMemberScreenState
       });
     } catch (e) {
       if (mounted) {
-        Fluttertoast.showToast(msg: 'Could not load members: $e');
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Failed to Load Members',
+          message: 'Could not load members: $e',
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -85,7 +89,11 @@ class _AttendanceAssignMemberScreenState
 
   Future<void> _saveAssignments() async {
     if (_subscriptionId == null && _purchasedSeats == 0) {
-      Fluttertoast.showToast(msg: 'Please purchase a plan first.');
+      AttendanceFeedbackDialog.showWarning(
+        context: context,
+        title: 'Plan Required',
+        message: 'Please purchase a plan first.',
+      );
       return;
     }
     setState(() => _saving = true);
@@ -96,13 +104,21 @@ class _AttendanceAssignMemberScreenState
       );
       if (mounted) {
         setState(() => _saving = false);
-        Fluttertoast.showToast(msg: 'Member seats updated!');
-        Navigator.pop(context, true);
+        await AttendanceFeedbackDialog.showSuccess(
+          context: context,
+          title: 'Seats Updated',
+          message: 'Member seats updated successfully!',
+        );
+        if (mounted) Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Update Failed',
+          message: e,
+        );
       }
     }
   }
@@ -144,8 +160,10 @@ class _AttendanceAssignMemberScreenState
         setState(() {
           if (val == true) {
             if (_assignedIds.length >= _purchasedSeats) {
-              Fluttertoast.showToast(
-                msg:
+              AttendanceFeedbackDialog.showWarning(
+                context: context,
+                title: 'Seat Limit Reached',
+                message:
                     'All $_purchasedSeats seats are used. Buy extra seats below or uncheck a member to replace.',
               );
               return;

@@ -5,9 +5,9 @@ import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.da
 import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
     if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 
 Future<bool?> showAttendanceSubscriptionSheet({
   required BuildContext context,
@@ -142,7 +142,11 @@ class _AttendanceSubscriptionSheetState
       }
     } catch (e) {
       if (mounted) {
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Failed to Load Summary',
+          message: e,
+        );
       }
     }
   }
@@ -153,13 +157,21 @@ class _AttendanceSubscriptionSheetState
     try {
       await AttendanceSubscriptionRepo.startTrial(widget.groupId!);
       if (mounted) {
-        Fluttertoast.showToast(msg: '7-day free Attendance trial activated!');
-        Navigator.pop(context, true);
+        await AttendanceFeedbackDialog.showSuccess(
+          context: context,
+          title: 'Trial Activated',
+          message: '7-day free Attendance trial activated!',
+        );
+        if (mounted) Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Could Not Start Trial',
+          message: e,
+        );
       }
     }
   }
@@ -190,13 +202,21 @@ class _AttendanceSubscriptionSheetState
         );
         if (mounted) {
           setState(() => _busy = false);
-          Fluttertoast.showToast(msg: 'Attendance subscription activated');
+          await AttendanceFeedbackDialog.showSuccess(
+            context: context,
+            title: 'Subscription Activated',
+            message: 'Attendance subscription activated!',
+          );
           await _loadData();
         }
       } catch (e) {
         if (mounted) {
           setState(() => _busy = false);
-          Fluttertoast.showToast(msg: e.toString().replaceFirst('Exception: ', ''));
+          AttendanceFeedbackDialog.showError(
+            context: context,
+            title: 'Purchase Failed',
+            message: e,
+          );
         }
       }
       return;
@@ -247,7 +267,11 @@ class _AttendanceSubscriptionSheetState
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Payment Error',
+          message: e,
+        );
       }
     }
   }
@@ -264,13 +288,21 @@ class _AttendanceSubscriptionSheetState
       );
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: 'Attendance subscription activated!');
-        Navigator.pop(context, true);
+        await AttendanceFeedbackDialog.showSuccess(
+          context: context,
+          title: 'Subscription Activated',
+          message: 'Attendance subscription activated!',
+        );
+        if (mounted) Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: 'Verification failed: $e');
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Verification Failed',
+          message: 'Verification failed: $e',
+        );
       }
     }
   }
@@ -278,8 +310,10 @@ class _AttendanceSubscriptionSheetState
   void _onRazorpayError(PlatformPaymentFailure response) {
     if (mounted) {
       setState(() => _busy = false);
-      Fluttertoast.showToast(
-        msg: response.message ?? 'Payment cancelled or failed',
+      AttendanceFeedbackDialog.showError(
+        context: context,
+        title: 'Payment Failed',
+        message: response.message ?? 'Payment cancelled or failed',
       );
     }
   }
@@ -295,13 +329,21 @@ class _AttendanceSubscriptionSheetState
       );
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: 'Member seats updated!');
-        Navigator.pop(context, true);
+        await AttendanceFeedbackDialog.showSuccess(
+          context: context,
+          title: 'Seats Updated',
+          message: 'Member seats updated!',
+        );
+        if (mounted) Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Update Failed',
+          message: e,
+        );
       }
     }
   }
@@ -457,8 +499,10 @@ class _AttendanceSubscriptionSheetState
                 setState(() {
                   if (val == true) {
                     if (_assignedIds.length >= maxSeats) {
-                      Fluttertoast.showToast(
-                        msg: 'Seat limit ($maxSeats) reached. Top up seats below.',
+                      AttendanceFeedbackDialog.showWarning(
+                        context: context,
+                        title: 'Seat Limit Reached',
+                        message: 'Seat limit ($maxSeats) reached. Top up seats below.',
                       );
                       return;
                     }

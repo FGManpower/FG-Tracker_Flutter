@@ -6,6 +6,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
@@ -175,11 +176,11 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   }) async {
     if (isSaving.value) return false;
     if (isGroup && selectedGroupId.value == null) {
-      Get.snackbar('Select Group', 'Please select a group you admin before saving.');
+      await SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin before saving.');
       return false;
     }
     if (isPolygonMode.value && polygonPoints.length < 3) {
-      Get.snackbar('Polygon Incomplete', 'Please tap at least 3 corners on the map for Polygon mode.');
+      await SafeFeedbackDialog.showError('Polygon Incomplete', 'Please tap at least 3 corners on the map for Polygon mode.');
       return false;
     }
     try {
@@ -219,12 +220,16 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       }
       return true;
     } catch (e) {
-      final msg = e.toString();
+      final msg = SafeFeedbackDialog.cleanMessage(e);
       if (msg.toLowerCase().contains('subscription') || msg.toLowerCase().contains('trial')) {
-        Get.snackbar('Plan Required', 'Please activate a Safe Zone plan or 7-day free trial.');
-        Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone'));
+        await SafeFeedbackDialog.showError(
+          'Plan Required',
+          'Please activate a Safe Zone plan or 7-day free trial.',
+          buttonText: 'View Plans',
+          onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone')),
+        );
       } else {
-        Get.snackbar('Safe Zone Error', msg);
+        await SafeFeedbackDialog.showError('Safe Zone Error', msg);
       }
       return false;
     } finally {
@@ -378,7 +383,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        Get.snackbar('Location Permission', 'Please allow location access to use your current location.');
+        await SafeFeedbackDialog.showError('Location Permission', 'Please allow location access to use your current location.');
         return;
       }
       final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
@@ -388,7 +393,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       suggestions.clear();
       updateMapZoom(isGroup: isGroup);
     } catch (e) {
-      Get.snackbar('Location Error', e.toString());
+      await SafeFeedbackDialog.showError('Location Error', e);
     }
   }
 

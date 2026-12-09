@@ -17,6 +17,7 @@ import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:fgtracker/app/modules/banners/Views/banner_map_location_picker_screen.dart';
+import 'package:fgtracker/app/modules/banners/Widgets/banner_status_dialog.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -24,7 +25,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -183,7 +183,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   Future<void> _applyCouponCode(String rawCode) async {
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty) {
-      Fluttertoast.showToast(msg: 'Enter a coupon code');
+      await BannerStatusDialog.showInfo(
+        context,
+        title: 'Coupon Required',
+        message: 'Please enter a coupon code to apply.',
+      );
       return;
     }
     FocusScope.of(context).unfocus();
@@ -200,13 +204,19 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         _couponCtrl.text = res.code;
         _pendingBannerId = null; // Force fresh order with coupon
       });
-      Fluttertoast.showToast(
-        msg:
-            'Coupon ${res.code} applied! Saved ${widget.plan.pricing.formatAmount(res.discountAmount)}',
+      await BannerStatusDialog.showSuccess(
+        context,
+        title: 'Coupon Applied',
+        message:
+            'Coupon ${res.code} applied! You saved ${widget.plan.pricing.formatAmount(res.discountAmount)}.',
       );
     } catch (e) {
       if (mounted) {
-        Fluttertoast.showToast(msg: e.toString());
+        await BannerStatusDialog.showError(
+          context,
+          title: 'Coupon Not Applicable',
+          message: e,
+        );
       }
     } finally {
       if (mounted) setState(() => _applyingCoupon = false);
@@ -272,7 +282,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _loadingSlots = false);
-        Fluttertoast.showToast(msg: 'Failed to check slots: $e');
+        BannerStatusDialog.showError(
+          context,
+          title: 'Slot Availability Error',
+          message: e,
+        );
       }
     }
   }
@@ -361,17 +375,27 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
   Future<void> _startCheckout() async {
     if (_targetScope != 'all' && _selectedLocations.isEmpty) {
-      Fluttertoast.showToast(
-        msg: 'Please select at least 1 location from Google Map',
+      await BannerStatusDialog.showInfo(
+        context,
+        title: 'Location Required',
+        message: 'Please select at least 1 location from Google Live Map.',
       );
       return;
     }
     if (_selectedSlot == null) {
-      Fluttertoast.showToast(msg: 'Please select an available slide slot');
+      await BannerStatusDialog.showInfo(
+        context,
+        title: 'Slide Required',
+        message: 'Please select an available slide slot.',
+      );
       return;
     }
     if (!_isRenew && _pickedImage == null) {
-      Fluttertoast.showToast(msg: 'Please upload a banner image');
+      await BannerStatusDialog.showInfo(
+        context,
+        title: 'Banner Image Required',
+        message: 'Please upload a banner image before continuing.',
+      );
       return;
     }
     if (!_isRenew && !_formKey.currentState!.validate()) return;
@@ -462,7 +486,48 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       _pendingBannerId = null;
       if (mounted) {
         setState(() => _isSubmitting = false);
-        Fluttertoast.showToast(msg: e.toString());
+        final errStr = e.toString();
+        if (errStr.toLowerCase().contains('unpaid banner drafts')) {
+          final clearAndRetry = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Unpaid Drafts Limit Reached'),
+              content: const Text(
+                'You have 2 old unpaid banner drafts holding slots. Cancel those unpaid drafts and continue with this banner?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Not Now'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Cancel Old Drafts & Retry'),
+                ),
+              ],
+            ),
+          );
+          if (clearAndRetry == true && mounted) {
+            try {
+              await BannerRepo.clearUnpaidDrafts();
+              if (mounted) await _startCheckout();
+            } catch (clearErr) {
+              if (mounted) {
+                await BannerStatusDialog.showError(
+                  context,
+                  title: 'Could Not Clear Drafts',
+                  message: clearErr,
+                );
+              }
+            }
+          }
+        } else {
+          await BannerStatusDialog.showError(
+            context,
+            title: 'Checkout Failed',
+            message: errStr,
+          );
+        }
       }
     }
   }
@@ -609,7 +674,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   void _continueFromSlot() {
     if (!_hasValidTargeting) return;
     if (_selectedSlot == null) {
-      Fluttertoast.showToast(msg: 'Please select an available slide slot');
+      BannerStatusDialog.showInfo(
+        context,
+        title: 'Slide Required',
+        message: 'Please select an available slide slot.',
+      );
       return;
     }
     if (_isRenew) {
@@ -656,7 +725,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   void _showDarkValidationToast(String message) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) {
-      Fluttertoast.showToast(msg: message);
+      BannerStatusDialog.showInfo(
+        context,
+        title: 'Check Your Details',
+        message: message,
+      );
       return;
     }
     messenger.clearSnackBars();

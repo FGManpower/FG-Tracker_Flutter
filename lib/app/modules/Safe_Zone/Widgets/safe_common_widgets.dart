@@ -17,6 +17,195 @@ class SafeColors {
   static const Color border = Color(0xFFE8E6F0);
 }
 
+class SafeFeedbackDialog {
+  static String cleanMessage(dynamic raw) {
+    var msg = raw?.toString().trim() ?? 'Something went wrong. Please try again.';
+    msg = msg.replaceFirst(RegExp(r'^Exception:\s*', caseSensitive: false), '');
+    msg = msg.replaceFirst(RegExp(r'^DioException\s*\[[^\]]*\]:\s*', caseSensitive: false), '');
+    if (msg.isEmpty) return 'Something went wrong. Please try again.';
+    return msg;
+  }
+
+  static Future<void> showError(
+    String title,
+    dynamic error, {
+    String buttonText = 'Got It',
+    VoidCallback? onPressed,
+  }) async {
+    final msg = cleanMessage(error);
+    if (Get.isDialogOpen == true) {
+      Get.back();
+    }
+    await Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        backgroundColor: Colors.white,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 54.r,
+                height: 54.r,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFEE2E2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  color: const Color(0xFFDC2626),
+                  size: 30.r,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                msg,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interRegular,
+                  fontSize: 13.sp,
+                  height: 1.4,
+                  color: const Color(0xFF4B5563),
+                ),
+              ),
+              SizedBox(height: 18.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.back();
+                    onPressed?.call();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC2626),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    buttonText,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: true,
+    );
+  }
+
+  static Future<void> showSuccess(
+    String title,
+    String message, {
+    String buttonText = 'OK',
+    VoidCallback? onPressed,
+  }) async {
+    if (Get.isDialogOpen == true) {
+      Get.back();
+    }
+    await Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        backgroundColor: Colors.white,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 54.r,
+                height: 54.r,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFDCFCE7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: const Color(0xFF16A34A),
+                  size: 30.r,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interRegular,
+                  fontSize: 13.sp,
+                  height: 1.4,
+                  color: const Color(0xFF4B5563),
+                ),
+              ),
+              SizedBox(height: 18.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.back();
+                    onPressed?.call();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafeColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    buttonText,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: true,
+    );
+  }
+}
+
 class SafeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String? subtitle;

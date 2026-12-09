@@ -1,0 +1,430 @@
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+
+class SafeTrialOverviewScreen extends StatefulWidget {
+  const SafeTrialOverviewScreen({super.key});
+
+  @override
+  State<SafeTrialOverviewScreen> createState() => _SafeTrialOverviewScreenState();
+}
+
+class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
+  bool _loading = true;
+  bool _activating = false;
+  List<SafeSubscriptionModel> _owned = [];
+  List<dynamic> _trials = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  Future<void> _loadState() async {
+    setState(() => _loading = true);
+    try {
+      final res = await SafeModuleRepo.getMySubscriptions();
+      if (!mounted) return;
+      setState(() {
+        _owned = res.owned;
+        _trials = res.trials;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Map<String, dynamic>? _trialFor(String featureType) {
+    for (final t in _trials) {
+      if (t is Map && t['featureType']?.toString() == featureType) {
+        return Map<String, dynamic>.from(t);
+      }
+    }
+    return null;
+  }
+
+  bool _isTrialActive(String featureType) {
+    final t = _trialFor(featureType);
+    if (t == null || t['status']?.toString() != 'active') return false;
+    final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
+    return exp == null || exp.isAfter(DateTime.now());
+  }
+
+  int _trialDaysLeft(String featureType) {
+    final t = _trialFor(featureType);
+    final exp = DateTime.tryParse(t?['expiresAt']?.toString() ?? '');
+    if (exp == null) return 0;
+    return exp.difference(DateTime.now()).inDays.clamp(0, 7);
+  }
+
+  bool get _hasActiveSubscription =>
+      _owned.any((s) => s.status == 'active' && (s.expiresAt == null || s.expiresAt!.isAfter(DateTime.now())));
+
+  bool get _hasAnyActiveTrial => _isTrialActive('safe_zone') || _isTrialActive('safe_route');
+
+  bool get _canStartAnyTrial => _trialFor('safe_zone') == null || _trialFor('safe_route') == null;
+
+  bool get _canOpenDashboard => _hasActiveSubscription || _hasAnyActiveTrial;
+
+  Future<void> _activateFreeTrials() async {
+    if (_activating) return;
+    setState(() => _activating = true);
+    try {
+      if (_trialFor('safe_zone') == null) {
+        await SafeModuleRepo.startTrial(featureType: 'safe_zone');
+      }
+      if (_trialFor('safe_route') == null) {
+        await SafeModuleRepo.startTrial(featureType: 'safe_route');
+      }
+      await _loadState();
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        Get.find<SafetyDashboardController>().loadDashboardData();
+      }
+      await SafeFeedbackDialog.showSuccess('Free Trial Activated', 'Your 7-day Safe Zone & Safe Route free trial is now active.');
+    } catch (e) {
+      await SafeFeedbackDialog.showError('Free Trial', e);
+    } finally {
+      if (mounted) setState(() => _activating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: SafeColors.bg,
+      appBar: const SafeAppBar(
+        title: 'Safe Zone & Safe Route',
+        subtitle: '7-Day Free Trial & Feature Overview',
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: SafeColors.primary))
+          : RefreshIndicator(
+              onRefresh: _loadState,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 100.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeroCard(),
+                    SizedBox(height: 14.h),
+                    _buildTrialDetailsCard(),
+                    SizedBox(height: 14.h),
+                    _buildFeaturesCard(),
+                    SizedBox(height: 14.h),
+                    _buildPlansLinkCard(),
+                  ],
+                ),
+              ),
+            ),
+      bottomNavigationBar: _loading ? null : _buildBottomBar(),
+    );
+  }
+
+  Widget _buildHeroCard() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF5B4CF5), Color(0xFF4338CA)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(Icons.shield_rounded, color: Colors.white, size: 26.r),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Real-Time Safety Monitoring',
+                      style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Geofences, Live Route Corridors & Instant Alerts',
+                      style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            'Protect employees, field staff, and family members with live map tracking, custom boundaries, and consent-based monitoring.',
+            style: TextStyle(color: Colors.white.withOpacity(0.92), fontSize: 12.5.sp, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrialDetailsCard() {
+    final szTrial = _trialFor('safe_zone');
+    final srTrial = _trialFor('safe_route');
+
+    Widget statusPill(String label, Map<String, dynamic>? trial, bool active, int days) {
+      final Color bg;
+      final Color fg;
+      final String text;
+      if (trial == null) {
+        bg = const Color(0xFFEDE9FE);
+        fg = SafeColors.primary;
+        text = '7 Days Free';
+      } else if (active) {
+        bg = const Color(0xFFDCFCE7);
+        fg = Colors.green.shade800;
+        text = 'Active ($days d left)';
+      } else {
+        bg = const Color(0xFFFEE2E2);
+        fg = Colors.red.shade700;
+        text = 'Expired';
+      }
+
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10.r)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('$label: ', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: fg)),
+            Text(text, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: fg)),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: SafeColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.card_giftcard_rounded, color: SafeColors.primary, size: 20.r),
+              SizedBox(width: 8.w),
+              Text('Free Trial Details', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              statusPill('Safe Zone', szTrial, _isTrialActive('safe_zone'), _trialDaysLeft('safe_zone')),
+              statusPill('Safe Route', srTrial, _isTrialActive('safe_route'), _trialDaysLeft('safe_route')),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          _bullet('7 Days Free Access for both Safe Zone & Safe Route'),
+          _bullet('Create up to 2 active monitors & track up to 2 members'),
+          _bullet('Includes live map tracking, Accept/Reject consent & push alerts'),
+          if (_canStartAnyTrial) ...[
+            SizedBox(height: 12.h),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _activating ? null : _activateFreeTrials,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SafeColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(_activating ? 'Activating...' : 'Start 7-Day Free Trial'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeaturesCard() {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: SafeColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('What You Get', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+          SizedBox(height: 10.h),
+          _featureRow(
+            Icons.radar_rounded,
+            'Safe Zone (Circle & Polygon)',
+            'Draw 50m+ circular zones or custom polygon shapes with optional active schedules.',
+          ),
+          _featureRow(
+            Icons.alt_route_rounded,
+            'Safe Route (5 Modes + Custom)',
+            'Track Driving, Bike, Walking, Cycling, or Custom waypoint corridors with deviation alerts.',
+          ),
+          _featureRow(
+            Icons.my_location_rounded,
+            'Real-Time Live Tracking Map',
+            'Watch live movement and status (Inside, Outside, On Route, Deviated, Arrived) on your map.',
+          ),
+          _featureRow(
+            Icons.verified_user_outlined,
+            'Consent & Smart Alerts',
+            'Members can Accept or Reject requests; 3-ping anti-jitter filtering prevents false alarms.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlansLinkCard() {
+    return InkWell(
+      onTap: () async {
+        await Get.to(() => const SafePlansScreen(showContinueToDashboard: true));
+        _loadState();
+      },
+      child: Container(
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: SafeColors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.workspace_premium_rounded, color: Colors.amber.shade700, size: 24.r),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Single & Group Paid Plans', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Need more seats or unlimited monitors? Compare plans & pricing',
+                    style: TextStyle(fontSize: 11.5.sp, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return Container(
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -3)),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                onPressed: _canOpenDashboard
+                    ? () => Get.off(() => SafetyDashboardView())
+                    : (_canStartAnyTrial
+                        ? _activateFreeTrials
+                        : () => Get.to(() => const SafePlansScreen(showContinueToDashboard: true))),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SafeColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 13.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: Text(
+                  _canOpenDashboard
+                      ? 'Open Safe Zone & Route'
+                      : (_canStartAnyTrial ? 'Start Free Trial' : 'View Plans & Upgrade'),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bullet(String text) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 4.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.check_circle_rounded, color: Colors.green.shade600, size: 16.r),
+          SizedBox(width: 8.w),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700))),
+        ],
+      ),
+    );
+  }
+
+  Widget _featureRow(IconData icon, String title, String desc) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: EdgeInsets.all(8.r),
+            decoration: BoxDecoration(
+              color: SafeColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Icon(icon, color: SafeColors.primary, size: 18.r),
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
+                SizedBox(height: 2.h),
+                Text(desc, style: TextStyle(fontSize: 11.5.sp, color: Colors.grey.shade600, height: 1.3)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

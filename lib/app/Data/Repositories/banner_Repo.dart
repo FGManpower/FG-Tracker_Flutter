@@ -509,6 +509,10 @@ class BannerRepo {
     await HttpUtil().Authdelete(Urls.bannerDeleteDraft(bannerId));
   }
 
+  static Future<void> clearUnpaidDrafts() async {
+    await HttpUtil().Authdelete(Urls.bannerClearUnpaidDrafts);
+  }
+
   static Future<void> trackEvent(int bannerId, String event) async {
     try {
       await HttpUtil().post(

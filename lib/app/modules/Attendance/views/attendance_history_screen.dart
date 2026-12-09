@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Data/Repositories/attendance_repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_poll_model.dart';
 import 'package:fgtracker/app/modules/Attendance/views/view_attendance_sheet.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/components/member_progress_row.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/components/segmented_pill.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/components/stat_card.dart';
@@ -9,7 +10,6 @@ import 'package:fgtracker/app/modules/Attendance/widgets/components/status_chip.
 import 'package:fgtracker/theme/attendance_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 
 class AttendanceHistoryScreen extends StatefulWidget {
@@ -88,7 +88,13 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
           .toList();
       if (mounted) setState(() => _polls = parsed);
     } catch (e) {
-      if (mounted) Fluttertoast.showToast(msg: e.toString());
+      if (mounted) {
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Failed to Load History',
+          message: e,
+        );
+      }
     } finally {
       if (mounted) setState(() => _loadingPolls = false);
     }
@@ -106,7 +112,13 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
           .toList();
       if (mounted) setState(() => _schedules = parsed);
     } catch (e) {
-      if (mounted) Fluttertoast.showToast(msg: e.toString());
+      if (mounted) {
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Failed to Load Schedules',
+          message: e,
+        );
+      }
     } finally {
       if (mounted) setState(() => _loadingSchedules = false);
     }
@@ -137,10 +149,22 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
       AttendanceScheduleModel s, String newStatus) async {
     try {
       await AttendanceRepo.updateScheduleStatus(s.id, newStatus);
-      Fluttertoast.showToast(msg: 'Schedule marked $newStatus');
+      if (mounted) {
+        AttendanceFeedbackDialog.showSuccess(
+          context: context,
+          title: 'Schedule Updated',
+          message: 'Schedule marked $newStatus.',
+        );
+      }
       _loadSchedules();
     } catch (e) {
-      Fluttertoast.showToast(msg: e.toString());
+      if (mounted) {
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Update Failed',
+          message: e,
+        );
+      }
     }
   }
 

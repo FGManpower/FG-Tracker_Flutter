@@ -5,13 +5,13 @@ import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.da
 import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
     if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_order_summary_v2_body.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 
 class AttendanceOrderSummaryScreen extends StatefulWidget {
   final AttendancePlanModel plan;
@@ -94,7 +94,11 @@ class _AttendanceOrderSummaryScreenState
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Order Summary Error',
+          message: e,
+        );
       }
     }
   }
@@ -161,7 +165,11 @@ class _AttendanceOrderSummaryScreenState
     } catch (e) {
       if (mounted) {
         setState(() => _paying = false);
-        Fluttertoast.showToast(msg: e.toString());
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Payment Error',
+          message: e,
+        );
       }
     }
   }
@@ -320,7 +328,11 @@ class _AttendanceOrderSummaryScreenState
     } catch (e) {
       if (mounted) {
         setState(() => _paying = false);
-        Fluttertoast.showToast(msg: e.toString().replaceFirst('Exception: ', ''));
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Purchase Failed',
+          message: e,
+        );
       }
     }
   }

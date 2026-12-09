@@ -16,6 +16,7 @@ import '../../../modules/Attendance/views/attendance_order_summary_screen.dart';
 import '../../../modules/Attendance/views/attendance_plan_details_screen.dart';
 import '../../../modules/Attendance/views/attendance_safe_zone_picker_screen.dart';
 import '../../../modules/Attendance/views/attendance_trial_details_screen.dart';
+import '../../../modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import '../../../modules/Attendance/widgets/components/day_chip.dart';
 import '../../../modules/Attendance/widgets/components/picker_tile.dart';
 import '../../../modules/Attendance/widgets/components/segmented_pill.dart';
@@ -236,12 +237,10 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
   void _addOption() {
     if (_options.length >= _maxOptions) {
-      Get.snackbar(
-        appL10n.attendance_limitReached,
-        appL10n.attendance_maxOptions(_maxOptions),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: const Color(0xFFF1F5F9),
-        colorText: const Color(0xFF0F172A),
+      AttendanceFeedbackDialog.showWarning(
+        context: context,
+        title: appL10n.attendance_limitReached,
+        message: appL10n.attendance_maxOptions(_maxOptions),
       );
       return;
     }
@@ -322,17 +321,10 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
   }
 
   void _showError(String title, String message) {
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: const Color(0xFFEF4444),
-      colorText: Colors.white,
-      margin: EdgeInsets.symmetric(
-        horizontal: 16.w,
-        vertical: 12.h,
-      ),
-      borderRadius: 12.r,
+    AttendanceFeedbackDialog.showError(
+      context: mounted ? context : null,
+      title: title,
+      message: message,
     );
   }
 
@@ -554,20 +546,13 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
         if (!mounted) return;
 
+        final startFormatted = _startTime.value.format(context);
         Navigator.pop(context);
 
-        Get.snackbar(
-          'Schedule Created',
-          'Attendance will auto-post 30 min before '
-              '${_startTime.value.format(context)} daily.',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: const Color(0xFF5A3EFE),
-          colorText: Colors.white,
-          margin: EdgeInsets.symmetric(
-            horizontal: 16.w,
-            vertical: 12.h,
-          ),
-          borderRadius: 12.r,
+        AttendanceFeedbackDialog.showSuccess(
+          title: 'Schedule Created',
+          message:
+              'Attendance will auto-post 30 min before $startFormatted daily.',
         );
         return;
       }
@@ -610,17 +595,9 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       Navigator.pop(context);
       rtLog("[ATTENDANCE_DEBUG] sheet closed");
 
-      Get.snackbar(
-        appL10n.attendance_created,
-        appL10n.attendance_sentToGroup,
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: const Color(0xFF5A3EFE),
-        colorText: Colors.white,
-        margin: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical: 12.h,
-        ),
-        borderRadius: 12.r,
+      AttendanceFeedbackDialog.showSuccess(
+        title: appL10n.attendance_created,
+        message: appL10n.attendance_sentToGroup,
       );
     } catch (error, stackTrace) {
       rtLog(

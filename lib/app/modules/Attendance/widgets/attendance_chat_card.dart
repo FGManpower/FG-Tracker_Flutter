@@ -14,6 +14,7 @@ import '../views/attendance_camera_screen.dart';
 import 'components/attendance_card.dart';
 import 'components/poll_option_bar.dart';
 import 'components/status_chip.dart';
+import 'attendance_feedback_dialog.dart';
 
 class AttendanceChatCard extends StatefulWidget {
   final int pollId;
@@ -435,15 +436,19 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   }
 
   void _showSnack(String title, String message, {bool isError = false}) {
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: isError ? _error : _accent,
-      colorText: Colors.white,
-      margin: EdgeInsets.all(16.w),
-      borderRadius: 12.r,
-    );
+    if (isError) {
+      AttendanceFeedbackDialog.showError(
+        context: mounted ? context : null,
+        title: title,
+        message: message,
+      );
+    } else {
+      AttendanceFeedbackDialog.showSuccess(
+        context: mounted ? context : null,
+        title: title,
+        message: message,
+      );
+    }
   }
 
   @override

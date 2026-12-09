@@ -118,9 +118,20 @@ class AppleIapService {
     if (!available) {
       throw Exception('Apple In-App Purchase is not available on this device.');
     }
-    final resp = await _iap.queryProductDetails({productId});
-    if (resp.error != null) {
-      throw Exception(resp.error!.message);
+
+    ProductDetailsResponse? resp;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      resp = await _iap.queryProductDetails({productId});
+      if (resp.error == null) break;
+      if (attempt == 0) {
+        await Future.delayed(const Duration(milliseconds: 600));
+      }
+    }
+
+    if (resp!.error != null) {
+      throw Exception(
+        '${resp.error!.message} (Check Sandbox/App Store sign-in & Paid Apps Agreement)',
+      );
     }
     if (resp.productDetails.isEmpty) {
       return null;

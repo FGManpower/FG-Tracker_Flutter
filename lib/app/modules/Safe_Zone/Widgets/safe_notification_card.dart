@@ -69,8 +69,10 @@ class SafeNotificationOverlay {
             } else {
               await SafeModuleRepo.respondToSafeRoute(refId, 'reject');
             }
-            Get.snackbar('Declined', 'You declined tracking for "$refName".');
-          } catch (_) {}
+            await SafeFeedbackDialog.showSuccess('Declined', 'You declined tracking for "$refName".');
+          } catch (e) {
+            await SafeFeedbackDialog.showError('Error', e);
+          }
         },
         onAccept: () async {
           Get.closeCurrentSnackbar();
@@ -81,8 +83,10 @@ class SafeNotificationOverlay {
             } else {
               await SafeModuleRepo.respondToSafeRoute(refId, 'accept');
             }
-            Get.snackbar('Accepted', 'Live tracking enabled for "$refName".');
-          } catch (_) {}
+            await SafeFeedbackDialog.showSuccess('Accepted', 'Live tracking enabled for "$refName".');
+          } catch (e) {
+            await SafeFeedbackDialog.showError('Error', e);
+          }
         },
         onDismiss: () {
           Get.closeCurrentSnackbar();

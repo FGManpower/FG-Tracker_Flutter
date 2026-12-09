@@ -21,6 +21,7 @@ import '../controller/attendance_controller.dart';
 import '../models/attendance_poll_model.dart';
 import '../widgets/components/segmented_pill.dart';
 import '../widgets/components/status_chip.dart';
+import '../widgets/attendance_feedback_dialog.dart';
 
 /// Voter filter: all responded, one option, or members who haven't voted.
 class _VoterFilter {
@@ -270,14 +271,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
   }
 
   void _showError(String title, String message) {
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: const Color(0xFFEF4444),
-      colorText: Colors.white,
-      margin: EdgeInsets.all(16.w),
-      borderRadius: 12.r,
+    AttendanceFeedbackDialog.showError(
+      context: mounted ? context : null,
+      title: title,
+      message: message,
     );
   }
 
@@ -453,13 +450,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
             bytes: await file.readAsBytes(),
           );
           if (savedPath != null && mounted) {
-            Get.snackbar(
-              appL10n.attendance_reportSaved,
-              fileName,
-              snackPosition: SnackPosition.TOP,
-              backgroundColor: const Color(0xFF16A34A),
-              colorText: Colors.white,
-              margin: EdgeInsets.all(16.w),
+            AttendanceFeedbackDialog.showSuccess(
+              context: context,
+              title: appL10n.attendance_reportSaved,
+              message: fileName,
             );
           }
           break;

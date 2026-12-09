@@ -52,17 +52,17 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (_isGroup && controller.selectedGroupId.value == null) {
-        Get.snackbar('Select Group', 'Please select a group you admin.');
+        SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin.');
         return;
       }
       if (!_isGroup && controller.selectedTargetUserId.value == null) {
-        Get.snackbar('Select Member', 'Please select a member to monitor.');
+        SafeFeedbackDialog.showError('Select Member', 'Please select a member to monitor.');
         return;
       }
     } else if (_currentStep == 1) {
       if (controller.isPolygonMode.value &&
           controller.polygonPoints.length < 3) {
-        Get.snackbar('Polygon Boundary', 'Tap at least 3 corners on the map.');
+        SafeFeedbackDialog.showError('Polygon Boundary', 'Tap at least 3 corners on the map.');
         return;
       }
     }

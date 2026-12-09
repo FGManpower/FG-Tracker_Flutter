@@ -69,9 +69,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     try {
       await SafeModuleRepo.updateSafeZone(z.id, {'isActive': !z.isActive});
       await _loadAll();
-      Get.snackbar('Safe Zone', '${z.name} ${!z.isActive ? 'activated' : 'paused'}.');
+      await SafeFeedbackDialog.showSuccess(
+          'Safe Zone Updated', '${z.name} ${!z.isActive ? 'activated' : 'paused'}.');
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      await SafeFeedbackDialog.showError('Error', e);
     }
   }
 
@@ -201,9 +202,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     try {
       await SafeModuleRepo.deleteSafeZone(z.id);
       await _loadAll();
-      Get.snackbar('Safe Zone', '${z.name} deleted.');
+      await SafeFeedbackDialog.showSuccess('Safe Zone Deleted', '${z.name} deleted.');
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      await SafeFeedbackDialog.showError('Error', e);
     }
   }
 
@@ -224,9 +225,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     try {
       await SafeModuleRepo.updateSafeRoute(r.id, {'status': status});
       await _loadAll();
-      Get.snackbar('Safe Route', '${r.name} marked as $status.');
+      await SafeFeedbackDialog.showSuccess('Safe Route Updated', '${r.name} marked as $status.');
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      await SafeFeedbackDialog.showError('Error', e);
     }
   }
 
@@ -242,14 +243,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     try {
       await SafeModuleRepo.respondToSafeZone(z.id, action);
       await _loadAll();
-      Get.snackbar(
+      await SafeFeedbackDialog.showSuccess(
         action == 'accept' ? 'Accepted' : 'Declined',
         action == 'accept'
             ? 'Live tracking is now enabled for "${z.name}".'
             : 'You declined tracking for "${z.name}".',
       );
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      await SafeFeedbackDialog.showError('Error', e);
     }
   }
 
@@ -257,14 +258,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     try {
       await SafeModuleRepo.respondToSafeRoute(r.id, action);
       await _loadAll();
-      Get.snackbar(
+      await SafeFeedbackDialog.showSuccess(
         action == 'accept' ? 'Accepted' : 'Declined',
         action == 'accept'
             ? 'Live tracking is now enabled for "${r.name}".'
             : 'You declined tracking for "${r.name}".',
       );
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      await SafeFeedbackDialog.showError('Error', e);
     }
   }
 
@@ -1260,14 +1261,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                           }
 
                                           await _loadAll();
-                                          Get.snackbar(
-                                            'Safe Zone',
+                                          await SafeFeedbackDialog.showSuccess(
+                                            'Safe Zone Deleted',
                                             '${z.name} deleted.',
                                           );
                                         } catch (e) {
-                                          Get.snackbar(
+                                          await SafeFeedbackDialog.showError(
                                             'Error',
-                                            e.toString(),
+                                            e,
                                           );
                                         } finally {
                                           removing.value = false;
@@ -1375,14 +1376,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                           }
 
                                           await _loadAll();
-                                          Get.snackbar(
-                                            'Updated',
+                                          await SafeFeedbackDialog.showSuccess(
+                                            'Safe Zone Updated',
                                             'Safe Zone updated successfully.',
                                           );
                                         } catch (e) {
-                                          Get.snackbar(
+                                          await SafeFeedbackDialog.showError(
                                             'Error',
-                                            e.toString(),
+                                            e,
                                           );
                                         } finally {
                                           saving.value = false;
@@ -1636,9 +1637,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                 await SafeModuleRepo.updateSafeRoute(r.id, payload);
                                 Get.back();
                                 await _loadAll();
-                                Get.snackbar('Updated', 'Safe Route updated successfully.');
+                                await SafeFeedbackDialog.showSuccess(
+                                    'Safe Route Updated', 'Safe Route updated successfully.');
                               } catch (e) {
-                                Get.snackbar('Error', e.toString());
+                                await SafeFeedbackDialog.showError('Error', e);
                               } finally {
                                 saving.value = false;
                               }

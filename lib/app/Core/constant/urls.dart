@@ -68,6 +68,8 @@ class Urls {
       '${ConstRes.aBaseUrl}banners/my-banners/$id/renew';
   static String bannerDeleteDraft(int id) =>
       '${ConstRes.aBaseUrl}banners/my-banners/$id';
+  static const String bannerClearUnpaidDrafts =
+      '${ConstRes.aBaseUrl}banners/my-banners/unpaid-drafts';
   static String bannerTrack(int id) => '${ConstRes.aBaseUrl}banners/$id/track';
   static const String getAllGroup = '${ConstRes.aBaseUrl}get-all-group';
   static const String recentCallHistory = '${ConstRes.aBaseUrl}history'

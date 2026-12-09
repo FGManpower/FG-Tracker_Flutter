@@ -101,7 +101,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
           _couponError = e.toString();
           _appliedCoupon = null;
         } else {
-          Get.snackbar('Order Summary', e.toString());
+          SafeFeedbackDialog.showError('Order Summary', e);
         }
       });
     }
@@ -157,7 +157,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       });
     } catch (e) {
       if (mounted) setState(() => _isPaying = false);
-      Get.snackbar('Payment Error', e.toString());
+      SafeFeedbackDialog.showError('Payment Error', e);
     }
   }
 
@@ -206,8 +206,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      Get.snackbar(
-          'Payment Error', e.toString().replaceFirst('Exception: ', ''));
+      SafeFeedbackDialog.showError('Payment Error', e);
     } finally {
       if (mounted) setState(() => _isPaying = false);
     }
@@ -835,7 +834,9 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             ),
             SizedBox(width: 5.w),
             Text(
-              'UPI, Cards & Netbanking · Secured by Razorpay',
+              Platform.isIOS
+                  ? 'Secured by Apple In-App Purchase'
+                  : 'UPI, Cards & Netbanking · Secured by Razorpay',
               style: TextStyle(
                 fontSize: 11.sp.clamp(10.0, 12.0),
                 color: SafetyA4Colors.textSecondary,

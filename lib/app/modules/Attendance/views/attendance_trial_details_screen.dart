@@ -4,9 +4,9 @@ import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_
 import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_plan_details_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_trial_v2_body.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 
 class AttendanceTrialDetailsScreen extends StatefulWidget {
   final int? groupId;
@@ -65,12 +65,23 @@ class _AttendanceTrialDetailsScreenState
     setState(() => _startingTrial = true);
     try {
       final res = await TrialOverviewRepo.startModuleTrial('attendance');
-      Fluttertoast.showToast(
-        msg: res['message']?.toString() ?? '7-day free Attendance trial started!',
-      );
+      if (mounted) {
+        await AttendanceFeedbackDialog.showSuccess(
+          context: context,
+          title: 'Trial Activated',
+          message:
+              res['message']?.toString() ?? '7-day free Attendance trial started!',
+        );
+      }
       await _loadOverview();
     } catch (e) {
-      Fluttertoast.showToast(msg: e.toString());
+      if (mounted) {
+        AttendanceFeedbackDialog.showError(
+          context: context,
+          title: 'Could Not Start Trial',
+          message: e,
+        );
+      }
     } finally {
       if (mounted) setState(() => _startingTrial = false);
     }
@@ -99,7 +110,11 @@ class _AttendanceTrialDetailsScreenState
     final match = plansRes.plans.where((p) => p.id == sub.planId).toList();
     if (!mounted) return;
     if (match.isEmpty && plansRes.plans.isEmpty) {
-      Fluttertoast.showToast(msg: 'Plan no longer available. Pick a new plan.');
+      AttendanceFeedbackDialog.showWarning(
+        context: context,
+        title: 'Plan Unavailable',
+        message: 'Plan no longer available. Please pick a new plan.',
+      );
       _openPlans();
       return;
     }

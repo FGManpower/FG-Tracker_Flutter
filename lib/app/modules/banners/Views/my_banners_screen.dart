@@ -7,11 +7,11 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
+import 'package:fgtracker/app/modules/banners/Widgets/banner_status_dialog.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -66,7 +66,11 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        Fluttertoast.showToast(msg: 'Unable to load banners: $e');
+        BannerStatusDialog.showError(
+          context,
+          title: 'Unable to Load Banners',
+          message: e,
+        );
       }
     }
   }
@@ -161,10 +165,88 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
 
     try {
       await BannerRepo.requestRefund(ad.id);
-      Fluttertoast.showToast(msg: 'Refund initiated successfully');
+      if (mounted) {
+        await BannerStatusDialog.showSuccess(
+          context,
+          title: 'Refund Initiated',
+          message: 'Your refund has been initiated and the slot is now released.',
+        );
+      }
       _loadAds();
     } catch (e) {
-      Fluttertoast.showToast(msg: 'Refund failed: $e');
+      if (mounted) {
+        await BannerStatusDialog.showError(
+          context,
+          title: 'Refund Failed',
+          message: e,
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteDraft(UserBannerAdModel ad) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Cancel Unpaid Draft?',
+          style: TextStyle(
+            fontSize: 17,
+            fontFamily: FontFamily.interBold,
+            fontWeight: FontWeight.w700,
+            color: _textPrimary,
+          ),
+        ),
+        content: Text(
+          'Cancel "${ad.title}" on Slide ${ad.slotNumber}? This will release the unpaid draft slot.',
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontFamily: FontFamily.interRegular,
+            color: _textMuted,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.darkRed,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cancel Draft'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    try {
+      await BannerRepo.deleteDraft(ad.id);
+      if (mounted) {
+        await BannerStatusDialog.showSuccess(
+          context,
+          title: 'Draft Cancelled',
+          message: 'Unpaid banner draft has been cancelled and the slot is released.',
+        );
+      }
+      _loadAds();
+    } catch (e) {
+      if (mounted) {
+        await BannerStatusDialog.showError(
+          context,
+          title: 'Failed to Cancel Draft',
+          message: e,
+        );
+      }
     }
   }
 
@@ -283,12 +365,22 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                             imageFile: newImage,
                           );
                           if (ctx.mounted) Navigator.pop(ctx);
-                          Fluttertoast.showToast(
-                            msg: 'Resubmitted for Admin approval',
-                          );
+                          if (mounted) {
+                            await BannerStatusDialog.showSuccess(
+                              context,
+                              title: 'Resubmitted',
+                              message: 'Your updated banner has been submitted for Admin approval.',
+                            );
+                          }
                           _loadAds();
                         } catch (e) {
-                          Fluttertoast.showToast(msg: 'Resubmit failed: $e');
+                          if (ctx.mounted) {
+                            await BannerStatusDialog.showError(
+                              ctx,
+                              title: 'Resubmit Failed',
+                              message: e,
+                            );
+                          }
                         }
                       },
                       child: const Text(
@@ -652,6 +744,32 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                   'Claim refund',
                   style: TextStyle(
                     fontSize: 13,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (ad.status == 'pending_payment') ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.darkRed,
+                  side: BorderSide(color: AppColors.darkRed.withValues(alpha: 0.5)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => _confirmDeleteDraft(ad),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: const Text(
+                  'Cancel Unpaid Draft',
+                  style: TextStyle(
+                    fontSize: 13.5,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
                   ),

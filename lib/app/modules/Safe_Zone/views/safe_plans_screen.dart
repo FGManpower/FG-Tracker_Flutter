@@ -80,13 +80,13 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     try {
       await SafeModuleRepo.startTrial(featureType: _featureType);
       await _loadPlans();
-      Get.snackbar(
+      await SafeFeedbackDialog.showSuccess(
           'Trial Started', '7-day free trial activated for $_featureType.');
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
     } catch (e) {
-      Get.snackbar('Free Trial', e.toString());
+      await SafeFeedbackDialog.showError('Free Trial', e);
     } finally {
       if (mounted) setState(() => _isStartingTrial = false);
     }

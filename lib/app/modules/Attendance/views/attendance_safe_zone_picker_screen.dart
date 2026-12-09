@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/theme/attendance_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -185,7 +185,11 @@ class _AttendanceSafeZonePickerScreenState
       final first = _suggestions.first;
       await _selectSuggestion(first);
     } else {
-      Fluttertoast.showToast(msg: 'Location not found. Try a fuller address.');
+      AttendanceFeedbackDialog.showWarning(
+        context: context,
+        title: 'Location Not Found',
+        message: 'Location not found. Try a fuller address or pin it on the map.',
+      );
     }
   }
 

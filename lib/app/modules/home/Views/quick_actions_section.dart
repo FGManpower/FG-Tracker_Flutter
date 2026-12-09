@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 
 import '../../Messages/Views/chatlist_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 // import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
@@ -293,14 +294,14 @@ class QuickActionsSection extends StatelessWidget {
                   isPremium: safeSubscribed,
                   imagePath: "assets/icons/new_action_safe_zone.png",
                   onTap: () async {
-                    // Subscribed → SafetyDashboardView directly;
-                    // Unsubscribed (active trial, expired trial, or not started) → SafePlansScreen (Trial Details & Plans) first.
-                    if (safeSubscribed) {
+                    final hasActiveTrial =
+                        sz?.isTrialActive == true || sr?.isTrialActive == true;
+                    // Subscribed or Active Trial → SafetyDashboardView directly;
+                    // Otherwise → SafeTrialOverviewScreen (Features, 7-day Trial & Plans) first.
+                    if (safeSubscribed || hasActiveTrial) {
                       await Get.to(() => SafetyDashboardView());
                     } else {
-                      await Get.to(() => const SafePlansScreen(
-                            showContinueToDashboard: true,
-                          ));
+                      await Get.to(() => const SafeTrialOverviewScreen());
                     }
                     homeController?.fetchInitializeData();
                   },

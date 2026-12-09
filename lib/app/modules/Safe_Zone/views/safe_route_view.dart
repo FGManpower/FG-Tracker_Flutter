@@ -44,11 +44,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (_isGroup && controller.selectedGroupId.value == null) {
-        Get.snackbar('Select Group', 'Please select a group you admin.');
+        SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin.');
         return;
       }
       if (!_isGroup && controller.selectedTargetUserId.value == null) {
-        Get.snackbar('Select Member', 'Please select a member to monitor.');
+        SafeFeedbackDialog.showError('Select Member', 'Please select a member to monitor.');
         return;
       }
     }
