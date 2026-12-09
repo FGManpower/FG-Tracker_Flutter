@@ -59,7 +59,8 @@ assets/service_account.json
 /scripts/call_qa/
 /scripts/chat_qa/
 
-# Scratch & temporary outputs
+# Scratch, AI & temporary outputs
+/AGENTS.md
 /scratch/
 /Claude outputs/
 
