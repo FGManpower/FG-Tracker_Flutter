@@ -3,6 +3,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -20,6 +21,8 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
   bool _activating = false;
   List<SafeSubscriptionModel> _owned = [];
   List<dynamic> _trials = [];
+  List<SafeZoneModel> _assignedZones = [];
+  List<SafeRouteModel> _assignedRoutes = [];
 
   @override
   void initState() {
@@ -30,11 +33,20 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
   Future<void> _loadState() async {
     setState(() => _loading = true);
     try {
-      final res = await SafeModuleRepo.getMySubscriptions();
+      final results = await Future.wait([
+        SafeModuleRepo.getMySubscriptions(),
+        SafeModuleRepo.getSafeZones().catchError((_) => <SafeZoneModel>[]),
+        SafeModuleRepo.getSafeRoutes().catchError((_) => <SafeRouteModel>[]),
+      ]);
       if (!mounted) return;
+      final subs = results[0] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
+      final zones = (results[1] as List<SafeZoneModel>).where((z) => !z.isCreatedByMe).toList();
+      final routes = (results[2] as List<SafeRouteModel>).where((r) => !r.isCreatedByMe).toList();
       setState(() {
-        _owned = res.owned;
-        _trials = res.trials;
+        _owned = subs.owned;
+        _trials = subs.trials;
+        _assignedZones = zones;
+        _assignedRoutes = routes;
         _loading = false;
       });
     } catch (_) {
@@ -115,6 +127,10 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildHeroCard(),
+                    if (_assignedZones.isNotEmpty || _assignedRoutes.isNotEmpty) ...[
+                      SizedBox(height: 14.h),
+                      _buildAssignedRequestsCard(),
+                    ],
                     SizedBox(height: 14.h),
                     _buildTrialDetailsCard(),
                     SizedBox(height: 14.h),
@@ -177,6 +193,139 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
           Text(
             'Protect employees, field staff, and family members with live map tracking, custom boundaries, and consent-based monitoring.',
             style: TextStyle(color: Colors.white.withOpacity(0.92), fontSize: 12.5.sp, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAssignedRequestsCard() {
+    final pendingZones = _assignedZones.where((z) => z.isConsentPending).toList();
+    final pendingRoutes = _assignedRoutes.where((r) => r.isConsentPending).toList();
+    final totalAssigned = _assignedZones.length + _assignedRoutes.length;
+
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: SafeColors.primary.withOpacity(0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.notifications_active_rounded, color: SafeColors.primary, size: 20.r),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  'Assigned to You ($totalAssigned)',
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+                ),
+              ),
+              TextButton(
+                onPressed: () async {
+                  await Get.to(() => const SafeSavedItemsScreen());
+                  _loadState();
+                },
+                child: const Text('View All'),
+              ),
+            ],
+          ),
+          if (pendingZones.isEmpty && pendingRoutes.isEmpty)
+            Text(
+              'You have $totalAssigned assigned monitor(s). Tap "View All" to check details.',
+              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+            ),
+          ...pendingZones.map((z) => _pendingRequestTile(
+                title: z.name,
+                subtitle: 'Safe Zone by ${z.adminName ?? 'Admin'}',
+                onAccept: () async {
+                  await SafeModuleRepo.respondToSafeZone(z.id, 'accept');
+                  await _loadState();
+                  await SafeFeedbackDialog.showSuccess('Accepted', 'Live tracking enabled for "${z.name}".');
+                },
+                onReject: () async {
+                  await SafeModuleRepo.respondToSafeZone(z.id, 'reject');
+                  await _loadState();
+                  await SafeFeedbackDialog.showSuccess('Declined', 'You declined "${z.name}".');
+                },
+              )),
+          ...pendingRoutes.map((r) => _pendingRequestTile(
+                title: r.name,
+                subtitle: 'Safe Route by ${r.adminName ?? 'Admin'}',
+                onAccept: () async {
+                  await SafeModuleRepo.respondToSafeRoute(r.id, 'accept');
+                  await _loadState();
+                  await SafeFeedbackDialog.showSuccess('Accepted', 'Live tracking enabled for "${r.name}".');
+                },
+                onReject: () async {
+                  await SafeModuleRepo.respondToSafeRoute(r.id, 'reject');
+                  await _loadState();
+                  await SafeFeedbackDialog.showSuccess('Declined', 'You declined "${r.name}".');
+                },
+              )),
+        ],
+      ),
+    );
+  }
+
+  Widget _pendingRequestTile({
+    required String title,
+    required String subtitle,
+    required Future<void> Function() onAccept,
+    required Future<void> Function() onReject,
+  }) {
+    return Container(
+      margin: EdgeInsets.only(top: 8.h),
+      padding: EdgeInsets.all(10.w),
+      decoration: BoxDecoration(
+        color: SafeColors.bg,
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
+          Text(subtitle, style: TextStyle(fontSize: 11.5.sp, color: Colors.grey.shade700)),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () async {
+                    try {
+                      await onReject();
+                    } catch (e) {
+                      await SafeFeedbackDialog.showError('Error', e);
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    side: const BorderSide(color: Colors.red),
+                  ),
+                  child: const Text('Reject'),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      await onAccept();
+                    } catch (e) {
+                      await SafeFeedbackDialog.showError('Error', e);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafeColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Accept'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

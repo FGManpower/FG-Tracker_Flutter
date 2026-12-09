@@ -221,10 +221,12 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       return true;
     } catch (e) {
       final msg = SafeFeedbackDialog.cleanMessage(e);
-      if (msg.toLowerCase().contains('subscription') || msg.toLowerCase().contains('trial')) {
+      final lower = msg.toLowerCase();
+      if (lower.contains('subscription or trial required') ||
+          lower.contains('safe_subscription_required')) {
         await SafeFeedbackDialog.showError(
           'Plan Required',
-          'Please activate a Safe Zone plan or 7-day free trial.',
+          msg,
           buttonText: 'View Plans',
           onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone')),
         );
