@@ -761,14 +761,20 @@ class _WalkieTalkiePurchaseSuccessScreenState
                 // Row 3: Date & Time
                 _buildReceiptDetailRow(
                   label: context.l10n.walkiePlan_successDateTime,
-                  valueWidget: Text(
-                    formattedDateTime,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      fontFamily: FontFamily.interMedium,
-                      color: _textDark,
+                  valueWidget: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      formattedDateTime,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontFamily: FontFamily.interMedium,
+                        color: _textDark,
+                      ),
+                      textAlign: TextAlign.end,
                     ),
-                    textAlign: TextAlign.end,
                   ),
                 ),
 
@@ -903,18 +909,21 @@ class _WalkieTalkiePurchaseSuccessScreenState
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Flexible(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontFamily: FontFamily.interRegular,
-              color: _textSecondary,
-            ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.sp,
+            fontFamily: FontFamily.interRegular,
+            color: _textSecondary,
           ),
         ),
-        SizedBox(width: 8.w),
-        Flexible(child: valueWidget),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: valueWidget,
+          ),
+        ),
       ],
     );
   }
@@ -1508,36 +1517,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
   // BOTTOM BAR (Assign Members + Maybe Later OR Visit Home Screen)
   // ==========================================
   Widget _buildBottomBar(BuildContext context, bool isWideScreen) {
-    if (_isSafeZone) {
-      return Column(
-        children: [
-          _buildTimelineStepItem(
-            stepNumber: "1",
-            title: 'Plan Activated',
-            subtitle:
-                'Your Safe Zone / Route protection plan is now active.',
-            isCompletedOrActive: true,
-            showConnector: true,
-          ),
-          _buildTimelineStepItem(
-            stepNumber: "2",
-            title: 'Create Safe Zone / Route',
-            subtitle: 'Set up geo-fences or monitored routes for your group.',
-            isCompletedOrActive: false,
-            showConnector: true,
-          ),
-          _buildTimelineStepItem(
-            stepNumber: "3",
-            title: 'Live Monitoring',
-            subtitle:
-                'Receive instant alerts when members enter or leave.',
-            isCompletedOrActive: false,
-            showConnector: false,
-          ),
-        ],
-      );
-    }
-    if (!isTeam) {
+    if (!isTeam && !_isSafeZone && !_isBanner) {
       // Individual Plan: Single "Visit Home Screen" Button
       return Container(
         padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
