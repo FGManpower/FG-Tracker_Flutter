@@ -1219,6 +1219,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   if (controller.routes.isEmpty) {
                     return const SizedBox.shrink();
                   }
+                  final activeRouteId = controller.selectedRouteId.value;
                   return Padding(
                     padding: EdgeInsets.only(bottom: 8.h),
                     child: SizedBox(
@@ -1232,8 +1233,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                         separatorBuilder: (_, __) => SizedBox(width: 10.w),
                         itemBuilder: (_, idx) {
                           final r = controller.routes[idx];
-                          final selected =
-                              controller.selectedRouteId.value == r.id;
+                          final selected = activeRouteId == r.id;
                           return Material(
                             color: Colors.transparent,
                             child: InkWell(

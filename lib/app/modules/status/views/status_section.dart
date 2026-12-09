@@ -284,16 +284,16 @@ class _StatusSectionState extends State<StatusSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 2.h, bottom: 8.h),
+          padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 0, bottom: 4.h),
           child: reausabletext(
             context.l10n.status_title,
-            fontsize: 13.sp,
+            fontsize: 15.5.sp,
             fontfamily: FontFamily.interBold,
             color: Colors.black87,
           ),
         ),
         SizedBox(
-          height: 46.h,
+          height: 38.h,
           child: Obx(() {
             final groups = controller.contactGroups.toList();
             final myStatuses = controller.myStatuses.toList();
@@ -364,7 +364,7 @@ class _StatusSectionState extends State<StatusSection> {
             );
           }),
         ),
-        SizedBox(height: 10.h),
+        SizedBox(height: 4.h),
       ],
     );
   }
@@ -387,7 +387,7 @@ class _StatusSectionState extends State<StatusSection> {
       key: key,
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.fromLTRB(6.w, 5.h, 12.w, 5.h),
+        padding: EdgeInsets.fromLTRB(5.w, 4.h, 10.w, 4.h),
         decoration: BoxDecoration(
           color: isMe ? const Color(0xFFF6F4FF) : Colors.white,
           borderRadius: BorderRadius.circular(24.r),
@@ -413,8 +413,8 @@ class _StatusSectionState extends State<StatusSection> {
               children: [
                 if (isMe && !hasImage)
                   Container(
-                    width: 32.w,
-                    height: 32.w,
+                    width: 28.w,
+                    height: 28.w,
                     decoration: const BoxDecoration(
                       color: Color(0xFFE9E5FF),
                       shape: BoxShape.circle,
@@ -422,13 +422,13 @@ class _StatusSectionState extends State<StatusSection> {
                     child: Icon(
                       Icons.add_rounded,
                       color: const Color(0xFF5B4CE6),
-                      size: 18.sp,
+                      size: 16.sp,
                     ),
                   )
                 else
                   Container(
-                    width: 32.w,
-                    height: 32.w,
+                    width: 28.w,
+                    height: 28.w,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isMe

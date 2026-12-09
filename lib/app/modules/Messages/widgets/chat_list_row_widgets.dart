@@ -131,7 +131,7 @@ class ChatTypingText extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 10.sp,
+        fontSize: 12.5.sp,
         fontStyle: FontStyle.italic,
         color: color,
         fontFamily: FontFamily.interMedium,

@@ -717,6 +717,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               polygons: polygons,
               polylines: polylines,
               zoomControlsEnabled: false,
+              myLocationEnabled: controller.hasLocationPermission.value,
               myLocationButtonEnabled: false,
               mapToolbarEnabled: false,
               compassEnabled: false,

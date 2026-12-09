@@ -1265,8 +1265,8 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   static const double _maxReveal = 84.0;
-  static const double _callCommitThreshold = 0.85;
-  bool _didReachCallThreshold = false;
+  static const double _commitThreshold = 0.85;
+  bool _didReachThreshold = false;
 
   @override
   void initState() {
@@ -1284,7 +1284,7 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
   void _onCoordinatorUpdate(String? openId) {
     if (!mounted) return;
     if (openId != widget.itemId && _animController.value.abs() > 0.01) {
-      _didReachCallThreshold = false;
+      _didReachThreshold = false;
       _animController.animateTo(
         0.0,
         duration: const Duration(milliseconds: 250),
@@ -1301,11 +1301,11 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
       widget.coordinator.addListener(_onCoordinatorUpdate);
     }
     if (oldWidget.itemId != widget.itemId) {
-      _didReachCallThreshold = false;
+      _didReachThreshold = false;
       _animController.value = 0.0;
     }
     if (widget.isSelectionMode && _animController.value.abs() > 0) {
-      _didReachCallThreshold = false;
+      _didReachThreshold = false;
       _animController.value = 0.0;
     }
   }
@@ -1321,22 +1321,12 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
   }
 
   void _close() {
-    _didReachCallThreshold = false;
+    _didReachThreshold = false;
     if (widget.coordinator.openedId == widget.itemId) {
       widget.coordinator.setOpened(null);
     }
     _animController.animateTo(
       0.0,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
-  void _openRightReveal() {
-    _didReachCallThreshold = false;
-    widget.coordinator.setOpened(widget.itemId);
-    _animController.animateTo(
-      1.0,
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
@@ -1350,10 +1340,11 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
                 constraints.maxWidth > 0
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        final double deleteRevealWidth = _maxReveal.w > 0 ? _maxReveal.w : _maxReveal;
-        // Require a proper left-to-right swipe (~55% of row width) for Call
-        final double callSwipeDistance =
-            (rowWidth * 0.55).clamp(deleteRevealWidth * 1.8, rowWidth * 0.65);
+        final double minSwipeTravel =
+            (_maxReveal.w > 0 ? _maxReveal.w : _maxReveal) * 1.8;
+        // Require a proper swipe (~55% of row width) for both Call and Delete
+        final double swipeDistance =
+            (rowWidth * 0.55).clamp(minSwipeTravel, rowWidth * 0.65);
 
         return AnimatedBuilder(
           animation: _animController,
@@ -1361,12 +1352,10 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
             // RIGHT SWIPE (drag to right, value < 0): reveals LEFT side -> Green CALL
             // LEFT SWIPE (drag to left, value >= 0): reveals RIGHT side -> Red DELETE
             final bool isRightSwipe = _animController.value < 0.0;
-            final double translateX = isRightSwipe
-                ? -_animController.value * callSwipeDistance
-                : -_animController.value * deleteRevealWidth;
+            final double translateX = -_animController.value * swipeDistance;
             final bool isRevealed = _animController.value.abs() > 0.05;
-            final bool isCallReady =
-                isRightSwipe && _animController.value <= -_callCommitThreshold;
+            final bool isActionReady =
+                _animController.value.abs() >= _commitThreshold;
             final Alignment backgroundAlignment =
                 isRightSwipe ? Alignment.centerLeft : Alignment.centerRight;
             final Color actionBgColor = isRightSwipe
@@ -1410,7 +1399,7 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 AnimatedScale(
-                                  scale: isCallReady ? 1.15 : 1.0,
+                                  scale: isActionReady ? 1.15 : 1.0,
                                   duration: const Duration(milliseconds: 120),
                                   curve: Curves.easeOut,
                                   child: Icon(
@@ -1450,47 +1439,35 @@ class _SwipeableRecentCallItemState extends State<_SwipeableRecentCallItem>
                           widget.coordinator.onStartSwipe(widget.itemId);
                         }
 
-                        final bool draggingRightSide =
-                            _animController.value < 0 ||
-                            (_animController.value == 0.0 && primaryDelta > 0);
-                        final double divisor = draggingRightSide
-                            ? callSwipeDistance
-                            : deleteRevealWidth;
-                        final double delta = -primaryDelta / divisor;
-
+                        final double delta = -primaryDelta / swipeDistance;
                         final double nextValue =
                             (_animController.value + delta).clamp(-1.0, 1.0);
                         _animController.value = nextValue;
-                        final bool reachedCallThreshold =
-                            nextValue <= -_callCommitThreshold;
-                        if (reachedCallThreshold && !_didReachCallThreshold) {
-                          _didReachCallThreshold = true;
+
+                        final bool reachedThreshold =
+                            nextValue.abs() >= _commitThreshold;
+                        if (reachedThreshold && !_didReachThreshold) {
+                          _didReachThreshold = true;
                           HapticFeedback.selectionClick();
-                        } else if (!reachedCallThreshold &&
-                            _didReachCallThreshold) {
-                          _didReachCallThreshold = false;
+                        } else if (!reachedThreshold && _didReachThreshold) {
+                          _didReachThreshold = false;
                         }
                       },
                       onHorizontalDragEnd: (details) {
                         if (widget.isSelectionMode) return;
-                        final double velocity = details.primaryVelocity ?? 0;
                         // RIGHT SWIPE: require proper full swipe completion before placing call
-                        if (_animController.value <= -_callCommitThreshold) {
+                        if (_animController.value <= -_commitThreshold) {
                           _close();
                           HapticFeedback.mediumImpact();
                           widget.onCallSwipe();
                         }
-                        // LEFT SWIPE: finger dragged to left (velocity < 0, _animController.value > 0) -> DELETE
-                        else if (velocity < -250 ||
-                            _animController.value > 0.35) {
+                        // LEFT SWIPE: require proper full swipe completion before opening delete dialog
+                        else if (_animController.value >= _commitThreshold) {
                           _close();
                           HapticFeedback.mediumImpact();
                           widget.onDeleteSwipe();
-                        } else if (velocity < -80 ||
-                            _animController.value > 0.15) {
-                          _openRightReveal();
                         }
-                        // Incomplete right swipe or released below threshold -> smoothly return to 0
+                        // Incomplete swipe -> smoothly return to 0
                         else {
                           _close();
                         }

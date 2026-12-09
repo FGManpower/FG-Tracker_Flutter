@@ -78,6 +78,10 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   final Rx<LatLng> selectedLocation = const LatLng(19.0522, 72.8973).obs;
   final RxString locationName = 'Chembur, Mumbai'.obs;
+  final RxBool hasLocationPermission = false.obs;
+  bool _hasManualLocation = false;
+  bool _suppressSearchListener = false;
+  Future<void>? _prefillFuture;
 
   @override
   void onInit() {
@@ -92,6 +96,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     });
 
     searchController.addListener(() {
+      if (_suppressSearchListener) return;
       searchQuery.value = searchController.text;
     });
 
@@ -105,6 +110,71 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
     loadSavedZones();
     loadMonitorTargets();
+    prefillCurrentLocation();
+  }
+
+  Future<void> prefillCurrentLocation({bool isGroup = false}) {
+    if (_hasManualLocation) return Future.value();
+    if (_prefillFuture != null) return _prefillFuture!;
+    _prefillFuture = _doPrefillCurrentLocation(isGroup: isGroup).whenComplete(() {
+      _prefillFuture = null;
+    });
+    return _prefillFuture!;
+  }
+
+  Future<void> _doPrefillCurrentLocation({bool isGroup = false}) async {
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+      hasLocationPermission.value = true;
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null && !_hasManualLocation) {
+        await _applyCurrentLocation(
+          last.latitude,
+          last.longitude,
+          updateSearchField: true,
+        );
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 6));
+      if (!_hasManualLocation) {
+        await _applyCurrentLocation(
+          pos.latitude,
+          pos.longitude,
+          updateSearchField: true,
+        );
+      }
+    } catch (_) {
+      // Silently fall back to default location if GPS/permission unavailable.
+    }
+  }
+
+  Future<void> _applyCurrentLocation(
+    double lat,
+    double lng, {
+    bool updateSearchField = false,
+  }) async {
+    selectedLocation.value = LatLng(lat, lng);
+    updateMapZoom(isGroup: false);
+    updateMapZoom(isGroup: true);
+    final address = await resolveSafeAddressFromLatLng(lat, lng);
+    if (_hasManualLocation && !updateSearchField) return;
+    locationName.value = address;
+    if (updateSearchField) {
+      _suppressSearchListener = true;
+      searchController.text = address;
+      _suppressSearchListener = false;
+    }
+    suggestions.clear();
   }
 
   Future<void> loadMonitorTargets() async {
@@ -339,6 +409,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   }
 
   void selectSuggestion(PlaceSuggestion suggestion, {bool? isGroup}) {
+    _hasManualLocation = true;
     final targetIsGroup = isGroup ?? isGroupTab;
     selectedLocation.value = LatLng(suggestion.latitude, suggestion.longitude);
 
@@ -379,6 +450,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   }
 
   Future<void> useCurrentLocation({required bool isGroup}) async {
+    _hasManualLocation = true;
     try {
       LocationPermission perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) {
@@ -390,10 +462,13 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       }
       final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
       selectedLocation.value = LatLng(pos.latitude, pos.longitude);
-      locationName.value = 'Current Location (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})';
-      searchController.text = 'Current Location';
-      suggestions.clear();
       updateMapZoom(isGroup: isGroup);
+      final address = await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
+      locationName.value = address;
+      _suppressSearchListener = true;
+      searchController.text = address;
+      _suppressSearchListener = false;
+      suggestions.clear();
     } catch (e) {
       await SafeFeedbackDialog.showError('Location Error', e);
     }
@@ -415,6 +490,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       individualMapController = controller;
     }
     updateMapZoom(isGroup: isGroup);
+    if (!_hasManualLocation) {
+      prefillCurrentLocation(isGroup: isGroup);
+    }
   }
 
   void updateMapZoom({required bool isGroup}) {

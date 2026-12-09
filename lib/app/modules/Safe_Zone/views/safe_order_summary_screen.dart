@@ -17,6 +17,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../Widgets/safe_common_widgets.dart';
+
 class SafeOrderSummaryScreen extends StatefulWidget {
   final SafePlanModel plan;
   final int initialSeats;

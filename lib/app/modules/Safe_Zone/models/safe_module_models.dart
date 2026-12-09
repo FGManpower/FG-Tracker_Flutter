@@ -1,3 +1,5 @@
+import 'package:geocoding/geocoding.dart';
+
 class SafePlanModel {
   final int id;
   final String name;
@@ -482,5 +484,28 @@ class SafeTargetMemberModel {
           ? null
           : imgStr,
     );
+  }
+}
+
+/// Resolves a human-readable address from coordinates, falling back to `'Current Location'`.
+Future<String> resolveSafeAddressFromLatLng(double lat, double lng) async {
+  try {
+    final placemarks = await placemarkFromCoordinates(lat, lng)
+        .timeout(const Duration(seconds: 4));
+    if (placemarks.isEmpty) return 'Current Location';
+    final p = placemarks.first;
+    final parts = <String>[
+      if ((p.subLocality ?? '').trim().isNotEmpty) p.subLocality!.trim(),
+      if ((p.locality ?? '').trim().isNotEmpty) p.locality!.trim(),
+      if ((p.administrativeArea ?? '').trim().isNotEmpty &&
+          (p.subLocality ?? '').trim().isEmpty)
+        p.administrativeArea!.trim(),
+    ];
+    if (parts.isEmpty && (p.name ?? '').trim().isNotEmpty) {
+      parts.add(p.name!.trim());
+    }
+    return parts.isEmpty ? 'Current Location' : parts.join(', ');
+  } catch (_) {
+    return 'Current Location';
   }
 }

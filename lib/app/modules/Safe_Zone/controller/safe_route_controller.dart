@@ -150,6 +150,8 @@ class SafeRouteController extends GetxController
   final Rx<LatLng> endLatLngRx = const LatLng(19.0863, 72.9080).obs;
   LatLng get startLatLng => startLatLngRx.value;
   LatLng get endLatLng => endLatLngRx.value;
+  bool _hasManualStart = false;
+  bool _didPrefillStart = false;
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -178,6 +180,50 @@ class SafeRouteController extends GetxController
     loadSavedRoutes();
     loadMonitorTargets();
     fetchAlternativeRoutes();
+    prefillCurrentStartLocation();
+  }
+
+  Future<void> prefillCurrentStartLocation({bool isGroup = false}) async {
+    if (_hasManualStart || _didPrefillStart) return;
+    _didPrefillStart = true;
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null && !_hasManualStart) {
+        final addr =
+            await resolveSafeAddressFromLatLng(last.latitude, last.longitude);
+        if (!_hasManualStart) {
+          startLatLngRx.value = LatLng(last.latitude, last.longitude);
+          startLocation.value = addr;
+          await fetchAlternativeRoutes();
+          fitRouteBounds(isGroup: isGroup);
+        }
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 6));
+      if (!_hasManualStart) {
+        final addr =
+            await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
+        if (!_hasManualStart) {
+          startLatLngRx.value = LatLng(pos.latitude, pos.longitude);
+          startLocation.value = addr;
+          await fetchAlternativeRoutes();
+          fitRouteBounds(isGroup: isGroup);
+        }
+      }
+    } catch (_) {
+      // Silently fall back to default location if GPS/permission unavailable.
+    }
   }
 
   Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
@@ -299,6 +345,7 @@ class SafeRouteController extends GetxController
   }
 
   Future<void> setStartPlace(String name, double lat, double lng) async {
+    _hasManualStart = true;
     startLocation.value = name.split(',').take(2).join(', ').trim();
     startLatLngRx.value = LatLng(lat, lng);
     await fetchAlternativeRoutes();
@@ -311,6 +358,7 @@ class SafeRouteController extends GetxController
   }
 
   Future<void> useCurrentLocation({required bool isStart}) async {
+    if (isStart) _hasManualStart = true;
     try {
       LocationPermission perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) {
@@ -321,10 +369,11 @@ class SafeRouteController extends GetxController
         return;
       }
       final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      final addr = await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
       if (isStart) {
-        await setStartPlace('Current Location', pos.latitude, pos.longitude);
+        await setStartPlace(addr, pos.latitude, pos.longitude);
       } else {
-        await setDestinationPlace('Current Location', pos.latitude, pos.longitude);
+        await setDestinationPlace(addr, pos.latitude, pos.longitude);
       }
     } catch (e) {
       await SafeFeedbackDialog.showError('Location Error', e);
@@ -650,6 +699,7 @@ class SafeRouteController extends GetxController
   }
 
   void swapLocations() {
+    _hasManualStart = true;
     final tmp = startLocation.value;
     startLocation.value = destinationLocation.value;
     destinationLocation.value = tmp;

@@ -228,30 +228,60 @@ class _EnglishCountryPickerDialogState
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-      insetPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 32.h),
+      backgroundColor: AppColors.white,
+      surfaceTintColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+      insetPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: 520.h, maxWidth: 420),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 14.h, 8.w, 8.h),
+              padding: EdgeInsets.fromLTRB(18.w, 16.h, 14.w, 12.h),
               child: Row(
                 children: [
+                  Container(
+                    width: 34.w,
+                    height: 34.w,
+                    decoration: const BoxDecoration(
+                      color: AppColors.authIconBgCircle,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.public_rounded,
+                      size: 18.sp,
+                      color: AppColors.authGradientTop,
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
                   Expanded(
                     child: Text(
                       'Select Country',
                       style: TextStyle(
-                        fontSize: 16.sp,
+                        fontSize: 17.sp,
                         fontFamily: FontFamily.interBold,
                         color: AppColors.authTextNavy,
                       ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(20.r),
+                    child: Container(
+                      width: 32.w,
+                      height: 32.w,
+                      decoration: const BoxDecoration(
+                        color: AppColors.authIconBgCircle,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18.sp,
+                        color: AppColors.authTextNavy,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -262,13 +292,32 @@ class _EnglishCountryPickerDialogState
                 controller: _searchCtrl,
                 autofocus: true,
                 onChanged: _onSearchChanged,
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontFamily: FontFamily.interMedium,
+                  color: AppColors.authTextNavy,
+                ),
                 decoration: InputDecoration(
-                  hintText: 'Search country, city (e.g. Dubai), or +code',
-                  hintStyle: TextStyle(fontSize: 13.sp, color: Colors.grey),
-                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: AppColors.authIconBgCircle.withValues(alpha: 0.65),
+                  hintText: 'Search country, city, or +code',
+                  hintStyle: TextStyle(
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interRegular,
+                    color: AppColors.authTextNavy.withValues(alpha: 0.45),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 20.sp,
+                    color: AppColors.authGradientTop,
+                  ),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
+                          icon: Icon(
+                            Icons.clear_rounded,
+                            size: 18.sp,
+                            color: AppColors.authTextNavy.withValues(alpha: 0.6),
+                          ),
                           onPressed: () {
                             _searchCtrl.clear();
                             _onSearchChanged('');
@@ -277,36 +326,60 @@ class _EnglishCountryPickerDialogState
                       : null,
                   isDense: true,
                   contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(14.r),
                     borderSide:
                         const BorderSide(color: AppColors.authMainLavender),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(14.r),
                     borderSide:
                         const BorderSide(color: AppColors.authMainLavender),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                    borderSide: const BorderSide(
+                      color: AppColors.authGradientTop,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 10.h),
+            Divider(
+              height: 1,
+              color: AppColors.authMainLavender.withValues(alpha: 0.6),
+            ),
             Expanded(
               child: _filtered.isEmpty
                   ? Center(
-                      child: Text(
-                        'No country found',
-                        style: TextStyle(
-                          fontSize: 13.5.sp,
-                          color: Colors.grey,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 36.sp,
+                            color: AppColors.authIconBar,
+                          ),
+                          SizedBox(height: 8.h),
+                          Text(
+                            'No country found',
+                            style: TextStyle(
+                              fontSize: 13.5.sp,
+                              fontFamily: FontFamily.interMedium,
+                              color:
+                                  AppColors.authTextNavy.withValues(alpha: 0.55),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 12.h),
                       itemCount: _filtered.length,
-                      separatorBuilder: (_, __) =>
-                          Divider(height: 1, color: Colors.grey.shade200),
+                      separatorBuilder: (_, __) => SizedBox(height: 4.h),
                       itemBuilder: (context, index) {
                         final country = _filtered[index];
                         final iso = (country['code'] ?? '').toUpperCase();
@@ -315,40 +388,106 @@ class _EnglishCountryPickerDialogState
                         final isSelected =
                             iso == widget.selectedIso.toUpperCase();
 
-                        return ListTile(
-                          dense: true,
-                          selected: isSelected,
-                          selectedTileColor:
-                              AppColors.authMainLavender.withValues(alpha: 0.2),
-                          leading: Image.asset(
-                            'flags/${iso.toLowerCase()}.png',
-                            package: 'country_code_picker',
-                            width: 26.w,
-                            errorBuilder: (_, __, ___) =>
-                                SizedBox(width: 26.w),
-                          ),
-                          title: Text(
-                            name,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontFamily: isSelected
-                                  ? FontFamily.interBold
-                                  : FontFamily.interMedium,
-                              color: AppColors.authTextNavy,
+                        return Material(
+                          color: isSelected
+                              ? AppColors.authIconBgCircle
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12.r),
+                            onTap: () {
+                              widget.onSelected(country);
+                              Navigator.of(context).pop();
+                            },
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.w,
+                                vertical: 9.h,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: isSelected
+                                    ? Border.all(
+                                        color: AppColors.authIconBar
+                                            .withValues(alpha: 0.7),
+                                      )
+                                    : null,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4.r),
+                                      border: Border.all(
+                                        color: Colors.grey.shade200,
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(3.5.r),
+                                      child: Image.asset(
+                                        'flags/${iso.toLowerCase()}.png',
+                                        package: 'country_code_picker',
+                                        width: 28.w,
+                                        height: 20.h,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => SizedBox(
+                                          width: 28.w,
+                                          height: 20.h,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontFamily: isSelected
+                                            ? FontFamily.interBold
+                                            : FontFamily.interMedium,
+                                        color: AppColors.authTextNavy,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 10.w,
+                                      vertical: 4.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? AppColors.authGradientTop
+                                          : AppColors.authIconBgCircle,
+                                      borderRadius: BorderRadius.circular(20.r),
+                                    ),
+                                    child: Text(
+                                      dial,
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontFamily: FontFamily.interMedium,
+                                        color: isSelected
+                                            ? AppColors.white
+                                            : AppColors.authTextNavy,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isSelected) ...[
+                                    SizedBox(width: 6.w),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 18.sp,
+                                      color: AppColors.authGradientTop,
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
-                          trailing: Text(
-                            dial,
-                            style: TextStyle(
-                              fontSize: 13.5.sp,
-                              fontFamily: FontFamily.interMedium,
-                              color: AppColors.authTextNavy,
-                            ),
-                          ),
-                          onTap: () {
-                            widget.onSelected(country);
-                            Navigator.of(context).pop();
-                          },
                         );
                       },
                     ),
