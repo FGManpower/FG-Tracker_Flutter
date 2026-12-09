@@ -45,15 +45,19 @@ app.*.map.json
 /android/app/release
 assets/service_account.json
 
-# Documentation (tracked in Git so all Flutter developers have up-to-date specs)
-# /docs/
+# Documentation
+/docs/
+/UPDATED_DOC.md
 
 # Privacy Policy & Legal Docs
 /assets/legal/
 
-# Test Cases
+# Test Cases, Coverage & QA Test Scripts
 /test/
 /integration_test/
+/coverage/
+/scripts/call_qa/
+/scripts/chat_qa/
 
 # Scratch & temporary outputs
 /scratch/
