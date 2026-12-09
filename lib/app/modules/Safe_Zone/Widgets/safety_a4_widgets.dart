@@ -2,6 +2,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_cont
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// UI-only design tokens for Safety A4 redesign.
 class SafetyA4Colors {
@@ -494,6 +495,88 @@ class SafetyA4AlertSheet extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Shared shimmer skeleton for Step 1 target (member/group) selection lists.
+class SafeTargetListSkeleton extends StatelessWidget {
+  final int itemCount;
+
+  const SafeTargetListSkeleton({super.key, this.itemCount = 5});
+
+  @override
+  Widget build(BuildContext context) {
+    return Skeletonizer(
+      enabled: true,
+      child: Container(
+        decoration: BoxDecoration(
+          color: SafetyA4Colors.surface,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: SafetyA4Colors.border),
+        ),
+        child: Column(
+          children: List.generate(itemCount, (i) {
+            return Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        radius: 17,
+                        backgroundColor: SafetyA4Colors.primarySoft,
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Team Member Name',
+                              style: TextStyle(
+                                fontFamily: FontFamily.interBold,
+                                fontSize: 13.5.sp.clamp(12.5, 15.0),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            SizedBox(height: 3.h),
+                            Text(
+                              '+91 98765 43210',
+                              style: TextStyle(
+                                fontFamily: FontFamily.interRegular,
+                                fontSize: 11.5.sp.clamp(10.5, 12.5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Container(
+                        width: 22.w,
+                        height: 22.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: SafetyA4Colors.border,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i < itemCount - 1)
+                  Divider(
+                    height: 1,
+                    indent: 64.w,
+                    color: SafetyA4Colors.divider,
+                  ),
+              ],
+            );
+          }),
+        ),
       ),
     );
   }

@@ -392,14 +392,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             ),
             child: Obx(() {
               if (controller.isLoadingTargets.value) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: SafetyA4Colors.primary,
-                    ),
-                  ),
-                );
+                return const SafeTargetListSkeleton();
               }
               if (controller.targetsError.value != null) {
                 return _emptyTargetCard(

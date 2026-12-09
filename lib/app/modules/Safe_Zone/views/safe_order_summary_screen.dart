@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../Widgets/safe_common_widgets.dart';
 
@@ -991,10 +992,48 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
 
   Widget _buildPriceBreakdownCard(SafeOrderSummaryModel? s, String cur) {
     if (_isLoading && s == null) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: CircularProgressIndicator(color: SafetyA4Colors.primary),
+      return Skeletonizer(
+        enabled: true,
+        child: Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            color: SafetyA4Colors.surface,
+            borderRadius: BorderRadius.circular(18.r),
+            border: Border.all(color: SafetyA4Colors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Price Breakdown',
+                style: TextStyle(
+                  fontSize: 13.5.sp.clamp(12.5, 15.0),
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 10.h),
+              for (int i = 0; i < 3; i++)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4.h),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Plan subtotal item'),
+                      Text('INR 199.00'),
+                    ],
+                  ),
+                ),
+              const Divider(height: 18, color: SafetyA4Colors.divider),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Total Payable'),
+                  Text('INR 199.00'),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class SafeRouteView extends StatefulWidget {
   const SafeRouteView({Key? key}) : super(key: key);
@@ -377,14 +378,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             ),
             child: Obx(() {
               if (controller.isLoadingTargets.value) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: SafetyA4Colors.primary,
-                    ),
-                  ),
-                );
+                return const SafeTargetListSkeleton();
               }
               if (controller.targetsError.value != null) {
                 return _emptyTargetCard(
@@ -1173,45 +1167,58 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   if (controller.isFetchingRoutes.value) {
                     return Padding(
                       padding: EdgeInsets.only(bottom: 8.h),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16.w,
-                          vertical: 10.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.96),
-                          borderRadius: BorderRadius.circular(24.r),
-                          border: Border.all(color: SafetyA4Colors.border),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color.fromRGBO(23, 20, 43, 0.10),
-                              blurRadius: 12,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: SafetyA4Colors.primary,
+                      child: Skeletonizer(
+                        enabled: true,
+                        child: SizedBox(
+                          height: 78.h.clamp(70.0, 88.0),
+                          child: ListView.separated(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 12.w, vertical: 3.h),
+                            scrollDirection: Axis.horizontal,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: 2,
+                            separatorBuilder: (_, __) => SizedBox(width: 10.w),
+                            itemBuilder: (_, __) => Container(
+                              width: 226.w,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 8.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.96),
+                                borderRadius: BorderRadius.circular(16.r),
+                                border:
+                                    Border.all(color: SafetyA4Colors.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34.w,
+                                    height: 34.w,
+                                    decoration: BoxDecoration(
+                                      color: SafetyA4Colors.primarySoft,
+                                      borderRadius:
+                                          BorderRadius.circular(10.r),
+                                    ),
+                                  ),
+                                  SizedBox(width: 10.w),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Text('Route Option A'),
+                                        SizedBox(height: 3.h),
+                                        const Text('4.2 km • 15 min'),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            SizedBox(width: 10.w),
-                            Text(
-                              'Finding best routes...',
-                              style: TextStyle(
-                                fontFamily: FontFamily.interSemiBold,
-                                fontSize: 12.sp.clamp(11.0, 13.0),
-                                fontWeight: FontWeight.w600,
-                                color: SafetyA4Colors.textPrimary,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     );
@@ -2245,7 +2252,20 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
           SizedBox(height: 6.h),
           Obx(() {
             if (searching.value) {
-              return const Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator());
+              return Flexible(
+                child: Skeletonizer(
+                  enabled: true,
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: 4,
+                    itemBuilder: (_, __) => const ListTile(
+                      leading: Icon(Icons.location_on),
+                      title: Text('Search place title'),
+                      subtitle: Text('Area, City, State, Country'),
+                    ),
+                  ),
+                ),
+              );
             }
             if (results.isEmpty) {
               return const Padding(

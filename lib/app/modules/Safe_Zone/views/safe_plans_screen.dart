@@ -9,6 +9,7 @@ import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class SafePlansScreen extends StatefulWidget {
   final String initialFeatureType; // 'safe_zone' | 'safe_route'
@@ -152,11 +153,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
             ),
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: SafeColors.primary,
-                      ),
-                    )
+                  ? _buildPlansSkeleton()
                   : _error != null
                       ? Center(
                           child: Padding(
@@ -204,6 +201,57 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPlansSkeleton() {
+    final placeholderSingle = SafePlanModel(
+      id: 0,
+      name: 'Safe Zone Single Plan',
+      description: 'Real-time boundary alerts and live tracking protection.',
+      featureType: _featureType,
+      planType: 'single',
+      billingInterval: 'monthly',
+      durationMonths: 1,
+      pricePerMember: 199,
+      currency: 'INR',
+      minMembers: 1,
+      features: const [
+        'Unlimited safe zones & instant alerts',
+        'Live location tracking & history',
+        '24/7 priority safety notifications',
+      ],
+    );
+    final placeholderGroup = SafePlanModel(
+      id: 1,
+      name: 'Safe Zone Group Plan',
+      description: 'Protect your entire family or team with shared alerts.',
+      featureType: _featureType,
+      planType: 'group',
+      billingInterval: 'monthly',
+      durationMonths: 1,
+      pricePerMember: 149,
+      currency: 'INR',
+      minMembers: 2,
+      maxMembers: 10,
+      features: const [
+        'Group monitoring & member management',
+        'Instant zone entry & exit notifications',
+        'Shared live safety dashboard',
+      ],
+    );
+
+    return Skeletonizer(
+      enabled: true,
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
+        children: [
+          _buildPlanCard(placeholderSingle),
+          SizedBox(height: 12.h),
+          _buildPlanCard(placeholderGroup),
+        ],
       ),
     );
   }

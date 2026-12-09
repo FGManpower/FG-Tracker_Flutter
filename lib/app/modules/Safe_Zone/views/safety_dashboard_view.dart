@@ -10,6 +10,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../Notification/Controller/Notification_Controller.dart';
 import '../controller/safety_dashboard_controller.dart';
@@ -565,12 +566,46 @@ class SafetyDashboardView extends StatelessWidget {
           SizedBox(height: 4.h),
           Obx(() {
             if (controller.isLoading.value && controller.recentAlerts.isEmpty) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: 20.h),
-                child: const Center(
-                  child: CircularProgressIndicator(
-                    color: SafetyA4Colors.primary,
-                  ),
+              return Skeletonizer(
+                enabled: true,
+                child: Column(
+                  children: List.generate(3, (i) {
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 10.h),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36.w,
+                                height: 36.w,
+                                decoration: BoxDecoration(
+                                  color: SafetyA4Colors.primarySoft,
+                                  borderRadius: BorderRadius.circular(10.r),
+                                ),
+                              ),
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Member entered Safe Zone'),
+                                    SizedBox(height: 3.h),
+                                    const Text('Home Zone • 2 mins ago'),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (i < 2)
+                          const Divider(
+                            color: SafetyA4Colors.divider,
+                            height: 1,
+                          ),
+                      ],
+                    );
+                  }),
                 ),
               );
             }

@@ -9,6 +9,7 @@ import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class SafeSavedItemsScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -327,11 +328,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 ),
                 Expanded(
                   child: _isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: SafetyA4Colors.primary,
-                          ),
-                        )
+                      ? _buildSavedItemsSkeleton()
                       : RefreshIndicator(
                           color: SafetyA4Colors.primary,
                           onRefresh: _loadAll,
@@ -1731,6 +1728,64 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           fontFamily: FontFamily.interBold,
           fontWeight: FontWeight.w700,
           color: fg,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSavedItemsSkeleton() {
+    return Skeletonizer(
+      enabled: true,
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(14.w, 6.h, 14.w, 20.h),
+        itemCount: 4,
+        separatorBuilder: (_, __) => SizedBox(height: 10.h),
+        itemBuilder: (_, __) => Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            color: SafetyA4Colors.surface,
+            borderRadius: BorderRadius.circular(18.r),
+            border: Border.all(color: SafetyA4Colors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 38.w,
+                    height: 38.w,
+                    decoration: BoxDecoration(
+                      color: SafetyA4Colors.primarySoft,
+                      borderRadius: BorderRadius.circular(11.r),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Safe Zone / Route Name'),
+                        SizedBox(height: 4.h),
+                        const Text('Assigned to Member • Active'),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 56.w,
+                    height: 22.h,
+                    decoration: BoxDecoration(
+                      color: SafetyA4Colors.primarySoft,
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10.h),
+              const Text('Chembur, Mumbai • 500 m radius'),
+            ],
+          ),
         ),
       ),
     );

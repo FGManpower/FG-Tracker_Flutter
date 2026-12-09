@@ -8,6 +8,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class SafeTrialOverviewScreen extends StatefulWidget {
   const SafeTrialOverviewScreen({super.key});
@@ -117,7 +118,23 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
         subtitle: '7-Day Free Trial & Feature Overview',
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: SafeColors.primary))
+          ? Skeletonizer(
+              enabled: true,
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 100.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeroCard(),
+                    SizedBox(height: 14.h),
+                    _buildTrialDetailsCard(),
+                    SizedBox(height: 14.h),
+                    _buildFeaturesCard(),
+                  ],
+                ),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _loadState,
               child: SingleChildScrollView(
