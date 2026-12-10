@@ -28,7 +28,16 @@ class Login_Controller extends GetxController {
   bool _hasManualSelection = false;
 
   final mobileErrorText = ''.obs;
+  final isTermsAccepted = false.obs;
+  final termsErrorText = ''.obs;
   late FocusNode phoneFocusNode;
+
+  void toggleTermsAccepted(bool? value) {
+    isTermsAccepted.value = value ?? false;
+    if (isTermsAccepted.value && termsErrorText.value.isNotEmpty) {
+      termsErrorText.value = '';
+    }
+  }
 
   void checkAndDismissKeyboard(String value) {
     if (mobileErrorText.value.isNotEmpty) {
@@ -66,8 +75,16 @@ class Login_Controller extends GetxController {
   }
 
   Future<void> login() async {
-    if (!validateMobile()) return;
-    if (!loginKey.currentState!.validate()) return;
+    final isMobileValid = validateMobile();
+    final isFormValid = loginKey.currentState!.validate();
+    if (!isTermsAccepted.value) {
+      termsErrorText.value =
+          "Please accept the Terms & Conditions and Privacy Policy";
+    } else {
+      termsErrorText.value = '';
+    }
+
+    if (!isMobileValid || !isFormValid || !isTermsAccepted.value) return;
 
     await _performLogin();
   }

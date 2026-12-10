@@ -1,7 +1,8 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
+// import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
+import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -120,7 +121,8 @@ class SafeNotificationOverlay {
       final isRoute = (data['category'] ?? '').toString() == 'safe_route';
       Get.to(() => SafeSavedItemsScreen(initialTabIndex: isRoute ? 1 : 0));
     } else {
-      Get.to(() => SafetyDashboardView());
+      // Get.to(() => SafetyDashboardView());
+      Get.to(() => const SafetyComingSoonMapScreen());
     }
   }
 }

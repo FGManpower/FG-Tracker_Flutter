@@ -250,19 +250,7 @@ class HomeController extends GetxController {
           GroupCountService.instance.updateFromSocket(result.data?.dashboardCounts);
         }
 
-        final trialOverview = result.data?.trialOverview;
-        final bool isFromReg = HomeController.pendingNewUserPackageOverview;
-        final bool shouldOpenPackages = !HomeController.hasShownPackageOverviewThisSession &&
-            (isFromReg || (trialOverview?.shouldShowTrialOverview == true));
-        if (shouldOpenPackages) {
-          HomeController.pendingNewUserPackageOverview = false;
-          HomeController.hasShownPackageOverviewThisSession = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (Get.currentRoute != Routes.packagePricing) {
-              Get.toNamed(Routes.packagePricing);
-            }
-          });
-        }
+        HomeController.pendingNewUserPackageOverview = false;
 
         if (result.data?.notificationMarkers != null) {
           NotificationMarkerService.instance

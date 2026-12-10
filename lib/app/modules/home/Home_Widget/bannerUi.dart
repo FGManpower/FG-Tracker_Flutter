@@ -5,7 +5,8 @@ import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
-import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+// import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+// import 'package:fgtracker/features/banners/coming_soon/banner_coming_soon_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,7 +14,7 @@ import 'package:get/get.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:url_launcher/url_launcher.dart';
+// import 'package:url_launcher/url_launcher.dart';
 import '../../../Model/banner_model.dart';
 
 class BannerUi extends StatelessWidget {
@@ -127,8 +128,8 @@ class _BannerSliderState extends State<BannerSlider> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bannerList.length != widget.bannerList.length) {
       if (_totalSlides > 1 && _pageController.hasClients) {
-        final targetPage =
-            (_totalSlides * _initialPageFactor) + (_currentIndex % _totalSlides);
+        final targetPage = (_totalSlides * _initialPageFactor) +
+            (_currentIndex % _totalSlides);
         if (_pageController.page?.round() != targetPage) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _pageController.hasClients) {
@@ -261,6 +262,7 @@ class _BannerSliderState extends State<BannerSlider> {
     );
   }
 
+  /*
   String _formatCount(int n) {
     if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
     if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
@@ -481,7 +483,8 @@ class _BannerSliderState extends State<BannerSlider> {
                         child: OutlinedButton.icon(
                           onPressed: () {
                             Navigator.pop(ctx);
-                            Get.to(() => const MyBannersScreen());
+                            // Get.to(() => const MyBannersScreen());
+                            Get.to(() => const BannerComingSoonScreen());
                           },
                           icon: const Icon(Icons.campaign_rounded),
                           label: const Text('My Ads'),
@@ -555,6 +558,7 @@ class _BannerSliderState extends State<BannerSlider> {
       },
     ).then((_) => _startAutoPlay());
   }
+  */
 
   /// Renders server-fetched API promotional banners
   Widget _buildApiBanner(BannerData banner) {
@@ -564,12 +568,12 @@ class _BannerSliderState extends State<BannerSlider> {
       BannerRepo.trackEvent(banner.id!, 'impression');
     }
 
-    final int? currentUserId = Get.isRegistered<HomeController>()
-        ? Get.find<HomeController>().userData.value.userId
-        : null;
-    final bool isOwnBanner = banner.userId != null &&
-        currentUserId != null &&
-        banner.userId == currentUserId;
+    // final int? currentUserId = Get.isRegistered<HomeController>()
+    //     ? Get.find<HomeController>().userData.value.userId
+    //     : null;
+    // final bool isOwnBanner = banner.userId != null &&
+    //     currentUserId != null &&
+    //     banner.userId == currentUserId;
 
     final String resolvedUrl = banner.resolvedImageUrl.isNotEmpty
         ? banner.resolvedImageUrl
@@ -578,59 +582,61 @@ class _BannerSliderState extends State<BannerSlider> {
             : banner.imageUrl.toString());
 
     return GestureDetector(
-      onTap: () {
-        if (!isOwnBanner && banner.id != null) {
-          setState(() {
-            banner.clicksCount += 1;
-          });
-          BannerRepo.trackEvent(banner.id!, 'click');
-        }
-        _showBannerDetailSheet(banner, resolvedUrl, isOwner: isOwnBanner);
-      },
+      // onTap: () {
+      //   if (!isOwnBanner && banner.id != null) {
+      //     setState(() {
+      //       banner.clicksCount += 1;
+      //     });
+      //     BannerRepo.trackEvent(banner.id!, 'click');
+      //   }
+      //   _showBannerDetailSheet(banner, resolvedUrl, isOwner: isOwnBanner);
+      // },
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16.r),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: resolvedUrl,
-              fit: BoxFit.fill,
-              width: double.infinity,
-              height: double.infinity,
-              memCacheWidth: 800,
-              maxWidthDiskCache: 1200,
-              placeholder: (context, url) {
-                return Container(
-                  color: Colors.grey.shade100,
-                  child: const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              },
-              errorWidget: (context, url, error) {
-                return Container(
-                  color: Colors.grey.shade300,
-                  child: const Center(
-                    child: Icon(
-                      Icons.broken_image,
-                      color: Colors.grey,
-                    ),
-                  ),
-                );
-              },
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16.r),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: resolvedUrl,
+                fit: BoxFit.fill,
+                width: double.infinity,
+                height: double.infinity,
+                memCacheWidth: 800,
+                maxWidthDiskCache: 1200,
+                placeholder: (context, url) {
+                  return Container(
+                    color: Colors.grey.shade100,
+                    child: const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                },
+                errorWidget: (context, url, error) {
+                  return Container(
+                    color: Colors.grey.shade300,
+                    child: const Center(
+                      child: Icon(
+                        Icons.broken_image,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              /*
+            /*
             if (banner.isSponsored)
               Positioned(
                 top: 8.h,
@@ -690,10 +696,12 @@ class _BannerSliderState extends State<BannerSlider> {
                 ),
               ),
             ),
-          ],
+            */
+            */
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 
@@ -773,7 +781,8 @@ class _BannerSliderState extends State<BannerSlider> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.person_pin_rounded, color: Colors.white, size: 13.sp),
+                Icon(Icons.person_pin_rounded,
+                    color: Colors.white, size: 13.sp),
                 SizedBox(width: 4.w),
                 Text(
                   context.l10n.banner_myBanner,
@@ -873,8 +882,8 @@ class _BannerSliderState extends State<BannerSlider> {
                         ),
                         SizedBox(width: 6.w),
                         Container(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 6.w, vertical: 2.h),
                           decoration: BoxDecoration(
                             color: const Color(0xFF6B4DFF),
                             borderRadius: BorderRadius.circular(4.r),
@@ -1091,7 +1100,8 @@ class _BannerSliderState extends State<BannerSlider> {
     if (refused != null) {
       LocalBannerService.lastAccessDenied = null;
       try {
-        if (mounted) await _showSettingsDialog(refused, _accessMessage(refused));
+        if (mounted)
+          await _showSettingsDialog(refused, _accessMessage(refused));
       } finally {
         if (!_inSettings) LocalBannerService.pickInProgress.value = false;
       }
@@ -1231,7 +1241,8 @@ class _BannerSliderState extends State<BannerSlider> {
                       onPressed: () => Navigator.pop(ctx, false),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.grey.shade700,
-                        side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                        side:
+                            BorderSide(color: Colors.grey.shade300, width: 1.5),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
                         shape: const StadiumBorder(),
                       ),

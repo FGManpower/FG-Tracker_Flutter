@@ -1303,11 +1303,10 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
     });
   }
 
-  // Same Terms & Conditions page as Side menu → About → Terms & Conditions
+  // Same Terms & Conditions page as Side menu → Legal → Terms & Conditions
   Future<void> _openTerms() async {
     try {
-      final Uri url =
-          Uri.parse('https://www.fgmanpower.co.in/terms-conditions/');
+      final Uri url = Uri.parse('https://fgtracker.fgmanpower.com/terms/');
       if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
         AppLog.d('Could not launch $url');
       }

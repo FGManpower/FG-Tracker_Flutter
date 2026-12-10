@@ -4,8 +4,10 @@ import 'package:fgtracker/app/Data/Repositories/package_pricing_repo.dart';
 import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/Model/package_pricing_model.dart';
 import 'package:fgtracker/app/Model/trial_overview_model.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
-import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
+// import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
+// import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
+import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
+import 'package:fgtracker/features/banners/coming_soon/banner_coming_soon_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/foundation.dart';
@@ -199,13 +201,15 @@ class PackageListController extends GetxController {
     }
 
     if (item.moduleKey == PackageModuleKey.bannerAds) {
-      await Get.to(() => const BannerPlansScreen());
+      // await Get.to(() => const BannerPlansScreen());
+      await Get.to(() => const BannerComingSoonScreen());
       await fetchPackages(silent: true);
       return;
     }
 
     if (item.moduleKey == PackageModuleKey.attendance) {
-      await Get.to(() => const AttendanceTrialDetailsScreen());
+      // await Get.to(() => const AttendanceTrialDetailsScreen());
+      await Get.to(() => const AttendanceComingSoonScreen());
       await fetchPackages(silent: true);
       if (Get.isRegistered<HomeController>()) {
         Get.find<HomeController>().fetchInitializeData();
