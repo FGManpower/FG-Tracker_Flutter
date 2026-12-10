@@ -59,6 +59,7 @@ class LanguageController extends GetxController {
     } catch (_) {
       savedCode.value = null;
     }
+    Get.locale = appLocale;
     return this;
   }
 

@@ -621,7 +621,7 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Text(
-                    'Apple In-App Purchase',
+                    context.l10n.walkiePlan_appleIap,
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontFamily: FontFamily.interSemiBold,
@@ -631,13 +631,13 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
                 ),
                 TextButton(
                   onPressed: controller.restoreApplePurchases,
-                  child: const Text('Restore Purchases'),
+                  child: Text(context.l10n.walkiePlan_restorePurchases),
                 ),
               ],
             ),
             SizedBox(height: 6.h),
             Text(
-              'Payment will be charged to your Apple ID account at confirmation of purchase.',
+              context.l10n.walkiePlan_appleIapDisclaimer,
               style: TextStyle(
                 fontSize: 12.sp,
                 fontFamily: FontFamily.interRegular,

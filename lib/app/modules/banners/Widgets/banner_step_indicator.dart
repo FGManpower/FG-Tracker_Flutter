@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -25,14 +26,14 @@ class BannerStepIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<(int, String)> steps = isRenew
-        ? const [
-            (1, 'Plan'),
-            (2, 'Slot'),
+        ? [
+            (1, context.l10n.banner_stepPlan),
+            (2, context.l10n.banner_stepSlot),
           ]
-        : const [
-            (1, 'Plan'),
-            (2, 'Slot'),
-            (3, 'Banner'),
+        : [
+            (1, context.l10n.banner_stepPlan),
+            (2, context.l10n.banner_stepSlot),
+            (3, context.l10n.banner_stepBanner),
           ];
 
     return SingleChildScrollView(

@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Model/package_pricing_model.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -27,7 +28,7 @@ class ModuleFeatureList extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'WHAT YOU GET',
+          context.l10n.pkg_whatYouGet,
           style: TextStyle(
             fontSize: 11.sp.clamp(10.5, 12.0),
             letterSpacing: 0.48,

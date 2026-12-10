@@ -7,6 +7,7 @@ import 'package:fgtracker/app/modules/Attendance/widgets/components/member_progr
 import 'package:fgtracker/app/modules/Attendance/widgets/components/segmented_pill.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/components/stat_card.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/components/status_chip.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/theme/attendance_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -92,7 +93,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Failed to Load History',
+          title: context.l10n.att_failedToLoadHistory,
           message: e,
         );
       }
@@ -116,7 +117,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Failed to Load Schedules',
+          title: context.l10n.att_failedToLoadSchedules,
           message: e,
         );
       }
@@ -153,8 +154,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
       if (mounted) {
         AttendanceFeedbackDialog.showSuccess(
           context: context,
-          title: 'Schedule Updated',
-          message: 'Schedule marked $newStatus.',
+          title: context.l10n.att_scheduleUpdated,
+          message: context.l10n.att_scheduleMarkedStatus(newStatus),
         );
       }
       _loadSchedules();
@@ -162,7 +163,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Update Failed',
+          title: context.l10n.att_updateFailed,
           message: e,
         );
       }
@@ -181,9 +182,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
   @override
   Widget build(BuildContext context) {
     final tabLabels = <String>[
-      'Daily polls',
-      'Schedules',
-      if (widget.isAdmin) 'Monthly',
+      context.l10n.att_dailyPolls,
+      context.l10n.att_schedules,
+      if (widget.isAdmin) context.l10n.att_monthly,
     ];
 
     return Scaffold(
@@ -216,7 +217,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Attendance history',
+                                context.l10n.att_attendanceHistory,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AttendanceTokens.textStyle(
@@ -287,11 +288,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                 children: [
                   Semantics(
                     button: true,
-                    label: 'Previous month',
+                    label: context.l10n.att_previousMonth,
                     child: IconButton(
                       constraints:
                           BoxConstraints(minWidth: 40.w, minHeight: 40.w),
-                      tooltip: 'Previous month',
+                      tooltip: context.l10n.att_previousMonth,
                       onPressed: () => _shiftMonth(-1),
                       icon: Icon(
                         Icons.chevron_left_rounded,
@@ -314,7 +315,10 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                       if (_activeTab == 0 && !_loadingPolls) ...[
                         SizedBox(height: 1.h),
                         Text(
-                          '${_polls.length} ${_polls.length == 1 ? 'poll' : 'polls'} · ${_polls.where((p) => p.isOpen).length} live',
+                          context.l10n.att_pollsSummary(
+                            _polls.length,
+                            _polls.where((p) => p.isOpen).length,
+                          ),
                           style: AttendanceTokens.textStyle(
                             size: 11,
                             weight: FontWeight.w500,
@@ -326,11 +330,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                   ),
                   Semantics(
                     button: true,
-                    label: 'Next month',
+                    label: context.l10n.att_nextMonth,
                     child: IconButton(
                       constraints:
                           BoxConstraints(minWidth: 40.w, minHeight: 40.w),
-                      tooltip: 'Next month',
+                      tooltip: context.l10n.att_nextMonth,
                       onPressed: () => _shiftMonth(1),
                       icon: Icon(
                         Icons.chevron_right_rounded,
@@ -458,7 +462,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                   _shiftMonth(deltaMonths);
                 },
                 child: Text(
-                  'Go to $currentMonthLabel',
+                  context.l10n.att_goToMonth(currentMonthLabel),
                   style: AttendanceTokens.textStyle(
                     size: 14,
                     weight: FontWeight.w600,
@@ -473,13 +477,13 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     );
   }
 
-  String _daySectionLabel(AttendancePoll p) {
+  String _daySectionLabel(BuildContext context, AttendancePoll p) {
     final dt = DateTime.tryParse(p.eventDate ?? '') ?? p.createdAt?.toLocal();
-    if (dt == null) return (p.eventDate ?? 'OTHER').toUpperCase();
+    if (dt == null) return (p.eventDate ?? context.l10n.att_other).toUpperCase();
     return DateFormat('EEE, dd MMM').format(dt).toUpperCase();
   }
 
-  String _pollTimeRange(AttendancePoll p) {
+  String _pollTimeRange(BuildContext context, AttendancePoll p) {
     final start = p.formattedEventTime;
     final end = p.deadlineAt != null
         ? DateFormat('hh:mm a').format(p.deadlineAt!.toLocal())
@@ -488,7 +492,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
       return '$start – $end';
     }
     if (start != null) return start;
-    if (end != null) return 'Until $end';
+    if (end != null) return context.l10n.att_untilTime(end);
     return p.longDate;
   }
 
@@ -535,15 +539,16 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     if (_polls.isEmpty) {
       return _buildEmptyState(
         Icons.calendar_today_outlined,
-        'No attendance in ${DateFormat('MMMM yyyy').format(_selectedMonth)}',
-        helper: 'Polls posted in this group will show up here, grouped by day.',
+        context.l10n.att_noAttendanceInMonth(
+            DateFormat('MMMM yyyy').format(_selectedMonth)),
+        helper: context.l10n.att_pollsGroupedByDayHelper,
       );
     }
 
     // Group polls by day label while preserving existing order.
     final grouped = <String, List<AttendancePoll>>{};
     for (final p in _polls) {
-      final key = _daySectionLabel(p);
+      final key = _daySectionLabel(context, p);
       grouped.putIfAbsent(key, () => []).add(p);
     }
     final entries = grouped.entries.toList();
@@ -579,7 +584,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
 
   Widget _buildDailyPollCard(AttendancePoll p) {
     final isLive = p.isOpen;
-    final timeText = _pollTimeRange(p);
+    final timeText = _pollTimeRange(context, p);
 
     int presentCount = 0;
     int absentCount = 0;
@@ -643,7 +648,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                       children: [
                         Expanded(
                           child: Text(
-                            p.title.isNotEmpty ? p.title : 'Attendance',
+                            p.title.isNotEmpty
+                                ? p.title
+                                : context.l10n.attendance_title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AttendanceTokens.textStyle(
@@ -706,7 +713,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                         ),
                         SizedBox(width: 10.w),
                         Text(
-                          '${p.totalVotes} marked',
+                          context.l10n.att_markedCount(p.totalVotes),
                           style: AttendanceTokens.textStyle(
                             size: 11,
                             weight: FontWeight.w600,
@@ -736,14 +743,13 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     return dt != null ? DateFormat('dd MMM yyyy').format(dt) : raw;
   }
 
-  String _scheduleDurationLabel(AttendanceScheduleModel s) {
+  String _scheduleDurationLabel(BuildContext context, AttendanceScheduleModel s) {
     final start = DateTime.tryParse(s.startDate);
     final end = DateTime.tryParse(s.endDate);
     if (start == null || end == null) return '';
     final days = end.difference(start).inDays + 1;
-    if (days >= 28) return '1 month';
-    if (days == 7) return '7 days';
-    return '$days ${days == 1 ? 'day' : 'days'}';
+    if (days >= 28) return context.l10n.att_oneMonth;
+    return context.l10n.att_daysCount(days);
   }
 
   Widget _buildSchedulesTab() {
@@ -767,7 +773,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             Padding(
               padding: EdgeInsets.only(bottom: 10.h),
               child: Text(
-                'RUNNING',
+                context.l10n.att_runningHeader,
                 style: AttendanceTokens.textStyle(
                   size: 12,
                   weight: FontWeight.w700,
@@ -785,9 +791,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     if (_schedules.isEmpty) {
       return _buildEmptyState(
         Icons.schedule_outlined,
-        'No schedules yet',
-        helper:
-            'Multi-day and monthly attendance schedules will appear here.',
+        context.l10n.att_noSchedulesYet,
+        helper: context.l10n.att_schedulesEmptyHelper,
         showGoToCurrentMonth: false,
       );
     }
@@ -809,7 +814,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             Padding(
               padding: EdgeInsets.only(bottom: 10.h),
               child: Text(
-                'RUNNING',
+                context.l10n.att_runningHeader,
                 style: AttendanceTokens.textStyle(
                   size: 12,
                   weight: FontWeight.w700,
@@ -828,7 +833,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             Padding(
               padding: EdgeInsets.only(bottom: 10.h),
               child: Text(
-                'ENDED',
+                context.l10n.att_endedHeader,
                 style: AttendanceTokens.textStyle(
                   size: 12,
                   weight: FontWeight.w700,
@@ -848,7 +853,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
 
   Widget _buildRunningScheduleCard(AttendanceScheduleModel s) {
     final isActive = s.status == 'active';
-    final duration = _scheduleDurationLabel(s);
+    final duration = _scheduleDurationLabel(context, s);
     final startFormatted = formatAttendanceTime(s.startTime) ?? s.startTime;
     final endFormatted = formatAttendanceTime(s.endTime) ?? s.endTime;
     final subtitleParts = [
@@ -868,12 +873,12 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     final double progress = (currentDay / totalDays).clamp(0.0, 1.0);
 
     final StatusChip chip = isActive
-        ? StatusChip.live(label: 'Active')
-        : const StatusChip(
-            label: 'Paused',
+        ? StatusChip.live(label: context.l10n.att_active)
+        : StatusChip(
+            label: context.l10n.att_paused,
             tone: StatusChipTone.custom,
-            foregroundColor: Color(0xFF8A5200),
-            backgroundColor: Color(0xFFFFF1DC),
+            foregroundColor: const Color(0xFF8A5200),
+            backgroundColor: const Color(0xFFFFF1DC),
             showDot: true,
           );
 
@@ -942,12 +947,12 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             children: [
               Expanded(
                 child: _scheduleInfoTile(
-                    'Starts on', _formatScheduleDate(s.startDate)),
+                    context.l10n.att_startsOn, _formatScheduleDate(s.startDate)),
               ),
               SizedBox(width: 10.w),
               Expanded(
-                child:
-                    _scheduleInfoTile('Ends on', _formatScheduleDate(s.endDate)),
+                child: _scheduleInfoTile(
+                    context.l10n.att_endsOn, _formatScheduleDate(s.endDate)),
               ),
             ],
           ),
@@ -967,7 +972,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Day $currentDay of $totalDays',
+                context.l10n.att_dayOfTotal(currentDay, totalDays),
                 style: AttendanceTokens.textStyle(
                   size: 12,
                   weight: FontWeight.w500,
@@ -975,7 +980,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                 ),
               ),
               Text(
-                'Auto-posts ${s.notifyBeforeMinutes} min early',
+                context.l10n.att_autoPostsMinEarly(s.notifyBeforeMinutes),
                 style: AttendanceTokens.textStyle(
                   size: 12,
                   weight: FontWeight.w500,
@@ -1004,7 +1009,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                         ),
                       ),
                       child: Text(
-                        isActive ? 'Pause' : 'Resume',
+                        isActive
+                            ? context.l10n.att_pause
+                            : context.l10n.att_resume,
                         style: AttendanceTokens.textStyle(
                           size: 13.5,
                           weight: FontWeight.w600,
@@ -1029,7 +1036,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                         ),
                       ),
                       child: Text(
-                        'Cancel schedule',
+                        context.l10n.att_cancelSchedule,
                         style: AttendanceTokens.textStyle(
                           size: 13.5,
                           weight: FontWeight.w600,
@@ -1083,11 +1090,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
   }
 
   Widget _buildEndedScheduleRow(AttendanceScheduleModel s) {
-    final duration = _scheduleDurationLabel(s);
+    final duration = _scheduleDurationLabel(context, s);
     final endedLabel = _formatScheduleDate(s.endDate);
     final sub = [
       if (duration.isNotEmpty) duration,
-      'ended $endedLabel',
+      context.l10n.att_endedOn(endedLabel),
     ].join(' · ');
 
     return Opacity(
@@ -1146,7 +1153,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             ),
             SizedBox(width: 8.w),
             StatusChip.closed(
-              label: s.status == 'cancelled' ? 'Cancelled' : 'Ended',
+              label: s.status == 'cancelled'
+                  ? context.l10n.att_cancelled
+                  : context.l10n.att_ended,
             ),
           ],
         ),
@@ -1164,16 +1173,19 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: StatCard(label: 'Attendance\ndays', value: '12'),
+                Expanded(
+                  child: StatCard(
+                      label: context.l10n.att_attendanceDays, value: '12'),
                 ),
                 SizedBox(width: 10.w),
-                const Expanded(
-                  child: StatCard(label: 'Avg\npresent', value: '85%'),
+                Expanded(
+                  child: StatCard(
+                      label: context.l10n.att_avgPresent, value: '85%'),
                 ),
                 SizedBox(width: 10.w),
-                const Expanded(
-                  child: StatCard(label: 'Active\nschedules', value: '1'),
+                Expanded(
+                  child: StatCard(
+                      label: context.l10n.att_activeSchedules, value: '1'),
                 ),
               ],
             ),
@@ -1193,7 +1205,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Members',
+                        context.l10n.attendance_members,
                         style: AttendanceTokens.textStyle(
                           size: 13,
                           weight: FontWeight.w600,
@@ -1201,7 +1213,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                         ),
                       ),
                       Text(
-                        'Present days',
+                        context.l10n.att_presentDays,
                         style: AttendanceTokens.textStyle(
                           size: 13,
                           weight: FontWeight.w600,
@@ -1237,8 +1249,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
     if (members.isEmpty) {
       return _buildEmptyState(
         Icons.analytics_outlined,
-        'No report in ${DateFormat('MMMM yyyy').format(_selectedMonth)}',
-        helper: 'Monthly member attendance statistics will appear here.',
+        context.l10n.att_noReportInMonth(
+            DateFormat('MMMM yyyy').format(_selectedMonth)),
+        helper: context.l10n.att_monthlyReportEmptyHelper,
       );
     }
 
@@ -1263,14 +1276,14 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
             children: [
               Expanded(
                 child: StatCard(
-                  label: 'Attendance\ndays',
+                  label: context.l10n.att_attendanceDays,
                   value: '$totalDays',
                 ),
               ),
               SizedBox(width: 10.w),
               Expanded(
                 child: StatCard(
-                  label: 'Avg\npresent',
+                  label: context.l10n.att_avgPresent,
                   value: '$avgPresentPct%',
                   valueColor: AttendanceTokens.success,
                 ),
@@ -1278,7 +1291,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
               SizedBox(width: 10.w),
               Expanded(
                 child: StatCard(
-                  label: 'Active\nschedules',
+                  label: context.l10n.att_activeSchedules,
                   value: '$activeSchedulesCount',
                 ),
               ),
@@ -1300,7 +1313,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Members',
+                      context.l10n.attendance_members,
                       style: AttendanceTokens.textStyle(
                         size: 13,
                         weight: FontWeight.w600,
@@ -1308,7 +1321,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                       ),
                     ),
                     Text(
-                      'Present days',
+                      context.l10n.att_presentDays,
                       style: AttendanceTokens.textStyle(
                         size: 13,
                         weight: FontWeight.w600,
@@ -1328,8 +1341,9 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
                       final fixed = m['fixedLocationCount'] ?? 0;
                       final field = m['fieldLocationCount'] ?? 0;
                       return MemberProgressRow(
-                        name: '${m['name'] ?? 'Member'}',
-                        subtitle: 'Fixed: $fixed · Field: $field',
+                        name: '${m['name'] ?? context.l10n.att_member}',
+                        subtitle: context.l10n
+                            .att_fixedFieldCounts('$fixed', '$field'),
                         markedCount: marked,
                         totalDays: totalDays,
                       );

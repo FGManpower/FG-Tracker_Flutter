@@ -4,6 +4,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_zone_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -22,8 +23,6 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   int _currentStep = 0;
   bool _isGroup = false;
   bool _isZonePanelExpanded = true;
-
-  static const _stepTitles = ['Target', 'Zone', 'Schedule', 'Review'];
 
   @override
   void dispose() {
@@ -52,17 +51,23 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (_isGroup && controller.selectedGroupId.value == null) {
-        SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin.');
+        SafeFeedbackDialog.showError(
+            context.l10n.safeRoute_selectGroupTitle,
+            context.l10n.safeRoute_selectGroupMsg);
         return;
       }
       if (!_isGroup && controller.selectedTargetUserId.value == null) {
-        SafeFeedbackDialog.showError('Select Member', 'Please select a member to monitor.');
+        SafeFeedbackDialog.showError(
+            context.l10n.safeRoute_selectMemberTitle,
+            context.l10n.safeRoute_selectMemberMsg);
         return;
       }
     } else if (_currentStep == 1) {
       if (controller.isPolygonMode.value &&
           controller.polygonPoints.length < 3) {
-        SafeFeedbackDialog.showError('Polygon Boundary', 'Tap at least 3 corners on the map.');
+        SafeFeedbackDialog.showError(
+            context.l10n.safeZone_polygonBoundaryTitle,
+            context.l10n.safeZone_polygonMinCornersMsg);
         return;
       }
     }
@@ -87,8 +92,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           ? controller.selectedGroup.value
           : controller.selectedIndividualMember.value;
       final shapeText = controller.isPolygonMode.value
-          ? 'Polygon (${controller.polygonPoints.length} pts)'
-          : 'Circle (${controller.formatRadius(controller.radiusFor(isGroup: _isGroup))})';
+          ? context.l10n.safeZone_polygonPts(controller.polygonPoints.length)
+          : context.l10n.safeZone_circleRadius(
+              controller.formatRadius(controller.radiusFor(isGroup: _isGroup)));
       final loc = controller.locationName.value;
       await showModalBottomSheet<void>(
         context: context,
@@ -122,7 +128,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 ),
                 SizedBox(height: 14.h),
                 Text(
-                  'Safe Zone Activated',
+                  context.l10n.safeZone_activatedTitle,
                   style: TextStyle(
                     fontFamily: FontFamily.interBold,
                     fontSize: 17.sp.clamp(16.0, 19.0),
@@ -155,7 +161,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       ),
                     ),
                     child: Text(
-                      'Done',
+                      context.l10n.common_done,
                       style: TextStyle(
                         fontFamily: FontFamily.interBold,
                         fontSize: 14.sp.clamp(13.0, 15.0),
@@ -184,9 +190,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
 
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
-      appBar: const SafeAppBar(
-        title: 'Create Safe Zone',
-        subtitle: 'Area protection',
+      appBar: SafeAppBar(
+        title: context.l10n.safeZone_createTitle,
+        subtitle: context.l10n.safeZone_subtitle,
         backgroundColor: SafetyA4Colors.background,
       ),
       body: Center(
@@ -215,6 +221,12 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   }
 
   Widget _buildStepIndicator() {
+    final stepTitles = [
+      context.l10n.safeRoute_stepTarget,
+      context.l10n.safeZone_stepZone,
+      context.l10n.safeZone_stepSchedule,
+      context.l10n.safeZone_stepReview,
+    ];
     return Container(
       decoration: const BoxDecoration(
         color: SafetyA4Colors.surface,
@@ -222,7 +234,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
       ),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
       child: Row(
-        children: List.generate(_stepTitles.length, (index) {
+        children: List.generate(stepTitles.length, (index) {
           final isActive = index == _currentStep;
           final isDone = index < _currentStep;
           final badgeColor = isDone
@@ -276,7 +288,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       Expanded(
                         child: Container(
                           height: 2.5.h,
-                          color: index == _stepTitles.length - 1
+                          color: index == stepTitles.length - 1
                               ? Colors.transparent
                               : (isDone
                                   ? SafetyA4Colors.primary
@@ -287,7 +299,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    _stepTitles[index],
+                    stepTitles[index],
                     style: TextStyle(
                       fontFamily: isActive
                           ? FontFamily.interBold
@@ -349,7 +361,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   children: [
                     Expanded(
                       child: _modeTab(
-                        label: 'Single User',
+                        label: context.l10n.safeRoute_singleUser,
                         icon: Icons.person_outline_rounded,
                         selected: !_isGroup,
                         onTap: () => setState(() => _isGroup = false),
@@ -357,7 +369,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                     ),
                     Expanded(
                       child: _modeTab(
-                        label: 'Group',
+                        label: context.l10n.safeRoute_group,
                         icon: Icons.groups_outlined,
                         selected: _isGroup,
                         onTap: () => setState(() => _isGroup = true),
@@ -368,7 +380,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               ),
               SizedBox(height: 14.h),
               Text(
-                _isGroup ? 'SELECT GROUP' : 'SELECT MEMBER',
+                _isGroup
+                    ? context.l10n.safeZone_selectGroupCaps
+                    : context.l10n.safeZone_selectMemberCaps,
                 style: TextStyle(
                   fontFamily: FontFamily.interBold,
                   fontSize: 11.sp.clamp(10.5, 12.0),
@@ -395,13 +409,12 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 return const SafeTargetListSkeleton();
               }
               if (controller.targetsError.value != null) {
-                return _emptyTargetCard(
-                    'Failed to load: ${controller.targetsError.value}');
+                return _emptyTargetCard(context.l10n
+                    .safeRoute_failedToLoad(controller.targetsError.value!));
               }
               if (!_isGroup) {
                 if (controller.availableMembers.isEmpty) {
-                  return _emptyTargetCard(
-                      'No members found. Pull to refresh or check your groups.');
+                  return _emptyTargetCard(context.l10n.safeZone_noMembersRefresh);
                 }
                 return Container(
                   decoration: BoxDecoration(
@@ -421,7 +434,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             title: m.name,
                             subtitle: m.locationSharing
                                 ? m.mobileNo
-                                : '${m.mobileNo} • Private Mode',
+                                : context.l10n
+                                    .safety_privateModeMobile(m.mobileNo),
                             imageUrl: m.profileImage,
                             selected: selected,
                             disabled: false,
@@ -440,8 +454,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 );
               } else {
                 if (controller.availableGroups.isEmpty) {
-                  return _emptyTargetCard(
-                      'No admin groups found. Create a group first.');
+                  return _emptyTargetCard(context.l10n.safeRoute_noAdminGroups);
                 }
                 final groupMembers = controller.membersForSelectedGroup;
                 return Column(
@@ -463,8 +476,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             children: [
                               _targetTile(
                                 title: g.groupName,
-                                subtitle:
-                                    'Tap to select & choose members below',
+                                subtitle: context
+                                    .l10n.safeRoute_tapToSelectGroupMembers,
                                 imageUrl: g.groupProfile,
                                 selected: selected,
                                 onTap: () => controller.selectGroup(g),
@@ -484,7 +497,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         groupMembers.isNotEmpty) ...[
                       SizedBox(height: 14.h),
                       Text(
-                        'SELECT MEMBERS IN GROUP (${controller.selectedGroupMemberIds.length} SELECTED)',
+                        context.l10n.safeRoute_selectMembersInGroupCaps(
+                            controller.selectedGroupMemberIds.length),
                         style: TextStyle(
                           fontFamily: FontFamily.interBold,
                           fontSize: 11.sp.clamp(10.5, 12.0),
@@ -547,7 +561,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                               Text(
                                                 m.locationSharing
                                                     ? m.mobileNo
-                                                    : '${m.mobileNo} • Private Mode',
+                                                    : context.l10n
+                                                        .safety_privateModeMobile(
+                                                            m.mobileNo),
                                                 maxLines: 1,
                                                 overflow:
                                                     TextOverflow.ellipsis,
@@ -660,8 +676,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         markerId: MarkerId('pt_$i'),
                         position: points[i],
                         draggable: true,
-                        infoWindow:
-                            InfoWindow(title: 'Corner ${i + 1} (Drag to move)'),
+                        infoWindow: InfoWindow(
+                            title: context.l10n.safeZone_cornerDragTitle(i + 1)),
                         onDragEnd: (newPos) {
                           if (i < controller.polygonPoints.length) {
                             controller.polygonPoints[i] = newPos;
@@ -676,8 +692,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       markerId: const MarkerId('center'),
                       position: pos,
                       draggable: true,
-                      infoWindow:
-                          const InfoWindow(title: 'Zone Center (Drag to move)'),
+                      infoWindow: InfoWindow(
+                          title: context.l10n.safeZone_centerDragTitle),
                       onDragEnd: (newPos) {
                         controller.selectedLocation.value = newPos;
                       },
@@ -771,8 +787,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             final isPoly = controller.isPolygonMode.value;
                             final radius = controller.radiusFor(isGroup: _isGroup);
                             final summary = isPoly
-                                ? 'Polygon • ${controller.polygonPoints.length} corners'
-                                : 'Circle • ${controller.formatRadius(radius)}';
+                                ? context.l10n.safeZone_polygonCornersSummary(
+                                    controller.polygonPoints.length)
+                                : context.l10n.safeZone_circleSummary(
+                                    controller.formatRadius(radius));
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
@@ -790,7 +808,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                             BorderRadius.circular(6.r),
                                       ),
                                       child: Text(
-                                        'STEP 2 OF 4',
+                                        context.l10n.safeRoute_step2Of4,
                                         style: TextStyle(
                                           fontFamily: FontFamily.interBold,
                                           fontSize: 9.sp.clamp(8.5, 10.0),
@@ -802,7 +820,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                     ),
                                     SizedBox(width: 6.w),
                                     Text(
-                                      'Set Zone',
+                                      context.l10n.safeZone_setZone,
                                       style: TextStyle(
                                         fontFamily: FontFamily.interBold,
                                         fontSize: 13.sp.clamp(12.0, 14.5),
@@ -854,7 +872,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                   ),
                                   SizedBox(width: 3.w),
                                   Text(
-                                    _isZonePanelExpanded ? 'Hide' : 'Edit',
+                                    _isZonePanelExpanded
+                                        ? context.l10n.safeRoute_hide
+                                        : context.l10n.common_edit,
                                     style: TextStyle(
                                       fontFamily: FontFamily.interBold,
                                       fontSize: 11.sp.clamp(10.0, 12.0),
@@ -929,7 +949,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                 ),
                                                 SizedBox(width: 5.w),
                                                 Text(
-                                                  'Circle',
+                                                  context.l10n.safeZone_circle,
                                                   style: TextStyle(
                                                     fontFamily:
                                                         FontFamily.interBold,
@@ -978,7 +998,11 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                 SizedBox(width: 5.w),
                                                 Flexible(
                                                   child: Text(
-                                                    'Polygon (${controller.polygonPoints.length})',
+                                                    context.l10n
+                                                        .safeZone_polygonCount(
+                                                            controller
+                                                                .polygonPoints
+                                                                .length),
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
@@ -1041,7 +1065,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                         ),
                                         SizedBox(width: 4.w),
                                         Text(
-                                          'Current',
+                                          context.l10n.safeZone_current,
                                           style: TextStyle(
                                             fontFamily: FontFamily.interBold,
                                             fontSize: 11.5.sp.clamp(11.0, 12.5),
@@ -1093,8 +1117,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                       color: SafetyA4Colors.textPrimary,
                                     ),
                                     decoration: InputDecoration(
-                                      hintText:
-                                          'Search address, area, city or landmark...',
+                                      hintText: context
+                                          .l10n.safeZone_searchAddressHint,
                                       hintStyle: TextStyle(
                                         fontFamily: FontFamily.interRegular,
                                         fontSize: 12.sp.clamp(11.0, 13.5),
@@ -1215,7 +1239,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                   SizedBox(width: 6.w),
                                   Expanded(
                                     child: Text(
-                                      'Tap map to add corners • Drag markers to move',
+                                      context.l10n.safeZone_tapMapAddCorners,
                                       style: TextStyle(
                                         fontFamily: FontFamily.interMedium,
                                         fontSize: 10.5.sp.clamp(10.0, 12.0),
@@ -1232,7 +1256,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                         padding: EdgeInsets.symmetric(
                                             horizontal: 6.w, vertical: 4.h),
                                         child: Text(
-                                          'Undo',
+                                          context.l10n.safeRoute_undo,
                                           style: TextStyle(
                                             fontFamily: FontFamily.interBold,
                                             fontSize: 11.sp,
@@ -1249,7 +1273,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                         padding: EdgeInsets.symmetric(
                                             horizontal: 6.w, vertical: 4.h),
                                         child: Text(
-                                          'Clear',
+                                          context.l10n.safeRoute_clear,
                                           style: TextStyle(
                                             fontFamily: FontFamily.interBold,
                                             fontSize: 11.sp,
@@ -1300,19 +1324,19 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 children: [
                   _zoneMapControlButton(
                     icon: Icons.add_rounded,
-                    tooltip: 'Zoom in',
+                    tooltip: context.l10n.safeRoute_zoomIn,
                     onTap: () => controller.zoomIn(isGroup: _isGroup),
                   ),
                   const Divider(height: 1, color: SafetyA4Colors.divider),
                   _zoneMapControlButton(
                     icon: Icons.remove_rounded,
-                    tooltip: 'Zoom out',
+                    tooltip: context.l10n.safeRoute_zoomOut,
                     onTap: () => controller.zoomOut(isGroup: _isGroup),
                   ),
                   const Divider(height: 1, color: SafetyA4Colors.divider),
                   _zoneMapControlButton(
                     icon: Icons.my_location_rounded,
-                    tooltip: 'Re-center',
+                    tooltip: context.l10n.safety_recenter,
                     iconColor: SafetyA4Colors.primary,
                     onTap: () => controller.reCenterMap(isGroup: _isGroup),
                   ),
@@ -1358,7 +1382,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                           Row(
                             children: [
                               Text(
-                                'Zone Radius',
+                                context.l10n.safeZone_zoneRadius,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interBold,
                                   fontSize: 12.5.sp.clamp(11.5, 14.0),
@@ -1368,7 +1392,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                               ),
                               SizedBox(width: 6.w),
                               Text(
-                                '• Drag pin to move',
+                                context.l10n.safeZone_dragPinToMove,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interRegular,
                                   fontSize: 10.5.sp.clamp(10.0, 11.5),
@@ -1481,7 +1505,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                           backgroundColor: Colors.white.withValues(alpha: 0.96),
                           side: const BorderSide(color: SafetyA4Colors.border),
                           label: Text(
-                            'Corner ${idx + 1}',
+                            context.l10n.safeZone_cornerLabel(idx + 1),
                             style: TextStyle(
                               fontFamily: FontFamily.interMedium,
                               fontSize: 11.sp.clamp(10.5, 12.0),
@@ -1527,7 +1551,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                               ),
                             ),
                             child: Text(
-                              'Back',
+                              context.l10n.common_back,
                               style: TextStyle(
                                 fontFamily: FontFamily.interSemiBold,
                                 fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1554,22 +1578,22 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                 ),
                               ],
                             ),
-                            child: ElevatedButton(
-                              onPressed: canProceed ? _nextStep : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: SafetyA4Colors.primaryDark,
-                                foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    const Color(0xFFE2E0EC),
-                                disabledForegroundColor:
-                                    const Color(0xFF7B778F),
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14.r),
-                                ),
-                              ),
-                              child: Text(
-                                'Continue',
+                                child: ElevatedButton(
+                                  onPressed: canProceed ? _nextStep : null,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: SafetyA4Colors.primaryDark,
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor:
+                                        const Color(0xFFE2E0EC),
+                                    disabledForegroundColor:
+                                        const Color(0xFF7B778F),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14.r),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    context.l10n.common_continue,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interBold,
                                   fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1654,7 +1678,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Active Time Schedule',
+                            context.l10n.safeZone_activeTimeSchedule,
                             style: TextStyle(
                               fontFamily: FontFamily.interBold,
                               fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1664,8 +1688,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                           ),
                           Text(
                             enabled
-                                ? 'Active during selected hours'
-                                : 'Active 24/7 (Always)',
+                                ? context.l10n.safeZone_activeDuringHours
+                                : context.l10n.safeZone_activeAlways247,
                             style: TextStyle(
                               fontFamily: FontFamily.interRegular,
                               fontSize: 11.5.sp.clamp(11.0, 12.5),
@@ -1688,7 +1712,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                     children: [
                       Expanded(
                         child: _timePickerBox(
-                          label: 'Start',
+                          label: context.l10n.safeRoute_start,
                           value: controller.startTime.value,
                           onTap: () async {
                             final picked = await showTimePicker(
@@ -1705,7 +1729,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       SizedBox(width: 10.w),
                       Expanded(
                         child: _timePickerBox(
-                          label: 'End',
+                          label: context.l10n.safeRoute_end,
                           value: controller.endTime.value,
                           onTap: () async {
                             final picked = await showTimePicker(
@@ -1784,7 +1808,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  'Optional. Leave off to keep the zone active 24/7.',
+                  context.l10n.safeZone_scheduleOptionalHint,
                   style: TextStyle(
                     fontFamily: FontFamily.interMedium,
                     fontSize: 11.5.sp.clamp(11.0, 12.5),
@@ -1847,11 +1871,12 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           ? controller.selectedGroup.value
           : controller.selectedIndividualMember.value;
       final shapeText = controller.isPolygonMode.value
-          ? 'Polygon (${controller.polygonPoints.length} corners)'
-          : 'Circle (${controller.formatRadius(controller.radiusFor(isGroup: _isGroup))})';
+          ? context.l10n.safeZone_polygonCorners(controller.polygonPoints.length)
+          : context.l10n.safeZone_circleRadius(
+              controller.formatRadius(controller.radiusFor(isGroup: _isGroup)));
       final schedText = controller.scheduleEnabled.value
           ? '${controller.startTime.value} – ${controller.endTime.value}'
-          : '24/7 Always Active';
+          : context.l10n.safeZone_alwaysActive247;
 
       return Column(
         key: const ValueKey('step_3'),
@@ -1883,7 +1908,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'LIVE PREVIEW SUMMARY',
+                        context.l10n.safeRoute_livePreviewSummaryCaps,
                         style: TextStyle(
                           fontFamily: FontFamily.interBold,
                           fontSize: 11.sp.clamp(10.5, 12.0),
@@ -1893,13 +1918,21 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         ),
                       ),
                       SizedBox(height: 12.h),
-                      _summaryRow('Target',
-                          '${_isGroup ? 'Group' : 'Single'}: $targetLabel'),
-                      _summaryRow('Location', controller.locationName.value),
-                      _summaryRow('Boundary', shapeText),
-                      _summaryRow('Schedule', schedText),
-                      _summaryRow('Alert Trigger',
-                          'Notifies Admin when member exits zone'),
+                      _summaryRow(
+                          context.l10n.safeRoute_summaryTarget,
+                          context.l10n.safeRoute_summaryTargetValue(
+                              _isGroup
+                                  ? context.l10n.safeRoute_group
+                                  : context.l10n.safeRoute_single,
+                              targetLabel)),
+                      _summaryRow(context.l10n.safeZone_summaryLocation,
+                          controller.locationName.value),
+                      _summaryRow(
+                          context.l10n.safeZone_summaryBoundary, shapeText),
+                      _summaryRow(
+                          context.l10n.safeZone_stepSchedule, schedText),
+                      _summaryRow(context.l10n.safeRoute_summaryAlertTrigger,
+                          context.l10n.safeZone_summaryAlertTriggerDesc),
                     ],
                   ),
                 ),
@@ -1918,7 +1951,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Zone Name (Optional)',
+                  context.l10n.safeZone_zoneNameOptional,
                   style: TextStyle(
                     fontFamily: FontFamily.interBold,
                     fontSize: 13.sp.clamp(12.0, 14.5),
@@ -1937,7 +1970,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   decoration: InputDecoration(
                     hintText: controller.locationName.value.isNotEmpty
                         ? controller.locationName.value
-                        : 'e.g. Mumbai Office, Home',
+                        : context.l10n.safeZone_zoneNameHint,
                     hintStyle:
                         const TextStyle(color: SafetyA4Colors.textSecondary),
                     filled: true,
@@ -1994,7 +2027,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       ),
                     ),
                     child: Text(
-                      'Back',
+                      context.l10n.common_back,
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
                         fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -2040,7 +2073,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                               ),
                               SizedBox(width: 8.w),
                               Text(
-                                'Saving...',
+                                context.l10n.safeRoute_saving,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interBold,
                                   fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -2050,7 +2083,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             ],
                           )
                         : Text(
-                            _currentStep < 3 ? 'Continue' : 'Create Safe Zone',
+                            _currentStep < 3
+                                ? context.l10n.common_continue
+                                : context.l10n.safeZone_createTitle,
                             style: TextStyle(
                               fontFamily: FontFamily.interBold,
                               fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -2274,7 +2309,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             style: TextButton.styleFrom(
               foregroundColor: SafetyA4Colors.primary,
             ),
-            child: const Text('Retry'),
+            child: Text(context.l10n.common_retry),
           ),
         ],
       ),

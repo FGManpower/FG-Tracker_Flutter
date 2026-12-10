@@ -6,6 +6,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_cont
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -71,9 +72,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       await SafeModuleRepo.updateSafeZone(z.id, {'isActive': !z.isActive});
       await _loadAll();
       await SafeFeedbackDialog.showSuccess(
-          'Safe Zone Updated', '${z.name} ${!z.isActive ? 'activated' : 'paused'}.');
+        context.l10n.safeZone_updatedTitle,
+        !z.isActive
+            ? context.l10n.safeZone_activatedStatusMsg(z.name)
+            : context.l10n.safeZone_pausedStatusMsg(z.name),
+      );
     } catch (e) {
-      await SafeFeedbackDialog.showError('Error', e);
+      await SafeFeedbackDialog.showError(context.l10n.common_error, e);
     }
   }
 
@@ -81,9 +86,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     required String title,
     required String message,
     required String confirmLabel,
-    String cancelLabel = 'Cancel',
+    String? cancelLabel,
     IconData icon = Icons.delete_outline_rounded,
   }) async {
+    final resolvedCancelLabel = cancelLabel ?? context.l10n.common_cancel;
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => Dialog(
@@ -147,7 +153,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           ),
                         ),
                         child: Text(
-                          cancelLabel,
+                          resolvedCancelLabel,
                           style: TextStyle(
                             fontFamily: FontFamily.interSemiBold,
                             fontSize: 13.sp,
@@ -194,28 +200,29 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   Future<void> _deleteZone(SafeZoneModel z) async {
     final confirmed = await _confirmActionDialog(
-      title: 'Delete Safe Zone?',
-      message:
-          'Are you sure you want to delete "${z.name}"? Live monitoring will stop immediately.',
-      confirmLabel: 'Delete',
+      title: context.l10n.safeZone_deleteTitle,
+      message: context.l10n.safeZone_deleteConfirmMsg(z.name),
+      confirmLabel: context.l10n.common_delete,
     );
     if (!confirmed) return;
     try {
       await SafeModuleRepo.deleteSafeZone(z.id);
       await _loadAll();
-      await SafeFeedbackDialog.showSuccess('Safe Zone Deleted', '${z.name} deleted.');
+      await SafeFeedbackDialog.showSuccess(
+        context.l10n.safeZone_deletedTitle,
+        context.l10n.safeZone_deletedMsg(z.name),
+      );
     } catch (e) {
-      await SafeFeedbackDialog.showError('Error', e);
+      await SafeFeedbackDialog.showError(context.l10n.common_error, e);
     }
   }
 
   Future<void> _cancelRouteWithConfirm(SafeRouteModel r) async {
     final confirmed = await _confirmActionDialog(
-      title: 'Cancel Safe Route?',
-      message:
-          'Are you sure you want to cancel "${r.name}"? Live route monitoring will stop.',
-      confirmLabel: 'Cancel Route',
-      cancelLabel: 'Keep',
+      title: context.l10n.safety_cancelRouteTitle,
+      message: context.l10n.safety_cancelRouteConfirmMsg(r.name),
+      confirmLabel: context.l10n.safety_cancelRouteBtn,
+      cancelLabel: context.l10n.safety_keepBtn,
       icon: Icons.cancel_outlined,
     );
     if (!confirmed) return;
@@ -226,9 +233,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     try {
       await SafeModuleRepo.updateSafeRoute(r.id, {'status': status});
       await _loadAll();
-      await SafeFeedbackDialog.showSuccess('Safe Route Updated', '${r.name} marked as $status.');
+      await SafeFeedbackDialog.showSuccess(
+        context.l10n.safety_routeUpdatedTitle,
+        context.l10n.safety_routeMarkedAsMsg(r.name, status),
+      );
     } catch (e) {
-      await SafeFeedbackDialog.showError('Error', e);
+      await SafeFeedbackDialog.showError(context.l10n.common_error, e);
     }
   }
 
@@ -245,13 +255,15 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       await SafeModuleRepo.respondToSafeZone(z.id, action);
       await _loadAll();
       await SafeFeedbackDialog.showSuccess(
-        action == 'accept' ? 'Accepted' : 'Declined',
         action == 'accept'
-            ? 'Live tracking is now enabled for "${z.name}".'
-            : 'You declined tracking for "${z.name}".',
+            ? context.l10n.safety_acceptedTitle
+            : context.l10n.safety_declinedTitle,
+        action == 'accept'
+            ? context.l10n.safety_liveTrackingNowEnabledMsg(z.name)
+            : context.l10n.safety_declinedTrackingMsg(z.name),
       );
     } catch (e) {
-      await SafeFeedbackDialog.showError('Error', e);
+      await SafeFeedbackDialog.showError(context.l10n.common_error, e);
     }
   }
 
@@ -260,13 +272,15 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       await SafeModuleRepo.respondToSafeRoute(r.id, action);
       await _loadAll();
       await SafeFeedbackDialog.showSuccess(
-        action == 'accept' ? 'Accepted' : 'Declined',
         action == 'accept'
-            ? 'Live tracking is now enabled for "${r.name}".'
-            : 'You declined tracking for "${r.name}".',
+            ? context.l10n.safety_acceptedTitle
+            : context.l10n.safety_declinedTitle,
+        action == 'accept'
+            ? context.l10n.safety_liveTrackingNowEnabledMsg(r.name)
+            : context.l10n.safety_declinedTrackingMsg(r.name),
       );
     } catch (e) {
-      await SafeFeedbackDialog.showError('Error', e);
+      await SafeFeedbackDialog.showError(context.l10n.common_error, e);
     }
   }
 
@@ -319,9 +333,18 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         fontWeight: FontWeight.w500,
                       ),
                       tabs: [
-                        Tab(height: 34, text: 'Zones (${_zones.length})'),
-                        Tab(height: 34, text: 'Routes (${_routes.length})'),
-                        Tab(height: 34, text: 'Alerts ($unreadCount)'),
+                        Tab(
+                            height: 34,
+                            text: context.l10n
+                                .safeZone_tabZonesCount(_zones.length)),
+                        Tab(
+                            height: 34,
+                            text: context.l10n
+                                .safety_tabRoutesCount(_routes.length)),
+                        Tab(
+                            height: 34,
+                            text: context.l10n
+                                .safety_tabAlertsCount(unreadCount)),
                       ],
                     ),
                   ),
@@ -368,7 +391,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Zones, Routes & Alert Logs',
+                  context.l10n.safety_savedItemsTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -380,7 +403,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 ),
                 SizedBox(height: 1.h),
                 Text(
-                  'Manage created Safe Zones, Safe Routes & Alerts',
+                  context.l10n.safety_savedItemsSubtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -450,10 +473,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
             TextField(
               controller: qCtrl,
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Search area, locality, city, state, pincode...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: context.l10n.safety_searchLocalityHint,
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
               ),
               onChanged: (val) async {
                 if (val.trim().length < 2) {
@@ -667,7 +690,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Edit Safe Zone',
+                                          context.l10n.safeZone_edit,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -699,7 +722,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip: 'Close',
+                                    tooltip: context.l10n.common_close,
                                     onPressed: () =>
                                         Navigator.of(sheetContext).pop(),
                                     icon: Icon(
@@ -727,7 +750,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('ZONE DETAILS', style: sectionStyle),
+                                Text(context.l10n.safeZone_zoneDetailsCaps,
+                                    style: sectionStyle),
                                 SizedBox(height: 8.h),
 
                                 TextField(
@@ -736,7 +760,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                   textCapitalization:
                                   TextCapitalization.words,
                                   decoration: fieldDecoration(
-                                    label: 'Zone Name',
+                                    label: context.l10n.safeZone_zoneNameLabel,
                                     icon: Icons.edit_outlined,
                                   ),
                                 ),
@@ -747,8 +771,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     controller: searchCtrl,
                                     style: inputStyle,
                                     decoration: fieldDecoration(
-                                      label: 'Change Location',
-                                      hint: 'Search area, city or pincode',
+                                      label: context
+                                          .l10n.safeZone_changeLocationLabel,
+                                      hint:
+                                          context.l10n.safeZone_searchAreaHint,
                                       icon: Icons.search_rounded,
                                     ),
                                     onChanged: (val) async {
@@ -860,7 +886,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                         SizedBox(width: 5.w),
                                         Expanded(
                                           child: Text(
-                                            'Selected: ${editLocLabel.value}',
+                                            context.l10n.safety_selectedLocation(
+                                                editLocLabel.value),
                                             maxLines: 1,
                                             overflow:
                                             TextOverflow.ellipsis,
@@ -885,14 +912,16 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     style: inputStyle,
                                     keyboardType: TextInputType.number,
                                     decoration: fieldDecoration(
-                                      label: 'Radius (meters, min 50)',
+                                      label: context
+                                          .l10n.safeZone_radiusMetersLabel,
                                       icon: Icons.radar_rounded,
                                     ),
                                   ),
                                 ],
 
                                 SizedBox(height: 14.h),
-                                Text('MONITORING', style: sectionStyle),
+                                Text(context.l10n.safeZone_monitoringCaps,
+                                    style: sectionStyle),
                                 SizedBox(height: 8.h),
 
                                 Container(
@@ -922,7 +951,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                             SizedBox(width: 9.w),
                                             Expanded(
                                               child: Text(
-                                                'Zone Active',
+                                                context
+                                                    .l10n.safeZone_zoneActiveLabel,
                                                 style: TextStyle(
                                                   fontFamily: FontFamily
                                                       .interSemiBold,
@@ -960,7 +990,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                             SizedBox(width: 9.w),
                                             Expanded(
                                               child: Text(
-                                                'Schedule Enabled',
+                                                context.l10n
+                                                    .safeZone_scheduleEnabledLabel,
                                                 style: TextStyle(
                                                   fontFamily: FontFamily
                                                       .interSemiBold,
@@ -1025,7 +1056,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                                     ),
                                                   ),
                                                   child: Text(
-                                                    'Start ${startTime.value}',
+                                                    context.l10n
+                                                        .safeZone_startTimeValue(
+                                                            startTime.value),
                                                     maxLines: 1,
                                                     overflow:
                                                     TextOverflow.ellipsis,
@@ -1073,7 +1106,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                                     ),
                                                   ),
                                                   child: Text(
-                                                    'End ${endTime.value}',
+                                                    context.l10n
+                                                        .safeZone_endTimeValue(
+                                                            endTime.value),
                                                     maxLines: 1,
                                                     overflow:
                                                     TextOverflow.ellipsis,
@@ -1107,7 +1142,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'LIVE MEMBER STATUS',
+                                          context
+                                              .l10n.safety_liveMemberStatusCaps,
                                           style: sectionStyle,
                                         ),
                                         SizedBox(height: 8.h),
@@ -1133,7 +1169,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                               final u =
                                               ms['user'] as Map?;
                                               final name = (u?['Name'] ??
-                                                  'Member #${ms['userId']}')
+                                                  context.l10n.safety_memberNumber(
+                                                      int.tryParse('${ms['userId']}') ??
+                                                          0))
                                                   .toString();
                                               final status =
                                               (ms['status'] ??
@@ -1235,11 +1273,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                           : () async {
                                         final confirmed =
                                         await _confirmActionDialog(
-                                          title:
-                                          'Delete Safe Zone?',
-                                          message:
-                                          'Are you sure you want to delete "${z.name}"? Live monitoring will stop immediately.',
-                                          confirmLabel: 'Delete',
+                                          title: context
+                                              .l10n.safeZone_deleteTitle,
+                                          message: context.l10n
+                                              .safeZone_deleteConfirmMsg(
+                                                  z.name),
+                                          confirmLabel:
+                                              context.l10n.common_delete,
                                         );
 
                                         if (!confirmed) return;
@@ -1259,12 +1299,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
                                           await _loadAll();
                                           await SafeFeedbackDialog.showSuccess(
-                                            'Safe Zone Deleted',
-                                            '${z.name} deleted.',
+                                            context.l10n.safeZone_deletedTitle,
+                                            context.l10n
+                                                .safeZone_deletedMsg(z.name),
                                           );
                                         } catch (e) {
                                           await SafeFeedbackDialog.showError(
-                                            'Error',
+                                            context.l10n.common_error,
                                             e,
                                           );
                                         } finally {
@@ -1277,8 +1318,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       ),
                                       label: Text(
                                         removing.value
-                                            ? 'Removing'
-                                            : 'Remove',
+                                            ? context.l10n.safety_removing
+                                            : context.l10n.common_remove,
                                         maxLines: 1,
                                         overflow:
                                         TextOverflow.ellipsis,
@@ -1374,12 +1415,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
                                           await _loadAll();
                                           await SafeFeedbackDialog.showSuccess(
-                                            'Safe Zone Updated',
-                                            'Safe Zone updated successfully.',
+                                            context.l10n.safeZone_updatedTitle,
+                                            context.l10n
+                                                .safeZone_updatedSuccessMsg,
                                           );
                                         } catch (e) {
                                           await SafeFeedbackDialog.showError(
-                                            'Error',
+                                            context.l10n.common_error,
                                             e,
                                           );
                                         } finally {
@@ -1402,8 +1444,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       ),
                                       label: Text(
                                         saving.value
-                                            ? 'Saving...'
-                                            : 'Save Changes',
+                                            ? context.l10n.safeRoute_saving
+                                            : context.l10n.safety_saveChanges,
                                         maxLines: 1,
                                         overflow:
                                         TextOverflow.ellipsis,
@@ -1454,10 +1496,11 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   void _openRouteDetailAndEdit(SafeRouteModel r) {
     final nameCtrl = TextEditingController(text: r.name);
     final corridorCtrl = TextEditingController(text: r.corridorRadiusMeters.toString());
-    final RxString originName = (r.originName ?? 'Origin').obs;
+    final RxString originName = (r.originName ?? context.l10n.safety_origin).obs;
     final RxDouble originLat = r.originLat.obs;
     final RxDouble originLng = r.originLng.obs;
-    final RxString destName = (r.destinationName ?? 'Destination').obs;
+    final RxString destName =
+        (r.destinationName ?? context.l10n.safeRoute_destination).obs;
     final RxDouble destLat = r.destinationLat.obs;
     final RxDouble destLng = r.destinationLng.obs;
     final RxList<Map<String, dynamic>> altRoutes = <Map<String, dynamic>>[].obs;
@@ -1484,16 +1527,19 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Safe Route Details & Edit', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              Text(context.l10n.safety_routeDetailsEditTitle,
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
               SizedBox(height: 6.h),
               Text(
-                '${r.originName ?? 'Origin'} → ${r.destinationName ?? 'Destination'}',
+                '${r.originName ?? context.l10n.safety_origin} → ${r.destinationName ?? context.l10n.safeRoute_destination}',
                 style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
               ),
               SizedBox(height: 12.h),
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Route Name', border: OutlineInputBorder()),
+                decoration: InputDecoration(
+                    labelText: context.l10n.safety_routeNameLabel,
+                    border: const OutlineInputBorder()),
               ),
               SizedBox(height: 10.h),
               Row(
@@ -1502,7 +1548,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.trip_origin, size: 16),
                       label: Obx(() => Text(originName.value, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      onPressed: () => _pickPlaceInEdit('Select Start', (title, lat, lng) async {
+                      onPressed: () => _pickPlaceInEdit(
+                          context.l10n.safety_selectStart, (title, lat, lng) async {
                         originName.value = title;
                         originLat.value = lat;
                         originLng.value = lng;
@@ -1522,7 +1569,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.location_on, size: 16),
                       label: Obx(() => Text(destName.value, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      onPressed: () => _pickPlaceInEdit('Select Destination', (title, lat, lng) async {
+                      onPressed: () => _pickPlaceInEdit(
+                          context.l10n.safeRoute_selectDestination,
+                          (title, lat, lng) async {
                         destName.value = title;
                         destLat.value = lat;
                         destLng.value = lng;
@@ -1545,7 +1594,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(height: 8.h),
-                    Text('Select New Route', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold)),
+                    Text(context.l10n.safety_selectNewRoute,
+                        style: TextStyle(
+                            fontSize: 12.sp, fontWeight: FontWeight.bold)),
                     ...List.generate(altRoutes.length, (idx) {
                       final rt = altRoutes[idx];
                       return RadioListTile<int>(
@@ -1555,7 +1606,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         onChanged: (v) {
                           if (v != null) selectedAltIdx.value = v;
                         },
-                        title: Text('${rt['name']} (${rt['distanceKm']} km • ${rt['etaMin']} min)'),
+                        title: Text(
+                            '${rt['name']} (${context.l10n.safeRoute_distanceEta('${rt['distanceKm']}', int.tryParse('${rt['etaMin']}') ?? 0)})'),
                       );
                     }),
                   ],
@@ -1565,16 +1617,26 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
               TextField(
                 controller: corridorCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Deviation Limit (meters, min 50)', border: OutlineInputBorder()),
+                decoration: InputDecoration(
+                    labelText: context.l10n.safety_deviationLimitMetersLabel,
+                    border: const OutlineInputBorder()),
               ),
               SizedBox(height: 10.h),
               Obx(() => DropdownButtonFormField<String>(
                     value: status.value,
-                    decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
-                    items: const [
-                      DropdownMenuItem(value: 'active', child: Text('Active')),
-                      DropdownMenuItem(value: 'completed', child: Text('Completed')),
-                      DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.safety_statusLabel,
+                        border: const OutlineInputBorder()),
+                    items: [
+                      DropdownMenuItem(
+                          value: 'active',
+                          child: Text(context.l10n.safety_active)),
+                      DropdownMenuItem(
+                          value: 'completed',
+                          child: Text(context.l10n.safety_statusCompleted)),
+                      DropdownMenuItem(
+                          value: 'cancelled',
+                          child: Text(context.l10n.safety_statusCancelled)),
                     ],
                     onChanged: (v) {
                       if (v != null) status.value = v;
@@ -1586,13 +1648,18 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(height: 10.h),
-                    Text('Live Member Route Status', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold)),
+                    Text(context.l10n.safety_liveMemberRouteStatus,
+                        style: TextStyle(
+                            fontSize: 13.sp, fontWeight: FontWeight.bold)),
                     ...memberStates.whereType<Map>().map((ms) {
                       final u = ms['user'] as Map?;
                       return ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text((u?['Name'] ?? 'Member #${ms['userId']}').toString()),
+                        title: Text((u?['Name'] ??
+                                context.l10n.safety_memberNumber(
+                                    int.tryParse('${ms['userId']}') ?? 0))
+                            .toString()),
                         trailing: Chip(label: Text((ms['status'] ?? 'unknown').toString())),
                       );
                     }),
@@ -1635,9 +1702,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                 Get.back();
                                 await _loadAll();
                                 await SafeFeedbackDialog.showSuccess(
-                                    'Safe Route Updated', 'Safe Route updated successfully.');
+                                  context.l10n.safety_routeUpdatedTitle,
+                                  context.l10n.safety_routeUpdatedSuccessMsg,
+                                );
                               } catch (e) {
-                                await SafeFeedbackDialog.showError('Error', e);
+                                await SafeFeedbackDialog.showError(
+                                    context.l10n.common_error, e);
                               } finally {
                                 saving.value = false;
                               }
@@ -1646,7 +1716,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         backgroundColor: SafeColors.primary,
                         foregroundColor: Colors.white,
                       ),
-                      child: Text(saving.value ? 'Saving...' : 'Save Changes'),
+                      child: Text(saving.value
+                          ? context.l10n.safeRoute_saving
+                          : context.l10n.safety_saveChanges),
                     ),
                   )),
             ],
@@ -1662,11 +1734,15 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
       child: Row(
         children: [
-          Expanded(child: _filterChip('All', 'all')),
+          Expanded(child: _filterChip(context.l10n.safety_filterAll, 'all')),
           SizedBox(width: 8.w),
-          Expanded(child: _filterChip('Created by Me', 'created_by_me')),
+          Expanded(
+              child: _filterChip(
+                  context.l10n.safety_filterCreatedByMe, 'created_by_me')),
           SizedBox(width: 8.w),
-          Expanded(child: _filterChip('Assigned to Me', 'assigned_to_me')),
+          Expanded(
+              child: _filterChip(
+                  context.l10n.safety_filterAssignedToMe, 'assigned_to_me')),
         ],
       ),
     );
@@ -1707,8 +1783,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   Widget _buildRoleBadge({required bool isCreatedByMe, String? adminName, String? targetName}) {
     final text = isCreatedByMe
-        ? 'CREATED BY YOU${targetName != null ? ' → $targetName' : ''}'
-        : 'ASSIGNED BY ${adminName ?? 'Admin'}';
+        ? '${context.l10n.safety_createdByYouCaps}${targetName != null ? ' → $targetName' : ''}'
+        : context.l10n.safety_assignedByCaps(adminName ?? context.l10n.safety_admin);
     final bg = isCreatedByMe
         ? SafetyA4Colors.primarySoft
         : SafetyA4Colors.success.withValues(alpha: 0.12);
@@ -1803,7 +1879,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           child: filtered.isEmpty
               ? _emptyState(
                   Icons.shield_outlined,
-                  'No Safe Zones found for this filter.',
+                  context.l10n.safeZone_noneForFilter,
                 )
               : ListView.separated(
                   padding: EdgeInsets.all(16.w),
@@ -1887,7 +1963,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                             ),
                             SizedBox(height: 6.h),
                             Text(
-                              '${z.targetType.toUpperCase()} · ${z.zoneShape == 'polygon' ? 'Polygon' : '${z.radiusMeters ?? 0}m'} · ${z.isActive ? 'Active' : 'Paused'}${z.isCreatedByMe ? ' · Tap for live map' : ' · ${z.myConsentStatus.toUpperCase()}'}',
+                              '${z.targetType.toUpperCase()} · ${z.zoneShape == 'polygon' ? context.l10n.safeZone_polygon : '${z.radiusMeters ?? 0}m'} · ${z.isActive ? context.l10n.safety_active : context.l10n.safety_paused}${z.isCreatedByMe ? ' · ${context.l10n.safety_tapForLiveMap}' : ' · ${z.myConsentStatus.toUpperCase()}'}',
                               style: TextStyle(
                                 fontSize: 11.sp.clamp(10.5, 12.0),
                                 color: SafetyA4Colors.textSecondary,
@@ -1910,7 +1986,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       color: SafetyA4Colors.primary,
                                     ),
                                     label: Text(
-                                      'Edit',
+                                      context.l10n.common_edit,
                                       style: TextStyle(
                                         fontSize: 11.5.sp,
                                         fontFamily: FontFamily.interSemiBold,
@@ -1935,7 +2011,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       color: SafetyA4Colors.danger,
                                     ),
                                     label: Text(
-                                      'Delete',
+                                      context.l10n.common_delete,
                                       style: TextStyle(
                                         fontSize: 11.5.sp,
                                         fontFamily: FontFamily.interSemiBold,
@@ -1965,7 +2041,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                         foregroundColor: Colors.red,
                                         side: const BorderSide(color: Colors.red),
                                       ),
-                                      child: const Text('Reject'),
+                                      child: Text(context.l10n.safety_reject),
                                     ),
                                   ),
                                   SizedBox(width: 10.w),
@@ -1976,7 +2052,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                         backgroundColor: SafeColors.primary,
                                         foregroundColor: Colors.white,
                                       ),
-                                      child: const Text('Accept'),
+                                      child: Text(context.l10n.safety_accept),
                                     ),
                                   ),
                                 ],
@@ -2005,7 +2081,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           child: filtered.isEmpty
               ? _emptyState(
                   Icons.alt_route_rounded,
-                  'No Safe Routes found for this filter.',
+                  context.l10n.safety_noRoutesForFilter,
                 )
               : ListView.separated(
                   padding: EdgeInsets.all(16.w),
@@ -2107,7 +2183,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                             ),
                             SizedBox(height: 6.h),
                             Text(
-                              '${r.targetType.toUpperCase()} · Corridor ${r.corridorRadiusMeters}m${r.isCreatedByMe ? ' · Tap for live map' : ' · ${r.myConsentStatus.toUpperCase()}'}',
+                              '${r.targetType.toUpperCase()} · ${context.l10n.safety_corridorMeters(r.corridorRadiusMeters)}${r.isCreatedByMe ? ' · ${context.l10n.safety_tapForLiveMap}' : ' · ${r.myConsentStatus.toUpperCase()}'}',
                               style: TextStyle(
                                 fontSize: 11.sp.clamp(10.5, 12.0),
                                 color: SafetyA4Colors.textSecondary,
@@ -2126,7 +2202,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                           color: SafetyA4Colors.danger,
                                         ),
                                       ),
-                                      child: const Text('Reject'),
+                                      child: Text(context.l10n.safety_reject),
                                     ),
                                   ),
                                   SizedBox(width: 10.w),
@@ -2137,7 +2213,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                         backgroundColor: SafetyA4Colors.primary,
                                         foregroundColor: Colors.white,
                                       ),
-                                      child: const Text('Accept'),
+                                      child: Text(context.l10n.safety_accept),
                                     ),
                                   ),
                                 ],
@@ -2160,7 +2236,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                       color: SafetyA4Colors.primary,
                                     ),
                                     label: Text(
-                                      'Edit',
+                                      context.l10n.common_edit,
                                       style: TextStyle(
                                         fontSize: 11.5.sp,
                                         fontFamily: FontFamily.interSemiBold,
@@ -2189,7 +2265,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       child: Text(
-                                        'Complete',
+                                        context.l10n.safety_completeBtn,
                                         style: TextStyle(
                                           fontSize: 11.5.sp,
                                           fontFamily: FontFamily.interSemiBold,
@@ -2209,7 +2285,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       child: Text(
-                                        'Cancel',
+                                        context.l10n.common_cancel,
                                         style: TextStyle(
                                           fontSize: 11.5.sp,
                                           fontFamily: FontFamily.interSemiBold,
@@ -2235,17 +2311,23 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   String _formatAlertTime(DateTime? dt) {
     if (dt == null) return '';
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return context.l10n.common_justNow;
+    if (diff.inMinutes < 60) {
+      return context.l10n.safety_minutesAgoShort(diff.inMinutes);
+    }
+    if (diff.inHours < 24) {
+      return context.l10n.safety_hoursAgoShort(diff.inHours);
+    }
+    return context.l10n.safety_daysAgoShort(diff.inDays);
   }
 
   void _openAlertDetailSheet(SafeAlertModel a) {
     final isZone = a.alertCategory == 'safe_zone';
     final alert = SafetyAlert(
       id: a.id,
-      type: isZone ? 'Safe Zone Alert' : 'Safe Route Alert',
+      type: isZone
+          ? context.l10n.safeZone_alertTitle
+          : context.l10n.safeRoute_alertTitle,
       desc: a.message,
       location:
           '${a.latitude.toStringAsFixed(4)}, ${a.longitude.toStringAsFixed(4)}',
@@ -2278,7 +2360,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     if (_alerts.isEmpty) {
       return _emptyState(
         Icons.notifications_none_rounded,
-        'No alert logs recorded yet.',
+        context.l10n.safety_noAlertLogs,
       );
     }
     return ListView.separated(
@@ -2345,7 +2427,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         children: [
                           Expanded(
                             child: Text(
-                              isZone ? 'Safe Zone Alert' : 'Safe Route Alert',
+                              isZone
+                                  ? context.l10n.safeZone_alertTitle
+                                  : context.l10n.safeRoute_alertTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -2381,7 +2465,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: Text(
-                                'UNREAD',
+                                context.l10n.safety_unreadCaps,
                                 style: TextStyle(
                                   fontSize: 9.sp,
                                   fontFamily: FontFamily.interBold,

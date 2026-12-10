@@ -12,6 +12,7 @@ import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_pending_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -51,8 +52,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
 
   bool get _isGroup => widget.plan.planType == 'group';
   String get _featureLabel => widget.plan.featureType == 'safe_route'
-      ? 'Safe Route (Route Protection)'
-      : 'Safe Zone (Area Protection)';
+      ? context.l10n.safety_safeRouteProtection
+      : context.l10n.safeZone_areaProtection;
 
   @override
   void initState() {
@@ -104,7 +105,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
           _couponError = e.toString();
           _appliedCoupon = null;
         } else {
-          SafeFeedbackDialog.showError('Order Summary', e);
+          SafeFeedbackDialog.showError(
+              context.l10n.safety_orderSummaryTitle, e);
         }
       });
     }
@@ -114,7 +116,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     FocusScope.of(context).unfocus();
     final code = _couponController.text.trim().toUpperCase();
     if (code.isEmpty) {
-      setState(() => _couponError = 'Please enter a coupon code');
+      setState(() => _couponError = context.l10n.safety_enterCouponError);
       return;
     }
     await _fetchSummary(couponOverride: code);
@@ -160,7 +162,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       });
     } catch (e) {
       if (mounted) setState(() => _isPaying = false);
-      SafeFeedbackDialog.showError('Payment Error', e);
+      SafeFeedbackDialog.showError(context.l10n.safety_paymentErrorTitle, e);
     }
   }
 
@@ -209,7 +211,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      SafeFeedbackDialog.showError('Payment Error', e);
+      SafeFeedbackDialog.showError(context.l10n.safety_paymentErrorTitle, e);
     } finally {
       if (mounted) setState(() => _isPaying = false);
     }
@@ -232,11 +234,11 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         msg.toLowerCase() == 'undefined' ||
         msg.toLowerCase() == 'null') {
       if (code == 2) {
-        return 'Payment was cancelled before completion.';
+        return context.l10n.safety_paymentCancelledMsg;
       } else if (code == 0) {
-        return 'Network issue occurred during payment. Please try again.';
+        return context.l10n.safety_paymentNetworkMsg;
       }
-      return 'Payment could not be completed. Please try again.';
+      return context.l10n.safety_paymentFailedMsg;
     }
     return msg.replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
   }
@@ -457,7 +459,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Checkout',
+                  context.l10n.safety_checkout,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -547,7 +549,11 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       ),
       child: Row(
         children: [
-          node(0, _isGroup ? 'Seats' : 'Plan'),
+          node(
+              0,
+              _isGroup
+                  ? context.l10n.safety_stepSeats
+                  : context.l10n.safety_stepPlan),
           Expanded(
             child: Container(
               height: 2,
@@ -557,7 +563,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                   : SafetyA4Colors.border,
             ),
           ),
-          node(1, 'Review & Pay'),
+          node(1, context.l10n.safety_stepReviewAndPay),
         ],
       ),
     );
@@ -585,7 +591,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
           child: Column(
             children: [
               Text(
-                'How many members to track?',
+                context.l10n.safety_howManyMembers,
                 style: TextStyle(
                   fontSize: 13.sp.clamp(12.0, 14.0),
                   fontFamily: FontFamily.interMedium,
@@ -669,7 +675,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                           ),
                           child: Center(
                             child: Text(
-                              '$q seats',
+                              context.l10n.safety_seatsCount(q),
                               style: TextStyle(
                                 fontSize: 12.sp.clamp(11.0, 13.0),
                                 fontFamily: FontFamily.interBold,
@@ -762,7 +768,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Total payable',
+                            context.l10n.safety_totalPayable,
                             style: TextStyle(
                               fontSize: 11.5.sp.clamp(10.5, 12.5),
                               color: Colors.white.withValues(alpha: 0.85),
@@ -782,8 +788,9 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                           Text(
                             [
                               if (_appliedCoupon != null)
-                                '$_appliedCoupon applied',
-                              'GST included',
+                                context.l10n
+                                    .safety_couponApplied(_appliedCoupon!),
+                              context.l10n.safety_gstIncluded,
                             ].join(' · '),
                             style: TextStyle(
                               fontSize: 11.sp.clamp(10.0, 12.0),
@@ -808,7 +815,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                           ),
                         ),
                         child: Text(
-                          '$_seats seats · Edit',
+                          context.l10n.safety_seatsEdit(_seats),
                           style: TextStyle(
                             fontSize: 11.sp.clamp(10.5, 12.0),
                             fontFamily: FontFamily.interSemiBold,
@@ -838,8 +845,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             SizedBox(width: 5.w),
             Text(
               Platform.isIOS
-                  ? 'Secured by Apple In-App Purchase'
-                  : 'UPI, Cards & Netbanking · Secured by Razorpay',
+                  ? context.l10n.safety_securedAppleIap
+                  : context.l10n.safety_securedRazorpay,
               style: TextStyle(
                 fontSize: 11.sp.clamp(10.0, 12.0),
                 color: SafetyA4Colors.textSecondary,
@@ -882,7 +889,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$_appliedCoupon applied',
+                    context.l10n.safety_couponApplied(_appliedCoupon!),
                     style: TextStyle(
                       fontSize: 12.5.sp.clamp(11.5, 13.5),
                       fontFamily: FontFamily.interBold,
@@ -892,7 +899,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                   ),
                   if (saved > 0)
                     Text(
-                      '$cur ${saved.toStringAsFixed(2)} saved',
+                      context.l10n
+                          .safety_amountSaved('$cur ${saved.toStringAsFixed(2)}'),
                       style: TextStyle(
                         fontSize: 11.sp.clamp(10.5, 12.0),
                         fontFamily: FontFamily.interSemiBold,
@@ -905,7 +913,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             TextButton(
               onPressed: _removeCoupon,
               child: Text(
-                'Remove',
+                context.l10n.common_remove,
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontFamily: FontFamily.interSemiBold,
@@ -949,7 +957,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                     color: SafetyA4Colors.textPrimary,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Have a promo code? Enter here',
+                    hintText: context.l10n.safety_promoCodeHint,
                     hintStyle: TextStyle(
                       fontSize: 12.sp.clamp(11.0, 13.0),
                       color: SafetyA4Colors.chevronMuted,
@@ -963,7 +971,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
               TextButton(
                 onPressed: _isLoading ? null : _applyCoupon,
                 child: Text(
-                  'Apply',
+                  context.l10n.safety_apply,
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontFamily: FontFamily.interBold,
@@ -1086,22 +1094,24 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         children: [
           row(
             isSingle
-                ? 'Subtotal (1 user)'
-                : 'Subtotal (${s.purchasedSeats} seats)',
+                ? context.l10n.safety_subtotalSingle
+                : context.l10n.safety_subtotalSeats(s.purchasedSeats),
             '$cur ${s.subtotal.toStringAsFixed(2)}',
           ),
           if (s.discountAmount > 0)
             row(
-              'Coupon ${_appliedCoupon ?? ''}'.trim(),
+              context.l10n.safety_couponLabel(_appliedCoupon ?? '').trim(),
               '- $cur ${s.discountAmount.toStringAsFixed(2)}',
               valColor: SafetyA4Colors.success,
             ),
           row(
-            'GST (${s.gstPercent.toStringAsFixed(0)}%)',
+            context.l10n.safety_gstPercent(s.gstPercent.toStringAsFixed(0)),
             '$cur ${s.gstAmount.toStringAsFixed(2)}',
           ),
           const Divider(height: 14, color: SafetyA4Colors.divider),
-          row('Total', '$cur ${s.finalAmount.toStringAsFixed(2)}', bold: true),
+          row(context.l10n.safety_total,
+              '$cur ${s.finalAmount.toStringAsFixed(2)}',
+              bold: true),
         ],
       ),
     );
@@ -1116,10 +1126,12 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     VoidCallback? onPressed;
 
     if (_checkoutStep == 0) {
-      label = 'Next: Review & Pay';
+      label = context.l10n.safety_nextReviewPay;
       onPressed = () => setState(() => _checkoutStep = 1);
     } else {
-      label = _isPaying ? 'Opening Payment...' : 'Pay $cur $finalAmt';
+      label = _isPaying
+          ? context.l10n.safety_openingPayment
+          : context.l10n.safety_payAmount('$cur $finalAmt');
       onPressed =
           (_isLoading || _isPaying || s == null) ? null : _proceedToPayment;
     }

@@ -5,6 +5,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -101,9 +102,12 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
-      await SafeFeedbackDialog.showSuccess('Free Trial Activated', 'Your 7-day Safe Zone & Safe Route free trial is now active.');
+      await SafeFeedbackDialog.showSuccess(
+        context.l10n.safety_trialActivatedTitle,
+        context.l10n.safety_trialActivatedMsg,
+      );
     } catch (e) {
-      await SafeFeedbackDialog.showError('Free Trial', e);
+      await SafeFeedbackDialog.showError(context.l10n.safety_freeTrialTitle, e);
     } finally {
       if (mounted) setState(() => _activating = false);
     }
@@ -113,9 +117,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SafeColors.bg,
-      appBar: const SafeAppBar(
-        title: 'Safe Zone & Safe Route',
-        subtitle: '7-Day Free Trial & Feature Overview',
+      appBar: SafeAppBar(
+        title: context.l10n.safety_zoneAndRouteTitle,
+        subtitle: context.l10n.safety_trialOverviewSubtitle,
       ),
       body: _loading
           ? Skeletonizer(
@@ -193,12 +197,12 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Real-Time Safety Monitoring',
+                      context.l10n.safety_realTimeMonitoring,
                       style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold),
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Geofences, Live Route Corridors & Instant Alerts',
+                      context.l10n.safety_geofencesSubtitle,
                       style: TextStyle(color: Colors.white70, fontSize: 12.sp),
                     ),
                   ],
@@ -208,7 +212,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
           ),
           SizedBox(height: 12.h),
           Text(
-            'Protect employees, field staff, and family members with live map tracking, custom boundaries, and consent-based monitoring.',
+            context.l10n.safety_heroDesc,
             style: TextStyle(color: Colors.white.withOpacity(0.92), fontSize: 12.5.sp, height: 1.4),
           ),
         ],
@@ -237,7 +241,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  'Assigned to You ($totalAssigned)',
+                  context.l10n.safety_assignedToYouCount(totalAssigned),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -246,41 +250,55 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                   await Get.to(() => const SafeSavedItemsScreen());
                   _loadState();
                 },
-                child: const Text('View All'),
+                child: Text(context.l10n.common_viewAll),
               ),
             ],
           ),
           if (pendingZones.isEmpty && pendingRoutes.isEmpty)
             Text(
-              'You have $totalAssigned assigned monitor(s). Tap "View All" to check details.',
+              context.l10n.safety_assignedMonitorsDesc(totalAssigned),
               style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
             ),
           ...pendingZones.map((z) => _pendingRequestTile(
                 title: z.name,
-                subtitle: 'Safe Zone by ${z.adminName ?? 'Admin'}',
+                subtitle: context.l10n
+                    .safeZone_assignedBy(z.adminName ?? context.l10n.safety_admin),
                 onAccept: () async {
                   await SafeModuleRepo.respondToSafeZone(z.id, 'accept');
                   await _loadState();
-                  await SafeFeedbackDialog.showSuccess('Accepted', 'Live tracking enabled for "${z.name}".');
+                  await SafeFeedbackDialog.showSuccess(
+                    context.l10n.safety_acceptedTitle,
+                    context.l10n.safety_acceptedTrackingMsg(z.name),
+                  );
                 },
                 onReject: () async {
                   await SafeModuleRepo.respondToSafeZone(z.id, 'reject');
                   await _loadState();
-                  await SafeFeedbackDialog.showSuccess('Declined', 'You declined "${z.name}".');
+                  await SafeFeedbackDialog.showSuccess(
+                    context.l10n.safety_declinedTitle,
+                    context.l10n.safety_declinedItemMsg(z.name),
+                  );
                 },
               )),
           ...pendingRoutes.map((r) => _pendingRequestTile(
                 title: r.name,
-                subtitle: 'Safe Route by ${r.adminName ?? 'Admin'}',
+                subtitle: context.l10n.safety_routeAssignedBy(
+                    r.adminName ?? context.l10n.safety_admin),
                 onAccept: () async {
                   await SafeModuleRepo.respondToSafeRoute(r.id, 'accept');
                   await _loadState();
-                  await SafeFeedbackDialog.showSuccess('Accepted', 'Live tracking enabled for "${r.name}".');
+                  await SafeFeedbackDialog.showSuccess(
+                    context.l10n.safety_acceptedTitle,
+                    context.l10n.safety_acceptedTrackingMsg(r.name),
+                  );
                 },
                 onReject: () async {
                   await SafeModuleRepo.respondToSafeRoute(r.id, 'reject');
                   await _loadState();
-                  await SafeFeedbackDialog.showSuccess('Declined', 'You declined "${r.name}".');
+                  await SafeFeedbackDialog.showSuccess(
+                    context.l10n.safety_declinedTitle,
+                    context.l10n.safety_declinedItemMsg(r.name),
+                  );
                 },
               )),
         ],
@@ -315,14 +333,15 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                     try {
                       await onReject();
                     } catch (e) {
-                      await SafeFeedbackDialog.showError('Error', e);
+                      await SafeFeedbackDialog.showError(
+                          context.l10n.common_error, e);
                     }
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: const BorderSide(color: Colors.red),
                   ),
-                  child: const Text('Reject'),
+                  child: Text(context.l10n.safety_reject),
                 ),
               ),
               SizedBox(width: 8.w),
@@ -332,14 +351,15 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                     try {
                       await onAccept();
                     } catch (e) {
-                      await SafeFeedbackDialog.showError('Error', e);
+                      await SafeFeedbackDialog.showError(
+                          context.l10n.common_error, e);
                     }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: SafeColors.primary,
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Accept'),
+                  child: Text(context.l10n.safety_accept),
                 ),
               ),
             ],
@@ -360,15 +380,15 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
       if (trial == null) {
         bg = const Color(0xFFEDE9FE);
         fg = SafeColors.primary;
-        text = '7 Days Free';
+        text = context.l10n.safety_sevenDaysFree;
       } else if (active) {
         bg = const Color(0xFFDCFCE7);
         fg = Colors.green.shade800;
-        text = 'Active ($days d left)';
+        text = context.l10n.safety_activeDaysLeft(days);
       } else {
         bg = const Color(0xFFFEE2E2);
         fg = Colors.red.shade700;
-        text = 'Expired';
+        text = context.l10n.safety_expired;
       }
 
       return Container(
@@ -398,7 +418,8 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
             children: [
               Icon(Icons.card_giftcard_rounded, color: SafeColors.primary, size: 20.r),
               SizedBox(width: 8.w),
-              Text('Free Trial Details', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+              Text(context.l10n.safety_freeTrialDetails,
+                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
             ],
           ),
           SizedBox(height: 10.h),
@@ -406,14 +427,16 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
             spacing: 8.w,
             runSpacing: 8.h,
             children: [
-              statusPill('Safe Zone', szTrial, _isTrialActive('safe_zone'), _trialDaysLeft('safe_zone')),
-              statusPill('Safe Route', srTrial, _isTrialActive('safe_route'), _trialDaysLeft('safe_route')),
+              statusPill(context.l10n.safeZone_title, szTrial,
+                  _isTrialActive('safe_zone'), _trialDaysLeft('safe_zone')),
+              statusPill(context.l10n.safeRoute_title, srTrial,
+                  _isTrialActive('safe_route'), _trialDaysLeft('safe_route')),
             ],
           ),
           SizedBox(height: 12.h),
-          _bullet('7 Days Free Access for both Safe Zone & Safe Route'),
-          _bullet('Create up to 2 active monitors & track up to 2 members'),
-          _bullet('Includes live map tracking, Accept/Reject consent & push alerts'),
+          _bullet(context.l10n.safety_trialBullet1),
+          _bullet(context.l10n.safety_trialBullet2),
+          _bullet(context.l10n.safety_trialBullet3),
           if (_canStartAnyTrial) ...[
             SizedBox(height: 12.h),
             SizedBox(
@@ -427,7 +450,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(_activating ? 'Activating...' : 'Start 7-Day Free Trial'),
+                label: Text(_activating
+                    ? context.l10n.safety_activating
+                    : context.l10n.safety_startSevenDayTrial),
               ),
             ),
           ],
@@ -447,27 +472,28 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('What You Get', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+          Text(context.l10n.safety_whatYouGet,
+              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
           SizedBox(height: 10.h),
           _featureRow(
             Icons.radar_rounded,
-            'Safe Zone (Circle & Polygon)',
-            'Draw 50m+ circular zones or custom polygon shapes with optional active schedules.',
+            context.l10n.safeZone_featureCirclePolygonTitle,
+            context.l10n.safeZone_featureCirclePolygonDesc,
           ),
           _featureRow(
             Icons.alt_route_rounded,
-            'Safe Route (5 Modes + Custom)',
-            'Track Driving, Bike, Walking, Cycling, or Custom waypoint corridors with deviation alerts.',
+            context.l10n.safety_featureRouteModesTitle,
+            context.l10n.safety_featureRouteModesDesc,
           ),
           _featureRow(
             Icons.my_location_rounded,
-            'Real-Time Live Tracking Map',
-            'Watch live movement and status (Inside, Outside, On Route, Deviated, Arrived) on your map.',
+            context.l10n.safety_featureLiveMapTitle,
+            context.l10n.safety_featureLiveMapDesc,
           ),
           _featureRow(
             Icons.verified_user_outlined,
-            'Consent & Smart Alerts',
-            'Members can Accept or Reject requests; 3-ping anti-jitter filtering prevents false alarms.',
+            context.l10n.safety_featureConsentTitle,
+            context.l10n.safety_featureConsentDesc,
           ),
         ],
       ),
@@ -495,10 +521,13 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Single & Group Paid Plans', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                  Text(context.l10n.safety_paidPlansTitle,
+                      style: TextStyle(
+                          fontSize: 14.sp, fontWeight: FontWeight.bold)),
                   Text(
-                    'Need more seats or unlimited monitors? Compare plans & pricing',
-                    style: TextStyle(fontSize: 11.5.sp, color: Colors.grey.shade600),
+                    context.l10n.safety_paidPlansDesc,
+                    style:
+                        TextStyle(fontSize: 11.5.sp, color: Colors.grey.shade600),
                   ),
                 ],
               ),
@@ -538,8 +567,10 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                 ),
                 child: Text(
                   _canOpenDashboard
-                      ? 'Open Safe Zone & Route'
-                      : (_canStartAnyTrial ? 'Start Free Trial' : 'View Plans & Upgrade'),
+                      ? context.l10n.safety_openZoneAndRoute
+                      : (_canStartAnyTrial
+                          ? context.l10n.safety_startFreeTrial
+                          : context.l10n.safety_viewPlansUpgrade),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
                 ),
               ),

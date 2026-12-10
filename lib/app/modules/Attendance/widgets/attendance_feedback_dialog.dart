@@ -1,3 +1,4 @@
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,58 +15,58 @@ class AttendanceFeedbackDialog {
       msg = msg.substring('Exception: '.length).trim();
     }
     if (msg.isEmpty) {
-      return 'Something went wrong. Please try again.';
+      return appL10n.common_somethingWentWrong;
     }
     return msg;
   }
 
   static Future<void> showSuccess({
     BuildContext? context,
-    String title = 'Success',
+    String? title,
     required String message,
-    String buttonText = 'OK',
+    String? buttonText,
     VoidCallback? onOk,
   }) {
     return _show(
       context: context,
       type: AttendanceFeedbackType.success,
-      title: title,
+      title: title ?? appL10n.common_success,
       message: message,
-      buttonText: buttonText,
+      buttonText: buttonText ?? appL10n.common_ok,
       onOk: onOk,
     );
   }
 
   static Future<void> showError({
     BuildContext? context,
-    String title = 'Error',
+    String? title,
     required dynamic message,
-    String buttonText = 'OK',
+    String? buttonText,
     VoidCallback? onOk,
   }) {
     return _show(
       context: context,
       type: AttendanceFeedbackType.error,
-      title: title,
+      title: title ?? appL10n.common_error,
       message: cleanMessage(message),
-      buttonText: buttonText,
+      buttonText: buttonText ?? appL10n.common_ok,
       onOk: onOk,
     );
   }
 
   static Future<void> showWarning({
     BuildContext? context,
-    String title = 'Attention',
+    String? title,
     required dynamic message,
-    String buttonText = 'Got it',
+    String? buttonText,
     VoidCallback? onOk,
   }) {
     return _show(
       context: context,
       type: AttendanceFeedbackType.warning,
-      title: title,
+      title: title ?? appL10n.attendance_attention,
       message: cleanMessage(message),
-      buttonText: buttonText,
+      buttonText: buttonText ?? appL10n.common_gotIt,
       onOk: onOk,
     );
   }

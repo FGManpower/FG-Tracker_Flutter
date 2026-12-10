@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_status_dialog.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geocoding/geocoding.dart';
@@ -94,8 +95,8 @@ class _BannerMapLocationPickerScreenState
         if (!silentFallback && mounted) {
           await BannerStatusDialog.showInfo(
             context,
-            title: 'Location Disabled',
-            message: 'Please enable GPS / location services to jump to your current position.',
+            title: context.l10n.banner_locationDisabledTitle,
+            message: context.l10n.banner_locationDisabledMessage,
           );
         }
         await _reverseGeocode(_currentCenter);
@@ -111,8 +112,8 @@ class _BannerMapLocationPickerScreenState
         if (!silentFallback && mounted) {
           await BannerStatusDialog.showError(
             context,
-            title: 'Permission Required',
-            message: 'Location permission was denied. Enable it in app settings to use GPS.',
+            title: context.l10n.banner_permissionRequiredTitle,
+            message: context.l10n.banner_locationPermissionDeniedMessage,
           );
         }
         await _reverseGeocode(_currentCenter);
@@ -282,16 +283,16 @@ class _BannerMapLocationPickerScreenState
       } else if (mounted) {
         await BannerStatusDialog.showError(
           context,
-          title: 'Location Not Found',
-          message: 'Could not resolve coordinates for this place.',
+          title: context.l10n.banner_locationNotFoundTitle,
+          message: context.l10n.banner_locationNotFoundMessage,
         );
       }
     } catch (_) {
       if (mounted) {
         await BannerStatusDialog.showError(
           context,
-          title: 'Search Error',
-          message: 'Could not locate the selected place. Please try another search.',
+          title: context.l10n.banner_searchErrorTitle,
+          message: context.l10n.banner_searchErrorMessage,
         );
       }
     } finally {
@@ -312,8 +313,8 @@ class _BannerMapLocationPickerScreenState
     } else if (mounted) {
       await BannerStatusDialog.showInfo(
         context,
-        title: 'No Results',
-        message: 'No matching location found for "$query". Try a nearby city or pincode.',
+        title: context.l10n.banner_noResultsTitle,
+        message: context.l10n.banner_noResultsForQuery(query),
       );
     }
   }
@@ -373,9 +374,8 @@ class _BannerMapLocationPickerScreenState
     if (!loc.isValidForScope(widget.targetScope)) {
       BannerStatusDialog.showInfo(
         context,
-        title: 'Incomplete Address',
-        message:
-            'No ${widget.targetScope} detected at this pin. Please move the map pin slightly.',
+        title: context.l10n.banner_incompleteAddressTitle,
+        message: context.l10n.banner_incompleteAddressMessage(widget.targetScope),
       );
       return;
     }
@@ -385,17 +385,20 @@ class _BannerMapLocationPickerScreenState
     if (exists) {
       BannerStatusDialog.showInfo(
         context,
-        title: 'Already Selected',
-        message: '${loc.shortLabel(widget.targetScope)} is already in your list.',
+        title: context.l10n.banner_alreadySelectedTitle,
+        message: context.l10n
+            .banner_alreadySelectedMessage(loc.shortLabel(widget.targetScope)),
       );
       return;
     }
     if (_selectedLocations.length >= widget.maxLocations) {
       BannerStatusDialog.showInfo(
         context,
-        title: 'Location Limit Reached',
-        message:
-            'Maximum ${widget.maxLocations} ${widget.targetScope} location${widget.maxLocations == 1 ? '' : 's'} allowed for this plan.',
+        title: context.l10n.banner_locationLimitTitle,
+        message: context.l10n.banner_locationLimitMessage(
+          widget.maxLocations,
+          widget.targetScope,
+        ),
       );
       return;
     }
@@ -436,7 +439,7 @@ class _BannerMapLocationPickerScreenState
         foregroundColor: AppColors.white,
         elevation: 0,
         title: Text(
-          'Pick $scopeLabel on Google Map',
+          context.l10n.banner_pickScopeOnMap(scopeLabel),
           style: TextStyle(
             fontSize: 15.sp,
             fontFamily: FontFamily.interBold,
@@ -449,7 +452,7 @@ class _BannerMapLocationPickerScreenState
                 ? null
                 : () => Navigator.pop(context, _selectedLocations),
             child: Text(
-              'Done (${_selectedLocations.length})',
+              context.l10n.banner_doneCount(_selectedLocations.length),
               style: TextStyle(
                 color: _selectedLocations.isEmpty
                     ? Colors.white54
@@ -535,10 +538,10 @@ class _BannerMapLocationPickerScreenState
                                   textInputAction: TextInputAction.search,
                                   onChanged: _onSearchChanged,
                                   onSubmitted: (_) => _searchPlace(),
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     border: InputBorder.none,
                                     hintText:
-                                        'Search pincode, city or state...',
+                                        context.l10n.banner_searchLocationHint,
                                   ),
                                 ),
                               ),
@@ -675,10 +678,10 @@ class _BannerMapLocationPickerScreenState
                           children: [
                             Text(
                               _resolvingAddress
-                                  ? 'Resolving Google Map address...'
+                                  ? context.l10n.banner_resolvingAddress
                                   : (_pinnedLocation
                                           ?.shortLabel(widget.targetScope) ??
-                                      'Move map to select location'),
+                                      context.l10n.banner_moveMapToSelect),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -717,14 +720,17 @@ class _BannerMapLocationPickerScreenState
                           ),
                         ),
                         icon: const Icon(Icons.add_location_alt, size: 18),
-                        label: const Text('Add'),
+                        label: Text(context.l10n.common_add),
                       ),
                     ],
                   ),
                   if (_selectedLocations.isNotEmpty) ...[
                     SizedBox(height: 10.h),
                     Text(
-                      'Selected Locations (${_selectedLocations.length} / ${widget.maxLocations} max)',
+                      context.l10n.banner_selectedLocationsCount(
+                        _selectedLocations.length,
+                        widget.maxLocations,
+                      ),
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w600,
@@ -785,8 +791,10 @@ class _BannerMapLocationPickerScreenState
                       ),
                       child: Text(
                         _selectedLocations.isEmpty
-                            ? 'Tap "Add" to select 1 or more locations'
-                            : 'Confirm ${_selectedLocations.length} Location${_selectedLocations.length == 1 ? '' : 's'}',
+                            ? context.l10n.banner_tapAddToSelect
+                            : context.l10n.banner_confirmLocationsCount(
+                                _selectedLocations.length,
+                              ),
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontFamily: FontFamily.interBold,

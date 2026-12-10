@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -154,9 +155,9 @@ class KycSourceSelectorCard extends StatelessWidget {
         children: [
           _SourceRow(
             selected: selectedTab == 'business',
-            title: 'Business or brand',
-            subtitle: 'Instant check with GSTIN',
-            tagLabel: '~5 sec',
+            title: context.l10n.banner_businessOrBrand,
+            subtitle: context.l10n.banner_instantCheckGstin,
+            tagLabel: context.l10n.banner_approx5Sec,
             tagTextColor: KycColors.successText,
             tagBgColor: KycColors.successBg,
             onTap: () => onSelect('business'),
@@ -164,9 +165,9 @@ class KycSourceSelectorCard extends StatelessWidget {
           const Divider(height: 1, thickness: 1, color: KycColors.border),
           _SourceRow(
             selected: selectedTab == 'politician',
-            title: 'Politician or party',
-            subtitle: 'Aadhaar OTP + MCMC certificate',
-            tagLabel: 'Review',
+            title: context.l10n.banner_politicianOrParty,
+            subtitle: context.l10n.banner_aadhaarOtpMcmc,
+            tagLabel: context.l10n.banner_reviewTag,
             tagTextColor: KycColors.warningText,
             tagBgColor: KycColors.warningBg,
             onTap: () => onSelect('politician'),
@@ -464,7 +465,7 @@ class KycDashedUploadBox extends StatelessWidget {
               ),
               SizedBox(height: 6.h),
               Text(
-                'Upload certificate',
+                context.l10n.banner_uploadCertificate,
                 style: TextStyle(
                   fontSize: 13.5.sp.clamp(12.5, 14.5),
                   fontFamily: FontFamily.interBold,
@@ -474,7 +475,7 @@ class KycDashedUploadBox extends StatelessWidget {
               ),
               SizedBox(height: 3.h),
               Text(
-                'PDF, JPG, JPEG, PNG or WEBP',
+                context.l10n.banner_allowedFileTypes,
                 style: TextStyle(
                   fontSize: 11.5.sp.clamp(10.5, 12.5),
                   fontFamily: FontFamily.interRegular,

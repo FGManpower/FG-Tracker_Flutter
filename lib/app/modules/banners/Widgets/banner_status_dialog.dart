@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -14,51 +15,51 @@ class BannerStatusDialog {
     if (msg.startsWith('Exception:')) {
       msg = msg.substring('Exception:'.length).trim();
     }
-    return msg.isEmpty ? 'Something went wrong. Please try again.' : msg;
+    return msg.isEmpty ? appL10n.common_somethingWentWrong : msg;
   }
 
   static Future<void> showError(
     BuildContext context, {
-    String title = 'Something Went Wrong',
+    String? title,
     required Object message,
-    String buttonText = 'OK',
+    String? buttonText,
   }) {
     return _show(
       context,
       tone: _BannerDialogTone.error,
-      title: title,
+      title: title ?? context.l10n.banner_somethingWentWrongTitle,
       message: cleanMessage(message),
-      buttonText: buttonText,
+      buttonText: buttonText ?? context.l10n.common_ok,
     );
   }
 
   static Future<void> showSuccess(
     BuildContext context, {
-    String title = 'Success',
+    String? title,
     required String message,
-    String buttonText = 'Done',
+    String? buttonText,
   }) {
     return _show(
       context,
       tone: _BannerDialogTone.success,
-      title: title,
+      title: title ?? context.l10n.common_success,
       message: cleanMessage(message),
-      buttonText: buttonText,
+      buttonText: buttonText ?? context.l10n.common_done,
     );
   }
 
   static Future<void> showInfo(
     BuildContext context, {
-    String title = 'Notice',
+    String? title,
     required String message,
-    String buttonText = 'Got it',
+    String? buttonText,
   }) {
     return _show(
       context,
       tone: _BannerDialogTone.info,
-      title: title,
+      title: title ?? context.l10n.banner_noticeTitle,
       message: cleanMessage(message),
-      buttonText: buttonText,
+      buttonText: buttonText ?? context.l10n.common_gotIt,
     );
   }
 

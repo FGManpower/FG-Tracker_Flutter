@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import 'package:fgtracker/l10n/l10n.dart';
 import '../../../../gen/fonts.gen.dart';
 import '../../../Data/Services/scheduled_message_service.dart';
 import '../Controller/GroupChatController.dart';
@@ -52,9 +53,9 @@ class ScheduleMessageSheet {
     final today = DateTime(now.year, now.month, now.day);
     final targetDay = DateTime(dt.year, dt.month, dt.day);
     final timeStr = DateFormat('hh:mm a').format(dt);
-    if (targetDay == today) return 'Today, $timeStr';
+    if (targetDay == today) return appL10n.common_todayAt(timeStr);
     if (targetDay == today.add(const Duration(days: 1))) {
-      return 'Tomorrow, $timeStr';
+      return appL10n.chat_tomorrowAt(timeStr);
     }
     return '${DateFormat('dd MMM').format(dt)}, $timeStr';
   }
@@ -94,7 +95,7 @@ class _SchedulePickerBodyState extends State<_SchedulePickerBody> {
   void _confirm() {
     if (!_selectedDateTime.isAfter(DateTime.now())) {
       setState(() {
-        _errorText = 'Please choose a future time';
+        _errorText = context.l10n.chat_chooseFutureTime;
       });
       return;
     }
@@ -106,10 +107,10 @@ class _SchedulePickerBodyState extends State<_SchedulePickerBody> {
     final today = DateTime(now.year, now.month, now.day);
     final targetDay = DateTime(dt.year, dt.month, dt.day);
     final day = targetDay == today
-        ? 'Today'
+        ? context.l10n.common_today
         : DateFormat('EEE MMM d').format(dt);
     final time = DateFormat('h:mm a').format(dt);
-    return 'Send $day at $time';
+    return context.l10n.chat_sendAtTime(day, time);
   }
 
   @override
@@ -139,7 +140,7 @@ class _SchedulePickerBodyState extends State<_SchedulePickerBody> {
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 40.w),
                         child: Text(
-                          'Schedule message',
+                          context.l10n.chat_scheduleMessage,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 16.5.sp,
@@ -197,7 +198,7 @@ class _SchedulePickerBodyState extends State<_SchedulePickerBody> {
                       _selectedDateTime = dt;
                       _errorText = dt.isAfter(DateTime.now())
                           ? null
-                          : 'Please choose a future time';
+                          : context.l10n.chat_chooseFutureTime;
                     });
                   },
                 ),
@@ -313,8 +314,8 @@ class _PendingScheduledSheet extends StatelessWidget {
         child: CupertinoActionSheet(
           title: Text(
             item.isPending
-                ? 'Delete scheduled message?'
-                : 'Delete message?',
+                ? sheetCtx.l10n.chat_deleteScheduledMessageTitle
+                : sheetCtx.l10n.chat_deleteMessageTitle,
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
@@ -341,7 +342,7 @@ class _PendingScheduledSheet extends StatelessWidget {
                     Navigator.of(context).pop();
                   }
                 },
-                child: Text('Delete', style: destructiveStyle),
+                child: Text(sheetCtx.l10n.common_delete, style: destructiveStyle),
               )
             else ...[
               CupertinoActionSheetAction(
@@ -354,7 +355,10 @@ class _PendingScheduledSheet extends StatelessWidget {
                     Navigator.of(context).pop();
                   }
                 },
-                child: Text('Delete for everyone', style: destructiveStyle),
+                child: Text(
+                  sheetCtx.l10n.chat_deleteForEveryone,
+                  style: destructiveStyle,
+                ),
               ),
               CupertinoActionSheetAction(
                 isDestructiveAction: true,
@@ -366,14 +370,17 @@ class _PendingScheduledSheet extends StatelessWidget {
                     Navigator.of(context).pop();
                   }
                 },
-                child: Text('Delete for me', style: destructiveStyle),
+                child: Text(
+                  sheetCtx.l10n.chat_deleteForMe,
+                  style: destructiveStyle,
+                ),
               ),
             ],
           ],
           cancelButton: CupertinoActionSheetAction(
             onPressed: () => Navigator.of(sheetCtx).pop(),
             child: Text(
-              'Cancel',
+              sheetCtx.l10n.common_cancel,
               style: TextStyle(
                 fontSize: 15.5.sp,
                 fontWeight: FontWeight.w600,
@@ -430,7 +437,7 @@ class _PendingScheduledSheet extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Scheduled messages',
+                            context.l10n.chat_scheduledMessages,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 17.sp,
@@ -480,7 +487,8 @@ class _PendingScheduledSheet extends StatelessWidget {
                 child: list.isEmpty
                     ? Center(
                         child: Text(
-                          'No scheduled messages for $receiverName',
+                          context.l10n
+                              .chat_noScheduledMessagesFor(receiverName),
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: Colors.grey.shade600,
@@ -491,14 +499,18 @@ class _PendingScheduledSheet extends StatelessWidget {
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         children: [
                           if (pending.isNotEmpty) ...[
-                            _sectionHeader('SCHEDULED (${pending.length})'),
+                            _sectionHeader(
+                              context.l10n.chat_scheduledHeader(pending.length),
+                            ),
                             SizedBox(height: 8.h),
                             for (final item in pending)
                               _buildBubbleCard(context, service, item),
                           ],
                           if (sent.isNotEmpty) ...[
                             if (pending.isNotEmpty) SizedBox(height: 14.h),
-                            _sectionHeader('SENT (${sent.length})'),
+                            _sectionHeader(
+                              context.l10n.chat_sentHeader(sent.length),
+                            ),
                             SizedBox(height: 8.h),
                             for (final item in sent)
                               _buildBubbleCard(context, service, item),
@@ -594,7 +606,11 @@ class _PendingScheduledSheet extends StatelessWidget {
                       item.isPending
                           ? ScheduleMessageSheet.formatScheduleTime(
                               item.scheduledAt)
-                          : 'Sent · ${ScheduleMessageSheet.formatScheduleTime(item.sentAt ?? item.scheduledAt)}',
+                          : context.l10n.chat_sentAtTime(
+                              ScheduleMessageSheet.formatScheduleTime(
+                                item.sentAt ?? item.scheduledAt,
+                              ),
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -613,7 +629,7 @@ class _PendingScheduledSheet extends StatelessWidget {
                         padding: EdgeInsets.symmetric(
                             horizontal: 8.w, vertical: 4.h),
                         child: Text(
-                          'Send now',
+                          context.l10n.chat_sendNow,
                           style: TextStyle(
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
@@ -638,7 +654,7 @@ class _PendingScheduledSheet extends StatelessWidget {
                           ),
                           SizedBox(width: 3.w),
                           Text(
-                            'Delete',
+                            context.l10n.common_delete,
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w600,

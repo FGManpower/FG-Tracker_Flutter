@@ -1182,7 +1182,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                 TextButton.icon(
                   onPressed: () => _openMap(loc),
                   icon: Icon(Icons.map_outlined, size: 14.sp),
-                  label: Text('View Map', style: TextStyle(fontSize: 11.5.sp)),
+                  label: Text(
+                    context.l10n.attendance_viewMap,
+                    style: TextStyle(fontSize: 11.5.sp),
+                  ),
                   style: TextButton.styleFrom(
                     padding:
                         EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
@@ -1198,8 +1201,10 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                     time: timeStr.isNotEmpty ? timeStr : voter.time,
                   ),
                   icon: Icon(Icons.camera_alt_outlined, size: 14.sp),
-                  label:
-                      Text('View Photo', style: TextStyle(fontSize: 11.5.sp)),
+                  label: Text(
+                    context.l10n.attendance_viewPhoto,
+                    style: TextStyle(fontSize: 11.5.sp),
+                  ),
                   style: TextButton.styleFrom(
                     padding:
                         EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),

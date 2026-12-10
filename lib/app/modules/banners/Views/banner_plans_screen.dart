@@ -9,6 +9,7 @@ import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -126,7 +127,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                           ? _buildStatusView(
                               icon: Icons.error_outline_rounded,
                               message: _error!,
-                              buttonLabel: 'Retry',
+                              buttonLabel: context.l10n.common_retry,
                               onPressed: _loadPlans,
                             )
                           : (_kycStatus != null &&
@@ -137,8 +138,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                                   ? _buildStatusView(
                                       icon: Icons.campaign_outlined,
                                       message:
-                                          'No banner plans available right now.',
-                                      buttonLabel: 'Refresh',
+                                          context.l10n.banner_noPlansAvailable,
+                                      buttonLabel: context.l10n.track_refresh,
                                       onPressed: _loadPlans,
                                     )
                                   : RefreshIndicator(
@@ -167,7 +168,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                                           }),
                                           SizedBox(height: 8.h),
                                           Text(
-                                            'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
+                                            context.l10n.banner_pricesExcludeGst(
+                                              _selectedPlan?.pricing.gstPercent
+                                                      .toStringAsFixed(0) ??
+                                                  '18',
+                                            ),
                                             style: TextStyle(
                                               fontSize: 12.sp,
                                               fontFamily:
@@ -193,7 +198,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    '✓ Verified via chat',
+                    context.l10n.banner_verifiedViaChat,
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontFamily: FontFamily.interSemiBold,
@@ -239,7 +244,9 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            isRenew ? 'Renew Banner Ad' : 'Banner Ad Plans',
+            isRenew
+                ? context.l10n.banner_renewBannerAd
+                : context.l10n.banner_bannerAdPlans,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -252,8 +259,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           SizedBox(height: 1.h),
           Text(
             isRenew
-                ? 'Select a plan to renew'
-                : 'Choose a duration & home slide',
+                ? context.l10n.banner_selectPlanToRenew
+                : context.l10n.banner_chooseDurationSlide,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -269,7 +276,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           Padding(
             padding: EdgeInsets.only(right: isRenew ? 12.w : 6.w),
             child: Tooltip(
-              message: 'Verified Advertiser',
+              message: context.l10n.banner_verifiedAdvertiserTitle,
               child: Container(
                 width: 38.r,
                 height: 38.r,
@@ -307,7 +314,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     ),
                     SizedBox(width: 4.w),
                     Text(
-                      'My',
+                      context.l10n.banner_myShort,
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontFamily: FontFamily.interBold,
@@ -356,7 +363,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           SizedBox(width: 10.w),
           Expanded(
             child: Text(
-              'Longer plans save more per day & boost visibility.',
+              context.l10n.banner_longerPlansSaveMore,
               style: TextStyle(
                 fontSize: 12.sp,
                 fontFamily: FontFamily.interSemiBold,
@@ -379,26 +386,30 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     if (plan.slotNumber != null) {
       final s = plan.slotNumber!;
       final tierLabel = s <= 5
-          ? 'Global'
-          : (s <= 8 ? 'State-Wise' : (s <= 11 ? 'City-Wise' : 'Pincode-Wise'));
-      slideText = 'Slide $s · $tierLabel';
+          ? context.l10n.banner_scopeGlobal
+          : (s <= 8
+              ? context.l10n.banner_scopeStateWise
+              : (s <= 11
+                  ? context.l10n.banner_scopeCityWise
+                  : context.l10n.banner_scopePincodeWise));
+      slideText = context.l10n.banner_slideWithTier(s, tierLabel);
       scopeIcon = s <= 5 ? Icons.public_rounded : Icons.location_on_outlined;
     } else {
       switch (plan.targetScope) {
         case 'state':
-          slideText = 'State-Wise · Slides 6–8';
+          slideText = context.l10n.banner_stateWiseSlides;
           scopeIcon = Icons.location_on_outlined;
           break;
         case 'city':
-          slideText = 'City-Wise · Slides 9–11';
+          slideText = context.l10n.banner_cityWiseSlides;
           scopeIcon = Icons.location_city_rounded;
           break;
         case 'pincode':
-          slideText = 'Pincode-Wise · Slides 12–14';
+          slideText = context.l10n.banner_pincodeWiseSlides;
           scopeIcon = Icons.pin_drop_outlined;
           break;
         default:
-          slideText = 'Global · Slides 1–5';
+          slideText = context.l10n.banner_globalSlides;
           scopeIcon = Icons.public_rounded;
       }
     }
@@ -465,7 +476,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     ),
                   ),
                   Text(
-                    'DAYS',
+                    context.l10n.banner_daysUpper,
                     style: TextStyle(
                       fontSize: 8.5.sp,
                       letterSpacing: 0.5,
@@ -517,7 +528,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                               ),
                               SizedBox(width: 2.w),
                               Text(
-                                'Best value',
+                                context.l10n.banner_bestValue,
                                 style: TextStyle(
                                   fontSize: 10.sp,
                                   fontFamily: FontFamily.interSemiBold,
@@ -580,7 +591,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     borderRadius: BorderRadius.circular(6.r),
                   ),
                   child: Text(
-                    '${p.formatAmount(perDay)}/day',
+                    context.l10n.banner_perDayPrice(p.formatAmount(perDay)),
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontFamily: FontFamily.interSemiBold,
@@ -622,7 +633,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Total payable',
+                      context.l10n.banner_totalPayable,
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -641,7 +652,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     ),
                     if (p != null && p.gstPercent > 0)
                       Text(
-                        'incl. ${p.formatAmount(p.gstAmount)} GST',
+                        context.l10n.banner_inclGst(p.formatAmount(p.gstAmount)),
                         style: TextStyle(
                           fontSize: 10.5.sp,
                           fontFamily: FontFamily.interRegular,
@@ -671,8 +682,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     onPressed: _onSelectSlot,
                     child: Text(
                       p != null && _selectedPlan != null
-                          ? 'Book ${_selectedPlan!.name} · ${p.formatAmount(p.totalAmount)}'
-                          : 'Select Slot',
+                          ? context.l10n.banner_bookPlanWithPrice(
+                              _selectedPlan!.name,
+                              p.formatAmount(p.totalAmount),
+                            )
+                          : context.l10n.banner_selectSlot,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -788,7 +802,10 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${plan.name} · ${plan.durationDays} days',
+                              context.l10n.banner_planNameAndDays(
+                                plan.name,
+                                plan.durationDays,
+                              ),
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontFamily: FontFamily.interBold,
@@ -799,8 +816,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                             SizedBox(height: 2.h),
                             Text(
                               plan.targetScope == 'all'
-                                  ? 'All groups'
-                                  : 'Location-wise',
+                                  ? context.l10n.banner_allGroups
+                                  : context.l10n.banner_locationWise,
                               style: TextStyle(
                                 fontSize: 12.sp,
                                 fontFamily: FontFamily.interRegular,
@@ -829,7 +846,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                             ),
                             SizedBox(width: 4.w),
                             Text(
-                              'Locked',
+                              context.l10n.banner_locked,
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontFamily: FontFamily.interSemiBold,
@@ -880,7 +897,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
               ),
               onPressed: _openKycChat,
               child: Text(
-                'Verify in chat',
+                context.l10n.banner_verifyInChat,
                 style: TextStyle(
                   fontSize: 14.5.sp.clamp(13.5, 16.0),
                   fontFamily: FontFamily.interBold,

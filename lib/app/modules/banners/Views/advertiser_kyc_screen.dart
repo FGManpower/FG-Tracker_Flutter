@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/modules/banners/Views/banner_digilocker_webview_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/advertiser_kyc_widgets.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -152,35 +153,37 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.chip,
-            text: '✓ Aadhaar already verified (${profile.aadhaarMasked})',
+            text: appL10n.banner_aadhaarAlreadyVerified(profile.aadhaarMasked ?? ''),
           ),
         );
         _step = _KycChatStep.enterConstituency;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: 'Enter the Election / Constituency name.',
+            text: appL10n.banner_enterConstituencyPrompt,
           ),
         );
         return;
       }
 
       _addMsg(
-        const _ChatMsg(
+        _ChatMsg(
           kind: _ChatMsgKind.chip,
-          text: 'KYC submitted · Review pending',
+          text: appL10n.banner_kycSubmittedPending,
           isWarning: true,
         ),
       );
       _addMsg(
         _ChatMsg(
           kind: _ChatMsgKind.statusCard,
-          title: 'Pending Admin Approval',
+          title: appL10n.banner_pendingAdminApprovalTitle,
           text: hasVerifiedAadhaar
-              ? 'Aadhaar verified (${profile.aadhaarMasked}). MCMC certificate is pending Admin approval.'
-              : 'Your KYC details have been submitted. Admin approval is pending.',
+              ? appL10n.banner_aadhaarVerifiedMcmcPending(
+                  profile.aadhaarMasked ?? '',
+                )
+              : appL10n.banner_kycSubmittedAdminPending,
           isPendingStatus: true,
-          statusButtonLabel: 'Refresh Status',
+          statusButtonLabel: appL10n.banner_refreshStatus,
         ),
       );
       _step = _KycChatStep.done;
@@ -191,8 +194,8 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       _addMsg(
         _ChatMsg(
           kind: _ChatMsgKind.error,
-          title: 'Previous KYC Rejected',
-          text: profile.rejectionReason ?? 'Please resubmit valid details',
+          title: appL10n.banner_previousKycRejected,
+          text: profile.rejectionReason ?? appL10n.banner_resubmitValidDetails,
         ),
       );
       if (hasVerifiedAadhaar) {
@@ -201,14 +204,14 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.chip,
-            text: '✓ Aadhaar already verified (${profile.aadhaarMasked})',
+            text: appL10n.banner_aadhaarAlreadyVerified(profile.aadhaarMasked ?? ''),
           ),
         );
         _step = _KycChatStep.enterConstituency;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: 'Enter the Election / Constituency name to re-submit MCMC.',
+            text: appL10n.banner_enterConstituencyResubmit,
           ),
         );
         return;
@@ -218,17 +221,17 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_status.isIndian) {
       _step = _KycChatStep.chooseType;
       _addMsg(
-        const _ChatMsg(
+        _ChatMsg(
           kind: _ChatMsgKind.bot,
-          text: "Hi! Who's running this ad?",
+          text: appL10n.banner_whoIsRunningAd,
         ),
       );
     } else {
       _step = _KycChatStep.intlChooseType;
       _addMsg(
-        const _ChatMsg(
+        _ChatMsg(
           kind: _ChatMsgKind.bot,
-          text: "Hi! Who's running this ad?",
+          text: appL10n.banner_whoIsRunningAd,
         ),
       );
     }
@@ -248,9 +251,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           ? _KycChatStep.chooseType
           : _KycChatStep.intlChooseType;
       _addMsg(
-        const _ChatMsg(
+        _ChatMsg(
           kind: _ChatMsgKind.bot,
-          text: "Sure, choose again: who's running this ad?",
+          text: context.l10n.banner_chooseAgainWhoRunning,
         ),
       );
     });
@@ -268,28 +271,26 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       if (tab == 'personal') {
         _step = _KycChatStep.verifyDigilocker;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text:
-                "Verify your PAN or Aadhaar via DigiLocker. Tap 'Verify with DigiLocker' below — once completed, we'll verify your account automatically.",
+            text: context.l10n.banner_verifyPanAadhaarDigilocker,
           ),
         );
       } else if (tab == 'business') {
         _step = _KycChatStep.enterGstin;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: 'Great! Enter your 15-digit GSTIN.',
+            text: context.l10n.banner_enter15DigitGstin,
           ),
         );
       } else {
         if (!_status.politicalAdsEnabled) {
           _addMsg(
-            const _ChatMsg(
+            _ChatMsg(
               kind: _ChatMsgKind.error,
-              title: 'Political ads are closed',
-              text:
-                  'Political / Election advertisements are currently closed. They are enabled only during active election windows.',
+              title: context.l10n.banner_politicalAdsClosedTitle,
+              text: context.l10n.banner_politicalAdsClosedMessage,
             ),
           );
           _step = _KycChatStep.chooseType;
@@ -303,23 +304,23 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
             _addMsg(
               _ChatMsg(
                 kind: _ChatMsgKind.chip,
-                text:
-                    '✓ Aadhaar already verified (${existingProfile.aadhaarMasked})',
+                text: context.l10n.banner_aadhaarAlreadyVerified(
+                  existingProfile.aadhaarMasked ?? '',
+                ),
               ),
             );
             _addMsg(
-              const _ChatMsg(
+              _ChatMsg(
                 kind: _ChatMsgKind.bot,
-                text: 'Enter the Election / Constituency name.',
+                text: context.l10n.banner_enterConstituencyPrompt,
               ),
             );
           } else {
             _step = _KycChatStep.verifyDigilocker;
             _addMsg(
-              const _ChatMsg(
+              _ChatMsg(
                 kind: _ChatMsgKind.bot,
-                text:
-                    "Verify your Aadhaar via DigiLocker. Tap 'Verify with DigiLocker' below — once completed, we'll continue automatically.",
+                text: context.l10n.banner_verifyAadhaarDigilocker,
               ),
             );
           }
@@ -339,9 +340,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       );
       _step = _KycChatStep.intlFullName;
       _addMsg(
-        const _ChatMsg(
+        _ChatMsg(
           kind: _ChatMsgKind.bot,
-          text: 'Enter your full name.',
+          text: context.l10n.banner_enterFullNamePrompt,
         ),
       );
     });
@@ -358,9 +359,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       } else {
         setState(() {
           _addMsg(
-            const _ChatMsg(
+            _ChatMsg(
               kind: _ChatMsgKind.chip,
-              text: 'Review is still pending',
+              text: context.l10n.banner_reviewStillPending,
               isWarning: true,
             ),
           );
@@ -373,7 +374,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Status check failed',
+            title: context.l10n.banner_statusCheckFailed,
             text: e.toString(),
           ),
         );
@@ -387,14 +388,14 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     FocusScope.of(context).unfocus();
     final pan = _panCtrl.text.trim().toUpperCase();
     if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$').hasMatch(pan)) {
-      const msg = 'Enter a valid 10-character PAN (e.g. ABCDE1234F)';
+      final msg = context.l10n.banner_invalidPanMessage;
       setState(() {
         _errorMessage = msg;
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: "This PAN doesn't look right",
+            title: context.l10n.banner_invalidPanTitle,
             text: msg,
           ),
         );
@@ -423,25 +424,25 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           _ChatMsg(
             kind: _ChatMsgKind.bot,
             text: displayName != null
-                ? '✓ Found\n$displayName'
-                : '✓ PAN verified',
+                ? context.l10n.banner_foundWithName(displayName)
+                : context.l10n.banner_panVerified,
           ),
         );
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: "All done! Here's your status:",
+            text: context.l10n.banner_allDoneStatus,
           ),
         );
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.statusCard,
-            title: 'Verified advertiser',
+            title: context.l10n.banner_verifiedAdvertiser,
             text: displayName != null
-                ? 'Personal (PAN) · $displayName'
-                : 'Personal (PAN)',
+                ? context.l10n.banner_personalPanWithName(displayName)
+                : context.l10n.banner_personalPan,
             isPendingStatus: false,
-            statusButtonLabel: 'View plans',
+            statusButtonLabel: context.l10n.banner_viewPlans,
           ),
         );
         _step = _KycChatStep.done;
@@ -454,7 +455,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'PAN verification failed',
+            title: context.l10n.banner_panVerificationFailed,
             text: e.toString(),
           ),
         );
@@ -468,14 +469,14 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     FocusScope.of(context).unfocus();
     final gst = _gstCtrl.text.trim().toUpperCase();
     if (gst.length != 15) {
-      const msg = 'It starts with a 2-digit state code, like 27.';
+      final msg = context.l10n.banner_invalidGstinMessage;
       setState(() {
-        _errorMessage = 'Enter a valid 15-character GSTIN';
+        _errorMessage = context.l10n.banner_enterValid15Gstin;
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: "This GSTIN doesn't look right",
+            title: context.l10n.banner_invalidGstinTitle,
             text: msg,
           ),
         );
@@ -514,25 +515,25 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           _ChatMsg(
             kind: _ChatMsgKind.bot,
             text: detailParts.isNotEmpty
-                ? '✓ Found\n${detailParts.join(' · ')}'
-                : '✓ GSTIN verified',
+                ? context.l10n.banner_foundWithName(detailParts.join(' · '))
+                : context.l10n.banner_gstinVerified,
           ),
         );
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: "All done! Here's your status:",
+            text: context.l10n.banner_allDoneStatus,
           ),
         );
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.statusCard,
-            title: 'Verified advertiser',
+            title: context.l10n.banner_verifiedAdvertiser,
             text: legalName != null
-                ? 'Business (GSTIN) · $legalName'
-                : 'Business (GSTIN)',
+                ? context.l10n.banner_businessGstinWithName(legalName)
+                : context.l10n.banner_businessGstin,
             isPendingStatus: false,
-            statusButtonLabel: 'View plans',
+            statusButtonLabel: context.l10n.banner_viewPlans,
           ),
         );
         _step = _KycChatStep.done;
@@ -545,7 +546,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'GSTIN verification failed',
+            title: context.l10n.banner_gstinVerificationFailed,
             text: e.toString(),
           ),
         );
@@ -583,7 +584,10 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         referenceId = res['referenceId']?.toString();
         if (url == null || url.isEmpty || verificationId == null || verificationId.isEmpty) {
           throw Exception(
-            res['message']?.toString() ?? 'Failed to get DigiLocker URL',
+            res['message']?.toString() ??
+                (mounted
+                    ? context.l10n.banner_digilockerUrlFailed
+                    : appL10n.banner_digilockerUrlFailed),
           );
         }
       }
@@ -641,23 +645,26 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
               _ChatMsg(
                 kind: _ChatMsgKind.chip,
                 text: masked.isNotEmpty
-                    ? '✓ $docType verified via DigiLocker ($masked)'
-                    : '✓ $docType verified via DigiLocker',
+                    ? context.l10n.banner_docVerifiedDigilockerMasked(
+                        docType,
+                        masked,
+                      )
+                    : context.l10n.banner_docVerifiedDigilocker(docType),
               ),
             );
             _addMsg(
-              const _ChatMsg(
+              _ChatMsg(
                 kind: _ChatMsgKind.bot,
-                text: "All done! You're verified.",
+                text: context.l10n.banner_allDoneVerified,
               ),
             );
             _addMsg(
               _ChatMsg(
                 kind: _ChatMsgKind.statusCard,
-                title: 'Verified advertiser',
-                text: 'Personal ($docType)',
+                title: context.l10n.banner_verifiedAdvertiser,
+                text: context.l10n.banner_personalDocType(docType),
                 isPendingStatus: false,
-                statusButtonLabel: 'View plans',
+                statusButtonLabel: context.l10n.banner_viewPlans,
               ),
             );
             _step = _KycChatStep.done;
@@ -671,15 +678,15 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
               _ChatMsg(
                 kind: _ChatMsgKind.chip,
                 text: masked != null && masked.isNotEmpty
-                    ? '✓ Aadhaar verified via DigiLocker ($masked)'
-                    : '✓ Aadhaar verified via DigiLocker',
+                    ? context.l10n.banner_aadhaarVerifiedDigilockerMasked(masked)
+                    : context.l10n.banner_aadhaarVerifiedDigilocker,
               ),
             );
             _step = _KycChatStep.enterConstituency;
             _addMsg(
-              const _ChatMsg(
+              _ChatMsg(
                 kind: _ChatMsgKind.bot,
-                text: 'Enter the Election / Constituency name.',
+                text: context.l10n.banner_enterConstituencyPrompt,
               ),
             );
           });
@@ -687,9 +694,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       } else {
         setState(() {
           _addMsg(
-            const _ChatMsg(
+            _ChatMsg(
               kind: _ChatMsgKind.chip,
-              text: 'DigiLocker verification not completed yet',
+              text: context.l10n.banner_digilockerNotCompleted,
               isWarning: true,
             ),
           );
@@ -703,7 +710,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'DigiLocker launch failed',
+            title: context.l10n.banner_digilockerLaunchFailed,
             text: e.toString(),
           ),
         );
@@ -739,10 +746,10 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       setState(() {
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'DigiLocker verification required',
-            text: 'Please verify your Aadhaar via DigiLocker first',
+            title: context.l10n.banner_digilockerRequiredTitle,
+            text: context.l10n.banner_digilockerRequiredMessage,
           ),
         );
       });
@@ -752,10 +759,10 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       setState(() {
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Constituency required',
-            text: 'Election / Constituency name is required',
+            title: context.l10n.banner_constituencyRequiredTitle,
+            text: context.l10n.banner_constituencyRequiredMessage,
           ),
         );
       });
@@ -765,10 +772,10 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
       setState(() {
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'MCMC certificate required',
-            text: 'Please upload MCMC Pre-Certification document',
+            title: context.l10n.banner_mcmcRequiredTitle,
+            text: context.l10n.banner_mcmcRequiredMessage,
           ),
         );
       });
@@ -797,24 +804,28 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           profile: profile,
         );
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.chip,
-            text: '✓ Aadhaar verified',
+            text: context.l10n.banner_aadhaarVerifiedChip,
           ),
         );
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: "All done! Here's your status:",
+            text: context.l10n.banner_allDoneStatus,
           ),
         );
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.statusCard,
-            title: isPending ? 'Submitted for review' : 'Verified advertiser',
-            text: 'Politician / party',
+            title: isPending
+                ? context.l10n.banner_submittedForReview
+                : context.l10n.banner_verifiedAdvertiser,
+            text: context.l10n.banner_politicianPartyLabel,
             isPendingStatus: isPending,
-            statusButtonLabel: isPending ? 'Refresh Status' : 'View plans',
+            statusButtonLabel: isPending
+                ? context.l10n.banner_refreshStatus
+                : context.l10n.banner_viewPlans,
           ),
         );
         _step = _KycChatStep.done;
@@ -827,7 +838,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Submission failed',
+            title: context.l10n.banner_submissionFailed,
             text: e.toString(),
           ),
         );
@@ -862,13 +873,13 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     FocusScope.of(context).unfocus();
     if (_intlNameCtrl.text.trim().isEmpty) {
       setState(() {
-        _errorMessage = 'Full name is required';
+        _errorMessage = context.l10n.banner_fullNameRequiredMessage;
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Full name required',
-            text: 'Full name is required',
+            title: context.l10n.banner_fullNameRequiredTitle,
+            text: context.l10n.banner_fullNameRequiredMessage,
           ),
         );
       });
@@ -876,13 +887,13 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     }
     if (_intlDocFile == null) {
       setState(() {
-        _errorMessage = 'Please upload your ID or Business document';
+        _errorMessage = context.l10n.banner_documentRequiredMessage;
         _hasErrorReplies = true;
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Document required',
-            text: 'Please upload your ID or Business document',
+            title: context.l10n.banner_documentRequiredTitle,
+            text: context.l10n.banner_documentRequiredMessage,
           ),
         );
       });
@@ -910,18 +921,24 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           profile: profile,
         );
         _addMsg(
-          const _ChatMsg(
+          _ChatMsg(
             kind: _ChatMsgKind.bot,
-            text: "All done! Here's your status:",
+            text: context.l10n.banner_allDoneStatus,
           ),
         );
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.statusCard,
-            title: isPending ? 'Submitted for review' : 'Verified advertiser',
-            text: _intlType == 'business' ? 'International Business' : 'Personal',
+            title: isPending
+                ? context.l10n.banner_submittedForReview
+                : context.l10n.banner_verifiedAdvertiser,
+            text: _intlType == 'business'
+                ? context.l10n.banner_internationalBusiness
+                : context.l10n.banner_personalLabel,
             isPendingStatus: isPending,
-            statusButtonLabel: isPending ? 'Refresh Status' : 'View plans',
+            statusButtonLabel: isPending
+                ? context.l10n.banner_refreshStatus
+                : context.l10n.banner_viewPlans,
           ),
         );
         _step = _KycChatStep.done;
@@ -934,7 +951,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
         _addMsg(
           _ChatMsg(
             kind: _ChatMsgKind.error,
-            title: 'Submission failed',
+            title: context.l10n.banner_submissionFailed,
             text: e.toString(),
           ),
         );
@@ -992,9 +1009,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
           _step = _KycChatStep.enterParty;
           _addMsg(
-            const _ChatMsg(
+            _ChatMsg(
               kind: _ChatMsgKind.bot,
-              text: "Enter the Party name (or tap 'Independent').",
+              text: context.l10n.banner_enterPartyPrompt,
             ),
           );
         });
@@ -1007,9 +1024,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
           _step = _KycChatStep.attachMcmc;
           _addMsg(
-            const _ChatMsg(
+            _ChatMsg(
               kind: _ChatMsgKind.bot,
-              text: 'Last step: attach your MCMC pre-certificate.',
+              text: context.l10n.banner_attachMcmcPrompt,
             ),
           );
         });
@@ -1023,17 +1040,17 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           if (_intlType == 'business') {
             _step = _KycChatStep.intlBizName;
             _addMsg(
-              const _ChatMsg(
+              _ChatMsg(
                 kind: _ChatMsgKind.bot,
-                text: 'Enter your Business name (optional).',
+                text: context.l10n.banner_enterBusinessNameOptional,
               ),
             );
           } else {
             _step = _KycChatStep.intlAttachDoc;
             _addMsg(
-              const _ChatMsg(
+              _ChatMsg(
                 kind: _ChatMsgKind.bot,
-                text: 'Last step: attach your ID document.',
+                text: context.l10n.banner_attachIdDocPrompt,
               ),
             );
           }
@@ -1047,9 +1064,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
           _addMsg(_ChatMsg(kind: _ChatMsgKind.user, text: raw));
           _step = _KycChatStep.intlAttachDoc;
           _addMsg(
-            const _ChatMsg(
+            _ChatMsg(
               kind: _ChatMsgKind.bot,
-              text: 'Last step: attach your Business registration document.',
+              text: context.l10n.banner_attachBusinessDocPrompt,
             ),
           );
         });
@@ -1122,26 +1139,26 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     switch (_step) {
       case _KycChatStep.chooseType:
       case _KycChatStep.intlChooseType:
-        return 'Choose an option above…';
+        return context.l10n.banner_hintChooseOption;
       case _KycChatStep.verifyDigilocker:
-        return 'Use DigiLocker buttons above…';
+        return context.l10n.banner_hintUseDigilocker;
       case _KycChatStep.enterPan:
-        return 'Enter 10-character PAN…';
+        return context.l10n.banner_hintEnterPan;
       case _KycChatStep.enterGstin:
-        return 'Enter 15-digit GSTIN…';
+        return context.l10n.banner_hintEnterGstin;
       case _KycChatStep.enterConstituency:
-        return 'Enter constituency…';
+        return context.l10n.banner_hintEnterConstituency;
       case _KycChatStep.enterParty:
-        return 'Enter party name…';
+        return context.l10n.banner_hintEnterParty;
       case _KycChatStep.intlFullName:
-        return 'Enter full name…';
+        return context.l10n.banner_hintEnterFullName;
       case _KycChatStep.intlBizName:
-        return 'Enter business name…';
+        return context.l10n.banner_hintEnterBusinessName;
       case _KycChatStep.attachMcmc:
       case _KycChatStep.intlAttachDoc:
-        return 'Attach file…';
+        return context.l10n.banner_hintAttachFile;
       case _KycChatStep.done:
-        return 'Verification complete';
+        return context.l10n.banner_hintVerificationComplete;
     }
   }
 
@@ -1180,56 +1197,77 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_submitting) return const [];
     if (_hasErrorReplies && (_errorMessage == null || _errorMessage!.isNotEmpty)) {
       return [
-        KycQuickReplyItem(label: 'Try again', onTap: _onRetryTapped),
+        KycQuickReplyItem(
+          label: context.l10n.common_tryAgain,
+          onTap: _onRetryTapped,
+        ),
         if (_selectedTab == 'politician')
           KycQuickReplyItem(
-            label: 'Open DigiLocker',
+            label: context.l10n.banner_openDigilocker,
             onTap: _startDigilockerVerification,
           ),
         if (_selectedTab == 'business' && _step == _KycChatStep.enterGstin)
           KycQuickReplyItem(
-            label: 'Use Personal DigiLocker instead',
-            onTap: () => _selectIndianType('personal', 'Myself (PAN / Aadhaar)'),
+            label: context.l10n.banner_usePersonalDigilocker,
+            onTap: () => _selectIndianType(
+              'personal',
+              context.l10n.banner_myselfPanAadhaar,
+            ),
           ),
       ];
     }
     if (_step == _KycChatStep.chooseType) {
       return [
         KycQuickReplyItem(
-          label: 'Myself (PAN / Aadhaar)',
-          onTap: () => _selectIndianType('personal', 'Myself (PAN / Aadhaar)'),
+          label: context.l10n.banner_myselfPanAadhaar,
+          onTap: () => _selectIndianType(
+            'personal',
+            context.l10n.banner_myselfPanAadhaar,
+          ),
         ),
         KycQuickReplyItem(
-          label: 'My business (GSTIN)',
-          onTap: () => _selectIndianType('business', 'My business (GSTIN)'),
+          label: context.l10n.banner_myBusinessGstin,
+          onTap: () => _selectIndianType(
+            'business',
+            context.l10n.banner_myBusinessGstin,
+          ),
         ),
         KycQuickReplyItem(
-          label: 'Politician / party',
-          onTap: () => _selectIndianType('politician', 'Politician / party'),
+          label: context.l10n.banner_politicianPartyLabel,
+          onTap: () => _selectIndianType(
+            'politician',
+            context.l10n.banner_politicianPartyLabel,
+          ),
         ),
       ];
     }
     if (_step == _KycChatStep.intlChooseType) {
       return [
         KycQuickReplyItem(
-          label: 'Personal (Individual)',
-          onTap: () => _selectIntlType('personal', 'Personal (Individual)'),
+          label: context.l10n.banner_personalIndividual,
+          onTap: () => _selectIntlType(
+            'personal',
+            context.l10n.banner_personalIndividual,
+          ),
         ),
         KycQuickReplyItem(
-          label: 'Business / Company',
-          onTap: () => _selectIntlType('business', 'Business / Company'),
+          label: context.l10n.banner_businessCompany,
+          onTap: () => _selectIntlType(
+            'business',
+            context.l10n.banner_businessCompany,
+          ),
         ),
       ];
     }
     if (_step == _KycChatStep.verifyDigilocker) {
       return [
         KycQuickReplyItem(
-          label: 'Verify with DigiLocker',
+          label: context.l10n.banner_verifyWithDigilocker,
           onTap: _startDigilockerVerification,
         ),
         if (_digilockerVerificationId != null)
           KycQuickReplyItem(
-            label: 'Check Status',
+            label: context.l10n.banner_checkStatus,
             onTap: _startDigilockerVerification,
           ),
       ];
@@ -1237,9 +1275,9 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_step == _KycChatStep.enterParty) {
       return [
         KycQuickReplyItem(
-          label: 'Independent',
+          label: context.l10n.banner_independent,
           onTap: () {
-            _composerCtrl.text = 'Independent';
+            _composerCtrl.text = context.l10n.banner_independent;
             _onSendPressed();
           },
         ),
@@ -1248,17 +1286,19 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     if (_step == _KycChatStep.intlBizName) {
       return [
         KycQuickReplyItem(
-          label: 'Skip',
+          label: context.l10n.banner_skip,
           onTap: () {
             _intlBizCtrl.clear();
             _composerCtrl.clear();
             setState(() {
-              _addMsg(const _ChatMsg(kind: _ChatMsgKind.user, text: 'Skip'));
+              _addMsg(
+                _ChatMsg(kind: _ChatMsgKind.user, text: context.l10n.banner_skip),
+              );
               _step = _KycChatStep.intlAttachDoc;
               _addMsg(
-                const _ChatMsg(
+                _ChatMsg(
                   kind: _ChatMsgKind.bot,
-                  text: 'Last step: attach your ID / Business document.',
+                  text: context.l10n.banner_attachIdOrBusinessDocPrompt,
                 ),
               );
             });
@@ -1303,7 +1343,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
                     );
                   case _ChatMsgKind.error:
                     return KycErrorBotBubble(
-                      title: m.title ?? 'Error',
+                      title: m.title ?? context.l10n.common_error,
                       message: m.text,
                     );
                   case _ChatMsgKind.chip:
@@ -1315,10 +1355,11 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
                     );
                   case _ChatMsgKind.statusCard:
                     return KycStatusCardBubble(
-                      title: m.title ?? 'Verified advertiser',
+                      title: m.title ?? context.l10n.banner_verifiedAdvertiser,
                       subtitle: m.text,
                       isPending: m.isPendingStatus,
-                      buttonLabel: m.statusButtonLabel ?? 'Plans dekho',
+                      buttonLabel:
+                          m.statusButtonLabel ?? context.l10n.banner_viewPlans,
                       onButtonTap: m.isPendingStatus
                           ? _refreshStatus
                           : () => Navigator.pop(context, true),

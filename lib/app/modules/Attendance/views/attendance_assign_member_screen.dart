@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_plan_details_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_assign_members_v2_body.dart';
 import 'package:flutter/material.dart';
 
@@ -69,8 +70,8 @@ class _AttendanceAssignMemberScreenState
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Failed to Load Members',
-          message: 'Could not load members: $e',
+          title: context.l10n.att_failedToLoadMembers,
+          message: context.l10n.att_couldNotLoadMembers('$e'),
         );
       }
     } finally {
@@ -85,14 +86,15 @@ class _AttendanceAssignMemberScreenState
   }
 
   String _extractName(Map<String, dynamic> m) =>
-      (m['name'] ?? m['Name'] ?? m['userName'] ?? 'Member').toString();
+      (m['name'] ?? m['Name'] ?? m['userName'] ?? context.l10n.att_member)
+          .toString();
 
   Future<void> _saveAssignments() async {
     if (_subscriptionId == null && _purchasedSeats == 0) {
       AttendanceFeedbackDialog.showWarning(
         context: context,
-        title: 'Plan Required',
-        message: 'Please purchase a plan first.',
+        title: context.l10n.att_planRequired,
+        message: context.l10n.att_pleasePurchasePlanFirst,
       );
       return;
     }
@@ -106,8 +108,8 @@ class _AttendanceAssignMemberScreenState
         setState(() => _saving = false);
         await AttendanceFeedbackDialog.showSuccess(
           context: context,
-          title: 'Seats Updated',
-          message: 'Member seats updated successfully!',
+          title: context.l10n.att_seatsUpdated,
+          message: context.l10n.att_memberSeatsUpdatedSuccess,
         );
         if (mounted) Navigator.pop(context, true);
       }
@@ -116,7 +118,7 @@ class _AttendanceAssignMemberScreenState
         setState(() => _saving = false);
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Update Failed',
+          title: context.l10n.att_updateFailed,
           message: e,
         );
       }
@@ -162,9 +164,8 @@ class _AttendanceAssignMemberScreenState
             if (_assignedIds.length >= _purchasedSeats) {
               AttendanceFeedbackDialog.showWarning(
                 context: context,
-                title: 'Seat Limit Reached',
-                message:
-                    'All $_purchasedSeats seats are used. Buy extra seats below or uncheck a member to replace.',
+                title: context.l10n.att_seatLimitReached,
+                message: context.l10n.att_allSeatsUsedMessage(_purchasedSeats),
               );
               return;
             }

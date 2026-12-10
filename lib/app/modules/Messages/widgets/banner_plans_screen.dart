@@ -7,6 +7,7 @@ import 'package:fgtracker/app/modules/banners/Views/create_banner_ad_screen.dart
 import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -95,15 +96,15 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                           ? _buildStatusView(
                               icon: Icons.error_outline_rounded,
                               message: _error!,
-                              buttonLabel: 'Retry',
+                              buttonLabel: context.l10n.common_retry,
                               onPressed: _loadPlans,
                             )
                           : _plans.isEmpty
                               ? _buildStatusView(
                                   icon: Icons.campaign_outlined,
                                   message:
-                                      'No banner plans available right now.',
-                                  buttonLabel: 'Refresh',
+                                      context.l10n.banner_noPlansAvailable,
+                                  buttonLabel: context.l10n.track_refresh,
                                   onPressed: _loadPlans,
                                 )
                               : RefreshIndicator(
@@ -131,7 +132,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                                       }),
                                       SizedBox(height: 8.h),
                                       Text(
-                                        'Prices exclude ${_selectedPlan?.pricing.gstPercent.toStringAsFixed(0) ?? '18'}% GST.',
+                                        context.l10n.banner_pricesExcludeGst(
+                                          _selectedPlan?.pricing.gstPercent
+                                                  .toStringAsFixed(0) ??
+                                              '18',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 12.sp,
                                           fontFamily: FontFamily.interRegular,
@@ -155,9 +160,12 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
 
   PreferredSizeWidget _buildAppBar(bool isRenew) {
     return SafeAppBar(
-      title: isRenew ? 'Renew Banner Ad' : 'Banner Ad Plans',
-      subtitle:
-          isRenew ? 'Select a plan to renew' : 'Choose a duration & home slide',
+      title: isRenew
+          ? context.l10n.banner_renewBannerAd
+          : context.l10n.banner_bannerAdPlans,
+      subtitle: isRenew
+          ? context.l10n.banner_selectPlanToRenew
+          : context.l10n.banner_chooseDurationSlide,
       backgroundColor: AppColors.primarySecondaryBackground,
       onBack: () => Get.back(),
       actions: [
@@ -182,7 +190,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     ),
                     SizedBox(width: 5.w),
                     Text(
-                      'My Ads',
+                      context.l10n.banner_myAds,
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontFamily: FontFamily.interSemiBold,
@@ -212,7 +220,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
               size: 16.sp, color: AppColors.primaryDarkblue),
           SizedBox(width: 8.w),
           Text(
-            'Longer plans cost less per day.',
+            context.l10n.banner_longerPlansCostLess,
             style: TextStyle(
               fontSize: 12.5.sp,
               fontFamily: FontFamily.interMedium,
@@ -230,8 +238,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     final p = plan.pricing;
     final perDay = p.baseAmount / plan.durationDays;
     final slideText = plan.slotNumber != null
-        ? 'Slide ${plan.slotNumber} only'
-        : 'Any slide 1–7';
+        ? context.l10n.banner_slideOnlyLabel(plan.slotNumber!)
+        : context.l10n.banner_anySlide1To7;
 
     // "Best value" = lowest per-day cost among all plans
     final lowestPerDay = _plans.isNotEmpty
@@ -310,7 +318,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                             borderRadius: BorderRadius.circular(6.r),
                           ),
                           child: Text(
-                            'Best value',
+                            context.l10n.banner_bestValue,
                             style: TextStyle(
                               fontSize: 10.sp,
                               fontFamily: FontFamily.interSemiBold,
@@ -349,7 +357,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  '${p.formatAmount(perDay)}/day',
+                  context.l10n.banner_perDayPrice(p.formatAmount(perDay)),
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontFamily: FontFamily.interRegular,
@@ -389,7 +397,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Total payable',
+                      context.l10n.banner_totalPayable,
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -408,7 +416,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     ),
                     if (p != null && p.gstPercent > 0)
                       Text(
-                        'incl. ${p.formatAmount(p.gstAmount)} GST',
+                        context.l10n.banner_inclGst(p.formatAmount(p.gstAmount)),
                         style: TextStyle(
                           fontSize: 10.5.sp,
                           fontFamily: FontFamily.interRegular,
@@ -434,7 +442,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Select Slot',
+                      context.l10n.banner_selectSlot,
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontFamily: FontFamily.interBold,

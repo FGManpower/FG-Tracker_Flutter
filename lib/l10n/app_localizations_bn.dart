@@ -4883,163 +4883,165 @@ class AppLocalizationsBn extends AppLocalizations {
   String get safeRoute_title => 'সেফ রুট';
 
   @override
-  String get safeRoute_activatedTitle => 'Safe Route Activated';
+  String get safeRoute_activatedTitle => 'সেফ রুট সক্রিয় হয়েছে';
 
   @override
   String safeRoute_activatedSummary(
       String target, String route, String deviation) {
-    return '$target • $route • $deviation allowed';
+    return '$target • $route • $deviation অনুমোদিত';
   }
 
   @override
-  String get safeRoute_allowedCorridor => 'Allowed corridor along route';
+  String get safeRoute_allowedCorridor => 'রুটের সাথে অনুমোদিত করিডোর';
 
   @override
-  String get safeRoute_allowedDeviation => 'Allowed Deviation';
+  String get safeRoute_allowedDeviation => 'অনুমোদিত বিচ্যুতি';
 
   @override
-  String get safeRoute_best => 'Best';
+  String get safeRoute_best => 'সেরা';
 
   @override
-  String get safeRoute_clear => 'Clear';
+  String get safeRoute_clear => 'মুছুন';
 
   @override
   String safeRoute_corridorAlertDesc(String deviation) {
-    return 'An alert is sent if a member moves more than $deviation off the selected route.';
+    return 'সদস্য নির্বাচিত রুট থেকে $deviation-এর বেশি সরে গেলে সতর্কতা পাঠানো হয়।';
   }
 
   @override
-  String get safeRoute_createSubtitle => '4-step guided route setup';
+  String get safeRoute_createSubtitle => '৪-ধাপের নির্দেশিত রুট সেটআপ';
 
   @override
-  String get safeRoute_createTitle => 'Create Safe Route';
+  String get safeRoute_createTitle => 'সেফ রুট তৈরি করুন';
 
   @override
   String safeRoute_failedToLoad(String error) {
-    return 'Failed to load: $error';
+    return 'লোড করতে ব্যর্থ: $error';
   }
 
   @override
-  String get safeRoute_findingBestRoutes => 'Finding best routes...';
+  String get safeRoute_findingBestRoutes => 'সেরা রুট খোঁজা হচ্ছে...';
 
   @override
-  String get safeRoute_fitRoute => 'Fit route';
+  String get safeRoute_fitRoute => 'রুট ফিট করুন';
 
   @override
-  String get safeRoute_group => 'Group';
+  String get safeRoute_group => 'গ্রুপ';
 
   @override
-  String get safeRoute_hide => 'Hide';
+  String get safeRoute_hide => 'লুকান';
 
   @override
-  String get safeRoute_livePreviewSummaryCaps => 'LIVE PREVIEW SUMMARY';
+  String get safeRoute_livePreviewSummaryCaps => 'লাইভ প্রিভিউ সারাংশ';
 
   @override
-  String get safeRoute_modeBike => 'Bike';
+  String get safeRoute_modeBike => 'বাইক';
 
   @override
-  String get safeRoute_modeCustom => 'Custom';
+  String get safeRoute_modeCustom => 'কাস্টম';
 
   @override
-  String get safeRoute_modeCycling => 'Cycling';
+  String get safeRoute_modeCycling => 'সাইক্লিং';
 
   @override
-  String get safeRoute_modeDriving => 'Driving';
+  String get safeRoute_modeDriving => 'ড্রাইভিং';
 
   @override
-  String get safeRoute_modeWalking => 'Walking';
+  String get safeRoute_modeWalking => 'হাঁটা';
 
   @override
   String get safeRoute_noAdminGroups =>
-      'No admin groups found. Create a group first.';
+      'কোনো অ্যাডমিন গ্রুপ পাওয়া যায়নি। প্রথমে একটি গ্রুপ তৈরি করুন।';
 
   @override
-  String get safeRoute_noMembersFound => 'No members found.';
+  String get safeRoute_noMembersFound => 'কোনো সদস্য পাওয়া যায়নি।';
 
   @override
   String get safeRoute_searchPlaceEmpty =>
-      'Search by area, city, state, country, or pincode';
+      'এলাকা, শহর, রাজ্য, দেশ বা পিনকোড দিয়ে খুঁজুন';
 
   @override
   String get safeRoute_searchPlaceHint =>
-      'Search area, city, state, country or pincode...';
+      'এলাকা, শহর, রাজ্য, দেশ বা পিনকোড খুঁজুন...';
 
   @override
-  String get safeRoute_saving => 'Saving...';
+  String get safeRoute_saving => 'সংরক্ষণ করা হচ্ছে...';
 
   @override
-  String get safeRoute_selectDestination => 'Select Destination';
+  String get safeRoute_selectDestination => 'গন্তব্য নির্বাচন করুন';
 
   @override
-  String get safeRoute_selectGroupCaps => 'SELECT GROUP FOR ROUTE';
+  String get safeRoute_selectGroupCaps => 'রুটের জন্য গ্রুপ নির্বাচন করুন';
 
   @override
-  String get safeRoute_selectGroupMsg => 'Please select a group you admin.';
+  String get safeRoute_selectGroupMsg =>
+      'আপনি অ্যাডমিন এমন একটি গ্রুপ নির্বাচন করুন।';
 
   @override
-  String get safeRoute_selectGroupTitle => 'Select Group';
+  String get safeRoute_selectGroupTitle => 'গ্রুপ নির্বাচন করুন';
 
   @override
-  String get safeRoute_selectMemberCaps => 'SELECT MEMBER FOR ROUTE';
+  String get safeRoute_selectMemberCaps => 'রুটের জন্য সদস্য নির্বাচন করুন';
 
   @override
-  String get safeRoute_selectMemberMsg => 'Please select a member to monitor.';
+  String get safeRoute_selectMemberMsg =>
+      'পর্যবেক্ষণের জন্য একজন সদস্য নির্বাচন করুন।';
 
   @override
   String safeRoute_selectMembersInGroupCaps(int count) {
-    return 'SELECT MEMBERS IN GROUP ($count SELECTED)';
+    return 'গ্রুপে সদস্য নির্বাচন করুন ($count নির্বাচিত)';
   }
 
   @override
-  String get safeRoute_selectMemberTitle => 'Select Member';
+  String get safeRoute_selectMemberTitle => 'সদস্য নির্বাচন করুন';
 
   @override
-  String get safeRoute_selectRoute => 'Select Route';
+  String get safeRoute_selectRoute => 'রুট নির্বাচন করুন';
 
   @override
-  String get safeRoute_selectStartLocation => 'Select Start Location';
+  String get safeRoute_selectStartLocation => 'শুরুর স্থান নির্বাচন করুন';
 
   @override
-  String get safeRoute_single => 'Single';
+  String get safeRoute_single => 'একক';
 
   @override
-  String get safeRoute_singleUser => 'Single User';
+  String get safeRoute_singleUser => 'একক ব্যবহারকারী';
 
   @override
-  String get safeRoute_step2Of4 => 'STEP 2 OF 4';
+  String get safeRoute_step2Of4 => 'ধাপ ২ / ৪';
 
   @override
-  String get safeRoute_stepAction => 'Action';
+  String get safeRoute_stepAction => 'কার্যক্রম';
 
   @override
-  String get safeRoute_stepCorridor => 'Corridor';
+  String get safeRoute_stepCorridor => 'করিডোর';
 
   @override
-  String get safeRoute_stepRoute => 'Route';
+  String get safeRoute_stepRoute => 'রুট';
 
   @override
-  String get safeRoute_stepTarget => 'Target';
+  String get safeRoute_stepTarget => 'লক্ষ্য';
 
   @override
-  String get safeRoute_summaryAlertTrigger => 'Alert Trigger';
+  String get safeRoute_summaryAlertTrigger => 'সতর্কতা ট্রিগার';
 
   @override
   String get safeRoute_summaryAlertTriggerDesc =>
-      'Notifies Admin when member deviates from route';
+      'সদস্য রুট থেকে সরে গেলে অ্যাডমিনকে জানায়';
 
   @override
-  String get safeRoute_summaryMode => 'Mode';
+  String get safeRoute_summaryMode => 'মোড';
 
   @override
   String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
-    return '$mode • $distance km • $minutes min';
+    return '$mode • $distance কিমি • $minutes মিনিট';
   }
 
   @override
-  String get safeRoute_summaryRoute => 'Route';
+  String get safeRoute_summaryRoute => 'রুট';
 
   @override
-  String get safeRoute_summaryTarget => 'Target';
+  String get safeRoute_summaryTarget => 'লক্ষ্য';
 
   @override
   String safeRoute_summaryTargetValue(String type, String target) {
@@ -5048,30 +5050,31 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String safeRoute_tapMapWaypoints(int count) {
-    return 'Tap map to add waypoints ($count)';
+    return 'ওয়েপয়েন্ট যোগ করতে মানচিত্রে ট্যাপ করুন ($count)';
   }
 
   @override
-  String get safeRoute_tapToSelectDestination => 'Tap to select destination';
+  String get safeRoute_tapToSelectDestination =>
+      'গন্তব্য নির্বাচন করতে ট্যাপ করুন';
 
   @override
   String get safeRoute_tapToSelectGroupMembers =>
-      'Tap to select & choose members below';
+      'নির্বাচন করতে ও নিচে সদস্য দেখতে ট্যাপ করুন';
 
   @override
-  String get safeRoute_tapToSelectStart => 'Tap to select start';
+  String get safeRoute_tapToSelectStart => 'শুরু নির্বাচন করতে ট্যাপ করুন';
 
   @override
-  String get safeRoute_undo => 'Undo';
+  String get safeRoute_undo => 'পূর্বাবস্থায় ফেরান';
 
   @override
-  String get safeRoute_useCurrentLocation => 'Use Current Location';
+  String get safeRoute_useCurrentLocation => 'বর্তমান অবস্থান ব্যবহার করুন';
 
   @override
-  String get safeRoute_zoomIn => 'Zoom in';
+  String get safeRoute_zoomIn => 'জুম ইন';
 
   @override
-  String get safeRoute_zoomOut => 'Zoom out';
+  String get safeRoute_zoomOut => 'জুম আউট';
 
   @override
   String safeZone_activeDetails(String radius, String center) {
@@ -8575,6 +8578,25 @@ class AppLocalizationsBn extends AppLocalizations {
   String get widget_seen => 'দেখা হয়েছে';
 
   @override
+  String get safety_noCoordinatesYet => 'এখনো কোনো স্থানাঙ্ক নেই';
+
+  @override
+  String get safeZone_changeLocationLabel => 'লোকেশন পরিবর্তন করুন';
+
+  @override
+  String get safeZone_radiusMetersLabel => 'ব্যাসার্ধ (মিটার)';
+
+  @override
+  String get safeZone_zoneActiveLabel => 'জোন সক্রিয়';
+
+  @override
+  String get safety_liveMemberStatusCaps => 'লাইভ সদস্য অবস্থা';
+
+  @override
+  String get safeZone_searchAddressHint =>
+      'এলাকা, ঠিকানা, শহর বা পিনকোড খুঁজুন...';
+
+  @override
   String widget_seenCount(int count) {
     return '($count)';
   }
@@ -8589,4 +8611,2743 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ইউজার';
+
+  @override
+  String get att_active => 'সক্রিয়';
+
+  @override
+  String get att_activePlan => 'সক্রিয় প্ল্যান';
+
+  @override
+  String get att_activeSchedules => 'সক্রিয়\nসময়সূচি';
+
+  @override
+  String att_allSeatsUsedMessage(int count) {
+    return 'সব $countটি সিট ব্যবহৃত হয়েছে। নিচে অতিরিক্ত সিট কিনুন অথবা পরিবর্তন করতে একজন সদস্যকে আনচেক করুন।';
+  }
+
+  @override
+  String get att_allowedRadius => 'অনুমোদিত ব্যাসার্ধ';
+
+  @override
+  String get att_amount => 'পরিমাণ';
+
+  @override
+  String get att_amountPaid => 'পরিশোধিত অর্থ';
+
+  @override
+  String get att_apply => 'প্রয়োগ করুন';
+
+  @override
+  String get att_assignMembers => 'সদস্য নির্ধারণ করুন';
+
+  @override
+  String get att_assignMembersNow => 'এখনই সদস্য নির্ধারণ করুন';
+
+  @override
+  String get att_attendanceDays => 'উপস্থিতির\nদিন';
+
+  @override
+  String get att_attendanceHistory => 'উপস্থিতির ইতিহাস';
+
+  @override
+  String get att_attendancePlanExpired => 'উপস্থিতি প্ল্যানের মেয়াদ শেষ';
+
+  @override
+  String get att_attendanceSubscription => 'উপস্থিতি সাবস্ক্রিপশন';
+
+  @override
+  String att_autoPostsMinEarly(int minutes) {
+    return '$minutes মিনিট আগে স্বয়ংক্রিয়ভাবে পোস্ট হয়';
+  }
+
+  @override
+  String get att_avgPresent => 'গড়\nউপস্থিত';
+
+  @override
+  String att_billingIntervalDuration(String interval, int months) {
+    return '$interval ($months মাস)';
+  }
+
+  @override
+  String get att_cancelSchedule => 'সময়সূচি বাতিল করুন';
+
+  @override
+  String get att_cancelled => 'বাতিল';
+
+  @override
+  String get att_clearSearch => 'অনুসন্ধান মুছুন';
+
+  @override
+  String get att_confirmSafeZone => 'সেফ জোন নিশ্চিত করুন';
+
+  @override
+  String att_couldNotLoadMembers(String error) {
+    return 'সদস্যদের লোড করা যায়নি: $error';
+  }
+
+  @override
+  String get att_couldNotStartTrial => 'ট্রায়াল শুরু করা যায়নি';
+
+  @override
+  String get att_couponCodeHint => 'কুপন কোড (ঐচ্ছিক)';
+
+  @override
+  String get att_couponDiscount => 'কুপন ছাড়';
+
+  @override
+  String get att_dailyPolls => 'দৈনিক পোল';
+
+  @override
+  String att_dayOfTotal(int current, int total) {
+    return 'দিন $current / $total';
+  }
+
+  @override
+  String att_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count দিন',
+      one: '1 দিন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_distanceKm(int count) {
+    return '$count কিমি';
+  }
+
+  @override
+  String att_distanceMeters(int count) {
+    return '$count মি';
+  }
+
+  @override
+  String get att_ended => 'সমাপ্ত';
+
+  @override
+  String get att_endedHeader => 'সমাপ্ত';
+
+  @override
+  String att_endedOn(String date) {
+    return '$date-এ সমাপ্ত হয়েছে';
+  }
+
+  @override
+  String get att_endsOn => 'শেষ হওয়ার তারিখ';
+
+  @override
+  String get att_failed => 'ব্যর্থ';
+
+  @override
+  String get att_failedToLoadHistory => 'ইতিহাস লোড করতে ব্যর্থ';
+
+  @override
+  String get att_failedToLoadMembers => 'সদস্যদের লোড করতে ব্যর্থ';
+
+  @override
+  String get att_failedToLoadSchedules => 'সময়সূচি লোড করতে ব্যর্থ';
+
+  @override
+  String get att_failedToLoadSummary => 'সারসংক্ষেপ লোড করতে ব্যর্থ';
+
+  @override
+  String att_fixedFieldCounts(String fixed, String field) {
+    return 'স্থায়ী: $fixed · ফিল্ড: $field';
+  }
+
+  @override
+  String get att_freeTrialAvailable => '7-দিনের ফ্রি ট্রায়াল উপলব্ধ';
+
+  @override
+  String get att_go => 'যান';
+
+  @override
+  String att_goToMonth(String month) {
+    return '$month-এ যান';
+  }
+
+  @override
+  String get att_groupGrownBuySeats => 'গ্রুপ বড় হয়েছে? অতিরিক্ত সিট কিনুন';
+
+  @override
+  String get att_locationNotFound => 'লোকেশন পাওয়া যায়নি';
+
+  @override
+  String get att_locationNotFoundMessage =>
+      'লোকেশন পাওয়া যায়নি। সম্পূর্ণ ঠিকানা চেষ্টা করুন বা ম্যাপে পিন করুন।';
+
+  @override
+  String get att_manageAttendanceSeats => 'উপস্থিতির সিট পরিচালনা করুন';
+
+  @override
+  String att_markedCount(int count) {
+    return '$countটি চিহ্নিত';
+  }
+
+  @override
+  String get att_member => 'সদস্য';
+
+  @override
+  String get att_memberSeatsLabel => 'সদস্য সিট:';
+
+  @override
+  String get att_memberSeatsUpdated => 'সদস্য সিট আপডেট হয়েছে!';
+
+  @override
+  String get att_memberSeatsUpdatedSuccess => 'সদস্য সিট সফলভাবে আপডেট হয়েছে!';
+
+  @override
+  String get att_monthly => 'মাসিক';
+
+  @override
+  String get att_monthlyReportEmptyHelper =>
+      'মাসিক সদস্য উপস্থিতির পরিসংখ্যান এখানে দেখা যাবে।';
+
+  @override
+  String get att_nextMonth => 'পরবর্তী মাস';
+
+  @override
+  String att_noAttendanceInMonth(String month) {
+    return '$month-এ কোনো উপস্থিতি নেই';
+  }
+
+  @override
+  String get att_noGroupMembersPassed =>
+      'কোনো গ্রুপ সদস্যের তালিকা দেওয়া হয়নি।';
+
+  @override
+  String get att_noPackagesConfigured =>
+      'এখনো কোনো উপস্থিতি প্যাকেজ কনফিগার করা হয়নি।';
+
+  @override
+  String att_noReportInMonth(String month) {
+    return '$month-এ কোনো রিপোর্ট নেই';
+  }
+
+  @override
+  String get att_noSchedulesYet => 'এখনো কোনো সময়সূচি নেই';
+
+  @override
+  String get att_oneMonth => '1 মাস';
+
+  @override
+  String get att_orderId => 'অর্ডার ID';
+
+  @override
+  String get att_other => 'অন্যান্য';
+
+  @override
+  String get att_pause => 'বিরতি দিন';
+
+  @override
+  String get att_paused => 'বিরতিতে';
+
+  @override
+  String att_payAndActivate(String amount) {
+    return '$amount পরিশোধ করুন ও সক্রিয় করুন';
+  }
+
+  @override
+  String get att_paymentCancelledOrFailed => 'পেমেন্ট বাতিল বা ব্যর্থ হয়েছে';
+
+  @override
+  String get att_paymentError => 'পেমেন্ট ত্রুটি';
+
+  @override
+  String get att_paymentFailed => 'পেমেন্ট ব্যর্থ';
+
+  @override
+  String get att_paymentSuccessful => 'পেমেন্ট সফল!';
+
+  @override
+  String get att_pickSafeZone => 'সেফ জোন বেছে নিন';
+
+  @override
+  String get att_plan => 'প্ল্যান';
+
+  @override
+  String att_planExpiredMessage(String planName, int seats) {
+    return 'আপনার $planName প্ল্যান ($seatsটি সিট)-এর মেয়াদ শেষ হয়েছে। অ্যাক্সেস পুনরুদ্ধার করতে রিনিউ করুন।';
+  }
+
+  @override
+  String get att_planNoLongerAvailable =>
+      'প্ল্যানটি আর উপলব্ধ নেই। অনুগ্রহ করে একটি নতুন প্ল্যান বেছে নিন।';
+
+  @override
+  String get att_planRequired => 'প্ল্যান প্রয়োজন';
+
+  @override
+  String get att_planUnavailable => 'প্ল্যান অনুপলব্ধ';
+
+  @override
+  String get att_pleasePurchasePlanFirst =>
+      'অনুগ্রহ করে প্রথমে একটি প্ল্যান কিনুন।';
+
+  @override
+  String get att_pollsGroupedByDayHelper =>
+      'এই গ্রুপে পোস্ট করা পোলগুলো দিন অনুযায়ী এখানে দেখা যাবে।';
+
+  @override
+  String att_pollsSummary(int count, int liveCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটি পোল',
+      one: '1টি পোল',
+    );
+    return '$_temp0 · $liveCountটি লাইভ';
+  }
+
+  @override
+  String get att_presentDays => 'উপস্থিত দিন';
+
+  @override
+  String get att_previousMonth => 'পূর্ববর্তী মাস';
+
+  @override
+  String att_pricePerMember(String price) {
+    return '$price / সদস্য';
+  }
+
+  @override
+  String get att_processing => 'প্রক্রিয়াধীন...';
+
+  @override
+  String get att_purchaseFailed => 'ক্রয় ব্যর্থ হয়েছে';
+
+  @override
+  String att_renewSamePlanSeats(int seats) {
+    return 'একই প্ল্যান রিনিউ করুন ($seatsটি সিট)';
+  }
+
+  @override
+  String get att_resolvingAddress => 'ঠিকানা খোঁজা হচ্ছে...';
+
+  @override
+  String get att_resume => 'পুনরায় শুরু করুন';
+
+  @override
+  String get att_retryPayment => 'আবার পেমেন্ট করুন';
+
+  @override
+  String get att_runningHeader => 'চলমান';
+
+  @override
+  String get att_saveSeatAssignments => 'সিট বরাদ্দ সংরক্ষণ করুন';
+
+  @override
+  String get att_saving => 'সংরক্ষণ করা হচ্ছে...';
+
+  @override
+  String att_scheduleMarkedStatus(String status) {
+    return 'সময়সূচি $status হিসেবে চিহ্নিত হয়েছে।';
+  }
+
+  @override
+  String get att_scheduleUpdated => 'সময়সূচি আপডেট হয়েছে';
+
+  @override
+  String get att_schedules => 'সময়সূচি';
+
+  @override
+  String get att_schedulesEmptyHelper =>
+      'বহু-দিনের এবং মাসিক উপস্থিতির সময়সূচি এখানে দেখা যাবে।';
+
+  @override
+  String get att_searchAreaHint => 'এলাকা, অফিসের ঠিকানা, শহর খুঁজুন...';
+
+  @override
+  String get att_seatLimitReached => 'সিটের সীমা পূর্ণ হয়েছে';
+
+  @override
+  String att_seatLimitReachedTopup(int count) {
+    return 'সিটের সীমা ($count) পূর্ণ হয়েছে। নিচে সিট টপ-আপ করুন।';
+  }
+
+  @override
+  String att_seatTopupDescription(int count) {
+    return 'উপস্থিতি সিট টপ-আপ ($countটি সিট)';
+  }
+
+  @override
+  String att_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটি সিট',
+      one: '1টি সিট',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_seatsPurchased => 'সিট কেনা হয়েছে';
+
+  @override
+  String get att_seatsUpdated => 'সিট আপডেট হয়েছে';
+
+  @override
+  String att_seatsUsedOfMax(int used, int max) {
+    return '$used / $maxটি সিট ব্যবহৃত';
+  }
+
+  @override
+  String att_selectPackageCurrency(String currency) {
+    return 'প্যাকেজ নির্বাচন করুন ($currency)';
+  }
+
+  @override
+  String get att_selectedLocation => 'নির্বাচিত লোকেশন';
+
+  @override
+  String get att_startTrial => 'ট্রায়াল শুরু করুন';
+
+  @override
+  String get att_startsOn => 'শুরুর তারিখ';
+
+  @override
+  String get att_status => 'অবস্থা';
+
+  @override
+  String get att_subscriptionActivated => 'সাবস্ক্রিপশন সক্রিয় হয়েছে';
+
+  @override
+  String get att_subscriptionActivatedMessage =>
+      'উপস্থিতি সাবস্ক্রিপশন সক্রিয় হয়েছে!';
+
+  @override
+  String get att_subscriptionNowActive =>
+      'আপনার উপস্থিতি সাবস্ক্রিপশন এখন সক্রিয়।';
+
+  @override
+  String att_subtotalSeats(int seats, String price) {
+    return 'উপ-মোট ($seats × $price)';
+  }
+
+  @override
+  String get att_tapMapOrDragPin =>
+      'লোকেশন ঠিক করতে ম্যাপে ট্যাপ করুন বা পিন টানুন';
+
+  @override
+  String get att_topUp => 'টপ আপ';
+
+  @override
+  String get att_totalPayable => 'মোট প্রদেয় অর্থ';
+
+  @override
+  String get att_trialActivated => 'ট্রায়াল সক্রিয় হয়েছে';
+
+  @override
+  String get att_trialActivatedMessage =>
+      '7-দিনের ফ্রি উপস্থিতি ট্রায়াল সক্রিয় হয়েছে!';
+
+  @override
+  String get att_trialStartedMessage =>
+      '7-দিনের ফ্রি উপস্থিতি ট্রায়াল শুরু হয়েছে!';
+
+  @override
+  String get att_tryGroupAttendanceFree =>
+      'এই গ্রুপে 7 দিনের জন্য বিনামূল্যে গ্রুপ উপস্থিতি ব্যবহার করে দেখুন।';
+
+  @override
+  String att_untilTime(String time) {
+    return '$time পর্যন্ত';
+  }
+
+  @override
+  String get att_updateFailed => 'আপডেট ব্যর্থ হয়েছে';
+
+  @override
+  String get att_useCurrentLocation => 'বর্তমান লোকেশন ব্যবহার করুন';
+
+  @override
+  String get att_validTill => 'পর্যন্ত বৈধ';
+
+  @override
+  String get att_verificationFailed => 'যাচাইকরণ ব্যর্থ হয়েছে';
+
+  @override
+  String att_verificationFailedMessage(String error) {
+    return 'যাচাইকরণ ব্যর্থ হয়েছে: $error';
+  }
+
+  @override
+  String safeZone_activatedStatusMsg(String name) {
+    return '$name সক্রিয় করা হয়েছে।';
+  }
+
+  @override
+  String get safeZone_activatedTitle => 'সেফ জোন সক্রিয়';
+
+  @override
+  String get safeZone_activeAlways247 => '24/7 সক্রিয় (সর্বদা)';
+
+  @override
+  String get safeZone_activeDuringHours => 'নির্বাচিত সময়ে সক্রিয়';
+
+  @override
+  String get safeZone_activeTimeSchedule => 'সক্রিয় সময়সূচি';
+
+  @override
+  String get safeZone_alwaysActive247 => '24/7 সর্বদা সক্রিয়';
+
+  @override
+  String get safeZone_areaProtection => 'সেফ জোন (এলাকা সুরক্ষা)';
+
+  @override
+  String safeZone_assignedBy(String admin) {
+    return '$admin কর্তৃক সেফ জোন';
+  }
+
+  @override
+  String get safeZone_assignedYou => 'আপনাকে একটি সেফ জোন নির্ধারণ করেছেন';
+
+  @override
+  String get safeZone_badgeCaps => 'সেফ জোন';
+
+  @override
+  String get safeZone_centerDragTitle => 'জোন কেন্দ্র (সরাতে টানুন)';
+
+  @override
+  String get safeZone_circle => 'বৃত্ত';
+
+  @override
+  String safeZone_circleRadius(String radius) {
+    return 'বৃত্ত ($radius)';
+  }
+
+  @override
+  String safeZone_circleSummary(String radius) {
+    return 'বৃত্ত • $radius';
+  }
+
+  @override
+  String safeZone_cornerDragTitle(int number) {
+    return 'কোণা $number (সরাতে টানুন)';
+  }
+
+  @override
+  String safeZone_cornerLabel(int number) {
+    return 'কোণা $number';
+  }
+
+  @override
+  String get safeZone_createTitle => 'সেফ জোন তৈরি করুন';
+
+  @override
+  String get safeZone_current => 'বর্তমান';
+
+  @override
+  String safeZone_deleteConfirmMsg(String name) {
+    return 'আপনি কি নিশ্চিত যে \"$name\" মুছে ফেলতে চান? লাইভ পর্যবেক্ষণ সাথে সাথে বন্ধ হয়ে যাবে।';
+  }
+
+  @override
+  String get safeZone_deleteTitle => 'সেফ জোন মুছবেন?';
+
+  @override
+  String safeZone_deletedMsg(String name) {
+    return '$name মুছে ফেলা হয়েছে।';
+  }
+
+  @override
+  String get safeZone_deletedTitle => 'সেফ জোন মুছে ফেলা হয়েছে';
+
+  @override
+  String get safeZone_dragPinToMove => '• সরাতে পিন টানুন';
+
+  @override
+  String safeZone_endTimeValue(String time) {
+    return 'শেষ $time';
+  }
+
+  @override
+  String get safeZone_featureCirclePolygonDesc =>
+      'ঐচ্ছিক সক্রিয় সময়সূচিসহ 50 মি+ বৃত্তাকার জোন বা কাস্টম বহুভুজ আকার আঁকুন।';
+
+  @override
+  String get safeZone_featureCirclePolygonTitle => 'সেফ জোন (বৃত্ত ও বহুভুজ)';
+
+  @override
+  String get safeZone_liveAlert => 'সেফ জোন লাইভ অ্যালার্ট';
+
+  @override
+  String get safeZone_monitoringCaps => 'পর্যবেক্ষণ';
+
+  @override
+  String get safeZone_noMembersRefresh =>
+      'কোনো সদস্য পাওয়া যায়নি। রিফ্রেশ করতে নিচে টানুন বা আপনার গ্রুপ পরীক্ষা করুন।';
+
+  @override
+  String get safeZone_noneForFilter =>
+      'এই ফিল্টারের জন্য কোনো সেফ জোন পাওয়া যায়নি।';
+
+  @override
+  String safeZone_pausedStatusMsg(String name) {
+    return '$name বিরতিতে রাখা হয়েছে।';
+  }
+
+  @override
+  String get safeZone_polygon => 'বহুভুজ';
+
+  @override
+  String get safeZone_polygonBoundaryTitle => 'বহুভুজ সীমানা';
+
+  @override
+  String safeZone_polygonCorners(int count) {
+    return 'বহুভুজ ($countটি কোণা)';
+  }
+
+  @override
+  String safeZone_polygonCornersSummary(int count) {
+    return 'বহুভুজ • $countটি কোণা';
+  }
+
+  @override
+  String safeZone_polygonCount(int count) {
+    return 'বহুভুজ ($count)';
+  }
+
+  @override
+  String get safeZone_polygonMinCornersMsg =>
+      'ম্যাপে কমপক্ষে 3টি কোণা ট্যাপ করুন।';
+
+  @override
+  String safeZone_polygonPts(int count) {
+    return 'বহুভুজ ($countটি বিন্দু)';
+  }
+
+  @override
+  String get safeZone_scheduleEnabledLabel => 'সময়সূচি সক্রিয়';
+
+  @override
+  String get safeZone_scheduleOptionalHint =>
+      'ঐচ্ছিক। জোনটি 24/7 সক্রিয় রাখতে বন্ধ রাখুন।';
+
+  @override
+  String get safeZone_searchAreaHint => 'এলাকা, শহর বা পিনকোড খুঁজুন';
+
+  @override
+  String get safeZone_selectGroupCaps => 'গ্রুপ নির্বাচন করুন';
+
+  @override
+  String get safeZone_selectMemberCaps => 'সদস্য নির্বাচন করুন';
+
+  @override
+  String get safeZone_setZone => 'জোন সেট করুন';
+
+  @override
+  String safeZone_startTimeValue(String time) {
+    return 'শুরু $time';
+  }
+
+  @override
+  String get safeZone_statusInside => 'সেফ জোনের ভেতরে';
+
+  @override
+  String get safeZone_statusOutside => 'সেফ জোনের বাইরে';
+
+  @override
+  String get safeZone_stepReview => 'পর্যালোচনা';
+
+  @override
+  String get safeZone_stepSchedule => 'সময়সূচি';
+
+  @override
+  String get safeZone_stepZone => 'জোন';
+
+  @override
+  String get safeZone_summaryAlertTriggerDesc =>
+      'সদস্য জোন থেকে বের হলে অ্যাডমিনকে জানায়';
+
+  @override
+  String get safeZone_summaryBoundary => 'সীমানা';
+
+  @override
+  String get safeZone_summaryLocation => 'লোকেশন';
+
+  @override
+  String safeZone_tabZonesCount(int count) {
+    return 'জোন ($count)';
+  }
+
+  @override
+  String get safeZone_tapMapAddCorners =>
+      'কোণা যোগ করতে ম্যাপে ট্যাপ করুন • সরাতে মার্কার টানুন';
+
+  @override
+  String get safeZone_updatedSuccessMsg => 'সেফ জোন সফলভাবে আপডেট হয়েছে।';
+
+  @override
+  String get safeZone_updatedTitle => 'সেফ জোন আপডেট হয়েছে';
+
+  @override
+  String get safeZone_zoneDetailsCaps => 'জোনের বিবরণ';
+
+  @override
+  String get safeZone_zoneNameHint => 'যেমন মুম্বাই অফিস, বাড়ি';
+
+  @override
+  String get safeZone_zoneNameLabel => 'জোনের নাম';
+
+  @override
+  String get safeZone_zoneNameOptional => 'জোনের নাম (ঐচ্ছিক)';
+
+  @override
+  String get safeZone_zoneRadius => 'জোনের ব্যাসার্ধ';
+
+  @override
+  String get safety_accept => 'গ্রহণ করুন';
+
+  @override
+  String get safety_acceptedTitle => 'গৃহীত';
+
+  @override
+  String safety_acceptedTrackingMsg(String name) {
+    return '\"$name\"-এর জন্য লাইভ ট্র্যাকিং সক্রিয় করা হয়েছে।';
+  }
+
+  @override
+  String get safety_activating => 'সক্রিয় করা হচ্ছে...';
+
+  @override
+  String get safety_activatingTrial =>
+      '7-দিনের ফ্রি ট্রায়াল সক্রিয় করা হচ্ছে...';
+
+  @override
+  String safety_activeDaysLeft(int days) {
+    return 'সক্রিয় ($days দিন বাকি)';
+  }
+
+  @override
+  String get safety_admin => 'অ্যাডমিন';
+
+  @override
+  String safety_amountSaved(String amount) {
+    return '$amount সাশ্রয়';
+  }
+
+  @override
+  String get safety_apply => 'প্রয়োগ করুন';
+
+  @override
+  String safety_assignedByCaps(String admin) {
+    return '$admin কর্তৃক নির্ধারিত';
+  }
+
+  @override
+  String safety_assignedMonitorsDesc(int count) {
+    return 'আপনার $countটি নির্ধারিত মনিটর আছে। বিস্তারিত দেখতে \"সব দেখুন\" ট্যাপ করুন।';
+  }
+
+  @override
+  String get safety_assignedRouteYou => 'আপনাকে একটি সেফ রুট নির্ধারণ করেছেন';
+
+  @override
+  String safety_assignedToYouCount(int count) {
+    return 'আপনাকে নির্ধারিত ($count)';
+  }
+
+  @override
+  String get safety_buyNow => 'এখনই কিনুন';
+
+  @override
+  String get safety_cancelRouteBtn => 'রুট বাতিল করুন';
+
+  @override
+  String safety_cancelRouteConfirmMsg(String name) {
+    return 'আপনি কি নিশ্চিত যে \"$name\" বাতিল করতে চান? লাইভ রুট পর্যবেক্ষণ বন্ধ হয়ে যাবে।';
+  }
+
+  @override
+  String get safety_cancelRouteTitle => 'সেফ রুট বাতিল করবেন?';
+
+  @override
+  String get safety_centerMapOnMember => 'সদস্যের ওপর ম্যাপ কেন্দ্রিত করুন';
+
+  @override
+  String get safety_checkout => 'চেকআউট';
+
+  @override
+  String get safety_compareAdminLiveView => 'অ্যাডমিন লাইভ ভিউ';
+
+  @override
+  String get safety_compareAll => 'সব তুলনা করুন';
+
+  @override
+  String get safety_compareDeviationAlerts => 'পথচ্যুতি অ্যালার্ট';
+
+  @override
+  String get safety_compareEntryExitAlerts => 'প্রবেশ / প্রস্থান অ্যালার্ট';
+
+  @override
+  String get safety_compareFeature => 'সুবিধা';
+
+  @override
+  String get safety_compareGroupWide => 'সম্পূর্ণ গ্রুপ';
+
+  @override
+  String get safety_compareMembers => 'সদস্য';
+
+  @override
+  String get safety_comparePersonal => 'ব্যক্তিগত';
+
+  @override
+  String safety_comparePriceInterval(String interval) {
+    return 'মূল্য / $interval';
+  }
+
+  @override
+  String get safety_compareSafeRoutes => 'সেফ রুট';
+
+  @override
+  String get safety_compareSafeZones => 'সেফ জোন';
+
+  @override
+  String get safety_completeBtn => 'সম্পূর্ণ করুন';
+
+  @override
+  String safety_consentStatus(String status) {
+    return 'সম্মতি $status';
+  }
+
+  @override
+  String get safety_coordinatesLabel => 'স্থানাঙ্ক';
+
+  @override
+  String safety_corridorMeters(int meters) {
+    return 'করিডোর $meters মি';
+  }
+
+  @override
+  String safety_couponApplied(String code) {
+    return '$code প্রয়োগ হয়েছে';
+  }
+
+  @override
+  String safety_couponLabel(String code) {
+    return 'কুপন $code';
+  }
+
+  @override
+  String get safety_createdByYouCaps => 'আপনার তৈরি';
+
+  @override
+  String safety_daysAgoShort(int count) {
+    return '$count দিন আগে';
+  }
+
+  @override
+  String safety_declinedItemMsg(String name) {
+    return 'আপনি \"$name\" প্রত্যাখ্যান করেছেন।';
+  }
+
+  @override
+  String get safety_declinedTitle => 'প্রত্যাখ্যাত';
+
+  @override
+  String safety_declinedTrackingMsg(String name) {
+    return 'আপনি \"$name\"-এর জন্য ট্র্যাকিং প্রত্যাখ্যান করেছেন।';
+  }
+
+  @override
+  String get safety_defaultFeatureAlerts => 'তাৎক্ষণিক অ্যালার্ট';
+
+  @override
+  String get safety_defaultFeatureMonitoring => 'রিয়েল-টাইম পর্যবেক্ষণ';
+
+  @override
+  String get safety_deviationLimitMetersLabel =>
+      'পথচ্যুতি সীমা (মিটার, ন্যূনতম 50)';
+
+  @override
+  String get safety_dismiss => 'বন্ধ করুন';
+
+  @override
+  String get safety_enterCouponError => 'অনুগ্রহ করে কুপন কোড লিখুন';
+
+  @override
+  String get safety_expired => 'মেয়াদ শেষ';
+
+  @override
+  String get safety_faqGroupSeats =>
+      'আমি কি পরে আরও সিট যোগ করতে পারব? হ্যাঁ, আপনি আপনার সাবস্ক্রিপশন থেকে সিট পরিচালনা করতে পারেন।';
+
+  @override
+  String get safety_faqSinglePlan =>
+      'সিঙ্গেল প্ল্যান কাদের জন্য? একটি অ্যাকাউন্টে ব্যক্তিগত পর্যবেক্ষণের জন্য আদর্শ।';
+
+  @override
+  String get safety_faqTaxes =>
+      'কর কি অন্তর্ভুক্ত? প্রযোজ্য GST পেমেন্টের আগে চেকআউটে হিসাব করা হয়।';
+
+  @override
+  String get safety_featureConsentDesc =>
+      'সদস্যরা অনুরোধ গ্রহণ বা প্রত্যাখ্যান করতে পারেন; 3-পিং অ্যান্টি-জিটার ফিল্টারিং ভুয়া অ্যালার্ম প্রতিরোধ করে।';
+
+  @override
+  String get safety_featureConsentTitle => 'সম্মতি ও স্মার্ট অ্যালার্ট';
+
+  @override
+  String get safety_featureLiveMapDesc =>
+      'আপনার ম্যাপে লাইভ গতিবিধি ও অবস্থান (ভেতরে, বাইরে, রুটে, পথচ্যুত, পৌঁছেছেন) দেখুন।';
+
+  @override
+  String get safety_featureLiveMapTitle => 'রিয়েল-টাইম লাইভ ট্র্যাকিং ম্যাপ';
+
+  @override
+  String get safety_featureRouteModesDesc =>
+      'পথচ্যুতি অ্যালার্টসহ ড্রাইভিং, বাইক, হাঁটা, সাইক্লিং বা কাস্টম ওয়েপয়েন্ট করিডোর ট্র্যাক করুন।';
+
+  @override
+  String get safety_featureRouteModesTitle => 'সেফ রুট (5টি মোড + কাস্টম)';
+
+  @override
+  String get safety_filterAll => 'সব';
+
+  @override
+  String get safety_filterAssignedToMe => 'আমাকে নির্ধারিত';
+
+  @override
+  String get safety_filterCreatedByMe => 'আমার তৈরি';
+
+  @override
+  String get safety_freeTrialDetails => 'ফ্রি ট্রায়ালের বিবরণ';
+
+  @override
+  String get safety_freeTrialTitle => 'ফ্রি ট্রায়াল';
+
+  @override
+  String get safety_geofencesSubtitle =>
+      'জিওফেন্স, লাইভ রুট করিডোর ও তাৎক্ষণিক অ্যালার্ট';
+
+  @override
+  String get safety_getGroup => 'গ্রুপ নিন';
+
+  @override
+  String get safety_getSingle => 'সিঙ্গেল নিন';
+
+  @override
+  String get safety_groupMembersSeats => 'গ্রুপ সদস্য (সিট)';
+
+  @override
+  String get safety_groupPlan => 'গ্রুপ প্ল্যান';
+
+  @override
+  String get safety_groupPlanCaps => 'গ্রুপ প্ল্যান';
+
+  @override
+  String get safety_gstIncluded => 'GST অন্তর্ভুক্ত';
+
+  @override
+  String safety_gstPercent(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get safety_heroDesc =>
+      'লাইভ ম্যাপ ট্র্যাকিং, কাস্টম সীমানা এবং সম্মতি-ভিত্তিক পর্যবেক্ষণের মাধ্যমে কর্মী, ফিল্ড স্টাফ এবং পরিবারের সদস্যদের সুরক্ষিত রাখুন।';
+
+  @override
+  String safety_hoursAgoShort(int count) {
+    return '$count ঘ আগে';
+  }
+
+  @override
+  String get safety_howManyMembers => 'কতজন সদস্যকে ট্র্যাক করতে হবে?';
+
+  @override
+  String get safety_howRoute1 =>
+      '1. ম্যাপে আপনার শুরু এবং গন্তব্য রুট সেট করুন।';
+
+  @override
+  String get safety_howRoute2 =>
+      '2. নিজের বা আপনার গ্রুপ সদস্যদের জন্য সিট নির্ধারণ করুন।';
+
+  @override
+  String get safety_howRoute3 =>
+      '3. কেউ রুট ছেড়ে গেলে তাৎক্ষণিক পথচ্যুতি অ্যালার্ট পান।';
+
+  @override
+  String get safety_howZone1 =>
+      '1. ম্যাপে সেফ জোন জিওফেন্স এলাকা আঁকুন বা বেছে নিন।';
+
+  @override
+  String get safety_howZone3 => '3. তাৎক্ষণিক প্রবেশ ও প্রস্থান বিজ্ঞপ্তি পান।';
+
+  @override
+  String get safety_keepBtn => 'রাখুন';
+
+  @override
+  String get safety_liveMemberRouteStatus => 'লাইভ সদস্য রুট অবস্থা';
+
+  @override
+  String safety_liveTrackingNowEnabledMsg(String name) {
+    return '\"$name\"-এর জন্য এখন লাইভ ট্র্যাকিং সক্রিয় আছে।';
+  }
+
+  @override
+  String get safety_markAsRead => 'পঠিত হিসেবে চিহ্নিত করুন';
+
+  @override
+  String safety_memberNumber(int id) {
+    return 'সদস্য #$id';
+  }
+
+  @override
+  String safety_minutesAgoShort(int count) {
+    return '$count মি আগে';
+  }
+
+  @override
+  String safety_monitoredMembersCount(int count) {
+    return 'পর্যবেক্ষণাধীন সদস্য ($count)';
+  }
+
+  @override
+  String get safety_nextReviewPay => 'পরবর্তী: পর্যালোচনা ও পেমেন্ট';
+
+  @override
+  String get safety_noAlertLogs => 'এখনো কোনো অ্যালার্ট লগ রেকর্ড করা হয়নি।';
+
+  @override
+  String get safety_noPingYet => 'এখনো কোনো পিং নেই';
+
+  @override
+  String get safety_noPlansAvailable =>
+      'এই নির্বাচনের জন্য কোনো প্ল্যান উপলব্ধ নেই।';
+
+  @override
+  String get safety_noRoutesForFilter =>
+      'এই ফিল্টারের জন্য কোনো সেফ রুট পাওয়া যায়নি।';
+
+  @override
+  String get safety_now => 'এখন';
+
+  @override
+  String get safety_openZoneAndRoute => 'সেফ জোন ও রুট খুলুন';
+
+  @override
+  String get safety_openingPayment => 'পেমেন্ট খোলা হচ্ছে...';
+
+  @override
+  String get safety_orderSummaryTitle => 'অর্ডার সারসংক্ষেপ';
+
+  @override
+  String get safety_origin => 'শুরুর স্থান';
+
+  @override
+  String get safety_paidPlansDesc =>
+      'আরও সিট বা সীমাহীন মনিটর প্রয়োজন? প্ল্যান ও মূল্য তুলনা করুন';
+
+  @override
+  String get safety_paidPlansTitle => 'সিঙ্গেল ও গ্রুপ পেইড প্ল্যান';
+
+  @override
+  String get safety_paused => 'বিরতিতে';
+
+  @override
+  String safety_payAmount(String amount) {
+    return '$amount পরিশোধ করুন';
+  }
+
+  @override
+  String get safety_paymentCancelledMsg =>
+      'সম্পন্ন হওয়ার আগেই পেমেন্ট বাতিল করা হয়েছিল।';
+
+  @override
+  String get safety_paymentErrorTitle => 'পেমেন্ট ত্রুটি';
+
+  @override
+  String get safety_paymentFailedMsg =>
+      'পেমেন্ট সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get safety_paymentNetworkMsg =>
+      'পেমেন্টের সময় নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get safety_perSeatPlusGst => 'প্রতি সিট · + GST';
+
+  @override
+  String safety_perSeatPrice(String price) {
+    return '$price/সিট';
+  }
+
+  @override
+  String get safety_plansSubtitle => 'তুলনা করুন ও আপনার প্ল্যান বেছে নিন';
+
+  @override
+  String get safety_plansTitle => 'সেফ প্ল্যান ও মূল্য';
+
+  @override
+  String get safety_plusGst => '+ GST';
+
+  @override
+  String safety_privateModeMobile(String mobile) {
+    return '$mobile • প্রাইভেট মোড';
+  }
+
+  @override
+  String get safety_promoCodeHint => 'প্রোমো কোড আছে? এখানে লিখুন';
+
+  @override
+  String get safety_realTimeMonitoring => 'রিয়েল-টাইম নিরাপত্তা পর্যবেক্ষণ';
+
+  @override
+  String get safety_refreshLiveLocation => 'লাইভ লোকেশন রিফ্রেশ করুন';
+
+  @override
+  String get safety_reject => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get safety_removing => 'সরিয়ে ফেলা হচ্ছে';
+
+  @override
+  String safety_routeAssignedBy(String admin) {
+    return '$admin কর্তৃক সেফ রুট';
+  }
+
+  @override
+  String get safety_routeDetailsEditTitle => 'সেফ রুট বিবরণ ও সম্পাদনা';
+
+  @override
+  String get safety_routeLiveAlert => 'সেফ রুট লাইভ অ্যালার্ট';
+
+  @override
+  String safety_routeMarkedAsMsg(String name, String status) {
+    return '$name-কে $status হিসেবে চিহ্নিত করা হয়েছে।';
+  }
+
+  @override
+  String get safety_routeNameLabel => 'রুটের নাম';
+
+  @override
+  String get safety_routeUpdatedSuccessMsg => 'সেফ রুট সফলভাবে আপডেট হয়েছে।';
+
+  @override
+  String get safety_routeUpdatedTitle => 'সেফ রুট আপডেট হয়েছে';
+
+  @override
+  String get safety_safeMonitor => 'সেফ মনিটর';
+
+  @override
+  String get safety_safeRouteProtection => 'সেফ রুট (রুট সুরক্ষা)';
+
+  @override
+  String get safety_saveChanges => 'পরিবর্তন সংরক্ষণ করুন';
+
+  @override
+  String get safety_savedItemsSubtitle =>
+      'তৈরি করা সেফ জোন, সেফ রুট ও অ্যালার্ট পরিচালনা করুন';
+
+  @override
+  String get safety_savedItemsTitle => 'জোন, রুট ও অ্যালার্ট লগ';
+
+  @override
+  String get safety_searchLocalityHint =>
+      'এলাকা, মহল্লা, শহর, রাজ্য, পিনকোড খুঁজুন...';
+
+  @override
+  String safety_seatsCount(int count) {
+    return '$countটি সিট';
+  }
+
+  @override
+  String safety_seatsEdit(int count) {
+    return '$countটি সিট · সম্পাদনা করুন';
+  }
+
+  @override
+  String safety_secondsAgo(int count) {
+    return '$count সে আগে';
+  }
+
+  @override
+  String get safety_securedAppleIap => 'Apple ইন-অ্যাপ পারচেজ দ্বারা সুরক্ষিত';
+
+  @override
+  String get safety_securedRazorpay =>
+      'UPI, কার্ড ও নেটব্যাংকিং · Razorpay দ্বারা সুরক্ষিত';
+
+  @override
+  String get safety_selectNewRoute => 'নতুন রুট নির্বাচন করুন';
+
+  @override
+  String get safety_selectPlan => 'প্ল্যান নির্বাচন করুন';
+
+  @override
+  String get safety_selectStart => 'শুরু নির্বাচন করুন';
+
+  @override
+  String safety_selectedLocation(String location) {
+    return 'নির্বাচিত: $location';
+  }
+
+  @override
+  String get safety_sevenDayFreeTrialCta => '7-দিনের ফ্রি ট্রায়াল ›';
+
+  @override
+  String get safety_sevenDaysFree => '7 দিন ফ্রি';
+
+  @override
+  String get safety_singleUserCaps => 'সিঙ্গেল ইউজার';
+
+  @override
+  String get safety_startFreeTrial => 'ফ্রি ট্রায়াল শুরু করুন';
+
+  @override
+  String get safety_startSevenDayTrial => '7-দিনের ফ্রি ট্রায়াল শুরু করুন';
+
+  @override
+  String get safety_statusArrived => 'গন্তব্যে পৌঁছেছেন';
+
+  @override
+  String get safety_statusCancelled => 'বাতিল';
+
+  @override
+  String get safety_statusCompleted => 'সম্পন্ন';
+
+  @override
+  String safety_statusDeviatedMeters(int meters) {
+    return 'পথচ্যুত (রুট থেকে $meters মি দূরে)';
+  }
+
+  @override
+  String get safety_statusLabel => 'অবস্থা';
+
+  @override
+  String get safety_statusOffRoute => 'রুটের বাইরে';
+
+  @override
+  String get safety_statusOnRoute => 'রুটে আছেন';
+
+  @override
+  String get safety_statusWaitingGps => 'GPS পিংয়ের জন্য অপেক্ষমাণ';
+
+  @override
+  String get safety_stepPlan => 'প্ল্যান';
+
+  @override
+  String get safety_stepReviewAndPay => 'পর্যালোচনা ও পেমেন্ট';
+
+  @override
+  String get safety_stepSeats => 'সিট';
+
+  @override
+  String safety_subtotalSeats(int count) {
+    return 'উপ-মোট ($countটি সিট)';
+  }
+
+  @override
+  String get safety_subtotalSingle => 'উপ-মোট (1 ইউজার)';
+
+  @override
+  String safety_tabAlertsCount(int count) {
+    return 'অ্যালার্ট ($count)';
+  }
+
+  @override
+  String get safety_tabFaq => 'সাধারণ প্রশ্নাবলি';
+
+  @override
+  String get safety_tabFeatures => 'সুবিধাসমূহ';
+
+  @override
+  String get safety_tabHowItWorks => 'কীভাবে কাজ করে';
+
+  @override
+  String safety_tabRoutesCount(int count) {
+    return 'রুট ($count)';
+  }
+
+  @override
+  String get safety_tapForLiveMap => 'লাইভ ম্যাপের জন্য ট্যাপ করুন';
+
+  @override
+  String get safety_tapToFocus => 'ফোকাস করতে ট্যাপ করুন';
+
+  @override
+  String get safety_timeLabel => 'সময়';
+
+  @override
+  String get safety_total => 'মোট';
+
+  @override
+  String get safety_totalPayable => 'মোট প্রদেয় অর্থ';
+
+  @override
+  String get safety_trackingDeclinedByUser =>
+      'ব্যবহারকারী ট্র্যাকিং প্রত্যাখ্যান করেছেন';
+
+  @override
+  String safety_trackingDeclinedDesc(String feature) {
+    return 'ব্যবহারকারী এই $feature-এর জন্য ট্র্যাকিং প্রত্যাখ্যান করেছেন।';
+  }
+
+  @override
+  String get safety_trialActivatedMsg =>
+      'আপনার 7-দিনের সেফ জোন ও সেফ রুট ফ্রি ট্রায়াল এখন সক্রিয়।';
+
+  @override
+  String get safety_trialActivatedTitle => 'ফ্রি ট্রায়াল সক্রিয়';
+
+  @override
+  String safety_trialActiveDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '7-দিনের ফ্রি ট্রায়াল সক্রিয় ($days দিন বাকি)',
+      one: '7-দিনের ফ্রি ট্রায়াল সক্রিয় (1 দিন বাকি)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safety_trialBullet1 =>
+      'সেফ জোন ও সেফ রুট উভয়ের জন্য 7 দিনের ফ্রি অ্যাক্সেস';
+
+  @override
+  String get safety_trialBullet2 =>
+      'সর্বোচ্চ 2টি সক্রিয় মনিটর তৈরি করুন এবং সর্বোচ্চ 2 জন সদস্যকে ট্র্যাক করুন';
+
+  @override
+  String get safety_trialBullet3 =>
+      'লাইভ ম্যাপ ট্র্যাকিং, গ্রহণ/প্রত্যাখ্যান সম্মতি ও পুশ অ্যালার্ট অন্তর্ভুক্ত';
+
+  @override
+  String get safety_trialOverviewSubtitle =>
+      '7-দিনের ফ্রি ট্রায়াল ও সুবিধাসমূহের সারসংক্ষেপ';
+
+  @override
+  String safety_trialStartedMsg(String feature) {
+    return '$feature-এর জন্য 7-দিনের ফ্রি ট্রায়াল সক্রিয় হয়েছে।';
+  }
+
+  @override
+  String get safety_trialStartedTitle => 'ট্রায়াল শুরু হয়েছে';
+
+  @override
+  String get safety_trialUsed =>
+      '7-দিনের ফ্রি ট্রায়াল ব্যবহৃত হয়েছে — নিচে একটি প্ল্যান বেছে নিন';
+
+  @override
+  String get safety_unreadCaps => 'অপঠিত';
+
+  @override
+  String safety_updatedAgo(String time) {
+    return '$time আপডেট হয়েছে';
+  }
+
+  @override
+  String get safety_viewDetails => 'বিস্তারিত দেখুন';
+
+  @override
+  String get safety_viewLiveMap => 'লাইভ ম্যাপ দেখুন';
+
+  @override
+  String get safety_viewPlansUpgrade => 'প্ল্যান দেখুন ও আপগ্রেড করুন';
+
+  @override
+  String get safety_waitingAcceptanceDesc =>
+      'ব্যবহারকারী এই অনুরোধ গ্রহণ করলেই লাইভ লোকেশন স্বয়ংক্রিয়ভাবে দেখা যাবে।';
+
+  @override
+  String get safety_waitingInitialGps =>
+      'পর্যবেক্ষণাধীন সদস্যদের কাছ থেকে প্রাথমিক GPS ডেটার অপেক্ষায়...';
+
+  @override
+  String get safety_waitingUserAcceptance => 'ব্যবহারকারীর অনুমোদনের অপেক্ষায়';
+
+  @override
+  String get safety_whatYouGet => 'আপনি যা পাবেন';
+
+  @override
+  String get safety_zoneAndRouteTitle => 'সেফ জোন ও সেফ রুট';
+
+  @override
+  String get safety_liveTrackingCaps => 'লাইভ ট্র্যাকিং';
+
+  @override
+  String get safety_reconnectingCaps => 'পুনরায় সংযুক্ত হচ্ছে...';
+
+  @override
+  String get safety_routeBadgeCaps => 'সেফ রুট';
+
+  @override
+  String banner_aadhaarAlreadyVerified(String masked) {
+    return '✓ আধার ইতিমধ্যেই যাচাইকৃত ($masked)';
+  }
+
+  @override
+  String get banner_aadhaarOtpMcmc => 'আধার OTP + MCMC সার্টিফিকেট';
+
+  @override
+  String get banner_aadhaarVerifiedChip => '✓ আধার যাচাইকৃত';
+
+  @override
+  String get banner_aadhaarVerifiedDigilocker =>
+      '✓ DigiLocker-এর মাধ্যমে আধার যাচাইকৃত';
+
+  @override
+  String banner_aadhaarVerifiedDigilockerMasked(String masked) {
+    return '✓ DigiLocker-এর মাধ্যমে আধার যাচাইকৃত ($masked)';
+  }
+
+  @override
+  String banner_aadhaarVerifiedMcmcPending(String masked) {
+    return 'আধার যাচাইকৃত ($masked)। MCMC সার্টিফিকেট অ্যাডমিনের অনুমোদনের জন্য অপেক্ষমাণ।';
+  }
+
+  @override
+  String get banner_allDoneStatus => 'সব সম্পন্ন! আপনার অবস্থা এখানে:';
+
+  @override
+  String get banner_allDoneVerified => 'সব সম্পন্ন! আপনি যাচাইকৃত হয়েছেন।';
+
+  @override
+  String get banner_allGroups => 'সব গ্রুপ';
+
+  @override
+  String get banner_allowedFileTypes => 'PDF, JPG, JPEG, PNG বা WEBP';
+
+  @override
+  String banner_alreadySelectedMessage(String label) {
+    return '$label ইতিমধ্যেই আপনার তালিকায় আছে।';
+  }
+
+  @override
+  String get banner_alreadySelectedTitle => 'ইতিমধ্যেই নির্বাচিত';
+
+  @override
+  String get banner_anySlide1To7 => 'যেকোনো স্লাইড 1–7';
+
+  @override
+  String get banner_approx5Sec => '~5 সেকেন্ড';
+
+  @override
+  String get banner_attachBusinessDocPrompt =>
+      'শেষ ধাপ: আপনার ব্যবসা নিবন্ধনের নথি সংযুক্ত করুন।';
+
+  @override
+  String get banner_attachIdDocPrompt =>
+      'শেষ ধাপ: আপনার পরিচয়পত্র সংযুক্ত করুন।';
+
+  @override
+  String get banner_attachIdOrBusinessDocPrompt =>
+      'শেষ ধাপ: আপনার পরিচয়পত্র / ব্যবসার নথি সংযুক্ত করুন।';
+
+  @override
+  String get banner_attachMcmcPrompt =>
+      'শেষ ধাপ: আপনার MCMC প্রাক-সার্টিফিকেট সংযুক্ত করুন।';
+
+  @override
+  String get banner_backToHome => 'হোমে ফিরে যান';
+
+  @override
+  String get banner_bannerAdPlans => 'ব্যানার বিজ্ঞাপন প্ল্যান';
+
+  @override
+  String get banner_bestValue => 'সেরা মূল্য';
+
+  @override
+  String banner_bookPlanWithPrice(String planName, String price) {
+    return '$planName বুক করুন · $price';
+  }
+
+  @override
+  String get banner_businessCompany => 'ব্যবসা / কোম্পানি';
+
+  @override
+  String get banner_businessGstin => 'ব্যবসা (GSTIN)';
+
+  @override
+  String banner_businessGstinWithName(String name) {
+    return 'ব্যবসা (GSTIN) · $name';
+  }
+
+  @override
+  String get banner_businessOrBrand => 'ব্যবসা বা ব্র্যান্ড';
+
+  @override
+  String get banner_cancelDraft => 'খসড়া বাতিল করুন';
+
+  @override
+  String get banner_cancelDraftFailedTitle => 'খসড়া বাতিল করতে ব্যর্থ';
+
+  @override
+  String banner_cancelDraftMessage(String title, int slot) {
+    return 'স্লাইড $slot-এ \"$title\" বাতিল করবেন? এতে অপরিশোধিত খসড়া স্লটটি মুক্ত হবে।';
+  }
+
+  @override
+  String get banner_cancelDraftTitle => 'অপরিশোধিত খসড়া বাতিল করবেন?';
+
+  @override
+  String get banner_cancelUnpaidDraft => 'অপরিশোধিত খসড়া বাতিল করুন';
+
+  @override
+  String get banner_changeType => 'ধরন পরিবর্তন করুন';
+
+  @override
+  String get banner_checkStatus => 'অবস্থা দেখুন';
+
+  @override
+  String get banner_chooseAgainWhoRunning =>
+      'নিশ্চয়ই, আবার বেছে নিন: এই বিজ্ঞাপনটি কে চালাচ্ছেন?';
+
+  @override
+  String get banner_chooseDurationSlide => 'সময়কাল ও হোম স্লাইড বেছে নিন';
+
+  @override
+  String get banner_chooseNewImageOptional => 'নতুন ছবি বেছে নিন (ঐচ্ছিক)';
+
+  @override
+  String get banner_cityWiseSlides => 'শহর-ভিত্তিক · স্লাইড 9–11';
+
+  @override
+  String get banner_claimRefund => 'রিফান্ড দাবি করুন';
+
+  @override
+  String get banner_claimRefundMessage =>
+      'এতে আপনার প্রত্যাখ্যাত ব্যানারের জন্য Razorpay রিফান্ড জারি হবে এবং বুক করা স্লটটি মুক্ত হবে।';
+
+  @override
+  String get banner_claimRefundTitle => 'রিফান্ড দাবি করবেন?';
+
+  @override
+  String banner_confirmLocationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটি লোকেশন নিশ্চিত করুন',
+      one: '1টি লোকেশন নিশ্চিত করুন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_confirmRefund => 'রিফান্ড নিশ্চিত করুন';
+
+  @override
+  String get banner_constituencyRequiredMessage =>
+      'নির্বাচন / আসনের নাম প্রয়োজন';
+
+  @override
+  String get banner_constituencyRequiredTitle => 'আসন প্রয়োজন';
+
+  @override
+  String banner_dateRange(String start, String end) {
+    return '$start থেকে $end';
+  }
+
+  @override
+  String banner_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count দিন',
+      one: '1 দিন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_daysUpper => 'দিন';
+
+  @override
+  String get banner_digilockerLaunchFailed => 'DigiLocker চালু করতে ব্যর্থ';
+
+  @override
+  String get banner_digilockerNotCompleted =>
+      'DigiLocker যাচাইকরণ এখনো সম্পন্ন হয়নি';
+
+  @override
+  String get banner_digilockerRequiredMessage =>
+      'অনুগ্রহ করে প্রথমে DigiLocker-এর মাধ্যমে আপনার আধার যাচাই করুন';
+
+  @override
+  String get banner_digilockerRequiredTitle => 'DigiLocker যাচাইকরণ প্রয়োজন';
+
+  @override
+  String get banner_digilockerUrlFailed => 'DigiLocker URL পেতে ব্যর্থ';
+
+  @override
+  String banner_docVerifiedDigilocker(String docType) {
+    return '✓ DigiLocker-এর মাধ্যমে $docType যাচাইকৃত';
+  }
+
+  @override
+  String banner_docVerifiedDigilockerMasked(String docType, String masked) {
+    return '✓ DigiLocker-এর মাধ্যমে $docType যাচাইকৃত ($masked)';
+  }
+
+  @override
+  String get banner_documentRequiredMessage =>
+      'অনুগ্রহ করে আপনার পরিচয়পত্র বা ব্যবসার নথি আপলোড করুন';
+
+  @override
+  String get banner_documentRequiredTitle => 'নথি প্রয়োজন';
+
+  @override
+  String banner_doneCount(int count) {
+    return 'সম্পন্ন ($count)';
+  }
+
+  @override
+  String get banner_draftCancelledMessage =>
+      'অপরিশোধিত ব্যানার খসড়া বাতিল করা হয়েছে এবং স্লটটি মুক্ত হয়েছে।';
+
+  @override
+  String get banner_draftCancelledTitle => 'খসড়া বাতিল হয়েছে';
+
+  @override
+  String get banner_editAndResubmit => 'সম্পাদনা ও পুনরায় জমা দিন';
+
+  @override
+  String get banner_editResubmitFree =>
+      'সম্পাদনা ও পুনরায় জমা দিন (বিনামূল্যে)';
+
+  @override
+  String get banner_enter15DigitGstin => 'দারুণ! আপনার 15-অঙ্কের GSTIN লিখুন।';
+
+  @override
+  String get banner_enterBusinessNameOptional =>
+      'আপনার ব্যবসার নাম লিখুন (ঐচ্ছিক)।';
+
+  @override
+  String get banner_enterConstituencyPrompt => 'নির্বাচন / আসনের নাম লিখুন।';
+
+  @override
+  String get banner_enterConstituencyResubmit =>
+      'MCMC পুনরায় জমা দিতে নির্বাচন / আসনের নাম লিখুন।';
+
+  @override
+  String get banner_enterFullNamePrompt => 'আপনার পুরো নাম লিখুন।';
+
+  @override
+  String get banner_enterPartyPrompt =>
+      'দলের নাম লিখুন (অথবা \'স্বতন্ত্র\' ট্যাপ করুন)।';
+
+  @override
+  String get banner_enterValid15Gstin => 'বৈধ 15-অক্ষরের GSTIN লিখুন';
+
+  @override
+  String get banner_filterAll => 'সব';
+
+  @override
+  String banner_foundWithName(String name) {
+    return '✓ পাওয়া গেছে\n$name';
+  }
+
+  @override
+  String get banner_fullNameRequiredMessage => 'পুরো নাম প্রয়োজন';
+
+  @override
+  String get banner_fullNameRequiredTitle => 'পুরো নাম প্রয়োজন';
+
+  @override
+  String get banner_globalSlides => 'গ্লোবাল · স্লাইড 1–5';
+
+  @override
+  String get banner_gstinVerificationFailed => 'GSTIN যাচাইকরণ ব্যর্থ হয়েছে';
+
+  @override
+  String get banner_gstinVerified => '✓ GSTIN যাচাইকৃত';
+
+  @override
+  String get banner_hintAttachFile => 'ফাইল সংযুক্ত করুন…';
+
+  @override
+  String get banner_hintChooseOption => 'উপরের একটি বিকল্প বেছে নিন…';
+
+  @override
+  String get banner_hintEnterBusinessName => 'ব্যবসার নাম লিখুন…';
+
+  @override
+  String get banner_hintEnterConstituency => 'আসনের নাম লিখুন…';
+
+  @override
+  String get banner_hintEnterFullName => 'পুরো নাম লিখুন…';
+
+  @override
+  String get banner_hintEnterGstin => '15-অঙ্কের GSTIN লিখুন…';
+
+  @override
+  String get banner_hintEnterPan => '10-অক্ষরের PAN লিখুন…';
+
+  @override
+  String get banner_hintEnterParty => 'দলের নাম লিখুন…';
+
+  @override
+  String get banner_hintUseDigilocker => 'উপরের DigiLocker বোতাম ব্যবহার করুন…';
+
+  @override
+  String get banner_hintVerificationComplete => 'যাচাইকরণ সম্পূর্ণ';
+
+  @override
+  String banner_inclGst(String amount) {
+    return '$amount GST সহ';
+  }
+
+  @override
+  String banner_incompleteAddressMessage(String scope) {
+    return 'এই পিনে কোনো $scope শনাক্ত হয়নি। অনুগ্রহ করে ম্যাপ পিনটি সামান্য সরান।';
+  }
+
+  @override
+  String get banner_incompleteAddressTitle => 'অসম্পূর্ণ ঠিকানা';
+
+  @override
+  String get banner_independent => 'স্বতন্ত্র';
+
+  @override
+  String get banner_instantCheckGstin => 'GSTIN দিয়ে তাৎক্ষণিক যাচাই';
+
+  @override
+  String get banner_internationalBusiness => 'আন্তর্জাতিক ব্যবসা';
+
+  @override
+  String get banner_invalidGstinMessage =>
+      'এটি 2-অঙ্কের রাজ্য কোড দিয়ে শুরু হয়, যেমন 27।';
+
+  @override
+  String get banner_invalidGstinTitle => 'এই GSTIN-টি সঠিক মনে হচ্ছে না';
+
+  @override
+  String get banner_invalidPanMessage =>
+      'বৈধ 10-অক্ষরের PAN লিখুন (যেমন ABCDE1234F)';
+
+  @override
+  String get banner_invalidPanTitle => 'এই PAN-টি সঠিক মনে হচ্ছে না';
+
+  @override
+  String get banner_keep => 'রাখুন';
+
+  @override
+  String get banner_kycHeaderSubtitle => 'Cashfree দ্বারা সুরক্ষিত';
+
+  @override
+  String get banner_kycHeaderTitle => 'FG Verify';
+
+  @override
+  String get banner_kycSubmittedAdminPending =>
+      'আপনার KYC বিবরণ জমা হয়েছে। অ্যাডমিনের অনুমোদন অপেক্ষমাণ।';
+
+  @override
+  String get banner_kycSubmittedPending =>
+      'KYC জমা হয়েছে · পর্যালোচনা অপেক্ষমাণ';
+
+  @override
+  String get banner_locationDisabledMessage =>
+      'আপনার বর্তমান অবস্থানে যেতে অনুগ্রহ করে GPS / লোকেশন পরিষেবা সক্রিয় করুন।';
+
+  @override
+  String get banner_locationDisabledTitle => 'লোকেশন বন্ধ আছে';
+
+  @override
+  String banner_locationLimitMessage(int count, String scope) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'এই প্ল্যানের জন্য সর্বোচ্চ $countটি $scope লোকেশন অনুমোদিত।',
+      one: 'এই প্ল্যানের জন্য সর্বোচ্চ 1টি $scope লোকেশন অনুমোদিত।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_locationLimitTitle => 'লোকেশন সীমা পূর্ণ হয়েছে';
+
+  @override
+  String get banner_locationNotFoundMessage =>
+      'এই স্থানের স্থানাঙ্ক খুঁজে পাওয়া যায়নি।';
+
+  @override
+  String get banner_locationNotFoundTitle => 'লোকেশন পাওয়া যায়নি';
+
+  @override
+  String get banner_locationPermissionDeniedMessage =>
+      'লোকেশন অনুমতি প্রত্যাখ্যান করা হয়েছিল। GPS ব্যবহার করতে অ্যাপ সেটিংসে এটি সক্রিয় করুন।';
+
+  @override
+  String get banner_locationWise => 'লোকেশন-ভিত্তিক';
+
+  @override
+  String get banner_locked => 'লক করা';
+
+  @override
+  String get banner_longerPlansCostLess =>
+      'দীর্ঘমেয়াদী প্ল্যানে প্রতিদিনের খরচ কম হয়।';
+
+  @override
+  String get banner_longerPlansSaveMore =>
+      'দীর্ঘমেয়াদী প্ল্যান প্রতিদিন বেশি সাশ্রয় করে ও দৃশ্যমানতা বাড়ায়।';
+
+  @override
+  String get banner_mcmcRequiredMessage =>
+      'অনুগ্রহ করে MCMC প্রাক-প্রত্যয়ন নথি আপলোড করুন';
+
+  @override
+  String get banner_mcmcRequiredTitle => 'MCMC সার্টিফিকেট প্রয়োজন';
+
+  @override
+  String banner_metaPaidInReview(String details) {
+    return '$details। পরিশোধিত। লাইভ হওয়ার আগে আমরা ব্যানারগুলো পরীক্ষা করি।';
+  }
+
+  @override
+  String get banner_moveMapToSelect => 'লোকেশন নির্বাচন করতে ম্যাপ সরান';
+
+  @override
+  String get banner_myAds => 'আমার বিজ্ঞাপন';
+
+  @override
+  String get banner_myBannerAds => 'আমার ব্যানার বিজ্ঞাপন';
+
+  @override
+  String get banner_myBusinessGstin => 'আমার ব্যবসা (GSTIN)';
+
+  @override
+  String get banner_myShort => 'আমার';
+
+  @override
+  String get banner_myselfPanAadhaar => 'নিজে (PAN / আধার)';
+
+  @override
+  String get banner_newImageSelected => 'নতুন ছবি নির্বাচিত';
+
+  @override
+  String get banner_noAdsYet => 'এখানে এখনো কোনো বিজ্ঞাপন নেই';
+
+  @override
+  String get banner_noPlansAvailable =>
+      'এই মুহূর্তে কোনো ব্যানার প্ল্যান উপলব্ধ নেই।';
+
+  @override
+  String banner_noResultsForQuery(String query) {
+    return '\"$query\"-এর জন্য কোনো মিল থাকা লোকেশন পাওয়া যায়নি। কাছাকাছি কোনো শহর বা পিনকোড চেষ্টা করুন।';
+  }
+
+  @override
+  String get banner_noResultsTitle => 'কোনো ফলাফল নেই';
+
+  @override
+  String get banner_openDigilocker => 'DigiLocker খুলুন';
+
+  @override
+  String get banner_panVerificationFailed => 'PAN যাচাইকরণ ব্যর্থ হয়েছে';
+
+  @override
+  String get banner_panVerified => '✓ PAN যাচাইকৃত';
+
+  @override
+  String get banner_paymentSuccessSubtitle =>
+      'আপনার ব্যানার অ্যাডমিনের অনুমোদনের জন্য\nজমা দেওয়া হয়েছে। এটি লাইভ হলে\nআমরা আপনাকে জানাব।';
+
+  @override
+  String get banner_paymentSuccessTitle => 'পেমেন্ট সফল!';
+
+  @override
+  String get banner_pendingAdminApprovalTitle => 'অ্যাডমিনের অনুমোদন অপেক্ষমাণ';
+
+  @override
+  String banner_perDayPrice(String price) {
+    return '$price/দিন';
+  }
+
+  @override
+  String get banner_permissionRequiredTitle => 'অনুমতি প্রয়োজন';
+
+  @override
+  String banner_personalDocType(String docType) {
+    return 'ব্যক্তিগত ($docType)';
+  }
+
+  @override
+  String get banner_personalIndividual => 'ব্যক্তিগত (একক)';
+
+  @override
+  String get banner_personalLabel => 'ব্যক্তিগত';
+
+  @override
+  String get banner_personalPan => 'ব্যক্তিগত (PAN)';
+
+  @override
+  String banner_personalPanWithName(String name) {
+    return 'ব্যক্তিগত (PAN) · $name';
+  }
+
+  @override
+  String banner_pickScopeOnMap(String scope) {
+    return 'Google Map-এ $scope বেছে নিন';
+  }
+
+  @override
+  String get banner_pincodeWiseSlides => 'পিনকোড-ভিত্তিক · স্লাইড 12–14';
+
+  @override
+  String banner_planNameAndDays(String name, int days) {
+    return '$name · $days দিন';
+  }
+
+  @override
+  String get banner_politicalAdsClosedMessage =>
+      'রাজনৈতিক / নির্বাচনী বিজ্ঞাপন বর্তমানে বন্ধ আছে। এগুলো শুধুমাত্র সক্রিয় নির্বাচনের সময়কালে চালু থাকে।';
+
+  @override
+  String get banner_politicalAdsClosedTitle => 'রাজনৈতিক বিজ্ঞাপন বন্ধ আছে';
+
+  @override
+  String get banner_politicianOrParty => 'রাজনীতিবিদ বা দল';
+
+  @override
+  String get banner_politicianPartyLabel => 'রাজনীতিবিদ / দল';
+
+  @override
+  String get banner_previousKycRejected => 'পূর্ববর্তী KYC প্রত্যাখ্যাত';
+
+  @override
+  String banner_pricesExcludeGst(String percent) {
+    return 'মূল্যের মধ্যে $percent% GST অন্তর্ভুক্ত নয়।';
+  }
+
+  @override
+  String get banner_refreshStatus => 'অবস্থা রিফ্রেশ করুন';
+
+  @override
+  String get banner_refundFailedTitle => 'রিফান্ড ব্যর্থ হয়েছে';
+
+  @override
+  String get banner_refundInitiatedMessage =>
+      'আপনার রিফান্ড শুরু করা হয়েছে এবং স্লটটি এখন মুক্ত হয়েছে।';
+
+  @override
+  String get banner_refundInitiatedTitle => 'রিফান্ড শুরু হয়েছে';
+
+  @override
+  String get banner_renewAd => 'বিজ্ঞাপন রিনিউ করুন';
+
+  @override
+  String get banner_renewBannerAd => 'ব্যানার বিজ্ঞাপন রিনিউ করুন';
+
+  @override
+  String get banner_resolvingAddress => 'Google Map ঠিকানা খোঁজা হচ্ছে...';
+
+  @override
+  String get banner_resubmitFailedTitle => 'পুনরায় জমা দেওয়া ব্যর্থ';
+
+  @override
+  String get banner_resubmitValidDetails =>
+      'অনুগ্রহ করে বৈধ বিবরণ পুনরায় জমা দিন';
+
+  @override
+  String get banner_resubmittedMessage =>
+      'আপনার আপডেট করা ব্যানার অ্যাডমিনের অনুমোদনের জন্য জমা দেওয়া হয়েছে।';
+
+  @override
+  String get banner_resubmittedTitle => 'পুনরায় জমা হয়েছে';
+
+  @override
+  String get banner_reviewPending => 'পর্যালোচনা অপেক্ষমাণ';
+
+  @override
+  String get banner_reviewStillPending => 'পর্যালোচনা এখনো অপেক্ষমাণ';
+
+  @override
+  String get banner_reviewTag => 'পর্যালোচনা';
+
+  @override
+  String get banner_scopeCityWise => 'শহর-ভিত্তিক';
+
+  @override
+  String get banner_scopeGlobal => 'গ্লোবাল';
+
+  @override
+  String get banner_scopePincodeWise => 'পিনকোড-ভিত্তিক';
+
+  @override
+  String get banner_scopeStateWise => 'রাজ্য-ভিত্তিক';
+
+  @override
+  String get banner_searchErrorMessage =>
+      'নির্বাচিত স্থানটি খুঁজে পাওয়া যায়নি। অনুগ্রহ করে অন্য একটি অনুসন্ধান চেষ্টা করুন।';
+
+  @override
+  String get banner_searchErrorTitle => 'অনুসন্ধান ত্রুটি';
+
+  @override
+  String get banner_searchLocationHint => 'পিনকোড, শহর বা রাজ্য খুঁজুন...';
+
+  @override
+  String get banner_selectPlanToRenew =>
+      'রিনিউ করার জন্য একটি প্ল্যান বেছে নিন';
+
+  @override
+  String get banner_selectSlot => 'স্লট নির্বাচন করুন';
+
+  @override
+  String banner_selectedLocationsCount(int count, int max) {
+    return 'নির্বাচিত লোকেশন ($count / সর্বোচ্চ $max)';
+  }
+
+  @override
+  String get banner_skip => 'এড়িয়ে যান';
+
+  @override
+  String banner_slideEnds(int slot, String date) {
+    return 'স্লাইড $slot, শেষ $date';
+  }
+
+  @override
+  String banner_slideOnly(int slot) {
+    return 'স্লাইড $slot';
+  }
+
+  @override
+  String banner_slideOnlyLabel(int slot) {
+    return 'শুধু স্লাইড $slot';
+  }
+
+  @override
+  String banner_slideWithTier(int slot, String tier) {
+    return 'স্লাইড $slot · $tier';
+  }
+
+  @override
+  String banner_startsOn(String date) {
+    return 'শুরু $date';
+  }
+
+  @override
+  String get banner_statClicks => 'ক্লিক';
+
+  @override
+  String get banner_statTaps => 'ট্যাপ';
+
+  @override
+  String get banner_statViews => 'ভিউ';
+
+  @override
+  String get banner_stateWiseSlides => 'রাজ্য-ভিত্তিক · স্লাইড 6–8';
+
+  @override
+  String get banner_statusCheckFailed => 'অবস্থা যাচাই ব্যর্থ';
+
+  @override
+  String get banner_statusExpired => 'মেয়াদ শেষ';
+
+  @override
+  String get banner_statusInReview => 'পর্যালোচনাধীন';
+
+  @override
+  String get banner_statusLive => 'লাইভ';
+
+  @override
+  String get banner_statusPaymentDue => 'পেমেন্ট বাকি';
+
+  @override
+  String get banner_statusPendingReview => 'অবস্থা: পর্যালোচনা অপেক্ষমাণ';
+
+  @override
+  String get banner_statusRefunded => 'রিফান্ড করা হয়েছে';
+
+  @override
+  String get banner_statusRejected => 'প্রত্যাখ্যাত';
+
+  @override
+  String get banner_statusViewsClicks => 'অবস্থা, ভিউ ও ক্লিক';
+
+  @override
+  String get banner_submissionFailed => 'জমা দেওয়া ব্যর্থ';
+
+  @override
+  String get banner_submitForApproval => 'অনুমোদনের জন্য জমা দিন';
+
+  @override
+  String get banner_submittedForReview => 'পর্যালোচনার জন্য জমা হয়েছে';
+
+  @override
+  String get banner_takesAboutOneMin => 'চ্যাটে ~1 মিনিট সময় লাগে';
+
+  @override
+  String get banner_tapAddToSelect =>
+      '1 বা তার বেশি লোকেশন বেছে নিতে \"যোগ করুন\" ট্যাপ করুন';
+
+  @override
+  String get banner_targetUrlOptional => 'লক্ষ্য URL (ঐচ্ছিক)';
+
+  @override
+  String get banner_titleLabel => 'শিরোনাম';
+
+  @override
+  String get banner_totalPayable => 'মোট প্রদেয় অর্থ';
+
+  @override
+  String get banner_unableToLoadBanners => 'ব্যানার লোড করতে অক্ষম';
+
+  @override
+  String get banner_uploadCertificate => 'সার্টিফিকেট আপলোড করুন';
+
+  @override
+  String get banner_usePersonalDigilocker =>
+      'এর পরিবর্তে ব্যক্তিগত DigiLocker ব্যবহার করুন';
+
+  @override
+  String get banner_verifiedAdvertiser => 'যাচাইকৃত বিজ্ঞাপনদাতা';
+
+  @override
+  String get banner_verifiedAdvertiserTitle => 'যাচাইকৃত বিজ্ঞাপনদাতা';
+
+  @override
+  String get banner_verifiedViaChat => '✓ চ্যাটের মাধ্যমে যাচাইকৃত';
+
+  @override
+  String get banner_verifyAadhaarDigilocker =>
+      'DigiLocker-এর মাধ্যমে আপনার আধার যাচাই করুন। নিচে \'DigiLocker দিয়ে যাচাই করুন\' ট্যাপ করুন — সম্পন্ন হলে আমরা স্বয়ংক্রিয়ভাবে এগিয়ে যাব।';
+
+  @override
+  String get banner_verifyFirst => 'প্রথমে যাচাই করুন';
+
+  @override
+  String get banner_verifyInChat => 'চ্যাটে যাচাই করুন';
+
+  @override
+  String get banner_verifyPanAadhaarDigilocker =>
+      'DigiLocker-এর মাধ্যমে আপনার PAN বা আধার যাচাই করুন। নিচে \'DigiLocker দিয়ে যাচাই করুন\' ট্যাপ করুন — সম্পন্ন হলে আমরা স্বয়ংক্রিয়ভাবে আপনার অ্যাকাউন্ট যাচাই করব।';
+
+  @override
+  String get banner_verifyPromptIntro =>
+      'নমস্কার! ব্যানার বুক করার আগে আমি 2–3টি দ্রুত প্রশ্ন করব।';
+
+  @override
+  String get banner_verifyWithDigilocker => 'DigiLocker দিয়ে যাচাই করুন';
+
+  @override
+  String get banner_viewInMyAds => 'আমার বিজ্ঞাপনে দেখুন';
+
+  @override
+  String get banner_viewPlans => 'প্ল্যান দেখুন';
+
+  @override
+  String get banner_whoIsRunningAd => 'নমস্কার! এই বিজ্ঞাপনটি কে চালাচ্ছেন?';
+
+  @override
+  String get chat_chooseFutureTime =>
+      'অনুগ্রহ করে ভবিষ্যতের সময় নির্বাচন করুন';
+
+  @override
+  String get chat_deleteMessageTitle => 'বার্তা মুছবেন?';
+
+  @override
+  String get chat_deleteScheduledMessageTitle => 'নির্ধারিত বার্তা মুছবেন?';
+
+  @override
+  String get chat_directions => 'দিকনির্দেশনা';
+
+  @override
+  String get chat_liveLocation => 'লাইভ লোকেশন';
+
+  @override
+  String get chat_liveLocationActive => 'লাইভ লোকেশন সক্রিয়';
+
+  @override
+  String get chat_liveLocationEnded => 'লাইভ লোকেশন সমাপ্ত হয়েছে';
+
+  @override
+  String chat_noScheduledMessagesFor(String name) {
+    return '$name-এর জন্য কোনো নির্ধারিত বার্তা নেই';
+  }
+
+  @override
+  String get chat_scheduleMessage => 'বার্তা নির্ধারণ করুন';
+
+  @override
+  String chat_scheduledHeader(int count) {
+    return 'নির্ধারিত ($count)';
+  }
+
+  @override
+  String get chat_scheduledMessages => 'নির্ধারিত বার্তা';
+
+  @override
+  String chat_sendAtTime(String day, String time) {
+    return '$day-এ $time-এ পাঠান';
+  }
+
+  @override
+  String get chat_sendNow => 'এখনই পাঠান';
+
+  @override
+  String chat_sentAtTime(String time) {
+    return 'পাঠানো হয়েছে · $time';
+  }
+
+  @override
+  String chat_sentHeader(int count) {
+    return 'পাঠানো ($count)';
+  }
+
+  @override
+  String get chat_stopSharing => 'শেয়ার করা বন্ধ করুন';
+
+  @override
+  String chat_tomorrowAt(String time) {
+    return 'আগামীকাল, $time';
+  }
+
+  @override
+  String pkg_goToModule(String title) {
+    return '$title-এ যান';
+  }
+
+  @override
+  String get pkg_whatYouGet => 'আপনি যা পাবেন';
+
+  @override
+  String get scanText_autoDetect => 'স্বয়ংক্রিয় শনাক্তকরণ';
+
+  @override
+  String get scanText_cameraNotReady => 'ক্যামেরা প্রস্তুত নয়';
+
+  @override
+  String get scanText_cameraPermissionDenied =>
+      'ক্যামেরা অনুমতি প্রত্যাখ্যাত হয়েছে। টেক্সট স্ক্যান করতে অনুগ্রহ করে ক্যামেরা অ্যাক্সেসের অনুমতি দিন।';
+
+  @override
+  String get scanText_cameraPermissionDeniedSettings =>
+      'ক্যামেরা অনুমতি প্রত্যাখ্যাত হয়েছে। অনুগ্রহ করে সেটিংসে ক্যামেরার অনুমতি দিন।';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDenied =>
+      'ক্যামেরা অনুমতি স্থায়ীভাবে প্রত্যাখ্যাত হয়েছে। অনুগ্রহ করে সেটিংসে অনুমতি দিন।';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDeniedLong =>
+      'ক্যামেরা অনুমতি স্থায়ীভাবে প্রত্যাখ্যাত হয়েছে। অনুগ্রহ করে সেটিংসে ক্যামেরার অনুমতি দিন।';
+
+  @override
+  String get scanText_cameraPreviewFailed =>
+      'ক্যামেরা প্রিভিউ শুরু করতে ব্যর্থ। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get scanText_chooseGallerySubtitle =>
+      'আপনার ডিভাইস থেকে যেকোনো বিদ্যমান ছবি বেছে নিন';
+
+  @override
+  String get scanText_chooseGalleryTitle => 'গ্যালারি থেকে বেছে নিন';
+
+  @override
+  String get scanText_clearText => 'টেক্সট মুছুন';
+
+  @override
+  String get scanText_copyText => 'টেক্সট কপি করুন';
+
+  @override
+  String get scanText_editableScannedText => 'সম্পাদনাযোগ্য স্ক্যান করা টেক্সট';
+
+  @override
+  String get scanText_enableCameraAccess =>
+      'অনুগ্রহ করে ক্যামেরা অ্যাক্সেস সক্রিয় করুন।';
+
+  @override
+  String get scanText_extractingText => 'ছবি থেকে টেক্সট বের করা হচ্ছে...';
+
+  @override
+  String get scanText_failedStartPreview =>
+      'ক্যামেরা প্রিভিউ শুরু করতে ব্যর্থ।';
+
+  @override
+  String get scanText_insert => 'প্রবেশ করান';
+
+  @override
+  String get scanText_noTextFound =>
+      'কোনো টেক্সট পাওয়া যায়নি, পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন';
+
+  @override
+  String get scanText_noTextToCopy => 'কপি করার জন্য কোনো টেক্সট নেই';
+
+  @override
+  String get scanText_noTextToSend => 'পাঠানোর জন্য কোনো টেক্সট নেই';
+
+  @override
+  String get scanText_noTextToShare => 'শেয়ার করার জন্য কোনো টেক্সট নেই';
+
+  @override
+  String get scanText_permissionRequired => 'অনুমতি প্রয়োজন';
+
+  @override
+  String get scanText_rescan => 'আবার স্ক্যান করুন';
+
+  @override
+  String get scanText_resultHint =>
+      'স্ক্যান করা টেক্সট এখানে দেখা যাবে। সম্পাদনা করতে যেকোনো জায়গায় ট্যাপ করুন...';
+
+  @override
+  String get scanText_resultTitle => 'স্ক্যান ফলাফল';
+
+  @override
+  String get scanText_scanningAndInserting =>
+      'স্ক্যান করে প্রবেশ করানো হচ্ছে...';
+
+  @override
+  String get scanText_scanningTitle => 'স্ক্যান হচ্ছে...';
+
+  @override
+  String get scanText_selectPhotoSource =>
+      'টেক্সট স্ক্যান করতে ছবির উৎস বেছে নিন';
+
+  @override
+  String get scanText_startingCamera => 'ক্যামেরা শুরু হচ্ছে...';
+
+  @override
+  String get scanText_takePhotoSubtitle =>
+      'নথি, কাগজ, বই বা স্ক্রিনের ছবি তুলুন';
+
+  @override
+  String get scanText_takePhotoTitle => 'ক্যামেরা দিয়ে ছবি তুলুন';
+
+  @override
+  String get scanText_title => 'টেক্সট স্ক্যান করুন';
+
+  @override
+  String scanText_wordCharCount(int words, int chars) {
+    return '$wordsটি শব্দ • $charsটি অক্ষর';
+  }
+
+  @override
+  String get track_errorLoadGroupLocations =>
+      'গ্রুপ লোকেশন লোড করতে ব্যর্থ। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get track_mapTheme => 'ম্যাপ থিম';
+
+  @override
+  String get track_noInternetPrivateMode =>
+      'ইন্টারনেট সংযোগ নেই। প্রাইভেট মোড আপডেট করা যাচ্ছে না।';
+
+  @override
+  String track_noUserWithId(String userId) {
+    return '\'$userId\' ID-সহ কোনো ব্যবহারকারী পাওয়া যায়নি।';
+  }
+
+  @override
+  String get track_themeDark => 'ডার্ক';
+
+  @override
+  String get track_themeHybrid => 'হাইব্রিড';
+
+  @override
+  String get track_themeLight => 'লাইট';
+
+  @override
+  String get track_themeSatellite => 'স্যাটেলাইট';
+
+  @override
+  String get track_themeTerrain => 'টেরেইন';
+
+  @override
+  String get track_unableToUpdatePrivateMode => 'প্রাইভেট মোড আপডেট করতে অক্ষম';
+
+  @override
+  String get track_userNotFound => 'ব্যবহারকারী পাওয়া যায়নি';
+
+  @override
+  String get attendance_attention => 'মনোযোগ দিন';
+
+  @override
+  String get attendance_viewMap => 'মানচিত্র দেখুন';
+
+  @override
+  String get attendance_viewPhoto => 'ছবি দেখুন';
+
+  @override
+  String get banner_applyCoupon => 'কুপন প্রয়োগ করুন';
+
+  @override
+  String get banner_cancelOldDraftsRetry =>
+      'পুরানো খসড়া বাতিল করে আবার চেষ্টা করুন';
+
+  @override
+  String get banner_checkAreaSlotAvailability =>
+      'এলাকার স্লট প্রাপ্যতা যাচাই করুন';
+
+  @override
+  String get banner_chooseASlide => 'একটি স্লাইড বেছে নিন';
+
+  @override
+  String get banner_confirmAndPayArrow => 'নিশ্চিত করুন ও পেমেন্ট করুন →';
+
+  @override
+  String get banner_confirmAndPayTitle => 'নিশ্চিত করুন ও পেমেন্ট করুন';
+
+  @override
+  String get banner_continueToBannerArrow => 'ব্যানারে এগিয়ে যান →';
+
+  @override
+  String banner_couponAppliedSaved(String code, String amount) {
+    return '$code প্রয়োগ হয়েছে • $amount সাশ্রয়';
+  }
+
+  @override
+  String get banner_digilockerAadhaarTitle => 'ডিজিলকার আধার যাচাইকরণ';
+
+  @override
+  String get banner_digilockerKycTitle => 'ডিজিলকার KYC (PAN / আধার)';
+
+  @override
+  String banner_gstPercentLabel(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get banner_homeScreenPreview => 'হোম স্ক্রিন প্রিভিউ';
+
+  @override
+  String get banner_homeSlideLabel => 'হোম স্লাইড';
+
+  @override
+  String get banner_noticeTitle => 'বিজ্ঞপ্তি';
+
+  @override
+  String banner_payAndSubmit(String amount) {
+    return '$amount পেমেন্ট করুন ও জমা দিন';
+  }
+
+  @override
+  String get banner_planSubtotal => 'প্ল্যান উপমোট';
+
+  @override
+  String get banner_runsLabel => 'চলার সময়';
+
+  @override
+  String get banner_securePaymentTrackMyAds =>
+      'নিরাপদ পেমেন্ট · My Ads-এ ট্র্যাক করুন';
+
+  @override
+  String banner_slotsAvailableCount(int available, int total) {
+    return '$total-এর মধ্যে $availableটি উপলব্ধ';
+  }
+
+  @override
+  String get banner_somethingWentWrongTitle => 'কিছু ভুল হয়েছে';
+
+  @override
+  String get banner_stepBanner => 'ব্যানার';
+
+  @override
+  String get banner_stepPlan => 'প্ল্যান';
+
+  @override
+  String get banner_stepSlot => 'স্লট';
+
+  @override
+  String banner_tapAboveSelectLocations(String scope) {
+    return 'Google Live Map থেকে এক বা একাধিক $scope অবস্থান নির্বাচন করতে উপরে ট্যাপ করুন।';
+  }
+
+  @override
+  String get banner_unpaidDraftsLimitMessage =>
+      'আপনার ২টি পুরানো অপরিশোধিত ব্যানার খসড়া স্লট দখল করে আছে। সেগুলো বাতিল করে এই ব্যানার নিয়ে এগিয়ে যাবেন?';
+
+  @override
+  String get banner_unpaidDraftsLimitTitle =>
+      'অপরিশোধিত খসড়ার সীমা পূর্ণ হয়েছে';
+
+  @override
+  String get safeZone_errorTitle => 'সেফ জোন ত্রুটি';
+
+  @override
+  String get safeZone_locationErrorTitle => 'অবস্থান ত্রুটি';
+
+  @override
+  String get safeZone_locationPermissionMessage =>
+      'আপনার বর্তমান অবস্থান ব্যবহার করতে অনুগ্রহ করে লোকেশন অ্যাক্সেসের অনুমতি দিন।';
+
+  @override
+  String get safeZone_polygonIncompleteMessage =>
+      'পলিগন মোডের জন্য অনুগ্রহ করে মানচিত্রে কমপক্ষে ৩টি কোণে ট্যাপ করুন।';
+
+  @override
+  String get safeZone_polygonIncompleteTitle => 'পলিগন অসম্পূর্ণ';
+
+  @override
+  String get safeZone_selectGroupAdminError =>
+      'সংরক্ষণ করার আগে অনুগ্রহ করে আপনি অ্যাডমিন এমন একটি গ্রুপ নির্বাচন করুন।';
+
+  @override
+  String get safety_manageSafety => 'সুরক্ষা পরিচালনা করুন';
+
+  @override
+  String get safety_noAlertsYet =>
+      'এখনও কোনো সতর্কতা নেই। পর্যবেক্ষণ শুরু করতে একটি সেফ জোন বা সেফ রুট তৈরি করুন।';
+
+  @override
+  String get safety_viewPlansBanner =>
+      'সিঙ্গেল ও গ্রুপ প্ল্যান দেখুন / ৭-দিনের ফ্রি ট্রায়াল শুরু করুন';
+
+  @override
+  String get walkiePlan_appleIap => 'Apple ইন-অ্যাপ কেনাকাটা';
+
+  @override
+  String get walkiePlan_appleIapDisclaimer =>
+      'ক্রয় নিশ্চিত হওয়ার পর আপনার Apple ID অ্যাকাউন্ট থেকে পেমেন্ট চার্জ করা হবে।';
+
+  @override
+  String get walkiePlan_restorePurchases => 'কেনাকাটা পুনরুদ্ধার করুন';
+
+  @override
+  String get banner_actionDisplayOnlySubtitle => 'কোনো বাটন নেই';
+
+  @override
+  String get banner_actionDisplayOnlyTitle => 'শুধুমাত্র প্রদর্শন';
+
+  @override
+  String get banner_actionPhoneSubtitle => 'আপনার নম্বরে ডায়াল করে';
+
+  @override
+  String get banner_actionPhoneTitle => 'ফোন কল';
+
+  @override
+  String get banner_actionWebsiteSubtitle => 'একটি লিঙ্ক খোলে';
+
+  @override
+  String get banner_actionWebsiteTitle => 'ওয়েবসাইট';
+
+  @override
+  String get banner_actionWhatsappSubtitle => 'চ্যাট শুরু করে';
+
+  @override
+  String get banner_actionWhatsappTitle => 'WhatsApp';
+
+  @override
+  String get banner_addBannerImage => 'ব্যানারের ছবি যোগ করুন';
+
+  @override
+  String banner_addEditLocationsOnMap(int count) {
+    return 'Google Map-এ অবস্থান যোগ / সম্পাদনা করুন ($count)';
+  }
+
+  @override
+  String get banner_addImageAndTitleToContinue =>
+      'এগিয়ে যেতে একটি ব্যানার ছবি এবং শিরোনাম যোগ করুন';
+
+  @override
+  String get banner_addImageToContinue =>
+      'এগিয়ে যেতে একটি ব্যানার ছবি যোগ করুন';
+
+  @override
+  String get banner_appliedCheck => 'প্রয়োগ হয়েছে ✓';
+
+  @override
+  String get banner_available => 'উপলব্ধ';
+
+  @override
+  String get banner_bannerImageRequiredMessage =>
+      'এগিয়ে যাওয়ার আগে অনুগ্রহ করে একটি ব্যানার ছবি আপলোড করুন।';
+
+  @override
+  String get banner_bannerImageRequiredTitle => 'ব্যানার ছবি প্রয়োজন';
+
+  @override
+  String get banner_bannerTextHeading => 'ব্যানার টেক্সট';
+
+  @override
+  String get banner_bannerTitleHint => 'যেমন: স্কুল ব্যাগে শীতকালীন সেল';
+
+  @override
+  String get banner_bannerTitleLabel => 'ব্যানার শিরোনাম';
+
+  @override
+  String get banner_bookBannerSlot => 'ব্যানার স্লট বুক করুন';
+
+  @override
+  String get banner_buttonTextLabel => 'বাটন টেক্সট';
+
+  @override
+  String get banner_changeButton => 'পরিবর্তন করুন';
+
+  @override
+  String get banner_checkYourDetailsTitle => 'আপনার বিবরণ যাচাই করুন';
+
+  @override
+  String get banner_checkoutFailedTitle => 'চেকআউট ব্যর্থ হয়েছে';
+
+  @override
+  String get banner_continueToPay => 'পেমেন্ট করতে এগিয়ে যান';
+
+  @override
+  String get banner_couldNotClearDraftsTitle => 'খসড়া মুছে ফেলা যায়নি';
+
+  @override
+  String banner_couponAppliedMessage(String code, String amount) {
+    return 'কুপন $code প্রয়োগ হয়েছে! আপনি $amount সাশ্রয় করেছেন।';
+  }
+
+  @override
+  String get banner_couponAppliedTitle => 'কুপন প্রয়োগ হয়েছে';
+
+  @override
+  String get banner_couponNotApplicableTitle => 'কুপন প্রযোজ্য নয়';
+
+  @override
+  String get banner_couponRequiredMessage =>
+      'প্রয়োগ করতে অনুগ্রহ করে একটি কুপন কোড লিখুন।';
+
+  @override
+  String get banner_couponRequiredTitle => 'কুপন প্রয়োজন';
+
+  @override
+  String get banner_cropBannerTitle => 'ব্যানার ক্রপ করুন (2:1)';
+
+  @override
+  String banner_designBannerForPlan(int days) {
+    return '$days-দিনের প্ল্যানের জন্য আপনার ব্যানার ডিজাইন করুন';
+  }
+
+  @override
+  String get banner_displayOnlyInfo =>
+      'আপনার ব্যানার বাটন ছাড়াই দেখাবে। ঘোষণা এবং ব্র্যান্ড সচেতনতার জন্য ভালো।';
+
+  @override
+  String get banner_enterBannerTitleError => 'ব্যানার শিরোনাম লিখুন';
+
+  @override
+  String get banner_enterCouponCode => 'কুপন কোড লিখুন';
+
+  @override
+  String get banner_enterPhoneNumber => 'ফোন নম্বর লিখুন';
+
+  @override
+  String get banner_enterTitleToContinue =>
+      'এগিয়ে যেতে একটি ব্যানার শিরোনাম লিখুন';
+
+  @override
+  String get banner_enterValid10DigitNumber => 'একটি বৈধ ১০-অঙ্কের নম্বর লিখুন';
+
+  @override
+  String get banner_enterValidPhoneNumber => 'একটি বৈধ ফোন নম্বর লিখুন';
+
+  @override
+  String get banner_enterWebsiteLink => 'আপনার ওয়েবসাইটের লিঙ্ক লিখুন';
+
+  @override
+  String get banner_enterWhatsappNumber => 'আপনার WhatsApp নম্বর লিখুন';
+
+  @override
+  String banner_freeOnDate(String date) {
+    return '$date-এ খালি';
+  }
+
+  @override
+  String get banner_globalAllUsers => 'গ্লোবাল (সকল ব্যবহারকারী)';
+
+  @override
+  String get banner_howBannerLooks =>
+      'হোম স্ক্রিনে আপনার ব্যানারটি দেখতে এমন হবে।';
+
+  @override
+  String get banner_livePreviewTapToChange =>
+      'লাইভ প্রিভিউ। ছবি পরিবর্তন করতে ব্যানারে ট্যাপ করুন।';
+
+  @override
+  String get banner_locationRequiredMessage =>
+      'অনুগ্রহ করে Google Live Map থেকে কমপক্ষে ১টি অবস্থান নির্বাচন করুন।';
+
+  @override
+  String get banner_locationRequiredTitle => 'অবস্থান প্রয়োজন';
+
+  @override
+  String get banner_noSlide => 'কোনো স্লাইড নেই';
+
+  @override
+  String get banner_notEligibleForPlan => 'এই প্ল্যানের জন্য প্রযোজ্য নয়';
+
+  @override
+  String get banner_notInPlan => 'প্ল্যানে নেই';
+
+  @override
+  String get banner_paymentCancelledOrFailed =>
+      'পেমেন্ট বাতিল বা ব্যর্থ হয়েছে';
+
+  @override
+  String get banner_phoneNumberLabel => 'ফোন নম্বর';
+
+  @override
+  String get banner_pickLocationsOnMap =>
+      'Google Live Map-এ অবস্থান নির্বাচন করুন';
+
+  @override
+  String get banner_readyMessageHint =>
+      'হ্যালো, আমি আপনার অফার সম্পর্কে জানতে চাই';
+
+  @override
+  String get banner_readyMessageLabel => 'প্রস্তুত বার্তা';
+
+  @override
+  String get banner_renewAndSelectSlot => 'রিনিউ করুন ও স্লট নির্বাচন করুন';
+
+  @override
+  String banner_saveOnPlan(String amount) {
+    return 'এই প্ল্যানে $amount সাশ্রয় করুন';
+  }
+
+  @override
+  String banner_scopeWise(String scope) {
+    return '$scope অনুযায়ী';
+  }
+
+  @override
+  String get banner_searchCountryOrCode => 'দেশ বা কোড খুঁজুন';
+
+  @override
+  String banner_selectAtLeastOneScope(String scope) {
+    return 'এগিয়ে যেতে অনুগ্রহ করে মানচিত্র থেকে কমপক্ষে ১টি $scope নির্বাচন করুন।';
+  }
+
+  @override
+  String get banner_shortDescriptionHint => 'আপনার অফার সম্পর্কে এক লাইন';
+
+  @override
+  String get banner_shortDescriptionLabel => 'সংক্ষিপ্ত বিবরণ';
+
+  @override
+  String get banner_slideRequiredMessage =>
+      'অনুগ্রহ করে একটি উপলব্ধ স্লাইড স্লট নির্বাচন করুন।';
+
+  @override
+  String get banner_slideRequiredTitle => 'স্লাইড প্রয়োজন';
+
+  @override
+  String get banner_slotAvailabilityErrorTitle => 'স্লট প্রাপ্যতা ত্রুটি';
+
+  @override
+  String get banner_sponsoredBadge => 'স্পনসর্ড';
+
+  @override
+  String get banner_startDateLabel => 'শুরুর তারিখ';
+
+  @override
+  String get banner_tapAvailableSlideBelow => 'নিচে উপলব্ধ স্লাইডে ট্যাপ করুন';
+
+  @override
+  String get banner_weAddHttps => 'আমরা আপনার জন্য https:// যোগ করে দেব।';
+
+  @override
+  String get banner_websiteLinkLabel => 'ওয়েবসাইট লিঙ্ক';
+
+  @override
+  String get banner_whatsappNumberLabel => 'WhatsApp নম্বর';
+
+  @override
+  String get banner_whenSomeoneTaps => 'কেউ ব্যানারে ট্যাপ করলে';
+
+  @override
+  String banner_yourBannerHomeSlide(int slot) {
+    return 'আপনার ব্যানার · হোম স্লাইড $slot';
+  }
 }

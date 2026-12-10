@@ -188,8 +188,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     if (code.isEmpty) {
       await BannerStatusDialog.showInfo(
         context,
-        title: 'Coupon Required',
-        message: 'Please enter a coupon code to apply.',
+        title: context.l10n.banner_couponRequiredTitle,
+        message: context.l10n.banner_couponRequiredMessage,
       );
       return;
     }
@@ -209,15 +209,17 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       });
       await BannerStatusDialog.showSuccess(
         context,
-        title: 'Coupon Applied',
-        message:
-            'Coupon ${res.code} applied! You saved ${widget.plan.pricing.formatAmount(res.discountAmount)}.',
+        title: context.l10n.banner_couponAppliedTitle,
+        message: context.l10n.banner_couponAppliedMessage(
+          res.code,
+          widget.plan.pricing.formatAmount(res.discountAmount),
+        ),
       );
     } catch (e) {
       if (mounted) {
         await BannerStatusDialog.showError(
           context,
-          title: 'Coupon Not Applicable',
+          title: context.l10n.banner_couponNotApplicableTitle,
           message: e,
         );
       }
@@ -287,7 +289,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         setState(() => _loadingSlots = false);
         BannerStatusDialog.showError(
           context,
-          title: 'Slot Availability Error',
+          title: context.l10n.banner_slotAvailabilityErrorTitle,
           message: e,
         );
       }
@@ -323,13 +325,13 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       aspectRatio: const CropAspectRatio(ratioX: 2, ratioY: 1),
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: 'Crop Banner (2:1)',
+          toolbarTitle: context.l10n.banner_cropBannerTitle,
           toolbarColor: ToggleThemeData.darkPurple,
           toolbarWidgetColor: AppColors.white,
           lockAspectRatio: true,
         ),
         IOSUiSettings(
-          title: 'Crop Banner (2:1)',
+          title: context.l10n.banner_cropBannerTitle,
           aspectRatioLockEnabled: true,
         ),
       ],
@@ -380,24 +382,24 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     if (_targetScope != 'all' && _selectedLocations.isEmpty) {
       await BannerStatusDialog.showInfo(
         context,
-        title: 'Location Required',
-        message: 'Please select at least 1 location from Google Live Map.',
+        title: context.l10n.banner_locationRequiredTitle,
+        message: context.l10n.banner_locationRequiredMessage,
       );
       return;
     }
     if (_selectedSlot == null) {
       await BannerStatusDialog.showInfo(
         context,
-        title: 'Slide Required',
-        message: 'Please select an available slide slot.',
+        title: context.l10n.banner_slideRequiredTitle,
+        message: context.l10n.banner_slideRequiredMessage,
       );
       return;
     }
     if (!_isRenew && _pickedImage == null) {
       await BannerStatusDialog.showInfo(
         context,
-        title: 'Banner Image Required',
-        message: 'Please upload a banner image before continuing.',
+        title: context.l10n.banner_bannerImageRequiredTitle,
+        message: context.l10n.banner_bannerImageRequiredMessage,
       );
       return;
     }
@@ -494,18 +496,18 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           final clearAndRetry = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Unpaid Drafts Limit Reached'),
-              content: const Text(
-                'You have 2 old unpaid banner drafts holding slots. Cancel those unpaid drafts and continue with this banner?',
+              title: Text(ctx.l10n.banner_unpaidDraftsLimitTitle),
+              content: Text(
+                ctx.l10n.banner_unpaidDraftsLimitMessage,
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Not Now'),
+                  child: Text(ctx.l10n.common_notNow),
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Cancel Old Drafts & Retry'),
+                  child: Text(ctx.l10n.banner_cancelOldDraftsRetry),
                 ),
               ],
             ),
@@ -518,7 +520,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               if (mounted) {
                 await BannerStatusDialog.showError(
                   context,
-                  title: 'Could Not Clear Drafts',
+                  title: context.l10n.banner_couldNotClearDraftsTitle,
                   message: clearErr,
                 );
               }
@@ -527,7 +529,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         } else {
           await BannerStatusDialog.showError(
             context,
-            title: 'Checkout Failed',
+            title: context.l10n.banner_checkoutFailedTitle,
             message: errStr,
           );
         }
@@ -665,7 +667,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       await _openBannerPendingScreen();
     } else {
       await _openBannerFailedScreen(
-        response.message ?? 'Payment cancelled or failed',
+        response.message ?? context.l10n.banner_paymentCancelledOrFailed,
       );
     }
   }
@@ -679,8 +681,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     if (_selectedSlot == null) {
       BannerStatusDialog.showInfo(
         context,
-        title: 'Slide Required',
-        message: 'Please select an available slide slot.',
+        title: context.l10n.banner_slideRequiredTitle,
+        message: context.l10n.banner_slideRequiredMessage,
       );
       return;
     }
@@ -708,19 +710,21 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
   String? _destinationErrorText() {
     if (!_showBannerValidation || _ctaType == 'none') return null;
     if (_ctaType == 'website') {
-      return _urlCtrl.text.trim().isEmpty ? 'Enter your website link' : null;
+      return _urlCtrl.text.trim().isEmpty
+          ? context.l10n.banner_enterWebsiteLink
+          : null;
     }
     final digits = _phoneCtrl.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) {
       return _ctaType == 'whatsapp'
-          ? 'Enter your WhatsApp number'
-          : 'Enter your phone number';
+          ? context.l10n.banner_enterWhatsappNumber
+          : context.l10n.banner_enterPhoneNumber;
     }
     if (_selectedDialCode == '+91' && digits.length != 10) {
-      return 'Enter a valid 10-digit number';
+      return context.l10n.banner_enterValid10DigitNumber;
     }
     if (digits.length < 6) {
-      return 'Enter a valid phone number';
+      return context.l10n.banner_enterValidPhoneNumber;
     }
     return null;
   }
@@ -730,7 +734,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     if (messenger == null) {
       BannerStatusDialog.showInfo(
         context,
-        title: 'Check Your Details',
+        title: context.l10n.banner_checkYourDetailsTitle,
         message: message,
       );
       return;
@@ -777,15 +781,15 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     final missingTitle = _titleCtrl.text.trim().isEmpty;
 
     if (missingImage && missingTitle) {
-      _showDarkValidationToast('Add a banner image and title to continue');
+      _showDarkValidationToast(context.l10n.banner_addImageAndTitleToContinue);
       return;
     }
     if (missingImage) {
-      _showDarkValidationToast('Add a banner image to continue');
+      _showDarkValidationToast(context.l10n.banner_addImageToContinue);
       return;
     }
     if (missingTitle) {
-      _showDarkValidationToast('Enter a banner title to continue');
+      _showDarkValidationToast(context.l10n.banner_enterTitleToContinue);
       return;
     }
     final destErr = _destinationErrorText();
@@ -885,7 +889,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            _isRenew ? 'Renew & Select Slot' : 'Book Banner Slot',
+            _isRenew
+                ? context.l10n.banner_renewAndSelectSlot
+                : context.l10n.banner_bookBannerSlot,
             style: TextStyle(
               fontSize: 18.sp,
               fontFamily: FontFamily.interBold,
@@ -896,7 +902,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           SizedBox(height: 1.h),
           Text(
             _currentStep == _BookStep.banner
-                ? 'Design your banner for the ${widget.plan.durationDays}-day plan'
+                ? context.l10n.banner_designBannerForPlan(
+                    widget.plan.durationDays,
+                  )
                 : '${widget.plan.name} · ${pricing.formatAmount(pricing.totalAmount)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -940,7 +948,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 Row(
                   children: [
                     Text(
-                      'Choose a slide',
+                      context.l10n.banner_chooseASlide,
                       style: TextStyle(
                         fontSize: 14.5.sp,
                         fontFamily: FontFamily.interBold,
@@ -958,7 +966,12 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                           borderRadius: BorderRadius.circular(20.r),
                         ),
                         child: Text(
-                          '${_availability!.slots.where((s) => s.available).length} of ${_availability!.slots.length} available',
+                          context.l10n.banner_slotsAvailableCount(
+                            _availability!.slots
+                                .where((s) => s.available)
+                                .length,
+                            _availability!.slots.length,
+                          ),
                           style: TextStyle(
                             fontSize: 11.sp,
                             fontFamily: FontFamily.interSemiBold,
@@ -987,7 +1000,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         ),
         // Continue button
         _buildBottomButton(
-          label: _isRenew ? 'Confirm & Pay →' : 'Continue to banner →',
+          label: _isRenew
+              ? context.l10n.banner_confirmAndPayArrow
+              : context.l10n.banner_continueToBannerArrow,
           onTap: _hasValidTargeting ? _continueFromSlot : null,
           isLoading: false,
         ),
@@ -1028,7 +1043,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               ),
               SizedBox(width: 5.w),
               Text(
-                'Home screen preview',
+                context.l10n.banner_homeScreenPreview,
                 style: TextStyle(
                   fontSize: 11.5.sp,
                   fontFamily: FontFamily.interSemiBold,
@@ -1046,7 +1061,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  hasSelection ? 'Slide $_selectedSlot' : 'No slide',
+                  hasSelection
+                      ? context.l10n.banner_slideOnly(_selectedSlot!)
+                      : context.l10n.banner_noSlide,
                   style: TextStyle(
                     fontSize: 10.5.sp,
                     fontFamily: FontFamily.interBold,
@@ -1093,8 +1110,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 SizedBox(height: 5.h),
                 Text(
                   hasSelection
-                      ? 'Your Banner · Home Slide $_selectedSlot'
-                      : 'Tap an available slide below',
+                      ? context.l10n.banner_yourBannerHomeSlide(_selectedSlot!)
+                      : context.l10n.banner_tapAvailableSlideBelow,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1171,7 +1188,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             ),
             SizedBox(width: 10.w),
             Text(
-              'Start date',
+              context.l10n.banner_startDateLabel,
               style: TextStyle(
                 fontSize: 13.5.sp,
                 fontFamily: FontFamily.interBold,
@@ -1220,8 +1237,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
     String scopeLabel(String scope) {
       return scope == 'all'
-          ? 'Global (All Users)'
-          : '${scope.toUpperCase()} Wise';
+          ? context.l10n.banner_globalAllUsers
+          : context.l10n.banner_scopeWise(scope.toUpperCase());
     }
 
     return Container(
@@ -1353,9 +1370,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 ),
                 label: Text(
                   _selectedLocations.isEmpty
-                      ? 'Pick Locations on Google Live Map'
-                      : 'Add / Edit Locations on Google Map '
-                          '(${_selectedLocations.length})',
+                      ? context.l10n.banner_pickLocationsOnMap
+                      : context.l10n.banner_addEditLocationsOnMap(
+                          _selectedLocations.length,
+                        ),
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontFamily: FontFamily.interSemiBold,
@@ -1376,8 +1394,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   SizedBox(width: 6.w),
                   Expanded(
                     child: Text(
-                      'Please select at least 1 $_targetScope '
-                      'from the map to continue.',
+                      context.l10n.banner_selectAtLeastOneScope(
+                        _targetScope,
+                      ),
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontFamily: FontFamily.interMedium,
@@ -1441,9 +1460,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             ] else ...[
               SizedBox(height: 6.h),
               Text(
-                'Tap above to select one or more '
-                '${_targetScope.toUpperCase()} locations '
-                'from Google Live Map.',
+                context.l10n.banner_tapAboveSelectLocations(
+                  _targetScope.toUpperCase(),
+                ),
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontFamily: FontFamily.interRegular,
@@ -1460,8 +1479,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   Icons.refresh_rounded,
                   size: 18,
                 ),
-                label: const Text(
-                  'Check Area Slot Availability',
+                label: Text(
+                  context.l10n.banner_checkAreaSlotAvailability,
                 ),
               ),
             ),
@@ -1580,7 +1599,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 SizedBox(width: 7.w),
                 Expanded(
                   child: Text(
-                    'Slide ${slot.slotNumber}',
+                    context.l10n.banner_slideOnly(slot.slotNumber),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1607,10 +1626,12 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               ),
               child: Text(
                 available
-                    ? 'Available'
+                    ? context.l10n.banner_available
                     : (!slot.planAllowed
-                        ? 'Not in plan'
-                        : 'Free ${slot.nextAvailableDate}'),
+                        ? context.l10n.banner_notInPlan
+                        : context.l10n.banner_freeOnDate(
+                            slot.nextAvailableDate ?? '',
+                          )),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1649,7 +1670,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 _buildUploadBox(),
                 SizedBox(height: 16.h),
                 Text(
-                  'Banner text',
+                  context.l10n.banner_bannerTextHeading,
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: FontFamily.interBold,
@@ -1658,7 +1679,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   ),
                 ),
                 SizedBox(height: 8.h),
-                _bannerFieldLabel('Banner title'),
+                _bannerFieldLabel(context.l10n.banner_bannerTitleLabel),
                 SizedBox(height: 6.h),
                 TextFormField(
                   controller: _titleCtrl,
@@ -1670,7 +1691,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     color: AppColors.authTextNavy,
                   ),
                   decoration: _bannerInputDecoration(
-                    hint: 'e.g. Winter sale on school bags',
+                    hint: context.l10n.banner_bannerTitleHint,
                     prefixText: 'T',
                     counter: '${_titleCtrl.text.length}/40',
                     hasError: hasTitleError,
@@ -1679,7 +1700,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 if (hasTitleError) ...[
                   SizedBox(height: 4.h),
                   Text(
-                    'Enter a banner title',
+                    context.l10n.banner_enterBannerTitleError,
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       fontFamily: FontFamily.interMedium,
@@ -1688,7 +1709,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   ),
                 ],
                 SizedBox(height: 10.h),
-                _bannerFieldLabel('Short description', optional: true),
+                _bannerFieldLabel(
+                  context.l10n.banner_shortDescriptionLabel,
+                  optional: true,
+                ),
                 SizedBox(height: 6.h),
                 TextFormField(
                   controller: _descCtrl,
@@ -1700,14 +1724,14 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     color: AppColors.authTextNavy,
                   ),
                   decoration: _bannerInputDecoration(
-                    hint: 'One line about your offer',
+                    hint: context.l10n.banner_shortDescriptionHint,
                     icon: Icons.notes_rounded,
                     counter: '${_descCtrl.text.length}/80',
                   ),
                 ),
                 SizedBox(height: 16.h),
                 Text(
-                  'When someone taps the banner',
+                  context.l10n.banner_whenSomeoneTaps,
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: FontFamily.interBold,
@@ -1805,7 +1829,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Text(
-                              'Sponsored',
+                              context.l10n.banner_sponsoredBadge,
                               style: TextStyle(
                                 fontSize: 10.sp,
                                 fontFamily: FontFamily.interSemiBold,
@@ -1836,7 +1860,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                                     size: 12.sp, color: AppColors.white),
                                 SizedBox(width: 4.w),
                                 Text(
-                                  'Change',
+                                  context.l10n.banner_changeButton,
                                   style: TextStyle(
                                     fontSize: 11.sp,
                                     fontFamily: FontFamily.interSemiBold,
@@ -1975,7 +1999,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                         ),
                         SizedBox(height: 8.h),
                         Text(
-                          'Add banner image',
+                          context.l10n.banner_addBannerImage,
                           style: TextStyle(
                             fontSize: 13.5.sp,
                             fontFamily: FontFamily.interBold,
@@ -2000,10 +2024,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         SizedBox(height: 6.h),
         Text(
           hasImageError
-              ? 'Add a banner image to continue'
+              ? context.l10n.banner_addImageToContinue
               : (hasImage
-                  ? 'Live preview. Tap the banner to change the image.'
-                  : 'This is how your banner will look on the home screen.'),
+                  ? context.l10n.banner_livePreviewTapToChange
+                  : context.l10n.banner_howBannerLooks),
           style: TextStyle(
             fontSize: hasImageError ? 12.sp : 11.5.sp,
             fontFamily: hasImageError
@@ -2026,8 +2050,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             Expanded(
               child: _buildActionTile(
                 type: 'website',
-                title: 'Website',
-                subtitle: 'Opens a link',
+                title: context.l10n.banner_actionWebsiteTitle,
+                subtitle: context.l10n.banner_actionWebsiteSubtitle,
                 icon: Icons.language_rounded,
                 iconColor: AppColors.primaryDarkblue,
                 iconBg: AppColors.authIconBgCircle,
@@ -2037,8 +2061,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             Expanded(
               child: _buildActionTile(
                 type: 'whatsapp',
-                title: 'WhatsApp',
-                subtitle: 'Starts a chat',
+                title: context.l10n.banner_actionWhatsappTitle,
+                subtitle: context.l10n.banner_actionWhatsappSubtitle,
                 icon: Icons.chat_bubble_outline_rounded,
                 svgAsset: Assets.svg.whatsapp,
                 iconColor: const Color(0xFF16A34A),
@@ -2053,8 +2077,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             Expanded(
               child: _buildActionTile(
                 type: 'phone',
-                title: 'Phone call',
-                subtitle: 'Dials your number',
+                title: context.l10n.banner_actionPhoneTitle,
+                subtitle: context.l10n.banner_actionPhoneSubtitle,
                 icon: Icons.phone_in_talk_outlined,
                 iconColor: AppColors.primaryDarkblue,
                 iconBg: AppColors.authIconBgCircle,
@@ -2064,8 +2088,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             Expanded(
               child: _buildActionTile(
                 type: 'none',
-                title: 'Display only',
-                subtitle: 'No button',
+                title: context.l10n.banner_actionDisplayOnlyTitle,
+                subtitle: context.l10n.banner_actionDisplayOnlySubtitle,
                 icon: Icons.visibility_outlined,
                 iconColor: AppColors.primaryDarkblue,
                 iconBg: AppColors.authIconBgCircle,
@@ -2200,7 +2224,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             SizedBox(width: 10.w),
             Expanded(
               child: Text(
-                'Your banner shows without a button. Good for announcements and brand awareness.',
+                context.l10n.banner_displayOnlyInfo,
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontFamily: FontFamily.interRegular,
@@ -2225,7 +2249,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_ctaType == 'website') ...[
-          _bannerFieldLabel('Website link'),
+          _bannerFieldLabel(context.l10n.banner_websiteLinkLabel),
           SizedBox(height: 6.h),
           TextFormField(
             controller: _urlCtrl,
@@ -2244,7 +2268,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           ),
           SizedBox(height: 4.h),
           Text(
-            destErr ?? 'We add https:// for you.',
+            destErr ?? context.l10n.banner_weAddHttps,
             style: TextStyle(
               fontSize: 11.5.sp,
               fontFamily: FontFamily.interRegular,
@@ -2255,7 +2279,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           ),
         ] else ...[
           _bannerFieldLabel(
-            _ctaType == 'whatsapp' ? 'WhatsApp number' : 'Phone number',
+            _ctaType == 'whatsapp'
+                ? context.l10n.banner_whatsappNumberLabel
+                : context.l10n.banner_phoneNumberLabel,
           ),
           SizedBox(height: 6.h),
           _buildCountryPhoneField(hasError: destErr != null),
@@ -2272,7 +2298,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           ],
           if (_ctaType == 'whatsapp') ...[
             SizedBox(height: 10.h),
-            _bannerFieldLabel('Ready message', optional: true),
+            _bannerFieldLabel(context.l10n.banner_readyMessageLabel, optional: true),
             SizedBox(height: 6.h),
             TextFormField(
               controller: _waMessageCtrl,
@@ -2283,13 +2309,13 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 color: AppColors.authTextNavy,
               ),
               decoration: _bannerInputDecoration(
-                hint: 'Hi, I want to know about your offer',
+                hint: context.l10n.banner_readyMessageHint,
               ),
             ),
           ],
         ],
         SizedBox(height: 10.h),
-        _bannerFieldLabel('Button text'),
+        _bannerFieldLabel(context.l10n.banner_buttonTextLabel),
         SizedBox(height: 6.h),
         TextFormField(
           controller: _ctaCtrl,
@@ -2391,7 +2417,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               fontFamily: FontFamily.interRegular,
             ),
             searchDecoration: InputDecoration(
-              hintText: 'Search country or code',
+              hintText: context.l10n.banner_searchCountryOrCode,
               prefixIcon: Icon(
                 Icons.search_rounded,
                 size: 18.sp,
@@ -2447,7 +2473,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 focusedBorder: InputBorder.none,
                 hintText: _selectedDialCode == '+91'
                     ? '98XXX XXXXX'
-                    : 'Enter phone number',
+                    : context.l10n.banner_enterPhoneNumber,
                 hintStyle: TextStyle(
                   fontSize: 13.sp,
                   color: AppColors.primaryThreeElementText,
@@ -2485,7 +2511,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
               ),
               SizedBox(width: 6.w),
               Text(
-                'Apply Coupon',
+                context.l10n.banner_applyCoupon,
                 style: TextStyle(
                   fontSize: 13.5.sp,
                   fontFamily: FontFamily.interBold,
@@ -2510,7 +2536,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(
-                      '${_appliedCoupon!.code} applied • Saved ${pricing.formatAmount(_appliedCoupon!.discountAmount)}',
+                      context.l10n.banner_couponAppliedSaved(
+                        _appliedCoupon!.code,
+                        pricing.formatAmount(_appliedCoupon!.discountAmount),
+                      ),
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
@@ -2520,9 +2549,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   ),
                   TextButton(
                     onPressed: _removeCoupon,
-                    child: const Text(
-                      'Remove',
-                      style: TextStyle(color: Colors.red),
+                    child: Text(
+                      context.l10n.common_remove,
+                      style: const TextStyle(color: Colors.red),
                     ),
                   ),
                 ],
@@ -2536,7 +2565,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                     controller: _couponCtrl,
                     textCapitalization: TextCapitalization.characters,
                     decoration: _bannerInputDecoration(
-                      hint: 'Enter coupon code',
+                      hint: context.l10n.banner_enterCouponCode,
                       icon: Icons.confirmation_number_outlined,
                     ),
                   ),
@@ -2564,7 +2593,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Apply'),
+                        : Text(context.l10n.safety_apply),
                   ),
                 ),
               ],
@@ -2575,7 +2604,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           ] else if (_eligibleCoupons.isNotEmpty) ...[
             SizedBox(height: 12.h),
             Text(
-              'Available Coupons',
+              context.l10n.walkiePlan_detailsAvailableCoupons,
               style: TextStyle(
                 fontSize: 12.sp,
                 fontFamily: FontFamily.interSemiBold,
@@ -2621,8 +2650,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                           SizedBox(height: 2.h),
                           Text(
                             c.eligible
-                                ? 'Save ${pricing.formatAmount(c.discountAmount)} on this plan'
-                                : (c.reason ?? 'Not eligible for this plan'),
+                                ? context.l10n.banner_saveOnPlan(
+                                    pricing.formatAmount(c.discountAmount),
+                                  )
+                                : (c.reason ??
+                                    context.l10n.banner_notEligibleForPlan),
                             style: TextStyle(
                               fontSize: 11.sp,
                               color: c.eligible
@@ -2638,7 +2670,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                           ? null
                           : () => _applyCouponCode(c.code),
                       child: Text(
-                        isApplied ? 'Applied ✓' : 'Apply',
+                        isApplied
+                            ? context.l10n.banner_appliedCheck
+                            : context.l10n.safety_apply,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: isApplied
@@ -2763,7 +2797,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                               ),
                               SizedBox(width: 8.w),
                               Text(
-                                'Processing...',
+                                context.l10n.att_processing,
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontFamily: FontFamily.interBold,
@@ -2773,7 +2807,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                             ],
                           )
                         : Text(
-                            'Continue to pay',
+                            context.l10n.banner_continueToPay,
                             style: TextStyle(
                               fontSize: 14.5.sp,
                               fontFamily: FontFamily.interBold,
@@ -2993,7 +3027,7 @@ class _PayConfirmSheet extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    'Confirm and pay',
+                    context.l10n.banner_confirmAndPayTitle,
                     style: TextStyle(
                       fontSize: 17.sp,
                       fontFamily: FontFamily.interBold,
@@ -3056,21 +3090,32 @@ class _PayConfirmSheet extends StatelessWidget {
               SizedBox(height: 10.h),
 
               // Plan summary rows
-              _summaryRow('Plan', plan.name),
+              _summaryRow(context.l10n.banner_stepPlan, plan.name),
               SizedBox(height: 6.h),
-              _summaryRow('Home slide', 'Slide $selectedSlot'),
+              _summaryRow(
+                context.l10n.banner_homeSlideLabel,
+                context.l10n.banner_slideOnly(selectedSlot),
+              ),
               SizedBox(height: 6.h),
-              _summaryRow('Runs', '$startDate – $endDate 2026'),
+              _summaryRow(
+                context.l10n.banner_runsLabel,
+                '$startDate – $endDate 2026',
+              ),
 
               SizedBox(height: 10.h),
               Divider(height: 1, color: ToggleThemeData.GreyShade),
               SizedBox(height: 10.h),
 
               // Payment rows
-              _summaryRow('Plan subtotal', p.formatAmount(p.baseAmount)),
+              _summaryRow(
+                context.l10n.banner_planSubtotal,
+                p.formatAmount(p.baseAmount),
+              ),
               SizedBox(height: 6.h),
               _summaryRow(
-                'GST (${p.gstPercent.toStringAsFixed(0)}%)',
+                context.l10n.banner_gstPercentLabel(
+                  p.gstPercent.toStringAsFixed(0),
+                ),
                 p.formatAmount(p.gstAmount),
               ),
               SizedBox(height: 10.h),
@@ -3086,7 +3131,7 @@ class _PayConfirmSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Total payable',
+                      context.l10n.banner_totalPayable,
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontFamily: FontFamily.interBold,
@@ -3137,7 +3182,9 @@ class _PayConfirmSheet extends StatelessWidget {
                             Icon(Icons.lock_outline_rounded, size: 17.sp),
                             SizedBox(width: 8.w),
                             Text(
-                              'Pay ${p.formatAmount(p.totalAmount)} and submit',
+                              context.l10n.banner_payAndSubmit(
+                                p.formatAmount(p.totalAmount),
+                              ),
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontFamily: FontFamily.interBold,
@@ -3151,7 +3198,7 @@ class _PayConfirmSheet extends StatelessWidget {
               SizedBox(height: 6.h),
               Center(
                 child: Text(
-                  'Secure payment · Track it in My Ads',
+                  context.l10n.banner_securePaymentTrackMyAds,
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontFamily: FontFamily.interRegular,

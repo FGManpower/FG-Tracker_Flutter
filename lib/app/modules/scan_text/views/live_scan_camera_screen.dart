@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/scan_text/services/scan_text_service.dart';
 import 'package:fgtracker/app/modules/scan_text/views/scan_text_result_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 /// Full-screen iOS Live Text Scanner screen ("msg type jese").
 /// Displays a clean Message Bubble at the top showing the scanned text in real-time,
@@ -98,7 +99,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
           _isInitializing = false;
           _permissionDenied = true;
           _errorMessage =
-              "Camera permission permanently denied. Please allow in Settings.";
+              context.l10n.scanText_cameraPermissionPermanentlyDenied;
         });
         return;
       } else if (!status.isGranted) {
@@ -106,8 +107,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
         setState(() {
           _isInitializing = false;
           _permissionDenied = true;
-          _errorMessage =
-              "Camera permission denied. Please allow camera access to scan text.";
+          _errorMessage = context.l10n.scanText_cameraPermissionDenied;
         });
         return;
       }
@@ -117,7 +117,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
         if (!mounted) return;
         setState(() {
           _isInitializing = false;
-          _errorMessage = "No camera found on this device.";
+          _errorMessage = context.l10n.chat_noCameraFound;
         });
         return;
       }
@@ -133,7 +133,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
       if (!mounted) return;
       setState(() {
         _isInitializing = false;
-        _errorMessage = "Camera preview failed to start. Please try again.";
+        _errorMessage = context.l10n.scanText_cameraPreviewFailed;
       });
     }
   }
@@ -164,7 +164,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
       if (!mounted) return;
       setState(() {
         _isInitializing = false;
-        _errorMessage = "Failed to start camera preview.";
+        _errorMessage = context.l10n.scanText_failedStartPreview;
       });
     }
   }
@@ -192,7 +192,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
     if (_isScanning) return;
 
     if (controller == null || !controller.value.isInitialized) {
-      Utils().fluttertoast("Camera is not ready");
+      Utils().fluttertoast(context.l10n.scanText_cameraNotReady);
       return;
     }
 
@@ -214,7 +214,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
 
       final trimmed = text.trim();
       if (trimmed.isEmpty) {
-        Utils().fluttertoast("No text found, try again with clear photo");
+        Utils().fluttertoast(context.l10n.scanText_noTextFound);
         return;
       }
 
@@ -255,7 +255,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
       if (mounted) {
         setState(() => _isScanning = false);
       }
-      Utils().fluttertoast("No text found, try again with clear photo");
+      Utils().fluttertoast(appL10n.scanText_noTextFound);
     }
   }
 
@@ -282,7 +282,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
 
       final trimmed = text.trim();
       if (trimmed.isEmpty) {
-        Utils().fluttertoast("No text found, try again with clear photo");
+        Utils().fluttertoast(context.l10n.scanText_noTextFound);
         return;
       }
 
@@ -321,7 +321,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
       if (mounted) {
         setState(() => _isScanning = false);
       }
-      Utils().fluttertoast("No text found, try again with clear photo");
+      Utils().fluttertoast(appL10n.scanText_noTextFound);
     }
   }
 
@@ -388,7 +388,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              "Scan Text",
+              context.l10n.scanText_title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -422,7 +422,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
                 ),
                 SizedBox(width: 5.w),
                 Text(
-                  "Auto Detect",
+                  context.l10n.scanText_autoDetect,
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontFamily: FontFamily.interSemiBold,
@@ -449,7 +449,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
             ),
             SizedBox(height: 14.h),
             Text(
-              "Starting Camera...",
+              context.l10n.scanText_startingCamera,
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 13.sp,
@@ -475,7 +475,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
               ),
               SizedBox(height: 12.h),
               Text(
-                _errorMessage ?? "Please enable camera access.",
+                _errorMessage ?? context.l10n.scanText_enableCameraAccess,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white70,
@@ -493,7 +493,11 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
                   ),
                 ),
                 onPressed: _permissionDenied ? openAppSettings : _initializeCamera,
-                child: Text(_permissionDenied ? "Open Settings" : "Retry"),
+                child: Text(
+                  _permissionDenied
+                      ? context.l10n.chat_openSettings
+                      : context.l10n.common_retry,
+                ),
               ),
             ],
           ),
@@ -615,7 +619,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
                     ),
                     SizedBox(width: 8.w),
                     Text(
-                      "Insert",
+                      context.l10n.scanText_insert,
                       style: TextStyle(
                         fontSize: 15.5.sp,
                         fontFamily: FontFamily.interBold,
@@ -690,7 +694,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
               ),
               SizedBox(height: 12.h),
               Text(
-                "Scanning & Inserting...",
+                context.l10n.scanText_scanningAndInserting,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 14.5.sp,

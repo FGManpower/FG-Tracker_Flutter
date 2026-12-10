@@ -13,6 +13,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/scan_text/views/live_scan_camera_screen.dart';
 import 'package:fgtracker/app/modules/scan_text/views/scan_text_result_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 class ScanTextService {
   ScanTextService._();
@@ -99,7 +100,7 @@ class ScanTextService {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "Scan Text",
+                            bottomSheetContext.l10n.scanText_title,
                             style: TextStyle(
                               fontSize: 17.sp,
                               fontFamily: FontFamily.interBold,
@@ -109,7 +110,7 @@ class ScanTextService {
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            "Select photo source to scan text",
+                            bottomSheetContext.l10n.scanText_selectPhotoSource,
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontFamily: FontFamily.interRegular,
@@ -124,8 +125,8 @@ class ScanTextService {
                 SizedBox(height: 20.h),
                 _buildSourceTile(
                   icon: Icons.camera_alt_rounded,
-                  title: "Take Photo with Camera",
-                  subtitle: "Capture photo of document, paper, book or screen",
+                  title: bottomSheetContext.l10n.scanText_takePhotoTitle,
+                  subtitle: bottomSheetContext.l10n.scanText_takePhotoSubtitle,
                   onTap: () {
                     Navigator.pop(bottomSheetContext, ImageSource.camera);
                   },
@@ -133,8 +134,9 @@ class ScanTextService {
                 SizedBox(height: 10.h),
                 _buildSourceTile(
                   icon: Icons.photo_library_rounded,
-                  title: "Choose from Gallery",
-                  subtitle: "Select any existing photo from your device",
+                  title: bottomSheetContext.l10n.scanText_chooseGalleryTitle,
+                  subtitle:
+                      bottomSheetContext.l10n.scanText_chooseGallerySubtitle,
                   onTap: () {
                     Navigator.pop(bottomSheetContext, ImageSource.gallery);
                   },
@@ -232,7 +234,7 @@ class ScanTextService {
         final status = await Permission.camera.status;
         if (status.isPermanentlyDenied) {
           _showPermissionDeniedDialog(
-            "Camera permission permanently denied. Please allow camera in Settings.",
+            appL10n.scanText_cameraPermissionPermanentlyDeniedLong,
             openSettings: true,
           );
           return null;
@@ -241,13 +243,13 @@ class ScanTextService {
           final req = await Permission.camera.request();
           if (req.isPermanentlyDenied) {
             _showPermissionDeniedDialog(
-              "Camera permission permanently denied. Please allow camera in Settings.",
+              appL10n.scanText_cameraPermissionPermanentlyDeniedLong,
               openSettings: true,
             );
             return null;
           } else if (!req.isGranted) {
             Utils().fluttertoast(
-              "Camera permission denied. Please allow camera access to scan text.",
+              appL10n.scanText_cameraPermissionDenied,
             );
             return null;
           }
@@ -265,7 +267,7 @@ class ScanTextService {
         if (e.toString().toLowerCase().contains("camera_access_denied") ||
             e.toString().toLowerCase().contains("permission")) {
           Utils().fluttertoast(
-            "Camera permission denied. Please allow camera in Settings.",
+            appL10n.scanText_cameraPermissionDeniedSettings,
           );
         }
         return null;
@@ -291,7 +293,7 @@ class ScanTextService {
 
       final trimmed = recognizedText.trim();
       if (trimmed.isEmpty) {
-        Utils().fluttertoast("No text found, try again with clear photo");
+        Utils().fluttertoast(appL10n.scanText_noTextFound);
         return null;
       }
 
@@ -299,7 +301,7 @@ class ScanTextService {
     } catch (e, stack) {
       AppLog.e('Error during capture and extract text: $e', stackTrace: stack);
       _dismissScanningDialog();
-      Utils().fluttertoast("No text found, try again with clear photo");
+      Utils().fluttertoast(appL10n.scanText_noTextFound);
       return null;
     }
   }
@@ -519,7 +521,7 @@ class ScanTextService {
                 ),
                 SizedBox(height: 18.h),
                 Text(
-                  "Scanning...",
+                  appL10n.scanText_scanningTitle,
                   style: TextStyle(
                     fontSize: 16.5.sp,
                     fontFamily: FontFamily.interBold,
@@ -529,7 +531,7 @@ class ScanTextService {
                 ),
                 SizedBox(height: 6.h),
                 Text(
-                  "Extracting text from image...",
+                  appL10n.scanText_extractingText,
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontFamily: FontFamily.interRegular,
@@ -566,7 +568,7 @@ class ScanTextService {
           borderRadius: BorderRadius.circular(16.r),
         ),
         title: Text(
-          "Permission Required",
+          appL10n.scanText_permissionRequired,
           style: TextStyle(
             fontSize: 16.sp,
             fontFamily: FontFamily.interBold,
@@ -586,7 +588,7 @@ class ScanTextService {
             onPressed: () {
               if (Get.isDialogOpen == true) Get.back();
             },
-            child: const Text("Cancel"),
+            child: Text(appL10n.common_cancel),
           ),
           if (openSettings)
             ElevatedButton(
@@ -601,7 +603,7 @@ class ScanTextService {
                 if (Get.isDialogOpen == true) Get.back();
                 openAppSettings();
               },
-              child: const Text("Open Settings"),
+              child: Text(appL10n.chat_openSettings),
             ),
         ],
       ),

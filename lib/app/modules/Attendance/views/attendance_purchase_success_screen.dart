@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_screen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -26,8 +27,8 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
     this.subscriptionId,
   });
 
-  String _formatValidTill() {
-    if (validTill == null || validTill!.isEmpty) return 'Active';
+  String _formatValidTill(BuildContext context) {
+    if (validTill == null || validTill!.isEmpty) return context.l10n.att_active;
     final dt = DateTime.tryParse(validTill!)?.toLocal();
     if (dt == null) return validTill!;
     return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
@@ -58,7 +59,7 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
               ),
               SizedBox(height: 18.h),
               Text(
-                'Payment Successful!',
+                context.l10n.att_paymentSuccessful,
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w800,
@@ -67,7 +68,7 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
               ),
               SizedBox(height: 6.h),
               Text(
-                'Your Attendance subscription is now active.',
+                context.l10n.att_subscriptionNowActive,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.sp,
@@ -85,12 +86,13 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _row('Plan', planName),
-                    _row('Seats Purchased', '$purchasedSeats members'),
-                    _row('Amount Paid',
+                    _row(context.l10n.att_plan, planName),
+                    _row(context.l10n.att_seatsPurchased,
+                        context.l10n.common_membersCount(purchasedSeats)),
+                    _row(context.l10n.att_amountPaid,
                         formatAttendanceCurrency(amountPaid, currency)),
-                    _row('Valid Till', _formatValidTill()),
-                    _row('Order ID', orderId),
+                    _row(context.l10n.att_validTill, _formatValidTill(context)),
+                    _row(context.l10n.att_orderId, orderId),
                   ],
                 ),
               ),
@@ -112,7 +114,7 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
                     if (context.mounted) Navigator.pop(context, true);
                   },
                   icon: const Icon(Icons.group_add_outlined),
-                  label: const Text('Assign Members Now'),
+                  label: Text(context.l10n.att_assignMembersNow),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryDarkblue,
                     foregroundColor: Colors.white,
@@ -125,7 +127,7 @@ class AttendancePurchaseSuccessScreen extends StatelessWidget {
               SizedBox(height: 10.h),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Done'),
+                child: Text(context.l10n.common_done),
               ),
             ],
           ),

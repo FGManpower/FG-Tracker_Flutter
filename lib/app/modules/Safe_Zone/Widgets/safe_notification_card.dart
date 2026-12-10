@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -34,12 +35,18 @@ class SafeNotificationOverlay {
         eventType == 'safe-zone-assigned' ||
         eventType == 'safe-route-assigned';
     final isZone = category == 'safe_zone';
-    final senderName = (data['senderName'] ?? (isAssignment ? 'Admin' : 'Safe Monitor')).toString();
+    final senderName = (data['senderName'] ??
+            (isAssignment ? appL10n.safety_admin : appL10n.safety_safeMonitor))
+        .toString();
     final refName = (data['referenceName'] ?? '').toString();
 
     final subtitle = isAssignment
-        ? (isZone ? 'assigned you a Safe Zone' : 'assigned you a Safe Route')
-        : (isZone ? 'Safe Zone live alert' : 'Safe Route live alert');
+        ? (isZone
+            ? appL10n.safeZone_assignedYou
+            : appL10n.safety_assignedRouteYou)
+        : (isZone
+            ? appL10n.safeZone_liveAlert
+            : appL10n.safety_routeLiveAlert);
 
     if (Get.isSnackbarOpen) {
       Get.closeCurrentSnackbar();
@@ -69,9 +76,12 @@ class SafeNotificationOverlay {
             } else {
               await SafeModuleRepo.respondToSafeRoute(refId, 'reject');
             }
-            await SafeFeedbackDialog.showSuccess('Declined', 'You declined tracking for "$refName".');
+            await SafeFeedbackDialog.showSuccess(
+              appL10n.safety_declinedTitle,
+              appL10n.safety_declinedTrackingMsg(refName),
+            );
           } catch (e) {
-            await SafeFeedbackDialog.showError('Error', e);
+            await SafeFeedbackDialog.showError(appL10n.common_error, e);
           }
         },
         onAccept: () async {
@@ -83,9 +93,12 @@ class SafeNotificationOverlay {
             } else {
               await SafeModuleRepo.respondToSafeRoute(refId, 'accept');
             }
-            await SafeFeedbackDialog.showSuccess('Accepted', 'Live tracking enabled for "$refName".');
+            await SafeFeedbackDialog.showSuccess(
+              appL10n.safety_acceptedTitle,
+              appL10n.safety_acceptedTrackingMsg(refName),
+            );
           } catch (e) {
-            await SafeFeedbackDialog.showError('Error', e);
+            await SafeFeedbackDialog.showError(appL10n.common_error, e);
           }
         },
         onDismiss: () {
@@ -229,7 +242,7 @@ class _SafeNotificationCardState extends State<_SafeNotificationCard> {
                 ),
               ),
               Text(
-                'now',
+                context.l10n.safety_now,
                 style: TextStyle(fontSize: 11.sp, color: const Color(0xFF9CA3AF)),
               ),
               SizedBox(width: 6.w),
@@ -320,7 +333,9 @@ class _SafeNotificationCardState extends State<_SafeNotificationCard> {
                       ),
                     ),
                     child: Text(
-                      widget.isAssignment ? 'Reject' : 'Dismiss',
+                      widget.isAssignment
+                          ? context.l10n.safety_reject
+                          : context.l10n.safety_dismiss,
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.sp),
                     ),
                   ),
@@ -339,7 +354,9 @@ class _SafeNotificationCardState extends State<_SafeNotificationCard> {
                       ),
                     ),
                     child: Text(
-                      widget.isAssignment ? 'Accept' : 'View Live Map',
+                      widget.isAssignment
+                          ? context.l10n.safety_accept
+                          : context.l10n.safety_viewLiveMap,
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.sp),
                     ),
                   ),

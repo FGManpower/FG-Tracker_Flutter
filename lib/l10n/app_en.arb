@@ -3142,9 +3142,15 @@
   "safeRoute_activatedSummary": "{target} • {route} • {deviation} allowed",
   "@safeRoute_activatedSummary": {
     "placeholders": {
-      "target": { "type": "String" },
-      "route": { "type": "String" },
-      "deviation": { "type": "String" }
+      "target": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      },
+      "deviation": {
+        "type": "String"
+      }
     }
   },
   "safeRoute_allowedCorridor": "Allowed corridor along route",
@@ -3154,7 +3160,9 @@
   "safeRoute_corridorAlertDesc": "An alert is sent if a member moves more than {deviation} off the selected route.",
   "@safeRoute_corridorAlertDesc": {
     "placeholders": {
-      "deviation": { "type": "String" }
+      "deviation": {
+        "type": "String"
+      }
     }
   },
   "safeRoute_createSubtitle": "4-step guided route setup",
@@ -3162,7 +3170,9 @@
   "safeRoute_failedToLoad": "Failed to load: {error}",
   "@safeRoute_failedToLoad": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "safeRoute_findingBestRoutes": "Finding best routes...",
@@ -3189,7 +3199,9 @@
   "safeRoute_selectMembersInGroupCaps": "SELECT MEMBERS IN GROUP ({count} SELECTED)",
   "@safeRoute_selectMembersInGroupCaps": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "safeRoute_selectMemberTitle": "Select Member",
@@ -3208,9 +3220,15 @@
   "safeRoute_summaryModeValue": "{mode} • {distance} km • {minutes} min",
   "@safeRoute_summaryModeValue": {
     "placeholders": {
-      "mode": { "type": "String" },
-      "distance": { "type": "String" },
-      "minutes": { "type": "int" }
+      "mode": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "safeRoute_summaryRoute": "Route",
@@ -3218,14 +3236,20 @@
   "safeRoute_summaryTargetValue": "{type}: {target}",
   "@safeRoute_summaryTargetValue": {
     "placeholders": {
-      "type": { "type": "String" },
-      "target": { "type": "String" }
+      "type": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
     }
   },
   "safeRoute_tapMapWaypoints": "Tap map to add waypoints ({count})",
   "@safeRoute_tapMapWaypoints": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "safeRoute_tapToSelectDestination": "Tap to select destination",
@@ -5494,6 +5518,12 @@
   },
   "widget_refreshPage": "Refresh the page",
   "widget_seen": "Seen",
+  "safety_noCoordinatesYet": "No coordinates yet",
+  "safeZone_changeLocationLabel": "Change Location",
+  "safeZone_radiusMetersLabel": "Radius (meters)",
+  "safeZone_zoneActiveLabel": "Zone Active",
+  "safety_liveMemberStatusCaps": "LIVE MEMBER STATUS",
+  "safeZone_searchAddressHint": "Search area, address, city or pincode...",
   "widget_seenCount": "({count})",
   "@widget_seenCount": {
     "placeholders": {
@@ -5514,5 +5544,1781 @@
     }
   },
   "widget_somethingWentWrongTitle": "Something went wrong",
-  "widget_userFallback": "User"
+  "widget_userFallback": "User",
+  "att_active": "Active",
+  "att_activePlan": "Active Plan",
+  "att_activeSchedules": "Active\nschedules",
+  "att_allSeatsUsedMessage": "All {count} seats are used. Buy extra seats below or uncheck a member to replace.",
+  "@att_allSeatsUsedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_allowedRadius": "Allowed radius",
+  "att_amount": "Amount",
+  "att_amountPaid": "Amount Paid",
+  "att_apply": "Apply",
+  "att_assignMembers": "Assign Members",
+  "att_assignMembersNow": "Assign Members Now",
+  "att_attendanceDays": "Attendance\ndays",
+  "att_attendanceHistory": "Attendance history",
+  "att_attendancePlanExpired": "Attendance Plan Expired",
+  "att_attendanceSubscription": "Attendance Subscription",
+  "att_autoPostsMinEarly": "Auto-posts {minutes} min early",
+  "@att_autoPostsMinEarly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "att_avgPresent": "Avg\npresent",
+  "att_billingIntervalDuration": "{interval} ({months}m)",
+  "@att_billingIntervalDuration": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "att_cancelSchedule": "Cancel schedule",
+  "att_cancelled": "Cancelled",
+  "att_clearSearch": "Clear search",
+  "att_confirmSafeZone": "Confirm Safe Zone",
+  "att_couldNotLoadMembers": "Could not load members: {error}",
+  "@att_couldNotLoadMembers": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "att_couldNotStartTrial": "Could Not Start Trial",
+  "att_couponCodeHint": "Coupon code (optional)",
+  "att_couponDiscount": "Coupon Discount",
+  "att_dailyPolls": "Daily polls",
+  "att_dayOfTotal": "Day {current} of {total}",
+  "@att_dayOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "att_daysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@att_daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_distanceKm": "{count} km",
+  "@att_distanceKm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_distanceMeters": "{count}m",
+  "@att_distanceMeters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_ended": "Ended",
+  "att_endedHeader": "ENDED",
+  "att_endedOn": "ended {date}",
+  "@att_endedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "att_endsOn": "Ends on",
+  "att_failed": "Failed",
+  "att_failedToLoadHistory": "Failed to Load History",
+  "att_failedToLoadMembers": "Failed to Load Members",
+  "att_failedToLoadSchedules": "Failed to Load Schedules",
+  "att_failedToLoadSummary": "Failed to Load Summary",
+  "att_fixedFieldCounts": "Fixed: {fixed} · Field: {field}",
+  "@att_fixedFieldCounts": {
+    "placeholders": {
+      "fixed": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "att_freeTrialAvailable": "7-Day Free Trial Available",
+  "att_go": "Go",
+  "att_goToMonth": "Go to {month}",
+  "@att_goToMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "att_groupGrownBuySeats": "Group Grown? Buy Additional Seats",
+  "att_locationNotFound": "Location Not Found",
+  "att_locationNotFoundMessage": "Location not found. Try a fuller address or pin it on the map.",
+  "att_manageAttendanceSeats": "Manage Attendance Seats",
+  "att_markedCount": "{count} marked",
+  "@att_markedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_member": "Member",
+  "att_memberSeatsLabel": "Member Seats:",
+  "att_memberSeatsUpdated": "Member seats updated!",
+  "att_memberSeatsUpdatedSuccess": "Member seats updated successfully!",
+  "att_monthly": "Monthly",
+  "att_monthlyReportEmptyHelper": "Monthly member attendance statistics will appear here.",
+  "att_nextMonth": "Next month",
+  "att_noAttendanceInMonth": "No attendance in {month}",
+  "@att_noAttendanceInMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "att_noGroupMembersPassed": "No group members list passed.",
+  "att_noPackagesConfigured": "No Attendance packages configured yet.",
+  "att_noReportInMonth": "No report in {month}",
+  "@att_noReportInMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "att_noSchedulesYet": "No schedules yet",
+  "att_oneMonth": "1 month",
+  "att_orderId": "Order ID",
+  "att_other": "OTHER",
+  "att_pause": "Pause",
+  "att_paused": "Paused",
+  "att_payAndActivate": "Pay {amount} & Activate",
+  "@att_payAndActivate": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "att_paymentCancelledOrFailed": "Payment cancelled or failed",
+  "att_paymentError": "Payment Error",
+  "att_paymentFailed": "Payment Failed",
+  "att_paymentSuccessful": "Payment Successful!",
+  "att_pickSafeZone": "Pick Safe Zone",
+  "att_plan": "Plan",
+  "att_planExpiredMessage": "Your {planName} plan ({seats} seats) has expired. Renew to restore access.",
+  "@att_planExpiredMessage": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "att_planNoLongerAvailable": "Plan no longer available. Please pick a new plan.",
+  "att_planRequired": "Plan Required",
+  "att_planUnavailable": "Plan Unavailable",
+  "att_pleasePurchasePlanFirst": "Please purchase a plan first.",
+  "att_pollsGroupedByDayHelper": "Polls posted in this group will show up here, grouped by day.",
+  "att_pollsSummary": "{count, plural, =1{1 poll} other{{count} polls}} · {liveCount} live",
+  "@att_pollsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "liveCount": {
+        "type": "int"
+      }
+    }
+  },
+  "att_presentDays": "Present days",
+  "att_previousMonth": "Previous month",
+  "att_pricePerMember": "{price} / member",
+  "@att_pricePerMember": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_processing": "Processing...",
+  "att_purchaseFailed": "Purchase Failed",
+  "att_renewSamePlanSeats": "Renew Same Plan ({seats} seats)",
+  "@att_renewSamePlanSeats": {
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "att_resolvingAddress": "Resolving address...",
+  "att_resume": "Resume",
+  "att_retryPayment": "Retry Payment",
+  "att_runningHeader": "RUNNING",
+  "att_saveSeatAssignments": "Save Seat Assignments",
+  "att_saving": "Saving...",
+  "att_scheduleMarkedStatus": "Schedule marked {status}.",
+  "@att_scheduleMarkedStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "att_scheduleUpdated": "Schedule Updated",
+  "att_schedules": "Schedules",
+  "att_schedulesEmptyHelper": "Multi-day and monthly attendance schedules will appear here.",
+  "att_searchAreaHint": "Search area, office address, city...",
+  "att_seatLimitReached": "Seat Limit Reached",
+  "att_seatLimitReachedTopup": "Seat limit ({count}) reached. Top up seats below.",
+  "@att_seatLimitReachedTopup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_seatTopupDescription": "Attendance Seat Top-Up ({count} seats)",
+  "@att_seatTopupDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_seatsCount": "{count, plural, =1{1 seat} other{{count} seats}}",
+  "@att_seatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_seatsPurchased": "Seats Purchased",
+  "att_seatsUpdated": "Seats Updated",
+  "att_seatsUsedOfMax": "{used} / {max} seats used",
+  "@att_seatsUsedOfMax": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "att_selectPackageCurrency": "Select Package ({currency})",
+  "@att_selectPackageCurrency": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "att_selectedLocation": "Selected location",
+  "att_startTrial": "Start Trial",
+  "att_startsOn": "Starts on",
+  "att_status": "Status",
+  "att_subscriptionActivated": "Subscription Activated",
+  "att_subscriptionActivatedMessage": "Attendance subscription activated!",
+  "att_subscriptionNowActive": "Your Attendance subscription is now active.",
+  "att_subtotalSeats": "Subtotal ({seats} × {price})",
+  "@att_subtotalSeats": {
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_tapMapOrDragPin": "Tap map or drag pin to adjust location",
+  "att_topUp": "Top Up",
+  "att_totalPayable": "Total Payable",
+  "att_trialActivated": "Trial Activated",
+  "att_trialActivatedMessage": "7-day free Attendance trial activated!",
+  "att_trialStartedMessage": "7-day free Attendance trial started!",
+  "att_tryGroupAttendanceFree": "Try Group Attendance free for 7 days on this group.",
+  "att_untilTime": "Until {time}",
+  "@att_untilTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "att_updateFailed": "Update Failed",
+  "att_useCurrentLocation": "Use current location",
+  "att_validTill": "Valid Till",
+  "att_verificationFailed": "Verification Failed",
+  "att_verificationFailedMessage": "Verification failed: {error}",
+  "@att_verificationFailedMessage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_activatedStatusMsg": "{name} activated.",
+  "@safeZone_activatedStatusMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_activatedTitle": "Safe Zone Activated",
+  "safeZone_activeAlways247": "Active 24/7 (Always)",
+  "safeZone_activeDuringHours": "Active during selected hours",
+  "safeZone_activeTimeSchedule": "Active Time Schedule",
+  "safeZone_alwaysActive247": "24/7 Always Active",
+  "safeZone_areaProtection": "Safe Zone (Area Protection)",
+  "safeZone_assignedBy": "Safe Zone by {admin}",
+  "@safeZone_assignedBy": {
+    "placeholders": {
+      "admin": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_assignedYou": "assigned you a Safe Zone",
+  "safeZone_badgeCaps": "SAFE ZONE",
+  "safeZone_centerDragTitle": "Zone Center (Drag to move)",
+  "safeZone_circle": "Circle",
+  "safeZone_circleRadius": "Circle ({radius})",
+  "@safeZone_circleRadius": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_circleSummary": "Circle • {radius}",
+  "@safeZone_circleSummary": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_cornerDragTitle": "Corner {number} (Drag to move)",
+  "@safeZone_cornerDragTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_cornerLabel": "Corner {number}",
+  "@safeZone_cornerLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_createTitle": "Create Safe Zone",
+  "safeZone_current": "Current",
+  "safeZone_deleteConfirmMsg": "Are you sure you want to delete \"{name}\"? Live monitoring will stop immediately.",
+  "@safeZone_deleteConfirmMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_deleteTitle": "Delete Safe Zone?",
+  "safeZone_deletedMsg": "{name} deleted.",
+  "@safeZone_deletedMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_deletedTitle": "Safe Zone Deleted",
+  "safeZone_dragPinToMove": "• Drag pin to move",
+  "safeZone_endTimeValue": "End {time}",
+  "@safeZone_endTimeValue": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_featureCirclePolygonDesc": "Draw 50m+ circular zones or custom polygon shapes with optional active schedules.",
+  "safeZone_featureCirclePolygonTitle": "Safe Zone (Circle & Polygon)",
+  "safeZone_liveAlert": "Safe Zone live alert",
+  "safeZone_monitoringCaps": "MONITORING",
+  "safeZone_noMembersRefresh": "No members found. Pull to refresh or check your groups.",
+  "safeZone_noneForFilter": "No Safe Zones found for this filter.",
+  "safeZone_pausedStatusMsg": "{name} paused.",
+  "@safeZone_pausedStatusMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_polygon": "Polygon",
+  "safeZone_polygonBoundaryTitle": "Polygon Boundary",
+  "safeZone_polygonCorners": "Polygon ({count} corners)",
+  "@safeZone_polygonCorners": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_polygonCornersSummary": "Polygon • {count} corners",
+  "@safeZone_polygonCornersSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_polygonCount": "Polygon ({count})",
+  "@safeZone_polygonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_polygonMinCornersMsg": "Tap at least 3 corners on the map.",
+  "safeZone_polygonPts": "Polygon ({count} pts)",
+  "@safeZone_polygonPts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_scheduleEnabledLabel": "Schedule Enabled",
+  "safeZone_scheduleOptionalHint": "Optional. Leave off to keep the zone active 24/7.",
+  "safeZone_searchAreaHint": "Search area, city or pincode",
+  "safeZone_selectGroupCaps": "SELECT GROUP",
+  "safeZone_selectMemberCaps": "SELECT MEMBER",
+  "safeZone_setZone": "Set Zone",
+  "safeZone_startTimeValue": "Start {time}",
+  "@safeZone_startTimeValue": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safeZone_statusInside": "Inside Safe Zone",
+  "safeZone_statusOutside": "Outside Safe Zone",
+  "safeZone_stepReview": "Review",
+  "safeZone_stepSchedule": "Schedule",
+  "safeZone_stepZone": "Zone",
+  "safeZone_summaryAlertTriggerDesc": "Notifies Admin when member exits zone",
+  "safeZone_summaryBoundary": "Boundary",
+  "safeZone_summaryLocation": "Location",
+  "safeZone_tabZonesCount": "Zones ({count})",
+  "@safeZone_tabZonesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeZone_tapMapAddCorners": "Tap map to add corners • Drag markers to move",
+  "safeZone_updatedSuccessMsg": "Safe Zone updated successfully.",
+  "safeZone_updatedTitle": "Safe Zone Updated",
+  "safeZone_zoneDetailsCaps": "ZONE DETAILS",
+  "safeZone_zoneNameHint": "e.g. Mumbai Office, Home",
+  "safeZone_zoneNameLabel": "Zone Name",
+  "safeZone_zoneNameOptional": "Zone Name (Optional)",
+  "safeZone_zoneRadius": "Zone Radius",
+  "safety_accept": "Accept",
+  "safety_acceptedTitle": "Accepted",
+  "safety_acceptedTrackingMsg": "Live tracking enabled for \"{name}\".",
+  "@safety_acceptedTrackingMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_activating": "Activating...",
+  "safety_activatingTrial": "Activating 7-day free trial...",
+  "safety_activeDaysLeft": "Active ({days} d left)",
+  "@safety_activeDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_admin": "Admin",
+  "safety_amountSaved": "{amount} saved",
+  "@safety_amountSaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_apply": "Apply",
+  "safety_assignedByCaps": "ASSIGNED BY {admin}",
+  "@safety_assignedByCaps": {
+    "placeholders": {
+      "admin": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_assignedMonitorsDesc": "You have {count} assigned monitor(s). Tap \"View All\" to check details.",
+  "@safety_assignedMonitorsDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_assignedRouteYou": "assigned you a Safe Route",
+  "safety_assignedToYouCount": "Assigned to You ({count})",
+  "@safety_assignedToYouCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_buyNow": "Buy now",
+  "safety_cancelRouteBtn": "Cancel Route",
+  "safety_cancelRouteConfirmMsg": "Are you sure you want to cancel \"{name}\"? Live route monitoring will stop.",
+  "@safety_cancelRouteConfirmMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_cancelRouteTitle": "Cancel Safe Route?",
+  "safety_centerMapOnMember": "Center map on member",
+  "safety_checkout": "Checkout",
+  "safety_compareAdminLiveView": "Admin live view",
+  "safety_compareAll": "Compare All",
+  "safety_compareDeviationAlerts": "Deviation alerts",
+  "safety_compareEntryExitAlerts": "Entry / exit alerts",
+  "safety_compareFeature": "Feature",
+  "safety_compareGroupWide": "Group-wide",
+  "safety_compareMembers": "Members",
+  "safety_comparePersonal": "Personal",
+  "safety_comparePriceInterval": "Price / {interval}",
+  "@safety_comparePriceInterval": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_compareSafeRoutes": "Safe routes",
+  "safety_compareSafeZones": "Safe zones",
+  "safety_completeBtn": "Complete",
+  "safety_consentStatus": "Consent {status}",
+  "@safety_consentStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_coordinatesLabel": "Coordinates",
+  "safety_corridorMeters": "Corridor {meters}m",
+  "@safety_corridorMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_couponApplied": "{code} applied",
+  "@safety_couponApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_couponLabel": "Coupon {code}",
+  "@safety_couponLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_createdByYouCaps": "CREATED BY YOU",
+  "safety_daysAgoShort": "{count}d ago",
+  "@safety_daysAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_declinedItemMsg": "You declined \"{name}\".",
+  "@safety_declinedItemMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_declinedTitle": "Declined",
+  "safety_declinedTrackingMsg": "You declined tracking for \"{name}\".",
+  "@safety_declinedTrackingMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_defaultFeatureAlerts": "Instant alerts",
+  "safety_defaultFeatureMonitoring": "Real-time monitoring",
+  "safety_deviationLimitMetersLabel": "Deviation Limit (meters, min 50)",
+  "safety_dismiss": "Dismiss",
+  "safety_enterCouponError": "Please enter a coupon code",
+  "safety_expired": "Expired",
+  "safety_faqGroupSeats": "Can I add more seats later? Yes, you can manage seats from your subscription.",
+  "safety_faqSinglePlan": "Who is Single Plan for? Ideal for personal monitoring on one account.",
+  "safety_faqTaxes": "Are taxes included? Applicable GST is calculated at checkout before payment.",
+  "safety_featureConsentDesc": "Members can Accept or Reject requests; 3-ping anti-jitter filtering prevents false alarms.",
+  "safety_featureConsentTitle": "Consent & Smart Alerts",
+  "safety_featureLiveMapDesc": "Watch live movement and status (Inside, Outside, On Route, Deviated, Arrived) on your map.",
+  "safety_featureLiveMapTitle": "Real-Time Live Tracking Map",
+  "safety_featureRouteModesDesc": "Track Driving, Bike, Walking, Cycling, or Custom waypoint corridors with deviation alerts.",
+  "safety_featureRouteModesTitle": "Safe Route (5 Modes + Custom)",
+  "safety_filterAll": "All",
+  "safety_filterAssignedToMe": "Assigned to Me",
+  "safety_filterCreatedByMe": "Created by Me",
+  "safety_freeTrialDetails": "Free Trial Details",
+  "safety_freeTrialTitle": "Free Trial",
+  "safety_geofencesSubtitle": "Geofences, Live Route Corridors & Instant Alerts",
+  "safety_getGroup": "Get Group",
+  "safety_getSingle": "Get Single",
+  "safety_groupMembersSeats": "Group Members (Seats)",
+  "safety_groupPlan": "Group Plan",
+  "safety_groupPlanCaps": "GROUP PLAN",
+  "safety_gstIncluded": "GST included",
+  "safety_gstPercent": "GST ({percent}%)",
+  "@safety_gstPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_heroDesc": "Protect employees, field staff, and family members with live map tracking, custom boundaries, and consent-based monitoring.",
+  "safety_hoursAgoShort": "{count}h ago",
+  "@safety_hoursAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_howManyMembers": "How many members to track?",
+  "safety_howRoute1": "1. Set your start and destination route on the map.",
+  "safety_howRoute2": "2. Assign seats for yourself or your group members.",
+  "safety_howRoute3": "3. Receive instant deviation alerts when someone leaves the route.",
+  "safety_howZone1": "1. Draw or pick Safe Zone geofence areas on the map.",
+  "safety_howZone3": "3. Get instant entry and exit notifications.",
+  "safety_keepBtn": "Keep",
+  "safety_liveMemberRouteStatus": "Live Member Route Status",
+  "safety_liveTrackingNowEnabledMsg": "Live tracking is now enabled for \"{name}\".",
+  "@safety_liveTrackingNowEnabledMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_markAsRead": "Mark as Read",
+  "safety_memberNumber": "Member #{id}",
+  "@safety_memberNumber": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_minutesAgoShort": "{count}m ago",
+  "@safety_minutesAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_monitoredMembersCount": "Monitored Members ({count})",
+  "@safety_monitoredMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_nextReviewPay": "Next: Review & Pay",
+  "safety_noAlertLogs": "No alert logs recorded yet.",
+  "safety_noPingYet": "No ping yet",
+  "safety_noPlansAvailable": "No plans available for this selection.",
+  "safety_noRoutesForFilter": "No Safe Routes found for this filter.",
+  "safety_now": "now",
+  "safety_openZoneAndRoute": "Open Safe Zone & Route",
+  "safety_openingPayment": "Opening Payment...",
+  "safety_orderSummaryTitle": "Order Summary",
+  "safety_origin": "Origin",
+  "safety_paidPlansDesc": "Need more seats or unlimited monitors? Compare plans & pricing",
+  "safety_paidPlansTitle": "Single & Group Paid Plans",
+  "safety_paused": "Paused",
+  "safety_payAmount": "Pay {amount}",
+  "@safety_payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_paymentCancelledMsg": "Payment was cancelled before completion.",
+  "safety_paymentErrorTitle": "Payment Error",
+  "safety_paymentFailedMsg": "Payment could not be completed. Please try again.",
+  "safety_paymentNetworkMsg": "Network issue occurred during payment. Please try again.",
+  "safety_perSeatPlusGst": "per seat · + GST",
+  "safety_perSeatPrice": "{price}/seat",
+  "@safety_perSeatPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_plansSubtitle": "Compare & choose your plan",
+  "safety_plansTitle": "Safe Plans & Pricing",
+  "safety_plusGst": "+ GST",
+  "safety_privateModeMobile": "{mobile} • Private Mode",
+  "@safety_privateModeMobile": {
+    "placeholders": {
+      "mobile": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_promoCodeHint": "Have a promo code? Enter here",
+  "safety_realTimeMonitoring": "Real-Time Safety Monitoring",
+  "safety_refreshLiveLocation": "Refresh live location",
+  "safety_reject": "Reject",
+  "safety_removing": "Removing",
+  "safety_routeAssignedBy": "Safe Route by {admin}",
+  "@safety_routeAssignedBy": {
+    "placeholders": {
+      "admin": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_routeDetailsEditTitle": "Safe Route Details & Edit",
+  "safety_routeLiveAlert": "Safe Route live alert",
+  "safety_routeMarkedAsMsg": "{name} marked as {status}.",
+  "@safety_routeMarkedAsMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_routeNameLabel": "Route Name",
+  "safety_routeUpdatedSuccessMsg": "Safe Route updated successfully.",
+  "safety_routeUpdatedTitle": "Safe Route Updated",
+  "safety_safeMonitor": "Safe Monitor",
+  "safety_safeRouteProtection": "Safe Route (Route Protection)",
+  "safety_saveChanges": "Save Changes",
+  "safety_savedItemsSubtitle": "Manage created Safe Zones, Safe Routes & Alerts",
+  "safety_savedItemsTitle": "Zones, Routes & Alert Logs",
+  "safety_searchLocalityHint": "Search area, locality, city, state, pincode...",
+  "safety_seatsCount": "{count} seats",
+  "@safety_seatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_seatsEdit": "{count} seats · Edit",
+  "@safety_seatsEdit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_secondsAgo": "{count}s ago",
+  "@safety_secondsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_securedAppleIap": "Secured by Apple In-App Purchase",
+  "safety_securedRazorpay": "UPI, Cards & Netbanking · Secured by Razorpay",
+  "safety_selectNewRoute": "Select New Route",
+  "safety_selectPlan": "Select Plan",
+  "safety_selectStart": "Select Start",
+  "safety_selectedLocation": "Selected: {location}",
+  "@safety_selectedLocation": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_sevenDayFreeTrialCta": "7-day free trial ›",
+  "safety_sevenDaysFree": "7 Days Free",
+  "safety_singleUserCaps": "SINGLE USER",
+  "safety_startFreeTrial": "Start Free Trial",
+  "safety_startSevenDayTrial": "Start 7-Day Free Trial",
+  "safety_statusArrived": "Arrived at Destination",
+  "safety_statusCancelled": "Cancelled",
+  "safety_statusCompleted": "Completed",
+  "safety_statusDeviatedMeters": "Deviated ({meters}m off route)",
+  "@safety_statusDeviatedMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_statusLabel": "Status",
+  "safety_statusOffRoute": "Off Route",
+  "safety_statusOnRoute": "On Route",
+  "safety_statusWaitingGps": "Waiting for GPS ping",
+  "safety_stepPlan": "Plan",
+  "safety_stepReviewAndPay": "Review & Pay",
+  "safety_stepSeats": "Seats",
+  "safety_subtotalSeats": "Subtotal ({count} seats)",
+  "@safety_subtotalSeats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_subtotalSingle": "Subtotal (1 user)",
+  "safety_tabAlertsCount": "Alerts ({count})",
+  "@safety_tabAlertsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_tabFaq": "FAQ",
+  "safety_tabFeatures": "Features",
+  "safety_tabHowItWorks": "How it works",
+  "safety_tabRoutesCount": "Routes ({count})",
+  "@safety_tabRoutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_tapForLiveMap": "Tap for live map",
+  "safety_tapToFocus": "Tap to focus",
+  "safety_timeLabel": "Time",
+  "safety_total": "Total",
+  "safety_totalPayable": "Total payable",
+  "safety_trackingDeclinedByUser": "Tracking Declined by User",
+  "safety_trackingDeclinedDesc": "The user rejected tracking for this {feature}.",
+  "@safety_trackingDeclinedDesc": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_trialActivatedMsg": "Your 7-day Safe Zone & Safe Route free trial is now active.",
+  "safety_trialActivatedTitle": "Free Trial Activated",
+  "safety_trialActiveDays": "{days, plural, =1{7-Day Free Trial Active (1 day remaining)} other{7-Day Free Trial Active ({days} days remaining)}}",
+  "@safety_trialActiveDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "safety_trialBullet1": "7 Days Free Access for both Safe Zone & Safe Route",
+  "safety_trialBullet2": "Create up to 2 active monitors & track up to 2 members",
+  "safety_trialBullet3": "Includes live map tracking, Accept/Reject consent & push alerts",
+  "safety_trialOverviewSubtitle": "7-Day Free Trial & Feature Overview",
+  "safety_trialStartedMsg": "7-day free trial activated for {feature}.",
+  "@safety_trialStartedMsg": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_trialStartedTitle": "Trial Started",
+  "safety_trialUsed": "7-Day Free Trial Used — Choose a plan below",
+  "safety_unreadCaps": "UNREAD",
+  "safety_updatedAgo": "Updated {time}",
+  "@safety_updatedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safety_viewDetails": "View Details",
+  "safety_viewLiveMap": "View Live Map",
+  "safety_viewPlansUpgrade": "View Plans & Upgrade",
+  "safety_waitingAcceptanceDesc": "Live location will appear automatically once the user accepts this request.",
+  "safety_waitingInitialGps": "Waiting for initial GPS data from monitored member(s)...",
+  "safety_waitingUserAcceptance": "Waiting for User Acceptance",
+  "safety_whatYouGet": "What You Get",
+  "safety_zoneAndRouteTitle": "Safe Zone & Safe Route",
+  "safety_liveTrackingCaps": "LIVE TRACKING",
+  "safety_reconnectingCaps": "RECONNECTING...",
+  "safety_routeBadgeCaps": "SAFE ROUTE",
+  "banner_aadhaarAlreadyVerified": "✓ Aadhaar already verified ({masked})",
+  "@banner_aadhaarAlreadyVerified": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_aadhaarOtpMcmc": "Aadhaar OTP + MCMC certificate",
+  "banner_aadhaarVerifiedChip": "✓ Aadhaar verified",
+  "banner_aadhaarVerifiedDigilocker": "✓ Aadhaar verified via DigiLocker",
+  "banner_aadhaarVerifiedDigilockerMasked": "✓ Aadhaar verified via DigiLocker ({masked})",
+  "@banner_aadhaarVerifiedDigilockerMasked": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_aadhaarVerifiedMcmcPending": "Aadhaar verified ({masked}). MCMC certificate is pending Admin approval.",
+  "@banner_aadhaarVerifiedMcmcPending": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_allDoneStatus": "All done! Here's your status:",
+  "banner_allDoneVerified": "All done! You're verified.",
+  "banner_allGroups": "All groups",
+  "banner_allowedFileTypes": "PDF, JPG, JPEG, PNG or WEBP",
+  "banner_alreadySelectedMessage": "{label} is already in your list.",
+  "@banner_alreadySelectedMessage": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_alreadySelectedTitle": "Already Selected",
+  "banner_anySlide1To7": "Any slide 1–7",
+  "banner_approx5Sec": "~5 sec",
+  "banner_attachBusinessDocPrompt": "Last step: attach your Business registration document.",
+  "banner_attachIdDocPrompt": "Last step: attach your ID document.",
+  "banner_attachIdOrBusinessDocPrompt": "Last step: attach your ID / Business document.",
+  "banner_attachMcmcPrompt": "Last step: attach your MCMC pre-certificate.",
+  "banner_backToHome": "Back to Home",
+  "banner_bannerAdPlans": "Banner Ad Plans",
+  "banner_bestValue": "Best value",
+  "banner_bookPlanWithPrice": "Book {planName} · {price}",
+  "@banner_bookPlanWithPrice": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_businessCompany": "Business / Company",
+  "banner_businessGstin": "Business (GSTIN)",
+  "banner_businessGstinWithName": "Business (GSTIN) · {name}",
+  "@banner_businessGstinWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_businessOrBrand": "Business or brand",
+  "banner_cancelDraft": "Cancel Draft",
+  "banner_cancelDraftFailedTitle": "Failed to Cancel Draft",
+  "banner_cancelDraftMessage": "Cancel \"{title}\" on Slide {slot}? This will release the unpaid draft slot.",
+  "@banner_cancelDraftMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_cancelDraftTitle": "Cancel Unpaid Draft?",
+  "banner_cancelUnpaidDraft": "Cancel Unpaid Draft",
+  "banner_changeType": "Change type",
+  "banner_checkStatus": "Check Status",
+  "banner_chooseAgainWhoRunning": "Sure, choose again: who's running this ad?",
+  "banner_chooseDurationSlide": "Choose a duration & home slide",
+  "banner_chooseNewImageOptional": "Choose New Image (Optional)",
+  "banner_cityWiseSlides": "City-Wise · Slides 9–11",
+  "banner_claimRefund": "Claim refund",
+  "banner_claimRefundMessage": "This will issue a Razorpay refund for your rejected banner and release the booked slot.",
+  "banner_claimRefundTitle": "Claim Refund?",
+  "banner_confirmLocationsCount": "{count, plural, =1{Confirm 1 Location} other{Confirm {count} Locations}}",
+  "@banner_confirmLocationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_confirmRefund": "Confirm Refund",
+  "banner_constituencyRequiredMessage": "Election / Constituency name is required",
+  "banner_constituencyRequiredTitle": "Constituency required",
+  "banner_dateRange": "{start} to {end}",
+  "@banner_dateRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_daysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@banner_daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_daysUpper": "DAYS",
+  "banner_digilockerLaunchFailed": "DigiLocker launch failed",
+  "banner_digilockerNotCompleted": "DigiLocker verification not completed yet",
+  "banner_digilockerRequiredMessage": "Please verify your Aadhaar via DigiLocker first",
+  "banner_digilockerRequiredTitle": "DigiLocker verification required",
+  "banner_digilockerUrlFailed": "Failed to get DigiLocker URL",
+  "banner_docVerifiedDigilocker": "✓ {docType} verified via DigiLocker",
+  "@banner_docVerifiedDigilocker": {
+    "placeholders": {
+      "docType": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_docVerifiedDigilockerMasked": "✓ {docType} verified via DigiLocker ({masked})",
+  "@banner_docVerifiedDigilockerMasked": {
+    "placeholders": {
+      "docType": {
+        "type": "String"
+      },
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_documentRequiredMessage": "Please upload your ID or Business document",
+  "banner_documentRequiredTitle": "Document required",
+  "banner_doneCount": "Done ({count})",
+  "@banner_doneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_draftCancelledMessage": "Unpaid banner draft has been cancelled and the slot is released.",
+  "banner_draftCancelledTitle": "Draft Cancelled",
+  "banner_editAndResubmit": "Edit and resubmit",
+  "banner_editResubmitFree": "Edit & Resubmit (Free)",
+  "banner_enter15DigitGstin": "Great! Enter your 15-digit GSTIN.",
+  "banner_enterBusinessNameOptional": "Enter your Business name (optional).",
+  "banner_enterConstituencyPrompt": "Enter the Election / Constituency name.",
+  "banner_enterConstituencyResubmit": "Enter the Election / Constituency name to re-submit MCMC.",
+  "banner_enterFullNamePrompt": "Enter your full name.",
+  "banner_enterPartyPrompt": "Enter the Party name (or tap 'Independent').",
+  "banner_enterValid15Gstin": "Enter a valid 15-character GSTIN",
+  "banner_filterAll": "All",
+  "banner_foundWithName": "✓ Found\n{name}",
+  "@banner_foundWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_fullNameRequiredMessage": "Full name is required",
+  "banner_fullNameRequiredTitle": "Full name required",
+  "banner_globalSlides": "Global · Slides 1–5",
+  "banner_gstinVerificationFailed": "GSTIN verification failed",
+  "banner_gstinVerified": "✓ GSTIN verified",
+  "banner_hintAttachFile": "Attach file…",
+  "banner_hintChooseOption": "Choose an option above…",
+  "banner_hintEnterBusinessName": "Enter business name…",
+  "banner_hintEnterConstituency": "Enter constituency…",
+  "banner_hintEnterFullName": "Enter full name…",
+  "banner_hintEnterGstin": "Enter 15-digit GSTIN…",
+  "banner_hintEnterPan": "Enter 10-character PAN…",
+  "banner_hintEnterParty": "Enter party name…",
+  "banner_hintUseDigilocker": "Use DigiLocker buttons above…",
+  "banner_hintVerificationComplete": "Verification complete",
+  "banner_inclGst": "incl. {amount} GST",
+  "@banner_inclGst": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_incompleteAddressMessage": "No {scope} detected at this pin. Please move the map pin slightly.",
+  "@banner_incompleteAddressMessage": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_incompleteAddressTitle": "Incomplete Address",
+  "banner_independent": "Independent",
+  "banner_instantCheckGstin": "Instant check with GSTIN",
+  "banner_internationalBusiness": "International Business",
+  "banner_invalidGstinMessage": "It starts with a 2-digit state code, like 27.",
+  "banner_invalidGstinTitle": "This GSTIN doesn't look right",
+  "banner_invalidPanMessage": "Enter a valid 10-character PAN (e.g. ABCDE1234F)",
+  "banner_invalidPanTitle": "This PAN doesn't look right",
+  "banner_keep": "Keep",
+  "banner_kycHeaderSubtitle": "Secured by Cashfree",
+  "banner_kycHeaderTitle": "FG Verify",
+  "banner_kycSubmittedAdminPending": "Your KYC details have been submitted. Admin approval is pending.",
+  "banner_kycSubmittedPending": "KYC submitted · Review pending",
+  "banner_locationDisabledMessage": "Please enable GPS / location services to jump to your current position.",
+  "banner_locationDisabledTitle": "Location Disabled",
+  "banner_locationLimitMessage": "{count, plural, =1{Maximum 1 {scope} location allowed for this plan.} other{Maximum {count} {scope} locations allowed for this plan.}}",
+  "@banner_locationLimitMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_locationLimitTitle": "Location Limit Reached",
+  "banner_locationNotFoundMessage": "Could not resolve coordinates for this place.",
+  "banner_locationNotFoundTitle": "Location Not Found",
+  "banner_locationPermissionDeniedMessage": "Location permission was denied. Enable it in app settings to use GPS.",
+  "banner_locationWise": "Location-wise",
+  "banner_locked": "Locked",
+  "banner_longerPlansCostLess": "Longer plans cost less per day.",
+  "banner_longerPlansSaveMore": "Longer plans save more per day & boost visibility.",
+  "banner_mcmcRequiredMessage": "Please upload MCMC Pre-Certification document",
+  "banner_mcmcRequiredTitle": "MCMC certificate required",
+  "banner_metaPaidInReview": "{details}. Paid. We check banners before they go live.",
+  "@banner_metaPaidInReview": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_moveMapToSelect": "Move map to select location",
+  "banner_myAds": "My Ads",
+  "banner_myBannerAds": "My banner ads",
+  "banner_myBusinessGstin": "My business (GSTIN)",
+  "banner_myShort": "My",
+  "banner_myselfPanAadhaar": "Myself (PAN / Aadhaar)",
+  "banner_newImageSelected": "New Image Selected",
+  "banner_noAdsYet": "No ads here yet",
+  "banner_noPlansAvailable": "No banner plans available right now.",
+  "banner_noResultsForQuery": "No matching location found for \"{query}\". Try a nearby city or pincode.",
+  "@banner_noResultsForQuery": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_noResultsTitle": "No Results",
+  "banner_openDigilocker": "Open DigiLocker",
+  "banner_panVerificationFailed": "PAN verification failed",
+  "banner_panVerified": "✓ PAN verified",
+  "banner_paymentSuccessSubtitle": "Your banner has been submitted for\nAdmin approval. We will notify you once\nit goes live.",
+  "banner_paymentSuccessTitle": "Payment Successful!",
+  "banner_pendingAdminApprovalTitle": "Pending Admin Approval",
+  "banner_perDayPrice": "{price}/day",
+  "@banner_perDayPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_permissionRequiredTitle": "Permission Required",
+  "banner_personalDocType": "Personal ({docType})",
+  "@banner_personalDocType": {
+    "placeholders": {
+      "docType": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_personalIndividual": "Personal (Individual)",
+  "banner_personalLabel": "Personal",
+  "banner_personalPan": "Personal (PAN)",
+  "banner_personalPanWithName": "Personal (PAN) · {name}",
+  "@banner_personalPanWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_pickScopeOnMap": "Pick {scope} on Google Map",
+  "@banner_pickScopeOnMap": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_pincodeWiseSlides": "Pincode-Wise · Slides 12–14",
+  "banner_planNameAndDays": "{name} · {days} days",
+  "@banner_planNameAndDays": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_politicalAdsClosedMessage": "Political / Election advertisements are currently closed. They are enabled only during active election windows.",
+  "banner_politicalAdsClosedTitle": "Political ads are closed",
+  "banner_politicianOrParty": "Politician or party",
+  "banner_politicianPartyLabel": "Politician / party",
+  "banner_previousKycRejected": "Previous KYC Rejected",
+  "banner_pricesExcludeGst": "Prices exclude {percent}% GST.",
+  "@banner_pricesExcludeGst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_refreshStatus": "Refresh Status",
+  "banner_refundFailedTitle": "Refund Failed",
+  "banner_refundInitiatedMessage": "Your refund has been initiated and the slot is now released.",
+  "banner_refundInitiatedTitle": "Refund Initiated",
+  "banner_renewAd": "Renew ad",
+  "banner_renewBannerAd": "Renew Banner Ad",
+  "banner_resolvingAddress": "Resolving Google Map address...",
+  "banner_resubmitFailedTitle": "Resubmit Failed",
+  "banner_resubmitValidDetails": "Please resubmit valid details",
+  "banner_resubmittedMessage": "Your updated banner has been submitted for Admin approval.",
+  "banner_resubmittedTitle": "Resubmitted",
+  "banner_reviewPending": "Review pending",
+  "banner_reviewStillPending": "Review is still pending",
+  "banner_reviewTag": "Review",
+  "banner_scopeCityWise": "City-Wise",
+  "banner_scopeGlobal": "Global",
+  "banner_scopePincodeWise": "Pincode-Wise",
+  "banner_scopeStateWise": "State-Wise",
+  "banner_searchErrorMessage": "Could not locate the selected place. Please try another search.",
+  "banner_searchErrorTitle": "Search Error",
+  "banner_searchLocationHint": "Search pincode, city or state...",
+  "banner_selectPlanToRenew": "Select a plan to renew",
+  "banner_selectSlot": "Select Slot",
+  "banner_selectedLocationsCount": "Selected Locations ({count} / {max} max)",
+  "@banner_selectedLocationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_skip": "Skip",
+  "banner_slideEnds": "Slide {slot}, ends {date}",
+  "@banner_slideEnds": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_slideOnly": "Slide {slot}",
+  "@banner_slideOnly": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_slideOnlyLabel": "Slide {slot} only",
+  "@banner_slideOnlyLabel": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_slideWithTier": "Slide {slot} · {tier}",
+  "@banner_slideWithTier": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_startsOn": "starts {date}",
+  "@banner_startsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_statClicks": "Clicks",
+  "banner_statTaps": "Taps",
+  "banner_statViews": "Views",
+  "banner_stateWiseSlides": "State-Wise · Slides 6–8",
+  "banner_statusCheckFailed": "Status check failed",
+  "banner_statusExpired": "Expired",
+  "banner_statusInReview": "In review",
+  "banner_statusLive": "Live",
+  "banner_statusPaymentDue": "Payment due",
+  "banner_statusPendingReview": "Status: Pending Review",
+  "banner_statusRefunded": "Refunded",
+  "banner_statusRejected": "Rejected",
+  "banner_statusViewsClicks": "Status, views and clicks",
+  "banner_submissionFailed": "Submission failed",
+  "banner_submitForApproval": "Submit for Approval",
+  "banner_submittedForReview": "Submitted for review",
+  "banner_takesAboutOneMin": "Takes ~1 minute in chat",
+  "banner_tapAddToSelect": "Tap \"Add\" to select 1 or more locations",
+  "banner_targetUrlOptional": "Target URL (Optional)",
+  "banner_titleLabel": "Title",
+  "banner_totalPayable": "Total payable",
+  "banner_unableToLoadBanners": "Unable to Load Banners",
+  "banner_uploadCertificate": "Upload certificate",
+  "banner_usePersonalDigilocker": "Use Personal DigiLocker instead",
+  "banner_verifiedAdvertiser": "Verified advertiser",
+  "banner_verifiedAdvertiserTitle": "Verified Advertiser",
+  "banner_verifiedViaChat": "✓ Verified via chat",
+  "banner_verifyAadhaarDigilocker": "Verify your Aadhaar via DigiLocker. Tap 'Verify with DigiLocker' below — once completed, we'll continue automatically.",
+  "banner_verifyFirst": "Verify first",
+  "banner_verifyInChat": "Verify in chat",
+  "banner_verifyPanAadhaarDigilocker": "Verify your PAN or Aadhaar via DigiLocker. Tap 'Verify with DigiLocker' below — once completed, we'll verify your account automatically.",
+  "banner_verifyPromptIntro": "Hi! I'll ask 2–3 quick questions before you book a banner.",
+  "banner_verifyWithDigilocker": "Verify with DigiLocker",
+  "banner_viewInMyAds": "View in My Ads",
+  "banner_viewPlans": "View plans",
+  "banner_whoIsRunningAd": "Hi! Who's running this ad?",
+  "chat_chooseFutureTime": "Please choose a future time",
+  "chat_deleteMessageTitle": "Delete message?",
+  "chat_deleteScheduledMessageTitle": "Delete scheduled message?",
+  "chat_directions": "Directions",
+  "chat_liveLocation": "Live Location",
+  "chat_liveLocationActive": "Live location active",
+  "chat_liveLocationEnded": "Live location ended",
+  "chat_noScheduledMessagesFor": "No scheduled messages for {name}",
+  "@chat_noScheduledMessagesFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_scheduleMessage": "Schedule message",
+  "chat_scheduledHeader": "SCHEDULED ({count})",
+  "@chat_scheduledHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chat_scheduledMessages": "Scheduled messages",
+  "chat_sendAtTime": "Send {day} at {time}",
+  "@chat_sendAtTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_sendNow": "Send now",
+  "chat_sentAtTime": "Sent · {time}",
+  "@chat_sentAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_sentHeader": "SENT ({count})",
+  "@chat_sentHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chat_stopSharing": "Stop sharing",
+  "chat_tomorrowAt": "Tomorrow, {time}",
+  "@chat_tomorrowAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pkg_goToModule": "Go to {title}",
+  "@pkg_goToModule": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pkg_whatYouGet": "WHAT YOU GET",
+  "scanText_autoDetect": "Auto Detect",
+  "scanText_cameraNotReady": "Camera is not ready",
+  "scanText_cameraPermissionDenied": "Camera permission denied. Please allow camera access to scan text.",
+  "scanText_cameraPermissionDeniedSettings": "Camera permission denied. Please allow camera in Settings.",
+  "scanText_cameraPermissionPermanentlyDenied": "Camera permission permanently denied. Please allow in Settings.",
+  "scanText_cameraPermissionPermanentlyDeniedLong": "Camera permission permanently denied. Please allow camera in Settings.",
+  "scanText_cameraPreviewFailed": "Camera preview failed to start. Please try again.",
+  "scanText_chooseGallerySubtitle": "Select any existing photo from your device",
+  "scanText_chooseGalleryTitle": "Choose from Gallery",
+  "scanText_clearText": "Clear Text",
+  "scanText_copyText": "Copy Text",
+  "scanText_editableScannedText": "Editable Scanned Text",
+  "scanText_enableCameraAccess": "Please enable camera access.",
+  "scanText_extractingText": "Extracting text from image...",
+  "scanText_failedStartPreview": "Failed to start camera preview.",
+  "scanText_insert": "Insert",
+  "scanText_noTextFound": "No text found, try again with clear photo",
+  "scanText_noTextToCopy": "No text to copy",
+  "scanText_noTextToSend": "No text to send",
+  "scanText_noTextToShare": "No text to share",
+  "scanText_permissionRequired": "Permission Required",
+  "scanText_rescan": "Rescan",
+  "scanText_resultHint": "Scanned text will appear here. Tap anywhere to edit...",
+  "scanText_resultTitle": "Scan Result",
+  "scanText_scanningAndInserting": "Scanning & Inserting...",
+  "scanText_scanningTitle": "Scanning...",
+  "scanText_selectPhotoSource": "Select photo source to scan text",
+  "scanText_startingCamera": "Starting Camera...",
+  "scanText_takePhotoSubtitle": "Capture photo of document, paper, book or screen",
+  "scanText_takePhotoTitle": "Take Photo with Camera",
+  "scanText_title": "Scan Text",
+  "scanText_wordCharCount": "{words} words • {chars} chars",
+  "@scanText_wordCharCount": {
+    "placeholders": {
+      "words": {
+        "type": "int"
+      },
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
+  "track_errorLoadGroupLocations": "Failed to load group locations. Please try again.",
+  "track_mapTheme": "Map Theme",
+  "track_noInternetPrivateMode": "No internet connection. Unable to update Private Mode.",
+  "track_noUserWithId": "No user with id '{userId}' found.",
+  "@track_noUserWithId": {
+    "placeholders": {
+      "userId": {
+        "type": "String"
+      }
+    }
+  },
+  "track_themeDark": "Dark",
+  "track_themeHybrid": "Hybrid",
+  "track_themeLight": "Light",
+  "track_themeSatellite": "Satellite",
+  "track_themeTerrain": "Terrain",
+  "track_unableToUpdatePrivateMode": "Unable to update Private Mode",
+  "track_userNotFound": "User Not Found",
+  "attendance_attention": "Attention",
+  "attendance_viewMap": "View Map",
+  "attendance_viewPhoto": "View Photo",
+  "banner_applyCoupon": "Apply Coupon",
+  "banner_cancelOldDraftsRetry": "Cancel Old Drafts & Retry",
+  "banner_checkAreaSlotAvailability": "Check Area Slot Availability",
+  "banner_chooseASlide": "Choose a slide",
+  "banner_confirmAndPayArrow": "Confirm & Pay →",
+  "banner_confirmAndPayTitle": "Confirm and pay",
+  "banner_continueToBannerArrow": "Continue to banner →",
+  "banner_couponAppliedSaved": "{code} applied • Saved {amount}",
+  "@banner_couponAppliedSaved": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_digilockerAadhaarTitle": "DigiLocker Aadhaar Verification",
+  "banner_digilockerKycTitle": "DigiLocker KYC (PAN / Aadhaar)",
+  "banner_gstPercentLabel": "GST ({percent}%)",
+  "@banner_gstPercentLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_homeScreenPreview": "Home screen preview",
+  "banner_homeSlideLabel": "Home slide",
+  "banner_noticeTitle": "Notice",
+  "banner_payAndSubmit": "Pay {amount} and submit",
+  "@banner_payAndSubmit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_planSubtotal": "Plan subtotal",
+  "banner_runsLabel": "Runs",
+  "banner_securePaymentTrackMyAds": "Secure payment · Track it in My Ads",
+  "banner_slotsAvailableCount": "{available} of {total} available",
+  "@banner_slotsAvailableCount": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_somethingWentWrongTitle": "Something Went Wrong",
+  "banner_stepBanner": "Banner",
+  "banner_stepPlan": "Plan",
+  "banner_stepSlot": "Slot",
+  "banner_tapAboveSelectLocations": "Tap above to select one or more {scope} locations from Google Live Map.",
+  "@banner_tapAboveSelectLocations": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_unpaidDraftsLimitMessage": "You have 2 old unpaid banner drafts holding slots. Cancel those unpaid drafts and continue with this banner?",
+  "banner_unpaidDraftsLimitTitle": "Unpaid Drafts Limit Reached",
+  "safeZone_errorTitle": "Safe Zone Error",
+  "safeZone_locationErrorTitle": "Location Error",
+  "safeZone_locationPermissionMessage": "Please allow location access to use your current location.",
+  "safeZone_polygonIncompleteMessage": "Please tap at least 3 corners on the map for Polygon mode.",
+  "safeZone_polygonIncompleteTitle": "Polygon Incomplete",
+  "safeZone_selectGroupAdminError": "Please select a group you admin before saving.",
+  "safety_manageSafety": "Manage Safety",
+  "safety_noAlertsYet": "No alerts yet. Create a Safe Zone or Safe Route to start monitoring.",
+  "safety_viewPlansBanner": "View Single & Group Plans / Start 7-Day Free Trial",
+  "walkiePlan_appleIap": "Apple In-App Purchase",
+  "walkiePlan_appleIapDisclaimer": "Payment will be charged to your Apple ID account at confirmation of purchase.",
+  "walkiePlan_restorePurchases": "Restore Purchases",
+  "banner_actionDisplayOnlySubtitle": "No button",
+  "banner_actionDisplayOnlyTitle": "Display only",
+  "banner_actionPhoneSubtitle": "Dials your number",
+  "banner_actionPhoneTitle": "Phone call",
+  "banner_actionWebsiteSubtitle": "Opens a link",
+  "banner_actionWebsiteTitle": "Website",
+  "banner_actionWhatsappSubtitle": "Starts a chat",
+  "banner_actionWhatsappTitle": "WhatsApp",
+  "banner_addBannerImage": "Add banner image",
+  "banner_addEditLocationsOnMap": "Add / Edit Locations on Google Map ({count})",
+  "@banner_addEditLocationsOnMap": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_addImageAndTitleToContinue": "Add a banner image and title to continue",
+  "banner_addImageToContinue": "Add a banner image to continue",
+  "banner_appliedCheck": "Applied ✓",
+  "banner_available": "Available",
+  "banner_bannerImageRequiredMessage": "Please upload a banner image before continuing.",
+  "banner_bannerImageRequiredTitle": "Banner Image Required",
+  "banner_bannerTextHeading": "Banner text",
+  "banner_bannerTitleHint": "e.g. Winter sale on school bags",
+  "banner_bannerTitleLabel": "Banner title",
+  "banner_bookBannerSlot": "Book Banner Slot",
+  "banner_buttonTextLabel": "Button text",
+  "banner_changeButton": "Change",
+  "banner_checkYourDetailsTitle": "Check Your Details",
+  "banner_checkoutFailedTitle": "Checkout Failed",
+  "banner_continueToPay": "Continue to pay",
+  "banner_couldNotClearDraftsTitle": "Could Not Clear Drafts",
+  "banner_couponAppliedMessage": "Coupon {code} applied! You saved {amount}.",
+  "@banner_couponAppliedMessage": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_couponAppliedTitle": "Coupon Applied",
+  "banner_couponNotApplicableTitle": "Coupon Not Applicable",
+  "banner_couponRequiredMessage": "Please enter a coupon code to apply.",
+  "banner_couponRequiredTitle": "Coupon Required",
+  "banner_cropBannerTitle": "Crop Banner (2:1)",
+  "banner_designBannerForPlan": "Design your banner for the {days}-day plan",
+  "@banner_designBannerForPlan": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "banner_displayOnlyInfo": "Your banner shows without a button. Good for announcements and brand awareness.",
+  "banner_enterBannerTitleError": "Enter a banner title",
+  "banner_enterCouponCode": "Enter coupon code",
+  "banner_enterPhoneNumber": "Enter phone number",
+  "banner_enterTitleToContinue": "Enter a banner title to continue",
+  "banner_enterValid10DigitNumber": "Enter a valid 10-digit number",
+  "banner_enterValidPhoneNumber": "Enter a valid phone number",
+  "banner_enterWebsiteLink": "Enter your website link",
+  "banner_enterWhatsappNumber": "Enter your WhatsApp number",
+  "banner_freeOnDate": "Free {date}",
+  "@banner_freeOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_globalAllUsers": "Global (All Users)",
+  "banner_howBannerLooks": "This is how your banner will look on the home screen.",
+  "banner_livePreviewTapToChange": "Live preview. Tap the banner to change the image.",
+  "banner_locationRequiredMessage": "Please select at least 1 location from Google Live Map.",
+  "banner_locationRequiredTitle": "Location Required",
+  "banner_noSlide": "No slide",
+  "banner_notEligibleForPlan": "Not eligible for this plan",
+  "banner_notInPlan": "Not in plan",
+  "banner_paymentCancelledOrFailed": "Payment cancelled or failed",
+  "banner_phoneNumberLabel": "Phone number",
+  "banner_pickLocationsOnMap": "Pick Locations on Google Live Map",
+  "banner_readyMessageHint": "Hi, I want to know about your offer",
+  "banner_readyMessageLabel": "Ready message",
+  "banner_renewAndSelectSlot": "Renew & Select Slot",
+  "banner_saveOnPlan": "Save {amount} on this plan",
+  "@banner_saveOnPlan": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_scopeWise": "{scope} Wise",
+  "@banner_scopeWise": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_searchCountryOrCode": "Search country or code",
+  "banner_selectAtLeastOneScope": "Please select at least 1 {scope} from the map to continue.",
+  "@banner_selectAtLeastOneScope": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "banner_shortDescriptionHint": "One line about your offer",
+  "banner_shortDescriptionLabel": "Short description",
+  "banner_slideRequiredMessage": "Please select an available slide slot.",
+  "banner_slideRequiredTitle": "Slide Required",
+  "banner_slotAvailabilityErrorTitle": "Slot Availability Error",
+  "banner_sponsoredBadge": "Sponsored",
+  "banner_startDateLabel": "Start date",
+  "banner_tapAvailableSlideBelow": "Tap an available slide below",
+  "banner_weAddHttps": "We add https:// for you.",
+  "banner_websiteLinkLabel": "Website link",
+  "banner_whatsappNumberLabel": "WhatsApp number",
+  "banner_whenSomeoneTaps": "When someone taps the banner",
+  "banner_yourBannerHomeSlide": "Your Banner · Home Slide {slot}",
+  "@banner_yourBannerHomeSlide": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -133,8 +134,8 @@ class _BannerDigilockerWebViewScreenState
         elevation: 0,
         title: Text(
           widget.isPersonal
-              ? 'DigiLocker KYC (PAN / Aadhaar)'
-              : 'DigiLocker Aadhaar Verification',
+              ? context.l10n.banner_digilockerKycTitle
+              : context.l10n.banner_digilockerAadhaarTitle,
           style: TextStyle(
             fontSize: 15.sp,
             fontFamily: FontFamily.interBold,

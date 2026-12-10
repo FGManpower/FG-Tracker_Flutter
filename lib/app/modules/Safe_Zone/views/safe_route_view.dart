@@ -50,14 +50,12 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (_isGroup && controller.selectedGroupId.value == null) {
-        SafeFeedbackDialog.showError(
-            context.l10n.safeRoute_selectGroupTitle,
+        SafeFeedbackDialog.showError(context.l10n.safeRoute_selectGroupTitle,
             context.l10n.safeRoute_selectGroupMsg);
         return;
       }
       if (!_isGroup && controller.selectedTargetUserId.value == null) {
-        SafeFeedbackDialog.showError(
-            context.l10n.safeRoute_selectMemberTitle,
+        SafeFeedbackDialog.showError(context.l10n.safeRoute_selectMemberTitle,
             context.l10n.safeRoute_selectMemberMsg);
         return;
       }
@@ -449,8 +447,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 );
               } else {
                 if (controller.availableGroups.isEmpty) {
-                  return _emptyTargetCard(
-                      context.l10n.safeRoute_noAdminGroups);
+                  return _emptyTargetCard(context.l10n.safeRoute_noAdminGroups);
                 }
                 final groupMembers = controller.membersForSelectedGroup;
                 return Column(

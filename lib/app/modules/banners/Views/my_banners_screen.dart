@@ -10,6 +10,7 @@ import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_status_dialog.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -68,7 +69,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         setState(() => _loading = false);
         BannerStatusDialog.showError(
           context,
-          title: 'Unable to Load Banners',
+          title: context.l10n.banner_unableToLoadBanners,
           message: e,
         );
       }
@@ -88,19 +89,19 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   String _filterLabel(String filter) {
     switch (filter) {
       case 'all':
-        return 'All';
+        return context.l10n.banner_filterAll;
       case 'pending_payment':
-        return 'Payment due';
+        return context.l10n.banner_statusPaymentDue;
       case 'pending_review':
-        return 'In review';
+        return context.l10n.banner_statusInReview;
       case 'active':
-        return 'Live';
+        return context.l10n.banner_statusLive;
       case 'rejected':
-        return 'Rejected';
+        return context.l10n.banner_statusRejected;
       case 'expired':
-        return 'Expired';
+        return context.l10n.banner_statusExpired;
       case 'refunded':
-        return 'Refunded';
+        return context.l10n.banner_statusRefunded;
       default:
         return filter;
     }
@@ -114,18 +115,18 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
         ),
-        title: const Text(
-          'Claim Refund?',
-          style: TextStyle(
+        title: Text(
+          ctx.l10n.banner_claimRefundTitle,
+          style: const TextStyle(
             fontSize: 17,
             fontFamily: FontFamily.interBold,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
           ),
         ),
-        content: const Text(
-          'This will issue a Razorpay refund for your rejected banner and release the booked slot.',
-          style: TextStyle(
+        content: Text(
+          ctx.l10n.banner_claimRefundMessage,
+          style: const TextStyle(
             fontSize: 13.5,
             fontFamily: FontFamily.interRegular,
             color: _textMuted,
@@ -135,9 +136,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(
+            child: Text(
+              ctx.l10n.common_cancel,
+              style: const TextStyle(
                 fontFamily: FontFamily.interSemiBold,
                 color: _textMuted,
               ),
@@ -153,9 +154,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
               ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Confirm Refund',
-              style: TextStyle(fontFamily: FontFamily.interSemiBold),
+            child: Text(
+              ctx.l10n.banner_confirmRefund,
+              style: const TextStyle(fontFamily: FontFamily.interSemiBold),
             ),
           ),
         ],
@@ -168,8 +169,8 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       if (mounted) {
         await BannerStatusDialog.showSuccess(
           context,
-          title: 'Refund Initiated',
-          message: 'Your refund has been initiated and the slot is now released.',
+          title: context.l10n.banner_refundInitiatedTitle,
+          message: context.l10n.banner_refundInitiatedMessage,
         );
       }
       _loadAds();
@@ -177,7 +178,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       if (mounted) {
         await BannerStatusDialog.showError(
           context,
-          title: 'Refund Failed',
+          title: context.l10n.banner_refundFailedTitle,
           message: e,
         );
       }
@@ -190,9 +191,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Cancel Unpaid Draft?',
-          style: TextStyle(
+        title: Text(
+          ctx.l10n.banner_cancelDraftTitle,
+          style: const TextStyle(
             fontSize: 17,
             fontFamily: FontFamily.interBold,
             fontWeight: FontWeight.w700,
@@ -200,7 +201,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
           ),
         ),
         content: Text(
-          'Cancel "${ad.title}" on Slide ${ad.slotNumber}? This will release the unpaid draft slot.',
+          ctx.l10n.banner_cancelDraftMessage(ad.title, ad.slotNumber),
           style: const TextStyle(
             fontSize: 13.5,
             fontFamily: FontFamily.interRegular,
@@ -210,7 +211,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep'),
+            child: Text(ctx.l10n.banner_keep),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -222,7 +223,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
               ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Cancel Draft'),
+            child: Text(ctx.l10n.banner_cancelDraft),
           ),
         ],
       ),
@@ -234,8 +235,8 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       if (mounted) {
         await BannerStatusDialog.showSuccess(
           context,
-          title: 'Draft Cancelled',
-          message: 'Unpaid banner draft has been cancelled and the slot is released.',
+          title: context.l10n.banner_draftCancelledTitle,
+          message: context.l10n.banner_draftCancelledMessage,
         );
       }
       _loadAds();
@@ -243,7 +244,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
       if (mounted) {
         await BannerStatusDialog.showError(
           context,
-          title: 'Failed to Cancel Draft',
+          title: context.l10n.banner_cancelDraftFailedTitle,
           message: e,
         );
       }
@@ -287,9 +288,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Edit & Resubmit (Free)',
-                    style: TextStyle(
+                  Text(
+                    ctx.l10n.banner_editResubmitFree,
+                    style: const TextStyle(
                       fontSize: 17,
                       fontFamily: FontFamily.interBold,
                       fontWeight: FontWeight.w700,
@@ -300,7 +301,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                   TextField(
                     controller: titleCtrl,
                     decoration: _sheetInputDecoration(
-                      label: 'Title',
+                      label: ctx.l10n.banner_titleLabel,
                       icon: Icons.title_rounded,
                     ),
                   ),
@@ -308,7 +309,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                   TextField(
                     controller: urlCtrl,
                     decoration: _sheetInputDecoration(
-                      label: 'Target URL (Optional)',
+                      label: ctx.l10n.banner_targetUrlOptional,
                       icon: Icons.link_rounded,
                     ),
                   ),
@@ -334,8 +335,8 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                       icon: const Icon(Icons.image_outlined),
                       label: Text(
                         newImage != null
-                            ? 'New Image Selected'
-                            : 'Choose New Image (Optional)',
+                            ? ctx.l10n.banner_newImageSelected
+                            : ctx.l10n.banner_chooseNewImageOptional,
                         style: const TextStyle(
                           fontSize: 13,
                           fontFamily: FontFamily.interSemiBold,
@@ -368,8 +369,8 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                           if (mounted) {
                             await BannerStatusDialog.showSuccess(
                               context,
-                              title: 'Resubmitted',
-                              message: 'Your updated banner has been submitted for Admin approval.',
+                              title: context.l10n.banner_resubmittedTitle,
+                              message: context.l10n.banner_resubmittedMessage,
                             );
                           }
                           _loadAds();
@@ -377,15 +378,15 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                           if (ctx.mounted) {
                             await BannerStatusDialog.showError(
                               ctx,
-                              title: 'Resubmit Failed',
+                              title: ctx.l10n.banner_resubmitFailedTitle,
                               message: e,
                             );
                           }
                         }
                       },
-                      child: const Text(
-                        'Submit for Approval',
-                        style: TextStyle(
+                      child: Text(
+                        ctx.l10n.banner_submitForApproval,
+                        style: const TextStyle(
                           fontSize: 14,
                           fontFamily: FontFamily.interSemiBold,
                           fontWeight: FontWeight.w600,
@@ -483,7 +484,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'My banner ads',
+            context.l10n.banner_myBannerAds,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -495,7 +496,7 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
           ),
           SizedBox(height: 1.h),
           Text(
-            'Status, views and clicks',
+            context.l10n.banner_statusViewsClicks,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -659,11 +660,20 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
             SizedBox(height: 12.h),
             Row(
               children: [
-                _statTile(value: '${ad.impressionsCount}', label: 'Views'),
+                _statTile(
+                  value: '${ad.impressionsCount}',
+                  label: context.l10n.banner_statViews,
+                ),
                 SizedBox(width: 8.w),
-                _statTile(value: '${ad.clicksCount}', label: 'Clicks'),
+                _statTile(
+                  value: '${ad.clicksCount}',
+                  label: context.l10n.banner_statClicks,
+                ),
                 SizedBox(width: 8.w),
-                _statTile(value: '${ad.ctaClicksCount}', label: 'Taps'),
+                _statTile(
+                  value: '${ad.ctaClicksCount}',
+                  label: context.l10n.banner_statTaps,
+                ),
               ],
             ),
             SizedBox(height: 12.h),
@@ -679,8 +689,8 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
             SizedBox(height: 8.h),
             Text(
               endFmt.isNotEmpty
-                  ? 'Slide ${ad.slotNumber}, ends $endFmt'
-                  : 'Slide ${ad.slotNumber}',
+                  ? context.l10n.banner_slideEnds(ad.slotNumber, endFmt)
+                  : context.l10n.banner_slideOnly(ad.slotNumber),
               style: TextStyle(
                 fontSize: 12.sp.clamp(11.0, 13.0),
                 fontFamily: FontFamily.interRegular,
@@ -723,9 +733,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                   ),
                 ),
                 onPressed: () => _openResubmitSheet(ad),
-                child: const Text(
-                  'Edit and resubmit',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.banner_editAndResubmit,
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
@@ -745,9 +755,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                   ),
                 ),
                 onPressed: () => _confirmRefund(ad),
-                child: const Text(
-                  'Claim refund',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.banner_claimRefund,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
@@ -771,9 +781,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                 ),
                 onPressed: () => _confirmDeleteDraft(ad),
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: const Text(
-                  'Cancel Unpaid Draft',
-                  style: TextStyle(
+                label: Text(
+                  context.l10n.banner_cancelUnpaidDraft,
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
@@ -798,9 +808,9 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
                 onPressed: () => Get.to(
                   () => BannerPlansScreen(renewBanner: ad),
                 ),
-                child: const Text(
-                  'Renew ad',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.banner_renewAd,
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
@@ -913,10 +923,10 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
-              'No ads here yet',
+            Text(
+              context.l10n.banner_noAdsYet,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 15,
                 fontFamily: FontFamily.interSemiBold,
                 fontWeight: FontWeight.w600,
@@ -1010,18 +1020,18 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
     required String startFmt,
     required String endFmt,
   }) {
-    final parts = <String>['Slide ${ad.slotNumber}'];
-    if (days != null) parts.add('$days days');
+    final parts = <String>[context.l10n.banner_slideOnly(ad.slotNumber)];
+    if (days != null) parts.add(context.l10n.banner_daysCount(days));
     if (ad.status == 'pending_review') {
       if (startFmt.isNotEmpty) {
-        parts.add('starts $startFmt');
+        parts.add(context.l10n.banner_startsOn(startFmt));
       }
-      return '${parts.join(', ')}. Paid. We check banners before they go live.';
+      return context.l10n.banner_metaPaidInReview(parts.join(', '));
     }
     if (startFmt.isNotEmpty && endFmt.isNotEmpty) {
-      parts.add('$startFmt to $endFmt');
+      parts.add(context.l10n.banner_dateRange(startFmt, endFmt));
     } else if (startFmt.isNotEmpty) {
-      parts.add('starts $startFmt');
+      parts.add(context.l10n.banner_startsOn(startFmt));
     }
     return parts.join(', ');
   }
@@ -1029,40 +1039,40 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   _StatusBadgeStyle _statusBadgeStyle(String status) {
     switch (status) {
       case 'pending_payment':
-        return const _StatusBadgeStyle(
-          label: 'Payment due',
-          bg: Color(0xFFFFF1D6),
-          fg: Color(0xFF7A4A00),
+        return _StatusBadgeStyle(
+          label: context.l10n.banner_statusPaymentDue,
+          bg: const Color(0xFFFFF1D6),
+          fg: const Color(0xFF7A4A00),
         );
       case 'pending_review':
-        return const _StatusBadgeStyle(
-          label: 'In review',
-          bg: Color(0xFFE8E4FF),
-          fg: Color(0xFF3A1AB0),
+        return _StatusBadgeStyle(
+          label: context.l10n.banner_statusInReview,
+          bg: const Color(0xFFE8E4FF),
+          fg: const Color(0xFF3A1AB0),
         );
       case 'active':
-        return const _StatusBadgeStyle(
-          label: 'Live',
-          bg: Color(0xFFE2F4EA),
-          fg: Color(0xFF0B6B37),
+        return _StatusBadgeStyle(
+          label: context.l10n.banner_statusLive,
+          bg: const Color(0xFFE2F4EA),
+          fg: const Color(0xFF0B6B37),
         );
       case 'rejected':
-        return const _StatusBadgeStyle(
-          label: 'Rejected',
-          bg: Color(0xFFFDECEC),
-          fg: Color(0xFFA61B1B),
+        return _StatusBadgeStyle(
+          label: context.l10n.banner_statusRejected,
+          bg: const Color(0xFFFDECEC),
+          fg: const Color(0xFFA61B1B),
         );
       case 'expired':
-        return const _StatusBadgeStyle(
-          label: 'Expired',
+        return _StatusBadgeStyle(
+          label: context.l10n.banner_statusExpired,
           bg: _bgColor,
           fg: _textMuted,
         );
       case 'refunded':
-        return const _StatusBadgeStyle(
-          label: 'Refunded',
-          bg: Color(0xFFE8E4FF),
-          fg: Color(0xFF3A1AB0),
+        return _StatusBadgeStyle(
+          label: context.l10n.banner_statusRefunded,
+          bg: const Color(0xFFE8E4FF),
+          fg: const Color(0xFF3A1AB0),
         );
       default:
         return _StatusBadgeStyle(

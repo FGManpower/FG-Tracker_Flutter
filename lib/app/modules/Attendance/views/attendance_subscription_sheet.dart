@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart
     if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -145,7 +146,7 @@ class _AttendanceSubscriptionSheetState
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Failed to Load Summary',
+          title: context.l10n.att_failedToLoadSummary,
           message: e,
         );
       }
@@ -160,8 +161,8 @@ class _AttendanceSubscriptionSheetState
       if (mounted) {
         await AttendanceFeedbackDialog.showSuccess(
           context: context,
-          title: 'Trial Activated',
-          message: '7-day free Attendance trial activated!',
+          title: context.l10n.att_trialActivated,
+          message: context.l10n.att_trialActivatedMessage,
         );
         if (mounted) Navigator.pop(context, true);
       }
@@ -170,7 +171,7 @@ class _AttendanceSubscriptionSheetState
         setState(() => _busy = false);
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Could Not Start Trial',
+          title: context.l10n.att_couldNotStartTrial,
           message: e,
         );
       }
@@ -205,8 +206,8 @@ class _AttendanceSubscriptionSheetState
           setState(() => _busy = false);
           await AttendanceFeedbackDialog.showSuccess(
             context: context,
-            title: 'Subscription Activated',
-            message: 'Attendance subscription activated!',
+            title: context.l10n.att_subscriptionActivated,
+            message: context.l10n.att_subscriptionActivatedMessage,
           );
           await _loadData();
         }
@@ -215,7 +216,7 @@ class _AttendanceSubscriptionSheetState
           setState(() => _busy = false);
           AttendanceFeedbackDialog.showError(
             context: context,
-            title: 'Purchase Failed',
+            title: context.l10n.att_purchaseFailed,
             message: e,
           );
         }
@@ -254,8 +255,8 @@ class _AttendanceSubscriptionSheetState
         'currency': order.currency,
         'name': 'FG MANPOWER LLP',
         'description': isTopup
-            ? 'Attendance Seat Top-Up ($_topupSeats seats)'
-            : '${_selectedPlan!.name} ($_seats members)',
+            ? context.l10n.att_seatTopupDescription(_topupSeats)
+            : '${_selectedPlan!.name} (${context.l10n.common_membersCount(_seats)})',
         'timeout': 300,
         'prefill': {
           'name': order.customerName,
@@ -270,7 +271,7 @@ class _AttendanceSubscriptionSheetState
         setState(() => _busy = false);
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Payment Error',
+          title: context.l10n.att_paymentError,
           message: e,
         );
       }
@@ -291,8 +292,8 @@ class _AttendanceSubscriptionSheetState
         setState(() => _busy = false);
         await AttendanceFeedbackDialog.showSuccess(
           context: context,
-          title: 'Subscription Activated',
-          message: 'Attendance subscription activated!',
+          title: context.l10n.att_subscriptionActivated,
+          message: context.l10n.att_subscriptionActivatedMessage,
         );
         if (mounted) Navigator.pop(context, true);
       }
@@ -301,8 +302,8 @@ class _AttendanceSubscriptionSheetState
         setState(() => _busy = false);
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Verification Failed',
-          message: 'Verification failed: $e',
+          title: context.l10n.att_verificationFailed,
+          message: context.l10n.att_verificationFailedMessage('$e'),
         );
       }
     }
@@ -313,8 +314,8 @@ class _AttendanceSubscriptionSheetState
       setState(() => _busy = false);
       AttendanceFeedbackDialog.showError(
         context: context,
-        title: 'Payment Failed',
-        message: response.message ?? 'Payment cancelled or failed',
+        title: context.l10n.att_paymentFailed,
+        message: response.message ?? context.l10n.att_paymentCancelledOrFailed,
       );
     }
   }
@@ -332,8 +333,8 @@ class _AttendanceSubscriptionSheetState
         setState(() => _busy = false);
         await AttendanceFeedbackDialog.showSuccess(
           context: context,
-          title: 'Seats Updated',
-          message: 'Member seats updated!',
+          title: context.l10n.att_seatsUpdated,
+          message: context.l10n.att_memberSeatsUpdated,
         );
         if (mounted) Navigator.pop(context, true);
       }
@@ -342,7 +343,7 @@ class _AttendanceSubscriptionSheetState
         setState(() => _busy = false);
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Update Failed',
+          title: context.l10n.att_updateFailed,
           message: e,
         );
       }
@@ -360,9 +361,10 @@ class _AttendanceSubscriptionSheetState
 
   String _extractMemberName(dynamic m) {
     if (m is Map) {
-      return (m['Name'] ?? m['name'] ?? m['userName'] ?? 'Member').toString();
+      return (m['Name'] ?? m['name'] ?? m['userName'] ?? context.l10n.att_member)
+          .toString();
     }
-    return 'Member';
+    return context.l10n.att_member;
   }
 
   @override
@@ -399,8 +401,8 @@ class _AttendanceSubscriptionSheetState
                   Expanded(
                     child: Text(
                       isManageMode
-                          ? 'Manage Attendance Seats'
-                          : 'Attendance Subscription',
+                          ? context.l10n.att_manageAttendanceSeats
+                          : context.l10n.att_attendanceSubscription,
                       style: TextStyle(
                         fontSize: 17.sp,
                         fontWeight: FontWeight.w700,
@@ -505,7 +507,7 @@ class _AttendanceSubscriptionSheetState
                               SizedBox(height: 12.h),
                               ElevatedButton(
                                 onPressed: _loadData,
-                                child: const Text('Retry'),
+                                child: Text(context.l10n.common_retry),
                               ),
                             ],
                           ),
@@ -539,11 +541,11 @@ class _AttendanceSubscriptionSheetState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _status?.planName ?? 'Active Plan',
+                _status?.planName ?? context.l10n.att_activePlan,
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp),
               ),
               Text(
-                '${_assignedIds.length} / $maxSeats seats used',
+                context.l10n.att_seatsUsedOfMax(_assignedIds.length, maxSeats),
                 style: TextStyle(
                   color: const Color(0xFF4F46E5),
                   fontWeight: FontWeight.w600,
@@ -555,12 +557,12 @@ class _AttendanceSubscriptionSheetState
         ),
         SizedBox(height: 14.h),
         Text(
-          'Assign Members',
+          context.l10n.att_assignMembers,
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
         ),
         SizedBox(height: 8.h),
         if (members.isEmpty)
-          const Text('No group members list passed.')
+          Text(context.l10n.att_noGroupMembersPassed)
         else
           ...members.map((m) {
             final uid = _extractMemberId(m);
@@ -576,8 +578,9 @@ class _AttendanceSubscriptionSheetState
                     if (_assignedIds.length >= maxSeats) {
                       AttendanceFeedbackDialog.showWarning(
                         context: context,
-                        title: 'Seat Limit Reached',
-                        message: 'Seat limit ($maxSeats) reached. Top up seats below.',
+                        title: context.l10n.att_seatLimitReached,
+                        message:
+                            context.l10n.att_seatLimitReachedTopup(maxSeats),
                       );
                       return;
                     }
@@ -600,14 +603,16 @@ class _AttendanceSubscriptionSheetState
               disabledBackgroundColor: const Color(0xFFE2E0EC),
               disabledForegroundColor: const Color(0xFF7B778F),
             ),
-            child: Text(_busy ? 'Saving...' : 'Save Seat Assignments'),
+            child: Text(_busy
+                ? context.l10n.att_saving
+                : context.l10n.att_saveSeatAssignments),
           ),
         ),
         SizedBox(height: 18.h),
         const Divider(),
         SizedBox(height: 10.h),
         Text(
-          'Group Grown? Buy Additional Seats',
+          context.l10n.att_groupGrownBuySeats,
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
         ),
         SizedBox(height: 8.h),
@@ -620,7 +625,7 @@ class _AttendanceSubscriptionSheetState
               icon: const Icon(Icons.remove_circle_outline),
             ),
             Text(
-              '$_topupSeats seats',
+              context.l10n.att_seatsCount(_topupSeats),
               style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
             ),
             IconButton(
@@ -630,7 +635,7 @@ class _AttendanceSubscriptionSheetState
             const Spacer(),
             ElevatedButton(
               onPressed: _busy ? null : () => _startCheckout(isTopup: true),
-              child: const Text('Top Up'),
+              child: Text(context.l10n.att_topUp),
             ),
           ],
         ),
@@ -654,7 +659,7 @@ class _AttendanceSubscriptionSheetState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Attendance Plan Expired',
+                  context.l10n.att_attendancePlanExpired,
                   style: TextStyle(
                     color: const Color(0xFFDC2626),
                     fontWeight: FontWeight.w700,
@@ -663,7 +668,10 @@ class _AttendanceSubscriptionSheetState
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  'Your ${_status?.planName ?? 'Attendance'} plan (${_status?.purchasedSeats ?? 1} seats) has expired. Renew to restore access.',
+                  context.l10n.att_planExpiredMessage(
+                    _status?.planName ?? context.l10n.attendance_title,
+                    _status?.purchasedSeats ?? 1,
+                  ),
                   style: TextStyle(
                     color: Colors.grey.shade800,
                     fontSize: 12.sp,
@@ -680,8 +688,9 @@ class _AttendanceSubscriptionSheetState
                       foregroundColor: Colors.white,
                     ),
                     child: Text(_busy
-                        ? 'Processing...'
-                        : 'Renew Same Plan (${_status?.purchasedSeats ?? 1} seats)'),
+                        ? context.l10n.att_processing
+                        : context.l10n.att_renewSamePlanSeats(
+                            _status?.purchasedSeats ?? 1)),
                   ),
                 ),
               ],
@@ -705,7 +714,7 @@ class _AttendanceSubscriptionSheetState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '7-Day Free Trial Available',
+                        context.l10n.att_freeTrialAvailable,
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -714,7 +723,7 @@ class _AttendanceSubscriptionSheetState
                       ),
                       SizedBox(height: 4.h),
                       Text(
-                        'Try Group Attendance free for 7 days on this group.',
+                        context.l10n.att_tryGroupAttendanceFree,
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 12.sp,
@@ -729,7 +738,7 @@ class _AttendanceSubscriptionSheetState
                     backgroundColor: Colors.white,
                     foregroundColor: const Color(0xFF4F46E5),
                   ),
-                  child: const Text('Start Trial'),
+                  child: Text(context.l10n.att_startTrial),
                 ),
               ],
             ),
@@ -737,15 +746,15 @@ class _AttendanceSubscriptionSheetState
           SizedBox(height: 16.h),
         ],
         if (_plans.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('No Attendance packages configured yet.'),
+              padding: const EdgeInsets.all(20),
+              child: Text(context.l10n.att_noPackagesConfigured),
             ),
           )
         else ...[
           Text(
-            'Select Package ($_currency)',
+            context.l10n.att_selectPackageCurrency(_currency),
             style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
           ),
           SizedBox(height: 8.h),
@@ -791,7 +800,10 @@ class _AttendanceSubscriptionSheetState
                           ),
                         ),
                         Text(
-                          '${plan.billingInterval.toUpperCase()} (${plan.durationMonths}m)',
+                          context.l10n.att_billingIntervalDuration(
+                            plan.billingInterval.toUpperCase(),
+                            plan.durationMonths,
+                          ),
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 12.sp,
@@ -800,7 +812,10 @@ class _AttendanceSubscriptionSheetState
                       ],
                     ),
                     Text(
-                      '${formatAttendanceCurrency(plan.pricePerMember, plan.currency)} / member',
+                      context.l10n.att_pricePerMember(
+                        formatAttendanceCurrency(
+                            plan.pricePerMember, plan.currency),
+                      ),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF4F46E5),
@@ -816,7 +831,7 @@ class _AttendanceSubscriptionSheetState
           Row(
             children: [
               Text(
-                'Member Seats:',
+                context.l10n.att_memberSeatsLabel,
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
               ),
               const Spacer(),
@@ -854,17 +869,17 @@ class _AttendanceSubscriptionSheetState
                 child: TextField(
                   controller: _couponController,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    hintText: 'Coupon code (optional)',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.att_couponCodeHint,
                     isDense: true,
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ),
               SizedBox(width: 8.w),
               OutlinedButton(
                 onPressed: _refreshSummary,
-                child: const Text('Apply'),
+                child: Text(context.l10n.att_apply),
               ),
             ],
           ),
@@ -880,13 +895,17 @@ class _AttendanceSubscriptionSheetState
               child: Column(
                 children: [
                   _priceRow(
-                    'Subtotal ($_seats × ${formatAttendanceCurrency(_summary!.pricing.pricePerMember, _summary!.currency)})',
+                    context.l10n.att_subtotalSeats(
+                      _seats,
+                      formatAttendanceCurrency(
+                          _summary!.pricing.pricePerMember, _summary!.currency),
+                    ),
                     formatAttendanceCurrency(
                         _summary!.pricing.subtotal, _summary!.currency),
                   ),
                   if (_summary!.pricing.discountAmount > 0)
                     _priceRow(
-                      'Coupon Discount',
+                      context.l10n.att_couponDiscount,
                       '-${formatAttendanceCurrency(_summary!.pricing.discountAmount, _summary!.currency)}',
                     ),
                   _priceRow(
@@ -896,7 +915,7 @@ class _AttendanceSubscriptionSheetState
                   ),
                   const Divider(),
                   _priceRow(
-                    'Total Payable',
+                    context.l10n.att_totalPayable,
                     formatAttendanceCurrency(
                         _summary!.pricing.finalAmount, _summary!.currency),
                     bold: true,
@@ -921,8 +940,11 @@ class _AttendanceSubscriptionSheetState
                 ),
                 child: Text(
                   _busy
-                      ? 'Processing...'
-                      : 'Pay ${formatAttendanceCurrency(_summary!.pricing.finalAmount, _summary!.currency)} & Activate',
+                      ? context.l10n.att_processing
+                      : context.l10n.att_payAndActivate(
+                          formatAttendanceCurrency(
+                              _summary!.pricing.finalAmount, _summary!.currency),
+                        ),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14.sp,

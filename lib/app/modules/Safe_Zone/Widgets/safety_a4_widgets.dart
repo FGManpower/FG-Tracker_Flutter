@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -333,7 +334,7 @@ class SafetyA4AlertSheet extends StatelessWidget {
                       ),
                     ),
                     Semantics(
-                      label: 'Close',
+                      label: context.l10n.common_close,
                       button: true,
                       excludeSemantics: true,
                       child: Material(
@@ -396,10 +397,14 @@ class SafetyA4AlertSheet extends StatelessWidget {
                 child: Column(
                   children: [
                     if (alert.time.isNotEmpty) ...[
-                      _infoTile(label: 'Time', value: alert.time),
+                      _infoTile(
+                          label: context.l10n.safety_timeLabel,
+                          value: alert.time),
                       SizedBox(height: 8.h),
                     ],
-                    _infoTile(label: 'Coordinates', value: alert.location),
+                    _infoTile(
+                        label: context.l10n.safety_coordinatesLabel,
+                        value: alert.location),
                   ],
                 ),
               ),
@@ -425,7 +430,7 @@ class SafetyA4AlertSheet extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            'Mark as Read',
+                            context.l10n.safety_markAsRead,
                             style: TextStyle(
                               fontSize: 13.5.sp.clamp(12.5, 14.5),
                               fontFamily: FontFamily.interBold,
@@ -446,7 +451,7 @@ class SafetyA4AlertSheet extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            'Close',
+                            context.l10n.common_close,
                             style: TextStyle(
                               fontSize: 13.5.sp.clamp(12.5, 14.5),
                               fontFamily: FontFamily.interBold,

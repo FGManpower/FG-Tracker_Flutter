@@ -263,7 +263,7 @@ class SafetyDashboardView extends StatelessWidget {
             SizedBox(width: 10.w),
             Expanded(
               child: Text(
-                'View Single & Group Plans / Start 7-Day Free Trial',
+                appL10n.safety_viewPlansBanner,
                 style: TextStyle(
                   fontFamily: FontFamily.interBold,
                   fontSize: 12.5.sp.clamp(11.5, 13.5),
@@ -453,7 +453,7 @@ class SafetyDashboardView extends StatelessWidget {
             SizedBox(width: 10.w),
             Expanded(
               child: Text(
-                'Manage Safety',
+                appL10n.safety_manageSafety,
                 style: TextStyle(
                   fontFamily: FontFamily.interBold,
                   fontSize: 12.5.sp.clamp(12.0, 13.5),
@@ -541,7 +541,7 @@ class SafetyDashboardView extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'View All',
+                            context.l10n.common_viewAll,
                             style: TextStyle(
                               fontFamily: FontFamily.interSemiBold,
                               fontSize: 11.5.sp.clamp(11.0, 13.0),
@@ -614,7 +614,7 @@ class SafetyDashboardView extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 16.h),
                 child: Center(
                   child: Text(
-                    'No alerts yet. Create a Safe Zone or Safe Route to start monitoring.',
+                    context.l10n.safety_noAlertsYet,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12.sp.clamp(11.0, 13.0),

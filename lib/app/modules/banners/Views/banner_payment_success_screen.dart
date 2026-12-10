@@ -3,6 +3,7 @@ import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -60,7 +61,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
 
                 // Heading
                 Text(
-                  'Payment Successful!',
+                  context.l10n.banner_paymentSuccessTitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 22.sp,
@@ -73,7 +74,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
 
                 // Subtitle
                 Text(
-                  'Your banner has been submitted for\nAdmin approval. We will notify you once\nit goes live.',
+                  context.l10n.banner_paymentSuccessSubtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14.sp,
@@ -107,7 +108,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        'Status: Pending Review',
+                        context.l10n.banner_statusPendingReview,
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontFamily: FontFamily.interSemiBold,
@@ -140,7 +141,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
                         Icon(Icons.campaign_rounded, size: 18.sp),
                         SizedBox(width: 8.w),
                         Text(
-                          'View in My Ads',
+                          context.l10n.banner_viewInMyAds,
                           style: TextStyle(
                             fontSize: 15.sp,
                             fontFamily: FontFamily.interBold,
@@ -170,7 +171,7 @@ class BannerPaymentSuccessScreen extends StatelessWidget {
                     ),
                     onPressed: () => Get.offAllNamed(Routes.Home_Screen),
                     child: Text(
-                      'Back to Home',
+                      context.l10n.banner_backToHome,
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontFamily: FontFamily.interSemiBold,

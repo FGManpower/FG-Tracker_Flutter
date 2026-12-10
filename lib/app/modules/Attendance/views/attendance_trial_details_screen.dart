@@ -5,6 +5,7 @@ import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_plan_details_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_trial_v2_body.dart';
 import 'package:flutter/material.dart';
 
@@ -68,9 +69,9 @@ class _AttendanceTrialDetailsScreenState
       if (mounted) {
         await AttendanceFeedbackDialog.showSuccess(
           context: context,
-          title: 'Trial Activated',
-          message:
-              res['message']?.toString() ?? '7-day free Attendance trial started!',
+          title: context.l10n.att_trialActivated,
+          message: res['message']?.toString() ??
+              context.l10n.att_trialStartedMessage,
         );
       }
       await _loadOverview();
@@ -78,7 +79,7 @@ class _AttendanceTrialDetailsScreenState
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: 'Could Not Start Trial',
+          title: context.l10n.att_couldNotStartTrial,
           message: e,
         );
       }
@@ -112,8 +113,8 @@ class _AttendanceTrialDetailsScreenState
     if (match.isEmpty && plansRes.plans.isEmpty) {
       AttendanceFeedbackDialog.showWarning(
         context: context,
-        title: 'Plan Unavailable',
-        message: 'Plan no longer available. Please pick a new plan.',
+        title: context.l10n.att_planUnavailable,
+        message: context.l10n.att_planNoLongerAvailable,
       );
       _openPlans();
       return;

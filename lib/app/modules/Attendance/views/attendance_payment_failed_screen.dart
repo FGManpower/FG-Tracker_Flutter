@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -44,7 +45,7 @@ class AttendancePaymentFailedScreen extends StatelessWidget {
               ),
               SizedBox(height: 18.h),
               Text(
-                'Payment Failed',
+                context.l10n.att_paymentFailed,
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w800,
@@ -72,10 +73,11 @@ class AttendancePaymentFailedScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _row('Plan', planName),
-                    _row('Amount', formatAttendanceCurrency(amount, currency)),
-                    _row('Order ID', orderId),
-                    _row('Status', 'Failed'),
+                    _row(context.l10n.att_plan, planName),
+                    _row(context.l10n.att_amount,
+                        formatAttendanceCurrency(amount, currency)),
+                    _row(context.l10n.att_orderId, orderId),
+                    _row(context.l10n.att_status, context.l10n.att_failed),
                   ],
                 ),
               ),
@@ -86,7 +88,7 @@ class AttendancePaymentFailedScreen extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry Payment'),
+                  label: Text(context.l10n.att_retryPayment),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryDarkblue,
                     foregroundColor: Colors.white,
@@ -99,7 +101,7 @@ class AttendancePaymentFailedScreen extends StatelessWidget {
               SizedBox(height: 10.h),
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(context.l10n.common_cancel),
               ),
             ],
           ),

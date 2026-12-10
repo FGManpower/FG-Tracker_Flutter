@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -39,14 +40,14 @@ class KycChatPalette {
 
 class KycChatHeader extends StatelessWidget {
   final VoidCallback onBack;
-  final String title;
-  final String subtitle;
+  final String? title;
+  final String? subtitle;
 
   const KycChatHeader({
     super.key,
     required this.onBack,
-    this.title = 'FG Verify',
-    this.subtitle = 'Secured by Cashfree',
+    this.title,
+    this.subtitle,
   });
 
   @override
@@ -105,7 +106,7 @@ class KycChatHeader extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      title,
+                      title ?? context.l10n.banner_kycHeaderTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -117,7 +118,7 @@ class KycChatHeader extends StatelessWidget {
                     ),
                     SizedBox(height: 1.h),
                     Text(
-                      subtitle,
+                      subtitle ?? context.l10n.banner_kycHeaderSubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -296,7 +297,7 @@ class KycUserBubble extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
-                'Change type',
+                context.l10n.banner_changeType,
                 style: TextStyle(
                   fontSize: 11.5.sp.clamp(11.0, 13.0),
                   fontFamily: FontFamily.interSemiBold,
@@ -637,7 +638,7 @@ class KycStatusCardBubble extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    'Review pending',
+                    context.l10n.banner_reviewPending,
                     style: TextStyle(
                       fontSize: 11.5.sp.clamp(10.5, 12.5),
                       fontFamily: FontFamily.interSemiBold,
@@ -951,7 +952,7 @@ class BannerVerifyPromptCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Verify first',
+                      context.l10n.banner_verifyFirst,
                       style: TextStyle(
                         fontSize: 15.sp.clamp(14.0, 16.5),
                         fontFamily: FontFamily.interBold,
@@ -961,7 +962,7 @@ class BannerVerifyPromptCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Takes ~1 minute in chat',
+                      context.l10n.banner_takesAboutOneMin,
                       style: TextStyle(
                         fontSize: 12.sp.clamp(11.0, 13.0),
                         fontFamily: FontFamily.interRegular,
@@ -988,7 +989,7 @@ class BannerVerifyPromptCard extends StatelessWidget {
               border: Border.all(color: KycChatPalette.cardBorder),
             ),
             child: Text(
-              "Hi! I'll ask 2–3 quick questions before you book a banner.",
+              context.l10n.banner_verifyPromptIntro,
               style: TextStyle(
                 fontSize: 12.5.sp.clamp(11.5, 13.5),
                 height: 1.35,

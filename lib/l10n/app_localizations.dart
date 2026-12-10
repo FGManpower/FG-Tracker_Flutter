@@ -14410,6 +14410,42 @@ abstract class AppLocalizations {
   /// **'Seen'**
   String get widget_seen;
 
+  /// No description provided for @safety_noCoordinatesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No coordinates yet'**
+  String get safety_noCoordinatesYet;
+
+  /// No description provided for @safeZone_changeLocationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Location'**
+  String get safeZone_changeLocationLabel;
+
+  /// No description provided for @safeZone_radiusMetersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Radius (meters)'**
+  String get safeZone_radiusMetersLabel;
+
+  /// No description provided for @safeZone_zoneActiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone Active'**
+  String get safeZone_zoneActiveLabel;
+
+  /// No description provided for @safety_liveMemberStatusCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE MEMBER STATUS'**
+  String get safety_liveMemberStatusCaps;
+
+  /// No description provided for @safeZone_searchAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search area, address, city or pincode...'**
+  String get safeZone_searchAddressHint;
+
   /// No description provided for @widget_seenCount.
   ///
   /// In en, this message translates to:
@@ -14433,6 +14469,4596 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User'**
   String get widget_userFallback;
+
+  /// No description provided for @att_active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get att_active;
+
+  /// No description provided for @att_activePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Plan'**
+  String get att_activePlan;
+
+  /// No description provided for @att_activeSchedules.
+  ///
+  /// In en, this message translates to:
+  /// **'Active\nschedules'**
+  String get att_activeSchedules;
+
+  /// No description provided for @att_allSeatsUsedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} seats are used. Buy extra seats below or uncheck a member to replace.'**
+  String att_allSeatsUsedMessage(int count);
+
+  /// No description provided for @att_allowedRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed radius'**
+  String get att_allowedRadius;
+
+  /// No description provided for @att_amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get att_amount;
+
+  /// No description provided for @att_amountPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount Paid'**
+  String get att_amountPaid;
+
+  /// No description provided for @att_apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get att_apply;
+
+  /// No description provided for @att_assignMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Members'**
+  String get att_assignMembers;
+
+  /// No description provided for @att_assignMembersNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Members Now'**
+  String get att_assignMembersNow;
+
+  /// No description provided for @att_attendanceDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance\ndays'**
+  String get att_attendanceDays;
+
+  /// No description provided for @att_attendanceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance history'**
+  String get att_attendanceHistory;
+
+  /// No description provided for @att_attendancePlanExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Plan Expired'**
+  String get att_attendancePlanExpired;
+
+  /// No description provided for @att_attendanceSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Subscription'**
+  String get att_attendanceSubscription;
+
+  /// No description provided for @att_autoPostsMinEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-posts {minutes} min early'**
+  String att_autoPostsMinEarly(int minutes);
+
+  /// No description provided for @att_avgPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg\npresent'**
+  String get att_avgPresent;
+
+  /// No description provided for @att_billingIntervalDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{interval} ({months}m)'**
+  String att_billingIntervalDuration(String interval, int months);
+
+  /// No description provided for @att_cancelSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel schedule'**
+  String get att_cancelSchedule;
+
+  /// No description provided for @att_cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get att_cancelled;
+
+  /// No description provided for @att_clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get att_clearSearch;
+
+  /// No description provided for @att_confirmSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Safe Zone'**
+  String get att_confirmSafeZone;
+
+  /// No description provided for @att_couldNotLoadMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load members: {error}'**
+  String att_couldNotLoadMembers(String error);
+
+  /// No description provided for @att_couldNotStartTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Could Not Start Trial'**
+  String get att_couldNotStartTrial;
+
+  /// No description provided for @att_couponCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon code (optional)'**
+  String get att_couponCodeHint;
+
+  /// No description provided for @att_couponDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon Discount'**
+  String get att_couponDiscount;
+
+  /// No description provided for @att_dailyPolls.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily polls'**
+  String get att_dailyPolls;
+
+  /// No description provided for @att_dayOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {current} of {total}'**
+  String att_dayOfTotal(int current, int total);
+
+  /// No description provided for @att_daysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String att_daysCount(int count);
+
+  /// No description provided for @att_distanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} km'**
+  String att_distanceKm(int count);
+
+  /// No description provided for @att_distanceMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String att_distanceMeters(int count);
+
+  /// No description provided for @att_ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get att_ended;
+
+  /// No description provided for @att_endedHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ENDED'**
+  String get att_endedHeader;
+
+  /// No description provided for @att_endedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'ended {date}'**
+  String att_endedOn(String date);
+
+  /// No description provided for @att_endsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on'**
+  String get att_endsOn;
+
+  /// No description provided for @att_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get att_failed;
+
+  /// No description provided for @att_failedToLoadHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to Load History'**
+  String get att_failedToLoadHistory;
+
+  /// No description provided for @att_failedToLoadMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to Load Members'**
+  String get att_failedToLoadMembers;
+
+  /// No description provided for @att_failedToLoadSchedules.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to Load Schedules'**
+  String get att_failedToLoadSchedules;
+
+  /// No description provided for @att_failedToLoadSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to Load Summary'**
+  String get att_failedToLoadSummary;
+
+  /// No description provided for @att_fixedFieldCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed: {fixed} · Field: {field}'**
+  String att_fixedFieldCounts(String fixed, String field);
+
+  /// No description provided for @att_freeTrialAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Free Trial Available'**
+  String get att_freeTrialAvailable;
+
+  /// No description provided for @att_go.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get att_go;
+
+  /// No description provided for @att_goToMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to {month}'**
+  String att_goToMonth(String month);
+
+  /// No description provided for @att_groupGrownBuySeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Grown? Buy Additional Seats'**
+  String get att_groupGrownBuySeats;
+
+  /// No description provided for @att_locationNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Not Found'**
+  String get att_locationNotFound;
+
+  /// No description provided for @att_locationNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Location not found. Try a fuller address or pin it on the map.'**
+  String get att_locationNotFoundMessage;
+
+  /// No description provided for @att_manageAttendanceSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Attendance Seats'**
+  String get att_manageAttendanceSeats;
+
+  /// No description provided for @att_markedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} marked'**
+  String att_markedCount(int count);
+
+  /// No description provided for @att_member.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get att_member;
+
+  /// No description provided for @att_memberSeatsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Member Seats:'**
+  String get att_memberSeatsLabel;
+
+  /// No description provided for @att_memberSeatsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Member seats updated!'**
+  String get att_memberSeatsUpdated;
+
+  /// No description provided for @att_memberSeatsUpdatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Member seats updated successfully!'**
+  String get att_memberSeatsUpdatedSuccess;
+
+  /// No description provided for @att_monthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get att_monthly;
+
+  /// No description provided for @att_monthlyReportEmptyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly member attendance statistics will appear here.'**
+  String get att_monthlyReportEmptyHelper;
+
+  /// No description provided for @att_nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get att_nextMonth;
+
+  /// No description provided for @att_noAttendanceInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance in {month}'**
+  String att_noAttendanceInMonth(String month);
+
+  /// No description provided for @att_noGroupMembersPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'No group members list passed.'**
+  String get att_noGroupMembersPassed;
+
+  /// No description provided for @att_noPackagesConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No Attendance packages configured yet.'**
+  String get att_noPackagesConfigured;
+
+  /// No description provided for @att_noReportInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No report in {month}'**
+  String att_noReportInMonth(String month);
+
+  /// No description provided for @att_noSchedulesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No schedules yet'**
+  String get att_noSchedulesYet;
+
+  /// No description provided for @att_oneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get att_oneMonth;
+
+  /// No description provided for @att_orderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Order ID'**
+  String get att_orderId;
+
+  /// No description provided for @att_other.
+  ///
+  /// In en, this message translates to:
+  /// **'OTHER'**
+  String get att_other;
+
+  /// No description provided for @att_pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get att_pause;
+
+  /// No description provided for @att_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get att_paused;
+
+  /// No description provided for @att_payAndActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} & Activate'**
+  String att_payAndActivate(String amount);
+
+  /// No description provided for @att_paymentCancelledOrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment cancelled or failed'**
+  String get att_paymentCancelledOrFailed;
+
+  /// No description provided for @att_paymentError.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Error'**
+  String get att_paymentError;
+
+  /// No description provided for @att_paymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Failed'**
+  String get att_paymentFailed;
+
+  /// No description provided for @att_paymentSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Successful!'**
+  String get att_paymentSuccessful;
+
+  /// No description provided for @att_pickSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick Safe Zone'**
+  String get att_pickSafeZone;
+
+  /// No description provided for @att_plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get att_plan;
+
+  /// No description provided for @att_planExpiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {planName} plan ({seats} seats) has expired. Renew to restore access.'**
+  String att_planExpiredMessage(String planName, int seats);
+
+  /// No description provided for @att_planNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan no longer available. Please pick a new plan.'**
+  String get att_planNoLongerAvailable;
+
+  /// No description provided for @att_planRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Required'**
+  String get att_planRequired;
+
+  /// No description provided for @att_planUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Unavailable'**
+  String get att_planUnavailable;
+
+  /// No description provided for @att_pleasePurchasePlanFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Please purchase a plan first.'**
+  String get att_pleasePurchasePlanFirst;
+
+  /// No description provided for @att_pollsGroupedByDayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Polls posted in this group will show up here, grouped by day.'**
+  String get att_pollsGroupedByDayHelper;
+
+  /// No description provided for @att_pollsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 poll} other{{count} polls}} · {liveCount} live'**
+  String att_pollsSummary(int count, int liveCount);
+
+  /// No description provided for @att_presentDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Present days'**
+  String get att_presentDays;
+
+  /// No description provided for @att_previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get att_previousMonth;
+
+  /// No description provided for @att_pricePerMember.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / member'**
+  String att_pricePerMember(String price);
+
+  /// No description provided for @att_processing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing...'**
+  String get att_processing;
+
+  /// No description provided for @att_purchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Failed'**
+  String get att_purchaseFailed;
+
+  /// No description provided for @att_renewSamePlanSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew Same Plan ({seats} seats)'**
+  String att_renewSamePlanSeats(int seats);
+
+  /// No description provided for @att_resolvingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolving address...'**
+  String get att_resolvingAddress;
+
+  /// No description provided for @att_resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get att_resume;
+
+  /// No description provided for @att_retryPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Payment'**
+  String get att_retryPayment;
+
+  /// No description provided for @att_runningHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'RUNNING'**
+  String get att_runningHeader;
+
+  /// No description provided for @att_saveSeatAssignments.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Seat Assignments'**
+  String get att_saveSeatAssignments;
+
+  /// No description provided for @att_saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get att_saving;
+
+  /// No description provided for @att_scheduleMarkedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule marked {status}.'**
+  String att_scheduleMarkedStatus(String status);
+
+  /// No description provided for @att_scheduleUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Updated'**
+  String get att_scheduleUpdated;
+
+  /// No description provided for @att_schedules.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedules'**
+  String get att_schedules;
+
+  /// No description provided for @att_schedulesEmptyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-day and monthly attendance schedules will appear here.'**
+  String get att_schedulesEmptyHelper;
+
+  /// No description provided for @att_searchAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search area, office address, city...'**
+  String get att_searchAreaHint;
+
+  /// No description provided for @att_seatLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat Limit Reached'**
+  String get att_seatLimitReached;
+
+  /// No description provided for @att_seatLimitReachedTopup.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat limit ({count}) reached. Top up seats below.'**
+  String att_seatLimitReachedTopup(int count);
+
+  /// No description provided for @att_seatTopupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Seat Top-Up ({count} seats)'**
+  String att_seatTopupDescription(int count);
+
+  /// No description provided for @att_seatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seat} other{{count} seats}}'**
+  String att_seatsCount(int count);
+
+  /// No description provided for @att_seatsPurchased.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats Purchased'**
+  String get att_seatsPurchased;
+
+  /// No description provided for @att_seatsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats Updated'**
+  String get att_seatsUpdated;
+
+  /// No description provided for @att_seatsUsedOfMax.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {max} seats used'**
+  String att_seatsUsedOfMax(int used, int max);
+
+  /// No description provided for @att_selectPackageCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Package ({currency})'**
+  String att_selectPackageCurrency(String currency);
+
+  /// No description provided for @att_selectedLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected location'**
+  String get att_selectedLocation;
+
+  /// No description provided for @att_startTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Trial'**
+  String get att_startTrial;
+
+  /// No description provided for @att_startsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts on'**
+  String get att_startsOn;
+
+  /// No description provided for @att_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get att_status;
+
+  /// No description provided for @att_subscriptionActivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription Activated'**
+  String get att_subscriptionActivated;
+
+  /// No description provided for @att_subscriptionActivatedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance subscription activated!'**
+  String get att_subscriptionActivatedMessage;
+
+  /// No description provided for @att_subscriptionNowActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Attendance subscription is now active.'**
+  String get att_subscriptionNowActive;
+
+  /// No description provided for @att_subtotalSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal ({seats} × {price})'**
+  String att_subtotalSeats(int seats, String price);
+
+  /// No description provided for @att_tapMapOrDragPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap map or drag pin to adjust location'**
+  String get att_tapMapOrDragPin;
+
+  /// No description provided for @att_topUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Up'**
+  String get att_topUp;
+
+  /// No description provided for @att_totalPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Payable'**
+  String get att_totalPayable;
+
+  /// No description provided for @att_trialActivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial Activated'**
+  String get att_trialActivated;
+
+  /// No description provided for @att_trialActivatedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day free Attendance trial activated!'**
+  String get att_trialActivatedMessage;
+
+  /// No description provided for @att_trialStartedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day free Attendance trial started!'**
+  String get att_trialStartedMessage;
+
+  /// No description provided for @att_tryGroupAttendanceFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Group Attendance free for 7 days on this group.'**
+  String get att_tryGroupAttendanceFree;
+
+  /// No description provided for @att_untilTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {time}'**
+  String att_untilTime(String time);
+
+  /// No description provided for @att_updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Failed'**
+  String get att_updateFailed;
+
+  /// No description provided for @att_useCurrentLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use current location'**
+  String get att_useCurrentLocation;
+
+  /// No description provided for @att_validTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid Till'**
+  String get att_validTill;
+
+  /// No description provided for @att_verificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Failed'**
+  String get att_verificationFailed;
+
+  /// No description provided for @att_verificationFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification failed: {error}'**
+  String att_verificationFailedMessage(String error);
+
+  /// No description provided for @safeZone_activatedStatusMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} activated.'**
+  String safeZone_activatedStatusMsg(String name);
+
+  /// No description provided for @safeZone_activatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone Activated'**
+  String get safeZone_activatedTitle;
+
+  /// No description provided for @safeZone_activeAlways247.
+  ///
+  /// In en, this message translates to:
+  /// **'Active 24/7 (Always)'**
+  String get safeZone_activeAlways247;
+
+  /// No description provided for @safeZone_activeDuringHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Active during selected hours'**
+  String get safeZone_activeDuringHours;
+
+  /// No description provided for @safeZone_activeTimeSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Time Schedule'**
+  String get safeZone_activeTimeSchedule;
+
+  /// No description provided for @safeZone_alwaysActive247.
+  ///
+  /// In en, this message translates to:
+  /// **'24/7 Always Active'**
+  String get safeZone_alwaysActive247;
+
+  /// No description provided for @safeZone_areaProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone (Area Protection)'**
+  String get safeZone_areaProtection;
+
+  /// No description provided for @safeZone_assignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone by {admin}'**
+  String safeZone_assignedBy(String admin);
+
+  /// No description provided for @safeZone_assignedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'assigned you a Safe Zone'**
+  String get safeZone_assignedYou;
+
+  /// No description provided for @safeZone_badgeCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SAFE ZONE'**
+  String get safeZone_badgeCaps;
+
+  /// No description provided for @safeZone_centerDragTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone Center (Drag to move)'**
+  String get safeZone_centerDragTitle;
+
+  /// No description provided for @safeZone_circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get safeZone_circle;
+
+  /// No description provided for @safeZone_circleRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle ({radius})'**
+  String safeZone_circleRadius(String radius);
+
+  /// No description provided for @safeZone_circleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle • {radius}'**
+  String safeZone_circleSummary(String radius);
+
+  /// No description provided for @safeZone_cornerDragTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner {number} (Drag to move)'**
+  String safeZone_cornerDragTitle(int number);
+
+  /// No description provided for @safeZone_cornerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner {number}'**
+  String safeZone_cornerLabel(int number);
+
+  /// No description provided for @safeZone_createTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Safe Zone'**
+  String get safeZone_createTitle;
+
+  /// No description provided for @safeZone_current.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get safeZone_current;
+
+  /// No description provided for @safeZone_deleteConfirmMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"? Live monitoring will stop immediately.'**
+  String safeZone_deleteConfirmMsg(String name);
+
+  /// No description provided for @safeZone_deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Safe Zone?'**
+  String get safeZone_deleteTitle;
+
+  /// No description provided for @safeZone_deletedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted.'**
+  String safeZone_deletedMsg(String name);
+
+  /// No description provided for @safeZone_deletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone Deleted'**
+  String get safeZone_deletedTitle;
+
+  /// No description provided for @safeZone_dragPinToMove.
+  ///
+  /// In en, this message translates to:
+  /// **'• Drag pin to move'**
+  String get safeZone_dragPinToMove;
+
+  /// No description provided for @safeZone_endTimeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'End {time}'**
+  String safeZone_endTimeValue(String time);
+
+  /// No description provided for @safeZone_featureCirclePolygonDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw 50m+ circular zones or custom polygon shapes with optional active schedules.'**
+  String get safeZone_featureCirclePolygonDesc;
+
+  /// No description provided for @safeZone_featureCirclePolygonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone (Circle & Polygon)'**
+  String get safeZone_featureCirclePolygonTitle;
+
+  /// No description provided for @safeZone_liveAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone live alert'**
+  String get safeZone_liveAlert;
+
+  /// No description provided for @safeZone_monitoringCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'MONITORING'**
+  String get safeZone_monitoringCaps;
+
+  /// No description provided for @safeZone_noMembersRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'No members found. Pull to refresh or check your groups.'**
+  String get safeZone_noMembersRefresh;
+
+  /// No description provided for @safeZone_noneForFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No Safe Zones found for this filter.'**
+  String get safeZone_noneForFilter;
+
+  /// No description provided for @safeZone_pausedStatusMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paused.'**
+  String safeZone_pausedStatusMsg(String name);
+
+  /// No description provided for @safeZone_polygon.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon'**
+  String get safeZone_polygon;
+
+  /// No description provided for @safeZone_polygonBoundaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon Boundary'**
+  String get safeZone_polygonBoundaryTitle;
+
+  /// No description provided for @safeZone_polygonCorners.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon ({count} corners)'**
+  String safeZone_polygonCorners(int count);
+
+  /// No description provided for @safeZone_polygonCornersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon • {count} corners'**
+  String safeZone_polygonCornersSummary(int count);
+
+  /// No description provided for @safeZone_polygonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon ({count})'**
+  String safeZone_polygonCount(int count);
+
+  /// No description provided for @safeZone_polygonMinCornersMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap at least 3 corners on the map.'**
+  String get safeZone_polygonMinCornersMsg;
+
+  /// No description provided for @safeZone_polygonPts.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon ({count} pts)'**
+  String safeZone_polygonPts(int count);
+
+  /// No description provided for @safeZone_scheduleEnabledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Enabled'**
+  String get safeZone_scheduleEnabledLabel;
+
+  /// No description provided for @safeZone_scheduleOptionalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Leave off to keep the zone active 24/7.'**
+  String get safeZone_scheduleOptionalHint;
+
+  /// No description provided for @safeZone_searchAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search area, city or pincode'**
+  String get safeZone_searchAreaHint;
+
+  /// No description provided for @safeZone_selectGroupCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SELECT GROUP'**
+  String get safeZone_selectGroupCaps;
+
+  /// No description provided for @safeZone_selectMemberCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SELECT MEMBER'**
+  String get safeZone_selectMemberCaps;
+
+  /// No description provided for @safeZone_setZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Zone'**
+  String get safeZone_setZone;
+
+  /// No description provided for @safeZone_startTimeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {time}'**
+  String safeZone_startTimeValue(String time);
+
+  /// No description provided for @safeZone_statusInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside Safe Zone'**
+  String get safeZone_statusInside;
+
+  /// No description provided for @safeZone_statusOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside Safe Zone'**
+  String get safeZone_statusOutside;
+
+  /// No description provided for @safeZone_stepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get safeZone_stepReview;
+
+  /// No description provided for @safeZone_stepSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get safeZone_stepSchedule;
+
+  /// No description provided for @safeZone_stepZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get safeZone_stepZone;
+
+  /// No description provided for @safeZone_summaryAlertTriggerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifies Admin when member exits zone'**
+  String get safeZone_summaryAlertTriggerDesc;
+
+  /// No description provided for @safeZone_summaryBoundary.
+  ///
+  /// In en, this message translates to:
+  /// **'Boundary'**
+  String get safeZone_summaryBoundary;
+
+  /// No description provided for @safeZone_summaryLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get safeZone_summaryLocation;
+
+  /// No description provided for @safeZone_tabZonesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones ({count})'**
+  String safeZone_tabZonesCount(int count);
+
+  /// No description provided for @safeZone_tapMapAddCorners.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap map to add corners • Drag markers to move'**
+  String get safeZone_tapMapAddCorners;
+
+  /// No description provided for @safeZone_updatedSuccessMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone updated successfully.'**
+  String get safeZone_updatedSuccessMsg;
+
+  /// No description provided for @safeZone_updatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone Updated'**
+  String get safeZone_updatedTitle;
+
+  /// No description provided for @safeZone_zoneDetailsCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'ZONE DETAILS'**
+  String get safeZone_zoneDetailsCaps;
+
+  /// No description provided for @safeZone_zoneNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Mumbai Office, Home'**
+  String get safeZone_zoneNameHint;
+
+  /// No description provided for @safeZone_zoneNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone Name'**
+  String get safeZone_zoneNameLabel;
+
+  /// No description provided for @safeZone_zoneNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone Name (Optional)'**
+  String get safeZone_zoneNameOptional;
+
+  /// No description provided for @safeZone_zoneRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone Radius'**
+  String get safeZone_zoneRadius;
+
+  /// No description provided for @safety_accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get safety_accept;
+
+  /// No description provided for @safety_acceptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get safety_acceptedTitle;
+
+  /// No description provided for @safety_acceptedTrackingMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tracking enabled for \"{name}\".'**
+  String safety_acceptedTrackingMsg(String name);
+
+  /// No description provided for @safety_activating.
+  ///
+  /// In en, this message translates to:
+  /// **'Activating...'**
+  String get safety_activating;
+
+  /// No description provided for @safety_activatingTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Activating 7-day free trial...'**
+  String get safety_activatingTrial;
+
+  /// No description provided for @safety_activeDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Active ({days} d left)'**
+  String safety_activeDaysLeft(int days);
+
+  /// No description provided for @safety_admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get safety_admin;
+
+  /// No description provided for @safety_amountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saved'**
+  String safety_amountSaved(String amount);
+
+  /// No description provided for @safety_apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get safety_apply;
+
+  /// No description provided for @safety_assignedByCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'ASSIGNED BY {admin}'**
+  String safety_assignedByCaps(String admin);
+
+  /// No description provided for @safety_assignedMonitorsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} assigned monitor(s). Tap \"View All\" to check details.'**
+  String safety_assignedMonitorsDesc(int count);
+
+  /// No description provided for @safety_assignedRouteYou.
+  ///
+  /// In en, this message translates to:
+  /// **'assigned you a Safe Route'**
+  String get safety_assignedRouteYou;
+
+  /// No description provided for @safety_assignedToYouCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to You ({count})'**
+  String safety_assignedToYouCount(int count);
+
+  /// No description provided for @safety_buyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy now'**
+  String get safety_buyNow;
+
+  /// No description provided for @safety_cancelRouteBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Route'**
+  String get safety_cancelRouteBtn;
+
+  /// No description provided for @safety_cancelRouteConfirmMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel \"{name}\"? Live route monitoring will stop.'**
+  String safety_cancelRouteConfirmMsg(String name);
+
+  /// No description provided for @safety_cancelRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Safe Route?'**
+  String get safety_cancelRouteTitle;
+
+  /// No description provided for @safety_centerMapOnMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Center map on member'**
+  String get safety_centerMapOnMember;
+
+  /// No description provided for @safety_checkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get safety_checkout;
+
+  /// No description provided for @safety_compareAdminLiveView.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin live view'**
+  String get safety_compareAdminLiveView;
+
+  /// No description provided for @safety_compareAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare All'**
+  String get safety_compareAll;
+
+  /// No description provided for @safety_compareDeviationAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviation alerts'**
+  String get safety_compareDeviationAlerts;
+
+  /// No description provided for @safety_compareEntryExitAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry / exit alerts'**
+  String get safety_compareEntryExitAlerts;
+
+  /// No description provided for @safety_compareFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature'**
+  String get safety_compareFeature;
+
+  /// No description provided for @safety_compareGroupWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Group-wide'**
+  String get safety_compareGroupWide;
+
+  /// No description provided for @safety_compareMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get safety_compareMembers;
+
+  /// No description provided for @safety_comparePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get safety_comparePersonal;
+
+  /// No description provided for @safety_comparePriceInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Price / {interval}'**
+  String safety_comparePriceInterval(String interval);
+
+  /// No description provided for @safety_compareSafeRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe routes'**
+  String get safety_compareSafeRoutes;
+
+  /// No description provided for @safety_compareSafeZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe zones'**
+  String get safety_compareSafeZones;
+
+  /// No description provided for @safety_completeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get safety_completeBtn;
+
+  /// No description provided for @safety_consentStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent {status}'**
+  String safety_consentStatus(String status);
+
+  /// No description provided for @safety_coordinatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinates'**
+  String get safety_coordinatesLabel;
+
+  /// No description provided for @safety_corridorMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'Corridor {meters}m'**
+  String safety_corridorMeters(int meters);
+
+  /// No description provided for @safety_couponApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} applied'**
+  String safety_couponApplied(String code);
+
+  /// No description provided for @safety_couponLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon {code}'**
+  String safety_couponLabel(String code);
+
+  /// No description provided for @safety_createdByYouCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'CREATED BY YOU'**
+  String get safety_createdByYouCaps;
+
+  /// No description provided for @safety_daysAgoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String safety_daysAgoShort(int count);
+
+  /// No description provided for @safety_declinedItemMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined \"{name}\".'**
+  String safety_declinedItemMsg(String name);
+
+  /// No description provided for @safety_declinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get safety_declinedTitle;
+
+  /// No description provided for @safety_declinedTrackingMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined tracking for \"{name}\".'**
+  String safety_declinedTrackingMsg(String name);
+
+  /// No description provided for @safety_defaultFeatureAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant alerts'**
+  String get safety_defaultFeatureAlerts;
+
+  /// No description provided for @safety_defaultFeatureMonitoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-time monitoring'**
+  String get safety_defaultFeatureMonitoring;
+
+  /// No description provided for @safety_deviationLimitMetersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviation Limit (meters, min 50)'**
+  String get safety_deviationLimitMetersLabel;
+
+  /// No description provided for @safety_dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get safety_dismiss;
+
+  /// No description provided for @safety_enterCouponError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a coupon code'**
+  String get safety_enterCouponError;
+
+  /// No description provided for @safety_expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get safety_expired;
+
+  /// No description provided for @safety_faqGroupSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I add more seats later? Yes, you can manage seats from your subscription.'**
+  String get safety_faqGroupSeats;
+
+  /// No description provided for @safety_faqSinglePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is Single Plan for? Ideal for personal monitoring on one account.'**
+  String get safety_faqSinglePlan;
+
+  /// No description provided for @safety_faqTaxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Are taxes included? Applicable GST is calculated at checkout before payment.'**
+  String get safety_faqTaxes;
+
+  /// No description provided for @safety_featureConsentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can Accept or Reject requests; 3-ping anti-jitter filtering prevents false alarms.'**
+  String get safety_featureConsentDesc;
+
+  /// No description provided for @safety_featureConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent & Smart Alerts'**
+  String get safety_featureConsentTitle;
+
+  /// No description provided for @safety_featureLiveMapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch live movement and status (Inside, Outside, On Route, Deviated, Arrived) on your map.'**
+  String get safety_featureLiveMapDesc;
+
+  /// No description provided for @safety_featureLiveMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time Live Tracking Map'**
+  String get safety_featureLiveMapTitle;
+
+  /// No description provided for @safety_featureRouteModesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Driving, Bike, Walking, Cycling, or Custom waypoint corridors with deviation alerts.'**
+  String get safety_featureRouteModesDesc;
+
+  /// No description provided for @safety_featureRouteModesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route (5 Modes + Custom)'**
+  String get safety_featureRouteModesTitle;
+
+  /// No description provided for @safety_filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get safety_filterAll;
+
+  /// No description provided for @safety_filterAssignedToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to Me'**
+  String get safety_filterAssignedToMe;
+
+  /// No description provided for @safety_filterCreatedByMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Created by Me'**
+  String get safety_filterCreatedByMe;
+
+  /// No description provided for @safety_freeTrialDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Trial Details'**
+  String get safety_freeTrialDetails;
+
+  /// No description provided for @safety_freeTrialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Trial'**
+  String get safety_freeTrialTitle;
+
+  /// No description provided for @safety_geofencesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Geofences, Live Route Corridors & Instant Alerts'**
+  String get safety_geofencesSubtitle;
+
+  /// No description provided for @safety_getGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Group'**
+  String get safety_getGroup;
+
+  /// No description provided for @safety_getSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Single'**
+  String get safety_getSingle;
+
+  /// No description provided for @safety_groupMembersSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Members (Seats)'**
+  String get safety_groupMembersSeats;
+
+  /// No description provided for @safety_groupPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Plan'**
+  String get safety_groupPlan;
+
+  /// No description provided for @safety_groupPlanCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'GROUP PLAN'**
+  String get safety_groupPlanCaps;
+
+  /// No description provided for @safety_gstIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'GST included'**
+  String get safety_gstIncluded;
+
+  /// No description provided for @safety_gstPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'GST ({percent}%)'**
+  String safety_gstPercent(String percent);
+
+  /// No description provided for @safety_heroDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect employees, field staff, and family members with live map tracking, custom boundaries, and consent-based monitoring.'**
+  String get safety_heroDesc;
+
+  /// No description provided for @safety_hoursAgoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String safety_hoursAgoShort(int count);
+
+  /// No description provided for @safety_howManyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'How many members to track?'**
+  String get safety_howManyMembers;
+
+  /// No description provided for @safety_howRoute1.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Set your start and destination route on the map.'**
+  String get safety_howRoute1;
+
+  /// No description provided for @safety_howRoute2.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Assign seats for yourself or your group members.'**
+  String get safety_howRoute2;
+
+  /// No description provided for @safety_howRoute3.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Receive instant deviation alerts when someone leaves the route.'**
+  String get safety_howRoute3;
+
+  /// No description provided for @safety_howZone1.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Draw or pick Safe Zone geofence areas on the map.'**
+  String get safety_howZone1;
+
+  /// No description provided for @safety_howZone3.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Get instant entry and exit notifications.'**
+  String get safety_howZone3;
+
+  /// No description provided for @safety_keepBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get safety_keepBtn;
+
+  /// No description provided for @safety_liveMemberRouteStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Member Route Status'**
+  String get safety_liveMemberRouteStatus;
+
+  /// No description provided for @safety_liveTrackingNowEnabledMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tracking is now enabled for \"{name}\".'**
+  String safety_liveTrackingNowEnabledMsg(String name);
+
+  /// No description provided for @safety_markAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Read'**
+  String get safety_markAsRead;
+
+  /// No description provided for @safety_memberNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Member #{id}'**
+  String safety_memberNumber(int id);
+
+  /// No description provided for @safety_minutesAgoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String safety_minutesAgoShort(int count);
+
+  /// No description provided for @safety_monitoredMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitored Members ({count})'**
+  String safety_monitoredMembersCount(int count);
+
+  /// No description provided for @safety_nextReviewPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: Review & Pay'**
+  String get safety_nextReviewPay;
+
+  /// No description provided for @safety_noAlertLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'No alert logs recorded yet.'**
+  String get safety_noAlertLogs;
+
+  /// No description provided for @safety_noPingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No ping yet'**
+  String get safety_noPingYet;
+
+  /// No description provided for @safety_noPlansAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans available for this selection.'**
+  String get safety_noPlansAvailable;
+
+  /// No description provided for @safety_noRoutesForFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No Safe Routes found for this filter.'**
+  String get safety_noRoutesForFilter;
+
+  /// No description provided for @safety_now.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get safety_now;
+
+  /// No description provided for @safety_openZoneAndRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Safe Zone & Route'**
+  String get safety_openZoneAndRoute;
+
+  /// No description provided for @safety_openingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Payment...'**
+  String get safety_openingPayment;
+
+  /// No description provided for @safety_orderSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Summary'**
+  String get safety_orderSummaryTitle;
+
+  /// No description provided for @safety_origin.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin'**
+  String get safety_origin;
+
+  /// No description provided for @safety_paidPlansDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Need more seats or unlimited monitors? Compare plans & pricing'**
+  String get safety_paidPlansDesc;
+
+  /// No description provided for @safety_paidPlansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single & Group Paid Plans'**
+  String get safety_paidPlansTitle;
+
+  /// No description provided for @safety_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get safety_paused;
+
+  /// No description provided for @safety_payAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String safety_payAmount(String amount);
+
+  /// No description provided for @safety_paymentCancelledMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment was cancelled before completion.'**
+  String get safety_paymentCancelledMsg;
+
+  /// No description provided for @safety_paymentErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Error'**
+  String get safety_paymentErrorTitle;
+
+  /// No description provided for @safety_paymentFailedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment could not be completed. Please try again.'**
+  String get safety_paymentFailedMsg;
+
+  /// No description provided for @safety_paymentNetworkMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Network issue occurred during payment. Please try again.'**
+  String get safety_paymentNetworkMsg;
+
+  /// No description provided for @safety_perSeatPlusGst.
+  ///
+  /// In en, this message translates to:
+  /// **'per seat · + GST'**
+  String get safety_perSeatPlusGst;
+
+  /// No description provided for @safety_perSeatPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/seat'**
+  String safety_perSeatPrice(String price);
+
+  /// No description provided for @safety_plansSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare & choose your plan'**
+  String get safety_plansSubtitle;
+
+  /// No description provided for @safety_plansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Plans & Pricing'**
+  String get safety_plansTitle;
+
+  /// No description provided for @safety_plusGst.
+  ///
+  /// In en, this message translates to:
+  /// **'+ GST'**
+  String get safety_plusGst;
+
+  /// No description provided for @safety_privateModeMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'{mobile} • Private Mode'**
+  String safety_privateModeMobile(String mobile);
+
+  /// No description provided for @safety_promoCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a promo code? Enter here'**
+  String get safety_promoCodeHint;
+
+  /// No description provided for @safety_realTimeMonitoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time Safety Monitoring'**
+  String get safety_realTimeMonitoring;
+
+  /// No description provided for @safety_refreshLiveLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh live location'**
+  String get safety_refreshLiveLocation;
+
+  /// No description provided for @safety_reject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get safety_reject;
+
+  /// No description provided for @safety_removing.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing'**
+  String get safety_removing;
+
+  /// No description provided for @safety_routeAssignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route by {admin}'**
+  String safety_routeAssignedBy(String admin);
+
+  /// No description provided for @safety_routeDetailsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route Details & Edit'**
+  String get safety_routeDetailsEditTitle;
+
+  /// No description provided for @safety_routeLiveAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route live alert'**
+  String get safety_routeLiveAlert;
+
+  /// No description provided for @safety_routeMarkedAsMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} marked as {status}.'**
+  String safety_routeMarkedAsMsg(String name, String status);
+
+  /// No description provided for @safety_routeNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Route Name'**
+  String get safety_routeNameLabel;
+
+  /// No description provided for @safety_routeUpdatedSuccessMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route updated successfully.'**
+  String get safety_routeUpdatedSuccessMsg;
+
+  /// No description provided for @safety_routeUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route Updated'**
+  String get safety_routeUpdatedTitle;
+
+  /// No description provided for @safety_safeMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Monitor'**
+  String get safety_safeMonitor;
+
+  /// No description provided for @safety_safeRouteProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route (Route Protection)'**
+  String get safety_safeRouteProtection;
+
+  /// No description provided for @safety_saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get safety_saveChanges;
+
+  /// No description provided for @safety_savedItemsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage created Safe Zones, Safe Routes & Alerts'**
+  String get safety_savedItemsSubtitle;
+
+  /// No description provided for @safety_savedItemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones, Routes & Alert Logs'**
+  String get safety_savedItemsTitle;
+
+  /// No description provided for @safety_searchLocalityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search area, locality, city, state, pincode...'**
+  String get safety_searchLocalityHint;
+
+  /// No description provided for @safety_seatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seats'**
+  String safety_seatsCount(int count);
+
+  /// No description provided for @safety_seatsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seats · Edit'**
+  String safety_seatsEdit(int count);
+
+  /// No description provided for @safety_secondsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}s ago'**
+  String safety_secondsAgo(int count);
+
+  /// No description provided for @safety_securedAppleIap.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured by Apple In-App Purchase'**
+  String get safety_securedAppleIap;
+
+  /// No description provided for @safety_securedRazorpay.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI, Cards & Netbanking · Secured by Razorpay'**
+  String get safety_securedRazorpay;
+
+  /// No description provided for @safety_selectNewRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Select New Route'**
+  String get safety_selectNewRoute;
+
+  /// No description provided for @safety_selectPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Plan'**
+  String get safety_selectPlan;
+
+  /// No description provided for @safety_selectStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Start'**
+  String get safety_selectStart;
+
+  /// No description provided for @safety_selectedLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {location}'**
+  String safety_selectedLocation(String location);
+
+  /// No description provided for @safety_sevenDayFreeTrialCta.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day free trial ›'**
+  String get safety_sevenDayFreeTrialCta;
+
+  /// No description provided for @safety_sevenDaysFree.
+  ///
+  /// In en, this message translates to:
+  /// **'7 Days Free'**
+  String get safety_sevenDaysFree;
+
+  /// No description provided for @safety_singleUserCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SINGLE USER'**
+  String get safety_singleUserCaps;
+
+  /// No description provided for @safety_startFreeTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Free Trial'**
+  String get safety_startFreeTrial;
+
+  /// No description provided for @safety_startSevenDayTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 7-Day Free Trial'**
+  String get safety_startSevenDayTrial;
+
+  /// No description provided for @safety_statusArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived at Destination'**
+  String get safety_statusArrived;
+
+  /// No description provided for @safety_statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get safety_statusCancelled;
+
+  /// No description provided for @safety_statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get safety_statusCompleted;
+
+  /// No description provided for @safety_statusDeviatedMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviated ({meters}m off route)'**
+  String safety_statusDeviatedMeters(int meters);
+
+  /// No description provided for @safety_statusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get safety_statusLabel;
+
+  /// No description provided for @safety_statusOffRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Off Route'**
+  String get safety_statusOffRoute;
+
+  /// No description provided for @safety_statusOnRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'On Route'**
+  String get safety_statusOnRoute;
+
+  /// No description provided for @safety_statusWaitingGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GPS ping'**
+  String get safety_statusWaitingGps;
+
+  /// No description provided for @safety_stepPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get safety_stepPlan;
+
+  /// No description provided for @safety_stepReviewAndPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Review & Pay'**
+  String get safety_stepReviewAndPay;
+
+  /// No description provided for @safety_stepSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats'**
+  String get safety_stepSeats;
+
+  /// No description provided for @safety_subtotalSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal ({count} seats)'**
+  String safety_subtotalSeats(int count);
+
+  /// No description provided for @safety_subtotalSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal (1 user)'**
+  String get safety_subtotalSingle;
+
+  /// No description provided for @safety_tabAlertsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts ({count})'**
+  String safety_tabAlertsCount(int count);
+
+  /// No description provided for @safety_tabFaq.
+  ///
+  /// In en, this message translates to:
+  /// **'FAQ'**
+  String get safety_tabFaq;
+
+  /// No description provided for @safety_tabFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get safety_tabFeatures;
+
+  /// No description provided for @safety_tabHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get safety_tabHowItWorks;
+
+  /// No description provided for @safety_tabRoutesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes ({count})'**
+  String safety_tabRoutesCount(int count);
+
+  /// No description provided for @safety_tapForLiveMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for live map'**
+  String get safety_tapForLiveMap;
+
+  /// No description provided for @safety_tapToFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to focus'**
+  String get safety_tapToFocus;
+
+  /// No description provided for @safety_timeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get safety_timeLabel;
+
+  /// No description provided for @safety_total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get safety_total;
+
+  /// No description provided for @safety_totalPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Total payable'**
+  String get safety_totalPayable;
+
+  /// No description provided for @safety_trackingDeclinedByUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking Declined by User'**
+  String get safety_trackingDeclinedByUser;
+
+  /// No description provided for @safety_trackingDeclinedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The user rejected tracking for this {feature}.'**
+  String safety_trackingDeclinedDesc(String feature);
+
+  /// No description provided for @safety_trialActivatedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 7-day Safe Zone & Safe Route free trial is now active.'**
+  String get safety_trialActivatedMsg;
+
+  /// No description provided for @safety_trialActivatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Trial Activated'**
+  String get safety_trialActivatedTitle;
+
+  /// No description provided for @safety_trialActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{7-Day Free Trial Active (1 day remaining)} other{7-Day Free Trial Active ({days} days remaining)}}'**
+  String safety_trialActiveDays(int days);
+
+  /// No description provided for @safety_trialBullet1.
+  ///
+  /// In en, this message translates to:
+  /// **'7 Days Free Access for both Safe Zone & Safe Route'**
+  String get safety_trialBullet1;
+
+  /// No description provided for @safety_trialBullet2.
+  ///
+  /// In en, this message translates to:
+  /// **'Create up to 2 active monitors & track up to 2 members'**
+  String get safety_trialBullet2;
+
+  /// No description provided for @safety_trialBullet3.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes live map tracking, Accept/Reject consent & push alerts'**
+  String get safety_trialBullet3;
+
+  /// No description provided for @safety_trialOverviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Free Trial & Feature Overview'**
+  String get safety_trialOverviewSubtitle;
+
+  /// No description provided for @safety_trialStartedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day free trial activated for {feature}.'**
+  String safety_trialStartedMsg(String feature);
+
+  /// No description provided for @safety_trialStartedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial Started'**
+  String get safety_trialStartedTitle;
+
+  /// No description provided for @safety_trialUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Free Trial Used — Choose a plan below'**
+  String get safety_trialUsed;
+
+  /// No description provided for @safety_unreadCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'UNREAD'**
+  String get safety_unreadCaps;
+
+  /// No description provided for @safety_updatedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String safety_updatedAgo(String time);
+
+  /// No description provided for @safety_viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View Details'**
+  String get safety_viewDetails;
+
+  /// No description provided for @safety_viewLiveMap.
+  ///
+  /// In en, this message translates to:
+  /// **'View Live Map'**
+  String get safety_viewLiveMap;
+
+  /// No description provided for @safety_viewPlansUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'View Plans & Upgrade'**
+  String get safety_viewPlansUpgrade;
+
+  /// No description provided for @safety_waitingAcceptanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location will appear automatically once the user accepts this request.'**
+  String get safety_waitingAcceptanceDesc;
+
+  /// No description provided for @safety_waitingInitialGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for initial GPS data from monitored member(s)...'**
+  String get safety_waitingInitialGps;
+
+  /// No description provided for @safety_waitingUserAcceptance.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for User Acceptance'**
+  String get safety_waitingUserAcceptance;
+
+  /// No description provided for @safety_whatYouGet.
+  ///
+  /// In en, this message translates to:
+  /// **'What You Get'**
+  String get safety_whatYouGet;
+
+  /// No description provided for @safety_zoneAndRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone & Safe Route'**
+  String get safety_zoneAndRouteTitle;
+
+  /// No description provided for @safety_liveTrackingCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE TRACKING'**
+  String get safety_liveTrackingCaps;
+
+  /// No description provided for @safety_reconnectingCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'RECONNECTING...'**
+  String get safety_reconnectingCaps;
+
+  /// No description provided for @safety_routeBadgeCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SAFE ROUTE'**
+  String get safety_routeBadgeCaps;
+
+  /// No description provided for @banner_aadhaarAlreadyVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Aadhaar already verified ({masked})'**
+  String banner_aadhaarAlreadyVerified(String masked);
+
+  /// No description provided for @banner_aadhaarOtpMcmc.
+  ///
+  /// In en, this message translates to:
+  /// **'Aadhaar OTP + MCMC certificate'**
+  String get banner_aadhaarOtpMcmc;
+
+  /// No description provided for @banner_aadhaarVerifiedChip.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Aadhaar verified'**
+  String get banner_aadhaarVerifiedChip;
+
+  /// No description provided for @banner_aadhaarVerifiedDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Aadhaar verified via DigiLocker'**
+  String get banner_aadhaarVerifiedDigilocker;
+
+  /// No description provided for @banner_aadhaarVerifiedDigilockerMasked.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Aadhaar verified via DigiLocker ({masked})'**
+  String banner_aadhaarVerifiedDigilockerMasked(String masked);
+
+  /// No description provided for @banner_aadhaarVerifiedMcmcPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Aadhaar verified ({masked}). MCMC certificate is pending Admin approval.'**
+  String banner_aadhaarVerifiedMcmcPending(String masked);
+
+  /// No description provided for @banner_allDoneStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'All done! Here\'s your status:'**
+  String get banner_allDoneStatus;
+
+  /// No description provided for @banner_allDoneVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'All done! You\'re verified.'**
+  String get banner_allDoneVerified;
+
+  /// No description provided for @banner_allGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'All groups'**
+  String get banner_allGroups;
+
+  /// No description provided for @banner_allowedFileTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, JPG, JPEG, PNG or WEBP'**
+  String get banner_allowedFileTypes;
+
+  /// No description provided for @banner_alreadySelectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is already in your list.'**
+  String banner_alreadySelectedMessage(String label);
+
+  /// No description provided for @banner_alreadySelectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already Selected'**
+  String get banner_alreadySelectedTitle;
+
+  /// No description provided for @banner_anySlide1To7.
+  ///
+  /// In en, this message translates to:
+  /// **'Any slide 1–7'**
+  String get banner_anySlide1To7;
+
+  /// No description provided for @banner_approx5Sec.
+  ///
+  /// In en, this message translates to:
+  /// **'~5 sec'**
+  String get banner_approx5Sec;
+
+  /// No description provided for @banner_attachBusinessDocPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last step: attach your Business registration document.'**
+  String get banner_attachBusinessDocPrompt;
+
+  /// No description provided for @banner_attachIdDocPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last step: attach your ID document.'**
+  String get banner_attachIdDocPrompt;
+
+  /// No description provided for @banner_attachIdOrBusinessDocPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last step: attach your ID / Business document.'**
+  String get banner_attachIdOrBusinessDocPrompt;
+
+  /// No description provided for @banner_attachMcmcPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last step: attach your MCMC pre-certificate.'**
+  String get banner_attachMcmcPrompt;
+
+  /// No description provided for @banner_backToHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get banner_backToHome;
+
+  /// No description provided for @banner_bannerAdPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner Ad Plans'**
+  String get banner_bannerAdPlans;
+
+  /// No description provided for @banner_bestValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Best value'**
+  String get banner_bestValue;
+
+  /// No description provided for @banner_bookPlanWithPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {planName} · {price}'**
+  String banner_bookPlanWithPrice(String planName, String price);
+
+  /// No description provided for @banner_businessCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Business / Company'**
+  String get banner_businessCompany;
+
+  /// No description provided for @banner_businessGstin.
+  ///
+  /// In en, this message translates to:
+  /// **'Business (GSTIN)'**
+  String get banner_businessGstin;
+
+  /// No description provided for @banner_businessGstinWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Business (GSTIN) · {name}'**
+  String banner_businessGstinWithName(String name);
+
+  /// No description provided for @banner_businessOrBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Business or brand'**
+  String get banner_businessOrBrand;
+
+  /// No description provided for @banner_cancelDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Draft'**
+  String get banner_cancelDraft;
+
+  /// No description provided for @banner_cancelDraftFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to Cancel Draft'**
+  String get banner_cancelDraftFailedTitle;
+
+  /// No description provided for @banner_cancelDraftMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel \"{title}\" on Slide {slot}? This will release the unpaid draft slot.'**
+  String banner_cancelDraftMessage(String title, int slot);
+
+  /// No description provided for @banner_cancelDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Unpaid Draft?'**
+  String get banner_cancelDraftTitle;
+
+  /// No description provided for @banner_cancelUnpaidDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Unpaid Draft'**
+  String get banner_cancelUnpaidDraft;
+
+  /// No description provided for @banner_changeType.
+  ///
+  /// In en, this message translates to:
+  /// **'Change type'**
+  String get banner_changeType;
+
+  /// No description provided for @banner_checkStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Status'**
+  String get banner_checkStatus;
+
+  /// No description provided for @banner_chooseAgainWhoRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure, choose again: who\'s running this ad?'**
+  String get banner_chooseAgainWhoRunning;
+
+  /// No description provided for @banner_chooseDurationSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a duration & home slide'**
+  String get banner_chooseDurationSlide;
+
+  /// No description provided for @banner_chooseNewImageOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose New Image (Optional)'**
+  String get banner_chooseNewImageOptional;
+
+  /// No description provided for @banner_cityWiseSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'City-Wise · Slides 9–11'**
+  String get banner_cityWiseSlides;
+
+  /// No description provided for @banner_claimRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim refund'**
+  String get banner_claimRefund;
+
+  /// No description provided for @banner_claimRefundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This will issue a Razorpay refund for your rejected banner and release the booked slot.'**
+  String get banner_claimRefundMessage;
+
+  /// No description provided for @banner_claimRefundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim Refund?'**
+  String get banner_claimRefundTitle;
+
+  /// No description provided for @banner_confirmLocationsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Confirm 1 Location} other{Confirm {count} Locations}}'**
+  String banner_confirmLocationsCount(int count);
+
+  /// No description provided for @banner_confirmRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Refund'**
+  String get banner_confirmRefund;
+
+  /// No description provided for @banner_constituencyRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Election / Constituency name is required'**
+  String get banner_constituencyRequiredMessage;
+
+  /// No description provided for @banner_constituencyRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Constituency required'**
+  String get banner_constituencyRequiredTitle;
+
+  /// No description provided for @banner_dateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String banner_dateRange(String start, String end);
+
+  /// No description provided for @banner_daysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String banner_daysCount(int count);
+
+  /// No description provided for @banner_daysUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'DAYS'**
+  String get banner_daysUpper;
+
+  /// No description provided for @banner_digilockerLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'DigiLocker launch failed'**
+  String get banner_digilockerLaunchFailed;
+
+  /// No description provided for @banner_digilockerNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'DigiLocker verification not completed yet'**
+  String get banner_digilockerNotCompleted;
+
+  /// No description provided for @banner_digilockerRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please verify your Aadhaar via DigiLocker first'**
+  String get banner_digilockerRequiredMessage;
+
+  /// No description provided for @banner_digilockerRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DigiLocker verification required'**
+  String get banner_digilockerRequiredTitle;
+
+  /// No description provided for @banner_digilockerUrlFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to get DigiLocker URL'**
+  String get banner_digilockerUrlFailed;
+
+  /// No description provided for @banner_docVerifiedDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ {docType} verified via DigiLocker'**
+  String banner_docVerifiedDigilocker(String docType);
+
+  /// No description provided for @banner_docVerifiedDigilockerMasked.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ {docType} verified via DigiLocker ({masked})'**
+  String banner_docVerifiedDigilockerMasked(String docType, String masked);
+
+  /// No description provided for @banner_documentRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please upload your ID or Business document'**
+  String get banner_documentRequiredMessage;
+
+  /// No description provided for @banner_documentRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document required'**
+  String get banner_documentRequiredTitle;
+
+  /// No description provided for @banner_doneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Done ({count})'**
+  String banner_doneCount(int count);
+
+  /// No description provided for @banner_draftCancelledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid banner draft has been cancelled and the slot is released.'**
+  String get banner_draftCancelledMessage;
+
+  /// No description provided for @banner_draftCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft Cancelled'**
+  String get banner_draftCancelledTitle;
+
+  /// No description provided for @banner_editAndResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit and resubmit'**
+  String get banner_editAndResubmit;
+
+  /// No description provided for @banner_editResubmitFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & Resubmit (Free)'**
+  String get banner_editResubmitFree;
+
+  /// No description provided for @banner_enter15DigitGstin.
+  ///
+  /// In en, this message translates to:
+  /// **'Great! Enter your 15-digit GSTIN.'**
+  String get banner_enter15DigitGstin;
+
+  /// No description provided for @banner_enterBusinessNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Business name (optional).'**
+  String get banner_enterBusinessNameOptional;
+
+  /// No description provided for @banner_enterConstituencyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Election / Constituency name.'**
+  String get banner_enterConstituencyPrompt;
+
+  /// No description provided for @banner_enterConstituencyResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Election / Constituency name to re-submit MCMC.'**
+  String get banner_enterConstituencyResubmit;
+
+  /// No description provided for @banner_enterFullNamePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name.'**
+  String get banner_enterFullNamePrompt;
+
+  /// No description provided for @banner_enterPartyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Party name (or tap \'Independent\').'**
+  String get banner_enterPartyPrompt;
+
+  /// No description provided for @banner_enterValid15Gstin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 15-character GSTIN'**
+  String get banner_enterValid15Gstin;
+
+  /// No description provided for @banner_filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get banner_filterAll;
+
+  /// No description provided for @banner_foundWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Found\n{name}'**
+  String banner_foundWithName(String name);
+
+  /// No description provided for @banner_fullNameRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name is required'**
+  String get banner_fullNameRequiredMessage;
+
+  /// No description provided for @banner_fullNameRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name required'**
+  String get banner_fullNameRequiredTitle;
+
+  /// No description provided for @banner_globalSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'Global · Slides 1–5'**
+  String get banner_globalSlides;
+
+  /// No description provided for @banner_gstinVerificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'GSTIN verification failed'**
+  String get banner_gstinVerificationFailed;
+
+  /// No description provided for @banner_gstinVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ GSTIN verified'**
+  String get banner_gstinVerified;
+
+  /// No description provided for @banner_hintAttachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file…'**
+  String get banner_hintAttachFile;
+
+  /// No description provided for @banner_hintChooseOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an option above…'**
+  String get banner_hintChooseOption;
+
+  /// No description provided for @banner_hintEnterBusinessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter business name…'**
+  String get banner_hintEnterBusinessName;
+
+  /// No description provided for @banner_hintEnterConstituency.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter constituency…'**
+  String get banner_hintEnterConstituency;
+
+  /// No description provided for @banner_hintEnterFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter full name…'**
+  String get banner_hintEnterFullName;
+
+  /// No description provided for @banner_hintEnterGstin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 15-digit GSTIN…'**
+  String get banner_hintEnterGstin;
+
+  /// No description provided for @banner_hintEnterPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 10-character PAN…'**
+  String get banner_hintEnterPan;
+
+  /// No description provided for @banner_hintEnterParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter party name…'**
+  String get banner_hintEnterParty;
+
+  /// No description provided for @banner_hintUseDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Use DigiLocker buttons above…'**
+  String get banner_hintUseDigilocker;
+
+  /// No description provided for @banner_hintVerificationComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification complete'**
+  String get banner_hintVerificationComplete;
+
+  /// No description provided for @banner_inclGst.
+  ///
+  /// In en, this message translates to:
+  /// **'incl. {amount} GST'**
+  String banner_inclGst(String amount);
+
+  /// No description provided for @banner_incompleteAddressMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No {scope} detected at this pin. Please move the map pin slightly.'**
+  String banner_incompleteAddressMessage(String scope);
+
+  /// No description provided for @banner_incompleteAddressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete Address'**
+  String get banner_incompleteAddressTitle;
+
+  /// No description provided for @banner_independent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent'**
+  String get banner_independent;
+
+  /// No description provided for @banner_instantCheckGstin.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant check with GSTIN'**
+  String get banner_instantCheckGstin;
+
+  /// No description provided for @banner_internationalBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'International Business'**
+  String get banner_internationalBusiness;
+
+  /// No description provided for @banner_invalidGstinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It starts with a 2-digit state code, like 27.'**
+  String get banner_invalidGstinMessage;
+
+  /// No description provided for @banner_invalidGstinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This GSTIN doesn\'t look right'**
+  String get banner_invalidGstinTitle;
+
+  /// No description provided for @banner_invalidPanMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-character PAN (e.g. ABCDE1234F)'**
+  String get banner_invalidPanMessage;
+
+  /// No description provided for @banner_invalidPanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PAN doesn\'t look right'**
+  String get banner_invalidPanTitle;
+
+  /// No description provided for @banner_keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get banner_keep;
+
+  /// No description provided for @banner_kycHeaderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured by Cashfree'**
+  String get banner_kycHeaderSubtitle;
+
+  /// No description provided for @banner_kycHeaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'FG Verify'**
+  String get banner_kycHeaderTitle;
+
+  /// No description provided for @banner_kycSubmittedAdminPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your KYC details have been submitted. Admin approval is pending.'**
+  String get banner_kycSubmittedAdminPending;
+
+  /// No description provided for @banner_kycSubmittedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC submitted · Review pending'**
+  String get banner_kycSubmittedPending;
+
+  /// No description provided for @banner_locationDisabledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enable GPS / location services to jump to your current position.'**
+  String get banner_locationDisabledMessage;
+
+  /// No description provided for @banner_locationDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Disabled'**
+  String get banner_locationDisabledTitle;
+
+  /// No description provided for @banner_locationLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Maximum 1 {scope} location allowed for this plan.} other{Maximum {count} {scope} locations allowed for this plan.}}'**
+  String banner_locationLimitMessage(int count, String scope);
+
+  /// No description provided for @banner_locationLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Limit Reached'**
+  String get banner_locationLimitTitle;
+
+  /// No description provided for @banner_locationNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resolve coordinates for this place.'**
+  String get banner_locationNotFoundMessage;
+
+  /// No description provided for @banner_locationNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Not Found'**
+  String get banner_locationNotFoundTitle;
+
+  /// No description provided for @banner_locationPermissionDeniedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission was denied. Enable it in app settings to use GPS.'**
+  String get banner_locationPermissionDeniedMessage;
+
+  /// No description provided for @banner_locationWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Location-wise'**
+  String get banner_locationWise;
+
+  /// No description provided for @banner_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get banner_locked;
+
+  /// No description provided for @banner_longerPlansCostLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer plans cost less per day.'**
+  String get banner_longerPlansCostLess;
+
+  /// No description provided for @banner_longerPlansSaveMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer plans save more per day & boost visibility.'**
+  String get banner_longerPlansSaveMore;
+
+  /// No description provided for @banner_mcmcRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please upload MCMC Pre-Certification document'**
+  String get banner_mcmcRequiredMessage;
+
+  /// No description provided for @banner_mcmcRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MCMC certificate required'**
+  String get banner_mcmcRequiredTitle;
+
+  /// No description provided for @banner_metaPaidInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{details}. Paid. We check banners before they go live.'**
+  String banner_metaPaidInReview(String details);
+
+  /// No description provided for @banner_moveMapToSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Move map to select location'**
+  String get banner_moveMapToSelect;
+
+  /// No description provided for @banner_myAds.
+  ///
+  /// In en, this message translates to:
+  /// **'My Ads'**
+  String get banner_myAds;
+
+  /// No description provided for @banner_myBannerAds.
+  ///
+  /// In en, this message translates to:
+  /// **'My banner ads'**
+  String get banner_myBannerAds;
+
+  /// No description provided for @banner_myBusinessGstin.
+  ///
+  /// In en, this message translates to:
+  /// **'My business (GSTIN)'**
+  String get banner_myBusinessGstin;
+
+  /// No description provided for @banner_myShort.
+  ///
+  /// In en, this message translates to:
+  /// **'My'**
+  String get banner_myShort;
+
+  /// No description provided for @banner_myselfPanAadhaar.
+  ///
+  /// In en, this message translates to:
+  /// **'Myself (PAN / Aadhaar)'**
+  String get banner_myselfPanAadhaar;
+
+  /// No description provided for @banner_newImageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'New Image Selected'**
+  String get banner_newImageSelected;
+
+  /// No description provided for @banner_noAdsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads here yet'**
+  String get banner_noAdsYet;
+
+  /// No description provided for @banner_noPlansAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No banner plans available right now.'**
+  String get banner_noPlansAvailable;
+
+  /// No description provided for @banner_noResultsForQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching location found for \"{query}\". Try a nearby city or pincode.'**
+  String banner_noResultsForQuery(String query);
+
+  /// No description provided for @banner_noResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Results'**
+  String get banner_noResultsTitle;
+
+  /// No description provided for @banner_openDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Open DigiLocker'**
+  String get banner_openDigilocker;
+
+  /// No description provided for @banner_panVerificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'PAN verification failed'**
+  String get banner_panVerificationFailed;
+
+  /// No description provided for @banner_panVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ PAN verified'**
+  String get banner_panVerified;
+
+  /// No description provided for @banner_paymentSuccessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your banner has been submitted for\nAdmin approval. We will notify you once\nit goes live.'**
+  String get banner_paymentSuccessSubtitle;
+
+  /// No description provided for @banner_paymentSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Successful!'**
+  String get banner_paymentSuccessTitle;
+
+  /// No description provided for @banner_pendingAdminApprovalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Admin Approval'**
+  String get banner_pendingAdminApprovalTitle;
+
+  /// No description provided for @banner_perDayPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/day'**
+  String banner_perDayPrice(String price);
+
+  /// No description provided for @banner_permissionRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission Required'**
+  String get banner_permissionRequiredTitle;
+
+  /// No description provided for @banner_personalDocType.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal ({docType})'**
+  String banner_personalDocType(String docType);
+
+  /// No description provided for @banner_personalIndividual.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal (Individual)'**
+  String get banner_personalIndividual;
+
+  /// No description provided for @banner_personalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get banner_personalLabel;
+
+  /// No description provided for @banner_personalPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal (PAN)'**
+  String get banner_personalPan;
+
+  /// No description provided for @banner_personalPanWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal (PAN) · {name}'**
+  String banner_personalPanWithName(String name);
+
+  /// No description provided for @banner_pickScopeOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick {scope} on Google Map'**
+  String banner_pickScopeOnMap(String scope);
+
+  /// No description provided for @banner_pincodeWiseSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'Pincode-Wise · Slides 12–14'**
+  String get banner_pincodeWiseSlides;
+
+  /// No description provided for @banner_planNameAndDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {days} days'**
+  String banner_planNameAndDays(String name, int days);
+
+  /// No description provided for @banner_politicalAdsClosedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Political / Election advertisements are currently closed. They are enabled only during active election windows.'**
+  String get banner_politicalAdsClosedMessage;
+
+  /// No description provided for @banner_politicalAdsClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Political ads are closed'**
+  String get banner_politicalAdsClosedTitle;
+
+  /// No description provided for @banner_politicianOrParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Politician or party'**
+  String get banner_politicianOrParty;
+
+  /// No description provided for @banner_politicianPartyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Politician / party'**
+  String get banner_politicianPartyLabel;
+
+  /// No description provided for @banner_previousKycRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous KYC Rejected'**
+  String get banner_previousKycRejected;
+
+  /// No description provided for @banner_pricesExcludeGst.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices exclude {percent}% GST.'**
+  String banner_pricesExcludeGst(String percent);
+
+  /// No description provided for @banner_refreshStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Status'**
+  String get banner_refreshStatus;
+
+  /// No description provided for @banner_refundFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund Failed'**
+  String get banner_refundFailedTitle;
+
+  /// No description provided for @banner_refundInitiatedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your refund has been initiated and the slot is now released.'**
+  String get banner_refundInitiatedMessage;
+
+  /// No description provided for @banner_refundInitiatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund Initiated'**
+  String get banner_refundInitiatedTitle;
+
+  /// No description provided for @banner_renewAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew ad'**
+  String get banner_renewAd;
+
+  /// No description provided for @banner_renewBannerAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew Banner Ad'**
+  String get banner_renewBannerAd;
+
+  /// No description provided for @banner_resolvingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolving Google Map address...'**
+  String get banner_resolvingAddress;
+
+  /// No description provided for @banner_resubmitFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resubmit Failed'**
+  String get banner_resubmitFailedTitle;
+
+  /// No description provided for @banner_resubmitValidDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Please resubmit valid details'**
+  String get banner_resubmitValidDetails;
+
+  /// No description provided for @banner_resubmittedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your updated banner has been submitted for Admin approval.'**
+  String get banner_resubmittedMessage;
+
+  /// No description provided for @banner_resubmittedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resubmitted'**
+  String get banner_resubmittedTitle;
+
+  /// No description provided for @banner_reviewPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Review pending'**
+  String get banner_reviewPending;
+
+  /// No description provided for @banner_reviewStillPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Review is still pending'**
+  String get banner_reviewStillPending;
+
+  /// No description provided for @banner_reviewTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get banner_reviewTag;
+
+  /// No description provided for @banner_scopeCityWise.
+  ///
+  /// In en, this message translates to:
+  /// **'City-Wise'**
+  String get banner_scopeCityWise;
+
+  /// No description provided for @banner_scopeGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get banner_scopeGlobal;
+
+  /// No description provided for @banner_scopePincodeWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Pincode-Wise'**
+  String get banner_scopePincodeWise;
+
+  /// No description provided for @banner_scopeStateWise.
+  ///
+  /// In en, this message translates to:
+  /// **'State-Wise'**
+  String get banner_scopeStateWise;
+
+  /// No description provided for @banner_searchErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not locate the selected place. Please try another search.'**
+  String get banner_searchErrorMessage;
+
+  /// No description provided for @banner_searchErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Error'**
+  String get banner_searchErrorTitle;
+
+  /// No description provided for @banner_searchLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search pincode, city or state...'**
+  String get banner_searchLocationHint;
+
+  /// No description provided for @banner_selectPlanToRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a plan to renew'**
+  String get banner_selectPlanToRenew;
+
+  /// No description provided for @banner_selectSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Slot'**
+  String get banner_selectSlot;
+
+  /// No description provided for @banner_selectedLocationsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected Locations ({count} / {max} max)'**
+  String banner_selectedLocationsCount(int count, int max);
+
+  /// No description provided for @banner_skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get banner_skip;
+
+  /// No description provided for @banner_slideEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {slot}, ends {date}'**
+  String banner_slideEnds(int slot, String date);
+
+  /// No description provided for @banner_slideOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {slot}'**
+  String banner_slideOnly(int slot);
+
+  /// No description provided for @banner_slideOnlyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {slot} only'**
+  String banner_slideOnlyLabel(int slot);
+
+  /// No description provided for @banner_slideWithTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {slot} · {tier}'**
+  String banner_slideWithTier(int slot, String tier);
+
+  /// No description provided for @banner_startsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'starts {date}'**
+  String banner_startsOn(String date);
+
+  /// No description provided for @banner_statClicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicks'**
+  String get banner_statClicks;
+
+  /// No description provided for @banner_statTaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Taps'**
+  String get banner_statTaps;
+
+  /// No description provided for @banner_statViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get banner_statViews;
+
+  /// No description provided for @banner_stateWiseSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'State-Wise · Slides 6–8'**
+  String get banner_stateWiseSlides;
+
+  /// No description provided for @banner_statusCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Status check failed'**
+  String get banner_statusCheckFailed;
+
+  /// No description provided for @banner_statusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get banner_statusExpired;
+
+  /// No description provided for @banner_statusInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get banner_statusInReview;
+
+  /// No description provided for @banner_statusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get banner_statusLive;
+
+  /// No description provided for @banner_statusPaymentDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment due'**
+  String get banner_statusPaymentDue;
+
+  /// No description provided for @banner_statusPendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: Pending Review'**
+  String get banner_statusPendingReview;
+
+  /// No description provided for @banner_statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get banner_statusRefunded;
+
+  /// No description provided for @banner_statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get banner_statusRejected;
+
+  /// No description provided for @banner_statusViewsClicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Status, views and clicks'**
+  String get banner_statusViewsClicks;
+
+  /// No description provided for @banner_submissionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission failed'**
+  String get banner_submissionFailed;
+
+  /// No description provided for @banner_submitForApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for Approval'**
+  String get banner_submitForApproval;
+
+  /// No description provided for @banner_submittedForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted for review'**
+  String get banner_submittedForReview;
+
+  /// No description provided for @banner_takesAboutOneMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes ~1 minute in chat'**
+  String get banner_takesAboutOneMin;
+
+  /// No description provided for @banner_tapAddToSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Add\" to select 1 or more locations'**
+  String get banner_tapAddToSelect;
+
+  /// No description provided for @banner_targetUrlOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Target URL (Optional)'**
+  String get banner_targetUrlOptional;
+
+  /// No description provided for @banner_titleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get banner_titleLabel;
+
+  /// No description provided for @banner_totalPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Total payable'**
+  String get banner_totalPayable;
+
+  /// No description provided for @banner_unableToLoadBanners.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to Load Banners'**
+  String get banner_unableToLoadBanners;
+
+  /// No description provided for @banner_uploadCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload certificate'**
+  String get banner_uploadCertificate;
+
+  /// No description provided for @banner_usePersonalDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Personal DigiLocker instead'**
+  String get banner_usePersonalDigilocker;
+
+  /// No description provided for @banner_verifiedAdvertiser.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified advertiser'**
+  String get banner_verifiedAdvertiser;
+
+  /// No description provided for @banner_verifiedAdvertiserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified Advertiser'**
+  String get banner_verifiedAdvertiserTitle;
+
+  /// No description provided for @banner_verifiedViaChat.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Verified via chat'**
+  String get banner_verifiedViaChat;
+
+  /// No description provided for @banner_verifyAadhaarDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your Aadhaar via DigiLocker. Tap \'Verify with DigiLocker\' below — once completed, we\'ll continue automatically.'**
+  String get banner_verifyAadhaarDigilocker;
+
+  /// No description provided for @banner_verifyFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify first'**
+  String get banner_verifyFirst;
+
+  /// No description provided for @banner_verifyInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify in chat'**
+  String get banner_verifyInChat;
+
+  /// No description provided for @banner_verifyPanAadhaarDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your PAN or Aadhaar via DigiLocker. Tap \'Verify with DigiLocker\' below — once completed, we\'ll verify your account automatically.'**
+  String get banner_verifyPanAadhaarDigilocker;
+
+  /// No description provided for @banner_verifyPromptIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! I\'ll ask 2–3 quick questions before you book a banner.'**
+  String get banner_verifyPromptIntro;
+
+  /// No description provided for @banner_verifyWithDigilocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify with DigiLocker'**
+  String get banner_verifyWithDigilocker;
+
+  /// No description provided for @banner_viewInMyAds.
+  ///
+  /// In en, this message translates to:
+  /// **'View in My Ads'**
+  String get banner_viewInMyAds;
+
+  /// No description provided for @banner_viewPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'View plans'**
+  String get banner_viewPlans;
+
+  /// No description provided for @banner_whoIsRunningAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! Who\'s running this ad?'**
+  String get banner_whoIsRunningAd;
+
+  /// No description provided for @chat_chooseFutureTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a future time'**
+  String get chat_chooseFutureTime;
+
+  /// No description provided for @chat_deleteMessageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message?'**
+  String get chat_deleteMessageTitle;
+
+  /// No description provided for @chat_deleteScheduledMessageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete scheduled message?'**
+  String get chat_deleteScheduledMessageTitle;
+
+  /// No description provided for @chat_directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get chat_directions;
+
+  /// No description provided for @chat_liveLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Location'**
+  String get chat_liveLocation;
+
+  /// No description provided for @chat_liveLocationActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location active'**
+  String get chat_liveLocationActive;
+
+  /// No description provided for @chat_liveLocationEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location ended'**
+  String get chat_liveLocationEnded;
+
+  /// No description provided for @chat_noScheduledMessagesFor.
+  ///
+  /// In en, this message translates to:
+  /// **'No scheduled messages for {name}'**
+  String chat_noScheduledMessagesFor(String name);
+
+  /// No description provided for @chat_scheduleMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule message'**
+  String get chat_scheduleMessage;
+
+  /// No description provided for @chat_scheduledHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'SCHEDULED ({count})'**
+  String chat_scheduledHeader(int count);
+
+  /// No description provided for @chat_scheduledMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled messages'**
+  String get chat_scheduledMessages;
+
+  /// No description provided for @chat_sendAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Send {day} at {time}'**
+  String chat_sendAtTime(String day, String time);
+
+  /// No description provided for @chat_sendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get chat_sendNow;
+
+  /// No description provided for @chat_sentAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent · {time}'**
+  String chat_sentAtTime(String time);
+
+  /// No description provided for @chat_sentHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'SENT ({count})'**
+  String chat_sentHeader(int count);
+
+  /// No description provided for @chat_stopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get chat_stopSharing;
+
+  /// No description provided for @chat_tomorrowAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow, {time}'**
+  String chat_tomorrowAt(String time);
+
+  /// No description provided for @pkg_goToModule.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to {title}'**
+  String pkg_goToModule(String title);
+
+  /// No description provided for @pkg_whatYouGet.
+  ///
+  /// In en, this message translates to:
+  /// **'WHAT YOU GET'**
+  String get pkg_whatYouGet;
+
+  /// No description provided for @scanText_autoDetect.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Detect'**
+  String get scanText_autoDetect;
+
+  /// No description provided for @scanText_cameraNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera is not ready'**
+  String get scanText_cameraNotReady;
+
+  /// No description provided for @scanText_cameraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission denied. Please allow camera access to scan text.'**
+  String get scanText_cameraPermissionDenied;
+
+  /// No description provided for @scanText_cameraPermissionDeniedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission denied. Please allow camera in Settings.'**
+  String get scanText_cameraPermissionDeniedSettings;
+
+  /// No description provided for @scanText_cameraPermissionPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission permanently denied. Please allow in Settings.'**
+  String get scanText_cameraPermissionPermanentlyDenied;
+
+  /// No description provided for @scanText_cameraPermissionPermanentlyDeniedLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission permanently denied. Please allow camera in Settings.'**
+  String get scanText_cameraPermissionPermanentlyDeniedLong;
+
+  /// No description provided for @scanText_cameraPreviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera preview failed to start. Please try again.'**
+  String get scanText_cameraPreviewFailed;
+
+  /// No description provided for @scanText_chooseGallerySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select any existing photo from your device'**
+  String get scanText_chooseGallerySubtitle;
+
+  /// No description provided for @scanText_chooseGalleryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Gallery'**
+  String get scanText_chooseGalleryTitle;
+
+  /// No description provided for @scanText_clearText.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Text'**
+  String get scanText_clearText;
+
+  /// No description provided for @scanText_copyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Text'**
+  String get scanText_copyText;
+
+  /// No description provided for @scanText_editableScannedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable Scanned Text'**
+  String get scanText_editableScannedText;
+
+  /// No description provided for @scanText_enableCameraAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enable camera access.'**
+  String get scanText_enableCameraAccess;
+
+  /// No description provided for @scanText_extractingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting text from image...'**
+  String get scanText_extractingText;
+
+  /// No description provided for @scanText_failedStartPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start camera preview.'**
+  String get scanText_failedStartPreview;
+
+  /// No description provided for @scanText_insert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get scanText_insert;
+
+  /// No description provided for @scanText_noTextFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No text found, try again with clear photo'**
+  String get scanText_noTextFound;
+
+  /// No description provided for @scanText_noTextToCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'No text to copy'**
+  String get scanText_noTextToCopy;
+
+  /// No description provided for @scanText_noTextToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'No text to send'**
+  String get scanText_noTextToSend;
+
+  /// No description provided for @scanText_noTextToShare.
+  ///
+  /// In en, this message translates to:
+  /// **'No text to share'**
+  String get scanText_noTextToShare;
+
+  /// No description provided for @scanText_permissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission Required'**
+  String get scanText_permissionRequired;
+
+  /// No description provided for @scanText_rescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get scanText_rescan;
+
+  /// No description provided for @scanText_resultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned text will appear here. Tap anywhere to edit...'**
+  String get scanText_resultHint;
+
+  /// No description provided for @scanText_resultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Result'**
+  String get scanText_resultTitle;
+
+  /// No description provided for @scanText_scanningAndInserting.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning & Inserting...'**
+  String get scanText_scanningAndInserting;
+
+  /// No description provided for @scanText_scanningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning...'**
+  String get scanText_scanningTitle;
+
+  /// No description provided for @scanText_selectPhotoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Select photo source to scan text'**
+  String get scanText_selectPhotoSource;
+
+  /// No description provided for @scanText_startingCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Camera...'**
+  String get scanText_startingCamera;
+
+  /// No description provided for @scanText_takePhotoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture photo of document, paper, book or screen'**
+  String get scanText_takePhotoSubtitle;
+
+  /// No description provided for @scanText_takePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo with Camera'**
+  String get scanText_takePhotoTitle;
+
+  /// No description provided for @scanText_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Text'**
+  String get scanText_title;
+
+  /// No description provided for @scanText_wordCharCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{words} words • {chars} chars'**
+  String scanText_wordCharCount(int words, int chars);
+
+  /// No description provided for @track_errorLoadGroupLocations.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load group locations. Please try again.'**
+  String get track_errorLoadGroupLocations;
+
+  /// No description provided for @track_mapTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Map Theme'**
+  String get track_mapTheme;
+
+  /// No description provided for @track_noInternetPrivateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Unable to update Private Mode.'**
+  String get track_noInternetPrivateMode;
+
+  /// No description provided for @track_noUserWithId.
+  ///
+  /// In en, this message translates to:
+  /// **'No user with id \'{userId}\' found.'**
+  String track_noUserWithId(String userId);
+
+  /// No description provided for @track_themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get track_themeDark;
+
+  /// No description provided for @track_themeHybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hybrid'**
+  String get track_themeHybrid;
+
+  /// No description provided for @track_themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get track_themeLight;
+
+  /// No description provided for @track_themeSatellite.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellite'**
+  String get track_themeSatellite;
+
+  /// No description provided for @track_themeTerrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Terrain'**
+  String get track_themeTerrain;
+
+  /// No description provided for @track_unableToUpdatePrivateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update Private Mode'**
+  String get track_unableToUpdatePrivateMode;
+
+  /// No description provided for @track_userNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'User Not Found'**
+  String get track_userNotFound;
+
+  /// No description provided for @attendance_attention.
+  ///
+  /// In en, this message translates to:
+  /// **'Attention'**
+  String get attendance_attention;
+
+  /// No description provided for @attendance_viewMap.
+  ///
+  /// In en, this message translates to:
+  /// **'View Map'**
+  String get attendance_viewMap;
+
+  /// No description provided for @attendance_viewPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'View Photo'**
+  String get attendance_viewPhoto;
+
+  /// No description provided for @banner_applyCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Coupon'**
+  String get banner_applyCoupon;
+
+  /// No description provided for @banner_cancelOldDraftsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Old Drafts & Retry'**
+  String get banner_cancelOldDraftsRetry;
+
+  /// No description provided for @banner_checkAreaSlotAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Area Slot Availability'**
+  String get banner_checkAreaSlotAvailability;
+
+  /// No description provided for @banner_chooseASlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a slide'**
+  String get banner_chooseASlide;
+
+  /// No description provided for @banner_confirmAndPayArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Pay →'**
+  String get banner_confirmAndPayArrow;
+
+  /// No description provided for @banner_confirmAndPayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and pay'**
+  String get banner_confirmAndPayTitle;
+
+  /// No description provided for @banner_continueToBannerArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to banner →'**
+  String get banner_continueToBannerArrow;
+
+  /// No description provided for @banner_couponAppliedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} applied • Saved {amount}'**
+  String banner_couponAppliedSaved(String code, String amount);
+
+  /// No description provided for @banner_digilockerAadhaarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DigiLocker Aadhaar Verification'**
+  String get banner_digilockerAadhaarTitle;
+
+  /// No description provided for @banner_digilockerKycTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DigiLocker KYC (PAN / Aadhaar)'**
+  String get banner_digilockerKycTitle;
+
+  /// No description provided for @banner_gstPercentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'GST ({percent}%)'**
+  String banner_gstPercentLabel(String percent);
+
+  /// No description provided for @banner_homeScreenPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen preview'**
+  String get banner_homeScreenPreview;
+
+  /// No description provided for @banner_homeSlideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Home slide'**
+  String get banner_homeSlideLabel;
+
+  /// No description provided for @banner_noticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice'**
+  String get banner_noticeTitle;
+
+  /// No description provided for @banner_payAndSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} and submit'**
+  String banner_payAndSubmit(String amount);
+
+  /// No description provided for @banner_planSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan subtotal'**
+  String get banner_planSubtotal;
+
+  /// No description provided for @banner_runsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs'**
+  String get banner_runsLabel;
+
+  /// No description provided for @banner_securePaymentTrackMyAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment · Track it in My Ads'**
+  String get banner_securePaymentTrackMyAds;
+
+  /// No description provided for @banner_slotsAvailableCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} of {total} available'**
+  String banner_slotsAvailableCount(int available, int total);
+
+  /// No description provided for @banner_somethingWentWrongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something Went Wrong'**
+  String get banner_somethingWentWrongTitle;
+
+  /// No description provided for @banner_stepBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner'**
+  String get banner_stepBanner;
+
+  /// No description provided for @banner_stepPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get banner_stepPlan;
+
+  /// No description provided for @banner_stepSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot'**
+  String get banner_stepSlot;
+
+  /// No description provided for @banner_tapAboveSelectLocations.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap above to select one or more {scope} locations from Google Live Map.'**
+  String banner_tapAboveSelectLocations(String scope);
+
+  /// No description provided for @banner_unpaidDraftsLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have 2 old unpaid banner drafts holding slots. Cancel those unpaid drafts and continue with this banner?'**
+  String get banner_unpaidDraftsLimitMessage;
+
+  /// No description provided for @banner_unpaidDraftsLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid Drafts Limit Reached'**
+  String get banner_unpaidDraftsLimitTitle;
+
+  /// No description provided for @safeZone_errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone Error'**
+  String get safeZone_errorTitle;
+
+  /// No description provided for @safeZone_locationErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Error'**
+  String get safeZone_locationErrorTitle;
+
+  /// No description provided for @safeZone_locationPermissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please allow location access to use your current location.'**
+  String get safeZone_locationPermissionMessage;
+
+  /// No description provided for @safeZone_polygonIncompleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tap at least 3 corners on the map for Polygon mode.'**
+  String get safeZone_polygonIncompleteMessage;
+
+  /// No description provided for @safeZone_polygonIncompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon Incomplete'**
+  String get safeZone_polygonIncompleteTitle;
+
+  /// No description provided for @safeZone_selectGroupAdminError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a group you admin before saving.'**
+  String get safeZone_selectGroupAdminError;
+
+  /// No description provided for @safety_manageSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Safety'**
+  String get safety_manageSafety;
+
+  /// No description provided for @safety_noAlertsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts yet. Create a Safe Zone or Safe Route to start monitoring.'**
+  String get safety_noAlertsYet;
+
+  /// No description provided for @safety_viewPlansBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'View Single & Group Plans / Start 7-Day Free Trial'**
+  String get safety_viewPlansBanner;
+
+  /// No description provided for @walkiePlan_appleIap.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple In-App Purchase'**
+  String get walkiePlan_appleIap;
+
+  /// No description provided for @walkiePlan_appleIapDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment will be charged to your Apple ID account at confirmation of purchase.'**
+  String get walkiePlan_appleIapDisclaimer;
+
+  /// No description provided for @walkiePlan_restorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Purchases'**
+  String get walkiePlan_restorePurchases;
+
+  /// No description provided for @banner_actionDisplayOnlySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No button'**
+  String get banner_actionDisplayOnlySubtitle;
+
+  /// No description provided for @banner_actionDisplayOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display only'**
+  String get banner_actionDisplayOnlyTitle;
+
+  /// No description provided for @banner_actionPhoneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dials your number'**
+  String get banner_actionPhoneSubtitle;
+
+  /// No description provided for @banner_actionPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone call'**
+  String get banner_actionPhoneTitle;
+
+  /// No description provided for @banner_actionWebsiteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a link'**
+  String get banner_actionWebsiteSubtitle;
+
+  /// No description provided for @banner_actionWebsiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get banner_actionWebsiteTitle;
+
+  /// No description provided for @banner_actionWhatsappSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts a chat'**
+  String get banner_actionWhatsappSubtitle;
+
+  /// No description provided for @banner_actionWhatsappTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get banner_actionWhatsappTitle;
+
+  /// No description provided for @banner_addBannerImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add banner image'**
+  String get banner_addBannerImage;
+
+  /// No description provided for @banner_addEditLocationsOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Add / Edit Locations on Google Map ({count})'**
+  String banner_addEditLocationsOnMap(int count);
+
+  /// No description provided for @banner_addImageAndTitleToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a banner image and title to continue'**
+  String get banner_addImageAndTitleToContinue;
+
+  /// No description provided for @banner_addImageToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a banner image to continue'**
+  String get banner_addImageToContinue;
+
+  /// No description provided for @banner_appliedCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied ✓'**
+  String get banner_appliedCheck;
+
+  /// No description provided for @banner_available.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get banner_available;
+
+  /// No description provided for @banner_bannerImageRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please upload a banner image before continuing.'**
+  String get banner_bannerImageRequiredMessage;
+
+  /// No description provided for @banner_bannerImageRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner Image Required'**
+  String get banner_bannerImageRequiredTitle;
+
+  /// No description provided for @banner_bannerTextHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner text'**
+  String get banner_bannerTextHeading;
+
+  /// No description provided for @banner_bannerTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Winter sale on school bags'**
+  String get banner_bannerTitleHint;
+
+  /// No description provided for @banner_bannerTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner title'**
+  String get banner_bannerTitleLabel;
+
+  /// No description provided for @banner_bookBannerSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Book Banner Slot'**
+  String get banner_bookBannerSlot;
+
+  /// No description provided for @banner_buttonTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Button text'**
+  String get banner_buttonTextLabel;
+
+  /// No description provided for @banner_changeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get banner_changeButton;
+
+  /// No description provided for @banner_checkYourDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Your Details'**
+  String get banner_checkYourDetailsTitle;
+
+  /// No description provided for @banner_checkoutFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout Failed'**
+  String get banner_checkoutFailedTitle;
+
+  /// No description provided for @banner_continueToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to pay'**
+  String get banner_continueToPay;
+
+  /// No description provided for @banner_couldNotClearDraftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could Not Clear Drafts'**
+  String get banner_couldNotClearDraftsTitle;
+
+  /// No description provided for @banner_couponAppliedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon {code} applied! You saved {amount}.'**
+  String banner_couponAppliedMessage(String code, String amount);
+
+  /// No description provided for @banner_couponAppliedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon Applied'**
+  String get banner_couponAppliedTitle;
+
+  /// No description provided for @banner_couponNotApplicableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon Not Applicable'**
+  String get banner_couponNotApplicableTitle;
+
+  /// No description provided for @banner_couponRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a coupon code to apply.'**
+  String get banner_couponRequiredMessage;
+
+  /// No description provided for @banner_couponRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon Required'**
+  String get banner_couponRequiredTitle;
+
+  /// No description provided for @banner_cropBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Banner (2:1)'**
+  String get banner_cropBannerTitle;
+
+  /// No description provided for @banner_designBannerForPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Design your banner for the {days}-day plan'**
+  String banner_designBannerForPlan(int days);
+
+  /// No description provided for @banner_displayOnlyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your banner shows without a button. Good for announcements and brand awareness.'**
+  String get banner_displayOnlyInfo;
+
+  /// No description provided for @banner_enterBannerTitleError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a banner title'**
+  String get banner_enterBannerTitleError;
+
+  /// No description provided for @banner_enterCouponCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter coupon code'**
+  String get banner_enterCouponCode;
+
+  /// No description provided for @banner_enterPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter phone number'**
+  String get banner_enterPhoneNumber;
+
+  /// No description provided for @banner_enterTitleToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a banner title to continue'**
+  String get banner_enterTitleToContinue;
+
+  /// No description provided for @banner_enterValid10DigitNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-digit number'**
+  String get banner_enterValid10DigitNumber;
+
+  /// No description provided for @banner_enterValidPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number'**
+  String get banner_enterValidPhoneNumber;
+
+  /// No description provided for @banner_enterWebsiteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your website link'**
+  String get banner_enterWebsiteLink;
+
+  /// No description provided for @banner_enterWhatsappNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your WhatsApp number'**
+  String get banner_enterWhatsappNumber;
+
+  /// No description provided for @banner_freeOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Free {date}'**
+  String banner_freeOnDate(String date);
+
+  /// No description provided for @banner_globalAllUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Global (All Users)'**
+  String get banner_globalAllUsers;
+
+  /// No description provided for @banner_howBannerLooks.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how your banner will look on the home screen.'**
+  String get banner_howBannerLooks;
+
+  /// No description provided for @banner_livePreviewTapToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview. Tap the banner to change the image.'**
+  String get banner_livePreviewTapToChange;
+
+  /// No description provided for @banner_locationRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select at least 1 location from Google Live Map.'**
+  String get banner_locationRequiredMessage;
+
+  /// No description provided for @banner_locationRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Required'**
+  String get banner_locationRequiredTitle;
+
+  /// No description provided for @banner_noSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'No slide'**
+  String get banner_noSlide;
+
+  /// No description provided for @banner_notEligibleForPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Not eligible for this plan'**
+  String get banner_notEligibleForPlan;
+
+  /// No description provided for @banner_notInPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in plan'**
+  String get banner_notInPlan;
+
+  /// No description provided for @banner_paymentCancelledOrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment cancelled or failed'**
+  String get banner_paymentCancelledOrFailed;
+
+  /// No description provided for @banner_phoneNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get banner_phoneNumberLabel;
+
+  /// No description provided for @banner_pickLocationsOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick Locations on Google Live Map'**
+  String get banner_pickLocationsOnMap;
+
+  /// No description provided for @banner_readyMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, I want to know about your offer'**
+  String get banner_readyMessageHint;
+
+  /// No description provided for @banner_readyMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready message'**
+  String get banner_readyMessageLabel;
+
+  /// No description provided for @banner_renewAndSelectSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew & Select Slot'**
+  String get banner_renewAndSelectSlot;
+
+  /// No description provided for @banner_saveOnPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount} on this plan'**
+  String banner_saveOnPlan(String amount);
+
+  /// No description provided for @banner_scopeWise.
+  ///
+  /// In en, this message translates to:
+  /// **'{scope} Wise'**
+  String banner_scopeWise(String scope);
+
+  /// No description provided for @banner_searchCountryOrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Search country or code'**
+  String get banner_searchCountryOrCode;
+
+  /// No description provided for @banner_selectAtLeastOneScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select at least 1 {scope} from the map to continue.'**
+  String banner_selectAtLeastOneScope(String scope);
+
+  /// No description provided for @banner_shortDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One line about your offer'**
+  String get banner_shortDescriptionHint;
+
+  /// No description provided for @banner_shortDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Short description'**
+  String get banner_shortDescriptionLabel;
+
+  /// No description provided for @banner_slideRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select an available slide slot.'**
+  String get banner_slideRequiredMessage;
+
+  /// No description provided for @banner_slideRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide Required'**
+  String get banner_slideRequiredTitle;
+
+  /// No description provided for @banner_slotAvailabilityErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot Availability Error'**
+  String get banner_slotAvailabilityErrorTitle;
+
+  /// No description provided for @banner_sponsoredBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored'**
+  String get banner_sponsoredBadge;
+
+  /// No description provided for @banner_startDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get banner_startDateLabel;
+
+  /// No description provided for @banner_tapAvailableSlideBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an available slide below'**
+  String get banner_tapAvailableSlideBelow;
+
+  /// No description provided for @banner_weAddHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'We add https:// for you.'**
+  String get banner_weAddHttps;
+
+  /// No description provided for @banner_websiteLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Website link'**
+  String get banner_websiteLinkLabel;
+
+  /// No description provided for @banner_whatsappNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp number'**
+  String get banner_whatsappNumberLabel;
+
+  /// No description provided for @banner_whenSomeoneTaps.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone taps the banner'**
+  String get banner_whenSomeoneTaps;
+
+  /// No description provided for @banner_yourBannerHomeSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Banner · Home Slide {slot}'**
+  String banner_yourBannerHomeSlide(int slot);
 }
 
 class _AppLocalizationsDelegate

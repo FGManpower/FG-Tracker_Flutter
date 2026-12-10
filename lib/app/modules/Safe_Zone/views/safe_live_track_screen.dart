@@ -6,6 +6,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -101,7 +102,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
           _members.add(
             SafeLiveMemberModel(
               userId: uid,
-              name: 'Member #$uid',
+              name: appL10n.safety_memberNumber(uid),
               status: memberStatus,
               consentStatus: 'accepted',
               latitude: lat,
@@ -284,7 +285,8 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
           markerId: const MarkerId('origin'),
           position: LatLng(r.originLat, r.originLng),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-          infoWindow: InfoWindow(title: 'Start', snippet: r.originName ?? ''),
+          infoWindow: InfoWindow(
+              title: context.l10n.safeRoute_start, snippet: r.originName ?? ''),
         ),
       );
       markers.add(
@@ -292,7 +294,9 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
           markerId: const MarkerId('destination'),
           position: LatLng(r.destinationLat, r.destinationLng),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet),
-          infoWindow: InfoWindow(title: 'Destination', snippet: r.destinationName ?? ''),
+          infoWindow: InfoWindow(
+              title: context.l10n.safeRoute_destination,
+              snippet: r.destinationName ?? ''),
         ),
       );
     }
@@ -327,17 +331,19 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
   String _formatStatusLabel(String status, double? dist) {
     switch (status) {
       case 'inside':
-        return 'Inside Safe Zone';
+        return context.l10n.safeZone_statusInside;
       case 'outside':
-        return 'Outside Safe Zone';
+        return context.l10n.safeZone_statusOutside;
       case 'on_route':
-        return 'On Route';
+        return context.l10n.safety_statusOnRoute;
       case 'deviated':
-        return dist != null ? 'Deviated (${dist.round()}m off route)' : 'Off Route';
+        return dist != null
+            ? context.l10n.safety_statusDeviatedMeters(dist.round())
+            : context.l10n.safety_statusOffRoute;
       case 'arrived':
-        return 'Arrived at Destination';
+        return context.l10n.safety_statusArrived;
       default:
-        return 'Waiting for GPS ping';
+        return context.l10n.safety_statusWaitingGps;
     }
   }
 
@@ -357,12 +363,16 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
   }
 
   String _timeAgo(DateTime? dt) {
-    if (dt == null) return 'No ping yet';
+    if (dt == null) return context.l10n.safety_noPingYet;
     final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 15) return 'Just now';
-    if (diff.inSeconds < 60) return '${diff.inSeconds}s ago';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    return '${diff.inHours}h ago';
+    if (diff.inSeconds < 15) return context.l10n.common_justNow;
+    if (diff.inSeconds < 60) {
+      return context.l10n.safety_secondsAgo(diff.inSeconds);
+    }
+    if (diff.inMinutes < 60) {
+      return context.l10n.safety_minutesAgoShort(diff.inMinutes);
+    }
+    return context.l10n.safety_hoursAgoShort(diff.inHours);
   }
 
   List<LatLng> _decodePolyline(String encoded) {
@@ -484,7 +494,10 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                                               BorderRadius.circular(6.r),
                                         ),
                                         child: Text(
-                                          _isZone ? 'SAFE ZONE' : 'SAFE ROUTE',
+                                          _isZone
+                                              ? context.l10n.safeZone_badgeCaps
+                                              : context
+                                                  .l10n.safety_routeBadgeCaps,
                                           style: TextStyle(
                                             fontSize: 9.sp.clamp(8.5, 10.0),
                                             fontFamily: FontFamily.interBold,
@@ -508,8 +521,10 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                                       Flexible(
                                         child: Text(
                                           socketConnected
-                                              ? 'LIVE TRACKING'
-                                              : 'RECONNECTING...',
+                                              ? context
+                                                  .l10n.safety_liveTrackingCaps
+                                              : context
+                                                  .l10n.safety_reconnectingCaps,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -531,7 +546,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                             SizedBox(width: 6.w),
                             Semantics(
                               button: true,
-                              label: 'Refresh live location',
+                              label: context.l10n.safety_refreshLiveLocation,
                               child: Material(
                                 color: SafetyA4Colors.background,
                                 borderRadius: BorderRadius.circular(10.r),
@@ -554,7 +569,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                               SizedBox(width: 6.w),
                               Semantics(
                                 button: true,
-                                label: 'Edit',
+                                label: context.l10n.common_edit,
                                 child: Material(
                                   color: SafetyA4Colors.primarySoft,
                                   borderRadius: BorderRadius.circular(10.r),
@@ -597,7 +612,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
             bottom: 204.h,
             child: Semantics(
               button: true,
-              label: 'Center map on member',
+              label: context.l10n.safety_centerMapOnMember,
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -708,8 +723,8 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
             children: [
               Text(
                 isPending
-                    ? 'Waiting for User Acceptance'
-                    : 'Tracking Declined by User',
+                    ? context.l10n.safety_waitingUserAcceptance
+                    : context.l10n.safety_trackingDeclinedByUser,
                 style: TextStyle(
                   fontSize: 13.5.sp.clamp(12.5, 15.0),
                   fontFamily: FontFamily.interBold,
@@ -720,8 +735,10 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
               SizedBox(height: 3.h),
               Text(
                 isPending
-                    ? 'Live location will appear automatically once the user accepts this request.'
-                    : 'The user rejected tracking for this ${_isZone ? 'Safe Zone' : 'Safe Route'}.',
+                    ? context.l10n.safety_waitingAcceptanceDesc
+                    : context.l10n.safety_trackingDeclinedDesc(_isZone
+                        ? context.l10n.safeZone_title
+                        : context.l10n.safeRoute_title),
                 style: TextStyle(
                   fontSize: 11.5.sp.clamp(11.0, 13.0),
                   fontFamily: FontFamily.interRegular,
@@ -764,7 +781,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
           SizedBox(width: 10.w),
           Expanded(
             child: Text(
-              'Waiting for initial GPS data from monitored member(s)...',
+              context.l10n.safety_waitingInitialGps,
               style: TextStyle(
                 fontSize: 12.5.sp.clamp(11.5, 13.5),
                 fontFamily: FontFamily.interMedium,
@@ -785,7 +802,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
           child: Row(
             children: [
               Text(
-                'Monitored Members (${_members.length})',
+                context.l10n.safety_monitoredMembersCount(_members.length),
                 style: TextStyle(
                   fontSize: 11.5.sp.clamp(11.0, 12.5),
                   fontFamily: FontFamily.interBold,
@@ -796,7 +813,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
               const Spacer(),
               if (_members.length > 1)
                 Text(
-                  'Tap to focus',
+                  context.l10n.safety_tapToFocus,
                   style: TextStyle(
                     fontSize: 10.5.sp.clamp(10.0, 11.5),
                     fontFamily: FontFamily.interMedium,
@@ -959,8 +976,10 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                                   accepted
                                       ? (m.latitude != null
                                           ? '${m.latitude!.toStringAsFixed(5)}, ${m.longitude!.toStringAsFixed(5)}'
-                                          : 'No coordinates yet')
-                                      : 'Consent ${m.consentStatus}',
+                                          : context
+                                              .l10n.safety_noCoordinatesYet)
+                                      : context.l10n
+                                          .safety_consentStatus(m.consentStatus),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -983,7 +1002,8 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                             ),
                             SizedBox(width: 4.w),
                             Text(
-                              'Updated ${_timeAgo(m.lastSeen)}',
+                              context.l10n
+                                  .safety_updatedAgo(_timeAgo(m.lastSeen)),
                               style: TextStyle(
                                 fontSize: 10.sp.clamp(9.5, 11.0),
                                 fontFamily: FontFamily.interMedium,

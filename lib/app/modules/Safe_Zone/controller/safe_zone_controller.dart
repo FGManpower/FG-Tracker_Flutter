@@ -10,6 +10,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 class PlaceSuggestion {
   final String title;
   final String subtitle;
@@ -49,11 +50,11 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     ),
   );
 
-  final RxString selectedIndividualMember = 'Select Member'.obs;
+  final RxString selectedIndividualMember = appL10n.safeRoute_selectMemberTitle.obs;
   final RxString memberPhone = ''.obs;
   final RxnInt selectedTargetUserId = RxnInt();
 
-  final RxString selectedGroup = 'Select Group'.obs;
+  final RxString selectedGroup = appL10n.safeRoute_selectGroupTitle.obs;
   final RxnInt selectedGroupId = RxnInt();
 
   final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
@@ -246,11 +247,17 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   }) async {
     if (isSaving.value) return false;
     if (isGroup && selectedGroupId.value == null) {
-      await SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin before saving.');
+      await SafeFeedbackDialog.showError(
+        appL10n.safeRoute_selectGroupTitle,
+        appL10n.safeZone_selectGroupAdminError,
+      );
       return false;
     }
     if (isPolygonMode.value && polygonPoints.length < 3) {
-      await SafeFeedbackDialog.showError('Polygon Incomplete', 'Please tap at least 3 corners on the map for Polygon mode.');
+      await SafeFeedbackDialog.showError(
+        appL10n.safeZone_polygonIncompleteTitle,
+        appL10n.safeZone_polygonIncompleteMessage,
+      );
       return false;
     }
     try {
@@ -295,13 +302,13 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       if (lower.contains('subscription or trial required') ||
           lower.contains('safe_subscription_required')) {
         await SafeFeedbackDialog.showError(
-          'Plan Required',
+          appL10n.att_planRequired,
           msg,
-          buttonText: 'View Plans',
+          buttonText: appL10n.home_viewPlans,
           onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone')),
         );
       } else {
-        await SafeFeedbackDialog.showError('Safe Zone Error', msg);
+        await SafeFeedbackDialog.showError(appL10n.safeZone_errorTitle, msg);
       }
       return false;
     } finally {
@@ -457,7 +464,10 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        await SafeFeedbackDialog.showError('Location Permission', 'Please allow location access to use your current location.');
+        await SafeFeedbackDialog.showError(
+          appL10n.perm_locationTitle,
+          appL10n.safeZone_locationPermissionMessage,
+        );
         return;
       }
       final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
@@ -470,7 +480,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       _suppressSearchListener = false;
       suggestions.clear();
     } catch (e) {
-      await SafeFeedbackDialog.showError('Location Error', e);
+      await SafeFeedbackDialog.showError(appL10n.safeZone_locationErrorTitle, e);
     }
   }
 

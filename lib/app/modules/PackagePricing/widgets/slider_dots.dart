@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Model/package_pricing_model.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// Centered animated page dots for the Packages & Pricing slider.
@@ -26,7 +27,7 @@ class SliderDots extends StatelessWidget {
           final isActive = i == activeIndex;
           return Semantics(
             button: true,
-            label: 'Go to ${items[i].title}',
+            label: context.l10n.pkg_goToModule(items[i].title),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onDotTap(i),

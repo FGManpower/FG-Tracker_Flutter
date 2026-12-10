@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/theme/attendance_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -187,8 +188,8 @@ class _AttendanceSafeZonePickerScreenState
     } else {
       AttendanceFeedbackDialog.showWarning(
         context: context,
-        title: 'Location Not Found',
-        message: 'Location not found. Try a fuller address or pin it on the map.',
+        title: context.l10n.att_locationNotFound,
+        message: context.l10n.att_locationNotFoundMessage,
       );
     }
   }
@@ -271,7 +272,7 @@ class _AttendanceSafeZonePickerScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Pick Safe Zone',
+              context.l10n.att_pickSafeZone,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AttendanceTokens.textStyle(
@@ -282,7 +283,7 @@ class _AttendanceSafeZonePickerScreenState
             ),
             SizedBox(height: 2.h),
             Text(
-              'Tap map or drag pin to adjust location',
+              context.l10n.att_tapMapOrDragPin,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AttendanceTokens.textStyle(
@@ -362,8 +363,7 @@ class _AttendanceSafeZonePickerScreenState
                                   color: AttendanceTokens.textPrimary,
                                 ),
                                 decoration: InputDecoration(
-                                  hintText:
-                                      'Search area, office address, city...',
+                                  hintText: context.l10n.att_searchAreaHint,
                                   hintStyle: AttendanceTokens.textStyle(
                                     size: 14,
                                     weight: FontWeight.w400,
@@ -379,7 +379,7 @@ class _AttendanceSafeZonePickerScreenState
                             if (_searchController.text.isNotEmpty)
                               Semantics(
                                 button: true,
-                                label: 'Clear search',
+                                label: context.l10n.att_clearSearch,
                                 child: IconButton(
                                   onPressed: () {
                                     _searchController.clear();
@@ -419,7 +419,7 @@ class _AttendanceSafeZonePickerScreenState
                                       vertical: 7.h,
                                     ),
                                     child: Text(
-                                      'Go',
+                                      context.l10n.att_go,
                                       style: AttendanceTokens.textStyle(
                                         size: 13,
                                         weight: FontWeight.w700,
@@ -494,9 +494,9 @@ class _AttendanceSafeZonePickerScreenState
                   bottom: 230.h,
                   child: Semantics(
                     button: true,
-                    label: 'Use current location',
+                    label: context.l10n.att_useCurrentLocation,
                     child: Tooltip(
-                      message: 'Use current location',
+                      message: context.l10n.att_useCurrentLocation,
                       child: Material(
                         color: AttendanceTokens.surface,
                         borderRadius:
@@ -587,7 +587,7 @@ class _AttendanceSafeZonePickerScreenState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Selected location',
+                                      context.l10n.att_selectedLocation,
                                       style: AttendanceTokens.textStyle(
                                         size: 11,
                                         weight: FontWeight.w600,
@@ -597,7 +597,7 @@ class _AttendanceSafeZonePickerScreenState
                                     SizedBox(height: 2.h),
                                     Text(
                                       _resolvingAddress && _placeName.isEmpty
-                                          ? 'Resolving address...'
+                                          ? context.l10n.att_resolvingAddress
                                           : (_placeName.isNotEmpty
                                               ? _placeName
                                               : '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}'),
@@ -616,7 +616,7 @@ class _AttendanceSafeZonePickerScreenState
                           ),
                           SizedBox(height: 12.h),
                           Text(
-                            'Allowed radius',
+                            context.l10n.att_allowedRadius,
                             style: AttendanceTokens.textStyle(
                               size: 12,
                               weight: FontWeight.w600,
@@ -656,8 +656,8 @@ class _AttendanceSafeZonePickerScreenState
                                       ),
                                       child: Text(
                                         r >= 1000
-                                            ? '${r ~/ 1000} km'
-                                            : '${r}m',
+                                            ? context.l10n.att_distanceKm(r ~/ 1000)
+                                            : context.l10n.att_distanceMeters(r),
                                         style: AttendanceTokens.textStyle(
                                           size: 12,
                                           weight: sel
@@ -704,7 +704,7 @@ class _AttendanceSafeZonePickerScreenState
                                 ),
                               ),
                               child: Text(
-                                'Confirm Safe Zone',
+                                context.l10n.att_confirmSafeZone,
                                 style: AttendanceTokens.textStyle(
                                   size: 15.5,
                                   weight: FontWeight.w700,

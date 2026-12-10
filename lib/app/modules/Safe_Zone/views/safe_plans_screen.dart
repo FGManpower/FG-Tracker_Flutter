@@ -6,6 +6,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_order_summary_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -82,12 +83,16 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       await SafeModuleRepo.startTrial(featureType: _featureType);
       await _loadPlans();
       await SafeFeedbackDialog.showSuccess(
-          'Trial Started', '7-day free trial activated for $_featureType.');
+          context.l10n.safety_trialStartedTitle,
+          context.l10n.safety_trialStartedMsg(_featureType == 'safe_route'
+              ? context.l10n.safeRoute_title
+              : context.l10n.safeZone_title));
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
     } catch (e) {
-      await SafeFeedbackDialog.showError('Free Trial', e);
+      await SafeFeedbackDialog.showError(
+          context.l10n.safety_freeTrialTitle, e);
     } finally {
       if (mounted) setState(() => _isStartingTrial = false);
     }
@@ -124,9 +129,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
 
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
-      appBar: const SafeAppBar(
-        title: 'Safe Plans & Pricing',
-        subtitle: 'Compare & choose your plan',
+      appBar: SafeAppBar(
+        title: context.l10n.safety_plansTitle,
+        subtitle: context.l10n.safety_plansSubtitle,
         backgroundColor: SafetyA4Colors.background,
       ),
       body: SafeArea(
@@ -171,7 +176,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                       : _plans.isEmpty
                           ? Center(
                               child: Text(
-                                'No plans available for this selection.',
+                                context.l10n.safety_noPlansAvailable,
                                 style: TextStyle(
                                   color: Colors.grey.shade600,
                                   fontSize: 13.sp,
@@ -268,7 +273,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         children: [
           Expanded(
             child: _segmentPill(
-              label: 'Safe Zone',
+              label: context.l10n.safeZone_title,
               icon: Icons.shield_outlined,
               selected: _featureType == 'safe_zone',
               onTap: () {
@@ -282,7 +287,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
           SizedBox(width: 4.w),
           Expanded(
             child: _segmentPill(
-              label: 'Safe Route',
+              label: context.l10n.safeRoute_title,
               icon: Icons.alt_route_rounded,
               selected: _featureType == 'safe_route',
               onTap: () {
@@ -342,7 +347,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       children: [
         Expanded(
           child: _filterChip(
-            label: 'Compare All',
+            label: context.l10n.safety_compareAll,
             selected: _planType == 'all',
             onTap: () {
               if (_planType != 'all') {
@@ -355,7 +360,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         SizedBox(width: 8.w),
         Expanded(
           child: _filterChip(
-            label: 'Single User',
+            label: context.l10n.safeRoute_singleUser,
             selected: _planType == 'single',
             onTap: () {
               if (_planType != 'single') {
@@ -368,7 +373,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         SizedBox(width: 8.w),
         Expanded(
           child: _filterChip(
-            label: 'Group Plan',
+            label: context.l10n.safety_groupPlan,
             selected: _planType == 'group',
             onTap: () {
               if (_planType != 'group') {
@@ -434,42 +439,47 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       child: Column(
         children: [
           _compareRow(
-            label: 'Feature',
-            singleVal: 'Single',
-            groupVal: 'Group',
+            label: context.l10n.safety_compareFeature,
+            singleVal: context.l10n.safeRoute_single,
+            groupVal: context.l10n.safeRoute_group,
             isHeader: true,
           ),
           const Divider(height: 14, color: Color(0xFFF1EFF7)),
           _compareRow(
-            label: 'Members',
+            label: context.l10n.safety_compareMembers,
             singleVal: '${single.minMembers}',
             groupVal: '${group.minMembers}+',
           ),
           const Divider(height: 14, color: Color(0xFFF1EFF7)),
           _compareRow(
-            label: isRoute ? 'Safe routes' : 'Safe zones',
-            singleVal: 'Personal',
-            groupVal: 'Group-wide',
+            label: isRoute
+                ? context.l10n.safety_compareSafeRoutes
+                : context.l10n.safety_compareSafeZones,
+            singleVal: context.l10n.safety_comparePersonal,
+            groupVal: context.l10n.safety_compareGroupWide,
           ),
           const Divider(height: 14, color: Color(0xFFF1EFF7)),
           _compareRow(
-            label: isRoute ? 'Deviation alerts' : 'Entry / exit alerts',
+            label: isRoute
+                ? context.l10n.safety_compareDeviationAlerts
+                : context.l10n.safety_compareEntryExitAlerts,
             singleCheck: true,
             groupCheck: true,
           ),
           const Divider(height: 14, color: Color(0xFFF1EFF7)),
           _compareRow(
-            label: 'Admin live view',
+            label: context.l10n.safety_compareAdminLiveView,
             singleCheck: false,
             groupCheck: true,
           ),
           const Divider(height: 14, color: Color(0xFFF1EFF7)),
           _compareRow(
-            label: 'Price / ${single.billingInterval}',
+            label:
+                context.l10n.safety_comparePriceInterval(single.billingInterval),
             singleVal:
                 '${single.currency} ${single.pricePerMember.toStringAsFixed(0)}',
-            groupVal:
-                '${group.currency} ${group.pricePerMember.toStringAsFixed(0)}/seat',
+            groupVal: context.l10n.safety_perSeatPrice(
+                '${group.currency} ${group.pricePerMember.toStringAsFixed(0)}'),
             boldValues: true,
           ),
           SizedBox(height: 14.h),
@@ -487,7 +497,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                     ),
                   ),
                   child: Text(
-                    'Get Single',
+                    context.l10n.safety_getSingle,
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontFamily: FontFamily.interBold,
@@ -510,7 +520,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                     ),
                   ),
                   child: Text(
-                    'Get Group',
+                    context.l10n.safety_getGroup,
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontFamily: FontFamily.interBold,
@@ -620,7 +630,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Group Members (Seats)',
+            context.l10n.safety_groupMembersSeats,
             style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600),
           ),
           Row(
@@ -675,8 +685,8 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
             Expanded(
               child: Text(
                 isActive
-                    ? '7-Day Free Trial Active ($daysLeft day${daysLeft == 1 ? '' : 's'} remaining)'
-                    : '7-Day Free Trial Used — Choose a plan below',
+                    ? context.l10n.safety_trialActiveDays(daysLeft)
+                    : context.l10n.safety_trialUsed,
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
@@ -701,7 +711,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                   ),
                 ),
                 child: Text(
-                  'Open',
+                  context.l10n.common_open,
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w700,
@@ -720,8 +730,8 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         icon: const Icon(Icons.verified_outlined, size: 16),
         label: Text(
           _isStartingTrial
-              ? 'Activating 7-day free trial...'
-              : '7-day free trial ›',
+              ? context.l10n.safety_activatingTrial
+              : context.l10n.safety_sevenDayFreeTrialCta,
           style: TextStyle(
             fontSize: 12.5.sp,
             fontFamily: FontFamily.interSemiBold,
@@ -773,7 +783,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  isGroup ? 'GROUP PLAN' : 'SINGLE USER',
+                  isGroup
+                      ? context.l10n.safety_groupPlanCaps
+                      : context.l10n.safety_singleUserCaps,
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontFamily: FontFamily.interBold,
@@ -856,7 +868,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                     ),
                   ),
                   child: Text(
-                    'View Details',
+                    context.l10n.safety_viewDetails,
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontFamily: FontFamily.interSemiBold,
@@ -879,7 +891,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                     ),
                   ),
                   child: Text(
-                    'Select Plan',
+                    context.l10n.safety_selectPlan,
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontFamily: FontFamily.interBold,
@@ -920,7 +932,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
       appBar: SafeAppBar(
         title: p.name,
         subtitle:
-            '${p.currency} ${p.pricePerMember.toStringAsFixed(0)}${isGroup ? '/seat' : ''}/${p.billingInterval}',
+            '${isGroup ? context.l10n.safety_perSeatPrice('${p.currency} ${p.pricePerMember.toStringAsFixed(0)}') : '${p.currency} ${p.pricePerMember.toStringAsFixed(0)}'}/${p.billingInterval}',
         onBack: () => Navigator.of(context).pop(false),
       ),
       body: SafeArea(
@@ -931,11 +943,11 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
               padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
               child: Row(
                 children: [
-                  _tabChip('Features', 0),
+                  _tabChip(context.l10n.safety_tabFeatures, 0),
                   SizedBox(width: 8.w),
-                  _tabChip('How it works', 1),
+                  _tabChip(context.l10n.safety_tabHowItWorks, 1),
                   SizedBox(width: 8.w),
-                  _tabChip('FAQ', 2),
+                  _tabChip(context.l10n.safety_tabFaq, 2),
                 ],
               ),
             ),
@@ -1031,7 +1043,9 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                         ),
                       ),
                       Text(
-                        '${isGroup ? 'per seat · ' : ''}+ GST',
+                        isGroup
+                            ? context.l10n.safety_perSeatPlusGst
+                            : context.l10n.safety_plusGst,
                         style: TextStyle(
                           fontSize: 11.sp,
                           color: const Color(0xFF5E5A73),
@@ -1054,7 +1068,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                           ),
                         ),
                         child: Text(
-                          'Buy now',
+                          context.l10n.safety_buyNow,
                           style: TextStyle(
                             fontSize: 14.5.sp,
                             fontFamily: FontFamily.interBold,
@@ -1106,7 +1120,10 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   Widget _buildFeaturesCard(SafePlanModel p) {
     final list = p.features.isNotEmpty
         ? p.features
-        : ['Real-time monitoring', 'Instant alerts'];
+        : [
+            context.l10n.safety_defaultFeatureMonitoring,
+            context.l10n.safety_defaultFeatureAlerts,
+          ];
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
@@ -1157,14 +1174,14 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   Widget _buildHowItWorksCard(bool isRoute) {
     final steps = isRoute
         ? [
-            '1. Set your start and destination route on the map.',
-            '2. Assign seats for yourself or your group members.',
-            '3. Receive instant deviation alerts when someone leaves the route.',
+            context.l10n.safety_howRoute1,
+            context.l10n.safety_howRoute2,
+            context.l10n.safety_howRoute3,
           ]
         : [
-            '1. Draw or pick Safe Zone geofence areas on the map.',
-            '2. Assign seats for yourself or your group members.',
-            '3. Get instant entry and exit notifications.',
+            context.l10n.safety_howZone1,
+            context.l10n.safety_howRoute2,
+            context.l10n.safety_howZone3,
           ];
     return _infoListCard(steps);
   }
@@ -1172,10 +1189,10 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   Widget _buildFaqCard(bool isGroup) {
     final faqs = [
       if (isGroup)
-        'Can I add more seats later? Yes, you can manage seats from your subscription.'
+        context.l10n.safety_faqGroupSeats
       else
-        'Who is Single Plan for? Ideal for personal monitoring on one account.',
-      'Are taxes included? Applicable GST is calculated at checkout before payment.',
+        context.l10n.safety_faqSinglePlan,
+      context.l10n.safety_faqTaxes,
     ];
     return _infoListCard(faqs);
   }
