@@ -31,7 +31,7 @@ class LiveScanCameraScreen extends StatefulWidget {
 }
 
 class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   CameraController? _cameraController;
   List<CameraDescription> _cameras = [];
   int _selectedCameraIndex = 0;
@@ -45,11 +45,21 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
 
   final TextEditingController _textController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
+  late final AnimationController _scanAnimController;
+  late final Animation<double> _scanAnimation;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scanAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+    _scanAnimation = CurvedAnimation(
+      parent: _scanAnimController,
+      curve: Curves.easeInOut,
+    );
     if (widget.initialText != null && widget.initialText!.isNotEmpty) {
       _textController.text = widget.initialText!;
     }
@@ -77,6 +87,7 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scanAnimController.dispose();
     _textController.dispose();
     try {
       _cameraController?.dispose();
@@ -354,9 +365,6 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
 
                     // 3. Bottom Controls Row (Gallery, Blue Insert Button, Torch)
                     _buildCameraControls(),
-
-                    // 4. Scanning Loader Overlay
-                    if (_isScanning) _buildScanningOverlay(),
                   ],
                 ),
               ),
@@ -540,8 +548,107 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
       child: SizedBox(
         width: 290.w,
         height: 180.h,
-        child: CustomPaint(
-          painter: _YellowReticlePainter(),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _YellowReticlePainter(),
+              ),
+            ),
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const lineHeight = 3.0;
+                    const trailHeight = 26.0;
+                    const verticalPadding = 8.0;
+                    final travel =
+                        (constraints.maxHeight - verticalPadding * 2 - lineHeight)
+                            .clamp(0.0, double.infinity);
+                    return AnimatedBuilder(
+                      animation: _scanAnimation,
+                      builder: (context, _) {
+                        final isForward =
+                            _scanAnimController.status != AnimationStatus.reverse;
+                        final lineTop =
+                            verticalPadding + (travel * _scanAnimation.value);
+                        final glowAlpha = _isScanning ? 0.95 : 0.8;
+                        final trailAlpha = _isScanning ? 0.35 : 0.22;
+
+                        final lineWidget = Container(
+                          height: lineHeight,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0x00FFEB3B),
+                                Color(0xFFFFEB3B),
+                                Color(0xFFFFF59D),
+                                Color(0xFFFFEB3B),
+                                Color(0x00FFEB3B),
+                              ],
+                              stops: [0.0, 0.12, 0.5, 0.88, 1.0],
+                            ),
+                            borderRadius: BorderRadius.circular(2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFFFEB3B)
+                                    .withValues(alpha: glowAlpha),
+                                blurRadius: _isScanning ? 14 : 10,
+                                spreadRadius: _isScanning ? 3 : 2,
+                              ),
+                              BoxShadow(
+                                color: const Color(0xFFFFEB3B)
+                                    .withValues(alpha: 0.4),
+                                blurRadius: 18,
+                                spreadRadius: 4,
+                              ),
+                            ],
+                          ),
+                        );
+
+                        final trailWidget = Container(
+                          height: trailHeight,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: isForward
+                                  ? Alignment.topCenter
+                                  : Alignment.bottomCenter,
+                              end: isForward
+                                  ? Alignment.bottomCenter
+                                  : Alignment.topCenter,
+                              colors: [
+                                const Color(0x00FFEB3B),
+                                const Color(0xFFFFEB3B)
+                                    .withValues(alpha: trailAlpha),
+                              ],
+                            ),
+                          ),
+                        );
+
+                        return Stack(
+                          clipBehavior: Clip.hardEdge,
+                          children: [
+                            Positioned(
+                              top: isForward ? (lineTop - trailHeight) : lineTop,
+                              left: 10,
+                              right: 10,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: isForward
+                                    ? [trailWidget, lineWidget]
+                                    : [lineWidget, trailWidget],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -660,50 +767,6 @@ class _LiveScanCameraScreenState extends State<LiveScanCameraScreen>
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildScanningOverlay() {
-    return Container(
-      color: Colors.black.withValues(alpha: 0.65),
-      child: Center(
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 26.w, vertical: 20.h),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E202B),
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 18,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 30.w,
-                height: 30.w,
-                child: const CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF007AFF)),
-                ),
-              ),
-              SizedBox(height: 12.h),
-              Text(
-                context.l10n.scanText_scanningAndInserting,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14.5.sp,
-                  fontFamily: FontFamily.interBold,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
