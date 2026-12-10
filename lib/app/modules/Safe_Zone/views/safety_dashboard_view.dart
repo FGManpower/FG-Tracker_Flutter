@@ -47,7 +47,7 @@ class SafetyDashboardView extends StatelessWidget {
                       children: [
                         SafetyStaggerReveal(
                           delayMs: 60,
-                          child: _buildPlansBanner(),
+                          child: _buildPlansBanner(context),
                         ),
                         SizedBox(height: 12.h),
                         SafetyStaggerReveal(
@@ -107,7 +107,7 @@ class SafetyDashboardView extends StatelessWidget {
                         SizedBox(height: 10.h),
                         SafetyStaggerReveal(
                           delayMs: 480,
-                          child: _buildTopBanner(),
+                          child: _buildTopBanner(context),
                         ),
                       ],
                     ),
@@ -122,9 +122,10 @@ class SafetyDashboardView extends StatelessWidget {
                   ),
                   decoration: const BoxDecoration(
                     color: SafetyA4Colors.surface,
-                    border: Border(top: BorderSide(color: SafetyA4Colors.border)),
+                    border:
+                        Border(top: BorderSide(color: SafetyA4Colors.border)),
                   ),
-                  child: _buildManageSavedBanner(controller),
+                  child: _buildManageSavedBanner(context, controller),
                 ),
               ],
             ),
@@ -181,8 +182,7 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-
-  Widget _buildTopBanner() {
+  Widget _buildTopBanner(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
@@ -236,7 +236,7 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildPlansBanner() {
+  Widget _buildPlansBanner(BuildContext context) {
     return SafetyPressableScale(
       onTap: () => Get.to(() => const SafePlansScreen()),
       child: Container(
@@ -263,7 +263,7 @@ class SafetyDashboardView extends StatelessWidget {
             SizedBox(width: 10.w),
             Expanded(
               child: Text(
-                appL10n.safety_viewPlansBanner,
+                context.l10n.safety_viewPlansBanner,
                 style: TextStyle(
                   fontFamily: FontFamily.interBold,
                   fontSize: 12.5.sp.clamp(11.5, 13.5),
@@ -413,7 +413,10 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildManageSavedBanner(SafetyDashboardController controller) {
+  Widget _buildManageSavedBanner(
+    BuildContext context,
+    SafetyDashboardController controller,
+  ) {
     return SafetyPressableScale(
       onTap: () async {
         await Get.to(() => const SafeSavedItemsScreen());
@@ -453,7 +456,7 @@ class SafetyDashboardView extends StatelessWidget {
             SizedBox(width: 10.w),
             Expanded(
               child: Text(
-                appL10n.safety_manageSafety,
+                context.l10n.safety_manageSafety,
                 style: TextStyle(
                   fontFamily: FontFamily.interBold,
                   fontSize: 12.5.sp.clamp(12.0, 13.5),
