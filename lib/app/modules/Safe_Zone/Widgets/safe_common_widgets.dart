@@ -9,7 +9,7 @@ import '../../../global_widget/common_widget.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 class SafeColors {
-  static const Color primary = Color(0xFF5A3EFE);
+  static const Color primary = Color(0xFF5338EE);
   static const Color bg = Color(0xFFF5F3FF);
   static const Color cardBg = Colors.white;
   static const Color cardOuter = Color(0xFFF8F7FD);

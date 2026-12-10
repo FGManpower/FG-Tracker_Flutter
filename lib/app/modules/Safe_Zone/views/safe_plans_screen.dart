@@ -948,7 +948,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                     padding: EdgeInsets.all(16.w),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF3420C9), SafeColors.primary],
+                        colors: [Color(0xFF6B4DFF), Color(0xFF5338EE)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),

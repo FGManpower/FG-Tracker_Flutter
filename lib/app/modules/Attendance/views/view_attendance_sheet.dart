@@ -13,6 +13,7 @@ import 'package:intl/intl.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../Data/Services/Socket/Socket_Message_Services.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
@@ -509,6 +510,24 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                     if (poll != null) ...[
                       _buildSummaryCard(poll),
                       SizedBox(height: AttendanceTokens.cardGap),
+                    ] else ...[
+                      Skeletonizer(
+                        enabled: true,
+                        child: _buildSummaryCard(
+                          AttendancePoll(
+                            id: 0,
+                            title: 'Daily Attendance',
+                            description: 'Will you be available today?',
+                            totalVotes: 8,
+                            options: const [
+                              AttendanceOption(id: '1', label: 'Present'),
+                              AttendanceOption(id: '2', label: 'Absent'),
+                            ],
+                            countsByOption: const {'1': 6, '2': 2},
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: AttendanceTokens.cardGap),
                     ],
                     _buildMembersCard(poll),
                     SizedBox(height: 16.h),
@@ -874,11 +893,24 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
 
   List<Widget> _buildVoterList(AttendancePoll? poll) {
     if (_isLoading && _voters.isEmpty) {
+      const dummyVoter = AttendanceVoter(
+        userId: '0',
+        name: 'Team Member Name',
+        optionId: '1',
+        optionLabel: 'Present',
+        workMode: 'fixed_location',
+      );
       return [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 36.h),
-          child: const Center(
-            child: CircularProgressIndicator(color: _accent),
+        Skeletonizer(
+          enabled: true,
+          child: Column(
+            children: [
+              for (int i = 0; i < 4; i++) ...[
+                _buildVoterCard(dummyVoter, poll),
+                if (i < 3)
+                  const Divider(height: 1, color: AttendanceTokens.divider),
+              ],
+            ],
           ),
         ),
       ];

@@ -11,6 +11,7 @@ import 'package:fgtracker/theme/attendance_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class AttendanceHistoryScreen extends StatefulWidget {
   final int groupId;
@@ -493,8 +494,42 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
 
   Widget _buildDailyTab() {
     if (_loadingPolls) {
-      return const Center(
-        child: CircularProgressIndicator(color: AttendanceTokens.primary),
+      final dummyPoll = AttendancePoll(
+        id: 0,
+        title: 'Daily Attendance',
+        eventDate: '2026-12-04',
+        eventTime: '09:00',
+        status: 'open',
+        totalVotes: 8,
+        options: const [
+          AttendanceOption(id: '1', label: 'Present'),
+          AttendanceOption(id: '2', label: 'Absent'),
+        ],
+        countsByOption: const {'1': 6, '2': 2},
+      );
+      return Skeletonizer(
+        enabled: true,
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.all(AttendanceTokens.screenPadding),
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Text(
+                'FRI, 04 DEC',
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AttendanceTokens.textSecondary,
+                ),
+              ),
+            ),
+            for (int i = 0; i < 4; i++) ...[
+              _buildDailyPollCard(dummyPoll),
+              if (i < 3) SizedBox(height: 12.h),
+            ],
+          ],
+        ),
       );
     }
     if (_polls.isEmpty) {
@@ -713,8 +748,38 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
 
   Widget _buildSchedulesTab() {
     if (_loadingSchedules) {
-      return const Center(
-        child: CircularProgressIndicator(color: AttendanceTokens.primary),
+      const dummySchedule = AttendanceScheduleModel(
+        id: 0,
+        groupId: 0,
+        title: 'Daily Attendance Schedule',
+        startDate: '2026-12-04',
+        endDate: '2027-01-02',
+        startTime: '09:00',
+        endTime: '18:00',
+        status: 'active',
+      );
+      return Skeletonizer(
+        enabled: true,
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.all(AttendanceTokens.screenPadding),
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Text(
+                'RUNNING',
+                style: AttendanceTokens.textStyle(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AttendanceTokens.textSecondary,
+                ),
+              ),
+            ),
+            _buildRunningScheduleCard(dummySchedule),
+            SizedBox(height: AttendanceTokens.cardGap),
+            _buildEndedScheduleRow(dummySchedule),
+          ],
+        ),
       );
     }
     if (_schedules.isEmpty) {
@@ -1091,8 +1156,76 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen>
 
   Widget _buildReportTab() {
     if (_loadingReport) {
-      return const Center(
-        child: CircularProgressIndicator(color: AttendanceTokens.primary),
+      return Skeletonizer(
+        enabled: true,
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.all(AttendanceTokens.screenPadding),
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: StatCard(label: 'Attendance\ndays', value: '12'),
+                ),
+                SizedBox(width: 10.w),
+                const Expanded(
+                  child: StatCard(label: 'Avg\npresent', value: '85%'),
+                ),
+                SizedBox(width: 10.w),
+                const Expanded(
+                  child: StatCard(label: 'Active\nschedules', value: '1'),
+                ),
+              ],
+            ),
+            SizedBox(height: AttendanceTokens.cardGap),
+            Container(
+              padding: EdgeInsets.all(AttendanceTokens.cardPadding),
+              decoration: BoxDecoration(
+                color: AttendanceTokens.surface,
+                borderRadius:
+                    BorderRadius.circular(AttendanceTokens.radiusSheetCard),
+                border: Border.all(color: AttendanceTokens.border, width: 1),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Members',
+                        style: AttendanceTokens.textStyle(
+                          size: 13,
+                          weight: FontWeight.w600,
+                          color: AttendanceTokens.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        'Present days',
+                        style: AttendanceTokens.textStyle(
+                          size: 13,
+                          weight: FontWeight.w600,
+                          color: AttendanceTokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 6.h),
+                  for (int i = 0; i < 4; i++) ...[
+                    const MemberProgressRow(
+                      name: 'Team Member Name',
+                      subtitle: 'Fixed: 10 · Field: 2',
+                      markedCount: 10,
+                      totalDays: 12,
+                    ),
+                    if (i < 3)
+                      const Divider(height: 1, color: AttendanceTokens.divider),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       );
     }
     final members =

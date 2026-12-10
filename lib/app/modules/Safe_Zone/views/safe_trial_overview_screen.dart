@@ -168,7 +168,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
       padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF5B4CF5), Color(0xFF4338CA)],
+          colors: [Color(0xFF6B4DFF), Color(0xFF5338EE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

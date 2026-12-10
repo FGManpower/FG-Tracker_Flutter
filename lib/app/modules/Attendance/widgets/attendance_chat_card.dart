@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/theme/attendance_tokens.dart';
 import '../controller/attendance_controller.dart';
@@ -547,11 +548,79 @@ class _AttendanceChatCardState extends State<AttendanceChatCard> {
   }
 
   Widget _buildLoadingCard() {
-    return AttendanceCard(
-      child: SizedBox(
-        height: 88.h,
-        child: const Center(
-          child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
+    return Skeletonizer(
+      enabled: true,
+      child: AttendanceCard(
+        header: Row(
+          children: [
+            Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: AttendanceTokens.primarySoft,
+                borderRadius:
+                    BorderRadius.circular(AttendanceTokens.radiusInput),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Daily Attendance',
+                    style: AttendanceTokens.textStyle(
+                      size: 15,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    '04 Dec 2026 · 09:00 AM',
+                    style: AttendanceTokens.textStyle(
+                      size: 12,
+                      color: _textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            StatusChip.live(),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Will you be available today?',
+              style: AttendanceTokens.textStyle(
+                size: 15,
+                weight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: 12.h),
+            const PollOptionBar(
+              label: 'Present',
+              showResults: true,
+              count: 8,
+              ratio: 0.65,
+            ),
+            SizedBox(height: 10.h),
+            const PollOptionBar(
+              label: 'Absent',
+              showResults: true,
+              count: 2,
+              ratio: 0.20,
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              '10 of 12 responded',
+              style: AttendanceTokens.textStyle(
+                size: 12,
+                color: _textMuted,
+              ),
+            ),
+          ],
         ),
       ),
     );

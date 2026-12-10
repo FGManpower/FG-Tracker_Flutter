@@ -25,6 +25,11 @@ class SearchMembers extends GetView<SearchMemberController> {
       () => Scaffold(
         appBar: AppBar(
           backgroundColor: ToggleThemeData.darkPurple,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: ToggleThemeData.joinGroupGradient,
+            ),
+          ),
           elevation: 4,
           titleSpacing: 0,
           toolbarHeight: 70.h,

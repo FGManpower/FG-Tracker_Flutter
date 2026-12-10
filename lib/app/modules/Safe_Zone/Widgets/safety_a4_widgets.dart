@@ -8,8 +8,8 @@ import 'package:skeletonizer/skeletonizer.dart';
 class SafetyA4Colors {
   SafetyA4Colors._();
 
-  static const Color primary = Color(0xFF4F2BFF);
-  static const Color primaryDark = Color(0xFF2E1A9E);
+  static const Color primary = Color(0xFF6B4DFF);
+  static const Color primaryDark = Color(0xFF5338EE);
   static const Color primarySoft = Color(0xFFEEEAFF);
   static const Color plansBorder = Color(0xFFD9D1FF);
   static const Color background = Color(0xFFF4F3FA);

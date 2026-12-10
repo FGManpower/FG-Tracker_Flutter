@@ -124,6 +124,11 @@ class _BannerDigilockerWebViewScreenState
       backgroundColor: AppColors.white,
       appBar: AppBar(
         backgroundColor: ToggleThemeData.darkPurple,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: ToggleThemeData.joinGroupGradient,
+          ),
+        ),
         foregroundColor: AppColors.white,
         elevation: 0,
         title: Text(

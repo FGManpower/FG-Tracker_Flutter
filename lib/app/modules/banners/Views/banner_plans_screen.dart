@@ -220,6 +220,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   PreferredSizeWidget _buildAppBar(bool isRenew) {
     return AppBar(
       backgroundColor: ToggleThemeData.darkPurple,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: ToggleThemeData.joinGroupGradient,
+        ),
+      ),
       elevation: 4,
       centerTitle: false,
       scrolledUnderElevation: 4,

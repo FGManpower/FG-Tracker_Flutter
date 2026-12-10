@@ -4,11 +4,11 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_route_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
 class SafeRouteView extends StatefulWidget {
   const SafeRouteView({Key? key}) : super(key: key);
@@ -23,7 +23,12 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   bool _isGroup = false;
   bool _isRoutePanelExpanded = true;
 
-  static const _stepTitles = ['Target', 'Route', 'Corridor', 'Action'];
+  List<String> _stepTitlesFor(BuildContext context) => [
+        context.l10n.safeRoute_stepTarget,
+        context.l10n.safeRoute_stepRoute,
+        context.l10n.safeRoute_stepCorridor,
+        context.l10n.safeRoute_stepAction,
+      ];
 
   bool _canProceed() {
     switch (_currentStep) {
@@ -45,11 +50,15 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (_isGroup && controller.selectedGroupId.value == null) {
-        SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin.');
+        SafeFeedbackDialog.showError(
+            context.l10n.safeRoute_selectGroupTitle,
+            context.l10n.safeRoute_selectGroupMsg);
         return;
       }
       if (!_isGroup && controller.selectedTargetUserId.value == null) {
-        SafeFeedbackDialog.showError('Select Member', 'Please select a member to monitor.');
+        SafeFeedbackDialog.showError(
+            context.l10n.safeRoute_selectMemberTitle,
+            context.l10n.safeRoute_selectMemberMsg);
         return;
       }
     }
@@ -106,7 +115,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 ),
                 SizedBox(height: 14.h),
                 Text(
-                  'Safe Route Activated',
+                  sheetCtx.l10n.safeRoute_activatedTitle,
                   style: TextStyle(
                     fontFamily: FontFamily.interBold,
                     fontSize: 17.sp.clamp(16.0, 19.0),
@@ -116,7 +125,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  '$targetLabel • ${r.name} • $dev allowed',
+                  sheetCtx.l10n.safeRoute_activatedSummary(
+                    targetLabel,
+                    r.name,
+                    dev,
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: FontFamily.interRegular,
@@ -139,7 +152,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                       ),
                     ),
                     child: Text(
-                      'Done',
+                      sheetCtx.l10n.common_done,
                       style: TextStyle(
                         fontFamily: FontFamily.interBold,
                         fontSize: 14.sp.clamp(13.0, 15.0),
@@ -168,9 +181,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
 
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
-      appBar: const SafeAppBar(
-        title: 'Create Safe Route',
-        subtitle: '4-step guided route setup',
+      appBar: SafeAppBar(
+        title: context.l10n.safeRoute_createTitle,
+        subtitle: context.l10n.safeRoute_createSubtitle,
         backgroundColor: SafetyA4Colors.background,
       ),
       body: Center(
@@ -201,6 +214,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   }
 
   Widget _buildStepIndicator() {
+    final stepTitles = _stepTitlesFor(context);
     return Container(
       decoration: const BoxDecoration(
         color: SafetyA4Colors.surface,
@@ -208,7 +222,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       ),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
       child: Row(
-        children: List.generate(_stepTitles.length, (index) {
+        children: List.generate(stepTitles.length, (index) {
           final isActive = index == _currentStep;
           final isDone = index < _currentStep;
           final badgeColor = isDone
@@ -262,7 +276,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                       Expanded(
                         child: Container(
                           height: 2.5.h,
-                          color: index == _stepTitles.length - 1
+                          color: index == stepTitles.length - 1
                               ? Colors.transparent
                               : (isDone
                                   ? SafetyA4Colors.primary
@@ -273,7 +287,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    _stepTitles[index],
+                    stepTitles[index],
                     style: TextStyle(
                       fontFamily: isActive
                           ? FontFamily.interBold
@@ -335,7 +349,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   children: [
                     Expanded(
                       child: _modeTab(
-                        label: 'Single User',
+                        label: context.l10n.safeRoute_singleUser,
                         icon: Icons.person_outline_rounded,
                         selected: !_isGroup,
                         onTap: () => setState(() => _isGroup = false),
@@ -343,7 +357,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                     ),
                     Expanded(
                       child: _modeTab(
-                        label: 'Group',
+                        label: context.l10n.safeRoute_group,
                         icon: Icons.groups_outlined,
                         selected: _isGroup,
                         onTap: () => setState(() => _isGroup = true),
@@ -354,7 +368,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
               ),
               SizedBox(height: 14.h),
               Text(
-                _isGroup ? 'SELECT GROUP FOR ROUTE' : 'SELECT MEMBER FOR ROUTE',
+                _isGroup
+                    ? context.l10n.safeRoute_selectGroupCaps
+                    : context.l10n.safeRoute_selectMemberCaps,
                 style: TextStyle(
                   fontFamily: FontFamily.interBold,
                   fontSize: 11.sp.clamp(10.5, 12.0),
@@ -378,15 +394,23 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             ),
             child: Obx(() {
               if (controller.isLoadingTargets.value) {
-                return const SafeTargetListSkeleton();
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: SafetyA4Colors.primary,
+                    ),
+                  ),
+                );
               }
               if (controller.targetsError.value != null) {
-                return _emptyTargetCard(
-                    'Failed to load: ${controller.targetsError.value}');
+                return _emptyTargetCard(context.l10n
+                    .safeRoute_failedToLoad(controller.targetsError.value!));
               }
               if (!_isGroup) {
                 if (controller.availableMembers.isEmpty) {
-                  return _emptyTargetCard('No members found.');
+                  return _emptyTargetCard(
+                      context.l10n.safeRoute_noMembersFound);
                 }
                 return Container(
                   decoration: BoxDecoration(
@@ -406,7 +430,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                             title: m.name,
                             subtitle: m.locationSharing
                                 ? m.mobileNo
-                                : '${m.mobileNo} • Private Mode',
+                                : '${m.mobileNo} • ${context.l10n.home_privateMode}',
                             imageUrl: m.profileImage,
                             selected: selected,
                             disabled: false,
@@ -426,7 +450,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
               } else {
                 if (controller.availableGroups.isEmpty) {
                   return _emptyTargetCard(
-                      'No admin groups found. Create a group first.');
+                      context.l10n.safeRoute_noAdminGroups);
                 }
                 final groupMembers = controller.membersForSelectedGroup;
                 return Column(
@@ -448,8 +472,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                             children: [
                               _targetTile(
                                 title: g.groupName,
-                                subtitle:
-                                    'Tap to select & choose members below',
+                                subtitle: context
+                                    .l10n.safeRoute_tapToSelectGroupMembers,
                                 imageUrl: g.groupProfile,
                                 selected: selected,
                                 onTap: () => controller.selectGroup(g),
@@ -469,7 +493,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                         groupMembers.isNotEmpty) ...[
                       SizedBox(height: 14.h),
                       Text(
-                        'SELECT MEMBERS IN GROUP (${controller.selectedGroupMemberIds.length} SELECTED)',
+                        context.l10n.safeRoute_selectMembersInGroupCaps(
+                            controller.selectedGroupMemberIds.length),
                         style: TextStyle(
                           fontFamily: FontFamily.interBold,
                           fontSize: 11.sp.clamp(10.5, 12.0),
@@ -493,8 +518,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                             return Column(
                               children: [
                                 InkWell(
-                                  onTap: () => controller
-                                      .toggleGroupMember(m.userId),
+                                  onTap: () =>
+                                      controller.toggleGroupMember(m.userId),
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 12.w,
@@ -516,13 +541,12 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                               Text(
                                                 m.name,
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontFamily:
                                                       FontFamily.interBold,
-                                                  fontSize: 13.sp
-                                                      .clamp(12.0, 14.5),
+                                                  fontSize:
+                                                      13.sp.clamp(12.0, 14.5),
                                                   fontWeight: FontWeight.w700,
                                                   color: SafetyA4Colors
                                                       .textPrimary,
@@ -532,15 +556,14 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                               Text(
                                                 m.locationSharing
                                                     ? m.mobileNo
-                                                    : '${m.mobileNo} • Private Mode',
+                                                    : '${m.mobileNo} • ${context.l10n.home_privateMode}',
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontFamily:
                                                       FontFamily.interRegular,
-                                                  fontSize: 11.sp
-                                                      .clamp(10.0, 12.0),
+                                                  fontSize:
+                                                      11.sp.clamp(10.0, 12.0),
                                                   color: SafetyA4Colors
                                                       .textSecondary,
                                                 ),
@@ -607,8 +630,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
         Positioned.fill(
           child: Obx(() {
             final isCustom = controller.routeMode.value == 'custom';
-            final hasRoutes =
-                controller.isFetchingRoutes.value || controller.routes.isNotEmpty;
+            final hasRoutes = controller.isFetchingRoutes.value ||
+                controller.routes.isNotEmpty;
             final topPad = _isRoutePanelExpanded
                 ? (isCustom ? 275.h : 230.h)
                 : (isCustom ? 110.h : 75.h);
@@ -691,11 +714,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                         Expanded(
                           child: Obx(() {
                             final start = controller.startLocation.value.isEmpty
-                                ? 'Start'
+                                ? context.l10n.safeRoute_start
                                 : controller.startLocation.value;
                             final dest =
                                 controller.destinationLocation.value.isEmpty
-                                    ? 'Destination'
+                                    ? context.l10n.safeRoute_destination
                                     : controller.destinationLocation.value;
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -714,7 +737,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                             BorderRadius.circular(6.r),
                                       ),
                                       child: Text(
-                                        'STEP 2 OF 4',
+                                        context.l10n.safeRoute_step2Of4,
                                         style: TextStyle(
                                           fontFamily: FontFamily.interBold,
                                           fontSize: 9.sp.clamp(8.5, 10.0),
@@ -726,7 +749,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                     ),
                                     SizedBox(width: 6.w),
                                     Text(
-                                      'Select Route',
+                                      context.l10n.safeRoute_selectRoute,
                                       style: TextStyle(
                                         fontFamily: FontFamily.interBold,
                                         fontSize: 13.sp.clamp(12.0, 14.5),
@@ -778,7 +801,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                   ),
                                   SizedBox(width: 3.w),
                                   Text(
-                                    _isRoutePanelExpanded ? 'Hide' : 'Edit',
+                                    _isRoutePanelExpanded
+                                        ? context.l10n.safeRoute_hide
+                                        : context.l10n.common_edit,
                                     style: TextStyle(
                                       fontFamily: FontFamily.interBold,
                                       fontSize: 11.sp.clamp(10.0, 12.0),
@@ -798,8 +823,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                     SizedBox(height: 8.h),
                     // Connected Start -> Destination Trip Planner Card
                     Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 12.w, vertical: 8.h),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.96),
                         borderRadius: BorderRadius.circular(16.r),
@@ -867,7 +892,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                               child: Text(
                                                 controller.startLocation.value
                                                         .isEmpty
-                                                    ? 'Tap to select start'
+                                                    ? context.l10n
+                                                        .safeRoute_tapToSelectStart
                                                     : controller
                                                         .startLocation.value,
                                                 maxLines: 1,
@@ -875,8 +901,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                                 style: TextStyle(
                                                   fontFamily:
                                                       FontFamily.interBold,
-                                                  fontSize: 12.5.sp
-                                                      .clamp(11.5, 14.0),
+                                                  fontSize:
+                                                      12.5.sp.clamp(11.5, 14.0),
                                                   fontWeight: FontWeight.w700,
                                                   color: SafetyA4Colors
                                                       .textPrimary,
@@ -909,7 +935,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                               child: Text(
                                                 controller.destinationLocation
                                                         .value.isEmpty
-                                                    ? 'Tap to select destination'
+                                                    ? context.l10n
+                                                        .safeRoute_tapToSelectDestination
                                                     : controller
                                                         .destinationLocation
                                                         .value,
@@ -918,8 +945,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                                 style: TextStyle(
                                                   fontFamily:
                                                       FontFamily.interBold,
-                                                  fontSize: 12.5.sp
-                                                      .clamp(11.5, 14.0),
+                                                  fontSize:
+                                                      12.5.sp.clamp(11.5, 14.0),
                                                   fontWeight: FontWeight.w700,
                                                   color: SafetyA4Colors
                                                       .textPrimary,
@@ -982,7 +1009,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               Expanded(
                                 child: _routeModeChip(
                                   icon: Icons.directions_car_rounded,
-                                  tooltip: 'Driving',
+                                  tooltip: context.l10n.safeRoute_modeDriving,
                                   selected:
                                       controller.routeMode.value == 'driving',
                                   onTap: () =>
@@ -993,7 +1020,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               Expanded(
                                 child: _routeModeChip(
                                   icon: Icons.two_wheeler_rounded,
-                                  tooltip: 'Bike',
+                                  tooltip: context.l10n.safeRoute_modeBike,
                                   selected:
                                       controller.routeMode.value == 'bike',
                                   onTap: () => controller.setRouteMode('bike'),
@@ -1003,7 +1030,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               Expanded(
                                 child: _routeModeChip(
                                   icon: Icons.directions_walk_rounded,
-                                  tooltip: 'Walking',
+                                  tooltip: context.l10n.safeRoute_modeWalking,
                                   selected:
                                       controller.routeMode.value == 'walking',
                                   onTap: () =>
@@ -1014,7 +1041,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               Expanded(
                                 child: _routeModeChip(
                                   icon: Icons.directions_bike_rounded,
-                                  tooltip: 'Cycling',
+                                  tooltip: context.l10n.safeRoute_modeCycling,
                                   selected:
                                       controller.routeMode.value == 'cycling',
                                   onTap: () =>
@@ -1024,12 +1051,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               SizedBox(width: 4.w),
                               _routeModeChip(
                                 icon: Icons.polyline_rounded,
-                                label: 'Custom',
-                                tooltip: 'Custom',
+                                label: context.l10n.safeRoute_modeCustom,
+                                tooltip: context.l10n.safeRoute_modeCustom,
                                 selected:
                                     controller.routeMode.value == 'custom',
-                                onTap: () =>
-                                    controller.setRouteMode('custom'),
+                                onTap: () => controller.setRouteMode('custom'),
                               ),
                             ],
                           ),
@@ -1066,7 +1092,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                           SizedBox(width: 6.w),
                           Expanded(
                             child: Text(
-                              'Tap map to add waypoints (${controller.customWaypoints.length})',
+                              context.l10n.safeRoute_tapMapWaypoints(
+                                  controller.customWaypoints.length),
                               style: TextStyle(
                                 fontFamily: FontFamily.interMedium,
                                 fontSize: 11.sp.clamp(10.5, 12.0),
@@ -1081,7 +1108,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                 padding: EdgeInsets.symmetric(horizontal: 8.w),
                               ),
                               onPressed: controller.removeLastCustomWaypoint,
-                              child: const Text('Undo'),
+                              child: Text(context.l10n.safeRoute_undo),
                             ),
                             TextButton(
                               style: TextButton.styleFrom(
@@ -1089,9 +1116,10 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                 padding: EdgeInsets.symmetric(horizontal: 8.w),
                               ),
                               onPressed: controller.clearCustomWaypoints,
-                              child: const Text(
-                                'Clear',
-                                style: TextStyle(color: SafetyA4Colors.danger),
+                              child: Text(
+                                context.l10n.safeRoute_clear,
+                                style: const TextStyle(
+                                    color: SafetyA4Colors.danger),
                               ),
                             ),
                           ],
@@ -1107,8 +1135,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
 
         // Floating Right Map Controls (Zoom In / Zoom Out / Fit Bounds)
         Obx(() {
-          final hasBottomTray = controller.isFetchingRoutes.value ||
-              controller.routes.isNotEmpty;
+          final hasBottomTray =
+              controller.isFetchingRoutes.value || controller.routes.isNotEmpty;
           final bottomInset = MediaQuery.of(context).padding.bottom;
           return Positioned(
             right: 12.w,
@@ -1131,19 +1159,19 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 children: [
                   _mapControlButton(
                     icon: Icons.add_rounded,
-                    tooltip: 'Zoom in',
+                    tooltip: context.l10n.safeRoute_zoomIn,
                     onTap: () => controller.zoomIn(isGroup: _isGroup),
                   ),
                   const Divider(height: 1, color: SafetyA4Colors.divider),
                   _mapControlButton(
                     icon: Icons.remove_rounded,
-                    tooltip: 'Zoom out',
+                    tooltip: context.l10n.safeRoute_zoomOut,
                     onTap: () => controller.zoomOut(isGroup: _isGroup),
                   ),
                   const Divider(height: 1, color: SafetyA4Colors.divider),
                   _mapControlButton(
                     icon: Icons.fit_screen_rounded,
-                    tooltip: 'Fit route',
+                    tooltip: context.l10n.safeRoute_fitRoute,
                     iconColor: SafetyA4Colors.primary,
                     onTap: () => controller.fitRouteBounds(isGroup: _isGroup),
                   ),
@@ -1167,58 +1195,45 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   if (controller.isFetchingRoutes.value) {
                     return Padding(
                       padding: EdgeInsets.only(bottom: 8.h),
-                      child: Skeletonizer(
-                        enabled: true,
-                        child: SizedBox(
-                          height: 78.h.clamp(70.0, 88.0),
-                          child: ListView.separated(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 12.w, vertical: 3.h),
-                            scrollDirection: Axis.horizontal,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: 2,
-                            separatorBuilder: (_, __) => SizedBox(width: 10.w),
-                            itemBuilder: (_, __) => Container(
-                              width: 226.w,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                                vertical: 8.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.96),
-                                borderRadius: BorderRadius.circular(16.r),
-                                border:
-                                    Border.all(color: SafetyA4Colors.border),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 34.w,
-                                    height: 34.w,
-                                    decoration: BoxDecoration(
-                                      color: SafetyA4Colors.primarySoft,
-                                      borderRadius:
-                                          BorderRadius.circular(10.r),
-                                    ),
-                                  ),
-                                  SizedBox(width: 10.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Text('Route Option A'),
-                                        SizedBox(height: 3.h),
-                                        const Text('4.2 km • 15 min'),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16.w,
+                          vertical: 10.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(24.r),
+                          border: Border.all(color: SafetyA4Colors.border),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color.fromRGBO(23, 20, 43, 0.10),
+                              blurRadius: 12,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: SafetyA4Colors.primary,
                               ),
                             ),
-                          ),
+                            SizedBox(width: 10.w),
+                            Text(
+                              context.l10n.safeRoute_findingBestRoutes,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interSemiBold,
+                                fontSize: 12.sp.clamp(11.0, 13.0),
+                                fontWeight: FontWeight.w600,
+                                color: SafetyA4Colors.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -1317,7 +1332,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                                     fontFamily:
                                                         FontFamily.interBold,
                                                     fontWeight: FontWeight.w700,
-                                                    fontSize: 12.5.sp
+                                                    fontSize: 12.5
+                                                        .sp
                                                         .clamp(11.5, 14.0),
                                                     color: SafetyA4Colors
                                                         .textPrimary,
@@ -1341,7 +1357,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                                             6.r),
                                                   ),
                                                   child: Text(
-                                                    'Best',
+                                                    context.l10n.safeRoute_best,
                                                     style: TextStyle(
                                                       fontFamily:
                                                           FontFamily.interBold,
@@ -1359,14 +1375,15 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                           ),
                                           SizedBox(height: 2.h),
                                           Text(
-                                            '${r.distanceKm} km • ${r.etaMin} min',
+                                            context.l10n.safeRoute_distanceEta(
+                                                r.distanceKm.toString(),
+                                                r.etaMin),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontFamily:
                                                   FontFamily.interMedium,
-                                              fontSize:
-                                                  11.sp.clamp(10.0, 12.0),
+                                              fontSize: 11.sp.clamp(10.0, 12.0),
                                               color:
                                                   SafetyA4Colors.textSecondary,
                                             ),
@@ -1436,7 +1453,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               ),
                             ),
                             child: Text(
-                              'Back',
+                              context.l10n.common_back,
                               style: TextStyle(
                                 fontFamily: FontFamily.interSemiBold,
                                 fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1478,7 +1495,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                 ),
                               ),
                               child: Text(
-                                'Continue',
+                                context.l10n.common_continue,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interBold,
                                   fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1563,7 +1580,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                     fontFamily: FontFamily.interBold,
                     fontSize: 11.5.sp.clamp(11.0, 13.0),
                     fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : SafetyA4Colors.textSecondary,
+                    color:
+                        selected ? Colors.white : SafetyA4Colors.textSecondary,
                   ),
                 ),
               ],
@@ -1622,7 +1640,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                         border: Border.all(color: SafetyA4Colors.border),
                       ),
                       child: Text(
-                        'Allowed corridor along route',
+                        context.l10n.safeRoute_allowedCorridor,
                         style: TextStyle(
                           fontFamily: FontFamily.interSemiBold,
                           fontSize: 10.5.sp.clamp(10.0, 11.5),
@@ -1676,7 +1694,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   Row(
                     children: [
                       Text(
-                        'Allowed Deviation',
+                        context.l10n.safeRoute_allowedDeviation,
                         style: TextStyle(
                           fontFamily: FontFamily.interBold,
                           fontSize: 13.5.sp.clamp(12.5, 14.5),
@@ -1757,7 +1775,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   ),
                   SizedBox(height: 10.h),
                   Text(
-                    'An alert is sent if a member moves more than ${controller.formatDeviation(val)} off the selected route.',
+                    context.l10n.safeRoute_corridorAlertDesc(
+                        controller.formatDeviation(val)),
                     style: TextStyle(
                       fontFamily: FontFamily.interRegular,
                       fontSize: 11.5.sp.clamp(11.0, 12.5),
@@ -1783,9 +1802,23 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       final dev = controller.formatDeviation(
         controller.deviationFor(isGroup: _isGroup),
       );
-      final modeLabel = controller.routeMode.value.isNotEmpty
-          ? '${controller.routeMode.value[0].toUpperCase()}${controller.routeMode.value.substring(1)}'
-          : 'Driving';
+      final String modeLabel;
+      switch (controller.routeMode.value) {
+        case 'bike':
+          modeLabel = context.l10n.safeRoute_modeBike;
+          break;
+        case 'walking':
+          modeLabel = context.l10n.safeRoute_modeWalking;
+          break;
+        case 'cycling':
+          modeLabel = context.l10n.safeRoute_modeCycling;
+          break;
+        case 'custom':
+          modeLabel = context.l10n.safeRoute_modeCustom;
+          break;
+        default:
+          modeLabel = context.l10n.safeRoute_modeDriving;
+      }
 
       return Container(
         key: const ValueKey('route_step_3'),
@@ -1814,7 +1847,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'LIVE PREVIEW SUMMARY',
+                    context.l10n.safeRoute_livePreviewSummaryCaps,
                     style: TextStyle(
                       fontFamily: FontFamily.interBold,
                       fontSize: 11.sp.clamp(10.5, 12.0),
@@ -1824,15 +1857,32 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                     ),
                   ),
                   SizedBox(height: 12.h),
-                  _summaryRow('Target',
-                      '${_isGroup ? 'Group' : 'Single'}: $targetLabel'),
-                  _summaryRow('Route',
-                      '${controller.startLocation.value} → ${controller.destinationLocation.value} (${r.name})'),
                   _summaryRow(
-                      'Mode', '$modeLabel • ${r.distanceKm} km • ${r.etaMin} min'),
-                  _summaryRow('Allowed Deviation', dev),
-                  _summaryRow('Alert Trigger',
-                      'Notifies Admin when member deviates from route'),
+                    context.l10n.safeRoute_summaryTarget,
+                    context.l10n.safeRoute_summaryTargetValue(
+                      _isGroup
+                          ? context.l10n.safeRoute_group
+                          : context.l10n.safeRoute_single,
+                      targetLabel,
+                    ),
+                  ),
+                  _summaryRow(
+                    context.l10n.safeRoute_summaryRoute,
+                    '${controller.startLocation.value} → ${controller.destinationLocation.value} (${r.name})',
+                  ),
+                  _summaryRow(
+                    context.l10n.safeRoute_summaryMode,
+                    context.l10n.safeRoute_summaryModeValue(
+                      modeLabel,
+                      r.distanceKm.toString(),
+                      r.etaMin,
+                    ),
+                  ),
+                  _summaryRow(context.l10n.safeRoute_allowedDeviation, dev),
+                  _summaryRow(
+                    context.l10n.safeRoute_summaryAlertTrigger,
+                    context.l10n.safeRoute_summaryAlertTriggerDesc,
+                  ),
                 ],
               ),
             ),
@@ -1867,7 +1917,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                       ),
                     ),
                     child: Text(
-                      'Back',
+                      context.l10n.common_back,
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
                         fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1913,7 +1963,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                               ),
                               SizedBox(width: 8.w),
                               Text(
-                                'Saving...',
+                                context.l10n.safeRoute_saving,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interBold,
                                   fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1923,7 +1973,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                             ],
                           )
                         : Text(
-                            _currentStep < 3 ? 'Continue' : 'Create Safe Route',
+                            _currentStep < 3
+                                ? context.l10n.common_continue
+                                : context.l10n.safeRoute_createTitle,
                             style: TextStyle(
                               fontFamily: FontFamily.interBold,
                               fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -2021,8 +2073,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
           fontFamily: FontFamily.interBold,
           fontSize: 12.sp.clamp(11.0, 13.5),
           fontWeight: FontWeight.w700,
-          color:
-              disabled ? SafetyA4Colors.danger : SafetyA4Colors.primaryDark,
+          color: disabled ? SafetyA4Colors.danger : SafetyA4Colors.primaryDark,
         ),
       ),
     );
@@ -2148,7 +2199,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             style: TextButton.styleFrom(
               foregroundColor: SafetyA4Colors.primary,
             ),
-            child: const Text('Retry'),
+            child: Text(context.l10n.common_retry),
           ),
         ],
       ),
@@ -2189,7 +2240,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   }
 }
 
-void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool isStart}) {
+void _showRoutePlaceSearchSheet(SafeRouteController controller,
+    {required bool isStart}) {
+  final l10n = Get.context?.l10n ?? appL10n;
   final TextEditingController qCtrl = TextEditingController();
   final RxList<Map<String, dynamic>> results = <Map<String, dynamic>>[].obs;
   final RxBool searching = false.obs;
@@ -2206,7 +2259,9 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            isStart ? 'Select Start Location' : 'Select Destination',
+            isStart
+                ? l10n.safeRoute_selectStartLocation
+                : l10n.safeRoute_selectDestination,
             style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 10.h),
@@ -2214,7 +2269,7 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
             controller: qCtrl,
             autofocus: true,
             decoration: InputDecoration(
-              hintText: 'Search area, city, state, country or pincode...',
+              hintText: l10n.safeRoute_searchPlaceHint,
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: SafeColors.searchBg,
@@ -2229,7 +2284,8 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
                 results.clear();
                 return;
               }
-              debounceTimer = Timer(const Duration(milliseconds: 350), () async {
+              debounceTimer =
+                  Timer(const Duration(milliseconds: 350), () async {
                 searching.value = true;
                 final list = await controller.searchPlaces(val);
                 results.assignAll(list);
@@ -2241,7 +2297,8 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
           ListTile(
             dense: true,
             leading: const Icon(Icons.my_location, color: SafeColors.primary),
-            title: const Text('Use Current Location', style: TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(l10n.safeRoute_useCurrentLocation,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
             onTap: () async {
               debounceTimer?.cancel();
               Get.back();
@@ -2252,25 +2309,14 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
           SizedBox(height: 6.h),
           Obx(() {
             if (searching.value) {
-              return Flexible(
-                child: Skeletonizer(
-                  enabled: true,
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: 4,
-                    itemBuilder: (_, __) => const ListTile(
-                      leading: Icon(Icons.location_on),
-                      title: Text('Search place title'),
-                      subtitle: Text('Area, City, State, Country'),
-                    ),
-                  ),
-                ),
-              );
+              return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator());
             }
             if (results.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Search by area, city, state, country, or pincode'),
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.safeRoute_searchPlaceEmpty),
               );
             }
             return Flexible(
@@ -2280,7 +2326,9 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
                 itemBuilder: (_, idx) {
                   final item = results[idx];
                   return ListTile(
-                    leading: Icon(isStart ? Icons.trip_origin : Icons.location_on, color: SafeColors.primary),
+                    leading: Icon(
+                        isStart ? Icons.trip_origin : Icons.location_on,
+                        color: SafeColors.primary),
                     title: Text(
                       (item['title'] ?? item['name'] ?? '').toString(),
                       maxLines: 1,
@@ -2297,9 +2345,11 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller, {required bool i
                       debounceTimer?.cancel();
                       Get.back();
                       if (isStart) {
-                        await controller.setStartPlace(item['name'], item['lat'], item['lng']);
+                        await controller.setStartPlace(
+                            item['name'], item['lat'], item['lng']);
                       } else {
-                        await controller.setDestinationPlace(item['name'], item['lat'], item['lng']);
+                        await controller.setDestinationPlace(
+                            item['name'], item['lat'], item['lng']);
                       }
                     },
                   );

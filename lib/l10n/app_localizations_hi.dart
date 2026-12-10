@@ -4890,6 +4890,201 @@ class AppLocalizationsHi extends AppLocalizations {
   String get safeRoute_title => 'सुरक्षित मार्ग (सेफ रूट)';
 
   @override
+  String get safeRoute_activatedTitle => 'सेफ रूट सक्रिय हो गया';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • $deviation अनुमत';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor => 'मार्ग के साथ अनुमत कॉरिडोर';
+
+  @override
+  String get safeRoute_allowedDeviation => 'अनुमत विचलन';
+
+  @override
+  String get safeRoute_best => 'सर्वश्रेष्ठ';
+
+  @override
+  String get safeRoute_clear => 'साफ़ करें';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return 'यदि कोई सदस्य चुने गए मार्ग से $deviation से अधिक दूर जाता है तो अलर्ट भेजा जाता है।';
+  }
+
+  @override
+  String get safeRoute_createSubtitle => '4-चरण मार्गदर्शित रूट सेटअप';
+
+  @override
+  String get safeRoute_createTitle => 'सेफ रूट बनाएं';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return 'लोड करने में विफल: $error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes =>
+      'सर्वश्रेष्ठ मार्ग खोजे जा रहे हैं...';
+
+  @override
+  String get safeRoute_fitRoute => 'रूट फ़िट करें';
+
+  @override
+  String get safeRoute_group => 'समूह';
+
+  @override
+  String get safeRoute_hide => 'छुपाएं';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps => 'लाइव प्रीव्यू सारांश';
+
+  @override
+  String get safeRoute_modeBike => 'बाइक';
+
+  @override
+  String get safeRoute_modeCustom => 'कस्टम';
+
+  @override
+  String get safeRoute_modeCycling => 'साइकिल';
+
+  @override
+  String get safeRoute_modeDriving => 'ड्राइविंग';
+
+  @override
+  String get safeRoute_modeWalking => 'पैदल';
+
+  @override
+  String get safeRoute_noAdminGroups =>
+      'कोई एडमिन समूह नहीं मिला। पहले एक समूह बनाएं।';
+
+  @override
+  String get safeRoute_noMembersFound => 'कोई सदस्य नहीं मिला।';
+
+  @override
+  String get safeRoute_searchPlaceEmpty =>
+      'क्षेत्र, शहर, राज्य, देश या पिनकोड से खोजें';
+
+  @override
+  String get safeRoute_searchPlaceHint =>
+      'क्षेत्र, शहर, राज्य, देश या पिनकोड खोजें...';
+
+  @override
+  String get safeRoute_saving => 'सहेजा जा रहा है...';
+
+  @override
+  String get safeRoute_selectDestination => 'गंतव्य चुनें';
+
+  @override
+  String get safeRoute_selectGroupCaps => 'रूट के लिए समूह चुनें';
+
+  @override
+  String get safeRoute_selectGroupMsg =>
+      'कृपया वह समूह चुनें जिसके आप एडमिन हैं।';
+
+  @override
+  String get safeRoute_selectGroupTitle => 'समूह चुनें';
+
+  @override
+  String get safeRoute_selectMemberCaps => 'रूट के लिए सदस्य चुनें';
+
+  @override
+  String get safeRoute_selectMemberMsg =>
+      'कृपया निगरानी के लिए एक सदस्य चुनें।';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return 'समूह में सदस्य चुनें ($count चयनित)';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => 'सदस्य चुनें';
+
+  @override
+  String get safeRoute_selectRoute => 'रूट चुनें';
+
+  @override
+  String get safeRoute_selectStartLocation => 'प्रारंभिक स्थान चुनें';
+
+  @override
+  String get safeRoute_single => 'एकल';
+
+  @override
+  String get safeRoute_singleUser => 'एकल उपयोगकर्ता';
+
+  @override
+  String get safeRoute_step2Of4 => 'चरण 2 / 4';
+
+  @override
+  String get safeRoute_stepAction => 'कार्रवाई';
+
+  @override
+  String get safeRoute_stepCorridor => 'कॉरिडोर';
+
+  @override
+  String get safeRoute_stepRoute => 'रूट';
+
+  @override
+  String get safeRoute_stepTarget => 'लक्ष्य';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => 'अलर्ट ट्रिगर';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc =>
+      'सदस्य के मार्ग से भटकने पर एडमिन को सूचित करता है';
+
+  @override
+  String get safeRoute_summaryMode => 'मोड';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance किमी • $minutes मिनट';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => 'रूट';
+
+  @override
+  String get safeRoute_summaryTarget => 'लक्ष्य';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type: $target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return 'वेपॉइंट जोड़ने के लिए मानचित्र पर टैप करें ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => 'गंतव्य चुनने के लिए टैप करें';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers =>
+      'चुनने और नीचे सदस्य देखने के लिए टैप करें';
+
+  @override
+  String get safeRoute_tapToSelectStart =>
+      'प्रारंभ स्थान चुनने के लिए टैप करें';
+
+  @override
+  String get safeRoute_undo => 'पूर्ववत करें';
+
+  @override
+  String get safeRoute_useCurrentLocation => 'वर्तमान स्थान उपयोग करें';
+
+  @override
+  String get safeRoute_zoomIn => 'ज़ूम इन';
+
+  @override
+  String get safeRoute_zoomOut => 'ज़ूम आउट';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return 'दायरा: $radius  •  केंद्र: $center';
   }

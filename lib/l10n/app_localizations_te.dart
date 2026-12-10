@@ -4915,6 +4915,197 @@ class AppLocalizationsTe extends AppLocalizations {
   String get safeRoute_title => 'సేఫ్ రూట్';
 
   @override
+  String get safeRoute_activatedTitle => 'Safe Route Activated';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • $deviation allowed';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor => 'Allowed corridor along route';
+
+  @override
+  String get safeRoute_allowedDeviation => 'Allowed Deviation';
+
+  @override
+  String get safeRoute_best => 'Best';
+
+  @override
+  String get safeRoute_clear => 'Clear';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return 'An alert is sent if a member moves more than $deviation off the selected route.';
+  }
+
+  @override
+  String get safeRoute_createSubtitle => '4-step guided route setup';
+
+  @override
+  String get safeRoute_createTitle => 'Create Safe Route';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return 'Failed to load: $error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes => 'Finding best routes...';
+
+  @override
+  String get safeRoute_fitRoute => 'Fit route';
+
+  @override
+  String get safeRoute_group => 'Group';
+
+  @override
+  String get safeRoute_hide => 'Hide';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps => 'LIVE PREVIEW SUMMARY';
+
+  @override
+  String get safeRoute_modeBike => 'Bike';
+
+  @override
+  String get safeRoute_modeCustom => 'Custom';
+
+  @override
+  String get safeRoute_modeCycling => 'Cycling';
+
+  @override
+  String get safeRoute_modeDriving => 'Driving';
+
+  @override
+  String get safeRoute_modeWalking => 'Walking';
+
+  @override
+  String get safeRoute_noAdminGroups =>
+      'No admin groups found. Create a group first.';
+
+  @override
+  String get safeRoute_noMembersFound => 'No members found.';
+
+  @override
+  String get safeRoute_searchPlaceEmpty =>
+      'Search by area, city, state, country, or pincode';
+
+  @override
+  String get safeRoute_searchPlaceHint =>
+      'Search area, city, state, country or pincode...';
+
+  @override
+  String get safeRoute_saving => 'Saving...';
+
+  @override
+  String get safeRoute_selectDestination => 'Select Destination';
+
+  @override
+  String get safeRoute_selectGroupCaps => 'SELECT GROUP FOR ROUTE';
+
+  @override
+  String get safeRoute_selectGroupMsg => 'Please select a group you admin.';
+
+  @override
+  String get safeRoute_selectGroupTitle => 'Select Group';
+
+  @override
+  String get safeRoute_selectMemberCaps => 'SELECT MEMBER FOR ROUTE';
+
+  @override
+  String get safeRoute_selectMemberMsg => 'Please select a member to monitor.';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return 'SELECT MEMBERS IN GROUP ($count SELECTED)';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => 'Select Member';
+
+  @override
+  String get safeRoute_selectRoute => 'Select Route';
+
+  @override
+  String get safeRoute_selectStartLocation => 'Select Start Location';
+
+  @override
+  String get safeRoute_single => 'Single';
+
+  @override
+  String get safeRoute_singleUser => 'Single User';
+
+  @override
+  String get safeRoute_step2Of4 => 'STEP 2 OF 4';
+
+  @override
+  String get safeRoute_stepAction => 'Action';
+
+  @override
+  String get safeRoute_stepCorridor => 'Corridor';
+
+  @override
+  String get safeRoute_stepRoute => 'Route';
+
+  @override
+  String get safeRoute_stepTarget => 'Target';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => 'Alert Trigger';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc =>
+      'Notifies Admin when member deviates from route';
+
+  @override
+  String get safeRoute_summaryMode => 'Mode';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance km • $minutes min';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => 'Route';
+
+  @override
+  String get safeRoute_summaryTarget => 'Target';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type: $target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return 'Tap map to add waypoints ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => 'Tap to select destination';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers =>
+      'Tap to select & choose members below';
+
+  @override
+  String get safeRoute_tapToSelectStart => 'Tap to select start';
+
+  @override
+  String get safeRoute_undo => 'Undo';
+
+  @override
+  String get safeRoute_useCurrentLocation => 'Use Current Location';
+
+  @override
+  String get safeRoute_zoomIn => 'Zoom in';
+
+  @override
+  String get safeRoute_zoomOut => 'Zoom out';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return 'పరిధి: $radius  •  కేంద్రం: $center';
   }

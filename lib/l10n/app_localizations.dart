@@ -8385,6 +8385,349 @@ abstract class AppLocalizations {
   /// **'Safe Route'**
   String get safeRoute_title;
 
+  /// No description provided for @safeRoute_activatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route Activated'**
+  String get safeRoute_activatedTitle;
+
+  /// No description provided for @safeRoute_activatedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} • {route} • {deviation} allowed'**
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation);
+
+  /// No description provided for @safeRoute_allowedCorridor.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed corridor along route'**
+  String get safeRoute_allowedCorridor;
+
+  /// No description provided for @safeRoute_allowedDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed Deviation'**
+  String get safeRoute_allowedDeviation;
+
+  /// No description provided for @safeRoute_best.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get safeRoute_best;
+
+  /// No description provided for @safeRoute_clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get safeRoute_clear;
+
+  /// No description provided for @safeRoute_corridorAlertDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'An alert is sent if a member moves more than {deviation} off the selected route.'**
+  String safeRoute_corridorAlertDesc(String deviation);
+
+  /// No description provided for @safeRoute_createSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'4-step guided route setup'**
+  String get safeRoute_createSubtitle;
+
+  /// No description provided for @safeRoute_createTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Safe Route'**
+  String get safeRoute_createTitle;
+
+  /// No description provided for @safeRoute_failedToLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load: {error}'**
+  String safeRoute_failedToLoad(String error);
+
+  /// No description provided for @safeRoute_findingBestRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding best routes...'**
+  String get safeRoute_findingBestRoutes;
+
+  /// No description provided for @safeRoute_fitRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit route'**
+  String get safeRoute_fitRoute;
+
+  /// No description provided for @safeRoute_group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get safeRoute_group;
+
+  /// No description provided for @safeRoute_hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get safeRoute_hide;
+
+  /// No description provided for @safeRoute_livePreviewSummaryCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE PREVIEW SUMMARY'**
+  String get safeRoute_livePreviewSummaryCaps;
+
+  /// No description provided for @safeRoute_modeBike.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike'**
+  String get safeRoute_modeBike;
+
+  /// No description provided for @safeRoute_modeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get safeRoute_modeCustom;
+
+  /// No description provided for @safeRoute_modeCycling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycling'**
+  String get safeRoute_modeCycling;
+
+  /// No description provided for @safeRoute_modeDriving.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get safeRoute_modeDriving;
+
+  /// No description provided for @safeRoute_modeWalking.
+  ///
+  /// In en, this message translates to:
+  /// **'Walking'**
+  String get safeRoute_modeWalking;
+
+  /// No description provided for @safeRoute_noAdminGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'No admin groups found. Create a group first.'**
+  String get safeRoute_noAdminGroups;
+
+  /// No description provided for @safeRoute_noMembersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No members found.'**
+  String get safeRoute_noMembersFound;
+
+  /// No description provided for @safeRoute_searchPlaceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by area, city, state, country, or pincode'**
+  String get safeRoute_searchPlaceEmpty;
+
+  /// No description provided for @safeRoute_searchPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search area, city, state, country or pincode...'**
+  String get safeRoute_searchPlaceHint;
+
+  /// No description provided for @safeRoute_saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get safeRoute_saving;
+
+  /// No description provided for @safeRoute_selectDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Destination'**
+  String get safeRoute_selectDestination;
+
+  /// No description provided for @safeRoute_selectGroupCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SELECT GROUP FOR ROUTE'**
+  String get safeRoute_selectGroupCaps;
+
+  /// No description provided for @safeRoute_selectGroupMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a group you admin.'**
+  String get safeRoute_selectGroupMsg;
+
+  /// No description provided for @safeRoute_selectGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Group'**
+  String get safeRoute_selectGroupTitle;
+
+  /// No description provided for @safeRoute_selectMemberCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SELECT MEMBER FOR ROUTE'**
+  String get safeRoute_selectMemberCaps;
+
+  /// No description provided for @safeRoute_selectMemberMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a member to monitor.'**
+  String get safeRoute_selectMemberMsg;
+
+  /// No description provided for @safeRoute_selectMembersInGroupCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'SELECT MEMBERS IN GROUP ({count} SELECTED)'**
+  String safeRoute_selectMembersInGroupCaps(int count);
+
+  /// No description provided for @safeRoute_selectMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Member'**
+  String get safeRoute_selectMemberTitle;
+
+  /// No description provided for @safeRoute_selectRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Route'**
+  String get safeRoute_selectRoute;
+
+  /// No description provided for @safeRoute_selectStartLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Start Location'**
+  String get safeRoute_selectStartLocation;
+
+  /// No description provided for @safeRoute_single.
+  ///
+  /// In en, this message translates to:
+  /// **'Single'**
+  String get safeRoute_single;
+
+  /// No description provided for @safeRoute_singleUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Single User'**
+  String get safeRoute_singleUser;
+
+  /// No description provided for @safeRoute_step2Of4.
+  ///
+  /// In en, this message translates to:
+  /// **'STEP 2 OF 4'**
+  String get safeRoute_step2Of4;
+
+  /// No description provided for @safeRoute_stepAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get safeRoute_stepAction;
+
+  /// No description provided for @safeRoute_stepCorridor.
+  ///
+  /// In en, this message translates to:
+  /// **'Corridor'**
+  String get safeRoute_stepCorridor;
+
+  /// No description provided for @safeRoute_stepRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get safeRoute_stepRoute;
+
+  /// No description provided for @safeRoute_stepTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get safeRoute_stepTarget;
+
+  /// No description provided for @safeRoute_summaryAlertTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert Trigger'**
+  String get safeRoute_summaryAlertTrigger;
+
+  /// No description provided for @safeRoute_summaryAlertTriggerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifies Admin when member deviates from route'**
+  String get safeRoute_summaryAlertTriggerDesc;
+
+  /// No description provided for @safeRoute_summaryMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get safeRoute_summaryMode;
+
+  /// No description provided for @safeRoute_summaryModeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} • {distance} km • {minutes} min'**
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes);
+
+  /// No description provided for @safeRoute_summaryRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get safeRoute_summaryRoute;
+
+  /// No description provided for @safeRoute_summaryTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get safeRoute_summaryTarget;
+
+  /// No description provided for @safeRoute_summaryTargetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}: {target}'**
+  String safeRoute_summaryTargetValue(String type, String target);
+
+  /// No description provided for @safeRoute_tapMapWaypoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap map to add waypoints ({count})'**
+  String safeRoute_tapMapWaypoints(int count);
+
+  /// No description provided for @safeRoute_tapToSelectDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to select destination'**
+  String get safeRoute_tapToSelectDestination;
+
+  /// No description provided for @safeRoute_tapToSelectGroupMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to select & choose members below'**
+  String get safeRoute_tapToSelectGroupMembers;
+
+  /// No description provided for @safeRoute_tapToSelectStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to select start'**
+  String get safeRoute_tapToSelectStart;
+
+  /// No description provided for @safeRoute_undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get safeRoute_undo;
+
+  /// No description provided for @safeRoute_useCurrentLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Current Location'**
+  String get safeRoute_useCurrentLocation;
+
+  /// No description provided for @safeRoute_zoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get safeRoute_zoomIn;
+
+  /// No description provided for @safeRoute_zoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get safeRoute_zoomOut;
+
   /// No description provided for @safeZone_activeDetails.
   ///
   /// In en, this message translates to:

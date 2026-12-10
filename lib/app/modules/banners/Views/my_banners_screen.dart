@@ -465,6 +465,11 @@ class _MyBannersScreenState extends State<MyBannersScreen> {
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: ToggleThemeData.darkPurple,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: ToggleThemeData.joinGroupGradient,
+        ),
+      ),
       elevation: 4,
       centerTitle: false,
       scrolledUnderElevation: 4,

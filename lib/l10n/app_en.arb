@@ -3138,6 +3138,103 @@
   },
   "safeRoute_subtitle": "Route protection",
   "safeRoute_title": "Safe Route",
+  "safeRoute_activatedTitle": "Safe Route Activated",
+  "safeRoute_activatedSummary": "{target} • {route} • {deviation} allowed",
+  "@safeRoute_activatedSummary": {
+    "placeholders": {
+      "target": { "type": "String" },
+      "route": { "type": "String" },
+      "deviation": { "type": "String" }
+    }
+  },
+  "safeRoute_allowedCorridor": "Allowed corridor along route",
+  "safeRoute_allowedDeviation": "Allowed Deviation",
+  "safeRoute_best": "Best",
+  "safeRoute_clear": "Clear",
+  "safeRoute_corridorAlertDesc": "An alert is sent if a member moves more than {deviation} off the selected route.",
+  "@safeRoute_corridorAlertDesc": {
+    "placeholders": {
+      "deviation": { "type": "String" }
+    }
+  },
+  "safeRoute_createSubtitle": "4-step guided route setup",
+  "safeRoute_createTitle": "Create Safe Route",
+  "safeRoute_failedToLoad": "Failed to load: {error}",
+  "@safeRoute_failedToLoad": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "safeRoute_findingBestRoutes": "Finding best routes...",
+  "safeRoute_fitRoute": "Fit route",
+  "safeRoute_group": "Group",
+  "safeRoute_hide": "Hide",
+  "safeRoute_livePreviewSummaryCaps": "LIVE PREVIEW SUMMARY",
+  "safeRoute_modeBike": "Bike",
+  "safeRoute_modeCustom": "Custom",
+  "safeRoute_modeCycling": "Cycling",
+  "safeRoute_modeDriving": "Driving",
+  "safeRoute_modeWalking": "Walking",
+  "safeRoute_noAdminGroups": "No admin groups found. Create a group first.",
+  "safeRoute_noMembersFound": "No members found.",
+  "safeRoute_searchPlaceEmpty": "Search by area, city, state, country, or pincode",
+  "safeRoute_searchPlaceHint": "Search area, city, state, country or pincode...",
+  "safeRoute_saving": "Saving...",
+  "safeRoute_selectDestination": "Select Destination",
+  "safeRoute_selectGroupCaps": "SELECT GROUP FOR ROUTE",
+  "safeRoute_selectGroupMsg": "Please select a group you admin.",
+  "safeRoute_selectGroupTitle": "Select Group",
+  "safeRoute_selectMemberCaps": "SELECT MEMBER FOR ROUTE",
+  "safeRoute_selectMemberMsg": "Please select a member to monitor.",
+  "safeRoute_selectMembersInGroupCaps": "SELECT MEMBERS IN GROUP ({count} SELECTED)",
+  "@safeRoute_selectMembersInGroupCaps": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "safeRoute_selectMemberTitle": "Select Member",
+  "safeRoute_selectRoute": "Select Route",
+  "safeRoute_selectStartLocation": "Select Start Location",
+  "safeRoute_single": "Single",
+  "safeRoute_singleUser": "Single User",
+  "safeRoute_step2Of4": "STEP 2 OF 4",
+  "safeRoute_stepAction": "Action",
+  "safeRoute_stepCorridor": "Corridor",
+  "safeRoute_stepRoute": "Route",
+  "safeRoute_stepTarget": "Target",
+  "safeRoute_summaryAlertTrigger": "Alert Trigger",
+  "safeRoute_summaryAlertTriggerDesc": "Notifies Admin when member deviates from route",
+  "safeRoute_summaryMode": "Mode",
+  "safeRoute_summaryModeValue": "{mode} • {distance} km • {minutes} min",
+  "@safeRoute_summaryModeValue": {
+    "placeholders": {
+      "mode": { "type": "String" },
+      "distance": { "type": "String" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "safeRoute_summaryRoute": "Route",
+  "safeRoute_summaryTarget": "Target",
+  "safeRoute_summaryTargetValue": "{type}: {target}",
+  "@safeRoute_summaryTargetValue": {
+    "placeholders": {
+      "type": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  },
+  "safeRoute_tapMapWaypoints": "Tap map to add waypoints ({count})",
+  "@safeRoute_tapMapWaypoints": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "safeRoute_tapToSelectDestination": "Tap to select destination",
+  "safeRoute_tapToSelectGroupMembers": "Tap to select & choose members below",
+  "safeRoute_tapToSelectStart": "Tap to select start",
+  "safeRoute_undo": "Undo",
+  "safeRoute_useCurrentLocation": "Use Current Location",
+  "safeRoute_zoomIn": "Zoom in",
+  "safeRoute_zoomOut": "Zoom out",
   "safeZone_activeDetails": "Radius: {radius}  •  Center: {center}",
   "@safeZone_activeDetails": {
     "placeholders": {

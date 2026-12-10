@@ -20,11 +20,13 @@ import 'package:fgtracker/app/modules/banners/Views/banner_map_location_picker_s
 import 'package:fgtracker/app/modules/banners/Widgets/banner_status_dialog.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -35,6 +37,7 @@ enum _BookStep { slot, banner }
 
 class CreateBannerAdScreen extends StatefulWidget {
   final BannerPlanModel plan;
+
   final UserBannerAdModel? renewBanner;
 
   const CreateBannerAdScreen({
@@ -856,6 +859,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     final pricing = widget.plan.pricing;
     return AppBar(
       backgroundColor: ToggleThemeData.darkPurple,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: ToggleThemeData.joinGroupGradient,
+        ),
+      ),
       elevation: 4,
       centerTitle: false,
       scrolledUnderElevation: 4,
@@ -1056,7 +1064,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             decoration: BoxDecoration(
               gradient: hasSelection
                   ? const LinearGradient(
-                      colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
+                      colors: [Color(0xFF6B4DFF), Color(0xFF5338EE)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
@@ -1513,7 +1521,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         decoration: BoxDecoration(
           gradient: selected
               ? const LinearGradient(
-                  colors: [Color(0xFF3420C9), AppColors.primaryDarkblue],
+                  colors: [Color(0xFF6B4DFF), Color(0xFF5338EE)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
@@ -1899,9 +1907,15 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       if (_ctaType == 'whatsapp') ...[
-                                        Icon(Icons.chat_bubble_outline_rounded,
-                                            size: 11.sp,
-                                            color: AppColors.white),
+                                        SvgPicture.asset(
+                                          Assets.svg.whatsapp,
+                                          width: 12.sp,
+                                          height: 12.sp,
+                                          colorFilter: const ColorFilter.mode(
+                                            AppColors.white,
+                                            BlendMode.srcIn,
+                                          ),
+                                        ),
                                         SizedBox(width: 4.w),
                                       ],
                                       Text(
@@ -2026,6 +2040,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 title: 'WhatsApp',
                 subtitle: 'Starts a chat',
                 icon: Icons.chat_bubble_outline_rounded,
+                svgAsset: Assets.svg.whatsapp,
                 iconColor: const Color(0xFF16A34A),
                 iconBg: AppColors.greenLight,
               ),
@@ -2067,6 +2082,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     required String title,
     required String subtitle,
     required IconData icon,
+    String? svgAsset,
     required Color iconColor,
     required Color iconBg,
   }) {
@@ -2107,7 +2123,19 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 color: iconBg,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 16.sp, color: iconColor),
+              child: svgAsset != null
+                  ? Center(
+                      child: SvgPicture.asset(
+                        svgAsset,
+                        width: 15.sp,
+                        height: 15.sp,
+                        colorFilter: ColorFilter.mode(
+                          iconColor,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    )
+                  : Icon(icon, size: 16.sp, color: iconColor),
             ),
             SizedBox(width: 8.w),
             Expanded(

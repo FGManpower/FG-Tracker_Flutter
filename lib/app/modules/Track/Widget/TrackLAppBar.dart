@@ -18,6 +18,11 @@ AppBar buildTrackAppBar(
 }) {
   return AppBar(
     backgroundColor: ToggleThemeData.darkPurple,
+    flexibleSpace: Container(
+      decoration: const BoxDecoration(
+        gradient: ToggleThemeData.joinGroupGradient,
+      ),
+    ),
     elevation: 4,
     centerTitle: false,
     leadingWidth: AppBarStyle.leadingWidth,
