@@ -12,6 +12,7 @@ import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/DocumentService.dart';
+import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/status_model.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/GroupChatController.dart';
@@ -219,10 +220,19 @@ String _documentFullUrl(String path) {
 
 /// Playable URL of a voice/audio message. Empty when the message has no
 /// file, so the bubble shows "Media is missing" instead of a dead player.
-String _audioFullUrl(dynamic content) {
+String _audioFullUrl(dynamic content, [dynamic id, dynamic clientMsgId]) {
   final value = content?.toString().trim() ?? '';
-  if (value.isEmpty || value == 'null') return '';
-  return resolveMediaUrl(value);
+  if (value.isNotEmpty && value != 'null' && ChatScreenRules.looksLikeMediaUrl(value)) {
+    return resolveMediaUrl(value);
+  }
+  final cached = AudioUrlMemoryCache.get(id) ?? AudioUrlMemoryCache.get(clientMsgId);
+  if (cached != null && cached.isNotEmpty && cached != 'null') {
+    return resolveMediaUrl(cached);
+  }
+  if (value.isNotEmpty && value != 'null') {
+    return resolveMediaUrl(value);
+  }
+  return '';
 }
 
 /// Extracts caption for an attachment message, falling back to non-media text
@@ -978,8 +988,8 @@ class ChatBubble extends StatelessWidget {
 
     return Obx(() {
       final mId = _getMessageTranslationId(message);
-      final isHindi = RegExp(r'[\u0900-\u097F]').hasMatch(translatableText);
-      final targetLang = isHindi ? 'en' : 'hi';
+      final targetLang =
+          ChatTranslationService.detectTargetLang(translatableText);
       final cacheKey = '${mId}_$targetLang';
       final translationService = ChatTranslationService.instance;
       final translated = translationService.translations[cacheKey];
@@ -1371,7 +1381,18 @@ class ChatBubble extends StatelessWidget {
       );
     } else if (message.messageType == "audio") {
       // Server audio location first (socket payloads), else content.
-      final audioSrc = _audioFullUrl(message.audioUrl ?? message.content);
+      final audioSrc = _audioFullUrl(
+        message.audioUrl ??
+            (ChatScreenRules.looksLikeMediaUrl(message.content ?? '')
+                ? message.content
+                : null),
+        message.id,
+        message.clientMessageId,
+      );
+      if (audioSrc.isNotEmpty) {
+        AudioUrlMemoryCache.set(message.id, audioSrc);
+        AudioUrlMemoryCache.set(message.clientMessageId, audioSrc);
+      }
       final audioBubble = AudioBubble(
         // Temp → server message, or a later event with the URL: a new key
         // gives a fresh bubble, so the player loads the new source.
@@ -1916,6 +1937,18 @@ class ChatBubble extends StatelessWidget {
                 },
               );
             });
+          },
+        ),
+      if (options.contains(MessageMenuOption.share))
+        MessageContextMenuAction(
+          icon: Icons.share_rounded,
+          title: appL10n.common_share,
+          iconColor: _purple,
+          onTap: () {
+            AppShareService.instance.shareChatMessageOut(
+              message,
+              context: context,
+            );
           },
         ),
       if (options.contains(MessageMenuOption.edit) &&
@@ -2537,8 +2570,8 @@ class GroupChatBubble extends StatelessWidget {
 
     return Obx(() {
       final mId = _getMessageTranslationId(message);
-      final isHindi = RegExp(r'[\u0900-\u097F]').hasMatch(translatableText);
-      final targetLang = isHindi ? 'en' : 'hi';
+      final targetLang =
+          ChatTranslationService.detectTargetLang(translatableText);
       final cacheKey = '${mId}_$targetLang';
       final translationService = ChatTranslationService.instance;
       final translated = translationService.translations[cacheKey];
@@ -3212,7 +3245,18 @@ class GroupChatBubble extends StatelessWidget {
       );
     } else if (message.messageType == "audio") {
       // Server audio location first (socket payloads), else content.
-      final audioSrc = _audioFullUrl(message.audioUrl ?? message.content);
+      final audioSrc = _audioFullUrl(
+        message.audioUrl ??
+            (ChatScreenRules.looksLikeMediaUrl(message.content ?? '')
+                ? message.content
+                : null),
+        message.id,
+        message.clientMessageId,
+      );
+      if (audioSrc.isNotEmpty) {
+        AudioUrlMemoryCache.set(message.id, audioSrc);
+        AudioUrlMemoryCache.set(message.clientMessageId, audioSrc);
+      }
       final audioBubble = AudioBubble(
         // Temp → server message, or a later event with the URL: a new key
         // gives a fresh bubble, so the player loads the new source.
@@ -3552,6 +3596,18 @@ class GroupChatBubble extends StatelessWidget {
                 },
               );
             });
+          },
+        ),
+      if (options.contains(MessageMenuOption.share))
+        MessageContextMenuAction(
+          icon: Icons.share_rounded,
+          title: appL10n.common_share,
+          iconColor: _purple,
+          onTap: () {
+            AppShareService.instance.shareChatMessageOut(
+              message,
+              context: context,
+            );
           },
         ),
       if (options.contains(MessageMenuOption.edit) &&

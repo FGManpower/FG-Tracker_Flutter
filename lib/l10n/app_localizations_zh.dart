@@ -623,121 +623,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_allContacts => '所有联系人';
 
   @override
-  String get call_alreadyInCall => '您已在通话中';
-
-  @override
-  String get call_permMicTitle => '允许使用麦克风';
-
-  @override
-  String get call_permMicBody => '对方需要听到你的声音。请允许使用麦克风以拨打和接听电话。';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker 的麦克风权限已关闭。请打开设置，开启麦克风，然后返回继续。';
-
-  @override
-  String get call_permCameraTitle => '摄像头已关闭';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker 的摄像头权限已关闭。现在发起语音通话，或在设置中开启摄像头。';
-
-  @override
-  String get call_permCameraMidCallBody => '摄像头权限已关闭。请在设置中开启摄像头以共享视频。通话将继续。';
-
-  @override
-  String get call_permVoiceInstead => '改为发起语音通话';
-
-  @override
-  String get call_permMicNeededToAnswer => '接听电话需要麦克风权限';
-
-  @override
-  String get call_permCameraOffChip => '摄像头已关闭 · 允许';
-
-  @override
-  String get call_permRingBanner => '来电可能不会响铃';
-
-  @override
-  String get call_permAnswerReadyTitle => '随时准备接听电话';
-
-  @override
-  String get call_permAnswerReadyBody => '现在允许使用麦克风，这样即使在锁屏界面也能接听电话。';
-
-  @override
-  String get call_onAnotherCall => '正在通话中';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name 已静音';
-  }
-
-  @override
-  String get call_videoPaused => '视频已暂停';
-
-  @override
-  String get call_poorConnection => '网络连接较差';
-
-  @override
-  String get call_goodConnection => '连接良好';
-
-  @override
-  String get call_poorConnectionTip => '网络连接较差。关闭摄像头可让声音更清晰。';
-
-  @override
-  String get call_endNoAnswer => '无人接听';
-
-  @override
-  String get call_endDeclined => '通话被拒绝';
-
-  @override
-  String get call_endUnavailable => '无法接通';
-
-  @override
-  String get call_endConnectionLost => '连接已断开';
-
-  @override
-  String get call_callAgain => '重新拨打';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name 来电…';
-  }
-
-  @override
-  String get call_endAndAccept => '结束并接听';
-
-  @override
-  String get call_end => '结束';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker 通话';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER 语音通话';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER 视频通话';
-
-  @override
-  String get call_isCallingYou => '正在呼叫你…';
-
-  @override
-  String get call_isVideoCallingYou => '正在邀请你视频通话…';
-
-  @override
-  String get call_callBack => '回拨';
-
-  @override
-  String get call_onHold => '通话保持中';
-
-  @override
   String get call_allowAccess => '允许访问';
+
+  @override
+  String get call_alreadyInCall => '您已在通话中';
 
   @override
   String get call_answer => '接听';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER 语音通话';
+
+  @override
   String get call_audioOutput => '音频输出';
+
+  @override
+  String get call_callAgain => '重新拨打';
+
+  @override
+  String get call_callBack => '回拨';
 
   @override
   String get call_callFrom => '来电自';
@@ -941,7 +845,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_earpiece => '听筒';
 
   @override
+  String get call_end => '结束';
+
+  @override
+  String get call_endAndAccept => '结束并接听';
+
+  @override
   String get call_endCall => '结束通话';
+
+  @override
+  String get call_endConnectionLost => '连接已断开';
+
+  @override
+  String get call_endDeclined => '通话被拒绝';
+
+  @override
+  String get call_endNoAnswer => '无人接听';
+
+  @override
+  String get call_endUnavailable => '无法接通';
 
   @override
   String get call_ended => '结束时间';
@@ -968,6 +890,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_failedTitle => '通话失败';
+
+  @override
+  String get call_goodConnection => '连接良好';
 
   @override
   String get call_groupBadge => '群组';
@@ -1079,6 +1004,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_inviteToApp => '邀请加入 FG Tracker';
+
+  @override
+  String get call_isCallingYou => '正在呼叫你…';
+
+  @override
+  String get call_isVideoCallingYou => '正在邀请你视频通话…';
 
   @override
   String get call_join => '加入';
@@ -1223,6 +1154,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_notifySent => '通知已发送';
 
   @override
+  String get call_onAnotherCall => '正在通话中';
+
+  @override
+  String get call_onHold => '通话保持中';
+
+  @override
   String get call_ongoingChannelDescription => '保持通话和屏幕共享';
 
   @override
@@ -1241,6 +1178,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_participants => '参与者';
 
   @override
+  String get call_permAnswerReadyBody => '现在允许使用麦克风，这样即使在锁屏界面也能接听电话。';
+
+  @override
+  String get call_permAnswerReadyTitle => '随时准备接听电话';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker 的摄像头权限已关闭。现在发起语音通话，或在设置中开启摄像头。';
+
+  @override
+  String get call_permCameraMidCallBody => '摄像头权限已关闭。请在设置中开启摄像头以共享视频。通话将继续。';
+
+  @override
+  String get call_permCameraOffChip => '摄像头已关闭 · 允许';
+
+  @override
+  String get call_permCameraTitle => '摄像头已关闭';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker 的麦克风权限已关闭。请打开设置，开启麦克风，然后返回继续。';
+
+  @override
+  String get call_permMicBody => '对方需要听到你的声音。请允许使用麦克风以拨打和接听电话。';
+
+  @override
+  String get call_permMicNeededToAnswer => '接听电话需要麦克风权限';
+
+  @override
+  String get call_permMicTitle => '允许使用麦克风';
+
+  @override
+  String get call_permRingBanner => '来电可能不会响铃';
+
+  @override
+  String get call_permVoiceInstead => '改为发起语音通话';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name 正在共享';
   }
@@ -1257,7 +1232,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_pleaseWait => '请稍候';
 
   @override
+  String get call_poorConnection => '网络连接较差';
+
+  @override
+  String get call_poorConnectionTip => '网络连接较差。关闭摄像头可让声音更清晰。';
+
+  @override
   String get call_recentCalls => '最近通话';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name 已静音';
+  }
 
   @override
   String get call_resetZoom => '重置缩放';
@@ -1305,6 +1291,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => '本周';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker 通话';
 
   @override
   String get call_selectAll => '全选';
@@ -1489,6 +1478,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_video => '视频';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER 视频通话';
+
+  @override
+  String get call_videoPaused => '视频已暂停';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name 来电…';
+  }
 
   @override
   String get call_waitingForBroadcast => '等待开始直播';
@@ -2373,9 +2373,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_loadFailedTitle => '无法加载消息';
 
   @override
-  String get chat_refreshFailed => '无法刷新';
-
-  @override
   String get chat_locationFetchFailed => '无法获取您的位置，请重试。';
 
   @override
@@ -2529,6 +2526,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => '录制失败';
+
+  @override
+  String get chat_refreshFailed => '无法刷新';
 
   @override
   String get chat_removeMember => '移除成员';
@@ -4126,6 +4126,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get otpCharges_yourNumber => '您的号码';
 
   @override
+  String get package_bannerAdsBadge => '可用';
+
+  @override
+  String get package_bannerAdsHighlight1 => '固定 7 个展示位（按日期和版位）';
+
+  @override
+  String get package_bannerAdsHighlight2 => '实时档期可用性';
+
+  @override
+  String get package_bannerAdsHighlight3 => '展示与点击数据分析';
+
+  @override
+  String get package_bannerAdsTagline => '在首页轮播图第 1–7 页推广您的业务';
+
+  @override
+  String get package_bannerAdsTitle => '付费横幅广告';
+
+  @override
   String get package_noPackages => '目前暂无可用套餐。';
 
   @override
@@ -4632,6 +4650,192 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeRoute_title => '安全路线';
 
   @override
+  String get safeRoute_activatedTitle => '安全路线已启用';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • 允许偏离 $deviation';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor => '沿路线的允许走廊';
+
+  @override
+  String get safeRoute_allowedDeviation => '允许偏离';
+
+  @override
+  String get safeRoute_best => '最佳';
+
+  @override
+  String get safeRoute_clear => '清除';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return '如果成员偏离所选路线超过 $deviation，系统将发送警报。';
+  }
+
+  @override
+  String get safeRoute_createSubtitle => '4步引导式路线设置';
+
+  @override
+  String get safeRoute_createTitle => '创建安全路线';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return '加载失败：$error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes => '正在查找最佳路线...';
+
+  @override
+  String get safeRoute_fitRoute => '适配路线';
+
+  @override
+  String get safeRoute_group => '群组';
+
+  @override
+  String get safeRoute_hide => '隐藏';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps => '实时预览摘要';
+
+  @override
+  String get safeRoute_modeBike => '摩托车';
+
+  @override
+  String get safeRoute_modeCustom => '自定义';
+
+  @override
+  String get safeRoute_modeCycling => '骑行';
+
+  @override
+  String get safeRoute_modeDriving => '驾车';
+
+  @override
+  String get safeRoute_modeWalking => '步行';
+
+  @override
+  String get safeRoute_noAdminGroups => '未找到管理的群组。请先创建一个群组。';
+
+  @override
+  String get safeRoute_noMembersFound => '未找到成员。';
+
+  @override
+  String get safeRoute_searchPlaceEmpty => '按地区、城市、省份、国家或邮编搜索';
+
+  @override
+  String get safeRoute_searchPlaceHint => '搜索地区、城市、省份、国家或邮编...';
+
+  @override
+  String get safeRoute_saving => '正在保存...';
+
+  @override
+  String get safeRoute_selectDestination => '选择目的地';
+
+  @override
+  String get safeRoute_selectGroupCaps => '选择路线的群组';
+
+  @override
+  String get safeRoute_selectGroupMsg => '请选择您担任管理员的群组。';
+
+  @override
+  String get safeRoute_selectGroupTitle => '选择群组';
+
+  @override
+  String get safeRoute_selectMemberCaps => '选择路线的成员';
+
+  @override
+  String get safeRoute_selectMemberMsg => '请选择要监控的成员。';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return '选择群组成员（已选 $count 人）';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => '选择成员';
+
+  @override
+  String get safeRoute_selectRoute => '选择路线';
+
+  @override
+  String get safeRoute_selectStartLocation => '选择起点';
+
+  @override
+  String get safeRoute_single => '个人';
+
+  @override
+  String get safeRoute_singleUser => '单个用户';
+
+  @override
+  String get safeRoute_step2Of4 => '第 2 步（共 4 步）';
+
+  @override
+  String get safeRoute_stepAction => '操作';
+
+  @override
+  String get safeRoute_stepCorridor => '走廊';
+
+  @override
+  String get safeRoute_stepRoute => '路线';
+
+  @override
+  String get safeRoute_stepTarget => '目标';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => '警报触发器';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc => '成员偏离路线时通知管理员';
+
+  @override
+  String get safeRoute_summaryMode => '模式';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance 公里 • $minutes 分钟';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => '路线';
+
+  @override
+  String get safeRoute_summaryTarget => '目标';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type：$target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return '点击地图添加途经点 ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => '点击选择目的地';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers => '点击选择并在下方选择成员';
+
+  @override
+  String get safeRoute_tapToSelectStart => '点击选择起点';
+
+  @override
+  String get safeRoute_undo => '撤销';
+
+  @override
+  String get safeRoute_useCurrentLocation => '使用当前位置';
+
+  @override
+  String get safeRoute_zoomIn => '放大';
+
+  @override
+  String get safeRoute_zoomOut => '缩小';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return '半径：$radius  •  中心：$center';
   }
@@ -4834,6 +5038,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => '查看全部成员';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return '在 FG Tracker 上追踪您的团队并保持联系！\n\nAndroid 下载：$playStoreUrl\n\niOS 下载：$appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => '通过任意应用邀请好友和团队';
+
+  @override
+  String get share_appTitle => '分享 FG Tracker';
+
+  @override
+  String get share_failed => '暂时无法分享，请重试。';
+
+  @override
+  String get share_fileNotAvailable => '所选文件不可用或无法读取。';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName 超过了 $limitMb MB 大小限制。';
+  }
+
+  @override
+  String get share_locationNotReady => '正在获取当前位置，请稍后再试。';
+
+  @override
+  String get share_loginRequiredToComplete => '请先登录以完成分享。';
+
+  @override
+  String get share_noInternet => '无网络连接。请连接后重试。';
+
+  @override
+  String get share_nothingToShare => '没有可分享的内容。';
+
+  @override
+  String get share_permissionDenied => '访问共享文件时权限被拒绝。';
+
+  @override
+  String get share_sentSuccess => '分享成功';
+
+  @override
+  String get share_toTitle => '分享给';
+
+  @override
+  String get share_viaApps => '通过应用分享';
 
   @override
   String get sheet_addGroupMember => '添加群组成员';
@@ -6267,6 +6517,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => '其他支付方式';
+
+  @override
   String get walkiePlan_payAnnualPlan => '年度套餐';
 
   @override
@@ -6325,6 +6578,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walkiePlan_payIntervalYear => '年';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return '信用卡 ($network)';
   }
@@ -6353,6 +6609,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'UPI 支付';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6428,6 +6689,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => '再试一次';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => '借记卡 / 信用卡';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => '通过数字钱包支付';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return '通过网上银行 ($bank) 支付';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => '通过 UPI / 二维码支付';
 
   @override
   String get walkiePlan_payViewPlanDetails => '查看套餐详情';
@@ -6531,6 +6806,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walkiePlan_razorpaySslEncrypted => '交易全程采用 256 位 SSL 端到端安全加密保护。';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => '对讲机订阅';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => '支持的支付方式';
 
   @override
@@ -6543,6 +6821,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => '支付验证失败。';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => '安全路线套餐';
 
   @override
   String get walkiePlan_seatAssignedSeat => '已分配席位';
@@ -7763,6 +8044,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widget_seen => '已读';
 
   @override
+  String get safety_noCoordinatesYet => '暂无坐标';
+
+  @override
+  String get safeZone_changeLocationLabel => '更改位置';
+
+  @override
+  String get safeZone_radiusMetersLabel => '半径（米）';
+
+  @override
+  String get safeZone_zoneActiveLabel => '区域已启用';
+
+  @override
+  String get safety_liveMemberStatusCaps => '成员实时状态';
+
+  @override
+  String get safeZone_searchAddressHint => '搜索地区、地址、城市或邮编...';
+
+  @override
   String widget_seenCount(int count) {
     return '($count)';
   }
@@ -7777,6 +8076,2625 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widget_userFallback => '用户';
+
+  @override
+  String get att_active => '生效中';
+
+  @override
+  String get att_activePlan => '当前方案';
+
+  @override
+  String get att_activeSchedules => '生效中的\n排班';
+
+  @override
+  String att_allSeatsUsedMessage(int count) {
+    return '全部 $count 个席位已用完。请在下方购买额外席位，或取消勾选一位成员以进行替换。';
+  }
+
+  @override
+  String get att_allowedRadius => '允许半径';
+
+  @override
+  String get att_amount => '金额';
+
+  @override
+  String get att_amountPaid => '实付金额';
+
+  @override
+  String get att_apply => '应用';
+
+  @override
+  String get att_assignMembers => '分配成员';
+
+  @override
+  String get att_assignMembersNow => '立即分配成员';
+
+  @override
+  String get att_attendanceDays => '考勤\n天数';
+
+  @override
+  String get att_attendanceHistory => '考勤记录';
+
+  @override
+  String get att_attendancePlanExpired => '考勤方案已过期';
+
+  @override
+  String get att_attendanceSubscription => '考勤订阅';
+
+  @override
+  String att_autoPostsMinEarly(int minutes) {
+    return '提前 $minutes 分钟自动发布';
+  }
+
+  @override
+  String get att_avgPresent => '平均\n出勤';
+
+  @override
+  String att_billingIntervalDuration(String interval, int months) {
+    return '$interval（$months个月）';
+  }
+
+  @override
+  String get att_cancelSchedule => '取消排班';
+
+  @override
+  String get att_cancelled => '已取消';
+
+  @override
+  String get att_clearSearch => '清除搜索';
+
+  @override
+  String get att_confirmSafeZone => '确认安全区域';
+
+  @override
+  String att_couldNotLoadMembers(String error) {
+    return '无法加载成员：$error';
+  }
+
+  @override
+  String get att_couldNotStartTrial => '无法开始试用';
+
+  @override
+  String get att_couponCodeHint => '优惠码（可选）';
+
+  @override
+  String get att_couponDiscount => '优惠券折扣';
+
+  @override
+  String get att_dailyPolls => '每日考勤投票';
+
+  @override
+  String att_dayOfTotal(int current, int total) {
+    return '第 $current 天，共 $total 天';
+  }
+
+  @override
+  String att_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count天',
+      one: '1天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_distanceKm(int count) {
+    return '$count 公里';
+  }
+
+  @override
+  String att_distanceMeters(int count) {
+    return '$count米';
+  }
+
+  @override
+  String get att_ended => '已结束';
+
+  @override
+  String get att_endedHeader => '已结束';
+
+  @override
+  String att_endedOn(String date) {
+    return '结束于 $date';
+  }
+
+  @override
+  String get att_endsOn => '结束日期';
+
+  @override
+  String get att_failed => '失败';
+
+  @override
+  String get att_failedToLoadHistory => '加载历史记录失败';
+
+  @override
+  String get att_failedToLoadMembers => '加载成员失败';
+
+  @override
+  String get att_failedToLoadSchedules => '加载排班失败';
+
+  @override
+  String get att_failedToLoadSummary => '加载汇总失败';
+
+  @override
+  String att_fixedFieldCounts(String fixed, String field) {
+    return '定点：$fixed · 外勤：$field';
+  }
+
+  @override
+  String get att_freeTrialAvailable => '可享 7 天免费试用';
+
+  @override
+  String get att_go => '前往';
+
+  @override
+  String att_goToMonth(String month) {
+    return '前往 $month';
+  }
+
+  @override
+  String get att_groupGrownBuySeats => '群组人数增加了？购买更多席位';
+
+  @override
+  String get att_locationNotFound => '未找到位置';
+
+  @override
+  String get att_locationNotFoundMessage => '未找到位置。请尝试输入更完整的地址或在地图上标点。';
+
+  @override
+  String get att_manageAttendanceSeats => '管理考勤席位';
+
+  @override
+  String att_markedCount(int count) {
+    return '已标记 $count 人';
+  }
+
+  @override
+  String get att_member => '成员';
+
+  @override
+  String get att_memberSeatsLabel => '成员席位：';
+
+  @override
+  String get att_memberSeatsUpdated => '成员席位已更新！';
+
+  @override
+  String get att_memberSeatsUpdatedSuccess => '成员席位更新成功！';
+
+  @override
+  String get att_monthly => '月度';
+
+  @override
+  String get att_monthlyReportEmptyHelper => '月度成员考勤统计将显示在此处。';
+
+  @override
+  String get att_nextMonth => '下个月';
+
+  @override
+  String att_noAttendanceInMonth(String month) {
+    return '$month无考勤记录';
+  }
+
+  @override
+  String get att_noGroupMembersPassed => '未传入群组成员列表。';
+
+  @override
+  String get att_noPackagesConfigured => '暂未配置考勤套餐。';
+
+  @override
+  String att_noReportInMonth(String month) {
+    return '$month无报告';
+  }
+
+  @override
+  String get att_noSchedulesYet => '暂无排班';
+
+  @override
+  String get att_oneMonth => '1 个月';
+
+  @override
+  String get att_orderId => '订单编号';
+
+  @override
+  String get att_other => '其他';
+
+  @override
+  String get att_pause => '暂停';
+
+  @override
+  String get att_paused => '已暂停';
+
+  @override
+  String att_payAndActivate(String amount) {
+    return '支付 $amount 并激活';
+  }
+
+  @override
+  String get att_paymentCancelledOrFailed => '支付已取消或失败';
+
+  @override
+  String get att_paymentError => '支付错误';
+
+  @override
+  String get att_paymentFailed => '支付失败';
+
+  @override
+  String get att_paymentSuccessful => '支付成功！';
+
+  @override
+  String get att_pickSafeZone => '选择安全区域';
+
+  @override
+  String get att_plan => '方案';
+
+  @override
+  String att_planExpiredMessage(String planName, int seats) {
+    return '您的 $planName 方案（$seats 个席位）已过期。续费即可恢复使用权限。';
+  }
+
+  @override
+  String get att_planNoLongerAvailable => '该方案已下线，请选择其他方案。';
+
+  @override
+  String get att_planRequired => '需要方案';
+
+  @override
+  String get att_planUnavailable => '方案不可用';
+
+  @override
+  String get att_pleasePurchasePlanFirst => '请先购买方案。';
+
+  @override
+  String get att_pollsGroupedByDayHelper => '此群组中发布的投票将按日期分组显示在这里。';
+
+  @override
+  String att_pollsSummary(int count, int liveCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count个投票',
+      one: '1个投票',
+    );
+    return '$_temp0 · $liveCount 个进行中';
+  }
+
+  @override
+  String get att_presentDays => '出勤天数';
+
+  @override
+  String get att_previousMonth => '上个月';
+
+  @override
+  String att_pricePerMember(String price) {
+    return '$price / 成员';
+  }
+
+  @override
+  String get att_processing => '处理中...';
+
+  @override
+  String get att_purchaseFailed => '购买失败';
+
+  @override
+  String att_renewSamePlanSeats(int seats) {
+    return '续费同方案（$seats 个席位）';
+  }
+
+  @override
+  String get att_resolvingAddress => '正在解析地址...';
+
+  @override
+  String get att_resume => '恢复';
+
+  @override
+  String get att_retryPayment => '重试支付';
+
+  @override
+  String get att_runningHeader => '进行中';
+
+  @override
+  String get att_saveSeatAssignments => '保存席位分配';
+
+  @override
+  String get att_saving => '正在保存...';
+
+  @override
+  String att_scheduleMarkedStatus(String status) {
+    return '排班已标记为$status。';
+  }
+
+  @override
+  String get att_scheduleUpdated => '排班已更新';
+
+  @override
+  String get att_schedules => '排班';
+
+  @override
+  String get att_schedulesEmptyHelper => '多日及月度考勤排班将显示在此处。';
+
+  @override
+  String get att_searchAreaHint => '搜索区域、办公地址、城市...';
+
+  @override
+  String get att_seatLimitReached => '已达席位上限';
+
+  @override
+  String att_seatLimitReachedTopup(int count) {
+    return '已达席位上限（$count）。请在下方增购席位。';
+  }
+
+  @override
+  String att_seatTopupDescription(int count) {
+    return '考勤席位增购（$count 个席位）';
+  }
+
+  @override
+  String att_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count个席位',
+      one: '1个席位',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_seatsPurchased => '席位已购买';
+
+  @override
+  String get att_seatsUpdated => '席位已更新';
+
+  @override
+  String att_seatsUsedOfMax(int used, int max) {
+    return '已用 $used / $max 个席位';
+  }
+
+  @override
+  String att_selectPackageCurrency(String currency) {
+    return '选择套餐（$currency）';
+  }
+
+  @override
+  String get att_selectedLocation => '已选位置';
+
+  @override
+  String get att_startTrial => '开始试用';
+
+  @override
+  String get att_startsOn => '开始日期';
+
+  @override
+  String get att_status => '状态';
+
+  @override
+  String get att_subscriptionActivated => '订阅已激活';
+
+  @override
+  String get att_subscriptionActivatedMessage => '考勤订阅已激活！';
+
+  @override
+  String get att_subscriptionNowActive => '您的考勤订阅现已生效。';
+
+  @override
+  String att_subtotalSeats(int seats, String price) {
+    return '小计（$seats × $price）';
+  }
+
+  @override
+  String get att_tapMapOrDragPin => '点击地图或拖动图钉以调整位置';
+
+  @override
+  String get att_topUp => '增购';
+
+  @override
+  String get att_totalPayable => '应付总额';
+
+  @override
+  String get att_trialActivated => '试用已激活';
+
+  @override
+  String get att_trialActivatedMessage => '7 天免费考勤试用已激活！';
+
+  @override
+  String get att_trialStartedMessage => '7 天免费考勤试用已开始！';
+
+  @override
+  String get att_tryGroupAttendanceFree => '在此群组免费试用 7 天群组考勤功能。';
+
+  @override
+  String att_untilTime(String time) {
+    return '截至 $time';
+  }
+
+  @override
+  String get att_updateFailed => '更新失败';
+
+  @override
+  String get att_useCurrentLocation => '使用当前位置';
+
+  @override
+  String get att_validTill => '有效期至';
+
+  @override
+  String get att_verificationFailed => '验证失败';
+
+  @override
+  String att_verificationFailedMessage(String error) {
+    return '验证失败：$error';
+  }
+
+  @override
+  String safeZone_activatedStatusMsg(String name) {
+    return '$name 已启用。';
+  }
+
+  @override
+  String get safeZone_activatedTitle => '安全区域已启用';
+
+  @override
+  String get safeZone_activeAlways247 => '全天候生效（始终）';
+
+  @override
+  String get safeZone_activeDuringHours => '仅在选定时段内生效';
+
+  @override
+  String get safeZone_activeTimeSchedule => '生效时间计划';
+
+  @override
+  String get safeZone_alwaysActive247 => '24/7 全天候生效';
+
+  @override
+  String get safeZone_areaProtection => '安全区域（区域防护）';
+
+  @override
+  String safeZone_assignedBy(String admin) {
+    return '由 $admin 分配的安全区域';
+  }
+
+  @override
+  String get safeZone_assignedYou => '为您分配了一个安全区域';
+
+  @override
+  String get safeZone_badgeCaps => '安全区域';
+
+  @override
+  String get safeZone_centerDragTitle => '区域中心（拖动移动）';
+
+  @override
+  String get safeZone_circle => '圆形';
+
+  @override
+  String safeZone_circleRadius(String radius) {
+    return '圆形（$radius）';
+  }
+
+  @override
+  String safeZone_circleSummary(String radius) {
+    return '圆形 • $radius';
+  }
+
+  @override
+  String safeZone_cornerDragTitle(int number) {
+    return '顶点 $number（拖动移动）';
+  }
+
+  @override
+  String safeZone_cornerLabel(int number) {
+    return '顶点 $number';
+  }
+
+  @override
+  String get safeZone_createTitle => '创建安全区域';
+
+  @override
+  String get safeZone_current => '当前';
+
+  @override
+  String safeZone_deleteConfirmMsg(String name) {
+    return '确定要删除“$name”吗？实时监控将立即停止。';
+  }
+
+  @override
+  String get safeZone_deleteTitle => '删除安全区域？';
+
+  @override
+  String safeZone_deletedMsg(String name) {
+    return '$name 已删除。';
+  }
+
+  @override
+  String get safeZone_deletedTitle => '安全区域已删除';
+
+  @override
+  String get safeZone_dragPinToMove => '• 拖动图钉以移动';
+
+  @override
+  String safeZone_endTimeValue(String time) {
+    return '结束 $time';
+  }
+
+  @override
+  String get safeZone_featureCirclePolygonDesc =>
+      '绘制 50 米以上的圆形区域或自定义多边形范围，并支持可选的生效时间计划。';
+
+  @override
+  String get safeZone_featureCirclePolygonTitle => '安全区域（圆形与多边形）';
+
+  @override
+  String get safeZone_liveAlert => '安全区域实时警报';
+
+  @override
+  String get safeZone_monitoringCaps => '监控中';
+
+  @override
+  String get safeZone_noMembersRefresh => '未找到成员。下拉刷新或检查您的群组。';
+
+  @override
+  String get safeZone_noneForFilter => '此筛选条件下未找到安全区域。';
+
+  @override
+  String safeZone_pausedStatusMsg(String name) {
+    return '$name 已暂停。';
+  }
+
+  @override
+  String get safeZone_polygon => '多边形';
+
+  @override
+  String get safeZone_polygonBoundaryTitle => '多边形边界';
+
+  @override
+  String safeZone_polygonCorners(int count) {
+    return '多边形（$count 个顶点）';
+  }
+
+  @override
+  String safeZone_polygonCornersSummary(int count) {
+    return '多边形 • $count 个顶点';
+  }
+
+  @override
+  String safeZone_polygonCount(int count) {
+    return '多边形（$count）';
+  }
+
+  @override
+  String get safeZone_polygonMinCornersMsg => '请在地图上至少点击 3 个顶点。';
+
+  @override
+  String safeZone_polygonPts(int count) {
+    return '多边形（$count 个点）';
+  }
+
+  @override
+  String get safeZone_scheduleEnabledLabel => '已启用时间计划';
+
+  @override
+  String get safeZone_scheduleOptionalHint => '可选。关闭则保持该区域 24/7 全天候生效。';
+
+  @override
+  String get safeZone_searchAreaHint => '搜索地区、城市或邮编';
+
+  @override
+  String get safeZone_selectGroupCaps => '选择群组';
+
+  @override
+  String get safeZone_selectMemberCaps => '选择成员';
+
+  @override
+  String get safeZone_setZone => '设置区域';
+
+  @override
+  String safeZone_startTimeValue(String time) {
+    return '开始 $time';
+  }
+
+  @override
+  String get safeZone_statusInside => '在安全区域内';
+
+  @override
+  String get safeZone_statusOutside => '在安全区域外';
+
+  @override
+  String get safeZone_stepReview => '核对';
+
+  @override
+  String get safeZone_stepSchedule => '时段';
+
+  @override
+  String get safeZone_stepZone => '区域';
+
+  @override
+  String get safeZone_summaryAlertTriggerDesc => '成员离开区域时通知管理员';
+
+  @override
+  String get safeZone_summaryBoundary => '边界';
+
+  @override
+  String get safeZone_summaryLocation => '位置';
+
+  @override
+  String safeZone_tabZonesCount(int count) {
+    return '区域 ($count)';
+  }
+
+  @override
+  String get safeZone_tapMapAddCorners => '点击地图添加顶点 • 拖动标记以移动';
+
+  @override
+  String get safeZone_updatedSuccessMsg => '安全区域更新成功。';
+
+  @override
+  String get safeZone_updatedTitle => '安全区域已更新';
+
+  @override
+  String get safeZone_zoneDetailsCaps => '区域详情';
+
+  @override
+  String get safeZone_zoneNameHint => '例如：上海办公室、家';
+
+  @override
+  String get safeZone_zoneNameLabel => '区域名称';
+
+  @override
+  String get safeZone_zoneNameOptional => '区域名称（可选）';
+
+  @override
+  String get safeZone_zoneRadius => '区域半径';
+
+  @override
+  String get safety_accept => '接受';
+
+  @override
+  String get safety_acceptedTitle => '已接受';
+
+  @override
+  String safety_acceptedTrackingMsg(String name) {
+    return '已启用“$name”的实时追踪。';
+  }
+
+  @override
+  String get safety_activating => '正在激活...';
+
+  @override
+  String get safety_activatingTrial => '正在激活 7 天免费试用...';
+
+  @override
+  String safety_activeDaysLeft(int days) {
+    return '生效中（剩余 $days 天）';
+  }
+
+  @override
+  String get safety_admin => '管理员';
+
+  @override
+  String safety_amountSaved(String amount) {
+    return '已省 $amount';
+  }
+
+  @override
+  String get safety_apply => '应用';
+
+  @override
+  String safety_assignedByCaps(String admin) {
+    return '由 $admin 分配';
+  }
+
+  @override
+  String safety_assignedMonitorsDesc(int count) {
+    return '您有 $count 个被分配的监控任务。点击“查看全部”查看详情。';
+  }
+
+  @override
+  String get safety_assignedRouteYou => '为您分配了一条安全路线';
+
+  @override
+  String safety_assignedToYouCount(int count) {
+    return '分配给您 ($count)';
+  }
+
+  @override
+  String get safety_buyNow => '立即购买';
+
+  @override
+  String get safety_cancelRouteBtn => '取消路线';
+
+  @override
+  String safety_cancelRouteConfirmMsg(String name) {
+    return '确定要取消“$name”吗？实时路线监控将停止。';
+  }
+
+  @override
+  String get safety_cancelRouteTitle => '取消安全路线？';
+
+  @override
+  String get safety_centerMapOnMember => '将地图居中至成员位置';
+
+  @override
+  String get safety_checkout => '结账';
+
+  @override
+  String get safety_compareAdminLiveView => '管理员实时视图';
+
+  @override
+  String get safety_compareAll => '全部对比';
+
+  @override
+  String get safety_compareDeviationAlerts => '偏离警报';
+
+  @override
+  String get safety_compareEntryExitAlerts => '进出区域警报';
+
+  @override
+  String get safety_compareFeature => '功能';
+
+  @override
+  String get safety_compareGroupWide => '全群组';
+
+  @override
+  String get safety_compareMembers => '成员';
+
+  @override
+  String get safety_comparePersonal => '个人';
+
+  @override
+  String safety_comparePriceInterval(String interval) {
+    return '价格 / $interval';
+  }
+
+  @override
+  String get safety_compareSafeRoutes => '安全路线';
+
+  @override
+  String get safety_compareSafeZones => '安全区域';
+
+  @override
+  String get safety_completeBtn => '完成';
+
+  @override
+  String safety_consentStatus(String status) {
+    return '同意状态：$status';
+  }
+
+  @override
+  String get safety_coordinatesLabel => '坐标';
+
+  @override
+  String safety_corridorMeters(int meters) {
+    return '走廊 $meters米';
+  }
+
+  @override
+  String safety_couponApplied(String code) {
+    return '已应用 $code';
+  }
+
+  @override
+  String safety_couponLabel(String code) {
+    return '优惠券 $code';
+  }
+
+  @override
+  String get safety_createdByYouCaps => '由您创建';
+
+  @override
+  String safety_daysAgoShort(int count) {
+    return '$count天前';
+  }
+
+  @override
+  String safety_declinedItemMsg(String name) {
+    return '您已拒绝“$name”。';
+  }
+
+  @override
+  String get safety_declinedTitle => '已拒绝';
+
+  @override
+  String safety_declinedTrackingMsg(String name) {
+    return '您已拒绝“$name”的追踪。';
+  }
+
+  @override
+  String get safety_defaultFeatureAlerts => '即时警报';
+
+  @override
+  String get safety_defaultFeatureMonitoring => '实时监控';
+
+  @override
+  String get safety_deviationLimitMetersLabel => '偏离限制（米，最小 50）';
+
+  @override
+  String get safety_dismiss => '关闭';
+
+  @override
+  String get safety_enterCouponError => '请输入优惠码';
+
+  @override
+  String get safety_expired => '已过期';
+
+  @override
+  String get safety_faqGroupSeats => '以后可以增加更多席位吗？可以，您可以随时在订阅中管理席位。';
+
+  @override
+  String get safety_faqSinglePlan => '单人方案适合谁？适合在单个账号上进行个人安全监控。';
+
+  @override
+  String get safety_faqTaxes => '价格是否含税？适用的 GST 税费将在付款前的结账页面计算。';
+
+  @override
+  String get safety_featureConsentDesc => '成员可接受或拒绝请求；3 次定位防抖过滤有效防止误报。';
+
+  @override
+  String get safety_featureConsentTitle => '同意机制与智能警报';
+
+  @override
+  String get safety_featureLiveMapDesc =>
+      '在地图上实时查看移动轨迹与状态（区域内、区域外、路线中、已偏离、已到达）。';
+
+  @override
+  String get safety_featureLiveMapTitle => '实时追踪地图';
+
+  @override
+  String get safety_featureRouteModesDesc =>
+      '支持驾车、摩托车、步行、骑行或自定义途经点走廊追踪，并提供偏离警报。';
+
+  @override
+  String get safety_featureRouteModesTitle => '安全路线（5 种模式 + 自定义）';
+
+  @override
+  String get safety_filterAll => '全部';
+
+  @override
+  String get safety_filterAssignedToMe => '分配给我的';
+
+  @override
+  String get safety_filterCreatedByMe => '我创建的';
+
+  @override
+  String get safety_freeTrialDetails => '免费试用详情';
+
+  @override
+  String get safety_freeTrialTitle => '免费试用';
+
+  @override
+  String get safety_geofencesSubtitle => '地理围栏、实时路线走廊与即时警报';
+
+  @override
+  String get safety_getGroup => '获取群组版';
+
+  @override
+  String get safety_getSingle => '获取单人版';
+
+  @override
+  String get safety_groupMembersSeats => '群组成员（席位）';
+
+  @override
+  String get safety_groupPlan => '群组方案';
+
+  @override
+  String get safety_groupPlanCaps => '群组方案';
+
+  @override
+  String get safety_gstIncluded => '已含 GST';
+
+  @override
+  String safety_gstPercent(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get safety_heroDesc => '通过实时地图追踪、自定义边界和基于同意的监控，保护员工、外勤人员及家人的安全。';
+
+  @override
+  String safety_hoursAgoShort(int count) {
+    return '$count小时前';
+  }
+
+  @override
+  String get safety_howManyMembers => '需要追踪多少名成员？';
+
+  @override
+  String get safety_howRoute1 => '1. 在地图上设置起点和终点路线。';
+
+  @override
+  String get safety_howRoute2 => '2. 为您自己或群组成员分配席位。';
+
+  @override
+  String get safety_howRoute3 => '3. 当有人偏离路线时，立即接收偏离警报。';
+
+  @override
+  String get safety_howZone1 => '1. 在地图上绘制或选择安全区域地理围栏。';
+
+  @override
+  String get safety_howZone3 => '3. 立即接收进入和离开通知。';
+
+  @override
+  String get safety_keepBtn => '保留';
+
+  @override
+  String get safety_liveMemberRouteStatus => '成员实时路线状态';
+
+  @override
+  String safety_liveTrackingNowEnabledMsg(String name) {
+    return '现已为“$name”启用实时追踪。';
+  }
+
+  @override
+  String get safety_markAsRead => '标为已读';
+
+  @override
+  String safety_memberNumber(int id) {
+    return '成员 #$id';
+  }
+
+  @override
+  String safety_minutesAgoShort(int count) {
+    return '$count分钟前';
+  }
+
+  @override
+  String safety_monitoredMembersCount(int count) {
+    return '受监控成员 ($count)';
+  }
+
+  @override
+  String get safety_nextReviewPay => '下一步：核对与支付';
+
+  @override
+  String get safety_noAlertLogs => '暂无警报日志。';
+
+  @override
+  String get safety_noPingYet => '暂无定位信号';
+
+  @override
+  String get safety_noPlansAvailable => '当前选择暂无可用方案。';
+
+  @override
+  String get safety_noRoutesForFilter => '此筛选条件下未找到安全路线。';
+
+  @override
+  String get safety_now => '刚刚';
+
+  @override
+  String get safety_openZoneAndRoute => '打开安全区域与路线';
+
+  @override
+  String get safety_openingPayment => '正在打开支付页面...';
+
+  @override
+  String get safety_orderSummaryTitle => '订单摘要';
+
+  @override
+  String get safety_origin => '起点';
+
+  @override
+  String get safety_paidPlansDesc => '需要更多席位或无限监控？对比方案与价格';
+
+  @override
+  String get safety_paidPlansTitle => '单人与群组付费方案';
+
+  @override
+  String get safety_paused => '已暂停';
+
+  @override
+  String safety_payAmount(String amount) {
+    return '支付 $amount';
+  }
+
+  @override
+  String get safety_paymentCancelledMsg => '支付在完成前已取消。';
+
+  @override
+  String get safety_paymentErrorTitle => '支付错误';
+
+  @override
+  String get safety_paymentFailedMsg => '未能完成支付，请重试。';
+
+  @override
+  String get safety_paymentNetworkMsg => '支付过程中出现网络问题，请重试。';
+
+  @override
+  String get safety_perSeatPlusGst => '每席位 · + GST';
+
+  @override
+  String safety_perSeatPrice(String price) {
+    return '$price/席位';
+  }
+
+  @override
+  String get safety_plansSubtitle => '对比并选择您的方案';
+
+  @override
+  String get safety_plansTitle => '安全方案与价格';
+
+  @override
+  String get safety_plusGst => '+ GST';
+
+  @override
+  String safety_privateModeMobile(String mobile) {
+    return '$mobile • 隐私模式';
+  }
+
+  @override
+  String get safety_promoCodeHint => '有优惠码？在此输入';
+
+  @override
+  String get safety_realTimeMonitoring => '实时安全监控';
+
+  @override
+  String get safety_refreshLiveLocation => '刷新实时位置';
+
+  @override
+  String get safety_reject => '拒绝';
+
+  @override
+  String get safety_removing => '正在移除';
+
+  @override
+  String safety_routeAssignedBy(String admin) {
+    return '由 $admin 分配的安全路线';
+  }
+
+  @override
+  String get safety_routeDetailsEditTitle => '安全路线详情与编辑';
+
+  @override
+  String get safety_routeLiveAlert => '安全路线实时警报';
+
+  @override
+  String safety_routeMarkedAsMsg(String name, String status) {
+    return '已将 $name 标记为$status。';
+  }
+
+  @override
+  String get safety_routeNameLabel => '路线名称';
+
+  @override
+  String get safety_routeUpdatedSuccessMsg => '安全路线更新成功。';
+
+  @override
+  String get safety_routeUpdatedTitle => '安全路线已更新';
+
+  @override
+  String get safety_safeMonitor => '安全监控';
+
+  @override
+  String get safety_safeRouteProtection => '安全路线（路线防护）';
+
+  @override
+  String get safety_saveChanges => '保存更改';
+
+  @override
+  String get safety_savedItemsSubtitle => '管理已创建的安全区域、安全路线与警报';
+
+  @override
+  String get safety_savedItemsTitle => '区域、路线与警报日志';
+
+  @override
+  String get safety_searchLocalityHint => '搜索地区、街道、城市、省份、邮编...';
+
+  @override
+  String safety_seatsCount(int count) {
+    return '$count 个席位';
+  }
+
+  @override
+  String safety_seatsEdit(int count) {
+    return '$count 个席位 · 编辑';
+  }
+
+  @override
+  String safety_secondsAgo(int count) {
+    return '$count秒前';
+  }
+
+  @override
+  String get safety_securedAppleIap => '由 Apple 应用内购买提供安全保障';
+
+  @override
+  String get safety_securedRazorpay => 'UPI、银行卡与网银 · 由 Razorpay 提供安全保障';
+
+  @override
+  String get safety_selectNewRoute => '选择新路线';
+
+  @override
+  String get safety_selectPlan => '选择方案';
+
+  @override
+  String get safety_selectStart => '选择起点';
+
+  @override
+  String safety_selectedLocation(String location) {
+    return '已选：$location';
+  }
+
+  @override
+  String get safety_sevenDayFreeTrialCta => '7 天免费试用 ›';
+
+  @override
+  String get safety_sevenDaysFree => '7 天免费';
+
+  @override
+  String get safety_singleUserCaps => '单用户';
+
+  @override
+  String get safety_startFreeTrial => '开始免费试用';
+
+  @override
+  String get safety_startSevenDayTrial => '开始 7 天免费试用';
+
+  @override
+  String get safety_statusArrived => '已到达目的地';
+
+  @override
+  String get safety_statusCancelled => '已取消';
+
+  @override
+  String get safety_statusCompleted => '已完成';
+
+  @override
+  String safety_statusDeviatedMeters(int meters) {
+    return '已偏离（偏离路线 $meters米）';
+  }
+
+  @override
+  String get safety_statusLabel => '状态';
+
+  @override
+  String get safety_statusOffRoute => '已偏离路线';
+
+  @override
+  String get safety_statusOnRoute => '在路线上';
+
+  @override
+  String get safety_statusWaitingGps => '正在等待 GPS 信号';
+
+  @override
+  String get safety_stepPlan => '方案';
+
+  @override
+  String get safety_stepReviewAndPay => '核对与支付';
+
+  @override
+  String get safety_stepSeats => '席位';
+
+  @override
+  String safety_subtotalSeats(int count) {
+    return '小计（$count 个席位）';
+  }
+
+  @override
+  String get safety_subtotalSingle => '小计（1 位用户）';
+
+  @override
+  String safety_tabAlertsCount(int count) {
+    return '警报 ($count)';
+  }
+
+  @override
+  String get safety_tabFaq => '常见问题';
+
+  @override
+  String get safety_tabFeatures => '功能特点';
+
+  @override
+  String get safety_tabHowItWorks => '工作原理';
+
+  @override
+  String safety_tabRoutesCount(int count) {
+    return '路线 ($count)';
+  }
+
+  @override
+  String get safety_tapForLiveMap => '点击查看实时地图';
+
+  @override
+  String get safety_tapToFocus => '点击聚焦';
+
+  @override
+  String get safety_timeLabel => '时间';
+
+  @override
+  String get safety_total => '总计';
+
+  @override
+  String get safety_totalPayable => '应付总额';
+
+  @override
+  String get safety_trackingDeclinedByUser => '用户已拒绝追踪';
+
+  @override
+  String safety_trackingDeclinedDesc(String feature) {
+    return '用户已拒绝此$feature的追踪请求。';
+  }
+
+  @override
+  String get safety_trialActivatedMsg => '您的 7 天安全区域与安全路线免费试用现已激活。';
+
+  @override
+  String get safety_trialActivatedTitle => '免费试用已激活';
+
+  @override
+  String safety_trialActiveDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '7天免费试用生效中（剩余$days天）',
+      one: '7天免费试用生效中（剩余1天）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safety_trialBullet1 => '7 天免费使用安全区域与安全路线功能';
+
+  @override
+  String get safety_trialBullet2 => '最多创建 2 个有效监控并追踪最多 2 名成员';
+
+  @override
+  String get safety_trialBullet3 => '包含实时地图追踪、接受/拒绝同意机制与推送警报';
+
+  @override
+  String get safety_trialOverviewSubtitle => '7 天免费试用与功能概览';
+
+  @override
+  String safety_trialStartedMsg(String feature) {
+    return '已为 $feature 激活 7 天免费试用。';
+  }
+
+  @override
+  String get safety_trialStartedTitle => '试用已开始';
+
+  @override
+  String get safety_trialUsed => '7 天免费试用已用完 — 请在下方选择方案';
+
+  @override
+  String get safety_unreadCaps => '未读';
+
+  @override
+  String safety_updatedAgo(String time) {
+    return '$time前更新';
+  }
+
+  @override
+  String get safety_viewDetails => '查看详情';
+
+  @override
+  String get safety_viewLiveMap => '查看实时地图';
+
+  @override
+  String get safety_viewPlansUpgrade => '查看方案与升级';
+
+  @override
+  String get safety_waitingAcceptanceDesc => '一旦用户接受此请求，实时位置将自动显示。';
+
+  @override
+  String get safety_waitingInitialGps => '正在等待被监控成员的初始 GPS 数据...';
+
+  @override
+  String get safety_waitingUserAcceptance => '等待用户接受';
+
+  @override
+  String get safety_whatYouGet => '包含权益';
+
+  @override
+  String get safety_zoneAndRouteTitle => '安全区域与安全路线';
+
+  @override
+  String get safety_liveTrackingCaps => '实时追踪';
+
+  @override
+  String get safety_reconnectingCaps => '正在重连...';
+
+  @override
+  String get safety_routeBadgeCaps => '安全路线';
+
+  @override
+  String banner_aadhaarAlreadyVerified(String masked) {
+    return '✓ Aadhaar 已验证（$masked）';
+  }
+
+  @override
+  String get banner_aadhaarOtpMcmc => 'Aadhaar 验证码 + MCMC 证书';
+
+  @override
+  String get banner_aadhaarVerifiedChip => '✓ Aadhaar 已验证';
+
+  @override
+  String get banner_aadhaarVerifiedDigilocker => '✓ 已通过 DigiLocker 验证 Aadhaar';
+
+  @override
+  String banner_aadhaarVerifiedDigilockerMasked(String masked) {
+    return '✓ 已通过 DigiLocker 验证 Aadhaar（$masked）';
+  }
+
+  @override
+  String banner_aadhaarVerifiedMcmcPending(String masked) {
+    return 'Aadhaar 已验证（$masked）。MCMC 证书正等待管理员审核。';
+  }
+
+  @override
+  String get banner_allDoneStatus => '全部完成！以下是您的状态：';
+
+  @override
+  String get banner_allDoneVerified => '全部完成！您已通过验证。';
+
+  @override
+  String get banner_allGroups => '所有群组';
+
+  @override
+  String get banner_allowedFileTypes => 'PDF、JPG、JPEG、PNG 或 WEBP';
+
+  @override
+  String banner_alreadySelectedMessage(String label) {
+    return '$label 已在您的列表中。';
+  }
+
+  @override
+  String get banner_alreadySelectedTitle => '已选择';
+
+  @override
+  String get banner_anySlide1To7 => '第 1–7 页任意轮播位';
+
+  @override
+  String get banner_approx5Sec => '约 5 秒';
+
+  @override
+  String get banner_attachBusinessDocPrompt => '最后一步：请附上您的企业注册文件。';
+
+  @override
+  String get banner_attachIdDocPrompt => '最后一步：请附上您的身份证件。';
+
+  @override
+  String get banner_attachIdOrBusinessDocPrompt => '最后一步：请附上您的身份证件或企业文件。';
+
+  @override
+  String get banner_attachMcmcPrompt => '最后一步：请附上您的 MCMC 预认证证书。';
+
+  @override
+  String get banner_backToHome => '返回首页';
+
+  @override
+  String get banner_bannerAdPlans => '横幅广告方案';
+
+  @override
+  String get banner_bestValue => '超值推荐';
+
+  @override
+  String banner_bookPlanWithPrice(String planName, String price) {
+    return '预订 $planName · $price';
+  }
+
+  @override
+  String get banner_businessCompany => '企业 / 公司';
+
+  @override
+  String get banner_businessGstin => '企业（GSTIN）';
+
+  @override
+  String banner_businessGstinWithName(String name) {
+    return '企业（GSTIN）· $name';
+  }
+
+  @override
+  String get banner_businessOrBrand => '企业或品牌';
+
+  @override
+  String get banner_cancelDraft => '取消草稿';
+
+  @override
+  String get banner_cancelDraftFailedTitle => '取消草稿失败';
+
+  @override
+  String banner_cancelDraftMessage(String title, int slot) {
+    return '要取消第 $slot 轮播位上的“$title”吗？这将释放未付款的草稿广告位。';
+  }
+
+  @override
+  String get banner_cancelDraftTitle => '取消未付款草稿？';
+
+  @override
+  String get banner_cancelUnpaidDraft => '取消未付款草稿';
+
+  @override
+  String get banner_changeType => '更改类型';
+
+  @override
+  String get banner_checkStatus => '检查状态';
+
+  @override
+  String get banner_chooseAgainWhoRunning => '好的，请重新选择：谁在投放此广告？';
+
+  @override
+  String get banner_chooseDurationSlide => '选择投放时长与首页轮播位';
+
+  @override
+  String get banner_chooseNewImageOptional => '选择新图片（可选）';
+
+  @override
+  String get banner_cityWiseSlides => '按城市 · 轮播位 9–11';
+
+  @override
+  String get banner_claimRefund => '申请退款';
+
+  @override
+  String get banner_claimRefundMessage =>
+      '这将为您被拒绝的横幅广告发起 Razorpay 退款并释放已预订的广告位。';
+
+  @override
+  String get banner_claimRefundTitle => '申请退款？';
+
+  @override
+  String banner_confirmLocationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '确认 $count 个位置',
+      one: '确认 1 个位置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_confirmRefund => '确认退款';
+
+  @override
+  String get banner_constituencyRequiredMessage => '必须填写选举 / 选区名称';
+
+  @override
+  String get banner_constituencyRequiredTitle => '需要填写选区';
+
+  @override
+  String banner_dateRange(String start, String end) {
+    return '$start 至 $end';
+  }
+
+  @override
+  String banner_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count天',
+      one: '1天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_daysUpper => '天';
+
+  @override
+  String get banner_digilockerLaunchFailed => 'DigiLocker 启动失败';
+
+  @override
+  String get banner_digilockerNotCompleted => 'DigiLocker 验证尚未完成';
+
+  @override
+  String get banner_digilockerRequiredMessage => '请先通过 DigiLocker 验证您的 Aadhaar';
+
+  @override
+  String get banner_digilockerRequiredTitle => '需要 DigiLocker 验证';
+
+  @override
+  String get banner_digilockerUrlFailed => '获取 DigiLocker 链接失败';
+
+  @override
+  String banner_docVerifiedDigilocker(String docType) {
+    return '✓ 已通过 DigiLocker 验证 $docType';
+  }
+
+  @override
+  String banner_docVerifiedDigilockerMasked(String docType, String masked) {
+    return '✓ 已通过 DigiLocker 验证 $docType（$masked）';
+  }
+
+  @override
+  String get banner_documentRequiredMessage => '请上传您的身份证件或企业文件';
+
+  @override
+  String get banner_documentRequiredTitle => '需要上传文件';
+
+  @override
+  String banner_doneCount(int count) {
+    return '完成 ($count)';
+  }
+
+  @override
+  String get banner_draftCancelledMessage => '未付款的横幅广告草稿已取消，广告位已释放。';
+
+  @override
+  String get banner_draftCancelledTitle => '草稿已取消';
+
+  @override
+  String get banner_editAndResubmit => '编辑并重新提交';
+
+  @override
+  String get banner_editResubmitFree => '编辑并重新提交（免费）';
+
+  @override
+  String get banner_enter15DigitGstin => '太好了！请输入您的 15 位 GSTIN。';
+
+  @override
+  String get banner_enterBusinessNameOptional => '请输入您的企业名称（可选）。';
+
+  @override
+  String get banner_enterConstituencyPrompt => '请输入选举 / 选区名称。';
+
+  @override
+  String get banner_enterConstituencyResubmit => '请输入选举 / 选区名称以重新提交 MCMC。';
+
+  @override
+  String get banner_enterFullNamePrompt => '请输入您的全名。';
+
+  @override
+  String get banner_enterPartyPrompt => '请输入政党名称（或点击“无党派”）。';
+
+  @override
+  String get banner_enterValid15Gstin => '请输入有效的 15 位 GSTIN';
+
+  @override
+  String get banner_filterAll => '全部';
+
+  @override
+  String banner_foundWithName(String name) {
+    return '✓ 已找到\n$name';
+  }
+
+  @override
+  String get banner_fullNameRequiredMessage => '必须填写全名';
+
+  @override
+  String get banner_fullNameRequiredTitle => '需要填写全名';
+
+  @override
+  String get banner_globalSlides => '全球 · 轮播位 1–5';
+
+  @override
+  String get banner_gstinVerificationFailed => 'GSTIN 验证失败';
+
+  @override
+  String get banner_gstinVerified => '✓ GSTIN 已验证';
+
+  @override
+  String get banner_hintAttachFile => '添加附件…';
+
+  @override
+  String get banner_hintChooseOption => '请在上方选择一个选项…';
+
+  @override
+  String get banner_hintEnterBusinessName => '输入企业名称…';
+
+  @override
+  String get banner_hintEnterConstituency => '输入选区…';
+
+  @override
+  String get banner_hintEnterFullName => '输入全名…';
+
+  @override
+  String get banner_hintEnterGstin => '输入 15 位 GSTIN…';
+
+  @override
+  String get banner_hintEnterPan => '输入 10 位 PAN…';
+
+  @override
+  String get banner_hintEnterParty => '输入政党名称…';
+
+  @override
+  String get banner_hintUseDigilocker => '请使用上方的 DigiLocker 按钮…';
+
+  @override
+  String get banner_hintVerificationComplete => '验证完成';
+
+  @override
+  String banner_inclGst(String amount) {
+    return '含 $amount GST';
+  }
+
+  @override
+  String banner_incompleteAddressMessage(String scope) {
+    return '此图钉位置未检测到$scope。请稍微移动地图图钉。';
+  }
+
+  @override
+  String get banner_incompleteAddressTitle => '地址不完整';
+
+  @override
+  String get banner_independent => '无党派';
+
+  @override
+  String get banner_instantCheckGstin => '使用 GSTIN 即时验证';
+
+  @override
+  String get banner_internationalBusiness => '国际企业';
+
+  @override
+  String get banner_invalidGstinMessage => '它以 2 位数的邦代码开头，例如 27。';
+
+  @override
+  String get banner_invalidGstinTitle => '此 GSTIN 格式似乎不正确';
+
+  @override
+  String get banner_invalidPanMessage => '请输入有效的 10 位 PAN（例如 ABCDE1234F）';
+
+  @override
+  String get banner_invalidPanTitle => '此 PAN 格式似乎不正确';
+
+  @override
+  String get banner_keep => '保留';
+
+  @override
+  String get banner_kycHeaderSubtitle => '由 Cashfree 提供安全保障';
+
+  @override
+  String get banner_kycHeaderTitle => 'FG Verify';
+
+  @override
+  String get banner_kycSubmittedAdminPending => '您的 KYC 信息已提交，正在等待管理员审核。';
+
+  @override
+  String get banner_kycSubmittedPending => 'KYC 已提交 · 等待审核';
+
+  @override
+  String get banner_locationDisabledMessage => '请开启 GPS / 定位服务以跳转至当前位置。';
+
+  @override
+  String get banner_locationDisabledTitle => '定位未开启';
+
+  @override
+  String banner_locationLimitMessage(int count, String scope) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此方案最多允许选择 $count 个$scope位置。',
+      one: '此方案最多允许选择 1 个$scope位置。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_locationLimitTitle => '已达位置数量上限';
+
+  @override
+  String get banner_locationNotFoundMessage => '无法解析该地点的坐标。';
+
+  @override
+  String get banner_locationNotFoundTitle => '未找到位置';
+
+  @override
+  String get banner_locationPermissionDeniedMessage =>
+      '定位权限已被拒绝。请在应用设置中开启以使用 GPS。';
+
+  @override
+  String get banner_locationWise => '按区域';
+
+  @override
+  String get banner_locked => '已锁定';
+
+  @override
+  String get banner_longerPlansCostLess => '时长越长的方案，日均费用越低。';
+
+  @override
+  String get banner_longerPlansSaveMore => '时长越长的方案每日更省钱，且能提升曝光度。';
+
+  @override
+  String get banner_mcmcRequiredMessage => '请上传 MCMC 预认证文件';
+
+  @override
+  String get banner_mcmcRequiredTitle => '需要 MCMC 证书';
+
+  @override
+  String banner_metaPaidInReview(String details) {
+    return '$details。已付款。我们会在横幅上线前进行审核。';
+  }
+
+  @override
+  String get banner_moveMapToSelect => '移动地图以选择位置';
+
+  @override
+  String get banner_myAds => '我的广告';
+
+  @override
+  String get banner_myBannerAds => '我的横幅广告';
+
+  @override
+  String get banner_myBusinessGstin => '我的企业（GSTIN）';
+
+  @override
+  String get banner_myShort => '我的';
+
+  @override
+  String get banner_myselfPanAadhaar => '本人（PAN / Aadhaar）';
+
+  @override
+  String get banner_newImageSelected => '已选择新图片';
+
+  @override
+  String get banner_noAdsYet => '这里还没有广告';
+
+  @override
+  String get banner_noPlansAvailable => '暂无可用的横幅广告方案。';
+
+  @override
+  String banner_noResultsForQuery(String query) {
+    return '未找到与“$query”匹配的位置。请尝试附近的城市或邮编。';
+  }
+
+  @override
+  String get banner_noResultsTitle => '无结果';
+
+  @override
+  String get banner_openDigilocker => '打开 DigiLocker';
+
+  @override
+  String get banner_panVerificationFailed => 'PAN 验证失败';
+
+  @override
+  String get banner_panVerified => '✓ PAN 已验证';
+
+  @override
+  String get banner_paymentSuccessSubtitle => '您的横幅广告已提交\n管理员审核。上线后我们\n会立即通知您。';
+
+  @override
+  String get banner_paymentSuccessTitle => '支付成功！';
+
+  @override
+  String get banner_pendingAdminApprovalTitle => '等待管理员审核';
+
+  @override
+  String banner_perDayPrice(String price) {
+    return '$price/天';
+  }
+
+  @override
+  String get banner_permissionRequiredTitle => '需要权限';
+
+  @override
+  String banner_personalDocType(String docType) {
+    return '个人（$docType）';
+  }
+
+  @override
+  String get banner_personalIndividual => '个人';
+
+  @override
+  String get banner_personalLabel => '个人';
+
+  @override
+  String get banner_personalPan => '个人（PAN）';
+
+  @override
+  String banner_personalPanWithName(String name) {
+    return '个人（PAN）· $name';
+  }
+
+  @override
+  String banner_pickScopeOnMap(String scope) {
+    return '在 Google 地图上选择$scope';
+  }
+
+  @override
+  String get banner_pincodeWiseSlides => '按邮编 · 轮播位 12–14';
+
+  @override
+  String banner_planNameAndDays(String name, int days) {
+    return '$name · $days 天';
+  }
+
+  @override
+  String get banner_politicalAdsClosedMessage =>
+      '政治 / 选举类广告目前已关闭，仅在有效选举窗口期内开放。';
+
+  @override
+  String get banner_politicalAdsClosedTitle => '政治广告已关闭';
+
+  @override
+  String get banner_politicianOrParty => '政治人物或政党';
+
+  @override
+  String get banner_politicianPartyLabel => '政治人物 / 政党';
+
+  @override
+  String get banner_previousKycRejected => '先前的 KYC 已被拒绝';
+
+  @override
+  String banner_pricesExcludeGst(String percent) {
+    return '价格不含 $percent% GST。';
+  }
+
+  @override
+  String get banner_refreshStatus => '刷新状态';
+
+  @override
+  String get banner_refundFailedTitle => '退款失败';
+
+  @override
+  String get banner_refundInitiatedMessage => '您的退款已发起，该广告位现已释放。';
+
+  @override
+  String get banner_refundInitiatedTitle => '退款已发起';
+
+  @override
+  String get banner_renewAd => '续期广告';
+
+  @override
+  String get banner_renewBannerAd => '续期横幅广告';
+
+  @override
+  String get banner_resolvingAddress => '正在解析 Google 地图地址...';
+
+  @override
+  String get banner_resubmitFailedTitle => '重新提交失败';
+
+  @override
+  String get banner_resubmitValidDetails => '请重新提交有效信息';
+
+  @override
+  String get banner_resubmittedMessage => '您更新后的横幅广告已提交管理员审核。';
+
+  @override
+  String get banner_resubmittedTitle => '已重新提交';
+
+  @override
+  String get banner_reviewPending => '等待审核';
+
+  @override
+  String get banner_reviewStillPending => '仍在审核中';
+
+  @override
+  String get banner_reviewTag => '审核';
+
+  @override
+  String get banner_scopeCityWise => '按城市';
+
+  @override
+  String get banner_scopeGlobal => '全球';
+
+  @override
+  String get banner_scopePincodeWise => '按邮编';
+
+  @override
+  String get banner_scopeStateWise => '按省份/邦';
+
+  @override
+  String get banner_searchErrorMessage => '无法定位所选地点，请尝试其他搜索词。';
+
+  @override
+  String get banner_searchErrorTitle => '搜索出错';
+
+  @override
+  String get banner_searchLocationHint => '搜索邮编、城市或省份/邦...';
+
+  @override
+  String get banner_selectPlanToRenew => '选择要续期的方案';
+
+  @override
+  String get banner_selectSlot => '选择广告位';
+
+  @override
+  String banner_selectedLocationsCount(int count, int max) {
+    return '已选位置 ($count / 最多 $max)';
+  }
+
+  @override
+  String get banner_skip => '跳过';
+
+  @override
+  String banner_slideEnds(int slot, String date) {
+    return '轮播位 $slot，$date 结束';
+  }
+
+  @override
+  String banner_slideOnly(int slot) {
+    return '轮播位 $slot';
+  }
+
+  @override
+  String banner_slideOnlyLabel(int slot) {
+    return '仅轮播位 $slot';
+  }
+
+  @override
+  String banner_slideWithTier(int slot, String tier) {
+    return '轮播位 $slot · $tier';
+  }
+
+  @override
+  String banner_startsOn(String date) {
+    return '$date 开始';
+  }
+
+  @override
+  String get banner_statClicks => '点击量';
+
+  @override
+  String get banner_statTaps => '轻触次数';
+
+  @override
+  String get banner_statViews => '浏览量';
+
+  @override
+  String get banner_stateWiseSlides => '按省份/邦 · 轮播位 6–8';
+
+  @override
+  String get banner_statusCheckFailed => '状态检查失败';
+
+  @override
+  String get banner_statusExpired => '已过期';
+
+  @override
+  String get banner_statusInReview => '审核中';
+
+  @override
+  String get banner_statusLive => '已上线';
+
+  @override
+  String get banner_statusPaymentDue => '待付款';
+
+  @override
+  String get banner_statusPendingReview => '状态：待审核';
+
+  @override
+  String get banner_statusRefunded => '已退款';
+
+  @override
+  String get banner_statusRejected => '已拒绝';
+
+  @override
+  String get banner_statusViewsClicks => '状态、浏览量和点击量';
+
+  @override
+  String get banner_submissionFailed => '提交失败';
+
+  @override
+  String get banner_submitForApproval => '提交审核';
+
+  @override
+  String get banner_submittedForReview => '已提交审核';
+
+  @override
+  String get banner_takesAboutOneMin => '在聊天中大约需要 1 分钟';
+
+  @override
+  String get banner_tapAddToSelect => '点击“添加”以选择 1 个或多个位置';
+
+  @override
+  String get banner_targetUrlOptional => '目标网址（可选）';
+
+  @override
+  String get banner_titleLabel => '标题';
+
+  @override
+  String get banner_totalPayable => '应付总额';
+
+  @override
+  String get banner_unableToLoadBanners => '无法加载横幅广告';
+
+  @override
+  String get banner_uploadCertificate => '上传证书';
+
+  @override
+  String get banner_usePersonalDigilocker => '改用个人 DigiLocker';
+
+  @override
+  String get banner_verifiedAdvertiser => '已认证广告主';
+
+  @override
+  String get banner_verifiedAdvertiserTitle => '已认证广告主';
+
+  @override
+  String get banner_verifiedViaChat => '✓ 已通过聊天认证';
+
+  @override
+  String get banner_verifyAadhaarDigilocker =>
+      '通过 DigiLocker 验证您的 Aadhaar。点击下方的“Verify with DigiLocker”——完成后我们将自动继续。';
+
+  @override
+  String get banner_verifyFirst => '先进行认证';
+
+  @override
+  String get banner_verifyInChat => '在聊天中认证';
+
+  @override
+  String get banner_verifyPanAadhaarDigilocker =>
+      '通过 DigiLocker 验证您的 PAN 或 Aadhaar。点击下方的“Verify with DigiLocker”——完成后我们将自动验证您的账号。';
+
+  @override
+  String get banner_verifyPromptIntro => '您好！在预订横幅广告之前，我将先问您 2–3 个简单问题。';
+
+  @override
+  String get banner_verifyWithDigilocker => '使用 DigiLocker 验证';
+
+  @override
+  String get banner_viewInMyAds => '在“我的广告”中查看';
+
+  @override
+  String get banner_viewPlans => '查看方案';
+
+  @override
+  String get banner_whoIsRunningAd => '您好！谁在投放此广告？';
+
+  @override
+  String get chat_chooseFutureTime => '请选择将来的时间';
+
+  @override
+  String get chat_deleteMessageTitle => '删除消息？';
+
+  @override
+  String get chat_deleteScheduledMessageTitle => '删除定时消息？';
+
+  @override
+  String get chat_directions => '路线导航';
+
+  @override
+  String get chat_liveLocation => '实时位置';
+
+  @override
+  String get chat_liveLocationActive => '实时位置共享中';
+
+  @override
+  String get chat_liveLocationEnded => '实时位置共享已结束';
+
+  @override
+  String chat_noScheduledMessagesFor(String name) {
+    return '没有发给 $name 的定时消息';
+  }
+
+  @override
+  String get chat_scheduleMessage => '定时发送消息';
+
+  @override
+  String chat_scheduledHeader(int count) {
+    return '已定时 ($count)';
+  }
+
+  @override
+  String get chat_scheduledMessages => '定时消息';
+
+  @override
+  String chat_sendAtTime(String day, String time) {
+    return '将于 $day $time 发送';
+  }
+
+  @override
+  String get chat_sendNow => '立即发送';
+
+  @override
+  String chat_sentAtTime(String time) {
+    return '已发送 · $time';
+  }
+
+  @override
+  String chat_sentHeader(int count) {
+    return '已发送 ($count)';
+  }
+
+  @override
+  String get chat_stopSharing => '停止共享';
+
+  @override
+  String chat_tomorrowAt(String time) {
+    return '明天 $time';
+  }
+
+  @override
+  String pkg_goToModule(String title) {
+    return '前往 $title';
+  }
+
+  @override
+  String get pkg_whatYouGet => '包含内容';
+
+  @override
+  String get scanText_autoDetect => '自动检测';
+
+  @override
+  String get scanText_cameraNotReady => '相机未就绪';
+
+  @override
+  String get scanText_cameraPermissionDenied => '相机权限被拒绝。请允许访问相机以扫描文本。';
+
+  @override
+  String get scanText_cameraPermissionDeniedSettings =>
+      '相机权限被拒绝。请在“设置”中允许使用相机。';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDenied =>
+      '相机权限已被永久拒绝。请在“设置”中允许。';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDeniedLong =>
+      '相机权限已被永久拒绝。请在“设置”中允许使用相机。';
+
+  @override
+  String get scanText_cameraPreviewFailed => '相机预览启动失败，请重试。';
+
+  @override
+  String get scanText_chooseGallerySubtitle => '从设备中选择任意现有照片';
+
+  @override
+  String get scanText_chooseGalleryTitle => '从相册选择';
+
+  @override
+  String get scanText_clearText => '清空文本';
+
+  @override
+  String get scanText_copyText => '复制文本';
+
+  @override
+  String get scanText_editableScannedText => '可编辑的扫描文本';
+
+  @override
+  String get scanText_enableCameraAccess => '请开启相机权限。';
+
+  @override
+  String get scanText_extractingText => '正在从图片提取文本...';
+
+  @override
+  String get scanText_failedStartPreview => '启动相机预览失败。';
+
+  @override
+  String get scanText_insert => '插入';
+
+  @override
+  String get scanText_noTextFound => '未识别到文本，请使用清晰的照片重试';
+
+  @override
+  String get scanText_noTextToCopy => '没有可复制的文本';
+
+  @override
+  String get scanText_noTextToSend => '没有可发送的文本';
+
+  @override
+  String get scanText_noTextToShare => '没有可分享的文本';
+
+  @override
+  String get scanText_permissionRequired => '需要权限';
+
+  @override
+  String get scanText_rescan => '重新扫描';
+
+  @override
+  String get scanText_resultHint => '扫描出的文本将显示在这里。点击任意位置进行编辑...';
+
+  @override
+  String get scanText_resultTitle => '扫描结果';
+
+  @override
+  String get scanText_scanningAndInserting => '正在扫描并插入...';
+
+  @override
+  String get scanText_scanningTitle => '正在扫描...';
+
+  @override
+  String get scanText_selectPhotoSource => '选择图片来源以扫描文本';
+
+  @override
+  String get scanText_startingCamera => '正在启动相机...';
+
+  @override
+  String get scanText_takePhotoSubtitle => '拍摄文件、纸张、书籍或屏幕照片';
+
+  @override
+  String get scanText_takePhotoTitle => '使用相机拍照';
+
+  @override
+  String get scanText_title => '扫描文本';
+
+  @override
+  String scanText_wordCharCount(int words, int chars) {
+    return '$words 词 • $chars 字符';
+  }
+
+  @override
+  String get track_errorLoadGroupLocations => '加载群组位置失败，请重试。';
+
+  @override
+  String get track_mapTheme => '地图主题';
+
+  @override
+  String get track_noInternetPrivateMode => '无网络连接，无法更新隐私模式。';
+
+  @override
+  String track_noUserWithId(String userId) {
+    return '未找到 ID 为“$userId”的用户。';
+  }
+
+  @override
+  String get track_themeDark => '深色';
+
+  @override
+  String get track_themeHybrid => '混合';
+
+  @override
+  String get track_themeLight => '浅色';
+
+  @override
+  String get track_themeSatellite => '卫星';
+
+  @override
+  String get track_themeTerrain => '地形';
+
+  @override
+  String get track_unableToUpdatePrivateMode => '无法更新隐私模式';
+
+  @override
+  String get track_userNotFound => '未找到用户';
+
+  @override
+  String get attendance_attention => '注意';
+
+  @override
+  String get attendance_viewMap => '查看地图';
+
+  @override
+  String get attendance_viewPhoto => '查看照片';
+
+  @override
+  String get banner_applyCoupon => '使用优惠券';
+
+  @override
+  String get banner_cancelOldDraftsRetry => '取消旧草稿并重试';
+
+  @override
+  String get banner_checkAreaSlotAvailability => '检查区域广告位可用性';
+
+  @override
+  String get banner_chooseASlide => '选择轮播位';
+
+  @override
+  String get banner_confirmAndPayArrow => '确认并支付 →';
+
+  @override
+  String get banner_confirmAndPayTitle => '确认并支付';
+
+  @override
+  String get banner_continueToBannerArrow => '继续设置横幅 →';
+
+  @override
+  String banner_couponAppliedSaved(String code, String amount) {
+    return '已应用 $code • 节省 $amount';
+  }
+
+  @override
+  String get banner_digilockerAadhaarTitle => 'DigiLocker Aadhaar 验证';
+
+  @override
+  String get banner_digilockerKycTitle => 'DigiLocker KYC (PAN / Aadhaar)';
+
+  @override
+  String banner_gstPercentLabel(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get banner_homeScreenPreview => '主屏幕预览';
+
+  @override
+  String get banner_homeSlideLabel => '首页轮播位';
+
+  @override
+  String get banner_noticeTitle => '提示';
+
+  @override
+  String banner_payAndSubmit(String amount) {
+    return '支付 $amount 并提交';
+  }
+
+  @override
+  String get banner_planSubtotal => '方案小计';
+
+  @override
+  String get banner_runsLabel => '投放时间';
+
+  @override
+  String get banner_securePaymentTrackMyAds => '安全支付 · 在我的广告中追踪';
+
+  @override
+  String banner_slotsAvailableCount(int available, int total) {
+    return '可用 $available / $total';
+  }
+
+  @override
+  String get banner_somethingWentWrongTitle => '出错了';
+
+  @override
+  String get banner_stepBanner => '横幅';
+
+  @override
+  String get banner_stepPlan => '方案';
+
+  @override
+  String get banner_stepSlot => '位置';
+
+  @override
+  String banner_tapAboveSelectLocations(String scope) {
+    return '点击上方从 Google 实时地图中选择一个或多个 $scope 位置。';
+  }
+
+  @override
+  String get banner_unpaidDraftsLimitMessage =>
+      '您有 2 个未支付的旧横幅草稿占用了广告位。是否取消这些草稿并继续当前横幅？';
+
+  @override
+  String get banner_unpaidDraftsLimitTitle => '未支付草稿已达上限';
+
+  @override
+  String get safeZone_errorTitle => '安全区错误';
+
+  @override
+  String get safeZone_locationErrorTitle => '定位错误';
+
+  @override
+  String get safeZone_locationPermissionMessage => '请允许访问位置信息以使用您的当前位置。';
+
+  @override
+  String get safeZone_polygonIncompleteMessage => '请在地图上至少点击 3 个角以使用多边形模式。';
+
+  @override
+  String get safeZone_polygonIncompleteTitle => '多边形不完整';
+
+  @override
+  String get safeZone_selectGroupAdminError => '保存前请选择一个您担任管理员的群组。';
+
+  @override
+  String get safety_manageSafety => '管理安全';
+
+  @override
+  String get safety_noAlertsYet => '暂无警报。创建安全区或安全路线即可开始监控。';
+
+  @override
+  String get safety_viewPlansBanner => '查看个人与团队方案 / 开始 7 天免费试用';
+
+  @override
+  String get walkiePlan_appleIap => 'Apple 应用内购买';
+
+  @override
+  String get walkiePlan_appleIapDisclaimer => '确认购买时，款项将从您的 Apple ID 账户中扣除。';
+
+  @override
+  String get walkiePlan_restorePurchases => '恢复购买';
+
+  @override
+  String get banner_actionDisplayOnlySubtitle => '无按钮';
+
+  @override
+  String get banner_actionDisplayOnlyTitle => '仅展示';
+
+  @override
+  String get banner_actionPhoneSubtitle => '拨打您的号码';
+
+  @override
+  String get banner_actionPhoneTitle => '电话呼叫';
+
+  @override
+  String get banner_actionWebsiteSubtitle => '打开链接';
+
+  @override
+  String get banner_actionWebsiteTitle => '网站';
+
+  @override
+  String get banner_actionWhatsappSubtitle => '发起聊天';
+
+  @override
+  String get banner_actionWhatsappTitle => 'WhatsApp';
+
+  @override
+  String get banner_addBannerImage => '添加横幅图片';
+
+  @override
+  String banner_addEditLocationsOnMap(int count) {
+    return '在 Google 地图上添加/编辑位置 ($count)';
+  }
+
+  @override
+  String get banner_addImageAndTitleToContinue => '请添加横幅图片和标题以继续';
+
+  @override
+  String get banner_addImageToContinue => '请添加横幅图片以继续';
+
+  @override
+  String get banner_appliedCheck => '已应用 ✓';
+
+  @override
+  String get banner_available => '可用';
+
+  @override
+  String get banner_bannerImageRequiredMessage => '继续前请上传横幅图片。';
+
+  @override
+  String get banner_bannerImageRequiredTitle => '需要横幅图片';
+
+  @override
+  String get banner_bannerTextHeading => '横幅文字';
+
+  @override
+  String get banner_bannerTitleHint => '例如：书包冬季特卖';
+
+  @override
+  String get banner_bannerTitleLabel => '横幅标题';
+
+  @override
+  String get banner_bookBannerSlot => '预订横幅位置';
+
+  @override
+  String get banner_buttonTextLabel => '按钮文字';
+
+  @override
+  String get banner_changeButton => '更换';
+
+  @override
+  String get banner_checkYourDetailsTitle => '请检查您的信息';
+
+  @override
+  String get banner_checkoutFailedTitle => '结账失败';
+
+  @override
+  String get banner_continueToPay => '继续支付';
+
+  @override
+  String get banner_couldNotClearDraftsTitle => '无法清除草稿';
+
+  @override
+  String banner_couponAppliedMessage(String code, String amount) {
+    return '已应用优惠券 $code！您节省了 $amount。';
+  }
+
+  @override
+  String get banner_couponAppliedTitle => '优惠券已应用';
+
+  @override
+  String get banner_couponNotApplicableTitle => '优惠券不适用';
+
+  @override
+  String get banner_couponRequiredMessage => '请输入要使用的优惠券代码。';
+
+  @override
+  String get banner_couponRequiredTitle => '需要优惠券';
+
+  @override
+  String get banner_cropBannerTitle => '裁剪横幅 (2:1)';
+
+  @override
+  String banner_designBannerForPlan(int days) {
+    return '为您的 $days 天方案设计横幅';
+  }
+
+  @override
+  String get banner_displayOnlyInfo => '您的横幅将不带按钮显示，适合公告和品牌推广。';
+
+  @override
+  String get banner_enterBannerTitleError => '请输入横幅标题';
+
+  @override
+  String get banner_enterCouponCode => '输入优惠券代码';
+
+  @override
+  String get banner_enterPhoneNumber => '输入电话号码';
+
+  @override
+  String get banner_enterTitleToContinue => '请输入横幅标题以继续';
+
+  @override
+  String get banner_enterValid10DigitNumber => '请输入有效的 10 位号码';
+
+  @override
+  String get banner_enterValidPhoneNumber => '请输入有效的电话号码';
+
+  @override
+  String get banner_enterWebsiteLink => '请输入您的网站链接';
+
+  @override
+  String get banner_enterWhatsappNumber => '请输入您的 WhatsApp 号码';
+
+  @override
+  String banner_freeOnDate(String date) {
+    return '$date 空闲';
+  }
+
+  @override
+  String get banner_globalAllUsers => '全球（所有用户）';
+
+  @override
+  String get banner_howBannerLooks => '这是您的横幅在主屏幕上的显示效果。';
+
+  @override
+  String get banner_livePreviewTapToChange => '实时预览。点击横幅可更换图片。';
+
+  @override
+  String get banner_locationRequiredMessage => '请从 Google 实时地图中至少选择 1 个位置。';
+
+  @override
+  String get banner_locationRequiredTitle => '需要位置';
+
+  @override
+  String get banner_noSlide => '未选择';
+
+  @override
+  String get banner_notEligibleForPlan => '不适用于此方案';
+
+  @override
+  String get banner_notInPlan => '不在方案内';
+
+  @override
+  String get banner_paymentCancelledOrFailed => '支付已取消或失败';
+
+  @override
+  String get banner_phoneNumberLabel => '电话号码';
+
+  @override
+  String get banner_pickLocationsOnMap => '在 Google 实时地图上选择位置';
+
+  @override
+  String get banner_readyMessageHint => '您好，我想了解您的优惠活动';
+
+  @override
+  String get banner_readyMessageLabel => '预设消息';
+
+  @override
+  String get banner_renewAndSelectSlot => '续费并选择位置';
+
+  @override
+  String banner_saveOnPlan(String amount) {
+    return '此方案立省 $amount';
+  }
+
+  @override
+  String banner_scopeWise(String scope) {
+    return '按$scope';
+  }
+
+  @override
+  String get banner_searchCountryOrCode => '搜索国家或区号';
+
+  @override
+  String banner_selectAtLeastOneScope(String scope) {
+    return '请从地图上至少选择 1 个$scope以继续。';
+  }
+
+  @override
+  String get banner_shortDescriptionHint => '用一句话介绍您的优惠';
+
+  @override
+  String get banner_shortDescriptionLabel => '简短描述';
+
+  @override
+  String get banner_slideRequiredMessage => '请选择一个可用的轮播位。';
+
+  @override
+  String get banner_slideRequiredTitle => '需要选择轮播位';
+
+  @override
+  String get banner_slotAvailabilityErrorTitle => '广告位可用性错误';
+
+  @override
+  String get banner_sponsoredBadge => '赞助';
+
+  @override
+  String get banner_startDateLabel => '开始日期';
+
+  @override
+  String get banner_tapAvailableSlideBelow => '点击下方可用的轮播位';
+
+  @override
+  String get banner_weAddHttps => '我们会自动为您添加 https://。';
+
+  @override
+  String get banner_websiteLinkLabel => '网站链接';
+
+  @override
+  String get banner_whatsappNumberLabel => 'WhatsApp 号码';
+
+  @override
+  String get banner_whenSomeoneTaps => '当有人点击横幅时';
+
+  @override
+  String banner_yourBannerHomeSlide(int slot) {
+    return '您的横幅 · 首页第 $slot 位';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -8398,121 +11316,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_allContacts => '所有聯絡人';
 
   @override
-  String get call_alreadyInCall => '您已在通話中';
-
-  @override
-  String get call_permMicTitle => '允許使用麥克風';
-
-  @override
-  String get call_permMicBody => '對方需要聽到你的聲音。請允許使用麥克風以撥打和接聽電話。';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker 的麥克風權限已關閉。請開啟設定，開啟麥克風，然後返回繼續。';
-
-  @override
-  String get call_permCameraTitle => '相機已關閉';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker 的相機權限已關閉。現在發起語音通話，或在設定中開啟相機。';
-
-  @override
-  String get call_permCameraMidCallBody => '相機權限已關閉。請在設定中開啟相機以分享視訊。通話將繼續。';
-
-  @override
-  String get call_permVoiceInstead => '改為發起語音通話';
-
-  @override
-  String get call_permMicNeededToAnswer => '接聽電話需要麥克風權限';
-
-  @override
-  String get call_permCameraOffChip => '相機已關閉 · 允許';
-
-  @override
-  String get call_permRingBanner => '來電可能不會響鈴';
-
-  @override
-  String get call_permAnswerReadyTitle => '隨時準備接聽電話';
-
-  @override
-  String get call_permAnswerReadyBody => '現在允許使用麥克風，這樣即使在鎖定畫面也能接聽電話。';
-
-  @override
-  String get call_onAnotherCall => '正在通話中';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name 已靜音';
-  }
-
-  @override
-  String get call_videoPaused => '視訊已暫停';
-
-  @override
-  String get call_poorConnection => '網路連線不佳';
-
-  @override
-  String get call_goodConnection => '連線良好';
-
-  @override
-  String get call_poorConnectionTip => '網路連線不佳。關閉相機可讓聲音更清楚。';
-
-  @override
-  String get call_endNoAnswer => '無人接聽';
-
-  @override
-  String get call_endDeclined => '通話被拒絕';
-
-  @override
-  String get call_endUnavailable => '無法接通';
-
-  @override
-  String get call_endConnectionLost => '連線已中斷';
-
-  @override
-  String get call_callAgain => '重新撥打';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name 來電…';
-  }
-
-  @override
-  String get call_endAndAccept => '結束並接聽';
-
-  @override
-  String get call_end => '結束';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker 通話';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER 語音通話';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER 視訊通話';
-
-  @override
-  String get call_isCallingYou => '正在呼叫你…';
-
-  @override
-  String get call_isVideoCallingYou => '正在邀請你視訊通話…';
-
-  @override
-  String get call_callBack => '回撥';
-
-  @override
-  String get call_onHold => '通話保留中';
-
-  @override
   String get call_allowAccess => '允許訪問';
+
+  @override
+  String get call_alreadyInCall => '您已在通話中';
 
   @override
   String get call_answer => '回答';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER 語音通話';
+
+  @override
   String get call_audioOutput => '音訊輸出';
+
+  @override
+  String get call_callAgain => '重新撥打';
+
+  @override
+  String get call_callBack => '回撥';
 
   @override
   String get call_callFrom => '呼叫來源';
@@ -8716,7 +11538,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_earpiece => '聽筒';
 
   @override
+  String get call_end => '結束';
+
+  @override
+  String get call_endAndAccept => '結束並接聽';
+
+  @override
   String get call_endCall => '結束通話';
+
+  @override
+  String get call_endConnectionLost => '連線已中斷';
+
+  @override
+  String get call_endDeclined => '通話被拒絕';
+
+  @override
+  String get call_endNoAnswer => '無人接聽';
+
+  @override
+  String get call_endUnavailable => '無法接通';
 
   @override
   String get call_ended => '結束';
@@ -8743,6 +11583,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_failedTitle => '呼叫失敗';
+
+  @override
+  String get call_goodConnection => '連線良好';
 
   @override
   String get call_groupBadge => '團體';
@@ -8854,6 +11697,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_inviteToApp => '邀請加入 FG Tracker';
+
+  @override
+  String get call_isCallingYou => '正在呼叫你…';
+
+  @override
+  String get call_isVideoCallingYou => '正在邀請你視訊通話…';
 
   @override
   String get call_join => '加入';
@@ -8998,6 +11847,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_notifySent => '通知成功';
 
   @override
+  String get call_onAnotherCall => '正在通話中';
+
+  @override
+  String get call_onHold => '通話保留中';
+
+  @override
   String get call_ongoingChannelDescription => '保持通話和螢幕分享';
 
   @override
@@ -9016,6 +11871,44 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_participants => '參加者';
 
   @override
+  String get call_permAnswerReadyBody => '現在允許使用麥克風，這樣即使在鎖定畫面也能接聽電話。';
+
+  @override
+  String get call_permAnswerReadyTitle => '隨時準備接聽電話';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker 的相機權限已關閉。現在發起語音通話，或在設定中開啟相機。';
+
+  @override
+  String get call_permCameraMidCallBody => '相機權限已關閉。請在設定中開啟相機以分享視訊。通話將繼續。';
+
+  @override
+  String get call_permCameraOffChip => '相機已關閉 · 允許';
+
+  @override
+  String get call_permCameraTitle => '相機已關閉';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker 的麥克風權限已關閉。請開啟設定，開啟麥克風，然後返回繼續。';
+
+  @override
+  String get call_permMicBody => '對方需要聽到你的聲音。請允許使用麥克風以撥打和接聽電話。';
+
+  @override
+  String get call_permMicNeededToAnswer => '接聽電話需要麥克風權限';
+
+  @override
+  String get call_permMicTitle => '允許使用麥克風';
+
+  @override
+  String get call_permRingBanner => '來電可能不會響鈴';
+
+  @override
+  String get call_permVoiceInstead => '改為發起語音通話';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name 正在共享';
   }
@@ -9032,7 +11925,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_pleaseWait => '請稍等';
 
   @override
+  String get call_poorConnection => '網路連線不佳';
+
+  @override
+  String get call_poorConnectionTip => '網路連線不佳。關閉相機可讓聲音更清楚。';
+
+  @override
   String get call_recentCalls => '最近通話';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name 已靜音';
+  }
 
   @override
   String get call_resetZoom => '重設變焦';
@@ -9080,6 +11984,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_sectionThisWeek => '本星期';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker 通話';
 
   @override
   String get call_selectAll => '選擇全部';
@@ -9264,6 +12171,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_video => '影片';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER 視訊通話';
+
+  @override
+  String get call_videoPaused => '視訊已暫停';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name 來電…';
+  }
 
   @override
   String get call_waitingForBroadcast => '等待開始廣播';
@@ -10149,9 +13067,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chat_loadFailedTitle => '無法載入訊息';
 
   @override
-  String get chat_refreshFailed => '無法重新整理';
-
-  @override
   String get chat_locationFetchFailed => '無法取得您的位置。請再試一次。';
 
   @override
@@ -10305,6 +13220,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get chat_recordingFailed => '錄音失敗';
+
+  @override
+  String get chat_refreshFailed => '無法重新整理';
 
   @override
   String get chat_removeMember => '刪除會員';
@@ -11926,6 +14844,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get otpCharges_yourNumber => '您的號碼';
 
   @override
+  String get package_bannerAdsBadge => '可用';
+
+  @override
+  String get package_bannerAdsHighlight1 => '固定 7 個展示位（按日期與版位）';
+
+  @override
+  String get package_bannerAdsHighlight2 => '即時檔期可用性';
+
+  @override
+  String get package_bannerAdsHighlight3 => '展示與點擊數據分析';
+
+  @override
+  String get package_bannerAdsTagline => '在首頁輪播圖第 1–7 頁推廣您的業務';
+
+  @override
+  String get package_bannerAdsTitle => '付費橫幅廣告';
+
+  @override
   String get package_noPackages => '目前沒有可用的軟體包。';
 
   @override
@@ -12437,6 +15373,192 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get safeRoute_title => '安全路線';
 
   @override
+  String get safeRoute_activatedTitle => '安全路線已啟用';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • 允許偏離 $deviation';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor => '沿路線的允許走廊';
+
+  @override
+  String get safeRoute_allowedDeviation => '允許偏離';
+
+  @override
+  String get safeRoute_best => '最佳';
+
+  @override
+  String get safeRoute_clear => '清除';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return '如果成員偏離所選路線超過 $deviation，系統將發送警報。';
+  }
+
+  @override
+  String get safeRoute_createSubtitle => '4步引導式路線設定';
+
+  @override
+  String get safeRoute_createTitle => '建立安全路線';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return '載入失敗：$error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes => '正在搜尋最佳路線...';
+
+  @override
+  String get safeRoute_fitRoute => '適配路線';
+
+  @override
+  String get safeRoute_group => '群組';
+
+  @override
+  String get safeRoute_hide => '隱藏';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps => '即時預覽摘要';
+
+  @override
+  String get safeRoute_modeBike => '機車';
+
+  @override
+  String get safeRoute_modeCustom => '自訂';
+
+  @override
+  String get safeRoute_modeCycling => '騎行';
+
+  @override
+  String get safeRoute_modeDriving => '開車';
+
+  @override
+  String get safeRoute_modeWalking => '步行';
+
+  @override
+  String get safeRoute_noAdminGroups => '找不到管理的群組。請先建立群組。';
+
+  @override
+  String get safeRoute_noMembersFound => '找不到成員。';
+
+  @override
+  String get safeRoute_searchPlaceEmpty => '按地區、城市、省份、國家或郵遞區號搜尋';
+
+  @override
+  String get safeRoute_searchPlaceHint => '搜尋地區、城市、省份、國家或郵遞區號...';
+
+  @override
+  String get safeRoute_saving => '正在儲存...';
+
+  @override
+  String get safeRoute_selectDestination => '選擇目的地';
+
+  @override
+  String get safeRoute_selectGroupCaps => '選擇路線的群組';
+
+  @override
+  String get safeRoute_selectGroupMsg => '請選擇您擔任管理員的群組。';
+
+  @override
+  String get safeRoute_selectGroupTitle => '選擇群組';
+
+  @override
+  String get safeRoute_selectMemberCaps => '選擇路線的成員';
+
+  @override
+  String get safeRoute_selectMemberMsg => '請選擇要監控的成員。';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return '選擇群組成員（已選 $count 人）';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => '選擇成員';
+
+  @override
+  String get safeRoute_selectRoute => '選擇路線';
+
+  @override
+  String get safeRoute_selectStartLocation => '選擇起點';
+
+  @override
+  String get safeRoute_single => '個人';
+
+  @override
+  String get safeRoute_singleUser => '單一使用者';
+
+  @override
+  String get safeRoute_step2Of4 => '第 2 步（共 4 步）';
+
+  @override
+  String get safeRoute_stepAction => '操作';
+
+  @override
+  String get safeRoute_stepCorridor => '走廊';
+
+  @override
+  String get safeRoute_stepRoute => '路線';
+
+  @override
+  String get safeRoute_stepTarget => '目標';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => '警報觸發器';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc => '成員偏離路線時通知管理員';
+
+  @override
+  String get safeRoute_summaryMode => '模式';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance 公里 • $minutes 分鐘';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => '路線';
+
+  @override
+  String get safeRoute_summaryTarget => '目標';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type：$target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return '點擊地圖新增途經點 ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => '點擊選擇目的地';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers => '點擊選擇並在下方選擇成員';
+
+  @override
+  String get safeRoute_tapToSelectStart => '點擊選擇起點';
+
+  @override
+  String get safeRoute_undo => '復原';
+
+  @override
+  String get safeRoute_useCurrentLocation => '使用目前位置';
+
+  @override
+  String get safeRoute_zoomIn => '放大';
+
+  @override
+  String get safeRoute_zoomOut => '縮小';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return '半徑：$radius • 中心：$center';
   }
@@ -12657,6 +15779,52 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get safety_viewAllMembers => '看全部會員';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return '在 FG Tracker 上追蹤您的團隊並保持聯繫！\n\nAndroid 下載：$playStoreUrl\n\niOS 下載：$appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => '透過任何應用程式邀請好友和團隊';
+
+  @override
+  String get share_appTitle => '分享 FG Tracker';
+
+  @override
+  String get share_failed => '暫時無法分享，請重試。';
+
+  @override
+  String get share_fileNotAvailable => '所選檔案無法使用或無法讀取。';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName 超過 $limitMb MB 大小限制。';
+  }
+
+  @override
+  String get share_locationNotReady => '正在取得目前位置，請稍後再試。';
+
+  @override
+  String get share_loginRequiredToComplete => '請先登入以完成分享。';
+
+  @override
+  String get share_noInternet => '無網路連線。請連線後重試。';
+
+  @override
+  String get share_nothingToShare => '沒有可分享的內容。';
+
+  @override
+  String get share_permissionDenied => '存取分享檔案時權限遭拒。';
+
+  @override
+  String get share_sentSuccess => '分享成功';
+
+  @override
+  String get share_toTitle => '分享給';
+
+  @override
+  String get share_viaApps => '透過應用程式分享';
 
   @override
   String get sheet_addGroupMember => '新增群組成員';
@@ -14165,6 +17333,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => '其他付款方式';
+
+  @override
   String get walkiePlan_payAnnualPlan => '年度計劃';
 
   @override
@@ -14224,6 +17395,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get walkiePlan_payIntervalYear => '年';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return '信用卡 ($network)';
   }
@@ -14252,6 +17426,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get walkiePlan_payMethodUpi => '銀聯支付';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -14327,6 +17506,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get walkiePlan_payTryAgain => '再試一次';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => '簽帳卡 / 信用卡';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => '透過數位錢包支付';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return '透過網路銀行 ($bank) 支付';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => '透過 UPI / 二維碼支付';
 
   @override
   String get walkiePlan_payViewPlanDetails => '查看計劃詳情';
@@ -14430,6 +17623,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get walkiePlan_razorpaySslEncrypted => '交易採用端對端 256 位元 SSL 安全加密。';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => '對講機訂閱';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => '支援的支付方式';
 
   @override
@@ -14442,6 +17638,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => '付款驗證失敗。';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => '安全路線方案';
 
   @override
   String get walkiePlan_seatAssignedSeat => '指定座位';
@@ -15695,6 +18894,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get widget_seen => '見過';
 
   @override
+  String get safety_noCoordinatesYet => '尚無座標';
+
+  @override
+  String get safeZone_changeLocationLabel => '變更位置';
+
+  @override
+  String get safeZone_radiusMetersLabel => '半徑（公尺）';
+
+  @override
+  String get safeZone_zoneActiveLabel => '區域已啟用';
+
+  @override
+  String get safety_liveMemberStatusCaps => '成員即時狀態';
+
+  @override
+  String get safeZone_searchAddressHint => '搜尋地區、地址、城市或郵遞區號...';
+
+  @override
   String widget_seenCount(int count) {
     return '($count)';
   }
@@ -15709,4 +18926,2621 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widget_userFallback => '使用者';
+
+  @override
+  String get att_active => '生效中';
+
+  @override
+  String get att_activePlan => '目前方案';
+
+  @override
+  String get att_activeSchedules => '生效中的\n排程';
+
+  @override
+  String att_allSeatsUsedMessage(int count) {
+    return '全部 $count 個席位已用完。請在下方購買額外席位，或取消勾選一位成員以進行替換。';
+  }
+
+  @override
+  String get att_allowedRadius => '允許半徑';
+
+  @override
+  String get att_amount => '金額';
+
+  @override
+  String get att_amountPaid => '實付金額';
+
+  @override
+  String get att_apply => '套用';
+
+  @override
+  String get att_assignMembers => '指派成員';
+
+  @override
+  String get att_assignMembersNow => '立即指派成員';
+
+  @override
+  String get att_attendanceDays => '考勤\n天數';
+
+  @override
+  String get att_attendanceHistory => '考勤紀錄';
+
+  @override
+  String get att_attendancePlanExpired => '考勤方案已過期';
+
+  @override
+  String get att_attendanceSubscription => '考勤訂閱';
+
+  @override
+  String att_autoPostsMinEarly(int minutes) {
+    return '提前 $minutes 分鐘自動發佈';
+  }
+
+  @override
+  String get att_avgPresent => '平均\n出席';
+
+  @override
+  String att_billingIntervalDuration(String interval, int months) {
+    return '$interval（$months 個月）';
+  }
+
+  @override
+  String get att_cancelSchedule => '取消排程';
+
+  @override
+  String get att_cancelled => '已取消';
+
+  @override
+  String get att_clearSearch => '清除搜尋';
+
+  @override
+  String get att_confirmSafeZone => '確認安全區';
+
+  @override
+  String att_couldNotLoadMembers(String error) {
+    return '無法載入成員：$error';
+  }
+
+  @override
+  String get att_couldNotStartTrial => '無法開始試用';
+
+  @override
+  String get att_couponCodeHint => '優惠碼（選填）';
+
+  @override
+  String get att_couponDiscount => '優惠券折扣';
+
+  @override
+  String get att_dailyPolls => '每日考勤投票';
+
+  @override
+  String att_dayOfTotal(int current, int total) {
+    return '第 $current 天，共 $total 天';
+  }
+
+  @override
+  String att_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+      one: '1 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_distanceKm(int count) {
+    return '$count 公里';
+  }
+
+  @override
+  String att_distanceMeters(int count) {
+    return '$count 公尺';
+  }
+
+  @override
+  String get att_ended => '已結束';
+
+  @override
+  String get att_endedHeader => '已結束';
+
+  @override
+  String att_endedOn(String date) {
+    return '結束於 $date';
+  }
+
+  @override
+  String get att_endsOn => '結束日期';
+
+  @override
+  String get att_failed => '失敗';
+
+  @override
+  String get att_failedToLoadHistory => '載入紀錄失敗';
+
+  @override
+  String get att_failedToLoadMembers => '載入成員失敗';
+
+  @override
+  String get att_failedToLoadSchedules => '載入排程失敗';
+
+  @override
+  String get att_failedToLoadSummary => '載入摘要失敗';
+
+  @override
+  String att_fixedFieldCounts(String fixed, String field) {
+    return '定點：$fixed · 外勤：$field';
+  }
+
+  @override
+  String get att_freeTrialAvailable => '可享 7 天免費試用';
+
+  @override
+  String get att_go => '前往';
+
+  @override
+  String att_goToMonth(String month) {
+    return '前往 $month';
+  }
+
+  @override
+  String get att_groupGrownBuySeats => '群組人數增加了？購買額外席位';
+
+  @override
+  String get att_locationNotFound => '找不到位置';
+
+  @override
+  String get att_locationNotFoundMessage => '找不到位置。請嘗試輸入更完整的地址或在地圖上標記。';
+
+  @override
+  String get att_manageAttendanceSeats => '管理考勤席位';
+
+  @override
+  String att_markedCount(int count) {
+    return '已標記 $count 人';
+  }
+
+  @override
+  String get att_member => '成員';
+
+  @override
+  String get att_memberSeatsLabel => '成員席位：';
+
+  @override
+  String get att_memberSeatsUpdated => '成員席位已更新！';
+
+  @override
+  String get att_memberSeatsUpdatedSuccess => '成員席位更新成功！';
+
+  @override
+  String get att_monthly => '每月';
+
+  @override
+  String get att_monthlyReportEmptyHelper => '每月成員考勤統計將顯示於此。';
+
+  @override
+  String get att_nextMonth => '下個月';
+
+  @override
+  String att_noAttendanceInMonth(String month) {
+    return '$month無考勤紀錄';
+  }
+
+  @override
+  String get att_noGroupMembersPassed => '未傳入群組成員清單。';
+
+  @override
+  String get att_noPackagesConfigured => '尚未設定考勤方案。';
+
+  @override
+  String att_noReportInMonth(String month) {
+    return '$month無報告';
+  }
+
+  @override
+  String get att_noSchedulesYet => '尚無排程';
+
+  @override
+  String get att_oneMonth => '1 個月';
+
+  @override
+  String get att_orderId => '訂單編號';
+
+  @override
+  String get att_other => '其他';
+
+  @override
+  String get att_pause => '暫停';
+
+  @override
+  String get att_paused => '已暫停';
+
+  @override
+  String att_payAndActivate(String amount) {
+    return '支付 $amount 並啟用';
+  }
+
+  @override
+  String get att_paymentCancelledOrFailed => '付款已取消或失敗';
+
+  @override
+  String get att_paymentError => '付款錯誤';
+
+  @override
+  String get att_paymentFailed => '付款失敗';
+
+  @override
+  String get att_paymentSuccessful => '付款成功！';
+
+  @override
+  String get att_pickSafeZone => '選擇安全區';
+
+  @override
+  String get att_plan => '方案';
+
+  @override
+  String att_planExpiredMessage(String planName, int seats) {
+    return '您的 $planName 方案（$seats 個席位）已過期。續訂即可恢復存取權限。';
+  }
+
+  @override
+  String get att_planNoLongerAvailable => '此方案已不再提供，請選擇新方案。';
+
+  @override
+  String get att_planRequired => '需要方案';
+
+  @override
+  String get att_planUnavailable => '方案無法使用';
+
+  @override
+  String get att_pleasePurchasePlanFirst => '請先購買方案。';
+
+  @override
+  String get att_pollsGroupedByDayHelper => '此群組中發佈的投票將按日期分組顯示於此。';
+
+  @override
+  String att_pollsSummary(int count, int liveCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個投票',
+      one: '1 個投票',
+    );
+    return '$_temp0 · $liveCount 個進行中';
+  }
+
+  @override
+  String get att_presentDays => '出席天數';
+
+  @override
+  String get att_previousMonth => '上個月';
+
+  @override
+  String att_pricePerMember(String price) {
+    return '$price / 成員';
+  }
+
+  @override
+  String get att_processing => '處理中...';
+
+  @override
+  String get att_purchaseFailed => '購買失敗';
+
+  @override
+  String att_renewSamePlanSeats(int seats) {
+    return '續訂相同方案（$seats 個席位）';
+  }
+
+  @override
+  String get att_resolvingAddress => '正在解析地址...';
+
+  @override
+  String get att_resume => '恢復';
+
+  @override
+  String get att_retryPayment => '重試付款';
+
+  @override
+  String get att_runningHeader => '進行中';
+
+  @override
+  String get att_saveSeatAssignments => '儲存席位指派';
+
+  @override
+  String get att_saving => '正在儲存...';
+
+  @override
+  String att_scheduleMarkedStatus(String status) {
+    return '排程已標記為$status。';
+  }
+
+  @override
+  String get att_scheduleUpdated => '排程已更新';
+
+  @override
+  String get att_schedules => '排程';
+
+  @override
+  String get att_schedulesEmptyHelper => '多日及每月考勤排程將顯示於此。';
+
+  @override
+  String get att_searchAreaHint => '搜尋區域、辦公室地址、城市...';
+
+  @override
+  String get att_seatLimitReached => '已達席位上限';
+
+  @override
+  String att_seatLimitReachedTopup(int count) {
+    return '已達席位上限（$count）。請在下方加購席位。';
+  }
+
+  @override
+  String att_seatTopupDescription(int count) {
+    return '考勤席位加購（$count 個席位）';
+  }
+
+  @override
+  String att_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個席位',
+      one: '1 個席位',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_seatsPurchased => '席位已購買';
+
+  @override
+  String get att_seatsUpdated => '席位已更新';
+
+  @override
+  String att_seatsUsedOfMax(int used, int max) {
+    return '已用 $used / $max 個席位';
+  }
+
+  @override
+  String att_selectPackageCurrency(String currency) {
+    return '選擇方案（$currency）';
+  }
+
+  @override
+  String get att_selectedLocation => '已選位置';
+
+  @override
+  String get att_startTrial => '開始試用';
+
+  @override
+  String get att_startsOn => '開始日期';
+
+  @override
+  String get att_status => '狀態';
+
+  @override
+  String get att_subscriptionActivated => '訂閱已啟用';
+
+  @override
+  String get att_subscriptionActivatedMessage => '考勤訂閱已啟用！';
+
+  @override
+  String get att_subscriptionNowActive => '您的考勤訂閱現已生效。';
+
+  @override
+  String att_subtotalSeats(int seats, String price) {
+    return '小計（$seats × $price）';
+  }
+
+  @override
+  String get att_tapMapOrDragPin => '點擊地圖或拖動圖釘以調整位置';
+
+  @override
+  String get att_topUp => '加購';
+
+  @override
+  String get att_totalPayable => '應付總額';
+
+  @override
+  String get att_trialActivated => '試用已啟用';
+
+  @override
+  String get att_trialActivatedMessage => '7 天免費考勤試用已啟用！';
+
+  @override
+  String get att_trialStartedMessage => '7 天免費考勤試用已開始！';
+
+  @override
+  String get att_tryGroupAttendanceFree => '在此群組免費試用 7 天群組考勤功能。';
+
+  @override
+  String att_untilTime(String time) {
+    return '截至 $time';
+  }
+
+  @override
+  String get att_updateFailed => '更新失敗';
+
+  @override
+  String get att_useCurrentLocation => '使用目前位置';
+
+  @override
+  String get att_validTill => '有效期限至';
+
+  @override
+  String get att_verificationFailed => '驗證失敗';
+
+  @override
+  String att_verificationFailedMessage(String error) {
+    return '驗證失敗：$error';
+  }
+
+  @override
+  String safeZone_activatedStatusMsg(String name) {
+    return '$name 已啟用。';
+  }
+
+  @override
+  String get safeZone_activatedTitle => '安全區已啟用';
+
+  @override
+  String get safeZone_activeAlways247 => '24/7 全天候生效（始終）';
+
+  @override
+  String get safeZone_activeDuringHours => '於選定時段內生效';
+
+  @override
+  String get safeZone_activeTimeSchedule => '生效時間排程';
+
+  @override
+  String get safeZone_alwaysActive247 => '24/7 全天候生效';
+
+  @override
+  String get safeZone_areaProtection => '安全區（區域防護）';
+
+  @override
+  String safeZone_assignedBy(String admin) {
+    return '由 $admin 指派的安全區';
+  }
+
+  @override
+  String get safeZone_assignedYou => '為您指派了一個安全區';
+
+  @override
+  String get safeZone_badgeCaps => '安全區';
+
+  @override
+  String get safeZone_centerDragTitle => '區域中心（拖動移動）';
+
+  @override
+  String get safeZone_circle => '圓形';
+
+  @override
+  String safeZone_circleRadius(String radius) {
+    return '圓形（$radius）';
+  }
+
+  @override
+  String safeZone_circleSummary(String radius) {
+    return '圓形 • $radius';
+  }
+
+  @override
+  String safeZone_cornerDragTitle(int number) {
+    return '頂點 $number（拖動移動）';
+  }
+
+  @override
+  String safeZone_cornerLabel(int number) {
+    return '頂點 $number';
+  }
+
+  @override
+  String get safeZone_createTitle => '建立安全區';
+
+  @override
+  String get safeZone_current => '目前';
+
+  @override
+  String safeZone_deleteConfirmMsg(String name) {
+    return '確定要刪除「$name」嗎？即時監控將立即停止。';
+  }
+
+  @override
+  String get safeZone_deleteTitle => '刪除安全區？';
+
+  @override
+  String safeZone_deletedMsg(String name) {
+    return '$name 已刪除。';
+  }
+
+  @override
+  String get safeZone_deletedTitle => '安全區已刪除';
+
+  @override
+  String get safeZone_dragPinToMove => '• 拖動圖釘以移動';
+
+  @override
+  String safeZone_endTimeValue(String time) {
+    return '結束 $time';
+  }
+
+  @override
+  String get safeZone_featureCirclePolygonDesc =>
+      '繪製 50 公尺以上的圓形區域或自訂多邊形範圍，並支援選用的生效時間排程。';
+
+  @override
+  String get safeZone_featureCirclePolygonTitle => '安全區（圓形與多邊形）';
+
+  @override
+  String get safeZone_liveAlert => '安全區即時警報';
+
+  @override
+  String get safeZone_monitoringCaps => '監控中';
+
+  @override
+  String get safeZone_noMembersRefresh => '找不到成員。下拉重新整理或檢查您的群組。';
+
+  @override
+  String get safeZone_noneForFilter => '此篩選條件下找不到安全區。';
+
+  @override
+  String safeZone_pausedStatusMsg(String name) {
+    return '$name 已暫停。';
+  }
+
+  @override
+  String get safeZone_polygon => '多邊形';
+
+  @override
+  String get safeZone_polygonBoundaryTitle => '多邊形邊界';
+
+  @override
+  String safeZone_polygonCorners(int count) {
+    return '多邊形（$count 個頂點）';
+  }
+
+  @override
+  String safeZone_polygonCornersSummary(int count) {
+    return '多邊形 • $count 個頂點';
+  }
+
+  @override
+  String safeZone_polygonCount(int count) {
+    return '多邊形（$count）';
+  }
+
+  @override
+  String get safeZone_polygonMinCornersMsg => '請在地圖上至少點擊 3 個頂點。';
+
+  @override
+  String safeZone_polygonPts(int count) {
+    return '多邊形（$count 個點）';
+  }
+
+  @override
+  String get safeZone_scheduleEnabledLabel => '已啟用排程';
+
+  @override
+  String get safeZone_scheduleOptionalHint => '選填。關閉則保持該區域 24/7 全天候生效。';
+
+  @override
+  String get safeZone_searchAreaHint => '搜尋地區、城市或郵遞區號';
+
+  @override
+  String get safeZone_selectGroupCaps => '選擇群組';
+
+  @override
+  String get safeZone_selectMemberCaps => '選擇成員';
+
+  @override
+  String get safeZone_setZone => '設定區域';
+
+  @override
+  String safeZone_startTimeValue(String time) {
+    return '開始 $time';
+  }
+
+  @override
+  String get safeZone_statusInside => '在安全區內';
+
+  @override
+  String get safeZone_statusOutside => '在安全區外';
+
+  @override
+  String get safeZone_stepReview => '檢視';
+
+  @override
+  String get safeZone_stepSchedule => '排程';
+
+  @override
+  String get safeZone_stepZone => '區域';
+
+  @override
+  String get safeZone_summaryAlertTriggerDesc => '成員離開區域時通知管理員';
+
+  @override
+  String get safeZone_summaryBoundary => '邊界';
+
+  @override
+  String get safeZone_summaryLocation => '位置';
+
+  @override
+  String safeZone_tabZonesCount(int count) {
+    return '區域 ($count)';
+  }
+
+  @override
+  String get safeZone_tapMapAddCorners => '點擊地圖新增頂點 • 拖動標記以移動';
+
+  @override
+  String get safeZone_updatedSuccessMsg => '安全區更新成功。';
+
+  @override
+  String get safeZone_updatedTitle => '安全區已更新';
+
+  @override
+  String get safeZone_zoneDetailsCaps => '區域詳情';
+
+  @override
+  String get safeZone_zoneNameHint => '例如：台北辦公室、家';
+
+  @override
+  String get safeZone_zoneNameLabel => '區域名稱';
+
+  @override
+  String get safeZone_zoneNameOptional => '區域名稱（選填）';
+
+  @override
+  String get safeZone_zoneRadius => '區域半徑';
+
+  @override
+  String get safety_accept => '接受';
+
+  @override
+  String get safety_acceptedTitle => '已接受';
+
+  @override
+  String safety_acceptedTrackingMsg(String name) {
+    return '已啟用「$name」的即時追蹤。';
+  }
+
+  @override
+  String get safety_activating => '正在啟用...';
+
+  @override
+  String get safety_activatingTrial => '正在啟用 7 天免費試用...';
+
+  @override
+  String safety_activeDaysLeft(int days) {
+    return '生效中（剩餘 $days 天）';
+  }
+
+  @override
+  String get safety_admin => '管理員';
+
+  @override
+  String safety_amountSaved(String amount) {
+    return '已省 $amount';
+  }
+
+  @override
+  String get safety_apply => '套用';
+
+  @override
+  String safety_assignedByCaps(String admin) {
+    return '由 $admin 指派';
+  }
+
+  @override
+  String safety_assignedMonitorsDesc(int count) {
+    return '您有 $count 個被指派的監控任務。點擊「檢視全部」查看詳情。';
+  }
+
+  @override
+  String get safety_assignedRouteYou => '為您指派了一條安全路線';
+
+  @override
+  String safety_assignedToYouCount(int count) {
+    return '指派給您 ($count)';
+  }
+
+  @override
+  String get safety_buyNow => '立即購買';
+
+  @override
+  String get safety_cancelRouteBtn => '取消路線';
+
+  @override
+  String safety_cancelRouteConfirmMsg(String name) {
+    return '確定要取消「$name」嗎？即時路線監控將停止。';
+  }
+
+  @override
+  String get safety_cancelRouteTitle => '取消安全路線？';
+
+  @override
+  String get safety_centerMapOnMember => '將地圖置中至成員位置';
+
+  @override
+  String get safety_checkout => '結帳';
+
+  @override
+  String get safety_compareAdminLiveView => '管理員即時檢視';
+
+  @override
+  String get safety_compareAll => '全部比較';
+
+  @override
+  String get safety_compareDeviationAlerts => '偏離警報';
+
+  @override
+  String get safety_compareEntryExitAlerts => '進出區域警報';
+
+  @override
+  String get safety_compareFeature => '功能';
+
+  @override
+  String get safety_compareGroupWide => '全群組';
+
+  @override
+  String get safety_compareMembers => '成員';
+
+  @override
+  String get safety_comparePersonal => '個人';
+
+  @override
+  String safety_comparePriceInterval(String interval) {
+    return '價格 / $interval';
+  }
+
+  @override
+  String get safety_compareSafeRoutes => '安全路線';
+
+  @override
+  String get safety_compareSafeZones => '安全區';
+
+  @override
+  String get safety_completeBtn => '完成';
+
+  @override
+  String safety_consentStatus(String status) {
+    return '同意狀態：$status';
+  }
+
+  @override
+  String get safety_coordinatesLabel => '座標';
+
+  @override
+  String safety_corridorMeters(int meters) {
+    return '走廊 $meters 公尺';
+  }
+
+  @override
+  String safety_couponApplied(String code) {
+    return '已套用 $code';
+  }
+
+  @override
+  String safety_couponLabel(String code) {
+    return '優惠券 $code';
+  }
+
+  @override
+  String get safety_createdByYouCaps => '由您建立';
+
+  @override
+  String safety_daysAgoShort(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String safety_declinedItemMsg(String name) {
+    return '您已拒絕「$name」。';
+  }
+
+  @override
+  String get safety_declinedTitle => '已拒絕';
+
+  @override
+  String safety_declinedTrackingMsg(String name) {
+    return '您已拒絕「$name」的追蹤。';
+  }
+
+  @override
+  String get safety_defaultFeatureAlerts => '即時警報';
+
+  @override
+  String get safety_defaultFeatureMonitoring => '即時監控';
+
+  @override
+  String get safety_deviationLimitMetersLabel => '偏離限制（公尺，最少 50）';
+
+  @override
+  String get safety_dismiss => '關閉';
+
+  @override
+  String get safety_enterCouponError => '請輸入優惠碼';
+
+  @override
+  String get safety_expired => '已過期';
+
+  @override
+  String get safety_faqGroupSeats => '之後可以增加更多席位嗎？可以，您隨時可以在訂閱中管理席位。';
+
+  @override
+  String get safety_faqSinglePlan => '單人方案適合誰？適合在單一帳號上進行個人安全監控。';
+
+  @override
+  String get safety_faqTaxes => '價格是否含稅？適用的 GST 稅費將於付款前的結帳頁面計算。';
+
+  @override
+  String get safety_featureConsentDesc => '成員可接受或拒絕請求；3 次定位防抖過濾有效防止誤報。';
+
+  @override
+  String get safety_featureConsentTitle => '同意機制與智慧警報';
+
+  @override
+  String get safety_featureLiveMapDesc =>
+      '在地圖上即時查看移動軌跡與狀態（區域內、區域外、路線中、已偏離、已抵達）。';
+
+  @override
+  String get safety_featureLiveMapTitle => '即時追蹤地圖';
+
+  @override
+  String get safety_featureRouteModesDesc => '支援開車、機車、步行、騎行或自訂途經點走廊追蹤，並提供偏離警報。';
+
+  @override
+  String get safety_featureRouteModesTitle => '安全路線（5 種模式 + 自訂）';
+
+  @override
+  String get safety_filterAll => '全部';
+
+  @override
+  String get safety_filterAssignedToMe => '指派給我的';
+
+  @override
+  String get safety_filterCreatedByMe => '我建立的';
+
+  @override
+  String get safety_freeTrialDetails => '免費試用詳情';
+
+  @override
+  String get safety_freeTrialTitle => '免費試用';
+
+  @override
+  String get safety_geofencesSubtitle => '地理圍欄、即時路線走廊與即時警報';
+
+  @override
+  String get safety_getGroup => '取得群組版';
+
+  @override
+  String get safety_getSingle => '取得單人版';
+
+  @override
+  String get safety_groupMembersSeats => '群組成員（席位）';
+
+  @override
+  String get safety_groupPlan => '群組方案';
+
+  @override
+  String get safety_groupPlanCaps => '群組方案';
+
+  @override
+  String get safety_gstIncluded => '已含 GST';
+
+  @override
+  String safety_gstPercent(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get safety_heroDesc => '透過即時地圖追蹤、自訂邊界與基於同意的監控，保護員工、外勤人員及家人的安全。';
+
+  @override
+  String safety_hoursAgoShort(int count) {
+    return '$count 小時前';
+  }
+
+  @override
+  String get safety_howManyMembers => '需要追蹤多少名成員？';
+
+  @override
+  String get safety_howRoute1 => '1. 在地圖上設定起點和終點路線。';
+
+  @override
+  String get safety_howRoute2 => '2. 為您自己或群組成員指派席位。';
+
+  @override
+  String get safety_howRoute3 => '3. 當有人偏離路線時，立即接收偏離警報。';
+
+  @override
+  String get safety_howZone1 => '1. 在地圖上繪製或選擇安全區地理圍欄。';
+
+  @override
+  String get safety_howZone3 => '3. 立即接收進入和離開通知。';
+
+  @override
+  String get safety_keepBtn => '保留';
+
+  @override
+  String get safety_liveMemberRouteStatus => '成員即時路線狀態';
+
+  @override
+  String safety_liveTrackingNowEnabledMsg(String name) {
+    return '現已為「$name」啟用即時追蹤。';
+  }
+
+  @override
+  String get safety_markAsRead => '標為已讀';
+
+  @override
+  String safety_memberNumber(int id) {
+    return '成員 #$id';
+  }
+
+  @override
+  String safety_minutesAgoShort(int count) {
+    return '$count 分鐘前';
+  }
+
+  @override
+  String safety_monitoredMembersCount(int count) {
+    return '受監控成員 ($count)';
+  }
+
+  @override
+  String get safety_nextReviewPay => '下一步：檢視與付款';
+
+  @override
+  String get safety_noAlertLogs => '尚無警報紀錄。';
+
+  @override
+  String get safety_noPingYet => '尚無定位訊號';
+
+  @override
+  String get safety_noPlansAvailable => '目前選擇尚無可用方案。';
+
+  @override
+  String get safety_noRoutesForFilter => '此篩選條件下找不到安全路線。';
+
+  @override
+  String get safety_now => '剛剛';
+
+  @override
+  String get safety_openZoneAndRoute => '開啟安全區與路線';
+
+  @override
+  String get safety_openingPayment => '正在開啟付款頁面...';
+
+  @override
+  String get safety_orderSummaryTitle => '訂單摘要';
+
+  @override
+  String get safety_origin => '起點';
+
+  @override
+  String get safety_paidPlansDesc => '需要更多席位或無限監控？比較方案與價格';
+
+  @override
+  String get safety_paidPlansTitle => '單人與群組付費方案';
+
+  @override
+  String get safety_paused => '已暫停';
+
+  @override
+  String safety_payAmount(String amount) {
+    return '支付 $amount';
+  }
+
+  @override
+  String get safety_paymentCancelledMsg => '付款在完成前已取消。';
+
+  @override
+  String get safety_paymentErrorTitle => '付款錯誤';
+
+  @override
+  String get safety_paymentFailedMsg => '無法完成付款，請重試。';
+
+  @override
+  String get safety_paymentNetworkMsg => '付款過程中發生網路問題，請重試。';
+
+  @override
+  String get safety_perSeatPlusGst => '每席位 · + GST';
+
+  @override
+  String safety_perSeatPrice(String price) {
+    return '$price/席位';
+  }
+
+  @override
+  String get safety_plansSubtitle => '比較並選擇您的方案';
+
+  @override
+  String get safety_plansTitle => '安全方案與價格';
+
+  @override
+  String get safety_plusGst => '+ GST';
+
+  @override
+  String safety_privateModeMobile(String mobile) {
+    return '$mobile • 隱私模式';
+  }
+
+  @override
+  String get safety_promoCodeHint => '有優惠碼？在此輸入';
+
+  @override
+  String get safety_realTimeMonitoring => '即時安全監控';
+
+  @override
+  String get safety_refreshLiveLocation => '重新整理即時位置';
+
+  @override
+  String get safety_reject => '拒絕';
+
+  @override
+  String get safety_removing => '正在移除';
+
+  @override
+  String safety_routeAssignedBy(String admin) {
+    return '由 $admin 指派的安全路線';
+  }
+
+  @override
+  String get safety_routeDetailsEditTitle => '安全路線詳情與編輯';
+
+  @override
+  String get safety_routeLiveAlert => '安全路線即時警報';
+
+  @override
+  String safety_routeMarkedAsMsg(String name, String status) {
+    return '已將 $name 標記為$status。';
+  }
+
+  @override
+  String get safety_routeNameLabel => '路線名稱';
+
+  @override
+  String get safety_routeUpdatedSuccessMsg => '安全路線更新成功。';
+
+  @override
+  String get safety_routeUpdatedTitle => '安全路線已更新';
+
+  @override
+  String get safety_safeMonitor => '安全監控';
+
+  @override
+  String get safety_safeRouteProtection => '安全路線（路線防護）';
+
+  @override
+  String get safety_saveChanges => '儲存變更';
+
+  @override
+  String get safety_savedItemsSubtitle => '管理已建立的安全區、安全路線與警報';
+
+  @override
+  String get safety_savedItemsTitle => '區域、路線與警報紀錄';
+
+  @override
+  String get safety_searchLocalityHint => '搜尋地區、街道、城市、省份、郵遞區號...';
+
+  @override
+  String safety_seatsCount(int count) {
+    return '$count 個席位';
+  }
+
+  @override
+  String safety_seatsEdit(int count) {
+    return '$count 個席位 · 編輯';
+  }
+
+  @override
+  String safety_secondsAgo(int count) {
+    return '$count 秒前';
+  }
+
+  @override
+  String get safety_securedAppleIap => '由 Apple 應用程式內購買提供安全保障';
+
+  @override
+  String get safety_securedRazorpay => 'UPI、銀行卡與網路銀行 · 由 Razorpay 提供安全保障';
+
+  @override
+  String get safety_selectNewRoute => '選擇新路線';
+
+  @override
+  String get safety_selectPlan => '選擇方案';
+
+  @override
+  String get safety_selectStart => '選擇起點';
+
+  @override
+  String safety_selectedLocation(String location) {
+    return '已選：$location';
+  }
+
+  @override
+  String get safety_sevenDayFreeTrialCta => '7 天免費試用 ›';
+
+  @override
+  String get safety_sevenDaysFree => '7 天免費';
+
+  @override
+  String get safety_singleUserCaps => '單一使用者';
+
+  @override
+  String get safety_startFreeTrial => '開始免費試用';
+
+  @override
+  String get safety_startSevenDayTrial => '開始 7 天免費試用';
+
+  @override
+  String get safety_statusArrived => '已抵達目的地';
+
+  @override
+  String get safety_statusCancelled => '已取消';
+
+  @override
+  String get safety_statusCompleted => '已完成';
+
+  @override
+  String safety_statusDeviatedMeters(int meters) {
+    return '已偏離（偏離路線 $meters 公尺）';
+  }
+
+  @override
+  String get safety_statusLabel => '狀態';
+
+  @override
+  String get safety_statusOffRoute => '已偏離路線';
+
+  @override
+  String get safety_statusOnRoute => '在路線上';
+
+  @override
+  String get safety_statusWaitingGps => '正在等待 GPS 訊號';
+
+  @override
+  String get safety_stepPlan => '方案';
+
+  @override
+  String get safety_stepReviewAndPay => '檢視與付款';
+
+  @override
+  String get safety_stepSeats => '席位';
+
+  @override
+  String safety_subtotalSeats(int count) {
+    return '小計（$count 個席位）';
+  }
+
+  @override
+  String get safety_subtotalSingle => '小計（1 位使用者）';
+
+  @override
+  String safety_tabAlertsCount(int count) {
+    return '警報 ($count)';
+  }
+
+  @override
+  String get safety_tabFaq => '常見問題';
+
+  @override
+  String get safety_tabFeatures => '功能特點';
+
+  @override
+  String get safety_tabHowItWorks => '運作方式';
+
+  @override
+  String safety_tabRoutesCount(int count) {
+    return '路線 ($count)';
+  }
+
+  @override
+  String get safety_tapForLiveMap => '點擊查看即時地圖';
+
+  @override
+  String get safety_tapToFocus => '點擊聚焦';
+
+  @override
+  String get safety_timeLabel => '時間';
+
+  @override
+  String get safety_total => '總計';
+
+  @override
+  String get safety_totalPayable => '應付總額';
+
+  @override
+  String get safety_trackingDeclinedByUser => '使用者已拒絕追蹤';
+
+  @override
+  String safety_trackingDeclinedDesc(String feature) {
+    return '使用者已拒絕此$feature的追蹤請求。';
+  }
+
+  @override
+  String get safety_trialActivatedMsg => '您的 7 天安全區與安全路線免費試用現已啟用。';
+
+  @override
+  String get safety_trialActivatedTitle => '免費試用已啟用';
+
+  @override
+  String safety_trialActiveDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '7 天免費試用生效中（剩餘 $days 天）',
+      one: '7 天免費試用生效中（剩餘 1 天）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safety_trialBullet1 => '7 天免費使用安全區與安全路線功能';
+
+  @override
+  String get safety_trialBullet2 => '最多建立 2 個有效監控並追蹤最多 2 名成員';
+
+  @override
+  String get safety_trialBullet3 => '包含即時地圖追蹤、接受/拒絕同意機制與推播警報';
+
+  @override
+  String get safety_trialOverviewSubtitle => '7 天免費試用與功能概覽';
+
+  @override
+  String safety_trialStartedMsg(String feature) {
+    return '已為 $feature 啟用 7 天免費試用。';
+  }
+
+  @override
+  String get safety_trialStartedTitle => '試用已開始';
+
+  @override
+  String get safety_trialUsed => '7 天免費試用已用完 — 請在下方選擇方案';
+
+  @override
+  String get safety_unreadCaps => '未讀';
+
+  @override
+  String safety_updatedAgo(String time) {
+    return '$time前更新';
+  }
+
+  @override
+  String get safety_viewDetails => '查看詳情';
+
+  @override
+  String get safety_viewLiveMap => '查看即時地圖';
+
+  @override
+  String get safety_viewPlansUpgrade => '查看方案與升級';
+
+  @override
+  String get safety_waitingAcceptanceDesc => '一旦使用者接受此請求，即時位置將自動顯示。';
+
+  @override
+  String get safety_waitingInitialGps => '正在等待受監控成員的初始 GPS 資料...';
+
+  @override
+  String get safety_waitingUserAcceptance => '等待使用者接受';
+
+  @override
+  String get safety_whatYouGet => '包含權益';
+
+  @override
+  String get safety_zoneAndRouteTitle => '安全區與安全路線';
+
+  @override
+  String get safety_liveTrackingCaps => '即時追蹤';
+
+  @override
+  String get safety_reconnectingCaps => '正在重新連線...';
+
+  @override
+  String get safety_routeBadgeCaps => '安全路線';
+
+  @override
+  String banner_aadhaarAlreadyVerified(String masked) {
+    return '✓ Aadhaar 已驗證（$masked）';
+  }
+
+  @override
+  String get banner_aadhaarOtpMcmc => 'Aadhaar 驗證碼 + MCMC 證書';
+
+  @override
+  String get banner_aadhaarVerifiedChip => '✓ Aadhaar 已驗證';
+
+  @override
+  String get banner_aadhaarVerifiedDigilocker => '✓ 已透過 DigiLocker 驗證 Aadhaar';
+
+  @override
+  String banner_aadhaarVerifiedDigilockerMasked(String masked) {
+    return '✓ 已透過 DigiLocker 驗證 Aadhaar（$masked）';
+  }
+
+  @override
+  String banner_aadhaarVerifiedMcmcPending(String masked) {
+    return 'Aadhaar 已驗證（$masked）。MCMC 證書正等待管理員核准。';
+  }
+
+  @override
+  String get banner_allDoneStatus => '全部完成！以下是您的狀態：';
+
+  @override
+  String get banner_allDoneVerified => '全部完成！您已通過驗證。';
+
+  @override
+  String get banner_allGroups => '所有群組';
+
+  @override
+  String get banner_allowedFileTypes => 'PDF、JPG、JPEG、PNG 或 WEBP';
+
+  @override
+  String banner_alreadySelectedMessage(String label) {
+    return '$label 已在您的清單中。';
+  }
+
+  @override
+  String get banner_alreadySelectedTitle => '已選擇';
+
+  @override
+  String get banner_anySlide1To7 => '第 1–7 頁任意輪播位';
+
+  @override
+  String get banner_approx5Sec => '約 5 秒';
+
+  @override
+  String get banner_attachBusinessDocPrompt => '最後一步：請附上您的企業登記文件。';
+
+  @override
+  String get banner_attachIdDocPrompt => '最後一步：請附上您的身分證件。';
+
+  @override
+  String get banner_attachIdOrBusinessDocPrompt => '最後一步：請附上您的身分證件或企業文件。';
+
+  @override
+  String get banner_attachMcmcPrompt => '最後一步：請附上您的 MCMC 預認證證書。';
+
+  @override
+  String get banner_backToHome => '返回首頁';
+
+  @override
+  String get banner_bannerAdPlans => '橫幅廣告方案';
+
+  @override
+  String get banner_bestValue => '超值推薦';
+
+  @override
+  String banner_bookPlanWithPrice(String planName, String price) {
+    return '預訂 $planName · $price';
+  }
+
+  @override
+  String get banner_businessCompany => '企業 / 公司';
+
+  @override
+  String get banner_businessGstin => '企業（GSTIN）';
+
+  @override
+  String banner_businessGstinWithName(String name) {
+    return '企業（GSTIN）· $name';
+  }
+
+  @override
+  String get banner_businessOrBrand => '企業或品牌';
+
+  @override
+  String get banner_cancelDraft => '取消草稿';
+
+  @override
+  String get banner_cancelDraftFailedTitle => '取消草稿失敗';
+
+  @override
+  String banner_cancelDraftMessage(String title, int slot) {
+    return '要取消第 $slot 輪播位上的「$title」嗎？這將釋放未付款的草稿廣告位。';
+  }
+
+  @override
+  String get banner_cancelDraftTitle => '取消未付款草稿？';
+
+  @override
+  String get banner_cancelUnpaidDraft => '取消未付款草稿';
+
+  @override
+  String get banner_changeType => '變更類型';
+
+  @override
+  String get banner_checkStatus => '檢查狀態';
+
+  @override
+  String get banner_chooseAgainWhoRunning => '好的，請重新選擇：誰在投放此廣告？';
+
+  @override
+  String get banner_chooseDurationSlide => '選擇投放時長與首頁輪播位';
+
+  @override
+  String get banner_chooseNewImageOptional => '選擇新圖片（選填）';
+
+  @override
+  String get banner_cityWiseSlides => '按城市 · 輪播位 9–11';
+
+  @override
+  String get banner_claimRefund => '申請退款';
+
+  @override
+  String get banner_claimRefundMessage =>
+      '這將為您被拒絕的橫幅廣告發起 Razorpay 退款並釋放已預訂的廣告位。';
+
+  @override
+  String get banner_claimRefundTitle => '申請退款？';
+
+  @override
+  String banner_confirmLocationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '確認 $count 個位置',
+      one: '確認 1 個位置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_confirmRefund => '確認退款';
+
+  @override
+  String get banner_constituencyRequiredMessage => '必須填寫選舉 / 選區名稱';
+
+  @override
+  String get banner_constituencyRequiredTitle => '需要填寫選區';
+
+  @override
+  String banner_dateRange(String start, String end) {
+    return '$start 至 $end';
+  }
+
+  @override
+  String banner_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+      one: '1 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_daysUpper => '天';
+
+  @override
+  String get banner_digilockerLaunchFailed => 'DigiLocker 啟動失敗';
+
+  @override
+  String get banner_digilockerNotCompleted => 'DigiLocker 驗證尚未完成';
+
+  @override
+  String get banner_digilockerRequiredMessage => '請先透過 DigiLocker 驗證您的 Aadhaar';
+
+  @override
+  String get banner_digilockerRequiredTitle => '需要 DigiLocker 驗證';
+
+  @override
+  String get banner_digilockerUrlFailed => '取得 DigiLocker 連結失敗';
+
+  @override
+  String banner_docVerifiedDigilocker(String docType) {
+    return '✓ 已透過 DigiLocker 驗證 $docType';
+  }
+
+  @override
+  String banner_docVerifiedDigilockerMasked(String docType, String masked) {
+    return '✓ 已透過 DigiLocker 驗證 $docType（$masked）';
+  }
+
+  @override
+  String get banner_documentRequiredMessage => '請上傳您的身分證件或企業文件';
+
+  @override
+  String get banner_documentRequiredTitle => '需要上傳文件';
+
+  @override
+  String banner_doneCount(int count) {
+    return '完成 ($count)';
+  }
+
+  @override
+  String get banner_draftCancelledMessage => '未付款的橫幅廣告草稿已取消，廣告位已釋放。';
+
+  @override
+  String get banner_draftCancelledTitle => '草稿已取消';
+
+  @override
+  String get banner_editAndResubmit => '編輯並重新提交';
+
+  @override
+  String get banner_editResubmitFree => '編輯並重新提交（免費）';
+
+  @override
+  String get banner_enter15DigitGstin => '太好了！請輸入您的 15 位 GSTIN。';
+
+  @override
+  String get banner_enterBusinessNameOptional => '請輸入您的企業名稱（選填）。';
+
+  @override
+  String get banner_enterConstituencyPrompt => '請輸入選舉 / 選區名稱。';
+
+  @override
+  String get banner_enterConstituencyResubmit => '請輸入選舉 / 選區名稱以重新提交 MCMC。';
+
+  @override
+  String get banner_enterFullNamePrompt => '請輸入您的全名。';
+
+  @override
+  String get banner_enterPartyPrompt => '請輸入政黨名稱（或點擊「無黨籍」）。';
+
+  @override
+  String get banner_enterValid15Gstin => '請輸入有效的 15 位 GSTIN';
+
+  @override
+  String get banner_filterAll => '全部';
+
+  @override
+  String banner_foundWithName(String name) {
+    return '✓ 已找到\n$name';
+  }
+
+  @override
+  String get banner_fullNameRequiredMessage => '必須填寫全名';
+
+  @override
+  String get banner_fullNameRequiredTitle => '需要填寫全名';
+
+  @override
+  String get banner_globalSlides => '全球 · 輪播位 1–5';
+
+  @override
+  String get banner_gstinVerificationFailed => 'GSTIN 驗證失敗';
+
+  @override
+  String get banner_gstinVerified => '✓ GSTIN 已驗證';
+
+  @override
+  String get banner_hintAttachFile => '附加檔案…';
+
+  @override
+  String get banner_hintChooseOption => '請在上方選擇一個選項…';
+
+  @override
+  String get banner_hintEnterBusinessName => '輸入企業名稱…';
+
+  @override
+  String get banner_hintEnterConstituency => '輸入選區…';
+
+  @override
+  String get banner_hintEnterFullName => '輸入全名…';
+
+  @override
+  String get banner_hintEnterGstin => '輸入 15 位 GSTIN…';
+
+  @override
+  String get banner_hintEnterPan => '輸入 10 位 PAN…';
+
+  @override
+  String get banner_hintEnterParty => '輸入政黨名稱…';
+
+  @override
+  String get banner_hintUseDigilocker => '請使用上方的 DigiLocker 按鈕…';
+
+  @override
+  String get banner_hintVerificationComplete => '驗證完成';
+
+  @override
+  String banner_inclGst(String amount) {
+    return '含 $amount GST';
+  }
+
+  @override
+  String banner_incompleteAddressMessage(String scope) {
+    return '此圖釘位置未偵測到$scope。請稍微移動地圖圖釘。';
+  }
+
+  @override
+  String get banner_incompleteAddressTitle => '地址不完整';
+
+  @override
+  String get banner_independent => '無黨籍';
+
+  @override
+  String get banner_instantCheckGstin => '使用 GSTIN 即時驗證';
+
+  @override
+  String get banner_internationalBusiness => '國際企業';
+
+  @override
+  String get banner_invalidGstinMessage => '它以 2 位數的邦代碼開頭，例如 27。';
+
+  @override
+  String get banner_invalidGstinTitle => '此 GSTIN 格式似乎不正確';
+
+  @override
+  String get banner_invalidPanMessage => '請輸入有效的 10 位 PAN（例如 ABCDE1234F）';
+
+  @override
+  String get banner_invalidPanTitle => '此 PAN 格式似乎不正確';
+
+  @override
+  String get banner_keep => '保留';
+
+  @override
+  String get banner_kycHeaderSubtitle => '由 Cashfree 提供安全保障';
+
+  @override
+  String get banner_kycHeaderTitle => 'FG Verify';
+
+  @override
+  String get banner_kycSubmittedAdminPending => '您的 KYC 資訊已提交，正在等待管理員核准。';
+
+  @override
+  String get banner_kycSubmittedPending => 'KYC 已提交 · 等待審核';
+
+  @override
+  String get banner_locationDisabledMessage => '請開啟 GPS / 定位服務以跳轉至目前位置。';
+
+  @override
+  String get banner_locationDisabledTitle => '定位未開啟';
+
+  @override
+  String banner_locationLimitMessage(int count, String scope) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此方案最多允許選擇 $count 個$scope位置。',
+      one: '此方案最多允許選擇 1 個$scope位置。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_locationLimitTitle => '已達位置數量上限';
+
+  @override
+  String get banner_locationNotFoundMessage => '無法解析該地點的座標。';
+
+  @override
+  String get banner_locationNotFoundTitle => '找不到位置';
+
+  @override
+  String get banner_locationPermissionDeniedMessage =>
+      '定位權限已被拒絕。請在應用程式設定中開啟以使用 GPS。';
+
+  @override
+  String get banner_locationWise => '按區域';
+
+  @override
+  String get banner_locked => '已鎖定';
+
+  @override
+  String get banner_longerPlansCostLess => '時長越長的方案，日均費用越低。';
+
+  @override
+  String get banner_longerPlansSaveMore => '時長越長的方案每日更省錢，且能提升曝光度。';
+
+  @override
+  String get banner_mcmcRequiredMessage => '請上傳 MCMC 預認證文件';
+
+  @override
+  String get banner_mcmcRequiredTitle => '需要 MCMC 證書';
+
+  @override
+  String banner_metaPaidInReview(String details) {
+    return '$details。已付款。我們會在橫幅上線前進行審核。';
+  }
+
+  @override
+  String get banner_moveMapToSelect => '移動地圖以選擇位置';
+
+  @override
+  String get banner_myAds => '我的廣告';
+
+  @override
+  String get banner_myBannerAds => '我的橫幅廣告';
+
+  @override
+  String get banner_myBusinessGstin => '我的企業（GSTIN）';
+
+  @override
+  String get banner_myShort => '我的';
+
+  @override
+  String get banner_myselfPanAadhaar => '本人（PAN / Aadhaar）';
+
+  @override
+  String get banner_newImageSelected => '已選擇新圖片';
+
+  @override
+  String get banner_noAdsYet => '這裡還沒有廣告';
+
+  @override
+  String get banner_noPlansAvailable => '目前沒有可用的橫幅廣告方案。';
+
+  @override
+  String banner_noResultsForQuery(String query) {
+    return '找不到與「$query」相符的位置。請嘗試附近的城市或郵遞區號。';
+  }
+
+  @override
+  String get banner_noResultsTitle => '無結果';
+
+  @override
+  String get banner_openDigilocker => '開啟 DigiLocker';
+
+  @override
+  String get banner_panVerificationFailed => 'PAN 驗證失敗';
+
+  @override
+  String get banner_panVerified => '✓ PAN 已驗證';
+
+  @override
+  String get banner_paymentSuccessSubtitle => '您的橫幅廣告已提交\n管理員核准。上線後我們\n會立即通知您。';
+
+  @override
+  String get banner_paymentSuccessTitle => '付款成功！';
+
+  @override
+  String get banner_pendingAdminApprovalTitle => '等待管理員核准';
+
+  @override
+  String banner_perDayPrice(String price) {
+    return '$price/天';
+  }
+
+  @override
+  String get banner_permissionRequiredTitle => '需要權限';
+
+  @override
+  String banner_personalDocType(String docType) {
+    return '個人（$docType）';
+  }
+
+  @override
+  String get banner_personalIndividual => '個人';
+
+  @override
+  String get banner_personalLabel => '個人';
+
+  @override
+  String get banner_personalPan => '個人（PAN）';
+
+  @override
+  String banner_personalPanWithName(String name) {
+    return '個人（PAN）· $name';
+  }
+
+  @override
+  String banner_pickScopeOnMap(String scope) {
+    return '在 Google 地圖上選擇$scope';
+  }
+
+  @override
+  String get banner_pincodeWiseSlides => '按郵遞區號 · 輪播位 12–14';
+
+  @override
+  String banner_planNameAndDays(String name, int days) {
+    return '$name · $days 天';
+  }
+
+  @override
+  String get banner_politicalAdsClosedMessage => '政治 / 選舉類廣告目前已關閉，僅在有效選舉期間開放。';
+
+  @override
+  String get banner_politicalAdsClosedTitle => '政治廣告已關閉';
+
+  @override
+  String get banner_politicianOrParty => '政治人物或政黨';
+
+  @override
+  String get banner_politicianPartyLabel => '政治人物 / 政黨';
+
+  @override
+  String get banner_previousKycRejected => '先前的 KYC 已被拒絕';
+
+  @override
+  String banner_pricesExcludeGst(String percent) {
+    return '價格不含 $percent% GST。';
+  }
+
+  @override
+  String get banner_refreshStatus => '重新整理狀態';
+
+  @override
+  String get banner_refundFailedTitle => '退款失敗';
+
+  @override
+  String get banner_refundInitiatedMessage => '您的退款已發起，該廣告位現已釋放。';
+
+  @override
+  String get banner_refundInitiatedTitle => '退款已發起';
+
+  @override
+  String get banner_renewAd => '續期廣告';
+
+  @override
+  String get banner_renewBannerAd => '續期橫幅廣告';
+
+  @override
+  String get banner_resolvingAddress => '正在解析 Google 地圖地址...';
+
+  @override
+  String get banner_resubmitFailedTitle => '重新提交失敗';
+
+  @override
+  String get banner_resubmitValidDetails => '請重新提交有效資訊';
+
+  @override
+  String get banner_resubmittedMessage => '您更新後的橫幅廣告已提交管理員核准。';
+
+  @override
+  String get banner_resubmittedTitle => '已重新提交';
+
+  @override
+  String get banner_reviewPending => '等待審核';
+
+  @override
+  String get banner_reviewStillPending => '仍在審核中';
+
+  @override
+  String get banner_reviewTag => '審核';
+
+  @override
+  String get banner_scopeCityWise => '按城市';
+
+  @override
+  String get banner_scopeGlobal => '全球';
+
+  @override
+  String get banner_scopePincodeWise => '按郵遞區號';
+
+  @override
+  String get banner_scopeStateWise => '按省份/邦';
+
+  @override
+  String get banner_searchErrorMessage => '無法定位所選地點，請嘗試其他搜尋詞。';
+
+  @override
+  String get banner_searchErrorTitle => '搜尋錯誤';
+
+  @override
+  String get banner_searchLocationHint => '搜尋郵遞區號、城市或省份/邦...';
+
+  @override
+  String get banner_selectPlanToRenew => '選擇要續期的方案';
+
+  @override
+  String get banner_selectSlot => '選擇廣告位';
+
+  @override
+  String banner_selectedLocationsCount(int count, int max) {
+    return '已選位置 ($count / 最多 $max)';
+  }
+
+  @override
+  String get banner_skip => '略過';
+
+  @override
+  String banner_slideEnds(int slot, String date) {
+    return '輪播位 $slot，$date 結束';
+  }
+
+  @override
+  String banner_slideOnly(int slot) {
+    return '輪播位 $slot';
+  }
+
+  @override
+  String banner_slideOnlyLabel(int slot) {
+    return '僅輪播位 $slot';
+  }
+
+  @override
+  String banner_slideWithTier(int slot, String tier) {
+    return '輪播位 $slot · $tier';
+  }
+
+  @override
+  String banner_startsOn(String date) {
+    return '$date 開始';
+  }
+
+  @override
+  String get banner_statClicks => '點擊數';
+
+  @override
+  String get banner_statTaps => '輕觸次數';
+
+  @override
+  String get banner_statViews => '瀏覽次數';
+
+  @override
+  String get banner_stateWiseSlides => '按省份/邦 · 輪播位 6–8';
+
+  @override
+  String get banner_statusCheckFailed => '狀態檢查失敗';
+
+  @override
+  String get banner_statusExpired => '已過期';
+
+  @override
+  String get banner_statusInReview => '審核中';
+
+  @override
+  String get banner_statusLive => '已上線';
+
+  @override
+  String get banner_statusPaymentDue => '待付款';
+
+  @override
+  String get banner_statusPendingReview => '狀態：待審核';
+
+  @override
+  String get banner_statusRefunded => '已退款';
+
+  @override
+  String get banner_statusRejected => '已拒絕';
+
+  @override
+  String get banner_statusViewsClicks => '狀態、瀏覽次數和點擊數';
+
+  @override
+  String get banner_submissionFailed => '提交失敗';
+
+  @override
+  String get banner_submitForApproval => '提交核准';
+
+  @override
+  String get banner_submittedForReview => '已提交審核';
+
+  @override
+  String get banner_takesAboutOneMin => '在聊天中大約需要 1 分鐘';
+
+  @override
+  String get banner_tapAddToSelect => '點擊「新增」以選擇 1 個或多個位置';
+
+  @override
+  String get banner_targetUrlOptional => '目標網址（選填）';
+
+  @override
+  String get banner_titleLabel => '標題';
+
+  @override
+  String get banner_totalPayable => '應付總額';
+
+  @override
+  String get banner_unableToLoadBanners => '無法載入橫幅廣告';
+
+  @override
+  String get banner_uploadCertificate => '上傳證書';
+
+  @override
+  String get banner_usePersonalDigilocker => '改用個人 DigiLocker';
+
+  @override
+  String get banner_verifiedAdvertiser => '已驗證廣告主';
+
+  @override
+  String get banner_verifiedAdvertiserTitle => '已驗證廣告主';
+
+  @override
+  String get banner_verifiedViaChat => '✓ 已透過聊天驗證';
+
+  @override
+  String get banner_verifyAadhaarDigilocker =>
+      '透過 DigiLocker 驗證您的 Aadhaar。點擊下方的「Verify with DigiLocker」——完成後我們將自動繼續。';
+
+  @override
+  String get banner_verifyFirst => '先進行驗證';
+
+  @override
+  String get banner_verifyInChat => '在聊天中驗證';
+
+  @override
+  String get banner_verifyPanAadhaarDigilocker =>
+      '透過 DigiLocker 驗證您的 PAN 或 Aadhaar。點擊下方的「Verify with DigiLocker」——完成後我們將自動驗證您的帳號。';
+
+  @override
+  String get banner_verifyPromptIntro => '您好！在預訂橫幅廣告之前，我將先問您 2–3 個簡單問題。';
+
+  @override
+  String get banner_verifyWithDigilocker => '使用 DigiLocker 驗證';
+
+  @override
+  String get banner_viewInMyAds => '在「我的廣告」中查看';
+
+  @override
+  String get banner_viewPlans => '查看方案';
+
+  @override
+  String get banner_whoIsRunningAd => '您好！誰在投放此廣告？';
+
+  @override
+  String get chat_chooseFutureTime => '請選擇未來的時間';
+
+  @override
+  String get chat_deleteMessageTitle => '刪除訊息？';
+
+  @override
+  String get chat_deleteScheduledMessageTitle => '刪除排程訊息？';
+
+  @override
+  String get chat_directions => '路線導航';
+
+  @override
+  String get chat_liveLocation => '即時位置';
+
+  @override
+  String get chat_liveLocationActive => '即時位置分享中';
+
+  @override
+  String get chat_liveLocationEnded => '即時位置分享已結束';
+
+  @override
+  String chat_noScheduledMessagesFor(String name) {
+    return '沒有傳給 $name 的排程訊息';
+  }
+
+  @override
+  String get chat_scheduleMessage => '排程傳送訊息';
+
+  @override
+  String chat_scheduledHeader(int count) {
+    return '已排程 ($count)';
+  }
+
+  @override
+  String get chat_scheduledMessages => '排程訊息';
+
+  @override
+  String chat_sendAtTime(String day, String time) {
+    return '將於 $day $time 傳送';
+  }
+
+  @override
+  String get chat_sendNow => '立即傳送';
+
+  @override
+  String chat_sentAtTime(String time) {
+    return '已傳送 · $time';
+  }
+
+  @override
+  String chat_sentHeader(int count) {
+    return '已傳送 ($count)';
+  }
+
+  @override
+  String get chat_stopSharing => '停止分享';
+
+  @override
+  String chat_tomorrowAt(String time) {
+    return '明天 $time';
+  }
+
+  @override
+  String pkg_goToModule(String title) {
+    return '前往 $title';
+  }
+
+  @override
+  String get pkg_whatYouGet => '包含權益';
+
+  @override
+  String get scanText_autoDetect => '自動偵測';
+
+  @override
+  String get scanText_cameraNotReady => '相機尚未就緒';
+
+  @override
+  String get scanText_cameraPermissionDenied => '相機權限被拒絕。請允許存取相機以掃描文字。';
+
+  @override
+  String get scanText_cameraPermissionDeniedSettings =>
+      '相機權限被拒絕。請在「設定」中允許使用相機。';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDenied =>
+      '相機權限已被永久拒絕。請在「設定」中允許。';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDeniedLong =>
+      '相機權限已被永久拒絕。請在「設定」中允許使用相機。';
+
+  @override
+  String get scanText_cameraPreviewFailed => '相機預覽啟動失敗，請重試。';
+
+  @override
+  String get scanText_chooseGallerySubtitle => '從裝置中選擇任意現有相片';
+
+  @override
+  String get scanText_chooseGalleryTitle => '從相簿選擇';
+
+  @override
+  String get scanText_clearText => '清除文字';
+
+  @override
+  String get scanText_copyText => '複製文字';
+
+  @override
+  String get scanText_editableScannedText => '可編輯的掃描文字';
+
+  @override
+  String get scanText_enableCameraAccess => '請開啟相機權限。';
+
+  @override
+  String get scanText_extractingText => '正在從圖片擷取文字...';
+
+  @override
+  String get scanText_failedStartPreview => '啟動相機預覽失敗。';
+
+  @override
+  String get scanText_insert => '插入';
+
+  @override
+  String get scanText_noTextFound => '未辨識到文字，請使用清晰的照片重試';
+
+  @override
+  String get scanText_noTextToCopy => '沒有可複製的文字';
+
+  @override
+  String get scanText_noTextToSend => '沒有可傳送的文字';
+
+  @override
+  String get scanText_noTextToShare => '沒有可分享的文字';
+
+  @override
+  String get scanText_permissionRequired => '需要權限';
+
+  @override
+  String get scanText_rescan => '重新掃描';
+
+  @override
+  String get scanText_resultHint => '掃描出的文字將顯示在這裡。點擊任意位置進行編輯...';
+
+  @override
+  String get scanText_resultTitle => '掃描結果';
+
+  @override
+  String get scanText_scanningAndInserting => '正在掃描並插入...';
+
+  @override
+  String get scanText_scanningTitle => '正在掃描...';
+
+  @override
+  String get scanText_selectPhotoSource => '選擇圖片來源以掃描文字';
+
+  @override
+  String get scanText_startingCamera => '正在啟動相機...';
+
+  @override
+  String get scanText_takePhotoSubtitle => '拍攝文件、紙張、書籍或螢幕照片';
+
+  @override
+  String get scanText_takePhotoTitle => '使用相機拍照';
+
+  @override
+  String get scanText_title => '掃描文字';
+
+  @override
+  String scanText_wordCharCount(int words, int chars) {
+    return '$words 詞 • $chars 字元';
+  }
+
+  @override
+  String get track_errorLoadGroupLocations => '載入群組位置失敗，請重試。';
+
+  @override
+  String get track_mapTheme => '地圖主題';
+
+  @override
+  String get track_noInternetPrivateMode => '無網路連線，無法更新隱私模式。';
+
+  @override
+  String track_noUserWithId(String userId) {
+    return '找不到 ID 為「$userId」的使用者。';
+  }
+
+  @override
+  String get track_themeDark => '深色';
+
+  @override
+  String get track_themeHybrid => '混合';
+
+  @override
+  String get track_themeLight => '淺色';
+
+  @override
+  String get track_themeSatellite => '衛星';
+
+  @override
+  String get track_themeTerrain => '地形';
+
+  @override
+  String get track_unableToUpdatePrivateMode => '無法更新隱私模式';
+
+  @override
+  String get track_userNotFound => '找不到使用者';
+
+  @override
+  String get attendance_attention => '注意';
+
+  @override
+  String get attendance_viewMap => '查看地圖';
+
+  @override
+  String get attendance_viewPhoto => '查看照片';
+
+  @override
+  String get banner_applyCoupon => '使用優惠券';
+
+  @override
+  String get banner_cancelOldDraftsRetry => '取消舊草稿並重試';
+
+  @override
+  String get banner_checkAreaSlotAvailability => '檢查區域廣告位可用性';
+
+  @override
+  String get banner_chooseASlide => '選擇輪播位';
+
+  @override
+  String get banner_confirmAndPayArrow => '確認並支付 →';
+
+  @override
+  String get banner_confirmAndPayTitle => '確認並支付';
+
+  @override
+  String get banner_continueToBannerArrow => '繼續設定橫幅 →';
+
+  @override
+  String banner_couponAppliedSaved(String code, String amount) {
+    return '已套用 $code • 節省 $amount';
+  }
+
+  @override
+  String get banner_digilockerAadhaarTitle => 'DigiLocker Aadhaar 驗證';
+
+  @override
+  String get banner_digilockerKycTitle => 'DigiLocker KYC (PAN / Aadhaar)';
+
+  @override
+  String banner_gstPercentLabel(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get banner_homeScreenPreview => '主畫面預覽';
+
+  @override
+  String get banner_homeSlideLabel => '首頁輪播位';
+
+  @override
+  String get banner_noticeTitle => '提示';
+
+  @override
+  String banner_payAndSubmit(String amount) {
+    return '支付 $amount 並提交';
+  }
+
+  @override
+  String get banner_planSubtotal => '方案小計';
+
+  @override
+  String get banner_runsLabel => '投放時間';
+
+  @override
+  String get banner_securePaymentTrackMyAds => '安全支付 · 在我的廣告中追蹤';
+
+  @override
+  String banner_slotsAvailableCount(int available, int total) {
+    return '可用 $available / $total';
+  }
+
+  @override
+  String get banner_somethingWentWrongTitle => '出錯了';
+
+  @override
+  String get banner_stepBanner => '橫幅';
+
+  @override
+  String get banner_stepPlan => '方案';
+
+  @override
+  String get banner_stepSlot => '位置';
+
+  @override
+  String banner_tapAboveSelectLocations(String scope) {
+    return '點擊上方從 Google 即時地圖中選擇一個或多個 $scope 位置。';
+  }
+
+  @override
+  String get banner_unpaidDraftsLimitMessage =>
+      '您有 2 個未支付的舊橫幅草稿佔用了廣告位。是否取消這些草稿並繼續目前橫幅？';
+
+  @override
+  String get banner_unpaidDraftsLimitTitle => '未支付草稿已達上限';
+
+  @override
+  String get safeZone_errorTitle => '安全區錯誤';
+
+  @override
+  String get safeZone_locationErrorTitle => '定位錯誤';
+
+  @override
+  String get safeZone_locationPermissionMessage => '請允許存取位置資訊以使用您的目前位置。';
+
+  @override
+  String get safeZone_polygonIncompleteMessage => '請在地圖上至少點擊 3 個角以使用多邊形模式。';
+
+  @override
+  String get safeZone_polygonIncompleteTitle => '多邊形不完整';
+
+  @override
+  String get safeZone_selectGroupAdminError => '儲存前請選擇一個您擔任管理員的群組。';
+
+  @override
+  String get safety_manageSafety => '管理安全';
+
+  @override
+  String get safety_noAlertsYet => '尚無警報。建立安全區或安全路線即可開始監控。';
+
+  @override
+  String get safety_viewPlansBanner => '查看個人與團隊方案 / 開始 7 天免費試用';
+
+  @override
+  String get walkiePlan_appleIap => 'Apple App 內購買';
+
+  @override
+  String get walkiePlan_appleIapDisclaimer => '確認購買時，款項將從您的 Apple ID 帳戶中扣除。';
+
+  @override
+  String get walkiePlan_restorePurchases => '恢復購買';
+
+  @override
+  String get banner_actionDisplayOnlySubtitle => '無按鈕';
+
+  @override
+  String get banner_actionDisplayOnlyTitle => '僅展示';
+
+  @override
+  String get banner_actionPhoneSubtitle => '撥打您的號碼';
+
+  @override
+  String get banner_actionPhoneTitle => '電話撥號';
+
+  @override
+  String get banner_actionWebsiteSubtitle => '開啟連結';
+
+  @override
+  String get banner_actionWebsiteTitle => '網站';
+
+  @override
+  String get banner_actionWhatsappSubtitle => '發起聊天';
+
+  @override
+  String get banner_actionWhatsappTitle => 'WhatsApp';
+
+  @override
+  String get banner_addBannerImage => '新增橫幅圖片';
+
+  @override
+  String banner_addEditLocationsOnMap(int count) {
+    return '在 Google 地圖上新增/編輯位置 ($count)';
+  }
+
+  @override
+  String get banner_addImageAndTitleToContinue => '請新增橫幅圖片和標題以繼續';
+
+  @override
+  String get banner_addImageToContinue => '請新增橫幅圖片以繼續';
+
+  @override
+  String get banner_appliedCheck => '已套用 ✓';
+
+  @override
+  String get banner_available => '可用';
+
+  @override
+  String get banner_bannerImageRequiredMessage => '繼續前請上傳橫幅圖片。';
+
+  @override
+  String get banner_bannerImageRequiredTitle => '需要橫幅圖片';
+
+  @override
+  String get banner_bannerTextHeading => '橫幅文字';
+
+  @override
+  String get banner_bannerTitleHint => '例如：書包冬季特賣';
+
+  @override
+  String get banner_bannerTitleLabel => '橫幅標題';
+
+  @override
+  String get banner_bookBannerSlot => '預訂橫幅位置';
+
+  @override
+  String get banner_buttonTextLabel => '按鈕文字';
+
+  @override
+  String get banner_changeButton => '更換';
+
+  @override
+  String get banner_checkYourDetailsTitle => '請檢查您的資訊';
+
+  @override
+  String get banner_checkoutFailedTitle => '結帳失敗';
+
+  @override
+  String get banner_continueToPay => '繼續支付';
+
+  @override
+  String get banner_couldNotClearDraftsTitle => '無法清除草稿';
+
+  @override
+  String banner_couponAppliedMessage(String code, String amount) {
+    return '已套用優惠券 $code！您節省了 $amount。';
+  }
+
+  @override
+  String get banner_couponAppliedTitle => '優惠券已套用';
+
+  @override
+  String get banner_couponNotApplicableTitle => '優惠券不適用';
+
+  @override
+  String get banner_couponRequiredMessage => '請輸入要使用的優惠券代碼。';
+
+  @override
+  String get banner_couponRequiredTitle => '需要優惠券';
+
+  @override
+  String get banner_cropBannerTitle => '裁剪橫幅 (2:1)';
+
+  @override
+  String banner_designBannerForPlan(int days) {
+    return '為您的 $days 天方案設計橫幅';
+  }
+
+  @override
+  String get banner_displayOnlyInfo => '您的橫幅將不帶按鈕顯示，適合公告和品牌推廣。';
+
+  @override
+  String get banner_enterBannerTitleError => '請輸入橫幅標題';
+
+  @override
+  String get banner_enterCouponCode => '輸入優惠券代碼';
+
+  @override
+  String get banner_enterPhoneNumber => '輸入電話號碼';
+
+  @override
+  String get banner_enterTitleToContinue => '請輸入橫幅標題以繼續';
+
+  @override
+  String get banner_enterValid10DigitNumber => '請輸入有效的 10 位號碼';
+
+  @override
+  String get banner_enterValidPhoneNumber => '請輸入有效的電話號碼';
+
+  @override
+  String get banner_enterWebsiteLink => '請輸入您的網站連結';
+
+  @override
+  String get banner_enterWhatsappNumber => '請輸入您的 WhatsApp 號碼';
+
+  @override
+  String banner_freeOnDate(String date) {
+    return '$date 空閒';
+  }
+
+  @override
+  String get banner_globalAllUsers => '全球（所有用戶）';
+
+  @override
+  String get banner_howBannerLooks => '這是您的橫幅在主畫面上的顯示效果。';
+
+  @override
+  String get banner_livePreviewTapToChange => '即時預覽。點擊橫幅可更換圖片。';
+
+  @override
+  String get banner_locationRequiredMessage => '請從 Google 即時地圖中至少選擇 1 個位置。';
+
+  @override
+  String get banner_locationRequiredTitle => '需要位置';
+
+  @override
+  String get banner_noSlide => '未選擇';
+
+  @override
+  String get banner_notEligibleForPlan => '不適用於此方案';
+
+  @override
+  String get banner_notInPlan => '不在方案內';
+
+  @override
+  String get banner_paymentCancelledOrFailed => '支付已取消或失敗';
+
+  @override
+  String get banner_phoneNumberLabel => '電話號碼';
+
+  @override
+  String get banner_pickLocationsOnMap => '在 Google 即時地圖上選擇位置';
+
+  @override
+  String get banner_readyMessageHint => '您好，我想了解您的優惠活動';
+
+  @override
+  String get banner_readyMessageLabel => '預設訊息';
+
+  @override
+  String get banner_renewAndSelectSlot => '續費並選擇位置';
+
+  @override
+  String banner_saveOnPlan(String amount) {
+    return '此方案現省 $amount';
+  }
+
+  @override
+  String banner_scopeWise(String scope) {
+    return '按$scope';
+  }
+
+  @override
+  String get banner_searchCountryOrCode => '搜尋國家或區號';
+
+  @override
+  String banner_selectAtLeastOneScope(String scope) {
+    return '請從地圖上至少選擇 1 個$scope以繼續。';
+  }
+
+  @override
+  String get banner_shortDescriptionHint => '用一句話介紹您的優惠';
+
+  @override
+  String get banner_shortDescriptionLabel => '簡短描述';
+
+  @override
+  String get banner_slideRequiredMessage => '請選擇一個可用的輪播位。';
+
+  @override
+  String get banner_slideRequiredTitle => '需要選擇輪播位';
+
+  @override
+  String get banner_slotAvailabilityErrorTitle => '廣告位可用性錯誤';
+
+  @override
+  String get banner_sponsoredBadge => '贊助';
+
+  @override
+  String get banner_startDateLabel => '開始日期';
+
+  @override
+  String get banner_tapAvailableSlideBelow => '點擊下方可用的輪播位';
+
+  @override
+  String get banner_weAddHttps => '我們會自動為您加上 https://。';
+
+  @override
+  String get banner_websiteLinkLabel => '網站連結';
+
+  @override
+  String get banner_whatsappNumberLabel => 'WhatsApp 號碼';
+
+  @override
+  String get banner_whenSomeoneTaps => '當有人點擊橫幅時';
+
+  @override
+  String banner_yourBannerHomeSlide(int slot) {
+    return '您的橫幅 · 首頁第 $slot 位';
+  }
 }

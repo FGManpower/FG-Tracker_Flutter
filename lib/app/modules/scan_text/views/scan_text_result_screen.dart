@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 class ScanTextResultScreen extends StatefulWidget {
   final String scannedText;
@@ -60,17 +61,17 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
   void _copyText() {
     final text = _textController.text;
     if (text.isEmpty) {
-      Utils().fluttertoast("No text to copy");
+      Utils().fluttertoast(context.l10n.scanText_noTextToCopy);
       return;
     }
     Clipboard.setData(ClipboardData(text: text));
-    Utils().fluttertoast("Copied");
+    Utils().fluttertoast(context.l10n.common_copied);
   }
 
   void _shareText() {
     final text = _textController.text;
     if (text.isEmpty) {
-      Utils().fluttertoast("No text to share");
+      Utils().fluttertoast(context.l10n.scanText_noTextToShare);
       return;
     }
     Share.share(text);
@@ -79,7 +80,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
   void _sendToChat() {
     final text = _textController.text.trim();
     if (text.isEmpty) {
-      Utils().fluttertoast("No text to send");
+      Utils().fluttertoast(context.l10n.scanText_noTextToSend);
       return;
     }
     Get.back(result: text);
@@ -116,7 +117,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Scan Result",
+                      context.l10n.scanText_resultTitle,
                       style: TextStyle(
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w700,
@@ -133,7 +134,10 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                           borderRadius: BorderRadius.circular(6.r),
                         ),
                         child: Text(
-                          "${_wordCount.value} words • ${_charCount.value} chars",
+                          context.l10n.scanText_wordCharCount(
+                            _wordCount.value,
+                            _charCount.value,
+                          ),
                           style: TextStyle(
                             fontSize: 11.sp,
                             fontWeight: FontWeight.w600,
@@ -153,7 +157,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                     _textController.clear();
                   }
                 },
-                tooltip: "Clear Text",
+                tooltip: context.l10n.scanText_clearText,
                 icon: Container(
                   padding: EdgeInsets.all(7.w),
                   decoration: BoxDecoration(
@@ -171,7 +175,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
               // Copy Text Button
               IconButton(
                 onPressed: _copyText,
-                tooltip: "Copy Text",
+                tooltip: context.l10n.scanText_copyText,
                 icon: Container(
                   padding: EdgeInsets.all(7.w),
                   decoration: BoxDecoration(
@@ -235,7 +239,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                             SizedBox(width: 8.w),
                             Expanded(
                               child: Text(
-                                "Editable Scanned Text",
+                                context.l10n.scanText_editableScannedText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -266,12 +270,12 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                               color: const Color(0xFF1E293B),
                               height: 1.55,
                             ),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
-                              hintText: "Scanned text will appear here. Tap anywhere to edit...",
-                              hintStyle: TextStyle(color: Color(0xFF94A3B8)),
+                              hintText: context.l10n.scanText_resultHint,
+                              hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
                             ),
                           ),
                         ),
@@ -302,7 +306,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                         Expanded(
                           child: _buildActionButton(
                             icon: Icons.copy_rounded,
-                            label: "Copy",
+                            label: context.l10n.common_copy,
                             backgroundColor: const Color(0xFFEDE9FE),
                             textColor: const Color(0xFF5D47F1),
                             iconColor: const Color(0xFF5D47F1),
@@ -313,7 +317,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                         Expanded(
                           child: _buildActionButton(
                             icon: Icons.refresh_rounded,
-                            label: "Rescan",
+                            label: context.l10n.scanText_rescan,
                             backgroundColor: const Color(0xFFF1F5F9),
                             textColor: const Color(0xFF334155),
                             iconColor: const Color(0xFF334155),
@@ -324,7 +328,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                         Expanded(
                           child: _buildActionButton(
                             icon: Icons.send_rounded,
-                            label: "Send",
+                            label: context.l10n.common_send,
                             backgroundColor: const Color(0xFF5D47F1),
                             textColor: Colors.white,
                             iconColor: Colors.white,
@@ -337,7 +341,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                         Expanded(
                           child: _buildActionButton(
                             icon: Icons.copy_rounded,
-                            label: "Copy",
+                            label: context.l10n.common_copy,
                             backgroundColor: const Color(0xFF5D47F1),
                             textColor: Colors.white,
                             iconColor: Colors.white,
@@ -348,7 +352,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                         Expanded(
                           child: _buildActionButton(
                             icon: Icons.share_rounded,
-                            label: "Share",
+                            label: context.l10n.common_share,
                             backgroundColor: const Color(0xFFEDE9FE),
                             textColor: const Color(0xFF5D47F1),
                             iconColor: const Color(0xFF5D47F1),
@@ -359,7 +363,7 @@ class _ScanTextResultScreenState extends State<ScanTextResultScreen> {
                         Expanded(
                           child: _buildActionButton(
                             icon: Icons.refresh_rounded,
-                            label: "Rescan",
+                            label: context.l10n.scanText_rescan,
                             backgroundColor: const Color(0xFFF1F5F9),
                             textColor: const Color(0xFF334155),
                             iconColor: const Color(0xFF334155),

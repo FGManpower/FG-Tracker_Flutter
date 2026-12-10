@@ -284,16 +284,16 @@ class _StatusSectionState extends State<StatusSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: 16.w, top: 4.h, bottom: 10.h),
+          padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 0, bottom: 4.h),
           child: reausabletext(
             context.l10n.status_title,
-            fontsize: 13.sp,
+            fontsize: 15.5.sp,
             fontfamily: FontFamily.interBold,
             color: Colors.black87,
           ),
         ),
         SizedBox(
-          height: 100.h,
+          height: 38.h,
           child: Obx(() {
             final groups = controller.contactGroups.toList();
             final myStatuses = controller.myStatuses.toList();
@@ -303,7 +303,7 @@ class _StatusSectionState extends State<StatusSection> {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: 16.w),
               itemCount: groups.length + 1,
-              separatorBuilder: (_, __) => SizedBox(width: 14.w),
+              separatorBuilder: (_, __) => SizedBox(width: 8.w),
               itemBuilder: (context, index) {
                 if (index == 0) {
                   final lastStatus = hasMyStatus ? myStatuses.last : null;
@@ -379,105 +379,111 @@ class _StatusSectionState extends State<StatusSection> {
     required bool isMe,
     required VoidCallback onTap,
   }) {
+    final bool hasImage = image != null && image.isNotEmpty;
+    final String initial =
+        name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
+
     return GestureDetector(
       key: key,
       onTap: onTap,
-      child: SizedBox(
-        width: 64.w,
-        child: Column(
+      child: Container(
+        padding: EdgeInsets.fromLTRB(5.w, 4.h, 10.w, 4.h),
+        decoration: BoxDecoration(
+          color: isMe ? const Color(0xFFF6F4FF) : Colors.white,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(
+            color: isMe ? const Color(0xFFD6CEFA) : const Color(0xFFECE9FA),
+            width: 1,
+          ),
+          boxShadow: isMe
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.025),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 56.w,
-                  height: 56.w,
-                  padding: EdgeInsets.all(2.5.w),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: borderColor,
-                      width: 2.2,
+                if (isMe && !hasImage)
+                  Container(
+                    width: 28.w,
+                    height: 28.w,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE9E5FF),
+                      shape: BoxShape.circle,
                     ),
-                  ),
-                  child: CircleAvatar(
-                    radius: 26.r,
-                    backgroundColor:
-                        isMe ? const Color(0xFFE9E7FF) : Colors.grey.shade300,
-                    backgroundImage: (image != null && image.isNotEmpty)
-                        ? NetworkImage(image)
-                        : null,
-                    child: (image == null || image.isEmpty)
-                        ? Icon(
-                            Icons.person,
-                            color:
-                                isMe ? const Color(0xFF6B4DFF) : Colors.white,
-                            size: 26.sp,
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: const Color(0xFF5B4CE6),
+                      size: 16.sp,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 28.w,
+                    height: 28.w,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isMe
+                          ? const Color(0xFFE9E7FF)
+                          : const Color(0xFFDCE8FA),
+                      border: Border.all(color: borderColor, width: 1.5),
+                      image: hasImage
+                          ? DecorationImage(
+                              image: NetworkImage(image),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: !hasImage
+                        ? Text(
+                            initial,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontFamily: FontFamily.interBold,
+                              color: const Color(0xFF1F2A44),
+                            ),
                           )
                         : null,
                   ),
-                ),
-                if (isMe)
-                  Positioned(
-                    bottom: -2,
-                    right: -2,
-                    child: Container(
-                      width: 20.w,
-                      height: 20.w,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6B4DFF),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.add,
-                        size: 12.sp,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
                 if (!isMe && dotColor != null)
                   Positioned(
-                    bottom: 2,
-                    right: 2,
+                    bottom: -1,
+                    right: -1,
                     child: Container(
-                      width: 12.w,
-                      height: 12.w,
+                      width: 10.w,
+                      height: 10.w,
                       decoration: BoxDecoration(
                         color: dotColor,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: Colors.white, width: 1.6),
                       ),
                     ),
                   ),
               ],
             ),
-            SizedBox(height: 6.h),
-            // reausabletext applied .sp to the size again; kept the same.
-            Center(
-              child: AutoFitText(
+            SizedBox(width: 8.w),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 96.w),
+              child: Text(
                 name,
-                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 10.sp.sp,
-                  fontFamily: FontFamily.interBold,
+                  fontSize: 12.sp,
+                  fontFamily: FontFamily.interSemiBold,
                   color: Colors.black87,
                 ),
               ),
             ),
-            if (subtitle.isNotEmpty)
-              Center(
-                child: AutoFitText(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 8.sp.sp,
-                    fontFamily: "geographeditwebbold",
-                    color: borderColor,
-                  ),
-                ),
-              ),
           ],
         ),
       ),

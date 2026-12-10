@@ -26,8 +26,12 @@ class WalkieTalkiePaymentFailedScreen extends StatefulWidget {
   final String? errorMessage;
   final String? orderId;
 
-  /// 'walkie' (default) or 'otp'
+  /// 'walkie' (default), 'otp', 'attendance', or 'banner'
   final String source;
+  final String? currency;
+  final Object? retryResult;
+  final int? bannerSlot;
+  final String? bannerTitle;
 
   const WalkieTalkiePaymentFailedScreen({
     super.key,
@@ -40,6 +44,10 @@ class WalkieTalkiePaymentFailedScreen extends StatefulWidget {
     this.errorMessage,
     this.orderId,
     this.source = 'walkie',
+    this.currency,
+    this.retryResult = true,
+    this.bannerSlot,
+    this.bannerTitle,
   });
 
   @override
@@ -67,6 +75,11 @@ class _WalkieTalkiePaymentFailedScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
+    if ((_isAttendance || _isBanner || _isSafeZone) &&
+        widget.currency != null &&
+        widget.currency!.isNotEmpty) {
+      controller.currency.value = CurrencyFormat.code(widget.currency);
+    }
 
     _pulseController = AnimationController(
       vsync: this,
@@ -124,6 +137,16 @@ class _WalkieTalkiePaymentFailedScreenState
   }
 
   String get _displayBadge {
+    if (_isBanner) {
+      return widget.bannerSlot != null
+          ? 'Slide ${widget.bannerSlot}'
+          : 'Banner Ad';
+    }
+    if (_isAttendance &&
+        widget.memberCount != null &&
+        widget.memberCount! > 0) {
+      return context.l10n.walkiePlan_orderMemberCount(widget.memberCount!);
+    }
     if (widget.isTeam && widget.memberCount != null && widget.memberCount! > 1) {
       return context.l10n.walkiePlan_orderMemberCount(widget.memberCount!);
     }
@@ -170,6 +193,9 @@ class _WalkieTalkiePaymentFailedScreenState
   }
 
   bool get _isOtp => widget.source == 'otp';
+  bool get _isAttendance => widget.source == 'attendance';
+  bool get _isBanner => widget.source == 'banner';
+  bool get _isSafeZone => widget.source == 'safe_zone';
 
   /// OTP flow: back to OTP Charges screen (user taps Pay again there).
   /// Razorpay opened this screen with Get.off, which already removed OTP Charges,
@@ -182,6 +208,8 @@ class _WalkieTalkiePaymentFailedScreenState
     HapticFeedback.lightImpact();
     if (_isOtp) {
       _backToOtpCharges();
+    } else if (_isAttendance || _isBanner || _isSafeZone) {
+      Navigator.of(context).pop(widget.retryResult);
     } else {
       Get.back();
     }
@@ -193,33 +221,36 @@ class _WalkieTalkiePaymentFailedScreenState
       Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
         backgroundColor: Colors.white,
-        child: Padding(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 46.w,
-                height: 46.w,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFEEF2FF),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: EdgeInsets.all(20.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 46.w,
+                  height: 46.w,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFFEEF2FF),
+                  ),
+                  child: Icon(
+                    Icons.support_agent_rounded,
+                    color: _primaryPurple,
+                    size: 24.sp,
+                  ),
                 ),
-                child: Icon(
-                  Icons.support_agent_rounded,
-                  color: _primaryPurple,
-                  size: 24.sp,
+                SizedBox(height: 12.h),
+                Text(
+                  context.l10n.walkiePlan_payFailedContactSupport,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontFamily: FontFamily.interBold,
+                    color: _textDark,
+                  ),
                 ),
-              ),
-              SizedBox(height: 12.h),
-              Text(
-                context.l10n.walkiePlan_payFailedContactSupport,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontFamily: FontFamily.interBold,
-                  color: _textDark,
-                ),
-              ),
               SizedBox(height: 6.h),
               Text(
                 context.l10n.walkiePlan_payFailedSupportHelp,
@@ -300,6 +331,7 @@ class _WalkieTalkiePaymentFailedScreenState
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -375,7 +407,10 @@ class _WalkieTalkiePaymentFailedScreenState
                           SizedBox(height: 20.h),
 
                           // Plan Details Card (OTP charge details for OTP payments)
-                          controller.otpChargeBase.value != null
+                          (!_isAttendance &&
+                                  !_isBanner &&
+                                  !_isSafeZone &&
+                                  controller.otpChargeBase.value != null)
                               ? _buildOtpChargeDetailsCard()
                               : _buildPlanDetailsCard(),
 
@@ -415,7 +450,11 @@ class _WalkieTalkiePaymentFailedScreenState
       surfaceTintColor: AppBarStyle.surfaceTintColor,
       leadingWidth: AppBarStyle.leadingWidth,
       leading: AppBarStyle.leading(
-        onTap: _isOtp ? _backToOtpCharges : () => Get.back(),
+        onTap: _isOtp
+            ? _backToOtpCharges
+            : ((_isAttendance || _isBanner || _isSafeZone)
+                ? () => Navigator.of(context).pop(false)
+                : () => Get.back()),
       ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,7 +611,15 @@ class _WalkieTalkiePaymentFailedScreenState
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Icon(
-                  widget.isTeam ? Icons.groups_rounded : Icons.near_me_rounded,
+                  _isBanner
+                      ? Icons.campaign_rounded
+                      : (_isAttendance
+                          ? Icons.event_available_rounded
+                          : (_isSafeZone
+                              ? Icons.shield_outlined
+                              : (widget.isTeam
+                                  ? Icons.groups_rounded
+                                  : Icons.near_me_rounded))),
                   color: _primaryPurple,
                   size: 20.sp,
                 ),
@@ -586,7 +633,10 @@ class _WalkieTalkiePaymentFailedScreenState
                       children: [
                         Flexible(
                           child: Text(
-                            walkiePlanTitleText(_displayTitle, context.l10n),
+                            (_isAttendance || _isBanner || _isSafeZone)
+                                ? _displayTitle
+                                : walkiePlanTitleText(
+                                    _displayTitle, context.l10n),
                             style: TextStyle(
                               fontSize: 13.5.sp,
                               fontFamily: FontFamily.interBold,
@@ -617,9 +667,24 @@ class _WalkieTalkiePaymentFailedScreenState
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      widget.isTeam
-                          ? context.l10n.walkiePlan_payTeamFeatures
-                          : context.l10n.walkiePlan_payIndividualFeatures,
+                      _isBanner
+                          ? (widget.bannerTitle != null &&
+                                  widget.bannerTitle!.isNotEmpty
+                              ? '${widget.bannerTitle} • ${widget.orderId ?? ''}'
+                              : 'Banner Ad • ${widget.orderId ?? ''}')
+                          : (_isAttendance
+                              ? (widget.orderId != null &&
+                                      widget.orderId!.isNotEmpty
+                                  ? 'Attendance • ${widget.orderId}'
+                                  : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                              : (_isSafeZone
+                                  ? (widget.orderId != null &&
+                                          widget.orderId!.isNotEmpty
+                                      ? 'Safe Zone / Route • ${widget.orderId}'
+                                      : 'Safe Zone / Route • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                                  : (widget.isTeam
+                                      ? context.l10n.walkiePlan_payTeamFeatures
+                                      : context.l10n.walkiePlan_payIndividualFeatures))),
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -1113,18 +1178,20 @@ class _WalkieTalkiePaymentFailedScreenState
           ),
         ),
 
-        // View Plan Details Secondary Button (hidden for OTP payments)
+        // View Plan Details Secondary Button (hidden for OTP payments; Cancel for Attendance/Banner)
         if (!_isOtp) ...[
         SizedBox(height: 10.h),
         SizedBox(
           width: double.infinity,
           height: 48.h,
           child: OutlinedButton(
-            onPressed: () {
-              Get.to(() => WalkieTalkiePlanScreen(
-                    initialTabIndex: widget.isTeam ? 1 : 0,
-                  ));
-            },
+            onPressed: (_isAttendance || _isBanner || _isSafeZone)
+                ? () => Navigator.of(context).pop(false)
+                : () {
+                    Get.to(() => WalkieTalkiePlanScreen(
+                          initialTabIndex: widget.isTeam ? 1 : 0,
+                        ));
+                  },
             style: OutlinedButton.styleFrom(
               backgroundColor: Colors.transparent,
               side: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -1133,7 +1200,9 @@ class _WalkieTalkiePaymentFailedScreenState
               ),
             ),
             child: AutoFitText(
-              context.l10n.walkiePlan_payViewPlanDetails,
+              (_isAttendance || _isBanner || _isSafeZone)
+                  ? context.l10n.common_cancel
+                  : context.l10n.walkiePlan_payViewPlanDetails,
               style: TextStyle(
                 fontSize: 14.sp,
                 fontFamily: FontFamily.interMedium,

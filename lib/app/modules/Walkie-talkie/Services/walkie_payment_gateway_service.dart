@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+
 class CashfreeOrderResult {
   final bool isSuccess;
   final String? orderId;
@@ -76,7 +77,8 @@ class WalkiePaymentGatewayService {
         'customer_phone': formattedPhone,
       },
       'order_meta': {
-        'return_url': '${ConstRes.DeepLink_Url}/payment/status?order_id=$orderId',
+        'return_url':
+            '${ConstRes.DeepLink_Url}/payment/status?order_id=$orderId',
         'notify_url': '${ConstRes.aBaseUrl}walkie/payment/webhook',
       },
       'order_note': '$planTitle ($durationName) - $memberCount member(s)',
@@ -137,8 +139,8 @@ class WalkiePaymentGatewayService {
       } else {
         return CashfreeOrderResult(
           isSuccess: false,
-          errorMessage:
-              appL10n.walkiePlan_ctrlGatewaySessionFailed('${response.statusMessage}'),
+          errorMessage: appL10n
+              .walkiePlan_ctrlGatewaySessionFailed('${response.statusMessage}'),
         );
       }
     } on DioException catch (dioErr) {
@@ -149,7 +151,8 @@ class WalkiePaymentGatewayService {
         final map = dioErr.response!.data as Map;
         msg = map['message']?.toString() ??
             map['error']?.toString() ??
-            appL10n.walkiePlan_ctrlGatewayError('${dioErr.response?.statusCode}');
+            appL10n
+                .walkiePlan_ctrlGatewayError('${dioErr.response?.statusCode}');
       } else if (dioErr.error is SocketException) {
         msg = appL10n.walkiePlan_noInternetCheckNetwork;
       }

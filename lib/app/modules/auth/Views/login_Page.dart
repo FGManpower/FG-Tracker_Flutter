@@ -1,14 +1,17 @@
-import 'package:country_code_picker/country_code_picker.dart';
+import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/modules/auth/Auth_Widget/english_country_picker.dart';
 import 'package:fgtracker/app/modules/auth/Controller/login_controller.dart';
 import 'package:fgtracker/app/modules/auth/Auth_Widget/hexagon_badge.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends GetView<Login_Controller> {
   const LoginPage({super.key});
@@ -227,7 +230,9 @@ class LoginPage extends GetView<Login_Controller> {
                                                     )
                                                   : const SizedBox.shrink(),
                                             ),
-                                            SizedBox(height: 24.h),
+                                            SizedBox(height: 16.h),
+                                            _buildTermsCheckbox(context),
+                                            SizedBox(height: 18.h),
                                             AuthGradientButton(
                                               label: "Log In to Continue",
                                               onTap: () => controller.login(),
@@ -283,29 +288,52 @@ class LoginPage extends GetView<Login_Controller> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 105.w,
-            child: CountryCodePicker(
-              onChanged: (country) {
-                controller.selectedDialCode.value = country.dialCode ?? '+91';
-                controller.selectedCountryIso.value = country.code ?? '';
-                controller.selectedCountryName.value = country.name ?? '';
-              },
-              initialSelection: 'IN',
-              favorite: const ['+91', 'IN'],
-              showFlagDialog: true,
-              showFlagMain: true,
-              flagWidth: 20.sp,
-              textStyle: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.authTextNavy,
-                fontWeight: FontWeight.w600,
-                fontFamily: FontFamily.interMedium,
+          InkWell(
+            borderRadius: BorderRadius.circular(24.r),
+            onTap: () {
+              showDialog<void>(
+                context: context,
+                builder: (_) => EnglishCountryPickerDialog(
+                  selectedIso: controller.selectedCountryIso.value,
+                  onSelected: controller.selectCountry,
+                ),
+              );
+            },
+            child: Obx(
+              () => Container(
+                width: 105.w,
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'flags/${controller.selectedCountryIso.value.toLowerCase()}.png',
+                      package: 'country_code_picker',
+                      width: 20.sp,
+                      errorBuilder: (_, __, ___) => SizedBox(width: 20.sp),
+                    ),
+                    SizedBox(width: 5.w),
+                    Flexible(
+                      child: Text(
+                        controller.selectedDialCode.value,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: AppColors.authTextNavy,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: FontFamily.interMedium,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_drop_down,
+                      size: 18.sp,
+                      color: AppColors.authTextNavy,
+                    ),
+                  ],
+                ),
               ),
-              padding: EdgeInsets.zero,
-              showCountryOnly: false,
-              showOnlyCountryWhenClosed: false,
-              alignLeft: false,
             ),
           ),
           Container(
@@ -439,6 +467,124 @@ class LoginPage extends GetView<Login_Controller> {
         ),
       ],
     );
+  }
+
+  Widget _buildTermsCheckbox(BuildContext context) {
+    return Obx(() {
+      final isChecked = controller.isTermsAccepted.value;
+      final hasError = controller.termsErrorText.value.isNotEmpty;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.w),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => controller.toggleTermsAccepted(!isChecked),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 1.h, right: 10.w),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 20.w,
+                      height: 20.w,
+                      decoration: BoxDecoration(
+                        color: isChecked
+                            ? AppColors.authGradientTop
+                            : AppColors.white,
+                        borderRadius: BorderRadius.circular(6.r),
+                        border: Border.all(
+                          color: isChecked
+                              ? AppColors.authGradientTop
+                              : (hasError
+                                  ? AppColors.darkRed
+                                  : AppColors.authIconBar),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: isChecked
+                          ? Icon(
+                              Icons.check_rounded,
+                              size: 14.sp,
+                              color: AppColors.white,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        height: 1.45,
+                        color: AppColors.authTextNavy.withValues(alpha: 0.78),
+                        fontFamily: FontFamily.interRegular,
+                      ),
+                      children: [
+                        const TextSpan(text: 'I agree to the '),
+                        TextSpan(
+                          text: 'Terms & Conditions',
+                          style: TextStyle(
+                            color: AppColors.authGradientTop,
+                            fontFamily: FontFamily.interBold,
+                            decoration: TextDecoration.underline,
+                            decorationColor: AppColors.authGradientTop,
+                          ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () => _openPolicyUrl(
+                                'https://fgtracker.fgmanpower.com/terms/'),
+                        ),
+                        const TextSpan(text: ' and '),
+                        TextSpan(
+                          text: 'Privacy Policy',
+                          style: TextStyle(
+                            color: AppColors.authGradientTop,
+                            fontFamily: FontFamily.interBold,
+                            decoration: TextDecoration.underline,
+                            decorationColor: AppColors.authGradientTop,
+                          ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () => _openPolicyUrl(
+                                'https://fgtracker.fgmanpower.com/privacy-policy/'),
+                        ),
+                        const TextSpan(text: '.'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (hasError)
+            Padding(
+              padding: EdgeInsets.only(left: 10.w, top: 6.h),
+              child: Text(
+                controller.termsErrorText.value,
+                style: TextStyle(
+                  color: AppColors.darkRed,
+                  fontSize: 12.sp,
+                  fontFamily: FontFamily.interMedium,
+                ),
+              ),
+            ),
+        ],
+      );
+    });
+  }
+
+  Future<void> _openPolicyUrl(String urlString) async {
+    try {
+      final Uri url = Uri.parse(urlString);
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        AppLog.d('Could not launch $url');
+      }
+    } catch (e) {
+      AppLog.d(e.toString());
+    }
   }
 
   static Widget _buildAuthWatermarkImage() {

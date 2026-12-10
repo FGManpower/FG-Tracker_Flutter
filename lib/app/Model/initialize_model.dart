@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fgtracker/app/Model/trial_overview_model.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 class InitializeModel {
@@ -39,6 +40,7 @@ class InitializeData {
   dynamic safeRoute;
   dynamic notifications;
   dynamic dashboardCounts;
+  TrialOverviewModel? trialOverview;
 
   InitializeData({
     this.initializedAt,
@@ -53,6 +55,7 @@ class InitializeData {
     this.safeRoute,
     this.notifications,
     this.dashboardCounts,
+    this.trialOverview,
   });
 
   factory InitializeData.fromJson(Map<String, dynamic> json) {
@@ -80,6 +83,10 @@ class InitializeData {
       safeRoute: json['safeRoute'],
       notifications: json['notifications'],
       dashboardCounts: json['dashboardCounts'] ?? json['dashboard_counts'] ?? json['groupCounts'],
+      trialOverview: json['trialOverview'] is Map
+          ? TrialOverviewModel.fromJson(
+              Map<String, dynamic>.from(json['trialOverview']))
+          : null,
     );
   }
 

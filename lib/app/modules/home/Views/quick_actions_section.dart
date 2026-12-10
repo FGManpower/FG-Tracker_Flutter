@@ -1,4 +1,5 @@
-import 'package:fgtracker/app/modules/Messages/Views/new_chat_screen.dart';
+// import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
+import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
 import 'package:fgtracker/app/modules/Track/Views/Tracking_screen.dart';
 import 'package:fgtracker/app/modules/call/Views/call_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -9,7 +10,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../Messages/Views/chatlist_screen.dart';
-// import '../../Safe_Zone/views/safety_dashboard_view.dart';
+// import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+// import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
+// import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
@@ -98,77 +101,106 @@ class QuickActionsSection extends StatelessWidget {
             crossAxisSpacing: 8.w,
             childAspectRatio: 0.98,
             children: [
+              Obx(() => _QuickActionCard(
+                    title: context.l10n.home_actionAudioVideoCall,
+                    imagePath: "assets/icons/new_action_call.png",
+                    showBadge: NotificationMarkerService
+                        .instance.hasCallingMarker.value,
+                    badgeColor: const Color(0xFFEF4444),
+                    onTap: () {
+                      SocketService.instance.markCallHistoryViewed();
+                      Get.to(() => const CallScreen());
+                    },
+                  )),
+              Obx(() => _QuickActionCard(
+                    title: context.l10n.home_actionChatting,
+                    imagePath: "assets/icons/new_action_chat.png",
+                    showBadge: NotificationMarkerService
+                        .instance.hasChattingMarker.value,
+                    badgeColor: const Color(0xFFEF4444),
+                    onTap: () {
+                      SocketService.instance.markChatListViewed();
+                      Get.to(() => ChatListScreen());
+                    },
+                  )),
               _QuickActionCard(
-                title: context.l10n.home_actionAllContacts,
-                imagePath: "assets/icons/new_action_group_chat.png",
-                onTap: () =>
-                    Get.to(() => const NewChatScreen(fromQuickAction: true)),
+                title: context.l10n.home_actionTracking,
+                imagePath: "assets/icons/new_action_tracking.png",
+                onTap: () => Get.to(() => TrackingScreen()),
               ),
-              Obx(() => _QuickActionCard(
-                title: context.l10n.home_actionAudioVideoCall,
-                imagePath: "assets/icons/new_action_call.png",
-                showBadge:
-                    NotificationMarkerService.instance.hasCallingMarker.value,
-                badgeColor: const Color(0xFFEF4444),
-                onTap: () {
-                  SocketService.instance.markCallHistoryViewed();
-                  Get.to(() => const CallScreen());
-                },
-              )),
-              Obx(() => _QuickActionCard(
-                title: context.l10n.home_actionChatting,
-                imagePath: "assets/icons/new_action_chat.png",
-                showBadge:
-                    NotificationMarkerService.instance.hasChattingMarker.value,
-                badgeColor: const Color(0xFFEF4444),
-                onTap: () {
-                  SocketService.instance.markChatListViewed();
-                  Get.to(() => ChatListScreen());
-                },
-              )),
               Obx(() {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
                     : null;
-                final subtitle = _walkieSubtitleLabel(
-                    context, homeController?.walkieSubtitle ?? "1 hr free");
-                // Display only (badge / colour); the tap below checks live access.
-                final isSubscribed =
-                    homeController?.isWalkieSubscribedForDisplay ?? false;
-                final isSubscriptionExpired =
+                final walkieTrial = homeController
+                    ?.initializeModel.value?.data?.trialOverview
+                    ?.moduleByKey('walkie');
+
+                final bool isLiveSubscribed =
+                    (homeController?.isWalkieSubscribed ?? false) ||
+                        (walkieTrial?.hasActiveSubscription ?? false);
+                final bool isSubExpired =
                     homeController?.isWalkieSubscriptionExpired ?? false;
-                final isTrialExpired =
-                    homeController?.isWalkieTrialExpired ?? false;
+                final bool isTrialExpired =
+                    (walkieTrial?.isTrialExpired ?? false) ||
+                        (homeController?.isWalkieTrialExpired ?? false);
+
+                late final String subtitle;
+                late final Color subtitleColor;
+                late final bool isPremium;
+
+                if (isLiveSubscribed) {
+                  subtitle = context.l10n.home_walkieSubscribed;
+                  subtitleColor = const Color(0xFF16A34A);
+                  isPremium = true;
+                } else if (isSubExpired) {
+                  subtitle = context.l10n.home_walkieRenew;
+                  subtitleColor = const Color(0xFFEA580C);
+                  isPremium = false;
+                } else if (walkieTrial?.isTrialActive == true) {
+                  subtitle = '${walkieTrial!.daysRemaining}d Free Left';
+                  subtitleColor = const Color(0xFF16A34A);
+                  isPremium = false;
+                } else if (isTrialExpired) {
+                  subtitle = context.l10n.home_walkieExpired;
+                  subtitleColor = const Color(0xFFDC2626);
+                  isPremium = false;
+                } else if (walkieTrial?.canStartTrial == true) {
+                  subtitle = '7d Free Trial';
+                  subtitleColor = const Color(0xFF5338EE);
+                  isPremium = false;
+                } else {
+                  final rawSub = homeController?.walkieSubtitle ?? "1 hr free";
+                  subtitle = _walkieSubtitleLabel(context, rawSub);
+                  subtitleColor = rawSub == "Subscribed"
+                      ? const Color(0xFF16A34A)
+                      : (rawSub == "Renew"
+                          ? const Color(0xFFEA580C)
+                          : (rawSub == "Expired"
+                              ? const Color(0xFFDC2626)
+                              : const Color(0xFF5338EE)));
+                  isPremium = rawSub == "Subscribed";
+                }
+
                 final hasWalkieBadge =
                     NotificationMarkerService.instance.hasWalkieMarker.value;
 
                 return _QuickActionCard(
                   title: context.l10n.home_actionWalkieTalkie,
                   subtitle: subtitle,
-                  subtitleColor: isSubscribed
-                      ? const Color(0xFF16A34A)
-                      : (isSubscriptionExpired
-                          ? const Color(0xFFEA580C)
-                          : (isTrialExpired
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF5338EE))),
+                  subtitleColor: subtitleColor,
                   showBadge: hasWalkieBadge,
                   badgeColor: const Color(0xFFEF4444),
-                  isPremium: isSubscribed,
+                  isPremium: isPremium,
                   imagePath: "assets/icons/new_action_walkie_talkie.png",
                   onTap: () async {
-                    // Subscribed or active trial access → channel list;
-                    // Otherwise (expired subscription, expired trial, or unstarted trial) → trial / plans screen.
-                    // Access from the LIVE /initialize answer only (doc 07):
-                    // not answered yet → wait for it; still none → the
-                    // trial / plans screen, which checks with the server.
+                    // Subscribed → channel list directly;
+                    // Unsubscribed (active trial, expired trial, or not started) → Trial Details screen first.
                     final live =
                         await homeController?.ensureLiveWalkieAccess() ?? false;
-                    final canUse =
-                        live && (homeController?.canUseWalkie ?? false);
                     final subscribed =
                         live && (homeController?.isWalkieSubscribed ?? false);
-                    await Get.toNamed((subscribed || canUse)
+                    await Get.toNamed(subscribed
                         ? Routes.WalkieGroupSelect
                         : Routes.walkieTalkieTrialDetails);
                     homeController?.fetchInitializeData();
@@ -176,16 +208,116 @@ class QuickActionsSection extends StatelessWidget {
                 );
               }),
               _QuickActionCard(
-                title: context.l10n.home_actionTracking,
-                imagePath: "assets/icons/new_action_tracking.png",
-                onTap: () => Get.to(() => TrackingScreen()),
+                title: 'Attendance',
+                imagePath: "assets/icons/new_action_attendance.png",
+                onTap: () => Get.to(() => const AttendanceComingSoonScreen()),
               ),
+              // Obx(() {
+              //   final homeController = Get.isRegistered<HomeController>()
+              //       ? Get.find<HomeController>()
+              //       : null;
+              //   final attTrial = homeController
+              //       ?.initializeModel.value?.data?.trialOverview
+              //       ?.moduleByKey('attendance');
+              //
+              //   String? attSubtitle;
+              //   Color? attColor;
+              //   bool attSubscribed = false;
+              //
+              //   if (attTrial != null) {
+              //     if (attTrial.hasActiveSubscription) {
+              //       attSubtitle = context.l10n.home_walkieSubscribed;
+              //       attColor = const Color(0xFF16A34A);
+              //       attSubscribed = true;
+              //     } else if (attTrial.isTrialActive) {
+              //       attSubtitle = '${attTrial.daysRemaining}d Free Left';
+              //       attColor = const Color(0xFF16A34A);
+              //     } else if (attTrial.canStartTrial) {
+              //       attSubtitle = '7d Free Trial';
+              //       attColor = const Color(0xFF5338EE);
+              //     } else if (attTrial.isTrialExpired) {
+              //       attSubtitle = context.l10n.home_walkieExpired;
+              //       attColor = const Color(0xFFDC2626);
+              //     }
+              //   }
+              //
+              //   return _QuickActionCard(
+              //     title: 'Attendance',
+              //     imagePath: "assets/icons/new_action_attendance.png",
+              //     subtitle: attSubtitle,
+              //     subtitleColor: attColor,
+              //     isPremium: attSubscribed,
+              //     onTap: () async {
+              //       await Get.to(() => const AttendanceTrialDetailsScreen());
+              //       homeController?.fetchInitializeData();
+              //     },
+              //   );
+              // }),
               _QuickActionCard(
                 title: context.l10n.home_actionSafeZone,
                 imagePath: "assets/icons/new_action_safe_zone.png",
-                // onTap: () => Get.to(() => SafetyDashboardView()),
                 onTap: () => Get.to(() => const SafetyComingSoonMapScreen()),
               ),
+              // Obx(() {
+              //   final homeController = Get.isRegistered<HomeController>()
+              //       ? Get.find<HomeController>()
+              //       : null;
+              //   final overview =
+              //       homeController?.initializeModel.value?.data?.trialOverview;
+              //   final sz = overview?.moduleByKey('safe_zone');
+              //   final sr = overview?.moduleByKey('safe_route');
+              //
+              //   String? safeSubtitle;
+              //   Color? safeSubtitleColor;
+              //   bool safeSubscribed = homeController?.initializeModel.value?.data
+              //           ?.safeRoute?['hasActiveSubscription'] ==
+              //       true;
+              //
+              //   if (sz != null || sr != null) {
+              //     if (sz?.hasActiveSubscription == true ||
+              //         sr?.hasActiveSubscription == true) {
+              //       safeSubtitle = context.l10n.home_walkieSubscribed;
+              //       safeSubtitleColor = const Color(0xFF16A34A);
+              //       safeSubscribed = true;
+              //     } else if (sz?.isTrialActive == true ||
+              //         sr?.isTrialActive == true) {
+              //       final days = [
+              //         if (sz?.isTrialActive == true) sz!.daysRemaining,
+              //         if (sr?.isTrialActive == true) sr!.daysRemaining,
+              //       ].fold<int>(0, (a, b) => a > b ? a : b);
+              //       safeSubtitle = '${days}d Free Left';
+              //       safeSubtitleColor = const Color(0xFF16A34A);
+              //     } else if (sz?.canStartTrial == true ||
+              //         sr?.canStartTrial == true) {
+              //       safeSubtitle = '7d Free Trial';
+              //       safeSubtitleColor = const Color(0xFF5338EE);
+              //     } else if (sz?.isTrialExpired == true ||
+              //         sr?.isTrialExpired == true) {
+              //       safeSubtitle = context.l10n.home_walkieExpired;
+              //       safeSubtitleColor = const Color(0xFFDC2626);
+              //     }
+              //   }
+              //
+              //   return _QuickActionCard(
+              //     title: context.l10n.home_actionSafeZone,
+              //     subtitle: safeSubtitle,
+              //     subtitleColor: safeSubtitleColor,
+              //     isPremium: safeSubscribed,
+              //     imagePath: "assets/icons/new_action_safe_zone.png",
+              //     onTap: () async {
+              //       final hasActiveTrial =
+              //           sz?.isTrialActive == true || sr?.isTrialActive == true;
+              //       // Subscribed or Active Trial → SafetyDashboardView directly;
+              //       // Otherwise → SafeTrialOverviewScreen (Features, 7-day Trial & Plans) first.
+              //       if (safeSubscribed || hasActiveTrial) {
+              //         await Get.to(() => SafetyDashboardView());
+              //       } else {
+              //         await Get.to(() => const SafeTrialOverviewScreen());
+              //       }
+              //       homeController?.fetchInitializeData();
+              //     },
+              //   );
+              // }),
             ],
           ),
         ],

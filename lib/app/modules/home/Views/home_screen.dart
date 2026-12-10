@@ -1,16 +1,22 @@
+import 'dart:async';
+import 'dart:io';
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/NotificationServices.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGuard.dart';
+import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
+import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/JoinGroup_Controller.dart';
-import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/ForwardMessageController.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
+import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/modules/home/Home_Widget/bannerUi.dart';
 import 'package:fgtracker/app/modules/home/Views/LiveStatus/StatsGrid.dart';
@@ -27,8 +33,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:upgrader/upgrader.dart';
 
-import 'package:fgtracker/app/Core/util/app_log.dart';
-import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -93,9 +97,6 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Back from the banner camera / gallery: the cropper opens next. A
-      // permission + location check now delayed it (Home showed first);
-      // it runs once the photo flow ends (_onBannerPickChanged).
       if (LocalBannerService.pickInProgress.value) return;
       _checkLocationPermission();
     }
@@ -108,11 +109,23 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _initializeHomeServices() async {
+    final bool fastShareIos =
+        Platform.isIOS && AppShareService.instance.hasPendingShare;
+    if (fastShareIos) {
+      unawaited(AppShareService.instance.consumePendingOnHomeReady());
+    }
+
     await trackingController.loadLocationSharing();
 
     await SocketService.instance.init(ConstRes.socketUrl);
 
     trackingController.initializeLocation();
+
+    if (!fastShareIos) {
+      await AppShareService.instance.consumePendingOnHomeReady();
+    }
+
+    unawaited(ForwardMessageController.preWarm());
   }
 
   @override
@@ -164,7 +177,12 @@ class _HomeScreenState extends State<HomeScreen>
                     BannerUi(),
                     const StatsGrid(),
                     SizedBox(height: 10.h),
-                    const _UpgradeToPremiumCard(),
+                    _UpgradeToPremiumCard(
+                      onReturned: () {
+                        if (!mounted) return;
+                        controller.init();
+                      },
+                    ),
                     SizedBox(height: 12.h),
                     QuickActionsSection(),
                     SizedBox(height: 4.h),
@@ -186,15 +204,17 @@ class _HomeScreenState extends State<HomeScreen>
 }
 
 class _UpgradeToPremiumCard extends StatelessWidget {
-  const _UpgradeToPremiumCard();
+  final VoidCallback? onReturned;
+
+  const _UpgradeToPremiumCard({this.onReturned});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {
-        // Upgrade to Premium → View Plans opens Packages & Pricing
-        Get.toNamed(Routes.packagePricing);
+      onTap: () async {
+        await Get.toNamed(Routes.packagePricing);
+        onReturned?.call();
       },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),

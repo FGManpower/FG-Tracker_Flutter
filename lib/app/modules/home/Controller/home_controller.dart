@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart
 import 'package:fgtracker/app/Model/ProfileRes.dart';
 import 'package:fgtracker/app/Model/group_count_detail.dart';
 import 'package:fgtracker/app/Model/initialize_model.dart';
+import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/Model/live_location_model.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
@@ -17,6 +18,8 @@ import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/chat_list_controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/LocationService.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -26,6 +29,9 @@ import '../../../Model/banner_model.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 class HomeController extends GetxController {
+  static bool pendingNewUserPackageOverview = false;
+  static bool hasShownPackageOverviewThisSession = false;
+
   RxBool ProfileData_loading = false.obs;
   RxString Respone_Error = ''.obs;
   Rx<UserData> userData = UserData().obs;
@@ -145,6 +151,42 @@ class HomeController extends GetxController {
     }
   }
 
+  String? _cachedGeoPincode;
+  String? _cachedGeoLocality;
+  String? _cachedGeoCity;
+  String? _cachedGeoState;
+
+  Future<void> _resolveViewerGeoOnce() async {
+    if (_cachedGeoPincode != null ||
+        _cachedGeoLocality != null ||
+        _cachedGeoCity != null ||
+        _cachedGeoState != null) {
+      return;
+    }
+    try {
+      double? lat = currentLocation.value?.latitude;
+      double? lng = currentLocation.value?.longitude;
+      if (lat == null || lng == null) {
+        final pos = await Geolocator.getLastKnownPosition();
+        lat = pos?.latitude;
+        lng = pos?.longitude;
+      }
+      if (lat == null || lng == null) return;
+
+      final placemarks = await placemarkFromCoordinates(lat, lng)
+          .timeout(const Duration(seconds: 3));
+      if (placemarks.isNotEmpty) {
+        final p = placemarks.first;
+        _cachedGeoPincode = p.postalCode?.trim();
+        _cachedGeoLocality = p.subLocality?.trim();
+        _cachedGeoCity = (p.locality ?? p.subAdministrativeArea)?.trim();
+        _cachedGeoState = p.administrativeArea?.trim();
+      }
+    } catch (_) {
+      // Fall back cleanly to Pan-India banners if location/geocoding is unavailable
+    }
+  }
+
   Future<void> fetchBanners() async {
     final perf = AppCachePerf('banners')..mark('open');
     try {
@@ -159,11 +201,17 @@ class HomeController extends GetxController {
       }
       isLoadingBanners.value = bannerList.isEmpty;
 
-      var result = await BannerRepo.getBanner()
-          .timeout(const Duration(seconds: 10));
+      await _resolveViewerGeoOnce();
+
+      var result = await BannerRepo.getBanner(
+        pincode: _cachedGeoPincode,
+        locality: _cachedGeoLocality,
+        city: _cachedGeoCity,
+        state: _cachedGeoState,
+      ).timeout(const Duration(seconds: 10));
       if (result.success == true) {
         isLoadingBanners(false);
-        final list = (result.data ?? []).take(7).toList();
+        final list = (result.data ?? []).take(14).toList();
         bannerList.value = list;
         perf.mark('API done', extra: '${list.length} banners');
         if (list.isEmpty) {
@@ -201,6 +249,8 @@ class HomeController extends GetxController {
         if (result.data?.dashboardCounts != null) {
           GroupCountService.instance.updateFromSocket(result.data?.dashboardCounts);
         }
+
+        HomeController.pendingNewUserPackageOverview = false;
 
         if (result.data?.notificationMarkers != null) {
           NotificationMarkerService.instance

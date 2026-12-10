@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
 import 'package:fgtracker/app/Core/values/Dialog/DialogBox.dart';
@@ -584,60 +585,58 @@ class _OnlineMemberState extends State<OnlineMember> {
                         chatId: member.chatId,
                       ),
               child: Stack(
-              children: [
-                Container(
-                  width: 48.r,
-                  height: 48.r,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.grey.withValues(alpha: 0.15),
-                    ),
-                  ),
-                  child: ClipOval(
-                    child: member.resolvedImageUrl.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: member.resolvedImageUrl,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(
-                              color: Colors.grey.shade100,
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
-                            errorWidget: (_, __, ___) => Icon(
-                              Icons.person,
-                              size: 24.sp,
-                              color: const Color(0xFF6366F1),
-                            ),
-                          )
-                        : Icon(
-                            Icons.person,
-                            size: 24.sp,
-                            color: const Color(0xFF6366F1),
-                          ),
-                  ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    width: 12.r,
-                    height: 12.r,
+                children: [
+                  Container(
+                    width: 48.r,
+                    height: 48.r,
                     decoration: BoxDecoration(
-                      color: dotColor,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white,
-                        width: 2.r,
+                        color: Colors.grey.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: member.resolvedImageUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: member.resolvedImageUrl,
+                              fit: BoxFit.cover,
+                              placeholder: (_, __) => Container(
+                                color: Colors.grey.shade100,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                              errorWidget: (_, __, ___) => DefaultProfileAvatar(
+                                iconSize: 24.sp,
+                                isCircle: false,
+                              ),
+                            )
+                          : DefaultProfileAvatar(
+                              iconSize: 24.sp,
+                              isCircle: false,
+                            ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      width: 12.r,
+                      height: 12.r,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 2.r,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             ),
             SizedBox(width: 14.w),
             Expanded(

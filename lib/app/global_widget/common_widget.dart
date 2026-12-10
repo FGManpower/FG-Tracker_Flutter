@@ -400,7 +400,7 @@ AppBar trackerAppBar(
   VoidCallback? onBack,
   List<Widget>? actions,
 }) {
-  const Color purple = Color(0xFF5045B9);
+  const Color purple = Color(0xFF5338EE);
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return AppBar(
     backgroundColor: isDark ? ToggleThemeData.darkThemeBackground : Colors.white,
@@ -438,7 +438,7 @@ AppBar reusableAppbar(
       bool centerTitle = false,
       double elevation = 1,
     }) {
-  const Color purple = Color(0xFF5045B9);
+  const Color purple = Color(0xFF5338EE);
   final bool isDark = context != null
       ? Theme.of(context).brightness == Brightness.dark
       : (ContextUtility.context?.isDarkMode ?? false);

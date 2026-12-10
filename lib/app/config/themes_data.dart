@@ -15,7 +15,14 @@ class ToggleThemeData {
   static Color backgroundWhite = Color(0xffF5F5F5);
 
   static const Color Appcolor = Color(0xff8274FD);
-  static const Color darkPurple = Color(0xff5045B9);
+  static const Color darkPurple = Color(0xFF5338EE);
+  static const Color joinGroupStart = Color(0xFF6B4DFF);
+  static const Color joinGroupEnd = Color(0xFF5338EE);
+  static const LinearGradient joinGroupGradient = LinearGradient(
+    colors: [joinGroupStart, joinGroupEnd],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
   static const Color customBlue = Color(0xFF313F5E);
   static Color GreyShade = Colors.grey.shade200;
   static Color grey = Colors.grey;

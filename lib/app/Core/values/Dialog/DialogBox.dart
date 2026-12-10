@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/input_widget.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/modules/Group/controller/JoinGroup_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/TrackingController.dart';
@@ -543,31 +544,9 @@ class DialogBox {
     required String displayName,
     required double size,
   }) {
-    final String initials = _getInitials(displayName);
-    final fallbackWidget = Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [Color(0xFF6366F1), Color(0xFF4338CA)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: initials.isNotEmpty
-            ? Text(
-                initials,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: size * 0.36,
-                  fontFamily: FontFamily.interBold,
-                ),
-              )
-            : Icon(Icons.person, color: Colors.white, size: size * 0.5),
-      ),
+    final fallbackWidget = DefaultProfileAvatar(
+      size: size,
+      iconSize: size * 0.5,
     );
 
     if (imageUrl == null || imageUrl.trim().isEmpty) {

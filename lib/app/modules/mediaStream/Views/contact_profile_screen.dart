@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
@@ -445,20 +446,15 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
 
   Widget _buildBigAvatar(String name, String? raw, bool isGroup) {
     final String url = _buildAvatarUrl(raw);
-    final String initial = (name.isNotEmpty ? name[0] : '?').toUpperCase();
 
-    Widget fallback() => Center(
-          child: isGroup
-              ? Icon(Icons.groups_rounded, size: 34.sp, color: _purple)
-              : Text(
-                  initial,
-                  style: TextStyle(
-                    fontSize: 28.sp,
-                    fontFamily: FontFamily.interBold,
-                    color: _purple,
-                  ),
-                ),
-        );
+    Widget fallback() => isGroup
+        ? Center(
+            child: Icon(Icons.groups_rounded, size: 34.sp, color: _purple),
+          )
+        : DefaultProfileAvatar(
+            iconSize: 38.sp,
+            isCircle: false,
+          );
 
     // Compact rounded-square avatar with white border (call info header)
     return GestureDetector(
@@ -1247,17 +1243,10 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
 
   Widget _buildSmallAvatar(String name, String? raw) {
     final String url = _buildAvatarUrl(raw);
-    final String initial = (name.isNotEmpty ? name[0] : '?').toUpperCase();
 
-    Widget fallback() => Center(
-          child: Text(
-            initial,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontFamily: FontFamily.interBold,
-              color: _purple,
-            ),
-          ),
+    Widget fallback() => DefaultProfileAvatar(
+          size: 38.w,
+          iconSize: 20.sp,
         );
 
     return Container(

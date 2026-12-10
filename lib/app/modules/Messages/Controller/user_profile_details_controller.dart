@@ -35,6 +35,74 @@ class UserProfileDetailsController extends GetxController {
     }
   }
 
+  /// Resolves the private `chatId` for [peerUserId] when opened from Group Chat
+  /// without a cached `chatId`, then loads full profile details.
+  Future<void> fetchProfileDetailsByPeer(String peerUserId) async {
+    try {
+      isLoading.value = true;
+
+      // 1. Try direct peer profile-details endpoint if supported.
+      try {
+        final direct = await MessageRepo.getProfileDetailsByPeer(
+          peerUserId: peerUserId,
+        );
+        if (direct.status == true && direct.data?.user != null) {
+          profileData.value = direct.data;
+          final bs = direct.data?.blockStatus;
+          if (bs != null) {
+            isBlocked.value = bs.isBlocked == true || bs.blockedByMe == true;
+          }
+          isLoading.value = false;
+          return;
+        }
+      } catch (_) {}
+
+      // 2. Resolve chatId from peer history (top-level or first message).
+      int resolvedChatId = 0;
+      try {
+        final history = await MessageRepo.privateChatHistoryByPeer(
+          peerUserId: peerUserId,
+          page: 1,
+          limit: 1,
+        );
+        resolvedChatId = int.tryParse(
+              (history.chatId ?? history.conversationId ?? '').toString(),
+            ) ??
+            0;
+      } catch (_) {}
+
+      // 3. Fallback: search private chat list on server for matching userId.
+      if (resolvedChatId <= 0) {
+        try {
+          final listRes = await MessageRepo.getChatList(
+            page: 1,
+            limit: 50,
+            type: "private",
+            includeArchived: true,
+          );
+          for (final c in listRes.data ?? const []) {
+            if (c.userId?.toString() == peerUserId) {
+              final id = int.tryParse(
+                    (c.chatId ?? c.conversationId ?? c.id ?? '').toString(),
+                  ) ??
+                  0;
+              if (id > 0) {
+                resolvedChatId = id;
+                break;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (resolvedChatId > 0) {
+        await fetchProfileDetails(resolvedChatId);
+        return;
+      }
+    } catch (_) {}
+    isLoading.value = false;
+  }
+
   /// Direct API block user call (used when MessageController is not registered, e.g. from Group Chat)
   Future<String?> blockUser(int blockedUserId) async {
     if (isBlocking.value) return null;

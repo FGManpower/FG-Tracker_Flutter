@@ -8,6 +8,7 @@ import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Repositories/Auth_repo.dart';
 import 'package:fgtracker/app/Model/ProfileRes.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
+import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_models.dart';
@@ -203,6 +204,8 @@ class RegistrationController extends GetxController {
         Loading().showloading();
         var result = await AuthRepo.Register(controller);
         if (result.status == true) {
+          HomeController.pendingNewUserPackageOverview = true;
+          HomeController.hasShownPackageOverviewThisSession = false;
           Global.storageServices.setString(PrefConst.isRegistered, "true");
           if (controller.emailController.text.trim().isNotEmpty) {
             Global.storageServices.setString(

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		120CB0B13066A333006553E5 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 120CB0B03066A333006553E5 /* ReplayKit.framework */; };
+		1254A0013095A10000A7B96A /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1254A0033095A10000A7B96A /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		126607E12FF2778C0022AD4B /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 126607E02FF2778C0022AD4B /* GoogleService-Info.plist */; };
 		126607E32FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */; };
 		126607E52FF2778C0022AD4B /* walkie-talkie-ringtone.caf in Resources */ = {isa = PBXBuildFile; fileRef = 126607E42FF2778C0022AD4B /* walkie-talkie-ringtone.caf */; };
@@ -24,6 +25,7 @@
 		45A9FB1FB0B831F81C545452 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 64DCA17E845EEDAE1905177B /* Pods_Runner.framework */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
+		812A53A330C7093B00693EF6 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 812A53A230C7093B00693EF6 /* StoreKit.framework */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -33,6 +35,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1254A0023095A10000A7B96A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1254A0063095A10000A7B96A;
+			remoteInfo = ShareExtension;
+		};
 		128DF9CA3067E216004E76B2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
@@ -80,6 +89,7 @@
 				12F4688A3094A62200A7B96A /* ScreenShare.appex in Embed Foundation Extensions */,
 				12E8B08A3094A62200A7B96A /* WalkieNotificationExtension.appex in Embed Foundation Extensions */,
 				12AA00113094A62200A7B96A /* WalkieLiveActivity.appex in Embed Foundation Extensions */,
+				1254A0013095A10000A7B96A /* ShareExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -100,6 +110,7 @@
 		0325E107AC5BC3603A53D888 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		120CB0AF3066A333006553E5 /* BroadcastExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		120CB0B03066A333006553E5 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
+		1254A0033095A10000A7B96A /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1258CB3F300E20B100C4D9AB /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		126607E02FF2778C0022AD4B /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "walkie-talkie-ringtone.mp3"; sourceTree = "<group>"; };
@@ -127,6 +138,7 @@
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		812A53A230C7093B00693EF6 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -161,12 +173,12 @@
 			);
 			target = 12F468813094A62200A7B96A /* ScreenShare */;
 		};
-		12F4688F3094A62200A7B96A /* Exceptions for "ScreenShare" folder in "ScreenShare" target */ = {
+		1254A0043095A10000A7B96A /* Exceptions for "ShareExtension" folder in "ShareExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 12F468813094A62200A7B96A /* ScreenShare */;
+			target = 1254A0063095A10000A7B96A /* ShareExtension */;
 		};
 		12AA00303094A62200A7B96A /* Exceptions for "WalkieLiveActivity" folder in "WalkieLiveActivity" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -182,12 +194,12 @@
 			);
 			target = 12E8B0AE3066A333006553E5 /* WalkieNotificationExtension */;
 		};
-		120CB0BF3066A333006553E5 /* Exceptions for "BroadcastExtension" folder in "BroadcastExtension" target */ = {
+		12F4688F3094A62200A7B96A /* Exceptions for "ScreenShare" folder in "ScreenShare" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 120CB0AE3066A333006553E5 /* BroadcastExtension */;
+			target = 12F468813094A62200A7B96A /* ScreenShare */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -196,13 +208,24 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				121A2F02309596750097DFBE /* Exceptions for "BroadcastExtension" folder in "ScreenShare" target */,
-				120CB0BF3066A333006553E5 /* Exceptions for "BroadcastExtension" folder in "BroadcastExtension" target */,
 			);
 			explicitFileTypes = {
 			};
 			explicitFolders = (
 			);
 			path = BroadcastExtension;
+			sourceTree = "<group>";
+		};
+		1254A0053095A10000A7B96A /* ShareExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				1254A0043095A10000A7B96A /* Exceptions for "ShareExtension" folder in "ShareExtension" target */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = ShareExtension;
 			sourceTree = "<group>";
 		};
 		12AA00313094A62200A7B96A /* WalkieLiveActivity */ = {
@@ -252,6 +275,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1254A0093095A10000A7B96A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		12AA00413094A62200A7B96A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -280,6 +310,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				45A9FB1FB0B831F81C545452 /* Pods_Runner.framework in Frameworks */,
+				812A53A330C7093B00693EF6 /* StoreKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -323,6 +354,7 @@
 				12E8B0B23066A333006553E5 /* WalkieNotificationExtension */,
 				12AA00313094A62200A7B96A /* WalkieLiveActivity */,
 				12F468843094A62200A7B96A /* ScreenShare */,
+				1254A0053095A10000A7B96A /* ShareExtension */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				F51337694602EE0DCADEBEEE /* Pods */,
@@ -339,6 +371,7 @@
 				12E8B0AF3066A333006553E5 /* WalkieNotificationExtension.appex */,
 				12AA00103094A62200A7B96A /* WalkieLiveActivity.appex */,
 				12F468823094A62200A7B96A /* ScreenShare.appex */,
+				1254A0033095A10000A7B96A /* ShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -370,6 +403,7 @@
 		B67695E64EAB945836842487 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				812A53A230C7093B00693EF6 /* StoreKit.framework */,
 				64DCA17E845EEDAE1905177B /* Pods_Runner.framework */,
 				2819CC0A9CE6ABA123A9F2BD /* Pods_RunnerTests.framework */,
 				120CB0B03066A333006553E5 /* ReplayKit.framework */,
@@ -414,6 +448,26 @@
 			name = BroadcastExtension;
 			productName = BroadcastExtension;
 			productReference = 120CB0AF3066A333006553E5 /* BroadcastExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		1254A0063095A10000A7B96A /* ShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1254A00F3095A10000A7B96A /* Build configuration list for PBXNativeTarget "ShareExtension" */;
+			buildPhases = (
+				1254A0083095A10000A7B96A /* Sources */,
+				1254A0093095A10000A7B96A /* Frameworks */,
+				1254A00A3095A10000A7B96A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				1254A0053095A10000A7B96A /* ShareExtension */,
+			);
+			name = ShareExtension;
+			productName = ShareExtension;
+			productReference = 1254A0033095A10000A7B96A /* ShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		12AA00203094A62200A7B96A /* WalkieLiveActivity */ = {
@@ -509,6 +563,7 @@
 				128DF9DF3067ED1A004E76B2 /* Embed Broadcast Extension Script */,
 				12E8B0DF3067ED1A004E76B2 /* Embed Walkie Notification Extension Script */,
 				12AA00603094A62200A7B96A /* Embed Walkie Live Activity Extension Script */,
+				1254A0073095A10000A7B96A /* Embed Share Extension Script */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				22BA94AB4C646D65DD03C69E /* [CP] Embed Pods Frameworks */,
@@ -521,6 +576,7 @@
 				12E8B0CB3067E216004E76B2 /* PBXTargetDependency */,
 				12AA00223094A62200A7B96A /* PBXTargetDependency */,
 				12F468893094A62200A7B96A /* PBXTargetDependency */,
+				1254A00B3095A10000A7B96A /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -539,6 +595,9 @@
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
 					120CB0AE3066A333006553E5 = {
+						CreatedOnToolsVersion = 26.4.1;
+					};
+					1254A0063095A10000A7B96A = {
 						CreatedOnToolsVersion = 26.4.1;
 					};
 					12AA00203094A62200A7B96A = {
@@ -591,11 +650,19 @@
 				12E8B0AE3066A333006553E5 /* WalkieNotificationExtension */,
 				12AA00203094A62200A7B96A /* WalkieLiveActivity */,
 				12F468813094A62200A7B96A /* ScreenShare */,
+				1254A0063095A10000A7B96A /* ShareExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		1254A00A3095A10000A7B96A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		12AA00423094A62200A7B96A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -643,6 +710,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		1254A0073095A10000A7B96A /* Embed Share Extension Script */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Share Extension Script";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"ShareExtension.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
+		};
 		128DF9DF3067ED1A004E76B2 /* Embed Broadcast Extension Script */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -662,25 +748,6 @@
 			shellPath = /bin/sh;
 			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"ScreenShare.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
 		};
-		12E8B0DF3067ED1A004E76B2 /* Embed Walkie Notification Extension Script */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Embed Walkie Notification Extension Script";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"WalkieNotificationExtension.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
-		};
 		12AA00603094A62200A7B96A /* Embed Walkie Live Activity Extension Script */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -699,6 +766,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"WalkieLiveActivity.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
+		};
+		12E8B0DF3067ED1A004E76B2 /* Embed Walkie Notification Extension Script */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Walkie Notification Extension Script";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"WalkieNotificationExtension.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
 		};
 		22BA94AB4C646D65DD03C69E /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -843,6 +929,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1254A0083095A10000A7B96A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		12AA00403094A62200A7B96A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -887,6 +980,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1254A00B3095A10000A7B96A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1254A0063095A10000A7B96A /* ShareExtension */;
+			targetProxy = 1254A0023095A10000A7B96A /* PBXContainerItemProxy */;
+		};
 		128DF9CB3067E216004E76B2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 120CB0AE3066A333006553E5 /* BroadcastExtension */;
@@ -1074,7 +1172,7 @@
 			};
 			name = Profile;
 		};
-		12E8B0BA3066A333006553E5 /* Debug */ = {
+		1254A00C3095A10000A7B96A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1083,15 +1181,15 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = WalkieNotificationExtension/WalkieNotificationExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = WalkieNotificationExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Walkie Notification";
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "FG Tracker";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1103,7 +1201,7 @@
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieNotificationExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1117,7 +1215,7 @@
 			};
 			name = Debug;
 		};
-		12E8B0BB3066A333006553E5 /* Release */ = {
+		1254A00D3095A10000A7B96A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1126,15 +1224,15 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = WalkieNotificationExtension/WalkieNotificationExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = WalkieNotificationExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Walkie Notification";
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "FG Tracker";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1145,7 +1243,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieNotificationExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1157,7 +1255,7 @@
 			};
 			name = Release;
 		};
-		12E8B0BC3066A333006553E5 /* Profile */ = {
+		1254A00E3095A10000A7B96A /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1166,15 +1264,15 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = WalkieNotificationExtension/WalkieNotificationExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = WalkieNotificationExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Walkie Notification";
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "FG Tracker";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1185,7 +1283,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieNotificationExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1309,6 +1407,129 @@
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieLiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Profile;
+		};
+		12E8B0BA3066A333006553E5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = WalkieNotificationExtension/WalkieNotificationExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 5VH5Y7DS44;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WalkieNotificationExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Walkie Notification";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieNotificationExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		12E8B0BB3066A333006553E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = WalkieNotificationExtension/WalkieNotificationExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 5VH5Y7DS44;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WalkieNotificationExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Walkie Notification";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieNotificationExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		12E8B0BC3066A333006553E5 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = WalkieNotificationExtension/WalkieNotificationExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 5VH5Y7DS44;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WalkieNotificationExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Walkie Notification";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.WalkieNotificationExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1451,6 +1672,7 @@
 		};
 		249021D3217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;
@@ -1510,9 +1732,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				CURRENT_PROJECT_VERSION = 361;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
+				FLUTTER_BUILD_NUMBER = 361;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1580,6 +1803,7 @@
 		};
 		97C147031CF9000F007C117D /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;
@@ -1638,6 +1862,7 @@
 		};
 		97C147041CF9000F007C117D /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;
@@ -1699,9 +1924,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				CURRENT_PROJECT_VERSION = 361;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
+				FLUTTER_BUILD_NUMBER = 361;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1726,9 +1952,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				CURRENT_PROJECT_VERSION = 361;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
+				FLUTTER_BUILD_NUMBER = 361;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1757,12 +1984,12 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		12E8B0BE3066A333006553E5 /* Build configuration list for PBXNativeTarget "WalkieNotificationExtension" */ = {
+		1254A00F3095A10000A7B96A /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				12E8B0BA3066A333006553E5 /* Debug */,
-				12E8B0BB3066A333006553E5 /* Release */,
-				12E8B0BC3066A333006553E5 /* Profile */,
+				1254A00C3095A10000A7B96A /* Debug */,
+				1254A00D3095A10000A7B96A /* Release */,
+				1254A00E3095A10000A7B96A /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1773,6 +2000,16 @@
 				12AA00513094A62200A7B96A /* Debug */,
 				12AA00523094A62200A7B96A /* Release */,
 				12AA00533094A62200A7B96A /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		12E8B0BE3066A333006553E5 /* Build configuration list for PBXNativeTarget "WalkieNotificationExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				12E8B0BA3066A333006553E5 /* Debug */,
+				12E8B0BB3066A333006553E5 /* Release */,
+				12E8B0BC3066A333006553E5 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

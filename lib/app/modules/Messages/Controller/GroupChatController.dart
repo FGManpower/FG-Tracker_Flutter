@@ -31,6 +31,7 @@ import 'package:location/location.dart' as loc_pkg;
 import '../../Track/Controller/SocketServices.dart';
 import '../../../Data/Services/Socket/Socket_Message_Services.dart';
 import '../../../Data/Services/chat_translation_service.dart';
+import '../../../Data/Services/scheduled_message_service.dart';
 import '../../../Data/Services/active_chat_tracker.dart';
 import '../../../Data/Services/chat_message_cache.dart';
 import '../../../Core/util/refresh_bar_log.dart';
@@ -891,6 +892,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         if (uId != null && uId != myUserId) return;
         _messages.clear();
         _clearCachedCopy();
+        pinnedMessage.value = null;
+        showPinnedBanner.value = false;
         updateMessageStream();
       },
     );
@@ -1323,6 +1326,11 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     final currentUserAvatar =
         Global.storageServices.get(PrefConst.profileImage)?.toString();
 
+    final isAudio = messageType == 'audio' || messageType == 'voice';
+    if (isAudio && content.isNotEmpty) {
+      AudioUrlMemoryCache.set(clientMessageId, content);
+    }
+
     final msg = MessageData(
       clientMessageId: clientMessageId,
       senderId: currentUserId,
@@ -1330,6 +1338,7 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
       receiverId: groupId,
       messageType: messageType,
       content: content,
+      audioUrl: isAudio ? content : null,
       caption: caption,
       images: images,
       videos: videos?.map((v) => MessageVideo.fromJson(v)).toList(),
@@ -1624,6 +1633,30 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     } finally {
       isSending.value = false;
     }
+  }
+
+  /// Schedules a group text message for future automatic dispatch.
+  Future<void> scheduleTextMessage({
+    required String text,
+    required DateTime scheduledAt,
+  }) async {
+    if (_blockIfDeactivated()) return;
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+
+    await ScheduledMessageService.instance.scheduleMessage(
+      isGroup: true,
+      groupId: groupId,
+      receiverId: 'group_$groupId',
+      receiverName: groupName.value,
+      content: clean,
+      scheduledAt: scheduledAt,
+      replyId: replyMessage.value?.id,
+      replyMessage: replyMessage.value?.content,
+      replyType: replyMessage.value?.messageType,
+      replySender: replyMessage.value?.senderName,
+    );
+    clearReply();
   }
 
   /// Called after POST /attendance/create succeeds. The backend broadcasts the
@@ -2708,8 +2741,22 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
     final isAttachment =
         ChatScreenRules.isAttachment(targetMsg.messageType, targetMsg);
+    final originalMedia = targetMsg.audioUrl ??
+        (ChatScreenRules.looksLikeMediaUrl(targetMsg.content ?? '')
+            ? targetMsg.content?.toString()
+            : (AudioUrlMemoryCache.get(targetMsg.id) ??
+                AudioUrlMemoryCache.get(targetMsg.clientMessageId)));
+
     if (isAttachment) {
       targetMsg.caption = text;
+      final msgType = targetMsg.messageType?.toString().toLowerCase().trim() ?? '';
+      if (msgType == 'audio' || msgType == 'voice') {
+        targetMsg.audioUrl ??= originalMedia;
+        if (originalMedia != null) {
+          AudioUrlMemoryCache.set(targetMsg.id, originalMedia);
+          AudioUrlMemoryCache.set(targetMsg.clientMessageId, originalMedia);
+        }
+      }
     } else {
       targetMsg.content = text;
     }
@@ -2724,14 +2771,12 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     );
 
     // 2. Emit socket event to notify group members
-    final originalMedia = targetMsg.content?.toString();
-    final isDoc = targetMsg.messageType == 'document' ||
-        targetMsg.messageType == 'file' ||
-        (originalMedia != null && originalMedia.contains('||'));
+    final isMediaAttachment = isAttachment &&
+        (targetMsg.messageType != 'text' && targetMsg.messageType != 'text_message');
 
     socketService.editMessage(
       messageId: message.id!,
-      content: isDoc ? (originalMedia ?? text) : text,
+      content: isMediaAttachment ? (originalMedia ?? text) : text,
       caption: text,
       mediaUrl: originalMedia,
       messageType: targetMsg.messageType?.toString(),

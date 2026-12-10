@@ -1,14 +1,26 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 class PlaceSuggestion {
+  final String title;
+  final String subtitle;
   final String description;
   final double latitude;
   final double longitude;
 
   PlaceSuggestion({
+    required this.title,
+    required this.subtitle,
     required this.description,
     required this.latitude,
     required this.longitude,
@@ -27,19 +39,50 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   final RxList<PlaceSuggestion> suggestions = <PlaceSuggestion>[].obs;
   final RxBool isSearching = false.obs;
 
-  final GetConnect _connect = GetConnect();
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      headers: {
+        'User-Agent': 'FGTrackerMobile/1.0 (https://fgtracker.in)',
+        'Accept': 'application/json',
+      },
+    ),
+  );
 
-  final RxString selectedIndividualMember = 'Vikram Singh'.obs;
-  final RxString memberPhone = '+91 98765 43211'.obs;
+  final RxString selectedIndividualMember = appL10n.safeRoute_selectMemberTitle.obs;
+  final RxString memberPhone = ''.obs;
+  final RxnInt selectedTargetUserId = RxnInt();
 
-  final RxString selectedGroup = 'FG Manpower Team'.obs;
+  final RxString selectedGroup = appL10n.safeRoute_selectGroupTitle.obs;
+  final RxnInt selectedGroupId = RxnInt();
 
-  final List<double> radiusOptions = [100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0];
-  final RxInt individualRadiusIndex = 2.obs;
-  final RxInt groupRadiusIndex = 2.obs;
+  final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
+  final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
+  final RxList<int> selectedGroupMemberIds = <int>[].obs;
+  final RxBool isLoadingTargets = true.obs;
+  final RxnString targetsError = RxnString();
+
+  final RxBool isPolygonMode = false.obs;
+  final RxList<LatLng> polygonPoints = <LatLng>[].obs;
+  final RxBool scheduleEnabled = false.obs;
+  final RxString startTime = '09:00'.obs;
+  final RxString endTime = '18:00'.obs;
+  final RxList<int> activeDays = <int>[1, 2, 3, 4, 5].obs;
+
+  final RxBool isSaving = false.obs;
+  final RxList<SafeZoneModel> savedZones = <SafeZoneModel>[].obs;
+
+  final List<double> radiusOptions = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0];
+  final RxInt individualRadiusIndex = 3.obs;
+  final RxInt groupRadiusIndex = 3.obs;
 
   final Rx<LatLng> selectedLocation = const LatLng(19.0522, 72.8973).obs;
   final RxString locationName = 'Chembur, Mumbai'.obs;
+  final RxBool hasLocationPermission = false.obs;
+  bool _hasManualLocation = false;
+  bool _suppressSearchListener = false;
+  Future<void>? _prefillFuture;
 
   @override
   void onInit() {
@@ -54,16 +97,223 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     });
 
     searchController.addListener(() {
+      if (_suppressSearchListener) return;
       searchQuery.value = searchController.text;
     });
 
     debounce(searchQuery, (String query) {
-      if (query.trim().length >= 3) {
+      if (query.trim().length >= 2) {
         fetchAutocompleteSuggestions(query);
       } else {
         suggestions.clear();
       }
-    }, time: const Duration(milliseconds: 200));
+    }, time: const Duration(milliseconds: 350));
+
+    loadSavedZones();
+    loadMonitorTargets();
+    prefillCurrentLocation();
+  }
+
+  Future<void> prefillCurrentLocation({bool isGroup = false}) {
+    if (_hasManualLocation) return Future.value();
+    if (_prefillFuture != null) return _prefillFuture!;
+    _prefillFuture = _doPrefillCurrentLocation(isGroup: isGroup).whenComplete(() {
+      _prefillFuture = null;
+    });
+    return _prefillFuture!;
+  }
+
+  Future<void> _doPrefillCurrentLocation({bool isGroup = false}) async {
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+      hasLocationPermission.value = true;
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null && !_hasManualLocation) {
+        await _applyCurrentLocation(
+          last.latitude,
+          last.longitude,
+          updateSearchField: true,
+        );
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 6));
+      if (!_hasManualLocation) {
+        await _applyCurrentLocation(
+          pos.latitude,
+          pos.longitude,
+          updateSearchField: true,
+        );
+      }
+    } catch (_) {
+      // Silently fall back to default location if GPS/permission unavailable.
+    }
+  }
+
+  Future<void> _applyCurrentLocation(
+    double lat,
+    double lng, {
+    bool updateSearchField = false,
+  }) async {
+    selectedLocation.value = LatLng(lat, lng);
+    updateMapZoom(isGroup: false);
+    updateMapZoom(isGroup: true);
+    final address = await resolveSafeAddressFromLatLng(lat, lng);
+    if (_hasManualLocation && !updateSearchField) return;
+    locationName.value = address;
+    if (updateSearchField) {
+      _suppressSearchListener = true;
+      searchController.text = address;
+      _suppressSearchListener = false;
+    }
+    suggestions.clear();
+  }
+
+  Future<void> loadMonitorTargets() async {
+    try {
+      isLoadingTargets.value = true;
+      targetsError.value = null;
+      final res = await SafeModuleRepo.getMonitorTargets();
+      availableGroups.assignAll(res.groups);
+      availableMembers.assignAll(res.members);
+
+      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(res.members.first);
+      }
+      if (res.groups.isNotEmpty && selectedGroupId.value == null) {
+        selectGroup(res.groups.first);
+      }
+    } catch (e) {
+      AppLog.e('loadMonitorTargets error: $e');
+      targetsError.value = e.toString();
+    } finally {
+      isLoadingTargets.value = false;
+    }
+  }
+
+  void selectMember(SafeTargetMemberModel member) {
+    selectedTargetUserId.value = member.userId;
+    selectedIndividualMember.value = member.name;
+    memberPhone.value = member.mobileNo;
+  }
+
+  List<SafeTargetMemberModel> get membersForSelectedGroup {
+    final gid = selectedGroupId.value;
+    if (gid == null) return const [];
+    return availableMembers
+        .where((m) => m.groupId == gid || m.groupIds.contains(gid))
+        .toList();
+  }
+
+  void selectGroup(SafeTargetGroupModel group) {
+    selectedGroupId.value = group.id;
+    selectedGroup.value = group.groupName;
+    final memberIds = availableMembers
+        .where((m) => m.groupId == group.id || m.groupIds.contains(group.id))
+        .map((m) => m.userId)
+        .toList();
+    selectedGroupMemberIds.assignAll(memberIds);
+  }
+
+  void toggleGroupMember(int userId) {
+    if (selectedGroupMemberIds.contains(userId)) {
+      selectedGroupMemberIds.remove(userId);
+    } else {
+      selectedGroupMemberIds.add(userId);
+    }
+  }
+
+  Future<void> loadSavedZones() async {
+    try {
+      final zones = await SafeModuleRepo.getSafeZones();
+      savedZones.assignAll(zones);
+    } catch (e) {
+      AppLog.e('loadSavedZones error: $e');
+    }
+  }
+
+  Future<bool> saveAndActivateSafeZone({
+    required bool isGroup,
+    String? customName,
+  }) async {
+    if (isSaving.value) return false;
+    if (isGroup && selectedGroupId.value == null) {
+      await SafeFeedbackDialog.showError(
+        appL10n.safeRoute_selectGroupTitle,
+        appL10n.safeZone_selectGroupAdminError,
+      );
+      return false;
+    }
+    if (isPolygonMode.value && polygonPoints.length < 3) {
+      await SafeFeedbackDialog.showError(
+        appL10n.safeZone_polygonIncompleteTitle,
+        appL10n.safeZone_polygonIncompleteMessage,
+      );
+      return false;
+    }
+    try {
+      isSaving.value = true;
+      final payload = <String, dynamic>{
+        'name': (customName != null && customName.trim().isNotEmpty)
+            ? customName.trim()
+            : (locationName.value.isNotEmpty ? locationName.value : 'Safe Zone'),
+        'targetType': isGroup ? 'group' : 'single',
+        if (isGroup && selectedGroupId.value != null) 'groupId': selectedGroupId.value,
+        if (isGroup && selectedGroupMemberIds.isNotEmpty)
+          'selectedMemberIds': selectedGroupMemberIds.toList(),
+        if (!isGroup && selectedTargetUserId.value != null)
+          'targetUserId': selectedTargetUserId.value,
+        'zoneShape': isPolygonMode.value ? 'polygon' : 'circle',
+        if (!isPolygonMode.value) ...{
+          'centerLat': selectedLocation.value.latitude,
+          'centerLng': selectedLocation.value.longitude,
+          'radiusMeters': radiusFor(isGroup: isGroup).round(),
+        } else ...{
+          'polygonCoords': polygonPoints
+              .map((p) => {'lat': p.latitude, 'lng': p.longitude})
+              .toList(),
+        },
+        'scheduleEnabled': scheduleEnabled.value,
+        if (scheduleEnabled.value) ...{
+          'startTime': startTime.value,
+          'endTime': endTime.value,
+          'activeDays': activeDays.toList(),
+        },
+      };
+
+      final created = await SafeModuleRepo.createSafeZone(payload);
+      savedZones.insert(0, created);
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        Get.find<SafetyDashboardController>().loadDashboardData();
+      }
+      return true;
+    } catch (e) {
+      final msg = SafeFeedbackDialog.cleanMessage(e);
+      final lower = msg.toLowerCase();
+      if (lower.contains('subscription or trial required') ||
+          lower.contains('safe_subscription_required')) {
+        await SafeFeedbackDialog.showError(
+          appL10n.att_planRequired,
+          msg,
+          buttonText: appL10n.home_viewPlans,
+          onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone')),
+        );
+      } else {
+        await SafeFeedbackDialog.showError(appL10n.safeZone_errorTitle, msg);
+      }
+      return false;
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   @override
@@ -86,40 +336,78 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     return isGroup ? groupRadius : individualRadius;
   }
 
-  Future<void> fetchAutocompleteSuggestions(String query) async {
-    if (query.trim() == locationName.value) return;
+  Future<void> fetchAutocompleteSuggestions(
+    String query, {
+    bool force = false,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty || (!force && trimmed == locationName.value)) return;
 
     try {
       isSearching.value = true;
-      final response = await _connect.get(
-        'https://nominatim.openstreetmap.org/search',
-        query: {
-          'q': query,
-          'format': 'json',
-          'limit': '5',
-          'addressdetails': '1',
-        },
-        headers: {
-          'User-Agent': 'SafeZoneApp/1.0',
-        },
-      );
+      List<PlaceSuggestion> parsed = [];
 
-      if (response.status.hasError) {
-        isSearching.value = false;
-        return;
+      // 1. Primary: Backend proxy (Photon + Nominatim, immune to mobile IP blocks)
+      try {
+        final backendList = await SafeModuleRepo.searchPlaces(trimmed);
+        parsed = backendList
+            .map((item) => PlaceSuggestion(
+                  title: (item['title'] ?? '').toString(),
+                  subtitle: (item['subtitle'] ?? '').toString(),
+                  description: (item['description'] ?? item['title'] ?? '').toString(),
+                  latitude: (item['lat'] as num?)?.toDouble() ?? 0.0,
+                  longitude: (item['lng'] as num?)?.toDouble() ?? 0.0,
+                ))
+            .where((s) => s.latitude != 0.0 || s.longitude != 0.0)
+            .toList();
+      } catch (_) {}
+
+      // 2. Direct fallback: Photon
+      if (parsed.isEmpty) {
+        try {
+          final photonRes = await _dio.get(
+            'https://photon.komoot.io/api/',
+            queryParameters: {'q': trimmed, 'limit': 8, 'lang': 'en'},
+          );
+          final features = (photonRes.data is Map ? photonRes.data['features'] : null) as List?;
+          if (features != null && features.isNotEmpty) {
+            parsed = features.whereType<Map>().map((f) {
+              final props = (f['properties'] as Map?) ?? const {};
+              final coords = ((f['geometry']?['coordinates']) as List?) ?? const [];
+              final lng = coords.length >= 2 ? (coords[0] as num).toDouble() : 0.0;
+              final lat = coords.length >= 2 ? (coords[1] as num).toDouble() : 0.0;
+
+              final name = (props['name'] ?? props['street'] ?? '').toString().trim();
+              final area = (props['district'] ?? props['locality'] ?? props['suburb'] ?? '').toString().trim();
+              final city = (props['city'] ?? props['county'] ?? '').toString().trim();
+              final state = (props['state'] ?? '').toString().trim();
+              final country = (props['country'] ?? '').toString().trim();
+              final pincode = (props['postcode'] ?? '').toString().trim();
+
+              final title = name.isNotEmpty ? name : (area.isNotEmpty ? area : city);
+              final subParts = <String>[
+                if (area.isNotEmpty && area != title) area,
+                if (city.isNotEmpty && city != title) city,
+                if (state.isNotEmpty) state,
+                if (country.isNotEmpty) country,
+                if (pincode.isNotEmpty) 'PIN: $pincode',
+              ];
+              final subtitle = subParts.join(', ');
+              final full = [title, if (subtitle.isNotEmpty) subtitle].join(', ');
+
+              return PlaceSuggestion(
+                title: title.isNotEmpty ? title : full,
+                subtitle: subtitle,
+                description: full,
+                latitude: lat,
+                longitude: lng,
+              );
+            }).where((s) => s.latitude != 0.0 || s.longitude != 0.0).toList();
+          }
+        } catch (_) {}
       }
 
-      final List<dynamic> data = response.body ?? [];
-      suggestions.value = data.map((item) {
-        final String displayName = item['display_name'] ?? '';
-        final double lat = double.tryParse(item['lat']?.toString() ?? '') ?? 0.0;
-        final double lon = double.tryParse(item['lon']?.toString() ?? '') ?? 0.0;
-        return PlaceSuggestion(
-          description: displayName,
-          latitude: lat,
-          longitude: lon,
-        );
-      }).toList();
+      suggestions.value = parsed;
     } catch (e) {
       AppLog.d("Error fetching suggestions: $e");
     } finally {
@@ -127,7 +415,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
   }
 
-  void selectSuggestion(PlaceSuggestion suggestion) {
+  void selectSuggestion(PlaceSuggestion suggestion, {bool? isGroup}) {
+    _hasManualLocation = true;
+    final targetIsGroup = isGroup ?? isGroupTab;
     selectedLocation.value = LatLng(suggestion.latitude, suggestion.longitude);
 
     final List<String> parts = suggestion.description.split(',');
@@ -141,17 +431,22 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
 
     suggestions.clear();
-    updateMapZoom(isGroup: isGroupTab);
+    updateMapZoom(isGroup: targetIsGroup);
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  void searchLocation(String query) {
-    if (query.trim().isEmpty) return;
+  Future<void> searchLocation(String query, {bool? isGroup}) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    final targetIsGroup = isGroup ?? isGroupTab;
+    if (suggestions.isEmpty) {
+      await fetchAutocompleteSuggestions(trimmed, force: true);
+    }
     if (suggestions.isNotEmpty) {
-      selectSuggestion(suggestions.first);
+      selectSuggestion(suggestions.first, isGroup: targetIsGroup);
     } else {
-      locationName.value = query.trim();
-      reCenterMap(isGroup: isGroupTab);
+      locationName.value = trimmed;
+      reCenterMap(isGroup: targetIsGroup);
       FocusManager.instance.primaryFocus?.unfocus();
     }
   }
@@ -159,6 +454,34 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   void clearSearch() {
     searchController.clear();
     suggestions.clear();
+  }
+
+  Future<void> useCurrentLocation({required bool isGroup}) async {
+    _hasManualLocation = true;
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        await SafeFeedbackDialog.showError(
+          appL10n.perm_locationTitle,
+          appL10n.safeZone_locationPermissionMessage,
+        );
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      selectedLocation.value = LatLng(pos.latitude, pos.longitude);
+      updateMapZoom(isGroup: isGroup);
+      final address = await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
+      locationName.value = address;
+      _suppressSearchListener = true;
+      searchController.text = address;
+      _suppressSearchListener = false;
+      suggestions.clear();
+    } catch (e) {
+      await SafeFeedbackDialog.showError(appL10n.safeZone_locationErrorTitle, e);
+    }
   }
 
   void onSliderChanged(double value, {required bool isGroup}) {
@@ -177,6 +500,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       individualMapController = controller;
     }
     updateMapZoom(isGroup: isGroup);
+    if (!_hasManualLocation) {
+      prefillCurrentLocation(isGroup: isGroup);
+    }
   }
 
   void updateMapZoom({required bool isGroup}) {

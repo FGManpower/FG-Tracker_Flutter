@@ -1,7 +1,15 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 
 class RouteOption {
   final String id;
@@ -10,6 +18,7 @@ class RouteOption {
   final int etaMin;
   final bool recommended;
   final Color color;
+  final List<LatLng> points;
 
   RouteOption(
       this.id,
@@ -18,6 +27,7 @@ class RouteOption {
       this.etaMin, {
         this.recommended = false,
         required this.color,
+        this.points = const [],
       });
 }
 
@@ -48,13 +58,24 @@ class SafeRouteController extends GetxController
 
   final TextEditingController searchController = TextEditingController();
 
-  final RxString selectedMember = "Rahul Verma".obs;
-  final RxString memberPhone = "+91 98765 43210".obs;
+  final RxString selectedMember = "Select Member".obs;
+  final RxString memberPhone = "".obs;
+  final RxnInt selectedTargetUserId = RxnInt();
   final RxString startLocation = "Chembur, Mumbai".obs;
   final RxString destinationLocation = "Ghatkopar, Mumbai".obs;
 
-  final RxString selectedGroup = "FG Manpower Team".obs;
+  final RxString selectedGroup = "Select Group".obs;
+  final RxnInt selectedGroupId = RxnInt();
   final RxInt selectedGroupMemberIndex = 0.obs;
+
+  final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
+  final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
+  final RxList<int> selectedGroupMemberIds = <int>[].obs;
+  final RxBool isLoadingTargets = true.obs;
+  final RxnString targetsError = RxnString();
+
+  final RxBool isSaving = false.obs;
+  final RxList<SafeRouteModel> savedRoutes = <SafeRouteModel>[].obs;
 
   final List<GroupRouteMember> groupMembers = [
     GroupRouteMember(
@@ -91,7 +112,7 @@ class SafeRouteController extends GetxController
     ),
   ];
 
-  final List<RouteOption> routes = [
+  final RxList<RouteOption> routes = <RouteOption>[
     RouteOption(
       "A",
       "Route A",
@@ -114,16 +135,35 @@ class SafeRouteController extends GetxController
       35,
       color: const Color(0xFFB8B0FF),
     ),
-  ];
+  ].obs;
 
   final RxString selectedRouteId = "A".obs;
 
-  final List<double> deviationOptions = [100, 250, 500, 1000, 2000, 5000];
-  final RxInt individualDeviationIndex = 2.obs;
-  final RxInt groupDeviationIndex = 2.obs;
+  final List<double> deviationOptions = [50, 100, 250, 500, 1000, 2000, 5000];
+  final RxInt individualDeviationIndex = 3.obs;
+  final RxInt groupDeviationIndex = 3.obs;
+  final RxString routeMode = 'driving'.obs; // 'driving' | 'bike' | 'walking' | 'cycling' | 'custom'
+  final RxList<LatLng> customWaypoints = <LatLng>[].obs;
+  final RxInt routeRevision = 0.obs;
 
-  final LatLng startLatLng = const LatLng(19.0522, 72.8973);
-  final LatLng endLatLng = const LatLng(19.0863, 72.9080);
+  final Rx<LatLng> startLatLngRx = const LatLng(19.0522, 72.8973).obs;
+  final Rx<LatLng> endLatLngRx = const LatLng(19.0863, 72.9080).obs;
+  LatLng get startLatLng => startLatLngRx.value;
+  LatLng get endLatLng => endLatLngRx.value;
+  bool _hasManualStart = false;
+  bool _didPrefillStart = false;
+
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      headers: {
+        'User-Agent': 'FGTrackerMobile/1.0 (https://fgtracker.in)',
+        'Accept': 'application/json',
+      },
+    ),
+  );
+  final RxBool isFetchingRoutes = false.obs;
 
   @override
   void onInit() {
@@ -136,6 +176,497 @@ class SafeRouteController extends GetxController
         reCenter(isGroup: tabController.index == 1);
       }
     });
+
+    loadSavedRoutes();
+    loadMonitorTargets();
+    fetchAlternativeRoutes();
+    prefillCurrentStartLocation();
+  }
+
+  Future<void> prefillCurrentStartLocation({bool isGroup = false}) async {
+    if (_hasManualStart || _didPrefillStart) return;
+    _didPrefillStart = true;
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null && !_hasManualStart) {
+        final addr =
+            await resolveSafeAddressFromLatLng(last.latitude, last.longitude);
+        if (!_hasManualStart) {
+          startLatLngRx.value = LatLng(last.latitude, last.longitude);
+          startLocation.value = addr;
+          await fetchAlternativeRoutes();
+          fitRouteBounds(isGroup: isGroup);
+        }
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 6));
+      if (!_hasManualStart) {
+        final addr =
+            await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
+        if (!_hasManualStart) {
+          startLatLngRx.value = LatLng(pos.latitude, pos.longitude);
+          startLocation.value = addr;
+          await fetchAlternativeRoutes();
+          fitRouteBounds(isGroup: isGroup);
+        }
+      }
+    } catch (_) {
+      // Silently fall back to default location if GPS/permission unavailable.
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.length < 2) return [];
+    try {
+      // 1. Primary: Backend proxy (Photon + Nominatim)
+      try {
+        final backendList = await SafeModuleRepo.searchPlaces(trimmed);
+        if (backendList.isNotEmpty) {
+          return backendList.map((item) => {
+                'title': (item['title'] ?? '').toString(),
+                'subtitle': (item['subtitle'] ?? '').toString(),
+                'name': (item['description'] ?? item['title'] ?? '').toString(),
+                'lat': (item['lat'] as num?)?.toDouble() ?? 0.0,
+                'lng': (item['lng'] as num?)?.toDouble() ?? 0.0,
+              }).toList();
+        }
+      } catch (_) {}
+
+      // 2. Direct fallback: Photon
+      try {
+        final photonRes = await _dio.get(
+          'https://photon.komoot.io/api/',
+          queryParameters: {'q': trimmed, 'limit': 8, 'lang': 'en'},
+        );
+        final features = (photonRes.data is Map ? photonRes.data['features'] : null) as List?;
+        if (features != null && features.isNotEmpty) {
+          final parsed = features.whereType<Map>().map((f) {
+            final props = (f['properties'] as Map?) ?? const {};
+            final coords = ((f['geometry']?['coordinates']) as List?) ?? const [];
+            final lng = coords.length >= 2 ? (coords[0] as num).toDouble() : 0.0;
+            final lat = coords.length >= 2 ? (coords[1] as num).toDouble() : 0.0;
+
+            final name = (props['name'] ?? props['street'] ?? '').toString().trim();
+            final area = (props['district'] ?? props['locality'] ?? props['suburb'] ?? '').toString().trim();
+            final city = (props['city'] ?? props['county'] ?? '').toString().trim();
+            final state = (props['state'] ?? '').toString().trim();
+            final country = (props['country'] ?? '').toString().trim();
+            final pincode = (props['postcode'] ?? '').toString().trim();
+
+            final title = name.isNotEmpty ? name : (area.isNotEmpty ? area : city);
+            final subParts = <String>[
+              if (area.isNotEmpty && area != title) area,
+              if (city.isNotEmpty && city != title) city,
+              if (state.isNotEmpty) state,
+              if (country.isNotEmpty) country,
+              if (pincode.isNotEmpty) 'PIN: $pincode',
+            ];
+            final subtitle = subParts.join(', ');
+            final full = [title, if (subtitle.isNotEmpty) subtitle].join(', ');
+            return {
+              'title': title.isNotEmpty ? title : full,
+              'subtitle': subtitle,
+              'name': full,
+              'lat': lat,
+              'lng': lng,
+            };
+          }).where((m) => (m['lat'] as double) != 0.0 || (m['lng'] as double) != 0.0).toList();
+          if (parsed.isNotEmpty) return parsed;
+        }
+      } catch (_) {}
+
+      // 2. Fallback: Nominatim
+      final response = await _dio.get(
+        'https://nominatim.openstreetmap.org/search',
+        queryParameters: {
+          'q': trimmed,
+          'format': 'json',
+          'limit': 8,
+          'addressdetails': 1,
+        },
+      );
+      if (response.data is! List) return [];
+      return (response.data as List).whereType<Map>().map((item) {
+        final addr = (item['address'] as Map?) ?? const {};
+        final area = (addr['suburb'] ??
+                addr['neighbourhood'] ??
+                addr['residential'] ??
+                addr['road'] ??
+                addr['village'] ??
+                addr['town'] ??
+                '')
+            .toString()
+            .trim();
+        final city = (addr['city'] ??
+                addr['town'] ??
+                addr['state_district'] ??
+                addr['county'] ??
+                '')
+            .toString()
+            .trim();
+        final state = (addr['state'] ?? '').toString().trim();
+        final country = (addr['country'] ?? '').toString().trim();
+        final pincode = (addr['postcode'] ?? '').toString().trim();
+        final displayName = (item['display_name'] ?? '').toString();
+
+        final title = area.isNotEmpty
+            ? area
+            : (city.isNotEmpty ? city : displayName.split(',').first.trim());
+        final subParts = <String>[
+          if (city.isNotEmpty && city != title) city,
+          if (state.isNotEmpty) state,
+          if (country.isNotEmpty) country,
+          if (pincode.isNotEmpty) 'PIN: $pincode',
+        ];
+        return {
+          'title': title,
+          'subtitle': subParts.isNotEmpty ? subParts.join(', ') : displayName,
+          'name': displayName,
+          'lat': double.tryParse(item['lat']?.toString() ?? '0') ?? 0.0,
+          'lng': double.tryParse(item['lon']?.toString() ?? '0') ?? 0.0,
+        };
+      }).toList();
+    } catch (e) {
+      AppLog.e('searchPlaces error: $e');
+      return [];
+    }
+  }
+
+  Future<void> setStartPlace(String name, double lat, double lng) async {
+    _hasManualStart = true;
+    startLocation.value = name.split(',').take(2).join(', ').trim();
+    startLatLngRx.value = LatLng(lat, lng);
+    await fetchAlternativeRoutes();
+  }
+
+  Future<void> setDestinationPlace(String name, double lat, double lng) async {
+    destinationLocation.value = name.split(',').take(2).join(', ').trim();
+    endLatLngRx.value = LatLng(lat, lng);
+    await fetchAlternativeRoutes();
+  }
+
+  Future<void> useCurrentLocation({required bool isStart}) async {
+    if (isStart) _hasManualStart = true;
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        await SafeFeedbackDialog.showError('Location Permission', 'Please allow location access to use your current location.');
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      final addr = await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
+      if (isStart) {
+        await setStartPlace(addr, pos.latitude, pos.longitude);
+      } else {
+        await setDestinationPlace(addr, pos.latitude, pos.longitude);
+      }
+    } catch (e) {
+      await SafeFeedbackDialog.showError('Location Error', e);
+    }
+  }
+
+  Future<void> setRouteMode(String mode) async {
+    if (routeMode.value == mode) return;
+    routeMode.value = mode;
+    if (mode == 'custom') {
+      _rebuildCustomRoute();
+      return;
+    }
+    await fetchAlternativeRoutes();
+  }
+
+  void addCustomWaypoint(LatLng point) {
+    customWaypoints.add(point);
+    _rebuildCustomRoute();
+  }
+
+  void removeLastCustomWaypoint() {
+    if (customWaypoints.isNotEmpty) {
+      customWaypoints.removeLast();
+      _rebuildCustomRoute();
+    }
+  }
+
+  void clearCustomWaypoints() {
+    customWaypoints.clear();
+    _rebuildCustomRoute();
+  }
+
+  void _rebuildCustomRoute() {
+    final pts = <LatLng>[startLatLng, ...customWaypoints, endLatLng];
+    double totalMeters = 0;
+    for (int i = 0; i < pts.length - 1; i++) {
+      totalMeters += Geolocator.distanceBetween(
+        pts[i].latitude,
+        pts[i].longitude,
+        pts[i + 1].latitude,
+        pts[i + 1].longitude,
+      );
+    }
+    final distKm = double.parse((totalMeters / 1000.0).toStringAsFixed(1));
+    final etaMin = (totalMeters / 1000.0).round().clamp(1, 99999);
+    routes.assignAll([
+      RouteOption(
+        'A',
+        customWaypoints.isEmpty ? 'Direct Corridor' : 'Custom (${customWaypoints.length} pts)',
+        distKm,
+        etaMin,
+        recommended: true,
+        color: const Color(0xFF5A3EFE),
+        points: pts,
+      ),
+    ]);
+    selectedRouteId.value = 'A';
+    routeRevision.value++;
+  }
+
+  Future<void> fetchAlternativeRoutes() async {
+    if (routeMode.value == 'custom') {
+      _rebuildCustomRoute();
+      return;
+    }
+    try {
+      isFetchingRoutes.value = true;
+      const labels = ['A', 'B', 'C'];
+      final parsed = <RouteOption>[];
+
+      // 1. Primary: Backend Directions API (supports driving/walking/cycling + 3 alternatives)
+      try {
+        final backendRoutes = await SafeModuleRepo.getDirections(
+          originLat: startLatLng.latitude,
+          originLng: startLatLng.longitude,
+          destinationLat: endLatLng.latitude,
+          destinationLng: endLatLng.longitude,
+          mode: routeMode.value,
+        );
+        for (int i = 0; i < backendRoutes.length && i < 3; i++) {
+          final r = backendRoutes[i];
+          final rawPts = (r['points'] as List?) ?? const [];
+          final pts = rawPts
+              .whereType<Map>()
+              .map((p) => LatLng(
+                    (p['lat'] as num).toDouble(),
+                    (p['lng'] as num).toDouble(),
+                  ))
+              .toList();
+          if (pts.isEmpty) continue;
+          parsed.add(
+            RouteOption(
+              (r['id'] ?? labels[i]).toString(),
+              (r['name'] ?? 'Route ${labels[i]}').toString(),
+              ((r['distanceKm'] as num?)?.toDouble() ?? 0.0),
+              ((r['etaMin'] as num?)?.toInt() ?? 1),
+              recommended: r['recommended'] == true || i == 0,
+              color: i == 0 ? const Color(0xFF5A3EFE) : const Color(0xFFB8B0FF),
+              points: pts,
+            ),
+          );
+        }
+      } catch (_) {}
+
+      // 2. Fallback: Direct OSRM if backend call failed
+      if (parsed.isEmpty) {
+        final profile = routeMode.value == 'walking'
+            ? 'foot'
+            : (routeMode.value == 'cycling' ? 'bike' : 'driving');
+        final url =
+            'https://router.project-osrm.org/route/v1/$profile/${startLatLng.longitude},${startLatLng.latitude};${endLatLng.longitude},${endLatLng.latitude}';
+        final response = await _dio.get(
+          url,
+          queryParameters: {'alternatives': 'true', 'overview': 'full', 'geometries': 'geojson'},
+        );
+        if (response.data is Map) {
+          final rawRoutes = (response.data['routes'] as List?) ?? const [];
+          for (int i = 0; i < rawRoutes.length && i < 3; i++) {
+            final r = rawRoutes[i] as Map;
+            final distKm = ((r['distance'] as num?)?.toDouble() ?? 0.0) / 1000.0;
+            final etaMin = (((r['duration'] as num?)?.toDouble() ?? 0.0) / 60.0).round().clamp(1, 9999);
+            final coords = ((r['geometry']?['coordinates']) as List?) ?? const [];
+            final pts = coords
+                .whereType<List>()
+                .where((c) => c.length >= 2)
+                .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
+                .toList();
+
+            parsed.add(
+              RouteOption(
+                labels[i],
+                'Route ${labels[i]}',
+                double.parse(distKm.toStringAsFixed(1)),
+                etaMin,
+                recommended: i == 0,
+                color: i == 0 ? const Color(0xFF5A3EFE) : const Color(0xFFB8B0FF),
+                points: pts,
+              ),
+            );
+          }
+        }
+      }
+
+      if (parsed.isNotEmpty) {
+        routes.assignAll(parsed);
+        selectedRouteId.value = parsed.first.id;
+        routeRevision.value++;
+        fitRouteBounds(isGroup: isGroupTab);
+      } else {
+        // Fallback straight line between updated start and end so map still updates
+        routes.assignAll([
+          RouteOption(
+            'A',
+            'Direct Route',
+            0.0,
+            1,
+            recommended: true,
+            color: const Color(0xFF5A3EFE),
+            points: [startLatLng, endLatLng],
+          ),
+        ]);
+        selectedRouteId.value = 'A';
+        routeRevision.value++;
+        fitRouteBounds(isGroup: isGroupTab);
+      }
+    } catch (e) {
+      AppLog.e('fetchAlternativeRoutes error: $e');
+    } finally {
+      isFetchingRoutes.value = false;
+    }
+  }
+
+  Future<void> loadMonitorTargets() async {
+    try {
+      isLoadingTargets.value = true;
+      targetsError.value = null;
+      final res = await SafeModuleRepo.getMonitorTargets();
+      availableGroups.assignAll(res.groups);
+      availableMembers.assignAll(res.members);
+
+      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
+        selectMember(res.members.first);
+      }
+      if (res.groups.isNotEmpty && selectedGroupId.value == null) {
+        selectGroup(res.groups.first);
+      }
+    } catch (e) {
+      AppLog.e('loadMonitorTargets error: $e');
+      targetsError.value = e.toString();
+    } finally {
+      isLoadingTargets.value = false;
+    }
+  }
+
+  void selectMember(SafeTargetMemberModel member) {
+    selectedTargetUserId.value = member.userId;
+    selectedMember.value = member.name;
+    memberPhone.value = member.mobileNo;
+  }
+
+  List<SafeTargetMemberModel> get membersForSelectedGroup {
+    final gid = selectedGroupId.value;
+    if (gid == null) return const [];
+    return availableMembers
+        .where((m) => m.groupId == gid || m.groupIds.contains(gid))
+        .toList();
+  }
+
+  void selectGroup(SafeTargetGroupModel group) {
+    selectedGroupId.value = group.id;
+    selectedGroup.value = group.groupName;
+    final memberIds = availableMembers
+        .where((m) => m.groupId == group.id || m.groupIds.contains(group.id))
+        .map((m) => m.userId)
+        .toList();
+    selectedGroupMemberIds.assignAll(memberIds);
+  }
+
+  void toggleGroupMember(int userId) {
+    if (selectedGroupMemberIds.contains(userId)) {
+      selectedGroupMemberIds.remove(userId);
+    } else {
+      selectedGroupMemberIds.add(userId);
+    }
+  }
+
+  Future<void> loadSavedRoutes() async {
+    try {
+      final list = await SafeModuleRepo.getSafeRoutes();
+      savedRoutes.assignAll(list);
+    } catch (e) {
+      AppLog.e('loadSavedRoutes error: $e');
+    }
+  }
+
+  Future<bool> saveAndActivateSafeRoute({required bool isGroup}) async {
+    if (isSaving.value) return false;
+    if (isGroup && selectedGroupId.value == null) {
+      await SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin before saving.');
+      return false;
+    }
+    try {
+      isSaving.value = true;
+      final points = polylineFor(selectedRouteId.value);
+      final routeOpt = selectedRoute;
+      final payload = <String, dynamic>{
+        'name': '${startLocation.value} -> ${destinationLocation.value} (${routeOpt.name})',
+        'targetType': isGroup ? 'group' : 'single',
+        if (isGroup && selectedGroupId.value != null) 'groupId': selectedGroupId.value,
+        if (isGroup && selectedGroupMemberIds.isNotEmpty)
+          'selectedMemberIds': selectedGroupMemberIds.toList(),
+        if (!isGroup && selectedTargetUserId.value != null)
+          'targetUserId': selectedTargetUserId.value,
+        'originName': startLocation.value,
+        'originLat': points.first.latitude,
+        'originLng': points.first.longitude,
+        'destinationName': destinationLocation.value,
+        'destinationLat': points.last.latitude,
+        'destinationLng': points.last.longitude,
+        'waypoints': points
+            .map((p) => {'lat': p.latitude, 'lng': p.longitude})
+            .toList(),
+        'distanceMeters': (routeOpt.distanceKm * 1000).round(),
+        'durationSeconds': routeOpt.etaMin * 60,
+        'corridorRadiusMeters': deviationFor(isGroup: isGroup).round(),
+        'routeMode': routeMode.value,
+      };
+
+      final created = await SafeModuleRepo.createSafeRoute(payload);
+      savedRoutes.insert(0, created);
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        Get.find<SafetyDashboardController>().loadDashboardData();
+      }
+      return true;
+    } catch (e) {
+      final msg = SafeFeedbackDialog.cleanMessage(e);
+      final lower = msg.toLowerCase();
+      if (lower.contains('subscription or trial required') ||
+          lower.contains('safe_subscription_required')) {
+        await SafeFeedbackDialog.showError(
+          'Plan Required',
+          msg,
+          buttonText: 'View Plans',
+          onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_route')),
+        );
+      } else {
+        await SafeFeedbackDialog.showError('Safe Route Error', msg);
+      }
+      return false;
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   @override
@@ -168,9 +699,15 @@ class SafeRouteController extends GetxController
   }
 
   void swapLocations() {
+    _hasManualStart = true;
     final tmp = startLocation.value;
     startLocation.value = destinationLocation.value;
     destinationLocation.value = tmp;
+
+    final tmpLatLng = startLatLngRx.value;
+    startLatLngRx.value = endLatLngRx.value;
+    endLatLngRx.value = tmpLatLng;
+    fetchAlternativeRoutes();
   }
 
   void setStartLocation(String value) {
@@ -264,6 +801,10 @@ class SafeRouteController extends GetxController
   }
 
   List<LatLng> polylineFor(String id) {
+    final found = routes.firstWhereOrNull((r) => r.id == id);
+    if (found != null && found.points.isNotEmpty) {
+      return found.points;
+    }
     switch (id) {
       case "A":
         return const [
@@ -296,20 +837,35 @@ class SafeRouteController extends GetxController
     }
   }
 
-  Set<Marker> get routeMarkers => {
-    Marker(
-      markerId: const MarkerId('start'),
-      position: startLatLng,
-      infoWindow: InfoWindow(title: appL10n.safeRoute_start),
-      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-    ),
-    Marker(
-      markerId: const MarkerId('end'),
-      position: endLatLng,
-      infoWindow: InfoWindow(title: appL10n.safeRoute_end),
-      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-    ),
-  };
+  Set<Marker> get routeMarkers {
+    final markers = <Marker>{
+      Marker(
+        markerId: const MarkerId('start'),
+        position: startLatLng,
+        infoWindow: InfoWindow(title: appL10n.safeRoute_start),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+      ),
+      Marker(
+        markerId: const MarkerId('end'),
+        position: endLatLng,
+        infoWindow: InfoWindow(title: appL10n.safeRoute_end),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+      ),
+    };
+    if (routeMode.value == 'custom') {
+      for (int i = 0; i < customWaypoints.length; i++) {
+        markers.add(
+          Marker(
+            markerId: MarkerId('wp_$i'),
+            position: customWaypoints[i],
+            infoWindow: InfoWindow(title: 'Waypoint ${i + 1}'),
+            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+          ),
+        );
+      }
+    }
+    return markers;
+  }
 
   Set<Polyline> get currentPolylines {
     final id = selectedRouteId.value;

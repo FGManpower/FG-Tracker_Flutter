@@ -244,6 +244,12 @@ class TrackLiveLocationSocketService extends GetxService {
       _processIncomingLocation(data);
     });
 
+    _socket!.off('contact-location-update');
+    _socket!.on('contact-location-update', (data) {
+      log('📡 [TrackLiveSocket] Received event "contact-location-update": $data');
+      _processIncomingLocation(data);
+    });
+
     _socket!.off('location-update');
     _socket!.on('location-update', (data) {
       log('📡 [TrackLiveSocket] Received event "location-update": $data');

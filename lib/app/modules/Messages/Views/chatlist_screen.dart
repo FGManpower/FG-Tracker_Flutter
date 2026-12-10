@@ -11,6 +11,8 @@ import 'package:fgtracker/app/Model/PrivateChatModel.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+// import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
+import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
 import 'package:fgtracker/app/modules/status/views/status_section.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -31,6 +33,7 @@ import 'package:fgtracker/app/Core/util/arc_log.dart'; // TODO(arc-diagnostics)
 import '../../../Core/util/chat_navigation.dart';
 import '../../../Core/util/profile_navigation.dart';
 import 'new_chat_screen.dart';
+import '../Controller/ForwardMessageController.dart';
 import '../Controller/newChat_controller.dart';
 
 import 'package:fgtracker/app/Core/values/colorPool.dart';
@@ -49,6 +52,7 @@ class ChatListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NewChatController.preWarm();
+      ForwardMessageController.preWarm();
     });
     // Single Unified WhatsApp Chat List Screen:
     // TabBar and legacy separate Groups Tab are commented out as requested.
@@ -62,21 +66,27 @@ class ChatListScreen extends StatelessWidget {
             controller.closeSearch();
           }
         },
-        child: Scaffold(
-          backgroundColor: const Color(0xFFF8F7FF),
-          appBar: _buildAppBar(),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => Get.to(() => const NewChatScreen()),
-            backgroundColor: const Color(0xFF6B4DFF),
-            shape: const CircleBorder(),
-            elevation: 4,
-            child: const Icon(
-              Icons.chat_bubble_outline,
-              color: Colors.white,
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerUp: (_) => _AllChatsBody.handleOutsidePointerUp(),
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF8F7FF),
+            appBar: _buildAppBar(),
+            floatingActionButton: FloatingActionButton(
+              onPressed: () => Get.to(() => const NewChatScreen()),
+              backgroundColor: const Color(0xFF5B4CE6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18.r),
+              ),
+              elevation: 4,
+              child: const Icon(
+                Icons.add_comment_outlined,
+                color: Colors.white,
+              ),
             ),
+            bottomNavigationBar: const QuickCommunicationBar(),
+            body: _AllChatsBody(controller: controller),
           ),
-          bottomNavigationBar: const QuickCommunicationBar(),
-          body: _AllChatsBody(controller: controller),
         ),
       ),
     );
@@ -84,7 +94,7 @@ class ChatListScreen extends StatelessWidget {
 
   PreferredSizeWidget _buildAppBar() {
     return PreferredSize(
-      preferredSize: Size.fromHeight(70.h),
+      preferredSize: Size.fromHeight(60.h),
       child: Obx(
         () => controller.isSearching.value
             ? _buildSearchAppBar()
@@ -98,7 +108,7 @@ class ChatListScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF8F7FF),
       elevation: 0,
       scrolledUnderElevation: 0,
-      toolbarHeight: 70.h,
+      toolbarHeight: 60.h,
       automaticallyImplyLeading: false,
       title: Row(
         children: [
@@ -111,13 +121,13 @@ class ChatListScreen extends StatelessWidget {
               children: [
                 reausabletext(
                   appL10n.chatList_title,
-                  fontsize: 18.sp,
+                  fontsize: 20.sp,
                   fontfamily: FontFamily.interBold,
                   color: Colors.black87,
                 ),
                 reausabletext(
                   appL10n.chatList_subtitle,
-                  fontsize: 11.sp,
+                  fontsize: 12.sp,
                   fontweight: const FontWeight(500),
                   color: const Color(0xFF6B4DFF),
                 ),
@@ -290,198 +300,127 @@ class QuickCommunicationBar extends StatefulWidget {
 }
 
 class _QuickCommunicationBarState extends State<QuickCommunicationBar> {
-  bool isExpanded = false;
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F7FF),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
+      color: const Color(0xFFF8F7FF),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              onTap: () {
-                setState(() {
-                  isExpanded = !isExpanded;
-                });
-              },
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        top: false,
+        child: Container(
+          margin: EdgeInsets.fromLTRB(14.w, 4.h, 14.w, 6.h),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(color: const Color(0xFFECE9FA), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        reausabletext(
-                          context.l10n.chatList_quickCommTitle,
-                          fontsize: 13.sp,
-                          fontfamily: FontFamily.interBold,
-                          color: const Color(0xFF1B1B50),
-                        ),
-                        SizedBox(height: 2.h),
-                        reausabletext(
-                          context.l10n.chatList_quickCommSubtitle,
-                          fontsize: 10.sp,
-                          color: const Color(0xFF6B4DFF),
-                          fontweight: FontWeight.w500,
-                        ),
-                      ],
+                    Text(
+                      'Quick connect',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontFamily: FontFamily.interBold,
+                        color: const Color(0xFF1B1B50),
+                      ),
                     ),
-                    Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_up_rounded,
-                      color: const Color(0xFF6B4DFF),
-                      size: 28.sp,
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Reach your team instantly',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: Colors.grey.shade600,
+                        fontFamily: FontFamily.interRegular,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-              child: isExpanded
-                  ? Padding(
-                      padding:
-                          EdgeInsets.only(left: 8.w, right: 8.w, bottom: 15.h),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _quickCommCard(
-                            icon: Icons.speaker_phone_rounded,
-                            title: context.l10n.chatList_quickWalkie,
-                            subtitle: context.l10n.chatList_quickWalkieSub,
-                            onTap: () {
-                              Get.toNamed(Routes.WalkieGroupSelect);
-                            },
-                          ),
-                          _quickCommCard(
-                            icon: Icons.location_on,
-                            title: context.l10n.chatList_quickTracking,
-                            subtitle: context.l10n.chatList_quickTrackingSub,
-                            onTap: () {
-                              Get.toNamed(Routes.TrackingScreen);
-                            },
-                          ),
-                          _quickCommCard(
-                            icon: Icons.people_alt_rounded,
-                            title: context.l10n.chatList_quickGroups,
-                            subtitle: context.l10n.chatList_quickGroupsSub,
-                            onTap: () {
-                              Get.toNamed(Routes.GroupsList);
-                            },
-                          ),
-                          _quickCommCard(
-                            icon: Icons.verified_user_rounded,
-                            title: context.l10n.chatList_quickSafeZone,
-                            subtitle: context.l10n.chatList_quickSafeZoneSub,
-                            onTap: () {
-                              Get.toNamed(Routes.SafetyDashboard);
-                            },
-                          ),
-                        ],
-                      ),
-                    )
-                  : SizedBox(width: double.infinity, height: 0.h),
-            ),
-          ],
+              SizedBox(width: 6.w),
+              _quickConnectButton(
+                icon: Icons.speaker_phone_rounded,
+                bgColor: const Color(0xFFFFF3E4),
+                iconColor: const Color(0xFFD9822B),
+                tooltip: context.l10n.chatList_quickWalkie,
+                onTap: () => Get.toNamed(Routes.WalkieGroupSelect),
+              ),
+              SizedBox(width: 6.w),
+              _quickConnectButton(
+                icon: Icons.location_on,
+                bgColor: const Color(0xFFEAF2FF),
+                iconColor: const Color(0xFF3574D8),
+                tooltip: context.l10n.chatList_quickTracking,
+                onTap: () => Get.toNamed(Routes.TrackingScreen),
+              ),
+              SizedBox(width: 6.w),
+              _quickConnectButton(
+                icon: Icons.people_alt_rounded,
+                bgColor: const Color(0xFFE8F8EE),
+                iconColor: const Color(0xFF239B56),
+                tooltip: context.l10n.chatList_quickGroups,
+                onTap: () => Get.toNamed(Routes.GroupsList),
+              ),
+              SizedBox(width: 6.w),
+              _quickConnectButton(
+                icon: Icons.event_available_rounded,
+                bgColor: const Color(0xFFEEEBFF),
+                iconColor: const Color(0xFF5B4CE6),
+                tooltip: 'Attendance',
+                // onTap: () => Get.to(() => const AttendanceTrialDetailsScreen()),
+                onTap: () => Get.to(() => const AttendanceComingSoonScreen()),
+              ),
+              SizedBox(width: 6.w),
+              _quickConnectButton(
+                icon: Icons.verified_user_rounded,
+                bgColor: const Color(0xFFFDECF3),
+                iconColor: const Color(0xFFD6457A),
+                tooltip: context.l10n.chatList_quickSafeZone,
+                onTap: () => Get.toNamed(Routes.SafetyDashboard),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _quickCommCard({
+  Widget _quickConnectButton({
     required IconData icon,
-    required String title,
-    required String subtitle,
+    required Color bgColor,
+    required Color iconColor,
+    required String tooltip,
     required VoidCallback onTap,
   }) {
-    return Expanded(
-      child: GestureDetector(
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
         child: Container(
-          margin: EdgeInsets.symmetric(horizontal: 4.w),
-          padding: EdgeInsets.symmetric(
-            vertical: 8.h,
-            horizontal: 2.w,
-          ),
+          width: 36.w,
+          height: 36.w,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            color: bgColor,
+            borderRadius: BorderRadius.circular(11.r),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38.w,
-                height: 38.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFE9E7FF),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF6B4DFF).withOpacity(0.12),
-                      blurRadius: 12,
-                      spreadRadius: 1,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    color: const Color(0xFF5B50E8),
-                    size: 24.sp,
-                  ),
-                ),
-              ),
-              SizedBox(height: 8.h),
-              // reausabletext applied .sp to the size again; kept the same.
-              Center(
-                child: AutoFitText(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10.sp.sp,
-                    fontFamily: FontFamily.interBold,
-                    color: const Color(0xFF1B1B50),
-                  ),
-                ),
-              ),
-              SizedBox(height: 2.h),
-              Center(
-                child: AutoFitText(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 8.sp.sp,
-                    fontFamily: FontFamily.interMedium,
-                    color: const Color(0xFF6B4DFF).withOpacity(0.58),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: 18.sp, color: iconColor),
         ),
       ),
     );
@@ -490,6 +429,34 @@ class _QuickCommunicationBarState extends State<QuickCommunicationBar> {
 
 class _AllChatsBody extends StatelessWidget {
   final ChatListController controller;
+  static final ValueNotifier<String?> _sharedOpenSwipeKey =
+      ValueNotifier<String?>(null);
+  static bool _tappingAction = false;
+  static bool _isSwiping = false;
+
+  static void markActionPointerDown() {
+    _tappingAction = true;
+  }
+
+  static void setSwiping(bool value) {
+    _isSwiping = value;
+  }
+
+  static void handleOutsidePointerUp() {
+    if (_isSwiping) {
+      _isSwiping = false;
+      return;
+    }
+    if (_tappingAction) {
+      _tappingAction = false;
+      return;
+    }
+    if (_sharedOpenSwipeKey.value != null) {
+      _sharedOpenSwipeKey.value = null;
+    }
+  }
+
+  ValueNotifier<String?> get _openSwipeKey => _sharedOpenSwipeKey;
 
   const _AllChatsBody({
     required this.controller,
@@ -505,6 +472,29 @@ class _AllChatsBody extends StatelessWidget {
               ? const SizedBox.shrink()
               : StatusSection(),
         ),
+        Obx(
+          () => _sectionTitle(
+            controller.isSearching.value
+                ? appL10n.chatList_searchResults
+                : appL10n.chatList_allChats,
+            // Unread chats in the main list (archived excluded),
+            // not the number of loaded rows.
+            badgeCount: controller.mainUnreadChatCount > 0
+                ? controller.mainUnreadChatCount
+                : null,
+          ),
+        ),
+        Obx(
+          () {
+            arcRowBuild(
+                controller.archivedChats.length, // TODO(arc-diagnostics)
+                controller.archivedUnreadCount);
+            return (!controller.isSearching.value &&
+                    controller.archivedChats.isNotEmpty)
+                ? _archivedChatsRow()
+                : const SizedBox.shrink();
+          },
+        ),
         Expanded(
           child: RefreshIndicator(
             color: const Color(0xFF6B4DFF),
@@ -513,6 +503,10 @@ class _AllChatsBody extends StatelessWidget {
             // loaded before, so chats beyond the first 20 never appeared.
             child: NotificationListener<ScrollNotification>(
               onNotification: (n) {
+                if (n is ScrollStartNotification &&
+                    _openSwipeKey.value != null) {
+                  _openSwipeKey.value = null;
+                }
                 if (n.metrics.axis == Axis.vertical &&
                     n.metrics.extentAfter < 300 &&
                     controller.hasNextPage.value &&
@@ -545,37 +539,15 @@ class _AllChatsBody extends StatelessWidget {
                             )
                           : const SizedBox.shrink(),
                     ),
-                    Obx(
-                      () {
-                        arcRowBuild(
-                            controller
-                                .archivedChats.length, // TODO(arc-diagnostics)
-                            controller.archivedUnreadCount);
-                        return (!controller.isSearching.value &&
-                                controller.archivedChats.isNotEmpty)
-                            ? _archivedChatsRow()
-                            : const SizedBox.shrink();
-                      },
-                    ),
-                    Obx(
-                      () => _sectionTitle(
-                        controller.isSearching.value
-                            ? appL10n.chatList_searchResults
-                            : appL10n.chatList_allChats,
-                        // Unread chats in the main list (archived excluded),
-                        // not the number of loaded rows.
-                        badgeCount: controller.mainUnreadChatCount > 0
-                            ? controller.mainUnreadChatCount
-                            : null,
-                      ),
-                    ),
                     Obx(() {
+                      final visibleChats = controller.displayedChats;
+
                       if (controller.isLoading.value &&
                           controller.displayedChats.isEmpty) {
                         return _buildSkeletonList();
                       }
 
-                      if (controller.displayedChats.isEmpty) {
+                      if (visibleChats.isEmpty) {
                         // A failed load / search is never "no chats".
                         if (controller.isSearching.value &&
                             controller.searchFailed.value) {
@@ -598,13 +570,17 @@ class _AllChatsBody extends StatelessWidget {
 
                       return Container(
                         margin: EdgeInsets.symmetric(horizontal: 16.w),
-                        padding: EdgeInsets.symmetric(vertical: 4.h),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(18.r),
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(
+                            color: const Color(0xFFECE9FA),
+                            width: 1,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
+                              color: Colors.black.withValues(alpha: 0.03),
                               blurRadius: 12,
                               offset: const Offset(0, 3),
                             ),
@@ -613,49 +589,89 @@ class _AllChatsBody extends StatelessWidget {
                         child: ListView.separated(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          padding: EdgeInsets.zero,
-                          itemCount: controller.displayedChats.length,
+                          padding: EdgeInsets.symmetric(vertical: 2.h),
+                          itemCount: visibleChats.length,
                           separatorBuilder: (_, __) => Divider(
-                            color: Colors.grey.withOpacity(0.12),
+                            color: const Color(0xFFF1EFF9),
                             height: 1,
                             indent: 16.w,
                             endIndent: 16.w,
                           ),
                           itemBuilder: (context, index) {
-                            final chat = controller.displayedChats[index];
+                            final chat = visibleChats[index];
+                            final String chatKey = ChatListRules.chatKey(chat);
+                            final bool isUnread = (chat.unreadCount ?? 0) > 0 ||
+                                controller.isChatMarkedUnread(chat);
 
                             return KeyedSubtree(
-                              key: ValueKey(ChatListRules.chatKey(chat)),
-                              child: _chatRow(
-                                context: context,
-                                index: index,
-                                chat: chat,
-                                typingLabel: controller.typingLabelFor(chat),
-                                name: chatListDisplayName(
-                                    chat.name ?? chat.groupName),
-                                role: chat.role ?? "",
-                                msg: MessagePreviewBuilder.forChat(
-                                  chat,
-                                  currentUserId: controller.currentUserId,
-                                ).rowText,
-                                time: _formatChatTime(
-                                  chat.timestamp ?? chat.time ?? "",
+                              key: ValueKey(chatKey),
+                              child: _SwipeableChatCard(
+                                chatKey: chatKey,
+                                openSwipeKey: _openSwipeKey,
+                                isPinned: chat.isPinned == true,
+                                isUnread: isUnread,
+                                onPin: () {
+                                  if (chat.isPinned == true) {
+                                    controller.unpinChat(chat);
+                                  } else {
+                                    controller.pinChat(chat);
+                                  }
+                                },
+                                onToggleUnread: () {
+                                  if (isUnread) {
+                                    controller.markChatAsRead(chat);
+                                  } else {
+                                    controller.markChatAsUnread(chat);
+                                  }
+                                },
+                                onArchive: () {
+                                  controller.archiveChat(chat);
+                                },
+                                onDelete: () {
+                                  CommonDialog.ConfirmationDialog(
+                                    title: appL10n.chatList_deleteChat,
+                                    content: appL10n.chatList_deleteChatConfirm,
+                                    cancel: appL10n.common_no,
+                                    confirm: appL10n.common_delete,
+                                    icon: Icons.delete_outline_rounded,
+                                    onConfirm: () {
+                                      Get.back();
+                                      controller.deleteChat(chat);
+                                    },
+                                  );
+                                },
+                                child: _chatRow(
+                                  context: context,
+                                  index: index,
+                                  chat: chat,
+                                  typingLabel: controller.typingLabelFor(chat),
+                                  name: chatListDisplayName(
+                                      chat.name ?? chat.groupName,
+                                      phone: chat.phone),
+                                  role: chat.role ?? "",
+                                  msg: MessagePreviewBuilder.forChat(
+                                    chat,
+                                    currentUserId: controller.currentUserId,
+                                  ).rowText,
+                                  time: _formatChatTime(
+                                    chat.timestamp ?? chat.time ?? "",
+                                  ),
+                                  unreadCount: chat.unreadCount ?? 0,
+                                  statusColor: ChatListRules.isGroup(chat)
+                                      ? null
+                                      : (chat.isOnline == true
+                                          ? const Color(0xFF16A765)
+                                          : Colors.grey),
+                                  isGroup: ChatListRules.isGroup(chat),
+                                  image: chat.image,
                                 ),
-                                unreadCount: chat.unreadCount ?? 0,
-                                statusColor: ChatListRules.isGroup(chat)
-                                    ? null
-                                    : (chat.isOnline == true
-                                        ? const Color(0xFF16A765)
-                                        : Colors.grey),
-                                isGroup: ChatListRules.isGroup(chat),
-                                image: chat.image,
                               ),
                             );
                           },
                         ),
                       );
                     }),
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 12.h),
                   ],
                 ),
               ),
@@ -833,7 +849,7 @@ class _AllChatsBody extends StatelessWidget {
     final bool isPinned = title == "Pinned Chats 📌";
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 6.h),
       child: Row(
         children: [
           Flexible(
@@ -841,7 +857,7 @@ class _AllChatsBody extends StatelessWidget {
             child: AutoFitText(
               isPinned ? appL10n.chatList_pinnedChats : title,
               style: TextStyle(
-                fontSize: 13.sp.sp,
+                fontSize: 15.5.sp,
                 fontFamily: FontFamily.interBold,
                 color: Colors.black87,
               ),
@@ -972,16 +988,14 @@ class _AllChatsBody extends StatelessWidget {
 
         await ChatNavigation.openGroupChat({
           "groupId": effectiveGroupId,
-          "groupName": chat.name ??
-              chat.groupName ??
-              appL10n.chatList_groupChatFallback,
+          "groupName":
+              chat.name ?? chat.groupName ?? appL10n.chatList_groupChatFallback,
           "groupProfile": profileImg,
           "groupImage": profileImg,
           "groupCode": groupCode,
           "isCreator": isCreator,
           "isActive": isActive,
-          if (controller.isGroupDeactivated(chat))
-            "groupStatus": "deactivated",
+          if (controller.isGroupDeactivated(chat)) "groupStatus": "deactivated",
         });
         return;
       }
@@ -1041,17 +1055,10 @@ class _AllChatsBody extends StatelessWidget {
     }
 
     return GestureDetector(
-      onTapDown: (d) {
-        tapPos = d.globalPosition;
-      },
       onTap: openChat,
-      onLongPressStart: (details) {
-        tapPos = details.globalPosition;
-        _showChatOptions(context, details.globalPosition, chat);
-      },
       child: Container(
         color: Colors.transparent,
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
         child: _chatRowContent(
           name: name,
           role: role,
@@ -1116,19 +1123,19 @@ class _AllChatsBody extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               if (isGroup)
-                ClipOval(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
                   child: SizedBox(
-                    width: 52.r,
-                    height: 52.r,
+                    width: 42.r,
+                    height: 42.r,
                     child: hasValidImage && formattedUrl.isNotEmpty
                         ? CachedNetworkImage(
                             imageUrl: formattedUrl,
-                            width: 52.r,
-                            height: 52.r,
+                            width: 42.r,
+                            height: 42.r,
                             fit: BoxFit.cover,
                             placeholder: (context, url) => Container(
                               decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
                                 gradient: LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -1142,12 +1149,11 @@ class _AllChatsBody extends StatelessWidget {
                               child: Icon(
                                 Icons.groups_rounded,
                                 color: Colors.white,
-                                size: 26.sp,
+                                size: 22.sp,
                               ),
                             ),
                             errorWidget: (context, url, error) => Container(
                               decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
                                 gradient: LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -1161,13 +1167,12 @@ class _AllChatsBody extends StatelessWidget {
                               child: Icon(
                                 Icons.groups_rounded,
                                 color: Colors.white,
-                                size: 26.sp,
+                                size: 22.sp,
                               ),
                             ),
                           )
                         : Container(
                             decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
                               gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
@@ -1178,48 +1183,49 @@ class _AllChatsBody extends StatelessWidget {
                             child: Icon(
                               Icons.groups_rounded,
                               color: Colors.white,
-                              size: 26.sp,
+                              size: 22.sp,
                             ),
                           ),
                   ),
                 )
               else
-                ClipOval(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
                   child: SizedBox(
-                    width: 52.r,
-                    height: 52.r,
+                    width: 42.r,
+                    height: 42.r,
                     child: hasValidImage && formattedUrl.isNotEmpty
                         ? CachedNetworkImage(
                             imageUrl: formattedUrl,
-                            width: 52.r,
-                            height: 52.r,
+                            width: 42.r,
+                            height: 42.r,
                             fit: BoxFit.cover,
                             placeholder: (context, url) => Container(
-                              color: Colors.grey.shade200,
+                              color: const Color(0xFFE9E7FF),
                               alignment: Alignment.center,
                               child: Icon(
                                 Icons.person,
-                                color: Colors.grey.shade500,
-                                size: 26.sp,
+                                color: const Color(0xFF5B4CE6),
+                                size: 22.sp,
                               ),
                             ),
                             errorWidget: (context, url, error) => Container(
-                              color: Colors.grey.shade200,
+                              color: const Color(0xFFE9E7FF),
                               alignment: Alignment.center,
                               child: Icon(
                                 Icons.person,
-                                color: Colors.grey.shade500,
-                                size: 26.sp,
+                                color: const Color(0xFF5B4CE6),
+                                size: 22.sp,
                               ),
                             ),
                           )
                         : Container(
-                            color: Colors.grey.shade200,
+                            color: const Color(0xFFE9E7FF),
                             alignment: Alignment.center,
                             child: Icon(
                               Icons.person,
-                              color: Colors.grey.shade500,
-                              size: 26.sp,
+                              color: const Color(0xFF5B4CE6),
+                              size: 22.sp,
                             ),
                           ),
                   ),
@@ -1255,7 +1261,7 @@ class _AllChatsBody extends StatelessWidget {
                   Flexible(
                     child: reausabletext(
                       name.isEmpty ? appL10n.chatList_unknown : name,
-                      fontsize: 12.sp,
+                      fontsize: 14.5.sp,
                       fontfamily: FontFamily.interBold,
                       color: Colors.black87,
                       maxline: 1,
@@ -1287,7 +1293,7 @@ class _AllChatsBody extends StatelessWidget {
                   ],
                 ],
               ),
-              SizedBox(height: 4.h),
+              SizedBox(height: 2.h),
               if (typingLabel != null)
                 ChatTypingText(label: typingLabel)
               else if (isDeleted)
@@ -1312,7 +1318,7 @@ class _AllChatsBody extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 10.5.sp,
+                          fontSize: 12.5.sp,
                           fontStyle: FontStyle.italic,
                           color: Colors.grey.shade500,
                           fontFamily: FontFamily.interMedium,
@@ -1360,7 +1366,7 @@ class _AllChatsBody extends StatelessWidget {
                         child: AutoFitText(
                           "${chatListForwardedLabel(forwardedLabel)}: ",
                           style: TextStyle(
-                            fontSize: 10.sp,
+                            fontSize: 12.sp,
                             fontStyle: FontStyle.italic,
                             color: Colors.grey.shade600,
                             fontFamily: FontFamily.interMedium,
@@ -1371,9 +1377,11 @@ class _AllChatsBody extends StatelessWidget {
                     Flexible(
                       child: reausabletext(
                         msg.isEmpty ? "" : msg,
-                        fontsize: 10.sp,
+                        fontsize: 12.5.sp,
                         fontfamily: FontFamily.interMedium,
-                        color: const Color(0xFF6B4DFF),
+                        color: msg.toLowerCase().contains('missed')
+                            ? const Color(0xFFD9383A)
+                            : Colors.grey.shade600,
                         maxline: 1,
                       ),
                     ),
@@ -1388,17 +1396,17 @@ class _AllChatsBody extends StatelessWidget {
           children: [
             reausabletext(
               time,
-              fontsize: 9.sp,
+              fontsize: 11.sp,
               color: (unreadCount > 0 || isMarkedUnread)
                   ? const Color(0xFF6B4DFF)
                   : Colors.grey,
               maxline: 1,
             ),
-            SizedBox(height: 6.h),
+            SizedBox(height: 4.h),
             if (unreadCount > 0)
               Container(
-                width: 18.w,
-                height: 18.w,
+                width: 20.w,
+                height: 20.w,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
                   color: Color(0xFF6B4DFF),
@@ -1407,7 +1415,7 @@ class _AllChatsBody extends StatelessWidget {
                 child: Text(
                   unreadCount.toString(),
                   style: TextStyle(
-                    fontSize: 9.sp,
+                    fontSize: 10.5.sp,
                     color: Colors.white,
                     fontFamily: FontFamily.interSemiBold,
                   ),
@@ -1425,12 +1433,6 @@ class _AllChatsBody extends StatelessWidget {
             else
               SizedBox(height: 18.w),
           ],
-        ),
-        SizedBox(width: 16.w),
-        Icon(
-          Icons.chevron_right_rounded,
-          size: 20.sp,
-          color: const Color(0xFF6B4DFF),
         ),
       ],
     );
@@ -1477,7 +1479,7 @@ class _AllChatsBody extends StatelessWidget {
           },
         ),
         DropdownMenuItemData(
-          icon: Icons.visibility_off_outlined,
+          icon: Icons.archive_rounded,
           title: appL10n.chatList_archiveChat,
           onTap: () {
             controller.archiveChat(chat);
@@ -1699,53 +1701,70 @@ class _AllChatsBody extends StatelessWidget {
 
   Widget _archivedChatsRow() {
     return Padding(
-      padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 8.h, bottom: 4.h),
+      padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 2.h, bottom: 6.h),
       child: GestureDetector(
         onTap: () => Get.to(() => const ArchivedChatsScreen()),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.025),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            color: const Color(0xFFF0EEFF),
+            borderRadius: BorderRadius.circular(14.r),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFE9E7FF),
-                ),
-                child: Icon(
+          child: Obx(() {
+            final count = controller.displayedArchivedChats.length;
+            final unread = controller.archivedUnreadCount;
+            return Row(
+              children: [
+                Icon(
                   Icons.archive_outlined,
-                  size: 21.sp,
-                  color: const Color(0xFF6B4DFF),
+                  size: 18.sp,
+                  color: const Color(0xFF5B4CE6),
                 ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Obx(
-                  () => ArchivedEntryLabels(
-                    archivedCount: controller.displayedArchivedChats.length,
-                    unreadCount: controller.archivedUnreadCount,
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    'Archived',
+                    key: const ValueKey('archived_entry_title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontFamily: FontFamily.interSemiBold,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 21.sp,
-                color: Colors.grey,
-              ),
-            ],
-          ),
+                if (unread > 0) ...[
+                  Container(
+                    key: const ValueKey('archived_entry_badge'),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                    margin: EdgeInsets.only(right: 6.w),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF5B4CE6),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: Colors.white,
+                        fontFamily: FontFamily.interSemiBold,
+                      ),
+                    ),
+                  ),
+                ],
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interBold,
+                    color: const Color(0xFF5B4CE6),
+                  ),
+                ),
+              ],
+            );
+          }),
         ),
       ),
     );
@@ -2303,3 +2322,245 @@ class _GroupCardSkeleton extends StatelessWidget {
   }
 }
 */
+
+class _SwipeableChatCard extends StatefulWidget {
+  final Widget child;
+  final String chatKey;
+  final ValueNotifier<String?> openSwipeKey;
+  final bool isPinned;
+  final bool isUnread;
+  final VoidCallback onPin;
+  final VoidCallback onToggleUnread;
+  final VoidCallback onArchive;
+  final VoidCallback onDelete;
+
+  const _SwipeableChatCard({
+    required this.child,
+    required this.chatKey,
+    required this.openSwipeKey,
+    required this.isPinned,
+    required this.isUnread,
+    required this.onPin,
+    required this.onToggleUnread,
+    required this.onArchive,
+    required this.onDelete,
+  });
+
+  @override
+  State<_SwipeableChatCard> createState() => _SwipeableChatCardState();
+}
+
+class _SwipeableChatCardState extends State<_SwipeableChatCard> {
+  double _dragExtent = 0.0;
+  bool _isDragging = false;
+
+  double get _actionWidth => 40.w;
+  double get _maxReveal => _actionWidth * 4;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.openSwipeKey.addListener(_handleOpenKeyChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SwipeableChatCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.openSwipeKey != widget.openSwipeKey) {
+      oldWidget.openSwipeKey.removeListener(_handleOpenKeyChanged);
+      widget.openSwipeKey.addListener(_handleOpenKeyChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.openSwipeKey.removeListener(_handleOpenKeyChanged);
+    super.dispose();
+  }
+
+  void _handleOpenKeyChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+    if (widget.openSwipeKey.value != widget.chatKey && _dragExtent != 0.0) {
+      _close();
+    }
+  }
+
+  void _close() {
+    if (_dragExtent != 0.0) {
+      setState(() {
+        _dragExtent = 0.0;
+        _isDragging = false;
+      });
+    }
+    if (widget.openSwipeKey.value == widget.chatKey) {
+      widget.openSwipeKey.value = null;
+    }
+  }
+
+  Widget _actionBtn({
+    required Color bgColor,
+    required Widget iconWidget,
+    required VoidCallback onTap,
+  }) {
+    return Listener(
+      onPointerDown: (_) => _AllChatsBody.markActionPointerDown(),
+      child: GestureDetector(
+        onTap: () {
+          _close();
+          onTap();
+        },
+        child: Container(
+          width: _actionWidth,
+          color: bgColor,
+          alignment: Alignment.center,
+          child: iconWidget,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool anyOpen = widget.openSwipeKey.value != null;
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                _actionBtn(
+                  bgColor: widget.isPinned
+                      ? const Color(0xFFDFDAFF)
+                      : const Color(0xFFEEEBFF),
+                  iconWidget: widget.isPinned
+                      ? _UnpinIcon(
+                          color: const Color(0xFF5B4CE6),
+                          size: 18.sp,
+                          bgColor: const Color(0xFFDFDAFF),
+                        )
+                      : Icon(
+                          Icons.push_pin_outlined,
+                          size: 18.sp,
+                          color: const Color(0xFF5B4CE6),
+                        ),
+                  onTap: widget.onPin,
+                ),
+                _actionBtn(
+                  bgColor: const Color(0xFFEAF2FF),
+                  iconWidget: Icon(
+                    widget.isUnread
+                        ? Icons.mark_email_read_outlined
+                        : Icons.mark_email_unread_outlined,
+                    size: 18.sp,
+                    color: const Color(0xFF3574D8),
+                  ),
+                  onTap: widget.onToggleUnread,
+                ),
+                _actionBtn(
+                  bgColor: const Color(0xFFE8F8EE),
+                  iconWidget: Icon(
+                    Icons.archive_rounded,
+                    size: 20.sp,
+                    color: const Color(0xFF239B56),
+                  ),
+                  onTap: widget.onArchive,
+                ),
+                _actionBtn(
+                  bgColor: const Color(0xFFFFEBEB),
+                  iconWidget: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18.sp,
+                    color: const Color(0xFFD9383A),
+                  ),
+                  onTap: widget.onDelete,
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: _dragExtent != 0.0 ? _close : null,
+            onHorizontalDragStart: (_) {
+              _AllChatsBody.setSwiping(true);
+              widget.openSwipeKey.value = widget.chatKey;
+              setState(() => _isDragging = true);
+            },
+            onHorizontalDragUpdate: (details) {
+              setState(() {
+                _dragExtent =
+                    (_dragExtent + details.delta.dx).clamp(-_maxReveal, 0.0);
+              });
+            },
+            onHorizontalDragCancel: () {
+              _AllChatsBody.setSwiping(false);
+              setState(() => _isDragging = false);
+            },
+            onHorizontalDragEnd: (details) {
+              final vx = details.velocity.pixelsPerSecond.dx;
+              final bool shouldOpen =
+                  vx < -250 || _dragExtent < -_maxReveal * 0.45;
+              setState(() {
+                _isDragging = false;
+                _dragExtent = shouldOpen ? -_maxReveal : 0.0;
+              });
+              widget.openSwipeKey.value = shouldOpen ? widget.chatKey : null;
+            },
+            child: AnimatedContainer(
+              duration: _isDragging
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              transform: Matrix4.translationValues(_dragExtent, 0, 0),
+              color: Colors.white,
+              child: AbsorbPointer(
+                absorbing: anyOpen || _dragExtent != 0.0,
+                child: widget.child,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _UnpinIcon extends StatelessWidget {
+  final Color color;
+  final double size;
+  final Color bgColor;
+
+  const _UnpinIcon({
+    required this.color,
+    required this.size,
+    required this.bgColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(Icons.push_pin, size: size, color: color),
+          Transform.rotate(
+            angle: -0.785398,
+            child: Container(
+              width: size * 1.15,
+              height: 2.2,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(1.5),
+                border: Border.all(color: bgColor, width: 0.4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -625,122 +625,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_allContacts => 'すべての連絡先';
 
   @override
-  String get call_alreadyInCall => 'すでに通話中です';
-
-  @override
-  String get call_permMicTitle => 'マイクを許可';
-
-  @override
-  String get call_permMicBody => '相手にあなたの声を届けるため、通話の発信と応答にはマイクの許可が必要です。';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'FG Tracker のマイクがオフになっています。設定を開いてマイクをオンにし、戻って続けてください。';
-
-  @override
-  String get call_permCameraTitle => 'カメラがオフです';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'FG Tracker のカメラがオフになっています。今すぐ音声通話を開始するか、設定でカメラをオンにしてください。';
-
-  @override
-  String get call_permCameraMidCallBody =>
-      'カメラがオフになっています。ビデオを共有するには設定でカメラをオンにしてください。通話は続きます。';
-
-  @override
-  String get call_permVoiceInstead => '代わりに音声通話を開始';
-
-  @override
-  String get call_permMicNeededToAnswer => '通話に応答するにはマイクへのアクセスが必要です';
-
-  @override
-  String get call_permCameraOffChip => 'カメラオフ · 許可';
-
-  @override
-  String get call_permRingBanner => '着信が鳴らない可能性があります';
-
-  @override
-  String get call_permAnswerReadyTitle => '着信に応答できるようにしましょう';
-
-  @override
-  String get call_permAnswerReadyBody => 'ロック画面からでも通話に応答できるよう、今マイクを許可してください。';
-
-  @override
-  String get call_onAnotherCall => '別の通話中';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name がミュートしました';
-  }
-
-  @override
-  String get call_videoPaused => 'ビデオ一時停止中';
-
-  @override
-  String get call_poorConnection => '接続が不安定です';
-
-  @override
-  String get call_goodConnection => '接続は良好です';
-
-  @override
-  String get call_poorConnectionTip => '接続が不安定です。音声をクリアにするにはカメラをオフにしてください。';
-
-  @override
-  String get call_endNoAnswer => '応答なし';
-
-  @override
-  String get call_endDeclined => '通話が拒否されました';
-
-  @override
-  String get call_endUnavailable => '応答できません';
-
-  @override
-  String get call_endConnectionLost => '接続が切れました';
-
-  @override
-  String get call_callAgain => 'もう一度かける';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name から着信中…';
-  }
-
-  @override
-  String get call_endAndAccept => '終了して応答';
-
-  @override
-  String get call_end => '終了';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker 通話';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER 音声通話';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER ビデオ通話';
-
-  @override
-  String get call_isCallingYou => 'から着信中…';
-
-  @override
-  String get call_isVideoCallingYou => 'からビデオ通話の着信…';
-
-  @override
-  String get call_callBack => '折り返す';
-
-  @override
-  String get call_onHold => '保留中';
-
-  @override
   String get call_allowAccess => 'アクセスを許可';
+
+  @override
+  String get call_alreadyInCall => 'すでに通話中です';
 
   @override
   String get call_answer => '応答';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER 音声通話';
+
+  @override
   String get call_audioOutput => '音声出力';
+
+  @override
+  String get call_callAgain => 'もう一度かける';
+
+  @override
+  String get call_callBack => '折り返す';
 
   @override
   String get call_callFrom => '着信:';
@@ -944,7 +847,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_earpiece => 'イヤピース';
 
   @override
+  String get call_end => '終了';
+
+  @override
+  String get call_endAndAccept => '終了して応答';
+
+  @override
   String get call_endCall => '通話を終了';
+
+  @override
+  String get call_endConnectionLost => '接続が切れました';
+
+  @override
+  String get call_endDeclined => '通話が拒否されました';
+
+  @override
+  String get call_endNoAnswer => '応答なし';
+
+  @override
+  String get call_endUnavailable => '応答できません';
 
   @override
   String get call_ended => '終了';
@@ -971,6 +892,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_failedTitle => '通話失敗';
+
+  @override
+  String get call_goodConnection => '接続は良好です';
 
   @override
   String get call_groupBadge => 'グループ';
@@ -1082,6 +1006,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_inviteToApp => 'FG Trackerに招待';
+
+  @override
+  String get call_isCallingYou => 'から着信中…';
+
+  @override
+  String get call_isVideoCallingYou => 'からビデオ通話の着信…';
 
   @override
   String get call_join => '参加';
@@ -1226,6 +1156,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_notifySent => '正常に通知されました';
 
   @override
+  String get call_onAnotherCall => '別の通話中';
+
+  @override
+  String get call_onHold => '保留中';
+
+  @override
   String get call_ongoingChannelDescription => '通話と画面共有を維持します';
 
   @override
@@ -1244,6 +1180,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_participants => '参加者';
 
   @override
+  String get call_permAnswerReadyBody => 'ロック画面からでも通話に応答できるよう、今マイクを許可してください。';
+
+  @override
+  String get call_permAnswerReadyTitle => '着信に応答できるようにしましょう';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'FG Tracker のカメラがオフになっています。今すぐ音声通話を開始するか、設定でカメラをオンにしてください。';
+
+  @override
+  String get call_permCameraMidCallBody =>
+      'カメラがオフになっています。ビデオを共有するには設定でカメラをオンにしてください。通話は続きます。';
+
+  @override
+  String get call_permCameraOffChip => 'カメラオフ · 許可';
+
+  @override
+  String get call_permCameraTitle => 'カメラがオフです';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'FG Tracker のマイクがオフになっています。設定を開いてマイクをオンにし、戻って続けてください。';
+
+  @override
+  String get call_permMicBody => '相手にあなたの声を届けるため、通話の発信と応答にはマイクの許可が必要です。';
+
+  @override
+  String get call_permMicNeededToAnswer => '通話に応答するにはマイクへのアクセスが必要です';
+
+  @override
+  String get call_permMicTitle => 'マイクを許可';
+
+  @override
+  String get call_permRingBanner => '着信が鳴らない可能性があります';
+
+  @override
+  String get call_permVoiceInstead => '代わりに音声通話を開始';
+
+  @override
   String call_personIsSharing(String name) {
     return '$nameが共有中';
   }
@@ -1260,7 +1235,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_pleaseWait => 'お待ちください';
 
   @override
+  String get call_poorConnection => '接続が不安定です';
+
+  @override
+  String get call_poorConnectionTip => '接続が不安定です。音声をクリアにするにはカメラをオフにしてください。';
+
+  @override
   String get call_recentCalls => '最近の通話';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name がミュートしました';
+  }
 
   @override
   String get call_resetZoom => 'ズームをリセット';
@@ -1308,6 +1294,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => '今週';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker 通話';
 
   @override
   String get call_selectAll => 'すべて選択';
@@ -1493,6 +1482,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_video => 'ビデオ';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER ビデオ通話';
+
+  @override
+  String get call_videoPaused => 'ビデオ一時停止中';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name から着信中…';
+  }
 
   @override
   String get call_waitingForBroadcast => '配信開始を待機中';
@@ -2381,9 +2381,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_loadFailedTitle => 'メッセージを読み込めませんでした';
 
   @override
-  String get chat_refreshFailed => '更新できませんでした';
-
-  @override
   String get chat_locationFetchFailed => '現在地を取得できませんでした。もう一度お試しください。';
 
   @override
@@ -2538,6 +2535,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => '録音・録画に失敗しました';
+
+  @override
+  String get chat_refreshFailed => '更新できませんでした';
 
   @override
   String get chat_removeMember => 'メンバーを削除';
@@ -4145,6 +4145,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get otpCharges_yourNumber => 'お客様の番号';
 
   @override
+  String get package_bannerAdsBadge => '利用可能';
+
+  @override
+  String get package_bannerAdsHighlight1 => '固定7スライド（日付・スライド別）';
+
+  @override
+  String get package_bannerAdsHighlight2 => 'リアルタイム枠の空き状況';
+
+  @override
+  String get package_bannerAdsHighlight3 => '表示回数とクリック数の分析';
+
+  @override
+  String get package_bannerAdsTagline => 'ホームカルーセルのスライド1〜7でビジネスを宣伝';
+
+  @override
+  String get package_bannerAdsTitle => '有料バナー広告';
+
+  @override
   String get package_noPackages => '現在利用可能なプランはありません。';
 
   @override
@@ -4665,6 +4683,192 @@ class AppLocalizationsJa extends AppLocalizations {
   String get safeRoute_title => 'セーフルート';
 
   @override
+  String get safeRoute_activatedTitle => 'セーフルートを有効にしました';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • 許容 $deviation';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor => 'ルート沿いの許容コリドー';
+
+  @override
+  String get safeRoute_allowedDeviation => '許容逸脱距離';
+
+  @override
+  String get safeRoute_best => '最適';
+
+  @override
+  String get safeRoute_clear => 'クリア';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return 'メンバーが選択したルートから$deviation以上離れるとアラートが送信されます。';
+  }
+
+  @override
+  String get safeRoute_createSubtitle => '4ステップのガイド付きルート設定';
+
+  @override
+  String get safeRoute_createTitle => 'セーフルートを作成';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return '読み込み失敗: $error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes => '最適なルートを検索中...';
+
+  @override
+  String get safeRoute_fitRoute => 'ルートを画面に合わせる';
+
+  @override
+  String get safeRoute_group => 'グループ';
+
+  @override
+  String get safeRoute_hide => '非表示';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps => 'ライブプレビュー概要';
+
+  @override
+  String get safeRoute_modeBike => 'バイク';
+
+  @override
+  String get safeRoute_modeCustom => 'カスタム';
+
+  @override
+  String get safeRoute_modeCycling => '自転車';
+
+  @override
+  String get safeRoute_modeDriving => '車';
+
+  @override
+  String get safeRoute_modeWalking => '徒歩';
+
+  @override
+  String get safeRoute_noAdminGroups => '管理グループが見つかりません。先にグループを作成してください。';
+
+  @override
+  String get safeRoute_noMembersFound => 'メンバーが見つかりません。';
+
+  @override
+  String get safeRoute_searchPlaceEmpty => '地域、市区町村、都道府県、国、郵便番号で検索';
+
+  @override
+  String get safeRoute_searchPlaceHint => '地域、市区町村、都道府県、国、郵便番号を検索...';
+
+  @override
+  String get safeRoute_saving => '保存中...';
+
+  @override
+  String get safeRoute_selectDestination => '目的地を選択';
+
+  @override
+  String get safeRoute_selectGroupCaps => 'ルートのグループを選択';
+
+  @override
+  String get safeRoute_selectGroupMsg => 'あなたが管理者のグループを選択してください。';
+
+  @override
+  String get safeRoute_selectGroupTitle => 'グループを選択';
+
+  @override
+  String get safeRoute_selectMemberCaps => 'ルートのメンバーを選択';
+
+  @override
+  String get safeRoute_selectMemberMsg => '監視するメンバーを選択してください。';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return 'グループ内のメンバーを選択 ($count人選択中)';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => 'メンバーを選択';
+
+  @override
+  String get safeRoute_selectRoute => 'ルートを選択';
+
+  @override
+  String get safeRoute_selectStartLocation => '出発地を選択';
+
+  @override
+  String get safeRoute_single => '個人';
+
+  @override
+  String get safeRoute_singleUser => 'シングルユーザー';
+
+  @override
+  String get safeRoute_step2Of4 => 'ステップ 2 / 4';
+
+  @override
+  String get safeRoute_stepAction => '完了';
+
+  @override
+  String get safeRoute_stepCorridor => 'コリドー';
+
+  @override
+  String get safeRoute_stepRoute => 'ルート';
+
+  @override
+  String get safeRoute_stepTarget => '対象';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => 'アラート条件';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc => 'メンバーがルートから外れると管理者に通知します';
+
+  @override
+  String get safeRoute_summaryMode => 'モード';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance km • $minutes分';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => 'ルート';
+
+  @override
+  String get safeRoute_summaryTarget => '対象';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type: $target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return '地図をタップして経由地を追加 ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => 'タップして目的地を選択';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers => 'タップして選択し、下でメンバーを指定';
+
+  @override
+  String get safeRoute_tapToSelectStart => 'タップして出発地を選択';
+
+  @override
+  String get safeRoute_undo => '元に戻す';
+
+  @override
+  String get safeRoute_useCurrentLocation => '現在地を使用';
+
+  @override
+  String get safeRoute_zoomIn => '拡大';
+
+  @override
+  String get safeRoute_zoomOut => '縮小';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return '半径: $radius  •  中心: $center';
   }
@@ -4867,6 +5071,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => '全メンバーを表示';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return 'FG Trackerでチームを追跡し、つながりましょう！\n\nAndroidでダウンロード: $playStoreUrl\n\niOSでダウンロード: $appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => '任意のアプリで友達やチームを招待';
+
+  @override
+  String get share_appTitle => 'FG Trackerを共有';
+
+  @override
+  String get share_failed => '現在共有できません。もう一度お試しください。';
+
+  @override
+  String get share_fileNotAvailable => '選択したファイルは利用できないか、読み取れませんでした。';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName は $limitMb MB の上限を超えています。';
+  }
+
+  @override
+  String get share_locationNotReady => '現在地を取得中です。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get share_loginRequiredToComplete => '共有を完了するにはログインしてください。';
+
+  @override
+  String get share_noInternet => 'インターネット接続がありません。接続してからもう一度お試しください。';
+
+  @override
+  String get share_nothingToShare => '共有できるものがありません。';
+
+  @override
+  String get share_permissionDenied => '共有ファイルへのアクセス権限が拒否されました。';
+
+  @override
+  String get share_sentSuccess => '共有しました';
+
+  @override
+  String get share_toTitle => '共有先';
+
+  @override
+  String get share_viaApps => 'アプリで共有';
 
   @override
   String get sheet_addGroupMember => 'グループメンバーを追加';
@@ -6307,6 +6557,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => 'その他の支払い方法';
+
+  @override
   String get walkiePlan_payAnnualPlan => '年間プラン';
 
   @override
@@ -6368,6 +6621,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get walkiePlan_payIntervalYear => '年';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return 'クレジットカード ($network)';
   }
@@ -6396,6 +6652,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'UPI 決済';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6472,6 +6733,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => 'もう一度試す';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => 'デビット / クレジットカード';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => 'デジタルウォレットで支払う';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return 'ネットバンキング（$bank）で支払う';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => 'UPI / QRで支払う';
 
   @override
   String get walkiePlan_payViewPlanDetails => 'プラン詳細を見る';
@@ -6576,6 +6851,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get walkiePlan_razorpaySslEncrypted => '256ビットSSL暗号化通信により安全に保護されています。';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => 'トランシーバー定期プラン';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => 'ご利用可能なお支払い方法';
 
   @override
@@ -6588,6 +6866,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => '決済の確認に失敗しました。';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => 'セーフルートプラン';
 
   @override
   String get walkiePlan_seatAssignedSeat => '割り当て済み座席';
@@ -7824,6 +8105,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get widget_seen => '既読';
 
   @override
+  String get safety_noCoordinatesYet => '座標はまだありません';
+
+  @override
+  String get safeZone_changeLocationLabel => '場所を変更';
+
+  @override
+  String get safeZone_radiusMetersLabel => '半径（メートル）';
+
+  @override
+  String get safeZone_zoneActiveLabel => 'ゾーン有効';
+
+  @override
+  String get safety_liveMemberStatusCaps => 'ライブメンバーステータス';
+
+  @override
+  String get safeZone_searchAddressHint => '地域、住所、市区町村、郵便番号を検索...';
+
+  @override
   String widget_seenCount(int count) {
     return '($count)';
   }
@@ -7838,4 +8137,2644 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ユーザー';
+
+  @override
+  String get att_active => '有効';
+
+  @override
+  String get att_activePlan => '有効なプラン';
+
+  @override
+  String get att_activeSchedules => '有効な\nスケジュール';
+
+  @override
+  String att_allSeatsUsedMessage(int count) {
+    return '$count席すべて使用中です。下で追加の席を購入するか、メンバーのチェックを外して入れ替えてください。';
+  }
+
+  @override
+  String get att_allowedRadius => '許可された半径';
+
+  @override
+  String get att_amount => '金額';
+
+  @override
+  String get att_amountPaid => '支払済金額';
+
+  @override
+  String get att_apply => '適用';
+
+  @override
+  String get att_assignMembers => 'メンバーを割り当て';
+
+  @override
+  String get att_assignMembersNow => '今すぐメンバーを割り当て';
+
+  @override
+  String get att_attendanceDays => '出席\n日数';
+
+  @override
+  String get att_attendanceHistory => '出席履歴';
+
+  @override
+  String get att_attendancePlanExpired => '出席プランの有効期限切れ';
+
+  @override
+  String get att_attendanceSubscription => '出席サブスクリプション';
+
+  @override
+  String att_autoPostsMinEarly(int minutes) {
+    return '$minutes分前に自動投稿';
+  }
+
+  @override
+  String get att_avgPresent => '平均\n出席';
+
+  @override
+  String att_billingIntervalDuration(String interval, int months) {
+    return '$interval（$monthsか月）';
+  }
+
+  @override
+  String get att_cancelSchedule => 'スケジュールをキャンセル';
+
+  @override
+  String get att_cancelled => 'キャンセル済み';
+
+  @override
+  String get att_clearSearch => '検索をクリア';
+
+  @override
+  String get att_confirmSafeZone => 'セーフゾーンを確認';
+
+  @override
+  String att_couldNotLoadMembers(String error) {
+    return 'メンバーを読み込めませんでした: $error';
+  }
+
+  @override
+  String get att_couldNotStartTrial => 'トライアルを開始できませんでした';
+
+  @override
+  String get att_couponCodeHint => 'クーポンコード（任意）';
+
+  @override
+  String get att_couponDiscount => 'クーポン割引';
+
+  @override
+  String get att_dailyPolls => '日次投票';
+
+  @override
+  String att_dayOfTotal(int current, int total) {
+    return '$total日中の$current日目';
+  }
+
+  @override
+  String att_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count日',
+      one: '1日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_distanceKm(int count) {
+    return '$count km';
+  }
+
+  @override
+  String att_distanceMeters(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String get att_ended => '終了';
+
+  @override
+  String get att_endedHeader => '終了済み';
+
+  @override
+  String att_endedOn(String date) {
+    return '$dateに終了';
+  }
+
+  @override
+  String get att_endsOn => '終了日';
+
+  @override
+  String get att_failed => '失敗';
+
+  @override
+  String get att_failedToLoadHistory => '履歴の読み込みに失敗しました';
+
+  @override
+  String get att_failedToLoadMembers => 'メンバーの読み込みに失敗しました';
+
+  @override
+  String get att_failedToLoadSchedules => 'スケジュールの読み込みに失敗しました';
+
+  @override
+  String get att_failedToLoadSummary => '概要の読み込みに失敗しました';
+
+  @override
+  String att_fixedFieldCounts(String fixed, String field) {
+    return '固定: $fixed · フィールド: $field';
+  }
+
+  @override
+  String get att_freeTrialAvailable => '7日間無料トライアル利用可能';
+
+  @override
+  String get att_go => '移動';
+
+  @override
+  String att_goToMonth(String month) {
+    return '$monthへ移動';
+  }
+
+  @override
+  String get att_groupGrownBuySeats => 'グループが増えましたか？追加の席を購入';
+
+  @override
+  String get att_locationNotFound => '場所が見つかりません';
+
+  @override
+  String get att_locationNotFoundMessage =>
+      '場所が見つかりません。より詳しい住所を入力するか、地図上でピン留めしてください。';
+
+  @override
+  String get att_manageAttendanceSeats => '出席枠の管理';
+
+  @override
+  String att_markedCount(int count) {
+    return '$count件記録済み';
+  }
+
+  @override
+  String get att_member => 'メンバー';
+
+  @override
+  String get att_memberSeatsLabel => 'メンバー枠:';
+
+  @override
+  String get att_memberSeatsUpdated => 'メンバー枠を更新しました！';
+
+  @override
+  String get att_memberSeatsUpdatedSuccess => 'メンバー枠を正常に更新しました！';
+
+  @override
+  String get att_monthly => '月次';
+
+  @override
+  String get att_monthlyReportEmptyHelper => '月次のメンバー出席統計がここに表示されます。';
+
+  @override
+  String get att_nextMonth => '来月';
+
+  @override
+  String att_noAttendanceInMonth(String month) {
+    return '$monthの出席記録はありません';
+  }
+
+  @override
+  String get att_noGroupMembersPassed => 'グループメンバーのリストが渡されていません。';
+
+  @override
+  String get att_noPackagesConfigured => '出席パッケージはまだ設定されていません。';
+
+  @override
+  String att_noReportInMonth(String month) {
+    return '$monthのレポートはありません';
+  }
+
+  @override
+  String get att_noSchedulesYet => 'スケジュールはまだありません';
+
+  @override
+  String get att_oneMonth => '1か月';
+
+  @override
+  String get att_orderId => '注文ID';
+
+  @override
+  String get att_other => 'その他';
+
+  @override
+  String get att_pause => '一時停止';
+
+  @override
+  String get att_paused => '一時停止中';
+
+  @override
+  String att_payAndActivate(String amount) {
+    return '$amountを支払って有効化';
+  }
+
+  @override
+  String get att_paymentCancelledOrFailed => '支払いがキャンセルされたか失敗しました';
+
+  @override
+  String get att_paymentError => '支払いエラー';
+
+  @override
+  String get att_paymentFailed => '支払い失敗';
+
+  @override
+  String get att_paymentSuccessful => 'お支払いが完了しました！';
+
+  @override
+  String get att_pickSafeZone => 'セーフゾーンを選択';
+
+  @override
+  String get att_plan => 'プラン';
+
+  @override
+  String att_planExpiredMessage(String planName, int seats) {
+    return '$planNameプラン（$seats席）の有効期限が切れました。アクセスを復元するには更新してください。';
+  }
+
+  @override
+  String get att_planNoLongerAvailable => 'このプランは現在利用できません。新しいプランを選択してください。';
+
+  @override
+  String get att_planRequired => 'プランが必要です';
+
+  @override
+  String get att_planUnavailable => 'プラン利用不可';
+
+  @override
+  String get att_pleasePurchasePlanFirst => '先にプランを購入してください。';
+
+  @override
+  String get att_pollsGroupedByDayHelper => 'このグループに投稿された投票が日別にここに表示されます。';
+
+  @override
+  String att_pollsSummary(int count, int liveCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の投票',
+      one: '1件の投票',
+    );
+    return '$_temp0 · $liveCount件実施中';
+  }
+
+  @override
+  String get att_presentDays => '出席日数';
+
+  @override
+  String get att_previousMonth => '先月';
+
+  @override
+  String att_pricePerMember(String price) {
+    return '$price / メンバー';
+  }
+
+  @override
+  String get att_processing => '処理中...';
+
+  @override
+  String get att_purchaseFailed => '購入に失敗しました';
+
+  @override
+  String att_renewSamePlanSeats(int seats) {
+    return '同じプランを更新（$seats席）';
+  }
+
+  @override
+  String get att_resolvingAddress => '住所を取得中...';
+
+  @override
+  String get att_resume => '再開';
+
+  @override
+  String get att_retryPayment => '支払いを再試行';
+
+  @override
+  String get att_runningHeader => '実行中';
+
+  @override
+  String get att_saveSeatAssignments => '席の割り当てを保存';
+
+  @override
+  String get att_saving => '保存中...';
+
+  @override
+  String att_scheduleMarkedStatus(String status) {
+    return 'スケジュールを$statusにしました。';
+  }
+
+  @override
+  String get att_scheduleUpdated => 'スケジュールを更新しました';
+
+  @override
+  String get att_schedules => 'スケジュール';
+
+  @override
+  String get att_schedulesEmptyHelper => '複数日および月次の出席スケジュールがここに表示されます。';
+
+  @override
+  String get att_searchAreaHint => '地域、オフィスの住所、市区町村を検索...';
+
+  @override
+  String get att_seatLimitReached => '席の上限に達しました';
+
+  @override
+  String att_seatLimitReachedTopup(int count) {
+    return '席の上限（$count）に達しました。下で席を追加購入してください。';
+  }
+
+  @override
+  String att_seatTopupDescription(int count) {
+    return '出席枠の追加購入（$count席）';
+  }
+
+  @override
+  String att_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count席',
+      one: '1席',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_seatsPurchased => '席を購入しました';
+
+  @override
+  String get att_seatsUpdated => '席を更新しました';
+
+  @override
+  String att_seatsUsedOfMax(int used, int max) {
+    return '$used / $max席を使用中';
+  }
+
+  @override
+  String att_selectPackageCurrency(String currency) {
+    return 'パッケージを選択（$currency）';
+  }
+
+  @override
+  String get att_selectedLocation => '選択された場所';
+
+  @override
+  String get att_startTrial => 'トライアルを開始';
+
+  @override
+  String get att_startsOn => '開始日';
+
+  @override
+  String get att_status => 'ステータス';
+
+  @override
+  String get att_subscriptionActivated => 'サブスクリプション有効化';
+
+  @override
+  String get att_subscriptionActivatedMessage => '出席サブスクリプションが有効になりました！';
+
+  @override
+  String get att_subscriptionNowActive => '出席サブスクリプションは現在有効です。';
+
+  @override
+  String att_subtotalSeats(int seats, String price) {
+    return '小計（$seats × $price）';
+  }
+
+  @override
+  String get att_tapMapOrDragPin => '地図をタップするかピンをドラッグして場所を調整してください';
+
+  @override
+  String get att_topUp => '追加購入';
+
+  @override
+  String get att_totalPayable => 'お支払い合計';
+
+  @override
+  String get att_trialActivated => 'トライアル有効化';
+
+  @override
+  String get att_trialActivatedMessage => '7日間の無料出席トライアルが有効になりました！';
+
+  @override
+  String get att_trialStartedMessage => '7日間の無料出席トライアルが開始されました！';
+
+  @override
+  String get att_tryGroupAttendanceFree => 'このグループでグループ出席を7日間無料でお試しください。';
+
+  @override
+  String att_untilTime(String time) {
+    return '$timeまで';
+  }
+
+  @override
+  String get att_updateFailed => '更新に失敗しました';
+
+  @override
+  String get att_useCurrentLocation => '現在地を使用';
+
+  @override
+  String get att_validTill => '有効期限';
+
+  @override
+  String get att_verificationFailed => '認証に失敗しました';
+
+  @override
+  String att_verificationFailedMessage(String error) {
+    return '認証に失敗しました: $error';
+  }
+
+  @override
+  String safeZone_activatedStatusMsg(String name) {
+    return '$nameを有効にしました。';
+  }
+
+  @override
+  String get safeZone_activatedTitle => 'セーフゾーン有効化';
+
+  @override
+  String get safeZone_activeAlways247 => '24時間365日有効（常時）';
+
+  @override
+  String get safeZone_activeDuringHours => '選択した時間帯に有効';
+
+  @override
+  String get safeZone_activeTimeSchedule => '有効時間帯スケジュール';
+
+  @override
+  String get safeZone_alwaysActive247 => '24時間365日常時有効';
+
+  @override
+  String get safeZone_areaProtection => 'セーフゾーン（エリア保護）';
+
+  @override
+  String safeZone_assignedBy(String admin) {
+    return '$adminによるセーフゾーン';
+  }
+
+  @override
+  String get safeZone_assignedYou => 'があなたにセーフゾーンを割り当てました';
+
+  @override
+  String get safeZone_badgeCaps => 'セーフゾーン';
+
+  @override
+  String get safeZone_centerDragTitle => 'ゾーン中心（ドラッグして移動）';
+
+  @override
+  String get safeZone_circle => '円形';
+
+  @override
+  String safeZone_circleRadius(String radius) {
+    return '円形（$radius）';
+  }
+
+  @override
+  String safeZone_circleSummary(String radius) {
+    return '円形 • $radius';
+  }
+
+  @override
+  String safeZone_cornerDragTitle(int number) {
+    return '頂点 $number（ドラッグして移動）';
+  }
+
+  @override
+  String safeZone_cornerLabel(int number) {
+    return '頂点 $number';
+  }
+
+  @override
+  String get safeZone_createTitle => 'セーフゾーンを作成';
+
+  @override
+  String get safeZone_current => '現在';
+
+  @override
+  String safeZone_deleteConfirmMsg(String name) {
+    return '「$name」を削除してもよろしいですか？ライブ監視は直ちに停止されます。';
+  }
+
+  @override
+  String get safeZone_deleteTitle => 'セーフゾーンを削除しますか？';
+
+  @override
+  String safeZone_deletedMsg(String name) {
+    return '$nameを削除しました。';
+  }
+
+  @override
+  String get safeZone_deletedTitle => 'セーフゾーン削除済み';
+
+  @override
+  String get safeZone_dragPinToMove => '• ピンをドラッグして移動';
+
+  @override
+  String safeZone_endTimeValue(String time) {
+    return '終了 $time';
+  }
+
+  @override
+  String get safeZone_featureCirclePolygonDesc =>
+      '50m以上の円形ゾーンまたはカスタム多角形を、任意の有効スケジュール付きで描画できます。';
+
+  @override
+  String get safeZone_featureCirclePolygonTitle => 'セーフゾーン（円形＆多角形）';
+
+  @override
+  String get safeZone_liveAlert => 'セーフゾーン ライブアラート';
+
+  @override
+  String get safeZone_monitoringCaps => '監視中';
+
+  @override
+  String get safeZone_noMembersRefresh =>
+      'メンバーが見つかりません。下に引っ張って更新するか、グループを確認してください。';
+
+  @override
+  String get safeZone_noneForFilter => 'このフィルターに一致するセーフゾーンはありません。';
+
+  @override
+  String safeZone_pausedStatusMsg(String name) {
+    return '$nameを一時停止しました。';
+  }
+
+  @override
+  String get safeZone_polygon => '多角形';
+
+  @override
+  String get safeZone_polygonBoundaryTitle => '多角形境界';
+
+  @override
+  String safeZone_polygonCorners(int count) {
+    return '多角形（$count個の頂点）';
+  }
+
+  @override
+  String safeZone_polygonCornersSummary(int count) {
+    return '多角形 • $count個の頂点';
+  }
+
+  @override
+  String safeZone_polygonCount(int count) {
+    return '多角形（$count）';
+  }
+
+  @override
+  String get safeZone_polygonMinCornersMsg => '地図上で3つ以上の頂点をタップしてください。';
+
+  @override
+  String safeZone_polygonPts(int count) {
+    return '多角形（$count点）';
+  }
+
+  @override
+  String get safeZone_scheduleEnabledLabel => 'スケジュール有効';
+
+  @override
+  String get safeZone_scheduleOptionalHint =>
+      '任意。オフのままにするとゾーンは24時間365日有効になります。';
+
+  @override
+  String get safeZone_searchAreaHint => '地域、市区町村、または郵便番号を検索';
+
+  @override
+  String get safeZone_selectGroupCaps => 'グループを選択';
+
+  @override
+  String get safeZone_selectMemberCaps => 'メンバーを選択';
+
+  @override
+  String get safeZone_setZone => 'ゾーンを設定';
+
+  @override
+  String safeZone_startTimeValue(String time) {
+    return '開始 $time';
+  }
+
+  @override
+  String get safeZone_statusInside => 'セーフゾーン内';
+
+  @override
+  String get safeZone_statusOutside => 'セーフゾーン外';
+
+  @override
+  String get safeZone_stepReview => '確認';
+
+  @override
+  String get safeZone_stepSchedule => 'スケジュール';
+
+  @override
+  String get safeZone_stepZone => 'ゾーン';
+
+  @override
+  String get safeZone_summaryAlertTriggerDesc => 'メンバーがゾーンを出たときに管理者に通知します';
+
+  @override
+  String get safeZone_summaryBoundary => '境界';
+
+  @override
+  String get safeZone_summaryLocation => '場所';
+
+  @override
+  String safeZone_tabZonesCount(int count) {
+    return 'ゾーン ($count)';
+  }
+
+  @override
+  String get safeZone_tapMapAddCorners => '地図をタップして頂点を追加 • マーカーをドラッグして移動';
+
+  @override
+  String get safeZone_updatedSuccessMsg => 'セーフゾーンを更新しました。';
+
+  @override
+  String get safeZone_updatedTitle => 'セーフゾーン更新済み';
+
+  @override
+  String get safeZone_zoneDetailsCaps => 'ゾーン詳細';
+
+  @override
+  String get safeZone_zoneNameHint => '例: 東京オフィス、自宅';
+
+  @override
+  String get safeZone_zoneNameLabel => 'ゾーン名';
+
+  @override
+  String get safeZone_zoneNameOptional => 'ゾーン名（任意）';
+
+  @override
+  String get safeZone_zoneRadius => 'ゾーン半径';
+
+  @override
+  String get safety_accept => '承諾';
+
+  @override
+  String get safety_acceptedTitle => '承諾済み';
+
+  @override
+  String safety_acceptedTrackingMsg(String name) {
+    return '「$name」のライブ追跡を有効にしました。';
+  }
+
+  @override
+  String get safety_activating => '有効化中...';
+
+  @override
+  String get safety_activatingTrial => '7日間無料トライアルを有効化中...';
+
+  @override
+  String safety_activeDaysLeft(int days) {
+    return '有効（残り$days日）';
+  }
+
+  @override
+  String get safety_admin => '管理者';
+
+  @override
+  String safety_amountSaved(String amount) {
+    return '$amountお得';
+  }
+
+  @override
+  String get safety_apply => '適用';
+
+  @override
+  String safety_assignedByCaps(String admin) {
+    return '$adminからの割り当て';
+  }
+
+  @override
+  String safety_assignedMonitorsDesc(int count) {
+    return '割り当てられた監視が$count件あります。詳細を確認するには「すべて表示」をタップしてください。';
+  }
+
+  @override
+  String get safety_assignedRouteYou => 'があなたにセーフルートを割り当てました';
+
+  @override
+  String safety_assignedToYouCount(int count) {
+    return 'あなたへの割り当て ($count)';
+  }
+
+  @override
+  String get safety_buyNow => '今すぐ購入';
+
+  @override
+  String get safety_cancelRouteBtn => 'ルートをキャンセル';
+
+  @override
+  String safety_cancelRouteConfirmMsg(String name) {
+    return '「$name」をキャンセルしてもよろしいですか？ライブルート監視が停止します。';
+  }
+
+  @override
+  String get safety_cancelRouteTitle => 'セーフルートをキャンセルしますか？';
+
+  @override
+  String get safety_centerMapOnMember => 'メンバーの位置を中心に表示';
+
+  @override
+  String get safety_checkout => 'チェックアウト';
+
+  @override
+  String get safety_compareAdminLiveView => '管理者ライブビュー';
+
+  @override
+  String get safety_compareAll => 'すべて比較';
+
+  @override
+  String get safety_compareDeviationAlerts => '逸脱アラート';
+
+  @override
+  String get safety_compareEntryExitAlerts => '入退室アラート';
+
+  @override
+  String get safety_compareFeature => '機能';
+
+  @override
+  String get safety_compareGroupWide => 'グループ全体';
+
+  @override
+  String get safety_compareMembers => 'メンバー';
+
+  @override
+  String get safety_comparePersonal => '個人用';
+
+  @override
+  String safety_comparePriceInterval(String interval) {
+    return '料金 / $interval';
+  }
+
+  @override
+  String get safety_compareSafeRoutes => 'セーフルート';
+
+  @override
+  String get safety_compareSafeZones => 'セーフゾーン';
+
+  @override
+  String get safety_completeBtn => '完了';
+
+  @override
+  String safety_consentStatus(String status) {
+    return '同意 $status';
+  }
+
+  @override
+  String get safety_coordinatesLabel => '座標';
+
+  @override
+  String safety_corridorMeters(int meters) {
+    return 'コリドー ${meters}m';
+  }
+
+  @override
+  String safety_couponApplied(String code) {
+    return '$code 適用済み';
+  }
+
+  @override
+  String safety_couponLabel(String code) {
+    return 'クーポン $code';
+  }
+
+  @override
+  String get safety_createdByYouCaps => 'あなたが作成';
+
+  @override
+  String safety_daysAgoShort(int count) {
+    return '$count日前';
+  }
+
+  @override
+  String safety_declinedItemMsg(String name) {
+    return '「$name」を辞退しました。';
+  }
+
+  @override
+  String get safety_declinedTitle => '辞退済み';
+
+  @override
+  String safety_declinedTrackingMsg(String name) {
+    return '「$name」の追跡を辞退しました。';
+  }
+
+  @override
+  String get safety_defaultFeatureAlerts => '即時アラート';
+
+  @override
+  String get safety_defaultFeatureMonitoring => 'リアルタイム監視';
+
+  @override
+  String get safety_deviationLimitMetersLabel => '許容逸脱距離（メートル、最小50）';
+
+  @override
+  String get safety_dismiss => '閉じる';
+
+  @override
+  String get safety_enterCouponError => 'クーポンコードを入力してください';
+
+  @override
+  String get safety_expired => '期限切れ';
+
+  @override
+  String get safety_faqGroupSeats => '後から枠を追加できますか？はい、サブスクリプションから枠を管理できます。';
+
+  @override
+  String get safety_faqSinglePlan => 'シングルプランは誰向けですか？1つのアカウントでの個人監視に最適です。';
+
+  @override
+  String get safety_faqTaxes => '税金は含まれていますか？該当するGSTは支払い前のチェックアウト時に計算されます。';
+
+  @override
+  String get safety_featureConsentDesc =>
+      'メンバーはリクエストを承諾または拒否できます。3回連続判定のジッター防止フィルターで誤報を防ぎます。';
+
+  @override
+  String get safety_featureConsentTitle => '同意＆スマートアラート';
+
+  @override
+  String get safety_featureLiveMapDesc =>
+      '地図上でライブの動きとステータス（ゾーン内、ゾーン外、ルート上、逸脱、到着）を確認できます。';
+
+  @override
+  String get safety_featureLiveMapTitle => 'リアルタイムライブ追跡マップ';
+
+  @override
+  String get safety_featureRouteModesDesc =>
+      '車、バイク、徒歩、自転車、またはカスタム経由地コリドーを逸脱アラート付きで追跡します。';
+
+  @override
+  String get safety_featureRouteModesTitle => 'セーフルート（5モード＋カスタム）';
+
+  @override
+  String get safety_filterAll => 'すべて';
+
+  @override
+  String get safety_filterAssignedToMe => '自分への割り当て';
+
+  @override
+  String get safety_filterCreatedByMe => '自分が作成';
+
+  @override
+  String get safety_freeTrialDetails => '無料トライアルの詳細';
+
+  @override
+  String get safety_freeTrialTitle => '無料トライアル';
+
+  @override
+  String get safety_geofencesSubtitle => 'ジオフェンス、ライブルートコリドー＆即時アラート';
+
+  @override
+  String get safety_getGroup => 'グループプランを取得';
+
+  @override
+  String get safety_getSingle => 'シングルプランを取得';
+
+  @override
+  String get safety_groupMembersSeats => 'グループメンバー（枠）';
+
+  @override
+  String get safety_groupPlan => 'グループプラン';
+
+  @override
+  String get safety_groupPlanCaps => 'グループプラン';
+
+  @override
+  String get safety_gstIncluded => 'GST込み';
+
+  @override
+  String safety_gstPercent(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get safety_heroDesc =>
+      'ライブマップ追跡、カスタム境界、同意ベースの監視により、従業員、現場スタッフ、家族を守ります。';
+
+  @override
+  String safety_hoursAgoShort(int count) {
+    return '$count時間前';
+  }
+
+  @override
+  String get safety_howManyMembers => '何人のメンバーを追跡しますか？';
+
+  @override
+  String get safety_howRoute1 => '1. 地図上で出発地と目的地のルートを設定します。';
+
+  @override
+  String get safety_howRoute2 => '2. 自分またはグループメンバーに枠を割り当てます。';
+
+  @override
+  String get safety_howRoute3 => '3. 誰かがルートから外れたときに即座に逸脱アラートを受信します。';
+
+  @override
+  String get safety_howZone1 => '1. 地図上でセーフゾーンのジオフェンスエリアを描画または選択します。';
+
+  @override
+  String get safety_howZone3 => '3. 入退室時に即座に通知を受け取ります。';
+
+  @override
+  String get safety_keepBtn => '保持';
+
+  @override
+  String get safety_liveMemberRouteStatus => 'ライブメンバールートステータス';
+
+  @override
+  String safety_liveTrackingNowEnabledMsg(String name) {
+    return '「$name」のライブ追跡が有効になりました。';
+  }
+
+  @override
+  String get safety_markAsRead => '既読にする';
+
+  @override
+  String safety_memberNumber(int id) {
+    return 'メンバー #$id';
+  }
+
+  @override
+  String safety_minutesAgoShort(int count) {
+    return '$count分前';
+  }
+
+  @override
+  String safety_monitoredMembersCount(int count) {
+    return '監視中のメンバー ($count)';
+  }
+
+  @override
+  String get safety_nextReviewPay => '次へ: 確認とお支払い';
+
+  @override
+  String get safety_noAlertLogs => 'アラートログはまだ記録されていません。';
+
+  @override
+  String get safety_noPingYet => 'まだ位置情報を受信していません';
+
+  @override
+  String get safety_noPlansAvailable => 'この選択で利用可能なプランはありません。';
+
+  @override
+  String get safety_noRoutesForFilter => 'このフィルターに一致するセーフルートはありません。';
+
+  @override
+  String get safety_now => 'たった今';
+
+  @override
+  String get safety_openZoneAndRoute => 'セーフゾーン＆ルートを開く';
+
+  @override
+  String get safety_openingPayment => 'お支払い画面を開いています...';
+
+  @override
+  String get safety_orderSummaryTitle => '注文概要';
+
+  @override
+  String get safety_origin => '出発地';
+
+  @override
+  String get safety_paidPlansDesc => 'さらに多くの枠や無制限の監視が必要ですか？プランと料金を比較';
+
+  @override
+  String get safety_paidPlansTitle => 'シングル＆グループ有料プラン';
+
+  @override
+  String get safety_paused => '一時停止中';
+
+  @override
+  String safety_payAmount(String amount) {
+    return '$amountを支払う';
+  }
+
+  @override
+  String get safety_paymentCancelledMsg => '支払いが完了する前にキャンセルされました。';
+
+  @override
+  String get safety_paymentErrorTitle => '支払いエラー';
+
+  @override
+  String get safety_paymentFailedMsg => '支払いを完了できませんでした。もう一度お試しください。';
+
+  @override
+  String get safety_paymentNetworkMsg => '支払い中にネットワークの問題が発生しました。もう一度お試しください。';
+
+  @override
+  String get safety_perSeatPlusGst => '1枠あたり · + GST';
+
+  @override
+  String safety_perSeatPrice(String price) {
+    return '$price/枠';
+  }
+
+  @override
+  String get safety_plansSubtitle => '比較してプランを選択';
+
+  @override
+  String get safety_plansTitle => 'セーフプランと料金';
+
+  @override
+  String get safety_plusGst => '+ GST';
+
+  @override
+  String safety_privateModeMobile(String mobile) {
+    return '$mobile • プライベートモード';
+  }
+
+  @override
+  String get safety_promoCodeHint => 'プロモコードをお持ちですか？ここに入力';
+
+  @override
+  String get safety_realTimeMonitoring => 'リアルタイム安全監視';
+
+  @override
+  String get safety_refreshLiveLocation => 'ライブ位置情報を更新';
+
+  @override
+  String get safety_reject => '拒否';
+
+  @override
+  String get safety_removing => '削除中';
+
+  @override
+  String safety_routeAssignedBy(String admin) {
+    return '$adminによるセーフルート';
+  }
+
+  @override
+  String get safety_routeDetailsEditTitle => 'セーフルートの詳細と編集';
+
+  @override
+  String get safety_routeLiveAlert => 'セーフルート ライブアラート';
+
+  @override
+  String safety_routeMarkedAsMsg(String name, String status) {
+    return '$nameを$statusにしました。';
+  }
+
+  @override
+  String get safety_routeNameLabel => 'ルート名';
+
+  @override
+  String get safety_routeUpdatedSuccessMsg => 'セーフルートを更新しました。';
+
+  @override
+  String get safety_routeUpdatedTitle => 'セーフルート更新済み';
+
+  @override
+  String get safety_safeMonitor => 'セーフモニター';
+
+  @override
+  String get safety_safeRouteProtection => 'セーフルート（ルート保護）';
+
+  @override
+  String get safety_saveChanges => '変更を保存';
+
+  @override
+  String get safety_savedItemsSubtitle => '作成したセーフゾーン、セーフルート、アラートを管理';
+
+  @override
+  String get safety_savedItemsTitle => 'ゾーン、ルート、アラートログ';
+
+  @override
+  String get safety_searchLocalityHint => '地域、地区、市区町村、都道府県、郵便番号を検索...';
+
+  @override
+  String safety_seatsCount(int count) {
+    return '$count枠';
+  }
+
+  @override
+  String safety_seatsEdit(int count) {
+    return '$count枠 · 編集';
+  }
+
+  @override
+  String safety_secondsAgo(int count) {
+    return '$count秒前';
+  }
+
+  @override
+  String get safety_securedAppleIap => 'Appleアプリ内課金により保護';
+
+  @override
+  String get safety_securedRazorpay => 'UPI、カード、ネットバンキング · Razorpayにより保護';
+
+  @override
+  String get safety_selectNewRoute => '新しいルートを選択';
+
+  @override
+  String get safety_selectPlan => 'プランを選択';
+
+  @override
+  String get safety_selectStart => '出発地を選択';
+
+  @override
+  String safety_selectedLocation(String location) {
+    return '選択済み: $location';
+  }
+
+  @override
+  String get safety_sevenDayFreeTrialCta => '7日間無料トライアル ›';
+
+  @override
+  String get safety_sevenDaysFree => '7日間無料';
+
+  @override
+  String get safety_singleUserCaps => 'シングルユーザー';
+
+  @override
+  String get safety_startFreeTrial => '無料トライアルを開始';
+
+  @override
+  String get safety_startSevenDayTrial => '7日間無料トライアルを開始';
+
+  @override
+  String get safety_statusArrived => '目的地に到着';
+
+  @override
+  String get safety_statusCancelled => 'キャンセル済み';
+
+  @override
+  String get safety_statusCompleted => '完了';
+
+  @override
+  String safety_statusDeviatedMeters(int meters) {
+    return '逸脱（ルートから${meters}m離脱）';
+  }
+
+  @override
+  String get safety_statusLabel => 'ステータス';
+
+  @override
+  String get safety_statusOffRoute => 'ルート外';
+
+  @override
+  String get safety_statusOnRoute => 'ルート上';
+
+  @override
+  String get safety_statusWaitingGps => 'GPS信号を待機中';
+
+  @override
+  String get safety_stepPlan => 'プラン';
+
+  @override
+  String get safety_stepReviewAndPay => '確認とお支払い';
+
+  @override
+  String get safety_stepSeats => '枠数';
+
+  @override
+  String safety_subtotalSeats(int count) {
+    return '小計（$count枠）';
+  }
+
+  @override
+  String get safety_subtotalSingle => '小計（1ユーザー）';
+
+  @override
+  String safety_tabAlertsCount(int count) {
+    return 'アラート ($count)';
+  }
+
+  @override
+  String get safety_tabFaq => 'よくある質問';
+
+  @override
+  String get safety_tabFeatures => '機能';
+
+  @override
+  String get safety_tabHowItWorks => '使い方';
+
+  @override
+  String safety_tabRoutesCount(int count) {
+    return 'ルート ($count)';
+  }
+
+  @override
+  String get safety_tapForLiveMap => 'タップしてライブマップを表示';
+
+  @override
+  String get safety_tapToFocus => 'タップしてフォーカス';
+
+  @override
+  String get safety_timeLabel => '時間';
+
+  @override
+  String get safety_total => '合計';
+
+  @override
+  String get safety_totalPayable => 'お支払い合計';
+
+  @override
+  String get safety_trackingDeclinedByUser => 'ユーザーにより追跡が拒否されました';
+
+  @override
+  String safety_trackingDeclinedDesc(String feature) {
+    return 'ユーザーはこの$featureの追跡を拒否しました。';
+  }
+
+  @override
+  String get safety_trialActivatedMsg => '7日間のセーフゾーン＆セーフルート無料トライアルが有効になりました。';
+
+  @override
+  String get safety_trialActivatedTitle => '無料トライアル有効化';
+
+  @override
+  String safety_trialActiveDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '7日間無料トライアル有効（残り$days日）',
+      one: '7日間無料トライアル有効（残り1日）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safety_trialBullet1 => 'セーフゾーンとセーフルートの両方に7日間無料アクセス';
+
+  @override
+  String get safety_trialBullet2 => '最大2つの有効な監視を作成し、最大2人のメンバーを追跡';
+
+  @override
+  String get safety_trialBullet3 => 'ライブマップ追跡、承諾/拒否の同意、プッシュアラートを含む';
+
+  @override
+  String get safety_trialOverviewSubtitle => '7日間無料トライアル＆機能概要';
+
+  @override
+  String safety_trialStartedMsg(String feature) {
+    return '$featureの7日間無料トライアルが有効になりました。';
+  }
+
+  @override
+  String get safety_trialStartedTitle => 'トライアル開始';
+
+  @override
+  String get safety_trialUsed => '7日間無料トライアル使用済み — 下からプランを選択してください';
+
+  @override
+  String get safety_unreadCaps => '未読';
+
+  @override
+  String safety_updatedAgo(String time) {
+    return '$time前に更新';
+  }
+
+  @override
+  String get safety_viewDetails => '詳細を見る';
+
+  @override
+  String get safety_viewLiveMap => 'ライブマップを見る';
+
+  @override
+  String get safety_viewPlansUpgrade => 'プランを表示＆アップグレード';
+
+  @override
+  String get safety_waitingAcceptanceDesc =>
+      'ユーザーがリクエストを承諾すると、ライブ位置情報が自動的に表示されます。';
+
+  @override
+  String get safety_waitingInitialGps => '監視対象メンバーからの初回GPSデータを待機しています...';
+
+  @override
+  String get safety_waitingUserAcceptance => 'ユーザーの承諾待ち';
+
+  @override
+  String get safety_whatYouGet => '含まれる内容';
+
+  @override
+  String get safety_zoneAndRouteTitle => 'セーフゾーン＆セーフルート';
+
+  @override
+  String get safety_liveTrackingCaps => 'ライブ追跡';
+
+  @override
+  String get safety_reconnectingCaps => '再接続中...';
+
+  @override
+  String get safety_routeBadgeCaps => 'セーフルート';
+
+  @override
+  String banner_aadhaarAlreadyVerified(String masked) {
+    return '✓ Aadhaarは既に認証済みです（$masked）';
+  }
+
+  @override
+  String get banner_aadhaarOtpMcmc => 'Aadhaar OTP + MCMC証明書';
+
+  @override
+  String get banner_aadhaarVerifiedChip => '✓ Aadhaar認証済み';
+
+  @override
+  String get banner_aadhaarVerifiedDigilocker => '✓ DigiLockerでAadhaar認証済み';
+
+  @override
+  String banner_aadhaarVerifiedDigilockerMasked(String masked) {
+    return '✓ DigiLockerでAadhaar認証済み（$masked）';
+  }
+
+  @override
+  String banner_aadhaarVerifiedMcmcPending(String masked) {
+    return 'Aadhaar認証済み（$masked）。MCMC証明書は管理者の承認待ちです。';
+  }
+
+  @override
+  String get banner_allDoneStatus => 'すべて完了しました！現在のステータス:';
+
+  @override
+  String get banner_allDoneVerified => 'すべて完了しました！認証が完了しています。';
+
+  @override
+  String get banner_allGroups => 'すべてのグループ';
+
+  @override
+  String get banner_allowedFileTypes => 'PDF、JPG、JPEG、PNG、またはWEBP';
+
+  @override
+  String banner_alreadySelectedMessage(String label) {
+    return '$labelは既にリストに追加されています。';
+  }
+
+  @override
+  String get banner_alreadySelectedTitle => '選択済み';
+
+  @override
+  String get banner_anySlide1To7 => 'スライド 1〜7 のいずれか';
+
+  @override
+  String get banner_approx5Sec => '約5秒';
+
+  @override
+  String get banner_attachBusinessDocPrompt => '最後のステップ: 事業者登録書類を添付してください。';
+
+  @override
+  String get banner_attachIdDocPrompt => '最後のステップ: 本人確認書類を添付してください。';
+
+  @override
+  String get banner_attachIdOrBusinessDocPrompt =>
+      '最後のステップ: 本人確認書類／事業者書類を添付してください。';
+
+  @override
+  String get banner_attachMcmcPrompt => '最後のステップ: MCMC事前認証証明書を添付してください。';
+
+  @override
+  String get banner_backToHome => 'ホームに戻る';
+
+  @override
+  String get banner_bannerAdPlans => 'バナー広告プラン';
+
+  @override
+  String get banner_bestValue => '最もお得';
+
+  @override
+  String banner_bookPlanWithPrice(String planName, String price) {
+    return '$planNameを予約 · $price';
+  }
+
+  @override
+  String get banner_businessCompany => 'ビジネス / 企業';
+
+  @override
+  String get banner_businessGstin => '法人（GSTIN）';
+
+  @override
+  String banner_businessGstinWithName(String name) {
+    return '法人（GSTIN）· $name';
+  }
+
+  @override
+  String get banner_businessOrBrand => '企業またはブランド';
+
+  @override
+  String get banner_cancelDraft => '下書きをキャンセル';
+
+  @override
+  String get banner_cancelDraftFailedTitle => '下書きのキャンセルに失敗';
+
+  @override
+  String banner_cancelDraftMessage(String title, int slot) {
+    return 'スライド$slotの「$title」をキャンセルしますか？未払いの下書き枠が解放されます。';
+  }
+
+  @override
+  String get banner_cancelDraftTitle => '未払いの下書きをキャンセルしますか？';
+
+  @override
+  String get banner_cancelUnpaidDraft => '未払いの下書きをキャンセル';
+
+  @override
+  String get banner_changeType => '種類を変更';
+
+  @override
+  String get banner_checkStatus => 'ステータスを確認';
+
+  @override
+  String get banner_chooseAgainWhoRunning =>
+      '承知しました。もう一度お選びください：この広告の出稿主は誰ですか？';
+
+  @override
+  String get banner_chooseDurationSlide => '期間とホームスライドを選択';
+
+  @override
+  String get banner_chooseNewImageOptional => '新しい画像を選択（任意）';
+
+  @override
+  String get banner_cityWiseSlides => '都市別 · スライド 9〜11';
+
+  @override
+  String get banner_claimRefund => '返金を申請';
+
+  @override
+  String get banner_claimRefundMessage =>
+      '却下されたバナーに対するRazorpay返金を発行し、予約済みの枠を解放します。';
+
+  @override
+  String get banner_claimRefundTitle => '返金を申請しますか？';
+
+  @override
+  String banner_confirmLocationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の場所を確認',
+      one: '1件の場所を確認',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_confirmRefund => '返金を確定';
+
+  @override
+  String get banner_constituencyRequiredMessage => '選挙／選挙区名は必須です';
+
+  @override
+  String get banner_constituencyRequiredTitle => '選挙区が必須です';
+
+  @override
+  String banner_dateRange(String start, String end) {
+    return '$start 〜 $end';
+  }
+
+  @override
+  String banner_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count日',
+      one: '1日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_daysUpper => '日間';
+
+  @override
+  String get banner_digilockerLaunchFailed => 'DigiLockerの起動に失敗しました';
+
+  @override
+  String get banner_digilockerNotCompleted => 'DigiLocker認証はまだ完了していません';
+
+  @override
+  String get banner_digilockerRequiredMessage =>
+      '先にDigiLockerでAadhaarを認証してください';
+
+  @override
+  String get banner_digilockerRequiredTitle => 'DigiLocker認証が必要です';
+
+  @override
+  String get banner_digilockerUrlFailed => 'DigiLocker URLの取得に失敗しました';
+
+  @override
+  String banner_docVerifiedDigilocker(String docType) {
+    return '✓ DigiLockerで$docTypeを認証済み';
+  }
+
+  @override
+  String banner_docVerifiedDigilockerMasked(String docType, String masked) {
+    return '✓ DigiLockerで$docTypeを認証済み（$masked）';
+  }
+
+  @override
+  String get banner_documentRequiredMessage => '本人確認書類または事業者書類をアップロードしてください';
+
+  @override
+  String get banner_documentRequiredTitle => '書類が必要です';
+
+  @override
+  String banner_doneCount(int count) {
+    return '完了 ($count)';
+  }
+
+  @override
+  String get banner_draftCancelledMessage => '未払いのバナー下書きがキャンセルされ、枠が解放されました。';
+
+  @override
+  String get banner_draftCancelledTitle => '下書きをキャンセルしました';
+
+  @override
+  String get banner_editAndResubmit => '編集して再提出';
+
+  @override
+  String get banner_editResubmitFree => '編集＆再提出（無料）';
+
+  @override
+  String get banner_enter15DigitGstin => '承知しました！15桁のGSTINを入力してください。';
+
+  @override
+  String get banner_enterBusinessNameOptional => '事業者名を入力してください（任意）。';
+
+  @override
+  String get banner_enterConstituencyPrompt => '選挙／選挙区名を入力してください。';
+
+  @override
+  String get banner_enterConstituencyResubmit =>
+      'MCMCを再提出するための選挙／選挙区名を入力してください。';
+
+  @override
+  String get banner_enterFullNamePrompt => '氏名を入力してください。';
+
+  @override
+  String get banner_enterPartyPrompt => '政党名を入力してください（または「無所属」をタップ）。';
+
+  @override
+  String get banner_enterValid15Gstin => '有効な15文字のGSTINを入力してください';
+
+  @override
+  String get banner_filterAll => 'すべて';
+
+  @override
+  String banner_foundWithName(String name) {
+    return '✓ 見つかりました\n$name';
+  }
+
+  @override
+  String get banner_fullNameRequiredMessage => '氏名は必須です';
+
+  @override
+  String get banner_fullNameRequiredTitle => '氏名が必須です';
+
+  @override
+  String get banner_globalSlides => 'グローバル · スライド 1〜5';
+
+  @override
+  String get banner_gstinVerificationFailed => 'GSTINの認証に失敗しました';
+
+  @override
+  String get banner_gstinVerified => '✓ GSTIN認証済み';
+
+  @override
+  String get banner_hintAttachFile => 'ファイルを添付…';
+
+  @override
+  String get banner_hintChooseOption => '上の選択肢から選んでください…';
+
+  @override
+  String get banner_hintEnterBusinessName => '事業者名を入力…';
+
+  @override
+  String get banner_hintEnterConstituency => '選挙区を入力…';
+
+  @override
+  String get banner_hintEnterFullName => '氏名を入力…';
+
+  @override
+  String get banner_hintEnterGstin => '15桁のGSTINを入力…';
+
+  @override
+  String get banner_hintEnterPan => '10文字のPANを入力…';
+
+  @override
+  String get banner_hintEnterParty => '政党名を入力…';
+
+  @override
+  String get banner_hintUseDigilocker => '上のDigiLockerボタンを使用してください…';
+
+  @override
+  String get banner_hintVerificationComplete => '認証完了';
+
+  @override
+  String banner_inclGst(String amount) {
+    return 'GST $amount込み';
+  }
+
+  @override
+  String banner_incompleteAddressMessage(String scope) {
+    return 'このピンの位置では$scopeを検出できませんでした。地図のピンを少し動かしてください。';
+  }
+
+  @override
+  String get banner_incompleteAddressTitle => '不完全な住所';
+
+  @override
+  String get banner_independent => '無所属';
+
+  @override
+  String get banner_instantCheckGstin => 'GSTINで即時確認';
+
+  @override
+  String get banner_internationalBusiness => '海外事業者';
+
+  @override
+  String get banner_invalidGstinMessage => '27のような2桁の州コードで始まります。';
+
+  @override
+  String get banner_invalidGstinTitle => 'このGSTINは正しくないようです';
+
+  @override
+  String get banner_invalidPanMessage => '有効な10文字のPANを入力してください（例: ABCDE1234F）';
+
+  @override
+  String get banner_invalidPanTitle => 'このPANは正しくないようです';
+
+  @override
+  String get banner_keep => '保持';
+
+  @override
+  String get banner_kycHeaderSubtitle => 'Cashfreeにより保護';
+
+  @override
+  String get banner_kycHeaderTitle => 'FG Verify';
+
+  @override
+  String get banner_kycSubmittedAdminPending => 'KYC情報が提出されました。管理者の承認待ちです。';
+
+  @override
+  String get banner_kycSubmittedPending => 'KYC提出済み · 審査待ち';
+
+  @override
+  String get banner_locationDisabledMessage =>
+      '現在地に移動するには、GPS／位置情報サービスを有効にしてください。';
+
+  @override
+  String get banner_locationDisabledTitle => '位置情報が無効です';
+
+  @override
+  String banner_locationLimitMessage(int count, String scope) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'このプランで許可される$scopeの場所は最大$count件です。',
+      one: 'このプランで許可される$scopeの場所は最大1件です。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_locationLimitTitle => '場所の上限に達しました';
+
+  @override
+  String get banner_locationNotFoundMessage => 'この場所の座標を特定できませんでした。';
+
+  @override
+  String get banner_locationNotFoundTitle => '場所が見つかりません';
+
+  @override
+  String get banner_locationPermissionDeniedMessage =>
+      '位置情報の権限が拒否されました。GPSを使用するにはアプリの設定で有効にしてください。';
+
+  @override
+  String get banner_locationWise => '地域別';
+
+  @override
+  String get banner_locked => 'ロック中';
+
+  @override
+  String get banner_longerPlansCostLess => '長期プランほど1日あたりの料金がお得になります。';
+
+  @override
+  String get banner_longerPlansSaveMore => '長期プランほど1日あたりがお得になり、露出効果も高まります。';
+
+  @override
+  String get banner_mcmcRequiredMessage => 'MCMC事前認証書類をアップロードしてください';
+
+  @override
+  String get banner_mcmcRequiredTitle => 'MCMC証明書が必要です';
+
+  @override
+  String banner_metaPaidInReview(String details) {
+    return '$details。支払済み。公開前にバナーを審査します。';
+  }
+
+  @override
+  String get banner_moveMapToSelect => '地図を動かして場所を選択';
+
+  @override
+  String get banner_myAds => 'マイ広告';
+
+  @override
+  String get banner_myBannerAds => 'マイバナー広告';
+
+  @override
+  String get banner_myBusinessGstin => '自分のビジネス（GSTIN）';
+
+  @override
+  String get banner_myShort => 'マイ';
+
+  @override
+  String get banner_myselfPanAadhaar => '本人（PAN / Aadhaar）';
+
+  @override
+  String get banner_newImageSelected => '新しい画像を選択しました';
+
+  @override
+  String get banner_noAdsYet => 'ここにはまだ広告がありません';
+
+  @override
+  String get banner_noPlansAvailable => '現在利用可能なバナー広告プランはありません。';
+
+  @override
+  String banner_noResultsForQuery(String query) {
+    return '「$query」に一致する場所が見つかりませんでした。近くの都市や郵便番号をお試しください。';
+  }
+
+  @override
+  String get banner_noResultsTitle => '結果なし';
+
+  @override
+  String get banner_openDigilocker => 'DigiLockerを開く';
+
+  @override
+  String get banner_panVerificationFailed => 'PANの認証に失敗しました';
+
+  @override
+  String get banner_panVerified => '✓ PAN認証済み';
+
+  @override
+  String get banner_paymentSuccessSubtitle =>
+      'バナーは管理者の承認のために\n提出されました。公開され次第\nお知らせいたします。';
+
+  @override
+  String get banner_paymentSuccessTitle => 'お支払いが完了しました！';
+
+  @override
+  String get banner_pendingAdminApprovalTitle => '管理者の承認待ち';
+
+  @override
+  String banner_perDayPrice(String price) {
+    return '$price/日';
+  }
+
+  @override
+  String get banner_permissionRequiredTitle => '権限が必要です';
+
+  @override
+  String banner_personalDocType(String docType) {
+    return '個人（$docType）';
+  }
+
+  @override
+  String get banner_personalIndividual => '個人';
+
+  @override
+  String get banner_personalLabel => '個人';
+
+  @override
+  String get banner_personalPan => '個人（PAN）';
+
+  @override
+  String banner_personalPanWithName(String name) {
+    return '個人（PAN）· $name';
+  }
+
+  @override
+  String banner_pickScopeOnMap(String scope) {
+    return 'Googleマップで$scopeを選択';
+  }
+
+  @override
+  String get banner_pincodeWiseSlides => '郵便番号別 · スライド 12〜14';
+
+  @override
+  String banner_planNameAndDays(String name, int days) {
+    return '$name · $days日間';
+  }
+
+  @override
+  String get banner_politicalAdsClosedMessage =>
+      '政治／選挙広告は現在受付を停止しています。有効な選挙期間中のみご利用いただけます。';
+
+  @override
+  String get banner_politicalAdsClosedTitle => '政治広告は受付終了';
+
+  @override
+  String get banner_politicianOrParty => '政治家または政党';
+
+  @override
+  String get banner_politicianPartyLabel => '政治家 / 政党';
+
+  @override
+  String get banner_previousKycRejected => '前回のKYCが却下されました';
+
+  @override
+  String banner_pricesExcludeGst(String percent) {
+    return '料金には$percent%のGSTは含まれていません。';
+  }
+
+  @override
+  String get banner_refreshStatus => 'ステータスを更新';
+
+  @override
+  String get banner_refundFailedTitle => '返金に失敗しました';
+
+  @override
+  String get banner_refundInitiatedMessage => '返金が開始され、枠が解放されました。';
+
+  @override
+  String get banner_refundInitiatedTitle => '返金を開始しました';
+
+  @override
+  String get banner_renewAd => '広告を更新';
+
+  @override
+  String get banner_renewBannerAd => 'バナー広告を更新';
+
+  @override
+  String get banner_resolvingAddress => 'Googleマップの住所を取得中...';
+
+  @override
+  String get banner_resubmitFailedTitle => '再提出に失敗しました';
+
+  @override
+  String get banner_resubmitValidDetails => '有効な詳細を再提出してください';
+
+  @override
+  String get banner_resubmittedMessage => '更新されたバナーが管理者の承認のために提出されました。';
+
+  @override
+  String get banner_resubmittedTitle => '再提出完了';
+
+  @override
+  String get banner_reviewPending => '審査待ち';
+
+  @override
+  String get banner_reviewStillPending => 'まだ審査中です';
+
+  @override
+  String get banner_reviewTag => '審査';
+
+  @override
+  String get banner_scopeCityWise => '都市別';
+
+  @override
+  String get banner_scopeGlobal => 'グローバル';
+
+  @override
+  String get banner_scopePincodeWise => '郵便番号別';
+
+  @override
+  String get banner_scopeStateWise => '州別';
+
+  @override
+  String get banner_searchErrorMessage => '選択した場所を特定できませんでした。別の検索をお試しください。';
+
+  @override
+  String get banner_searchErrorTitle => '検索エラー';
+
+  @override
+  String get banner_searchLocationHint => '郵便番号、都市、または州を検索...';
+
+  @override
+  String get banner_selectPlanToRenew => '更新するプランを選択';
+
+  @override
+  String get banner_selectSlot => '枠を選択';
+
+  @override
+  String banner_selectedLocationsCount(int count, int max) {
+    return '選択した場所 ($count / 最大 $max)';
+  }
+
+  @override
+  String get banner_skip => 'スキップ';
+
+  @override
+  String banner_slideEnds(int slot, String date) {
+    return 'スライド $slot、$date終了';
+  }
+
+  @override
+  String banner_slideOnly(int slot) {
+    return 'スライド $slot';
+  }
+
+  @override
+  String banner_slideOnlyLabel(int slot) {
+    return 'スライド $slot のみ';
+  }
+
+  @override
+  String banner_slideWithTier(int slot, String tier) {
+    return 'スライド $slot · $tier';
+  }
+
+  @override
+  String banner_startsOn(String date) {
+    return '$date開始';
+  }
+
+  @override
+  String get banner_statClicks => 'クリック数';
+
+  @override
+  String get banner_statTaps => 'タップ数';
+
+  @override
+  String get banner_statViews => '表示回数';
+
+  @override
+  String get banner_stateWiseSlides => '州別 · スライド 6〜8';
+
+  @override
+  String get banner_statusCheckFailed => 'ステータス確認に失敗しました';
+
+  @override
+  String get banner_statusExpired => '期限切れ';
+
+  @override
+  String get banner_statusInReview => '審査中';
+
+  @override
+  String get banner_statusLive => '公開中';
+
+  @override
+  String get banner_statusPaymentDue => '支払い待ち';
+
+  @override
+  String get banner_statusPendingReview => 'ステータス: 審査待ち';
+
+  @override
+  String get banner_statusRefunded => '返金済み';
+
+  @override
+  String get banner_statusRejected => '却下';
+
+  @override
+  String get banner_statusViewsClicks => 'ステータス、表示回数、クリック数';
+
+  @override
+  String get banner_submissionFailed => '提出に失敗しました';
+
+  @override
+  String get banner_submitForApproval => '承認を申請';
+
+  @override
+  String get banner_submittedForReview => '審査用に提出済み';
+
+  @override
+  String get banner_takesAboutOneMin => 'チャットで約1分かかります';
+
+  @override
+  String get banner_tapAddToSelect => '「追加」をタップして1つ以上の場所を選択してください';
+
+  @override
+  String get banner_targetUrlOptional => 'リンク先URL（任意）';
+
+  @override
+  String get banner_titleLabel => 'タイトル';
+
+  @override
+  String get banner_totalPayable => 'お支払い合計';
+
+  @override
+  String get banner_unableToLoadBanners => 'バナーを読み込めません';
+
+  @override
+  String get banner_uploadCertificate => '証明書をアップロード';
+
+  @override
+  String get banner_usePersonalDigilocker => '代わりに個人用DigiLockerを使用';
+
+  @override
+  String get banner_verifiedAdvertiser => '認証済み広告主';
+
+  @override
+  String get banner_verifiedAdvertiserTitle => '認証済み広告主';
+
+  @override
+  String get banner_verifiedViaChat => '✓ チャットで認証済み';
+
+  @override
+  String get banner_verifyAadhaarDigilocker =>
+      'DigiLockerでAadhaarを認証してください。下の「DigiLockerで認証」をタップしてください — 完了後、自動的に続行します。';
+
+  @override
+  String get banner_verifyFirst => '先に認証する';
+
+  @override
+  String get banner_verifyInChat => 'チャットで認証';
+
+  @override
+  String get banner_verifyPanAadhaarDigilocker =>
+      'DigiLockerでPANまたはAadhaarを認証してください。下の「DigiLockerで認証」をタップしてください — 完了後、アカウントは自動的に認証されます。';
+
+  @override
+  String get banner_verifyPromptIntro => 'こんにちは！バナーを予約する前に2〜3つの簡単な質問をします。';
+
+  @override
+  String get banner_verifyWithDigilocker => 'DigiLockerで認証';
+
+  @override
+  String get banner_viewInMyAds => 'マイ広告で見る';
+
+  @override
+  String get banner_viewPlans => 'プランを見る';
+
+  @override
+  String get banner_whoIsRunningAd => 'こんにちは！この広告の出稿主は誰ですか？';
+
+  @override
+  String get chat_chooseFutureTime => '未来の日時を選択してください';
+
+  @override
+  String get chat_deleteMessageTitle => 'メッセージを削除しますか？';
+
+  @override
+  String get chat_deleteScheduledMessageTitle => '予約メッセージを削除しますか？';
+
+  @override
+  String get chat_directions => '経路';
+
+  @override
+  String get chat_liveLocation => 'ライブ位置情報';
+
+  @override
+  String get chat_liveLocationActive => 'ライブ位置情報を共有中';
+
+  @override
+  String get chat_liveLocationEnded => 'ライブ位置情報の共有終了';
+
+  @override
+  String chat_noScheduledMessagesFor(String name) {
+    return '$name宛ての予約メッセージはありません';
+  }
+
+  @override
+  String get chat_scheduleMessage => '送信予約';
+
+  @override
+  String chat_scheduledHeader(int count) {
+    return '予約済み ($count)';
+  }
+
+  @override
+  String get chat_scheduledMessages => '予約メッセージ';
+
+  @override
+  String chat_sendAtTime(String day, String time) {
+    return '$dayの$timeに送信';
+  }
+
+  @override
+  String get chat_sendNow => '今すぐ送信';
+
+  @override
+  String chat_sentAtTime(String time) {
+    return '送信済み · $time';
+  }
+
+  @override
+  String chat_sentHeader(int count) {
+    return '送信済み ($count)';
+  }
+
+  @override
+  String get chat_stopSharing => '共有を停止';
+
+  @override
+  String chat_tomorrowAt(String time) {
+    return '明日、$time';
+  }
+
+  @override
+  String pkg_goToModule(String title) {
+    return '$titleへ移動';
+  }
+
+  @override
+  String get pkg_whatYouGet => '含まれる内容';
+
+  @override
+  String get scanText_autoDetect => '自動検出';
+
+  @override
+  String get scanText_cameraNotReady => 'カメラの準備ができていません';
+
+  @override
+  String get scanText_cameraPermissionDenied =>
+      'カメラの権限が拒否されました。テキストをスキャンするにはカメラへのアクセスを許可してください。';
+
+  @override
+  String get scanText_cameraPermissionDeniedSettings =>
+      'カメラの権限が拒否されました。設定でカメラを許可してください。';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDenied =>
+      'カメラの権限が永久に拒否されています。設定で許可してください。';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDeniedLong =>
+      'カメラの権限が永久に拒否されています。設定でカメラを許可してください。';
+
+  @override
+  String get scanText_cameraPreviewFailed => 'カメラプレビューの開始に失敗しました。もう一度お試しください。';
+
+  @override
+  String get scanText_chooseGallerySubtitle => '端末に保存されている写真を選択';
+
+  @override
+  String get scanText_chooseGalleryTitle => 'ギャラリーから選択';
+
+  @override
+  String get scanText_clearText => 'テキストを消去';
+
+  @override
+  String get scanText_copyText => 'テキストをコピー';
+
+  @override
+  String get scanText_editableScannedText => '編集可能なスキャンテキスト';
+
+  @override
+  String get scanText_enableCameraAccess => 'カメラへのアクセスを有効にしてください。';
+
+  @override
+  String get scanText_extractingText => '画像からテキストを抽出中...';
+
+  @override
+  String get scanText_failedStartPreview => 'カメラプレビューの開始に失敗しました。';
+
+  @override
+  String get scanText_insert => '挿入';
+
+  @override
+  String get scanText_noTextFound => 'テキストが見つかりませんでした。鮮明な写真でやり直してください';
+
+  @override
+  String get scanText_noTextToCopy => 'コピーするテキストがありません';
+
+  @override
+  String get scanText_noTextToSend => '送信するテキストがありません';
+
+  @override
+  String get scanText_noTextToShare => '共有するテキストがありません';
+
+  @override
+  String get scanText_permissionRequired => '権限が必要です';
+
+  @override
+  String get scanText_rescan => '再スキャン';
+
+  @override
+  String get scanText_resultHint =>
+      'スキャンしたテキストがここに表示されます。編集するには任意の場所をタップしてください...';
+
+  @override
+  String get scanText_resultTitle => 'スキャン結果';
+
+  @override
+  String get scanText_scanningAndInserting => 'スキャンして挿入中...';
+
+  @override
+  String get scanText_scanningTitle => 'スキャン中...';
+
+  @override
+  String get scanText_selectPhotoSource => 'テキストをスキャンする写真のソースを選択';
+
+  @override
+  String get scanText_startingCamera => 'カメラを起動中...';
+
+  @override
+  String get scanText_takePhotoSubtitle => '書類、紙、本、画面の写真を撮影';
+
+  @override
+  String get scanText_takePhotoTitle => 'カメラで撮影';
+
+  @override
+  String get scanText_title => 'テキストをスキャン';
+
+  @override
+  String scanText_wordCharCount(int words, int chars) {
+    return '$words単語 • $chars文字';
+  }
+
+  @override
+  String get track_errorLoadGroupLocations =>
+      'グループの位置情報を読み込めませんでした。もう一度お試しください。';
+
+  @override
+  String get track_mapTheme => '地図テーマ';
+
+  @override
+  String get track_noInternetPrivateMode =>
+      'インターネット接続がありません。プライベートモードを更新できません。';
+
+  @override
+  String track_noUserWithId(String userId) {
+    return 'ID「$userId」のユーザーが見つかりません。';
+  }
+
+  @override
+  String get track_themeDark => 'ダーク';
+
+  @override
+  String get track_themeHybrid => 'ハイブリッド';
+
+  @override
+  String get track_themeLight => 'ライト';
+
+  @override
+  String get track_themeSatellite => '衛星';
+
+  @override
+  String get track_themeTerrain => '地形';
+
+  @override
+  String get track_unableToUpdatePrivateMode => 'プライベートモードを更新できません';
+
+  @override
+  String get track_userNotFound => 'ユーザーが見つかりません';
+
+  @override
+  String get attendance_attention => '注意';
+
+  @override
+  String get attendance_viewMap => 'マップを見る';
+
+  @override
+  String get attendance_viewPhoto => '写真を見る';
+
+  @override
+  String get banner_applyCoupon => 'クーポンを適用';
+
+  @override
+  String get banner_cancelOldDraftsRetry => '古い下書きをキャンセルして再試行';
+
+  @override
+  String get banner_checkAreaSlotAvailability => 'エリアの空き枠を確認';
+
+  @override
+  String get banner_chooseASlide => 'スライドを選択';
+
+  @override
+  String get banner_confirmAndPayArrow => '確認して支払う →';
+
+  @override
+  String get banner_confirmAndPayTitle => '確認して支払う';
+
+  @override
+  String get banner_continueToBannerArrow => 'バナー作成へ進む →';
+
+  @override
+  String banner_couponAppliedSaved(String code, String amount) {
+    return '$code 適用済み • $amount お得';
+  }
+
+  @override
+  String get banner_digilockerAadhaarTitle => 'DigiLocker Aadhaar 認証';
+
+  @override
+  String get banner_digilockerKycTitle => 'DigiLocker KYC (PAN / Aadhaar)';
+
+  @override
+  String banner_gstPercentLabel(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get banner_homeScreenPreview => 'ホーム画面プレビュー';
+
+  @override
+  String get banner_homeSlideLabel => 'ホームスライド';
+
+  @override
+  String get banner_noticeTitle => 'お知らせ';
+
+  @override
+  String banner_payAndSubmit(String amount) {
+    return '$amount を支払って送信';
+  }
+
+  @override
+  String get banner_planSubtotal => 'プラン小計';
+
+  @override
+  String get banner_runsLabel => '掲載期間';
+
+  @override
+  String get banner_securePaymentTrackMyAds => '安全な決済 · マイ広告で確認';
+
+  @override
+  String banner_slotsAvailableCount(int available, int total) {
+    return '$total 枠中 $available 枠空き';
+  }
+
+  @override
+  String get banner_somethingWentWrongTitle => 'エラーが発生しました';
+
+  @override
+  String get banner_stepBanner => 'バナー';
+
+  @override
+  String get banner_stepPlan => 'プラン';
+
+  @override
+  String get banner_stepSlot => '枠';
+
+  @override
+  String banner_tapAboveSelectLocations(String scope) {
+    return '上をタップして Google ライブマップから $scope の場所を1つ以上選択してください。';
+  }
+
+  @override
+  String get banner_unpaidDraftsLimitMessage =>
+      '未払いの古いバナー下書きが2件枠を占有しています。それらをキャンセルしてこのバナーを続行しますか？';
+
+  @override
+  String get banner_unpaidDraftsLimitTitle => '未払い下書きの上限に達しました';
+
+  @override
+  String get safeZone_errorTitle => 'セーフゾーンエラー';
+
+  @override
+  String get safeZone_locationErrorTitle => '位置情報エラー';
+
+  @override
+  String get safeZone_locationPermissionMessage =>
+      '現在地を使用するには位置情報へのアクセスを許可してください。';
+
+  @override
+  String get safeZone_polygonIncompleteMessage =>
+      'ポリゴンモードでは地図上で少なくとも3つの角をタップしてください。';
+
+  @override
+  String get safeZone_polygonIncompleteTitle => 'ポリゴンが未完成です';
+
+  @override
+  String get safeZone_selectGroupAdminError => '保存する前に、あなたが管理者のグループを選択してください。';
+
+  @override
+  String get safety_manageSafety => '安全設定を管理';
+
+  @override
+  String get safety_noAlertsYet =>
+      'まだアラートはありません。セーフゾーンまたはセーフルートを作成して監視を開始してください。';
+
+  @override
+  String get safety_viewPlansBanner => '個人・グループプランを見る / 7日間無料トライアル開始';
+
+  @override
+  String get walkiePlan_appleIap => 'Apple App内課金';
+
+  @override
+  String get walkiePlan_appleIapDisclaimer =>
+      'お支払いは購入確定時にApple IDアカウントに請求されます。';
+
+  @override
+  String get walkiePlan_restorePurchases => '購入を復元';
+
+  @override
+  String get banner_actionDisplayOnlySubtitle => 'ボタンなし';
+
+  @override
+  String get banner_actionDisplayOnlyTitle => '表示のみ';
+
+  @override
+  String get banner_actionPhoneSubtitle => '電話番号に発信';
+
+  @override
+  String get banner_actionPhoneTitle => '電話';
+
+  @override
+  String get banner_actionWebsiteSubtitle => 'リンクを開く';
+
+  @override
+  String get banner_actionWebsiteTitle => 'ウェブサイト';
+
+  @override
+  String get banner_actionWhatsappSubtitle => 'チャットを開始';
+
+  @override
+  String get banner_actionWhatsappTitle => 'WhatsApp';
+
+  @override
+  String get banner_addBannerImage => 'バナー画像を追加';
+
+  @override
+  String banner_addEditLocationsOnMap(int count) {
+    return 'Google マップで場所を追加 / 編集 ($count)';
+  }
+
+  @override
+  String get banner_addImageAndTitleToContinue => '続行するにはバナー画像とタイトルを追加してください';
+
+  @override
+  String get banner_addImageToContinue => '続行するにはバナー画像を追加してください';
+
+  @override
+  String get banner_appliedCheck => '適用済み ✓';
+
+  @override
+  String get banner_available => '利用可能';
+
+  @override
+  String get banner_bannerImageRequiredMessage => '続行する前にバナー画像をアップロードしてください。';
+
+  @override
+  String get banner_bannerImageRequiredTitle => 'バナー画像が必要です';
+
+  @override
+  String get banner_bannerTextHeading => 'バナーテキスト';
+
+  @override
+  String get banner_bannerTitleHint => '例：スクールバッグの冬セール';
+
+  @override
+  String get banner_bannerTitleLabel => 'バナータイトル';
+
+  @override
+  String get banner_bookBannerSlot => 'バナー枠を予約';
+
+  @override
+  String get banner_buttonTextLabel => 'ボタンテキスト';
+
+  @override
+  String get banner_changeButton => '変更';
+
+  @override
+  String get banner_checkYourDetailsTitle => '入力内容を確認';
+
+  @override
+  String get banner_checkoutFailedTitle => '決済に失敗しました';
+
+  @override
+  String get banner_continueToPay => '支払いに進む';
+
+  @override
+  String get banner_couldNotClearDraftsTitle => '下書きを削除できませんでした';
+
+  @override
+  String banner_couponAppliedMessage(String code, String amount) {
+    return 'クーポン $code を適用しました！$amount お得になりました。';
+  }
+
+  @override
+  String get banner_couponAppliedTitle => 'クーポン適用';
+
+  @override
+  String get banner_couponNotApplicableTitle => 'クーポン適用不可';
+
+  @override
+  String get banner_couponRequiredMessage => '適用するクーポンコードを入力してください。';
+
+  @override
+  String get banner_couponRequiredTitle => 'クーポンが必要です';
+
+  @override
+  String get banner_cropBannerTitle => 'バナーを切り抜き (2:1)';
+
+  @override
+  String banner_designBannerForPlan(int days) {
+    return '$days日間プラン用のバナーを作成';
+  }
+
+  @override
+  String get banner_displayOnlyInfo => 'バナーはボタンなしで表示されます。お知らせやブランド認知に最適です。';
+
+  @override
+  String get banner_enterBannerTitleError => 'バナータイトルを入力してください';
+
+  @override
+  String get banner_enterCouponCode => 'クーポンコードを入力';
+
+  @override
+  String get banner_enterPhoneNumber => '電話番号を入力';
+
+  @override
+  String get banner_enterTitleToContinue => '続行するにはバナータイトルを入力してください';
+
+  @override
+  String get banner_enterValid10DigitNumber => '有効な10桁の番号を入力してください';
+
+  @override
+  String get banner_enterValidPhoneNumber => '有効な電話番号を入力してください';
+
+  @override
+  String get banner_enterWebsiteLink => 'ウェブサイトURLを入力してください';
+
+  @override
+  String get banner_enterWhatsappNumber => 'WhatsApp 番号を入力してください';
+
+  @override
+  String banner_freeOnDate(String date) {
+    return '$date 空き';
+  }
+
+  @override
+  String get banner_globalAllUsers => 'グローバル（全ユーザー）';
+
+  @override
+  String get banner_howBannerLooks => 'ホーム画面でのバナー表示イメージです。';
+
+  @override
+  String get banner_livePreviewTapToChange => 'ライブプレビュー。画像を変更するにはバナーをタップ。';
+
+  @override
+  String get banner_locationRequiredMessage =>
+      'Google ライブマップから少なくとも1つの場所を選択してください。';
+
+  @override
+  String get banner_locationRequiredTitle => '場所が必要です';
+
+  @override
+  String get banner_noSlide => 'スライドなし';
+
+  @override
+  String get banner_notEligibleForPlan => 'このプランには適用対象外です';
+
+  @override
+  String get banner_notInPlan => 'プラン対象外';
+
+  @override
+  String get banner_paymentCancelledOrFailed => '支払いがキャンセルまたは失敗しました';
+
+  @override
+  String get banner_phoneNumberLabel => '電話番号';
+
+  @override
+  String get banner_pickLocationsOnMap => 'Google ライブマップで場所を選択';
+
+  @override
+  String get banner_readyMessageHint => 'こんにちは、オファーについて知りたいです';
+
+  @override
+  String get banner_readyMessageLabel => '定型メッセージ';
+
+  @override
+  String get banner_renewAndSelectSlot => '更新して枠を選択';
+
+  @override
+  String banner_saveOnPlan(String amount) {
+    return 'このプランで $amount お得';
+  }
+
+  @override
+  String banner_scopeWise(String scope) {
+    return '$scope別';
+  }
+
+  @override
+  String get banner_searchCountryOrCode => '国または国番号を検索';
+
+  @override
+  String banner_selectAtLeastOneScope(String scope) {
+    return '続行するには地図から少なくとも1つの$scopeを選択してください。';
+  }
+
+  @override
+  String get banner_shortDescriptionHint => 'オファーの概要（1行）';
+
+  @override
+  String get banner_shortDescriptionLabel => '簡単な説明';
+
+  @override
+  String get banner_slideRequiredMessage => '利用可能なスライド枠を選択してください。';
+
+  @override
+  String get banner_slideRequiredTitle => 'スライドが必要です';
+
+  @override
+  String get banner_slotAvailabilityErrorTitle => '空き枠確認エラー';
+
+  @override
+  String get banner_sponsoredBadge => 'スポンサー';
+
+  @override
+  String get banner_startDateLabel => '開始日';
+
+  @override
+  String get banner_tapAvailableSlideBelow => '下の利用可能なスライドをタップ';
+
+  @override
+  String get banner_weAddHttps => 'https:// は自動で付与されます。';
+
+  @override
+  String get banner_websiteLinkLabel => 'ウェブサイトURL';
+
+  @override
+  String get banner_whatsappNumberLabel => 'WhatsApp 番号';
+
+  @override
+  String get banner_whenSomeoneTaps => 'バナーがタップされたとき';
+
+  @override
+  String banner_yourBannerHomeSlide(int slot) {
+    return 'あなたのバナー · ホームスライド $slot';
+  }
 }

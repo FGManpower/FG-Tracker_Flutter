@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
@@ -9,6 +10,7 @@ import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/Model/profile_details_model.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
@@ -34,8 +36,18 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
-  final UserProfileDetailsController _apiController =
-      Get.put(UserProfileDetailsController());
+  late final String _controllerTag =
+      'user_profile_${widget.userData?.userId ?? widget.chatId ?? identityHashCode(this)}';
+  late final UserProfileDetailsController _apiController =
+      Get.put(UserProfileDetailsController(), tag: _controllerTag);
+
+  @override
+  void dispose() {
+    if (Get.isRegistered<UserProfileDetailsController>(tag: _controllerTag)) {
+      Get.delete<UserProfileDetailsController>(tag: _controllerTag);
+    }
+    super.dispose();
+  }
 
   MessageController? get _chatController =>
       Get.isRegistered<MessageController>()
@@ -85,19 +97,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       }
     }
 
-    if (cId != 0) {
-      _apiController.fetchProfileDetails(cId).then((_) {
-        if (_chatController != null &&
-            _apiController.profileData.value?.blockStatus != null) {
-          final bs = _apiController.profileData.value!.blockStatus!;
-          if (bs.isBlocked == true || bs.blockedByMe == true) {
-            _chatController!.isBlocked.value = true;
+    final uidStr = (widget.userData?.userId ?? widget.userData?.id)?.toString();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (cId != 0) {
+        _apiController.fetchProfileDetails(cId).then((_) {
+          if (_chatController != null &&
+              _apiController.profileData.value?.blockStatus != null) {
+            final bs = _apiController.profileData.value!.blockStatus!;
+            if (bs.isBlocked == true || bs.blockedByMe == true) {
+              _chatController!.isBlocked.value = true;
+            }
           }
-        }
-      });
-    } else {
-      _apiController.isLoading.value = false;
-    }
+        });
+      } else if (uidStr != null && uidStr.isNotEmpty && uidStr != 'null') {
+        _apiController.fetchProfileDetailsByPeer(uidStr);
+      } else {
+        _apiController.isLoading.value = false;
+      }
+    });
   }
 
   ProfileDetailsData? get _profileData {
@@ -338,24 +356,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: _lightPurple, width: 2),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF8B78FF), Color(0xFF6A5AE0)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: Colors.grey.shade200,
           ),
-          child: (img.isNotEmpty && img.toLowerCase() != 'null')
+          child: !DefaultProfileAvatar.isPlaceholderImage(img)
               ? ClipOval(
                   child: Image.network(
                     (img.startsWith('http://') || img.startsWith('https://'))
                         ? img
                         : "${ConstRes.aImageBaseUrl}$img",
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        Icon(Icons.person, color: Colors.white, size: 45.sp),
+                    errorBuilder: (_, __, ___) => DefaultProfileAvatar(
+                      size: 92.w,
+                      iconSize: 45.sp,
+                    ),
                   ),
                 )
-              : Icon(Icons.person, color: Colors.white, size: 45.sp),
+              : DefaultProfileAvatar(
+                  size: 92.w,
+                  iconSize: 45.sp,
+                ),
         ),
         ),
         SizedBox(height: 12.h),
@@ -741,7 +760,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   Widget _buildAboutCard(UserDetails user) {
-    final String phone = user.mobileNo ?? user.phone ?? "";
+    final String rawPhone = user.mobileNo ?? user.phone ?? "";
+    final String phone = rawPhone.trim().isNotEmpty
+        ? PhoneNormalizer.formatDisplay(rawPhone)
+        : "";
     String locationStr = "";
     if (user.location != null) {
       if (user.location!.area != null) {
@@ -847,6 +869,29 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 ),
               ],
             ),
+          ] else if (phone.isEmpty && user.locationSharing != false) ...[
+            SizedBox(height: 14.h),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: _lightPurple,
+                  size: 19.sp,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    'No contact info available',
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
           // SizedBox(height: 14.h),
           // Divider(
@@ -929,6 +974,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             }
 
             _chatController?.messageData.clear();
+            _chatController?.pinnedMessage.value = null;
+            _chatController?.showPinnedBanner.value = false;
             _chatController?.updateMessageStream();
             // Media / Links / Docs used to keep the cleared files.
             _apiController.clearMediaLocally();

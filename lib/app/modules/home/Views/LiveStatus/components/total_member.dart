@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
 import 'package:fgtracker/app/Core/values/Dialog/DialogBox.dart';
@@ -603,16 +604,14 @@ class _TotalMemberState extends State<TotalMember> {
                                 ),
                               ),
                             ),
-                            errorWidget: (_, __, ___) => Icon(
-                              Icons.person,
-                              size: 26.sp,
-                              color: const Color(0xFF6B4DFF),
+                            errorWidget: (_, __, ___) => DefaultProfileAvatar(
+                              iconSize: 26.sp,
+                              isCircle: false,
                             ),
                           )
-                        : Icon(
-                            Icons.person,
-                            size: 26.sp,
-                            color: const Color(0xFF6B4DFF),
+                        : DefaultProfileAvatar(
+                            iconSize: 26.sp,
+                            isCircle: false,
                           ),
                   ),
                 ),

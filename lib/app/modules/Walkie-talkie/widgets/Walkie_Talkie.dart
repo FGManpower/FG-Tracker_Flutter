@@ -3,6 +3,7 @@
 import 'dart:developer';
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/values/Curve/walkie_painter.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
@@ -520,17 +521,9 @@ String _getInitials(String name) {
 Widget buildSafeAvatar(WalkieParticipant p, double radius) {
   final rawImage = p.image;
   if (isBadImageUrl(rawImage)) {
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: softPurple,
-      child: Text(
-        _getInitials(p.name),
-        style: TextStyle(
-          color: primaryPurple,
-          fontWeight: FontWeight.w700,
-          fontSize: 15.sp,
-        ),
-      ),
+    return DefaultProfileAvatar(
+      size: radius * 2,
+      iconSize: radius * 1.05,
     );
   }
   final fullUrl = rawImage.startsWith('http')

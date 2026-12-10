@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'dart:io';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
@@ -25,7 +26,7 @@ class RegistrationScreen extends GetView<RegistrationController> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor:
-      isUpdate ? const Color(0xFFF7F6FD) : const Color(0xFFBBAEF9),
+          isUpdate ? const Color(0xFFF7F6FD) : const Color(0xFFBBAEF9),
       appBar: isUpdate
           ? trackerAppBar(
               context,
@@ -98,7 +99,8 @@ class RegistrationScreen extends GetView<RegistrationController> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildRegLabel(context.l10n.registration_userNameLabel),
+                            _buildRegLabel(
+                                context.l10n.registration_userNameLabel),
                             SizedBox(height: 8.h),
                             _buildRegTextField(
                               controller: controller.nameController,
@@ -106,11 +108,13 @@ class RegistrationScreen extends GetView<RegistrationController> {
                               hint: context.l10n.registration_userNameHint,
                               validator: (value) => Validator.validate(
                                   value: value,
-                                  title: context.l10n.registration_userNameLabel),
+                                  title:
+                                      context.l10n.registration_userNameLabel),
                             ),
                             SizedBox(height: 18.h),
 
-                            _buildRegLabel(context.l10n.registration_contactNumberLabel),
+                            _buildRegLabel(
+                                context.l10n.registration_contactNumberLabel),
                             SizedBox(height: 8.h),
                             _buildRegTextField(
                               controller: controller.phoneController,
@@ -120,7 +124,8 @@ class RegistrationScreen extends GetView<RegistrationController> {
                             ),
                             SizedBox(height: 18.h),
 
-                            _buildRegLabel(context.l10n.registration_emailLabel),
+                            _buildRegLabel(
+                                context.l10n.registration_emailLabel),
                             SizedBox(height: 8.h),
                             _buildRegTextField(
                               controller: controller.emailController,
@@ -132,7 +137,8 @@ class RegistrationScreen extends GetView<RegistrationController> {
                             ),
                             SizedBox(height: 28.h),
 
-                            _buildRegLabel(context.l10n.registration_genderLabel),
+                            _buildRegLabel(
+                                context.l10n.registration_genderLabel),
                             SizedBox(height: 8.h),
                             Container(
                               decoration: BoxDecoration(
@@ -157,7 +163,8 @@ class RegistrationScreen extends GetView<RegistrationController> {
                                     thickness: 1,
                                   ),
                                   _buildRegGenderOption(
-                                    title: context.l10n.registration_genderFemale,
+                                    title:
+                                        context.l10n.registration_genderFemale,
                                     value: "female",
                                     icon: Icons.person,
                                   ),
@@ -167,7 +174,8 @@ class RegistrationScreen extends GetView<RegistrationController> {
                                     thickness: 1,
                                   ),
                                   _buildRegGenderOption(
-                                    title: context.l10n.registration_genderOther,
+                                    title:
+                                        context.l10n.registration_genderOther,
                                     value: "others",
                                     icon: Icons.group,
                                   ),
@@ -207,46 +215,47 @@ class RegistrationScreen extends GetView<RegistrationController> {
                                   ),
                                   child: isLoading
                                       ? const Center(
-                                    child: SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        valueColor:
-                                        AlwaysStoppedAnimation<Color>(
-                                            Colors.white),
-                                      ),
-                                    ),
-                                  )
+                                          child: SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                      Colors.white),
+                                            ),
+                                          ),
+                                        )
                                       : Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Text(
-                                        context.l10n.registration_doneButton,
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14.sp,
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: FontFamily.interBold,
+                                          alignment: Alignment.center,
+                                          children: [
+                                            Text(
+                                              context
+                                                  .l10n.registration_doneButton,
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 14.sp,
+                                                fontWeight: FontWeight.w600,
+                                                fontFamily:
+                                                    FontFamily.interBold,
+                                              ),
+                                            ),
+                                            Positioned(
+                                              right: 22.w,
+                                              child: Icon(
+                                                Icons.arrow_forward_rounded,
+                                                color: Colors.white,
+                                                size: 22.sp,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                      Positioned(
-                                        right: 22.w,
-                                        child: Icon(
-                                          Icons.arrow_forward_rounded,
-                                          color: Colors.white,
-                                          size: 22.sp,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                               );
                             }),
                           ],
                         ),
                       ),
-
                       Positioned(
                         top: 0,
                         child: _RegistrationHexagonBadge(
@@ -254,7 +263,6 @@ class RegistrationScreen extends GetView<RegistrationController> {
                           child: _buildAvatarContent(),
                         ),
                       ),
-
                       Positioned(
                         top: 4.h,
                         left: 0,
@@ -446,15 +454,15 @@ class RegistrationScreen extends GetView<RegistrationController> {
                 ),
                 child: isSelected
                     ? Center(
-                  child: Container(
-                    width: 10.w,
-                    height: 10.w,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFF5D47F1),
-                    ),
-                  ),
-                )
+                        child: Container(
+                          width: 10.w,
+                          height: 10.w,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFF5D47F1),
+                          ),
+                        ),
+                      )
                     : null,
               ),
               SizedBox(width: 16.w),
@@ -514,164 +522,160 @@ class RegistrationScreen extends GetView<RegistrationController> {
             borderRadius: BorderRadius.circular(28.r),
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                  horizontal: 20.w, vertical: 24.h),
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                            GestureDetector(
-                              onTap: () => controller.pickImage(context),
-                              child: Stack(
-                                alignment: Alignment.bottomRight,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 65.r,
-                                    backgroundColor: const Color(0xFFEDE9FE),
-                                    child: Obx(
-                                          () => _getAvatarImage(
-                                        65.r,
-                                        const Color(0xFFEDE9FE),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 2.w,
-                                    bottom: 2.h,
-                                    child: Container(
-                                      padding: EdgeInsets.all(3.5.w),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: CircleAvatar(
-                                        radius: 17.r,
-                                        backgroundColor:
-                                        const Color(0xFF5D47F1),
-                                        child: Icon(
-                                          Icons.camera_alt_rounded,
-                                          color: Colors.white,
-                                          size: 16.sp,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                  GestureDetector(
+                    onTap: () => controller.pickImage(context),
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        CircleAvatar(
+                          radius: 65.r,
+                          backgroundColor: const Color(0xFFEDE9FE),
+                          child: Obx(
+                            () => _getAvatarImage(
+                              65.r,
+                              const Color(0xFFEDE9FE),
                             ),
-                            SizedBox(height: 12.h),
-                            Text(
-                              context.l10n.editProfile_tapPhotoHint,
-                              style: TextStyle(
-                                color: const Color(0xFF7A7F93),
-                                fontSize: 13.sp,
-                                fontWeight: FontWeight.w500,
-                                fontFamily: FontFamily.interRegular,
-                              ),
-                            ),
-                            SizedBox(height: 26.h),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                context.l10n.editProfile_personalInfo,
-                                style: TextStyle(
-                                  color: const Color(0xFF5D47F1),
-                                  fontSize: 16.sp,
-                                  fontFamily: FontFamily.interBold,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                            _buildEditProfileField(
-                              label: context.l10n.editProfile_fullNameLabel,
-                              controller: controller.nameController,
-                              icon: Icons.person_outline_rounded,
-                              keyboardType: TextInputType.name,
-                              validator: (value) => Validator.validate(
-                                  value: value,
-                                  title: context.l10n.editProfile_fullNameLabel),
-                            ),
-                            _buildEditProfileField(
-                              label: context.l10n.editProfile_phoneLabel,
-                              controller: controller.phoneController,
-                              icon: Icons.phone_outlined,
-                              enabled: false,
-                              keyboardType: TextInputType.phone,
-                            ),
-                            // Email is compulsory, shown even if not set yet
-                            _buildEditProfileField(
-                              label: context.l10n.registration_emailLabel,
-                              controller: controller.emailController,
-                              icon: Icons.mail_outline_rounded,
-                              keyboardType: TextInputType.emailAddress,
-                              validator: (value) =>
-                                  Validator.validateEmail(value),
-                            ),
-                            SizedBox(height: 26.h),
-
-                            // Save Changes with Loading State
-                            Obx(() {
-                              final isLoading = controller.isLoading.value;
-                              return GestureDetector(
-                                onTap: isLoading
-                                    ? null
-                                    : () => controller.updateProfile(controller),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 54.h,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF5E44F8),
-                                        Color(0xFF674BFF),
-                                      ],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
-                                    borderRadius: BorderRadius.circular(30.r),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF5D47F1)
-                                            .withValues(alpha: 0.35),
-                                        blurRadius: 18,
-                                        offset: const Offset(0, 8),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Center(
-                                    child: isLoading
-                                        ? const SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        valueColor:
-                                        AlwaysStoppedAnimation<Color>(
-                                            Colors.white),
-                                      ),
-                                    )
-                                        : AutoFitText(
-                                      context.l10n.editProfile_saveButton,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16.sp,
-                                        fontWeight: FontWeight.w600,
-                                        fontFamily: FontFamily.interBold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }),
-                            SizedBox(height: 8.h),
-                          ],
+                          ),
                         ),
+                        Positioned(
+                          right: 2.w,
+                          bottom: 2.h,
+                          child: Container(
+                            padding: EdgeInsets.all(3.5.w),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: CircleAvatar(
+                              radius: 17.r,
+                              backgroundColor: const Color(0xFF5D47F1),
+                              child: Icon(
+                                Icons.camera_alt_rounded,
+                                color: Colors.white,
+                                size: 16.sp,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Text(
+                    context.l10n.editProfile_tapPhotoHint,
+                    style: TextStyle(
+                      color: const Color(0xFF7A7F93),
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: FontFamily.interRegular,
+                    ),
+                  ),
+                  SizedBox(height: 26.h),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      context.l10n.editProfile_personalInfo,
+                      style: TextStyle(
+                        color: const Color(0xFF5D47F1),
+                        fontSize: 16.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                ),
-              );
+                  SizedBox(height: 16.h),
+                  _buildEditProfileField(
+                    label: context.l10n.editProfile_fullNameLabel,
+                    controller: controller.nameController,
+                    icon: Icons.person_outline_rounded,
+                    keyboardType: TextInputType.name,
+                    validator: (value) => Validator.validate(
+                        value: value,
+                        title: context.l10n.editProfile_fullNameLabel),
+                  ),
+                  _buildEditProfileField(
+                    label: context.l10n.editProfile_phoneLabel,
+                    controller: controller.phoneController,
+                    icon: Icons.phone_outlined,
+                    enabled: false,
+                    keyboardType: TextInputType.phone,
+                  ),
+                  // Email is compulsory, shown even if not set yet
+                  _buildEditProfileField(
+                    label: context.l10n.registration_emailLabel,
+                    controller: controller.emailController,
+                    icon: Icons.mail_outline_rounded,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) => Validator.validateEmail(value),
+                  ),
+                  SizedBox(height: 26.h),
+
+                  // Save Changes with Loading State
+                  Obx(() {
+                    final isLoading = controller.isLoading.value;
+                    return GestureDetector(
+                      onTap: isLoading
+                          ? null
+                          : () => controller.updateProfile(controller),
+                      child: Container(
+                        width: double.infinity,
+                        height: 54.h,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF5E44F8),
+                              Color(0xFF674BFF),
+                            ],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                          borderRadius: BorderRadius.circular(30.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF5D47F1)
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
+                                  ),
+                                )
+                              : AutoFitText(
+                                  context.l10n.editProfile_saveButton,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: FontFamily.interBold,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    );
+                  }),
+                  SizedBox(height: 8.h),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _getAvatarImage(double radius, Color defaultBgColor) {
@@ -681,34 +685,28 @@ class RegistrationScreen extends GetView<RegistrationController> {
         backgroundImage: FileImage(File(controller.selectedImage.value)),
         backgroundColor: defaultBgColor,
       );
-    } else if (Utility.isNotNullEmptyOrFalse(
+    } else if (!DefaultProfileAvatar.isPlaceholderImage(
         controller.userData.profileImage)) {
       return CircleAvatar(
         radius: radius,
-        backgroundColor: defaultBgColor,
+        backgroundColor: Colors.grey.shade200,
         child: ClipOval(
           child: Image.network(
             "${ConstRes.aImageBaseUrl}${controller.userData.profileImage}",
             width: radius * 2,
             height: radius * 2,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Icon(
-              Icons.person_rounded,
-              size: radius * 1.1,
-              color: const Color(0xFF5D47F1),
+            errorBuilder: (_, __, ___) => DefaultProfileAvatar(
+              size: radius * 2,
+              iconSize: radius * 1.1,
             ),
           ),
         ),
       );
     } else {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: defaultBgColor,
-        child: Icon(
-          Icons.person_rounded,
-          size: radius * 1.1,
-          color: const Color(0xFF5D47F1),
-        ),
+      return DefaultProfileAvatar(
+        size: radius * 2,
+        iconSize: radius * 1.1,
       );
     }
   }

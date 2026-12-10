@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:fgtracker/app/Data/Repositories/GetMessageRepo.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
@@ -9,7 +10,13 @@ class PhonebookEntry {
   final String name;
   final String phone;
   final String norm;
-  const PhonebookEntry(this.name, this.phone, this.norm);
+  final ParsedPhone parsed;
+  const PhonebookEntry(
+    this.name,
+    this.phone,
+    this.norm, [
+    ParsedPhone? parsed,
+  ]) : parsed = parsed ?? const ParsedPhone(canonical: '', countryCode: null, national: '');
 }
 
 class ContactMatchResult {
@@ -31,21 +38,14 @@ class ContactMatchResult {
 class ContactMatcher {
   ContactMatcher._();
 
-  static final RegExp _nonDigit = RegExp(r'[^0-9]');
-
-  /// Digits only, Indian `91` prefix dropped, last 10 digits kept.
-  static String normalizePhone(String phone) {
-    String digits = phone.replaceAll(_nonDigit, '');
-    if (digits.startsWith('91') && digits.length > 10) {
-      digits = digits.substring(2);
-    }
-    if (digits.length > 10) {
-      digits = digits.substring(digits.length - 10);
-    }
-    return digits;
+  /// Normalizes a phone number into canonical digits (full international digits
+  /// when country code is known, otherwise national digits).
+  static String normalizePhone(String phone, {String? countryCode}) {
+    return PhoneNormalizer.normalize(phone, countryCode: countryCode);
   }
 
-  /// Phonebook numbers in phonebook order, one entry per 10-digit number.
+  /// Phonebook numbers in phonebook order, one entry per unique normalized number
+  /// (supports international 7–15 digit numbers, with or without country code).
   /// A contact without a name uses its number as the name.
   static List<PhonebookEntry> buildEntries(List<Contact> deviceContacts) {
     final List<PhonebookEntry> entries = [];
@@ -54,12 +54,13 @@ class ContactMatcher {
     for (final contact in deviceContacts) {
       final String name = contact.displayName.trim();
       for (final phone in contact.phones) {
-        final String norm = normalizePhone(phone.number);
-        if (norm.length != 10 || !seen.add(norm)) continue;
+        final ParsedPhone parsed = PhoneNormalizer.parse(phone.number);
+        if (!parsed.isValid || !seen.add(parsed.canonical)) continue;
         entries.add(PhonebookEntry(
           name.isNotEmpty ? name : phone.number,
           phone.number,
-          norm,
+          parsed.canonical,
+          parsed,
         ));
       }
     }
@@ -74,34 +75,63 @@ class ContactMatcher {
     List<UserListData> users, {
     String? ownUserId,
   }) {
-    final Map<String, UserListData> registeredMap = {};
-    String? myNorm;
+    final Map<String, ({UserListData user, ParsedPhone parsed})> exactMap = {};
+    final Map<String, List<({UserListData user, ParsedPhone parsed})>> nationalMap = {};
+    ParsedPhone? ownParsed;
 
     for (final user in users) {
-      final String norm = normalizePhone(user.mobileNo ?? '');
+      final ParsedPhone parsed = PhoneNormalizer.parse(
+        user.mobileNo ?? '',
+        countryCode: user.countryCode,
+      );
 
       if (ownUserId != null && user.userId?.toString() == ownUserId) {
-        if (norm.isNotEmpty) myNorm = norm;
+        if (parsed.isValid) ownParsed = parsed;
         continue;
       }
 
-      if (norm.isNotEmpty) {
-        registeredMap[norm] = user;
-      }
+      if (!parsed.isValid) continue;
+      final record = (user: user, parsed: parsed);
+      exactMap[parsed.canonical] = record;
+      nationalMap.putIfAbsent(parsed.national, () => []).add(record);
     }
 
     final List<UserListData> matched = [];
     final List<UserListData> unmatched = [];
+    final Set<int> matchedUserIds = {};
 
     for (final e in entries) {
-      if (myNorm != null && e.norm == myNorm) continue;
+      final ParsedPhone entryParsed =
+          e.parsed.canonical.isNotEmpty ? e.parsed : PhoneNormalizer.parse(e.phone);
+      if (!entryParsed.isValid) continue;
 
-      final registeredUser = registeredMap[e.norm];
+      if (ownParsed != null && PhoneNormalizer.isMatch(entryParsed, ownParsed)) {
+        continue;
+      }
+
+      UserListData? registeredUser = exactMap[entryParsed.canonical]?.user;
+      if (registeredUser == null) {
+        final candidates = nationalMap[entryParsed.national];
+        if (candidates != null) {
+          for (final c in candidates) {
+            if (PhoneNormalizer.isMatch(entryParsed, c.parsed)) {
+              registeredUser = c.user;
+              break;
+            }
+          }
+        }
+      }
+
       if (registeredUser != null) {
+        if (registeredUser.userId != null &&
+            !matchedUserIds.add(registeredUser.userId!)) {
+          continue;
+        }
         matched.add(UserListData(
           userId: registeredUser.userId,
           name: e.name,
           mobileNo: e.phone,
+          countryCode: registeredUser.countryCode,
           profileImage: registeredUser.profileImage,
           isOnline: registeredUser.isOnline,
           chatId: registeredUser.privateChatId ??

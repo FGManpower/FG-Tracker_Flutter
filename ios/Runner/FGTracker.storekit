@@ -1,0 +1,568 @@
+{
+  "identifier" : "A1B2C3D4-E5F6-47A8-B9C0-1234567890AB",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "499",
+      "familyShareable" : false,
+      "internalID" : "1001",
+      "localizations" : [
+        {
+          "description" : "Publish a sponsored banner ad slot in FG Tracker",
+          "displayName" : "Banner Ad Placement",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fg.fgtracker.banner.ad",
+      "referenceName" : "Banner Ad Placement",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9",
+      "familyShareable" : false,
+      "internalID" : "1002",
+      "localizations" : [
+        {
+          "description" : "International SMS OTP verification charge",
+          "displayName" : "OTP Verification Fee",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fg.fgtracker.otp.charge",
+      "referenceName" : "OTP Verification Fee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "249",
+      "familyShareable" : false,
+      "internalID" : "1003",
+      "localizations" : [
+        {
+          "description" : "Add 5 extra attendance seats",
+          "displayName" : "Attendance 5 Seats Top-Up",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fg.fgtracker.attendance.seats.5",
+      "referenceName" : "Attendance 5 Seats Top-Up",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "499",
+      "familyShareable" : false,
+      "internalID" : "1004",
+      "localizations" : [
+        {
+          "description" : "Add 10 extra attendance seats",
+          "displayName" : "Attendance 10 Seats Top-Up",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.fg.fgtracker.attendance.seats.10",
+      "referenceName" : "Attendance 10 Seats Top-Up",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "IND",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "2001",
+      "localizations" : [
+
+      ],
+      "name" : "Walkie Talkie Plans",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200101",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Individual Walkie-Talkie monthly access",
+              "displayName" : "Walkie Individual Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.walkie.individual.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Walkie Individual Monthly",
+          "subscriptionGroupID" : "2001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "249",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "200102",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Individual Walkie-Talkie quarterly access",
+              "displayName" : "Walkie Individual Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.walkie.individual.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Walkie Individual Quarterly",
+          "subscriptionGroupID" : "2001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "899",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "200103",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Individual Walkie-Talkie yearly access",
+              "displayName" : "Walkie Individual Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.walkie.individual.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Walkie Individual Yearly",
+          "subscriptionGroupID" : "2001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "299",
+          "familyShareable" : false,
+          "groupNumber" : 4,
+          "internalID" : "200104",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Team Walkie-Talkie monthly access",
+              "displayName" : "Walkie Team Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.walkie.team.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Walkie Team Monthly",
+          "subscriptionGroupID" : "2001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "799",
+          "familyShareable" : false,
+          "groupNumber" : 5,
+          "internalID" : "200105",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Team Walkie-Talkie quarterly access",
+              "displayName" : "Walkie Team Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.walkie.team.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Walkie Team Quarterly",
+          "subscriptionGroupID" : "2001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2499",
+          "familyShareable" : false,
+          "groupNumber" : 6,
+          "internalID" : "200106",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Team Walkie-Talkie yearly access",
+              "displayName" : "Walkie Team Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.walkie.team.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Walkie Team Yearly",
+          "subscriptionGroupID" : "2001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    },
+    {
+      "id" : "2002",
+      "localizations" : [
+
+      ],
+      "name" : "Attendance Plans",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "199",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200201",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Attendance subscription monthly",
+              "displayName" : "Attendance Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Attendance Monthly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "499",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "200202",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Attendance subscription quarterly",
+              "displayName" : "Attendance Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Attendance Quarterly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "1799",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "200203",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Attendance subscription yearly",
+              "displayName" : "Attendance Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Attendance Yearly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "299",
+          "familyShareable" : false,
+          "groupNumber" : 4,
+          "internalID" : "200204",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Attendance + Safe Zone add-on monthly",
+              "displayName" : "Attendance + Safe Zone Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.safezone.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Attendance + Safe Zone Monthly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    },
+    {
+      "id" : "2003",
+      "localizations" : [
+
+      ],
+      "name" : "Safe Zone & Route Plans",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200301",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Zone single user monthly",
+              "displayName" : "Safe Zone Single Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safezone.single.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Safe Zone Single Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "899",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "200302",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Zone single user yearly",
+              "displayName" : "Safe Zone Single Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safezone.single.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Safe Zone Single Yearly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "249",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "200303",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Zone team monthly",
+              "displayName" : "Safe Zone Team Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safezone.team.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Safe Zone Team Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2299",
+          "familyShareable" : false,
+          "groupNumber" : 4,
+          "internalID" : "200304",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Zone team yearly",
+              "displayName" : "Safe Zone Team Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safezone.team.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Safe Zone Team Yearly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "99",
+          "familyShareable" : false,
+          "groupNumber" : 5,
+          "internalID" : "200305",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Route single user monthly",
+              "displayName" : "Safe Route Single Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.saferoute.single.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Safe Route Single Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "899",
+          "familyShareable" : false,
+          "groupNumber" : 6,
+          "internalID" : "200306",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Route single user yearly",
+              "displayName" : "Safe Route Single Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.saferoute.single.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Safe Route Single Yearly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "249",
+          "familyShareable" : false,
+          "groupNumber" : 7,
+          "internalID" : "200307",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Route team monthly",
+              "displayName" : "Safe Route Team Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.saferoute.team.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Safe Route Team Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2299",
+          "familyShareable" : false,
+          "groupNumber" : 8,
+          "internalID" : "200308",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Route team yearly",
+              "displayName" : "Safe Route Team Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.saferoute.team.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Safe Route Team Yearly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

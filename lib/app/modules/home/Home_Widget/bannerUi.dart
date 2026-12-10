@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
+// import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+// import 'package:fgtracker/features/banners/coming_soon/banner_coming_soon_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,6 +14,7 @@ import 'package:get/get.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+// import 'package:url_launcher/url_launcher.dart';
 import '../../../Model/banner_model.dart';
 
 class BannerUi extends StatelessWidget {
@@ -83,6 +87,7 @@ class _BannerSliderState extends State<BannerSlider> {
 
   File? _localBannerFile;
   bool _isLoadingLocal = true;
+  final Set<int> _trackedImpressions = <int>{};
 
   /// Width / height of one banner card (set in build from the real layout).
   /// The crop after picking a photo is locked to this shape.
@@ -109,9 +114,9 @@ class _BannerSliderState extends State<BannerSlider> {
     }
   }
 
-  /// Up to 7 API banners + 1 dedicated 8th Local Custom Banner slide
+  /// Up to 14 API banners (1-7 Premium Global, 8-14 Location-Wise) + 1 Local Custom Banner slide
   int get _apiCount {
-    return widget.bannerList.length > 7 ? 7 : widget.bannerList.length;
+    return widget.bannerList.length > 14 ? 14 : widget.bannerList.length;
   }
 
   int get _totalSlides {
@@ -123,8 +128,8 @@ class _BannerSliderState extends State<BannerSlider> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bannerList.length != widget.bannerList.length) {
       if (_totalSlides > 1 && _pageController.hasClients) {
-        final targetPage =
-            (_totalSlides * _initialPageFactor) + (_currentIndex % _totalSlides);
+        final targetPage = (_totalSlides * _initialPageFactor) +
+            (_currentIndex % _totalSlides);
         if (_pageController.page?.round() != targetPage) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _pageController.hasClients) {
@@ -257,54 +262,444 @@ class _BannerSliderState extends State<BannerSlider> {
     );
   }
 
+  /*
+  String _formatCount(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return n.toString();
+  }
+
+  void _showBannerDetailSheet(
+    BannerData banner,
+    String resolvedUrl, {
+    bool isOwner = false,
+  }) {
+    _stopAutoPlay();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+      ),
+      builder: (ctx) {
+        final target = banner.targetUrl?.trim();
+        final hasCta = target != null && target.isNotEmpty;
+        final isWhatsapp = hasCta &&
+            (target.contains('wa.me') || target.contains('whatsapp'));
+        final ctaLabel = (banner.ctaText != null && banner.ctaText!.trim().isNotEmpty)
+            ? banner.ctaText!.trim()
+            : (isWhatsapp ? 'Chat on WhatsApp' : 'Open Website');
+        final double ctr = banner.impressionsCount > 0
+            ? (banner.clicksCount / banner.impressionsCount) * 100
+            : 0.0;
+
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
+                  ),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: CachedNetworkImage(
+                    imageUrl: resolvedUrl,
+                    height: 165.h,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    if (isOwner)
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        margin: EdgeInsets.only(right: 8.w),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          'YOUR AD',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF059669),
+                          ),
+                        ),
+                      )
+                    else if (banner.isSponsored)
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        margin: EdgeInsets.only(right: 8.w),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          'SPONSORED',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF4F46E5),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: Text(
+                        (banner.title != null && banner.title!.trim().isNotEmpty)
+                            ? banner.title!.trim()
+                            : 'Sponsored Banner',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (banner.description != null &&
+                    banner.description!.trim().isNotEmpty) ...[
+                  SizedBox(height: 6.h),
+                  Text(
+                    banner.description!.trim(),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+                SizedBox(height: 12.h),
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            '${banner.impressionsCount}',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF1E293B),
+                            ),
+                          ),
+                          Text(
+                            'Views',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            '${banner.clicksCount}',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF4F46E5),
+                            ),
+                          ),
+                          Text(
+                            'Clicks',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (isOwner)
+                        Column(
+                          children: [
+                            Text(
+                              '${banner.ctaClicksCount}',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF0EA5E9),
+                              ),
+                            ),
+                            Text(
+                              'CTA Clicks',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (isOwner)
+                        Column(
+                          children: [
+                            Text(
+                              '${ctr.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF059669),
+                              ),
+                            ),
+                            Text(
+                              'CTR',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                if (isOwner) ...[
+                  SizedBox(height: 12.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            // Get.to(() => const MyBannersScreen());
+                            Get.to(() => const BannerComingSoonScreen());
+                          },
+                          icon: const Icon(Icons.campaign_rounded),
+                          label: const Text('My Ads'),
+                        ),
+                      ),
+                      if (hasCta) ...[
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF4F46E5),
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () async {
+                              Navigator.pop(ctx);
+                              final uri = Uri.tryParse(target);
+                              if (uri != null) {
+                                await launchUrl(uri,
+                                    mode: LaunchMode.externalApplication);
+                              }
+                            },
+                            icon: const Icon(Icons.open_in_new_rounded),
+                            label: Text(ctaLabel),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ] else if (hasCta) ...[
+                  SizedBox(height: 14.h),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46.h,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isWhatsapp
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFF4F46E5),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      icon: Icon(
+                        isWhatsapp ? Icons.chat_rounded : Icons.open_in_new_rounded,
+                      ),
+                      label: Text(
+                        ctaLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: () async {
+                        if (banner.id != null) {
+                          setState(() {
+                            banner.ctaClicksCount += 1;
+                          });
+                          BannerRepo.trackEvent(banner.id!, 'cta_click');
+                        }
+                        Navigator.pop(ctx);
+                        final uri = Uri.tryParse(target);
+                        if (uri != null) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    ).then((_) => _startAutoPlay());
+  }
+  */
+
   /// Renders server-fetched API promotional banners
   Widget _buildApiBanner(BannerData banner) {
+    if (banner.id != null && !_trackedImpressions.contains(banner.id)) {
+      _trackedImpressions.add(banner.id!);
+      banner.impressionsCount += 1;
+      BannerRepo.trackEvent(banner.id!, 'impression');
+    }
+
+    // final int? currentUserId = Get.isRegistered<HomeController>()
+    //     ? Get.find<HomeController>().userData.value.userId
+    //     : null;
+    // final bool isOwnBanner = banner.userId != null &&
+    //     currentUserId != null &&
+    //     banner.userId == currentUserId;
+
     final String resolvedUrl = banner.resolvedImageUrl.isNotEmpty
         ? banner.resolvedImageUrl
         : (Utility.isNullEmptyOrFalse(banner.imageUrl)
             ? MyAppTheme.notFoundImg
             : banner.imageUrl.toString());
 
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16.r),
-        child: CachedNetworkImage(
-          imageUrl: resolvedUrl,
-          fit: BoxFit.fill,
-          width: double.infinity,
-          height: double.infinity,
-          memCacheWidth: 800,
-          maxWidthDiskCache: 1200,
-          placeholder: (context, url) {
-            return Container(
-              color: Colors.grey.shade100,
-              child: const Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
+    return GestureDetector(
+      // onTap: () {
+      //   if (!isOwnBanner && banner.id != null) {
+      //     setState(() {
+      //       banner.clicksCount += 1;
+      //     });
+      //     BannerRepo.trackEvent(banner.id!, 'click');
+      //   }
+      //   _showBannerDetailSheet(banner, resolvedUrl, isOwner: isOwnBanner);
+      // },
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: 4.w),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16.r),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: resolvedUrl,
+                fit: BoxFit.fill,
+                width: double.infinity,
+                height: double.infinity,
+                memCacheWidth: 800,
+                maxWidthDiskCache: 1200,
+                placeholder: (context, url) {
+                  return Container(
+                    color: Colors.grey.shade100,
+                    child: const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                },
+                errorWidget: (context, url, error) {
+                  return Container(
+                    color: Colors.grey.shade300,
+                    child: const Center(
+                      child: Icon(
+                        Icons.broken_image,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-          errorWidget: (context, url, error) {
-            return Container(
-              color: Colors.grey.shade300,
-              child: const Center(
-                child: Icon(
-                  Icons.broken_image,
-                  color: Colors.grey,
+              /*
+            /*
+            if (banner.isSponsored)
+              Positioned(
+                top: 8.h,
+                left: 8.w,
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: Text(
+                    banner.advertiserType == 'politician'
+                        ? 'Political Ad'
+                        : 'Sponsored',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
-            );
-          },
+            Positioned(
+              top: 8.h,
+              right: 8.w,
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(6.r),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.visibility, color: Colors.white, size: 11.sp),
+                    SizedBox(width: 3.w),
+                    Text(
+                      _formatCount(banner.impressionsCount),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Icon(Icons.touch_app, color: Colors.white, size: 11.sp),
+                    SizedBox(width: 3.w),
+                    Text(
+                      _formatCount(banner.clicksCount),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            */
+            */
+            ],
+          ),
         ),
       ),
     );
@@ -386,7 +781,8 @@ class _BannerSliderState extends State<BannerSlider> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.person_pin_rounded, color: Colors.white, size: 13.sp),
+                Icon(Icons.person_pin_rounded,
+                    color: Colors.white, size: 13.sp),
                 SizedBox(width: 4.w),
                 Text(
                   context.l10n.banner_myBanner,
@@ -486,8 +882,8 @@ class _BannerSliderState extends State<BannerSlider> {
                         ),
                         SizedBox(width: 6.w),
                         Container(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 6.w, vertical: 2.h),
                           decoration: BoxDecoration(
                             color: const Color(0xFF6B4DFF),
                             borderRadius: BorderRadius.circular(4.r),
@@ -704,7 +1100,8 @@ class _BannerSliderState extends State<BannerSlider> {
     if (refused != null) {
       LocalBannerService.lastAccessDenied = null;
       try {
-        if (mounted) await _showSettingsDialog(refused, _accessMessage(refused));
+        if (mounted)
+          await _showSettingsDialog(refused, _accessMessage(refused));
       } finally {
         if (!_inSettings) LocalBannerService.pickInProgress.value = false;
       }
@@ -844,7 +1241,8 @@ class _BannerSliderState extends State<BannerSlider> {
                       onPressed: () => Navigator.pop(ctx, false),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.grey.shade700,
-                        side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                        side:
+                            BorderSide(color: Colors.grey.shade300, width: 1.5),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
                         shape: const StadiumBorder(),
                       ),

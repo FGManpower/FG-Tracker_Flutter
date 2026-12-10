@@ -1,5 +1,6 @@
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'dart:developer';
 
@@ -37,6 +38,7 @@ import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Repositories/TrackRepo.dart';
 import 'package:fgtracker/app/Data/Services/contact_services.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
@@ -1019,14 +1021,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 22.r,
-                  backgroundColor: const Color(0xFFE8E4FF),
+                  backgroundColor: Colors.grey.shade200,
                   backgroundImage: img != null ? NetworkImage(img) : null,
                   child: img == null
-                      ? Text(name.isNotEmpty ? name[0].toUpperCase() : "?",
-                          style: TextStyle(
-                              color: _purple,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16.sp))
+                      ? DefaultProfileAvatar(size: 44.r, iconSize: 22.sp)
                       : null,
                 ),
                 Positioned(
@@ -1573,11 +1571,11 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
         if (uId == widget.myUserId) continue;
         if (widget.existingMemberIds.contains(uId)) continue;
 
-        String mob = (u.mobileNo ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-        if (mob.startsWith('91') && mob.length > 10) mob = mob.substring(2);
-        if (mob.length > 10) mob = mob.substring(mob.length - 10);
-
-        final bool isSaved = mob.isNotEmpty && contactSet.contains(mob);
+        final keys = PhoneNormalizer.lookupKeys(
+          u.mobileNo ?? '',
+          countryCode: u.countryCode,
+        );
+        final bool isSaved = keys.any(contactSet.contains);
         final bool isInOther = coMemberIdSet.contains(uId);
 
         // ONLY Saved Member OR Who are in other group!
@@ -1984,17 +1982,10 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
           children: [
             CircleAvatar(
               radius: 22.r,
-              backgroundColor: const Color(0xFFEDE9FE),
+              backgroundColor: Colors.grey.shade200,
               backgroundImage: imgUrl != null ? NetworkImage(imgUrl) : null,
               child: imgUrl == null
-                  ? Text(
-                      name[0].toUpperCase(),
-                      style: TextStyle(
-                        color: purple,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    )
+                  ? DefaultProfileAvatar(size: 44.r, iconSize: 22.sp)
                   : null,
             ),
             SizedBox(width: 12.w),

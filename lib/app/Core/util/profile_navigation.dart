@@ -11,7 +11,9 @@ import '../../Data/Services/call_service.dart';
 import '../../Data/Services/group_call_service.dart';
 import '../../Model/MemberDataRes.dart';
 import '../../Model/PrivateChatModel.dart';
+import '../../modules/Messages/Controller/GroupChatController.dart';
 import '../../modules/Messages/Controller/chat_list_controller.dart';
+import '../../modules/Messages/Controller/group_profile_details_controller.dart';
 import '../../modules/Messages/Views/UserProfileScreen.dart';
 import 'chat_navigation.dart';
 import '../../modules/call/Controller/contact_controller.dart';
@@ -54,6 +56,21 @@ String profileImageUrl(String? raw) {
 }
 
 
+int? _nonZeroInt(dynamic v) {
+  final n = v is int ? v : int.tryParse(v?.toString().trim() ?? '');
+  return (n != null && n > 0) ? n : null;
+}
+
+bool? _parseBool(dynamic v) {
+  if (v == null) return null;
+  if (v is bool) return v;
+  if (v is num) return v != 0;
+  final s = v.toString().trim().toLowerCase();
+  if (s == 'true' || s == '1') return true;
+  if (s == 'false' || s == '0') return false;
+  return null;
+}
+
 void openUserProfile({
   required dynamic userId,
   String? name,
@@ -65,15 +82,110 @@ void openUserProfile({
   // Own profile is not shown via UserProfileScreen.
   if (uid.isEmpty || uid == _myId()) return;
 
-  final int? resolvedChatId =
-      (chatId != null && chatId != 0) ? chatId : resolvePrivateChatId(uid);
+  String? bestName = (name != null && name.trim().isNotEmpty) ? name.trim() : null;
+  String? bestImage =
+      profileImageUrl(profileImage).isNotEmpty ? profileImage : null;
+  String? bestMobile =
+      (mobileNo != null && mobileNo.trim().isNotEmpty) ? mobileNo.trim() : null;
+  bool? bestOnline;
+  String? bestLastSeen;
+  dynamic bestLocation;
+  int? resolvedChatId = _nonZeroInt(chatId) ?? resolvePrivateChatId(uid);
+
+  // Enrich missing fields from already-loaded ChatList, Contacts, and GroupMembers
+  // so Group Chat -> Quick Profile -> Profile always has full contact info.
+  if (Get.isRegistered<ChatListController>()) {
+    final c = Get.find<ChatListController>();
+    for (final list in [c.privateChats, c.archivedChats]) {
+      final chat = list.firstWhereOrNull(
+        (ch) => ch.isGroup != true && ch.userId?.toString() == uid,
+      );
+      if (chat != null) {
+        bestName ??= chat.name;
+        if (bestImage == null && profileImageUrl(chat.image).isNotEmpty) {
+          bestImage = chat.image;
+        }
+        bestMobile ??=
+            (chat.phone?.trim().isNotEmpty ?? false) ? chat.phone!.trim() : null;
+        bestOnline ??= chat.isOnline;
+        bestLastSeen ??= chat.lastSeen;
+        resolvedChatId ??= _nonZeroInt(chat.chatId) ??
+            _nonZeroInt(chat.conversationId) ??
+            _nonZeroInt(chat.id);
+        break;
+      }
+    }
+  }
+
+  if (Get.isRegistered<ContactController>()) {
+    final cc = Get.find<ContactController>();
+    for (final list in [cc.allUserProfileData, cc.inviteUsers]) {
+      final u = list.firstWhereOrNull((e) => e.userId?.toString() == uid);
+      if (u != null) {
+        bestName ??= u.name;
+        if (bestImage == null && profileImageUrl(u.profileImage).isNotEmpty) {
+          bestImage = u.profileImage;
+        }
+        bestMobile ??= (u.mobileNo?.trim().isNotEmpty ?? false)
+            ? u.mobileNo!.trim()
+            : null;
+        resolvedChatId ??= _nonZeroInt(u.chatId) ??
+            _nonZeroInt(u.privateChatId) ??
+            _nonZeroInt(u.conversationId);
+        break;
+      }
+    }
+  }
+
+  if (Get.isRegistered<GroupMessageController>()) {
+    final gm = Get.find<GroupMessageController>()
+        .groupMembers
+        .firstWhereOrNull((m) => m.userId?.toString() == uid);
+    if (gm != null) {
+      bestName ??= gm.name?.toString();
+      if (bestImage == null &&
+          profileImageUrl(gm.profileImage?.toString()).isNotEmpty) {
+        bestImage = gm.profileImage?.toString();
+      }
+      final gmMobile = gm.mobileNo?.toString().trim() ?? '';
+      bestMobile ??= gmMobile.isNotEmpty ? gmMobile : null;
+      bestOnline ??= _parseBool(gm.isOnline);
+      bestLastSeen ??= gm.lastSeen?.toString();
+      bestLocation ??= gm.location;
+      resolvedChatId ??= _nonZeroInt(gm.chatId);
+    }
+  }
+
+  if (Get.isRegistered<GroupProfileDetailsController>()) {
+    final gpMember = Get.find<GroupProfileDetailsController>()
+        .profileData
+        .value
+        ?.members
+        ?.firstWhereOrNull((m) => m.userId?.toString() == uid);
+    if (gpMember != null) {
+      bestName ??= gpMember.name;
+      if (bestImage == null &&
+          profileImageUrl(gpMember.profileImage).isNotEmpty) {
+        bestImage = gpMember.profileImage;
+      }
+      final gpPhone = gpMember.phone?.trim() ?? '';
+      bestMobile ??= gpPhone.isNotEmpty ? gpPhone : null;
+      bestOnline ??= gpMember.isOnline;
+      bestLastSeen ??= gpMember.lastSeen;
+      bestLocation ??= gpMember.location;
+      resolvedChatId ??= _nonZeroInt(gpMember.chatId);
+    }
+  }
 
   Get.to(() => UserProfileScreen(
         userData: MemberData(
           userId: int.tryParse(uid),
-          name: name,
-          profileImage: profileImage,
-          mobileNo: mobileNo,
+          name: bestName,
+          profileImage: bestImage,
+          mobileNo: bestMobile,
+          isOnline: bestOnline,
+          lastSeen: bestLastSeen,
+          location: bestLocation,
           chatId: resolvedChatId,
           groupId: 0,
         ),
@@ -89,13 +201,18 @@ int? resolvePrivateChatId(String userId) {
       final PrivateChatModel? chat = list.firstWhereOrNull(
         (ch) => ch.isGroup != true && ch.userId?.toString() == userId,
       );
-      final int? id = chat?.chatId ?? chat?.conversationId ?? chat?.id;
-      if (id != null && id != 0) return id;
+      if (chat != null) {
+        final int? id = _nonZeroInt(chat.chatId) ??
+            _nonZeroInt(chat.conversationId) ??
+            _nonZeroInt(chat.id);
+        if (id != null) return id;
+      }
     }
   }
   if (Get.isRegistered<ContactController>()) {
-    final id = Get.find<ContactController>().chatIdFor(int.tryParse(userId));
-    if (id != null && id != 0) return id;
+    final id = _nonZeroInt(
+        Get.find<ContactController>().chatIdFor(int.tryParse(userId)));
+    if (id != null) return id;
   }
   return null;
 }

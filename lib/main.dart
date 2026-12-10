@@ -13,9 +13,11 @@ import 'package:fgtracker/app/modules/mediaStream/Widget/call_permission_sheet.d
 import 'package:socket_io_client/socket_io_client.dart' show Socket;
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
+import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.dart';
+import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/screen_share_service.dart';
 import 'package:fgtracker/app/modules/status/binding/status_binding.dart';
 import 'package:fgtracker/features/language/fallback_localizations_delegate.dart';
@@ -38,6 +40,7 @@ import 'app/Core/values/logoutuser.dart';
 import 'app/Data/Services/GroupCountService.dart';
 import 'app/Data/Services/notification_marker_service.dart';
 import 'app/Data/Services/NotificationServices.dart';
+import 'app/Data/Services/chat_notification_manager.dart';
 import 'app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart';
 import 'app/modules/Notification/Controller/cubit/notification_count_cubit.dart';
@@ -146,6 +149,17 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     } catch (e, st) {
       log("Error calling showWalkieNotification: $e\n$st");
     }
+    return;
+  }
+
+  // WhatsApp-style background / terminated chat notifications on Android
+  if (Platform.isAndroid && ChatNotificationManager.isChatPayload(d)) {
+    await ChatNotificationManager.handleIncomingPush(
+      Map<String, dynamic>.from(d),
+      fallbackTitle: message.notification?.title ?? d['title']?.toString(),
+      fallbackBody: message.notification?.body ?? d['body']?.toString(),
+      isBackgroundIsolate: true,
+    );
   }
 }
 
@@ -171,6 +185,8 @@ Future<void> main() async {
   unawaited(ChatMessageCache.warmUp());
   // Same for the other cached screens (doc 07).
   unawaited(AppCache.warmUp());
+  // Single-chat scheduled messages: resume timers / send due messages on open.
+  Get.put(ScheduledMessageService(), permanent: true);
   // App language saved on this phone ("app_language"); applied by
   // GetMaterialApp below and changed via Get.updateLocale.
   await Get.put(LanguageController(), permanent: true).load();
@@ -268,6 +284,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       CallKitService.instance.markAppReady();
+      AppShareService.instance.initIntake();
     });
   }
 
@@ -286,6 +303,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       // Also consume pending accept if app comes back to foreground after
       // user accepted from notification while app was backgrounded.
       CallKitService.instance.markAppReady();
+
+      if (Platform.isIOS) {
+        AppShareService.instance.checkPendingOnResume();
+      }
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       // User is no longer actively using the mobile device - disconnect chat socket so peers see offline/last-seen
       try {

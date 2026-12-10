@@ -24,6 +24,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 
 class GroupTrackingController extends GetxController {
@@ -155,9 +156,9 @@ class GroupTrackingController extends GetxController {
           str.contains("connection") ||
           str.contains("network") ||
           str.contains("failed host lookup")) {
-        CommonDialog.errorMessage("No internet connection. Please check your network.");
+        CommonDialog.errorMessage(appL10n.track_errorNoInternet);
       } else {
-        CommonDialog.errorMessage("Failed to load group locations. Please try again.");
+        CommonDialog.errorMessage(appL10n.track_errorLoadGroupLocations);
       }
     }
   }
@@ -292,8 +293,8 @@ class GroupTrackingController extends GetxController {
       }
     } else {
       Get.snackbar(
-        "User Not Found",
-        "No user with id '$userId' found.",
+        appL10n.track_userNotFound,
+        appL10n.track_noUserWithId(userId),
         backgroundColor: AppColors.darkRed,
         colorText: AppColors.white,
       );
@@ -453,28 +454,28 @@ class GroupTrackingController extends GetxController {
   void showMapThemeBottomSheet(BuildContext context) {
     final themes = [
       {
-        'label': 'Light',
+        'label': context.l10n.track_themeLight,
         'icon': Icons.light_mode_rounded,
         'onTap': () => changeMapTheme(MapType.normal),
         'selected': true,
       },
       {
-        'label': 'Dark',
+        'label': context.l10n.track_themeDark,
         'icon': Icons.dark_mode_rounded,
         'onTap': () => changeMapTheme(MapType.normal, darkTheme: true),
       },
       {
-        'label': 'Satellite',
+        'label': context.l10n.track_themeSatellite,
         'icon': Icons.satellite_alt_rounded,
         'onTap': () => changeMapTheme(MapType.satellite),
       },
       {
-        'label': 'Terrain',
+        'label': context.l10n.track_themeTerrain,
         'icon': Icons.terrain_rounded,
         'onTap': () => changeMapTheme(MapType.terrain),
       },
       {
-        'label': 'Hybrid',
+        'label': context.l10n.track_themeHybrid,
         'icon': Icons.map_rounded,
         'onTap': () => changeMapTheme(MapType.hybrid),
       },
@@ -502,7 +503,7 @@ class GroupTrackingController extends GetxController {
             ),
             SizedBox(height: 20.h),
             Text(
-              'Map Theme',
+              context.l10n.track_mapTheme,
               style: TextStyle(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.w700,
@@ -951,8 +952,8 @@ class GroupTrackingController extends GetxController {
         isLocationSharing.value = oldValue;
 
         Get.snackbar(
-          "Error",
-          "Unable to update Private Mode",
+          appL10n.common_error,
+          appL10n.track_unableToUpdatePrivateMode,
         );
       }
     } catch (e) {
@@ -965,10 +966,10 @@ class GroupTrackingController extends GetxController {
           str.contains("network");
 
       Get.snackbar(
-        "Error",
+        appL10n.common_error,
         isOffline
-            ? "No internet connection. Unable to update Private Mode."
-            : "Something went wrong. Please try again.",
+            ? appL10n.track_noInternetPrivateMode
+            : appL10n.common_somethingWentWrong,
       );
     }
   }
@@ -1027,9 +1028,9 @@ class GroupTrackingController extends GetxController {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Members',
-              style: TextStyle(
+            Text(
+              appL10n.track_menuMembers,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText,
@@ -1101,7 +1102,7 @@ class GroupTrackingController extends GetxController {
                       children: [
                         Expanded(
                           child: Text(
-                            user.name?.toString() ?? 'Unknown',
+                            user.name?.toString() ?? context.l10n.chat_unknown,
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 15,
@@ -1119,9 +1120,9 @@ class GroupTrackingController extends GetxController {
                               color: AppColors.primarySecondaryElementText,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
-                              "Private",
-                              style: TextStyle(
+                            child: Text(
+                              context.l10n.track_private,
+                              style: const TextStyle(
                                 color: AppColors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
@@ -1132,14 +1133,14 @@ class GroupTrackingController extends GetxController {
                     ),
                     subtitle: Text(
                       isOnline
-                          ? "Online"
+                          ? context.l10n.common_online
                           : user.lastSeen != null &&
                           user.lastSeen.toString().isNotEmpty
                           ? Tracking().getTimeAgo(
                         Tracking.parseDateTime(user.lastSeen) ??
                             DateTime.now(),
                       )
-                          : "Offline",
+                          : context.l10n.common_offline,
                       style: TextStyle(
                         color: isOnline
                             ? AppColors.primaryElementStatus
@@ -1206,18 +1207,18 @@ class GroupTrackingController extends GetxController {
                                             borderRadius:
                                                 BorderRadius.circular(6),
                                           ),
-                                          child: const Row(
+                                          child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(
+                                              const Icon(
                                                 Icons.lock_outline_rounded,
                                                 size: 11,
                                                 color: Color(0xFF7E57C2),
                                               ),
-                                              SizedBox(width: 4),
+                                              const SizedBox(width: 4),
                                               Text(
-                                                "Private",
-                                                style: TextStyle(
+                                                context.l10n.track_private,
+                                                style: const TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
                                                   color: Color(0xFF7E57C2),
@@ -1227,9 +1228,9 @@ class GroupTrackingController extends GetxController {
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        const Text(
-                                          "Location Hidden",
-                                          style: TextStyle(
+                                        Text(
+                                          context.l10n.track_locationHidden,
+                                          style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
                                             color: Color(0xFF1E1B4B),
@@ -1239,7 +1240,10 @@ class GroupTrackingController extends GetxController {
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      "${user.name} has paused location sharing. Live location is not available.",
+                                      context.l10n.track_memberPausedSharing(
+                                        user.name?.toString() ??
+                                            context.l10n.track_member,
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,

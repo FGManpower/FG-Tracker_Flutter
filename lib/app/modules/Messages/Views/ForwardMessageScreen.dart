@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -86,25 +87,25 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
           children: [
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value &&
-                    controller.destinations.isEmpty) {
+                final hasAny = controller.destinations.isNotEmpty ||
+                    controller.recentChats.isNotEmpty;
+                if (controller.isLoading.value && !hasAny) {
                   return const _ForwardSkeletonList();
                 }
 
-                if (controller.responseError.value.isNotEmpty &&
-                    controller.destinations.isEmpty) {
+                if (controller.responseError.value.isNotEmpty && !hasAny) {
                   return _buildError();
                 }
 
                 return Column(
                   children: [
-                    _buildSelectedStrip(),
+                    Obx(() => _buildSelectedStrip()),
                     _buildSearchBar(),
                     Expanded(
                       child: RefreshIndicator(
                         color: _kPurple,
                         onRefresh: controller.refreshForwardList,
-                        child: _buildDestinationList(),
+                        child: Obx(() => _buildDestinationList()),
                       ),
                     ),
                   ],
@@ -172,7 +173,9 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              appL10n.chatList_forwardTo,
+              controller.isShareMode
+                  ? appL10n.share_toTitle
+                  : appL10n.chatList_forwardTo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -346,33 +349,43 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
       );
     }
 
-    return ListView(
+    // Build lightweight flat entries so ListView.builder materializes only
+    // the rows currently inside the viewport (+ cacheExtent).
+    final entries = <Object>[
+      if (recent.isNotEmpty) ...[
+        appL10n.chatList_sectionRecentChats,
+        ...recent,
+      ],
+      if (groups.isNotEmpty) ...[
+        appL10n.chatList_sectionGroups,
+        ...groups,
+      ],
+      if (contacts.isNotEmpty) ...[
+        appL10n.chatList_sectionMyContacts,
+        ...contacts,
+      ],
+      if (otherContacts.isNotEmpty) ...[
+        appL10n.chatList_sectionOtherContacts,
+        ...otherContacts,
+      ],
+    ];
+
+    return ListView.builder(
       controller: _scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
       padding: EdgeInsets.fromLTRB(8.w, 4.h, 8.w, 96.h),
-      children: [
-        if (recent.isNotEmpty) ...[
-          _sectionTitle(appL10n.chatList_sectionRecentChats),
-          ...recent.map((item) => _buildTile(item, controller.isSelected(item))),
-        ],
-        if (groups.isNotEmpty) ...[
-          _sectionTitle(appL10n.chatList_sectionGroups),
-          ...groups.map((item) => _buildTile(item, controller.isSelected(item))),
-        ],
-        if (contacts.isNotEmpty) ...[
-          _sectionTitle(appL10n.chatList_sectionMyContacts),
-          ...contacts
-              .map((item) => _buildTile(item, controller.isSelected(item))),
-        ],
-        if (otherContacts.isNotEmpty) ...[
-          _sectionTitle(appL10n.chatList_sectionOtherContacts),
-          ...otherContacts
-              .map((item) => _buildTile(item, controller.isSelected(item))),
-        ],
-      ],
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        if (entry is String) {
+          return _sectionTitle(entry);
+        }
+        final item = entry as ForwardDestination;
+        return Obx(() => _buildTile(item, controller.isSelected(item)));
+      },
     );
   }
 
@@ -462,17 +475,18 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
     final url =
         image.startsWith("http") ? image : "${ConstRes.aImageBaseUrl}$image";
 
-    final Color bg = _avatarColor(item);
+    final Color bg =
+        item.isGroup ? _avatarColor(item) : Colors.grey.shade200;
     final Widget fallback = item.isGroup
         ? Icon(Icons.groups_rounded, color: Colors.white, size: radius * 1.05)
-        : Text(
-            _initial(item.displayName),
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: radius * 0.85,
-              fontWeight: FontWeight.w700,
-            ),
+        : DefaultProfileAvatar(
+            size: radius * 2,
+            iconSize: radius * 1.05,
           );
+
+    final int cachePx = (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(32, 256);
 
     return CircleAvatar(
       radius: radius,
@@ -483,6 +497,10 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
                 imageUrl: url,
                 width: radius * 2,
                 height: radius * 2,
+                memCacheWidth: cachePx,
+                memCacheHeight: cachePx,
+                fadeInDuration: Duration.zero,
+                fadeOutDuration: Duration.zero,
                 fit: BoxFit.cover,
                 placeholder: (_, __) => Center(child: fallback),
                 errorWidget: (_, __, ___) => Center(child: fallback),

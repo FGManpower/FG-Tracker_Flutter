@@ -1,4 +1,6 @@
+import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
@@ -137,12 +139,14 @@ class _WalkieTalkieTrialDetailsScreenState
                             color: primaryColor,
                           ),
                           SizedBox(width: 6.w),
-                          Text(
-                            context.l10n.walkiePlan_trialActiveSubscriptions,
-                            style: TextStyle(
-                              fontSize: _sp(14),
-                              fontFamily: FontFamily.interBold,
-                              color: textColor,
+                          Expanded(
+                            child: Text(
+                              context.l10n.walkiePlan_trialActiveSubscriptions,
+                              style: TextStyle(
+                                fontSize: _sp(14),
+                                fontFamily: FontFamily.interBold,
+                                color: textColor,
+                              ),
                             ),
                           ),
                         ],
@@ -353,12 +357,14 @@ class _WalkieTalkieTrialDetailsScreenState
         children: [
           Icon(Icons.layers_outlined, size: _sp(15), color: primaryColor),
           SizedBox(width: 6.w),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: _sp(14),
-              fontFamily: FontFamily.interBold,
-              color: textColor,
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: _sp(14),
+                fontFamily: FontFamily.interBold,
+                color: textColor,
+              ),
             ),
           ),
         ],
@@ -950,8 +956,15 @@ class _WalkieTalkieTrialDetailsScreenState
                         ),
                         elevation: 0,
                       ),
-                      onPressed: () {
-                        Navigator.of(ctx).pop();
+                      onPressed: () async {
+                        try {
+                          await TrialOverviewRepo.startModuleTrial('walkie');
+                          await controller.fetchOverview();
+                        } catch (e) {
+                          Utils().fluttertoast(e.toString());
+                          return;
+                        }
+                        if (ctx.mounted) Navigator.of(ctx).pop();
                         Get.to(() => const WalkieGroupSelectScreen());
                       },
                       child: Row(
@@ -963,11 +976,13 @@ class _WalkieTalkieTrialDetailsScreenState
                             size: _sp(22),
                           ),
                           SizedBox(width: 8.w),
-                          reausabletext(
-                            context.l10n.walkiePlan_trialStartFreeTrial(controller.trialDurationHuman),
-                            fontsize: _sp(15.5),
-                            fontfamily: FontFamily.interBold,
-                            color: Colors.white,
+                          Flexible(
+                            child: reausabletext(
+                              context.l10n.walkiePlan_trialStartFreeTrial(controller.trialDurationHuman),
+                              fontsize: _sp(15.5),
+                              fontfamily: FontFamily.interBold,
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),

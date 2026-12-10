@@ -160,12 +160,14 @@ class WalkieAvailablePlansSection extends StatelessWidget {
           color: primaryColor,
         ),
         SizedBox(width: 6.w),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: _sp(context, 12),
-            fontFamily: FontFamily.interBold,
-            color: textColor,
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: _sp(context, 12),
+              fontFamily: FontFamily.interBold,
+              color: textColor,
+            ),
           ),
         ),
       ],
@@ -210,12 +212,16 @@ class WalkieAvailablePlansSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        plan.name,
-                        style: TextStyle(
-                          fontSize: _sp(context, 13),
-                          fontFamily: FontFamily.interBold,
-                          color: textColor,
+                      Flexible(
+                        child: Text(
+                          plan.name,
+                          style: TextStyle(
+                            fontSize: _sp(context, 13),
+                            fontFamily: FontFamily.interBold,
+                            color: textColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       SizedBox(width: 6.w),

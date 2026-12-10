@@ -30,7 +30,6 @@ import '../modules/Group/Views/QRScanScreen.dart';
 import '../modules/Messages/Bindings/ForwardMessageBinding.dart';
 import '../modules/Messages/Views/Chat_Screen.dart';
 import '../modules/Messages/Views/ForwardMessageScreen.dart';
-// import '../modules/Safe_Zone/views/safe_zone_view.dart';
 // import '../modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import '../modules/Track/Views/Tracking_screen.dart';
@@ -319,6 +318,7 @@ class AppPages {
     ),
     GetPage(
       name: _Paths.safeZoneScreen,
+      // page: () => SafetyDashboardView(),
       page: () => const SafetyComingSoonMapScreen(),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 400),

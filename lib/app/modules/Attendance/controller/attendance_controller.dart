@@ -377,16 +377,32 @@ class AttendanceController extends GetxController {
     required String title,
     String? description,
     required DateTime eventDate,
+    String? eventTime,
+    String? startTime,
+    String? endTime,
     required List<String> options,
     String? photoRequiredOptionLabel,
     bool allowVoteChange = true,
     DateTime? deadlineAt,
+    bool safeZoneEnabled = false,
+    String? safeZoneName,
+    double? safeZoneLat,
+    double? safeZoneLng,
+    int? safeZoneRadiusMeters,
   }) async {
     final res = await AttendanceRepo.createPoll(
       groupId: groupId,
       title: title,
       description: description,
       eventDate: _isoDate(eventDate),
+      eventTime: eventTime,
+      startTime: startTime,
+      endTime: endTime,
+      safeZoneEnabled: safeZoneEnabled,
+      safeZoneName: safeZoneName,
+      safeZoneLat: safeZoneLat,
+      safeZoneLng: safeZoneLng,
+      safeZoneRadiusMeters: safeZoneRadiusMeters,
       options: [
         for (int i = 0; i < options.length; i++)
           {
@@ -419,6 +435,10 @@ class AttendanceController extends GetxController {
     required int pollId,
     required String optionId,
     String? photoPath,
+    String? workMode,
+    bool addFieldLocation = false,
+    bool? livenessPassed,
+    String? livenessMethod,
   }) async {
     _pendingMutations.add(pollId);
     final before = polls[pollId];
@@ -427,12 +447,21 @@ class AttendanceController extends GetxController {
     }
 
     try {
-      final fix = await prefetchLocation();
+      final fix = await prefetchLocation(forceRefresh: addFieldLocation);
+      if (fix != null && fix.position.isMocked) {
+        _locationFuture = null;
+        throw "Fake / Mock GPS location detected. Please disable mock location apps and use real GPS to mark attendance.";
+      }
 
       final res = await AttendanceRepo.vote(
         pollId: pollId,
         optionId: optionId,
         clientRequestId: _requestId(),
+        workMode: workMode,
+        addFieldLocation: addFieldLocation,
+        isMocked: fix?.position.isMocked ?? false,
+        livenessPassed: livenessPassed,
+        livenessMethod: livenessMethod,
         latitude: fix?.position.latitude,
         longitude: fix?.position.longitude,
         locationName: fix?.placeName,
@@ -660,8 +689,9 @@ class AttendanceController extends GetxController {
 
   /// Starts (or reuses, for 2 minutes) the GPS + place-name lookup. Called
   /// when a member picks an option so submitting doesn't wait on GPS.
-  Future<AttendanceLocationFix?> prefetchLocation() {
-    final fresh = _locationFetchedAt != null &&
+  Future<AttendanceLocationFix?> prefetchLocation({bool forceRefresh = false}) {
+    final fresh = !forceRefresh &&
+        _locationFetchedAt != null &&
         DateTime.now().difference(_locationFetchedAt!) <
             const Duration(minutes: 2);
     if (_locationFuture == null || !fresh) {
@@ -671,6 +701,10 @@ class AttendanceController extends GetxController {
         if (position == null) {
           _locationFuture = null; // retry next time
           return null;
+        }
+        if (position.isMocked) {
+          _locationFuture = null; // do not cache mocked fixes
+          return AttendanceLocationFix(position, null);
         }
         final name = await _placeName(position.latitude, position.longitude);
         return AttendanceLocationFix(position, name);

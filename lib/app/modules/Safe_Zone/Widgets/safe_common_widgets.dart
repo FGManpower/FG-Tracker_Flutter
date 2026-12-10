@@ -9,7 +9,7 @@ import '../../../global_widget/common_widget.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 class SafeColors {
-  static const Color primary = Color(0xFF5A3EFE);
+  static const Color primary = Color(0xFF5338EE);
   static const Color bg = Color(0xFFF5F3FF);
   static const Color cardBg = Colors.white;
   static const Color cardOuter = Color(0xFFF8F7FD);
@@ -17,71 +17,296 @@ class SafeColors {
   static const Color border = Color(0xFFE8E6F0);
 }
 
+class SafeFeedbackDialog {
+  static String cleanMessage(dynamic raw) {
+    var msg = raw?.toString().trim() ?? 'Something went wrong. Please try again.';
+    msg = msg.replaceFirst(RegExp(r'^Exception:\s*', caseSensitive: false), '');
+    msg = msg.replaceFirst(RegExp(r'^DioException\s*\[[^\]]*\]:\s*', caseSensitive: false), '');
+    if (msg.isEmpty) return 'Something went wrong. Please try again.';
+    return msg;
+  }
+
+  static Future<void> showError(
+    String title,
+    dynamic error, {
+    String buttonText = 'Got It',
+    VoidCallback? onPressed,
+  }) async {
+    final msg = cleanMessage(error);
+    if (Get.isDialogOpen == true) {
+      Get.back();
+    }
+    await Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        backgroundColor: Colors.white,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 54.r,
+                height: 54.r,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFEE2E2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  color: const Color(0xFFDC2626),
+                  size: 30.r,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                msg,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interRegular,
+                  fontSize: 13.sp,
+                  height: 1.4,
+                  color: const Color(0xFF4B5563),
+                ),
+              ),
+              SizedBox(height: 18.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.back();
+                    onPressed?.call();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC2626),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    buttonText,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: true,
+    );
+  }
+
+  static Future<void> showSuccess(
+    String title,
+    String message, {
+    String buttonText = 'OK',
+    VoidCallback? onPressed,
+  }) async {
+    if (Get.isDialogOpen == true) {
+      Get.back();
+    }
+    await Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        backgroundColor: Colors.white,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 54.r,
+                height: 54.r,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFDCFCE7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: const Color(0xFF16A34A),
+                  size: 30.r,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: FontFamily.interRegular,
+                  fontSize: 13.sp,
+                  height: 1.4,
+                  color: const Color(0xFF4B5563),
+                ),
+              ),
+              SizedBox(height: 18.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.back();
+                    onPressed?.call();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafeColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    buttonText,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: true,
+    );
+  }
+}
+
 class SafeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback? onInfoTap;
+  final VoidCallback? onBack;
+  final Color? backgroundColor;
+  final List<Widget>? actions;
 
   const SafeAppBar({
     Key? key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.onInfoTap,
+    this.onBack,
+    this.backgroundColor,
+    this.actions,
   }) : super(key: key);
 
+  double get _barHeight => 70.h.clamp(62.0, 80.0);
+
   @override
-  Size get preferredSize => Size.fromHeight(64.h);
+  Size get preferredSize => Size.fromHeight(_barHeight);
 
   @override
   Widget build(BuildContext context) {
+    final double sideGap = 16.w.clamp(12.0, 24.0);
+    final double iconPad = 10.w.clamp(8.0, 12.0);
+    final double iconSize = 20.sp.clamp(18.0, 22.0);
+
     return AppBar(
-      backgroundColor: SafeColors.bg,
+      backgroundColor: backgroundColor ?? const Color(0xFFF8F7FF),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: AppBarStyle.surfaceTintColor,
-      centerTitle: false,
-      leadingWidth: AppBarStyle.leadingWidth,
-
-      leading: Padding(
-        padding: EdgeInsets.only(left: 16.w),
-        child: Center(child: AppBackButton(onTap: () => Get.back())),
-      ),
-
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      toolbarHeight: _barHeight,
+      automaticallyImplyLeading: false,
+      titleSpacing: sideGap,
+      title: Row(
         children: [
-          AutoFitText(
-            title,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontFamily: FontFamily.interSemiBold,
-              color: Colors.black,
+          AppBackButton(onTap: onBack ?? () => Get.back()),
+          SizedBox(width: 12.w.clamp(10.0, 16.0)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AutoFitText(
+                  title,
+                  style: TextStyle(
+                    fontSize: 18.sp.clamp(16.0, 20.0),
+                    fontFamily: FontFamily.interBold,
+                    color: Colors.black87,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.sp.clamp(10.0, 13.0),
+                      fontFamily: FontFamily.interRegular,
+                      color: Colors.grey,
+                    ),
+                  ),
+              ],
             ),
-          ),
-          reausabletext(
-            subtitle,
-            fontsize: 10,
-            fontweight: FontWeight.w500,
-            color: Colors.grey.shade600,
-            height: 1.2,
           ),
         ],
       ),
-
-      actions: [
-        IconButton(
-          icon: Icon(
-            Icons.info_outline,
-            color: SafeColors.primary,
-            size: 22.sp,
-          ),
-          onPressed: onInfoTap,
-        ),
-        SizedBox(width: 8.w),
-      ],
+      actions: actions ??
+          (onInfoTap != null
+              ? [
+                  GestureDetector(
+                    onTap: onInfoTap,
+                    child: Container(
+                      padding: EdgeInsets.all(iconPad),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: iconSize,
+                        color: const Color(0xFF6B4DFF),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: sideGap),
+                ]
+              : null),
     );
   }
 }
+
 class SafeTabBar extends StatelessWidget {
   final TabController controller;
   const SafeTabBar({Key? key, required this.controller}) : super(key: key);
@@ -89,8 +314,8 @@ class SafeTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40.h,
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
+      height: 40.h.clamp(38.0, 48.0),
+      margin: EdgeInsets.symmetric(horizontal: 16.w.clamp(12.0, 24.0)),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14.r),
@@ -106,26 +331,47 @@ class SafeTabBar extends StatelessWidget {
         ),
         labelColor: Colors.white,
         unselectedLabelColor: Colors.grey.shade600,
-        labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(
+          fontSize: 13.sp.clamp(11.5, 15.0),
+          fontWeight: FontWeight.w600,
+        ),
         tabs: [
           Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.person, size: 18),
-                const SizedBox(width: 6),
-                Text(context.l10n.safety_tabIndividual),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.person, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.l10n.safety_tabIndividual),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.group, size: 18),
-                const SizedBox(width: 6),
-                Text(context.l10n.track_groupTab),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.group, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.l10n.track_groupTab),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -158,16 +404,16 @@ class SafeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget content = innerCard
         ? Container(
-      width: double.infinity,
-      padding: innerPadding ??
-          EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: SafeColors.cardBg,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: SafeColors.border),
-      ),
-      child: child,
-    )
+            width: double.infinity,
+            padding: innerPadding ??
+                EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              color: SafeColors.cardBg,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: SafeColors.border),
+            ),
+            child: child,
+          )
         : child;
 
     return Container(
@@ -220,7 +466,7 @@ class SafeInnerCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding:
-      padding ?? EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+          padding ?? EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: color ?? SafeColors.cardBg,
         borderRadius: BorderRadius.circular(12.r),
@@ -337,8 +583,7 @@ class SafeGroupCard extends StatelessWidget {
                 color: SafeColors.primary.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child:
-              Icon(Icons.people, color: SafeColors.primary, size: 22.sp),
+              child: Icon(Icons.people, color: SafeColors.primary, size: 22.sp),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -349,8 +594,10 @@ class SafeGroupCard extends StatelessWidget {
                       fontsize: 12,
                       fontfamily: FontFamily.interSemiBold,
                       color: Colors.black),
-                  reausabletext(context.l10n.safeZone_totalMembers(totalMembers),
-                      fontsize: 10, color: Colors.grey.shade500),
+                  reausabletext(
+                      context.l10n.safeZone_totalMembers(totalMembers),
+                      fontsize: 10,
+                      color: Colors.grey.shade500),
                 ],
               ),
             ),
@@ -450,6 +697,7 @@ class SafeMapCard extends StatelessWidget {
   final bool showSearchBar;
   final bool showContainer;
   final double mapHeight;
+  final void Function(LatLng)? onMapTap;
 
   const SafeMapCard({
     Key? key,
@@ -469,6 +717,7 @@ class SafeMapCard extends StatelessWidget {
     this.showSearchBar = true,
     this.showContainer = true,
     this.mapHeight = 220,
+    this.onMapTap,
   }) : super(key: key);
 
   @override
@@ -534,6 +783,7 @@ class SafeMapCard extends StatelessWidget {
                   myLocationButtonEnabled: false,
                   mapToolbarEnabled: false,
                   onMapCreated: onMapCreated,
+                  onTap: onMapTap,
                   markers: markers,
                   circles: circles,
                   polylines: polylines,
@@ -545,8 +795,8 @@ class SafeMapCard extends StatelessWidget {
                   child: GestureDetector(
                     onTap: onRecenter,
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 10.w, vertical: 6.h),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8.r),
@@ -748,10 +998,8 @@ class SafeLocationInput extends StatelessWidget {
       ),
     );
   }
-
-
-
 }
+
 void showSafeZoneAlertSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
@@ -829,18 +1077,13 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isZone
-                        ? Icons.shield_outlined
-                        : Icons.route_outlined,
-                    color: isZone
-                        ? SafeColors.primary
-                        : const Color(0xFFFF8A3D),
+                    isZone ? Icons.shield_outlined : Icons.route_outlined,
+                    color:
+                        isZone ? SafeColors.primary : const Color(0xFFFF8A3D),
                     size: 21.sp,
                   ),
                 ),
-
                 SizedBox(width: 10.w),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -868,7 +1111,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-
                 GestureDetector(
                   onTap: () => Get.back(),
                   child: Icon(
@@ -906,31 +1148,26 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         reausabletext(
-                          isZone
-                              ? context.l10n.safeZone_activeTitle
-                              : context.l10n.safeRoute_activeTitle,
-                          fontsize: 9,
-                          color: Colors.grey.shade600,
-                          fontweight: FontWeight(600)
-                        ),
-
+                            isZone
+                                ? context.l10n.safeZone_activeTitle
+                                : context.l10n.safeRoute_activeTitle,
+                            fontsize: 9,
+                            color: Colors.grey.shade600,
+                            fontweight: FontWeight(600)),
                         SizedBox(height: 2.h),
-
                         reausabletext(
-                          isZone
-                              ? "Chembur Zone"
-                              : "Mumbai Delivery Route",
+                          isZone ? "Chembur Zone" : "Mumbai Delivery Route",
                           fontsize: 13,
                           fontfamily: FontFamily.interSemiBold,
                           color: Colors.black,
                         ),
-
                         SizedBox(height: 2.h),
-
                         reausabletext(
                           isZone
-                              ? context.l10n.safeZone_activeDetails("500 m", "Chembur, Mumbai")
-                              : context.l10n.safeRoute_activeDetails("12.5 km", "500 m"),
+                              ? context.l10n.safeZone_activeDetails(
+                                  "500 m", "Chembur, Mumbai")
+                              : context.l10n
+                                  .safeRoute_activeDetails("12.5 km", "500 m"),
                           fontsize: 9,
                           color: Colors.grey.shade600,
                           fontweight: FontWeight(600),
@@ -940,9 +1177,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   SizedBox(width: 6.w),
-
                   Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 9.w,
@@ -959,9 +1194,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       fontweight: FontWeight.w600,
                     ),
                   ),
-
                   SizedBox(width: 5.w),
-
                   Icon(
                     Icons.chevron_right,
                     color: Colors.grey.shade400,
@@ -973,7 +1206,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
           ),
 
           SizedBox(height: 12.h),
-
 
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 18.w),
@@ -990,7 +1222,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 Flexible(
                   child: GestureDetector(
                     onTap: () {},
@@ -1041,65 +1272,57 @@ class SafeAlertBottomSheet extends StatelessWidget {
               child: Column(
                 children: isZone
                     ? [
-                  _alertTile(
-                    name: "Rahul Verma",
-                    status: context.l10n.safeZone_exited,
-                    location: context.l10n
-                        .safeZone_nearOutsideZone("Ghatkopar", "Chembur Zone"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 32)),
-                    ago: context.l10n.common_minutesAgo(2),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=12",
-                    isZone: true,
-                  ),
-
-                  Divider(
-                    height: 1,
-                    color: SafeColors.border,
-                  ),
-
-                  _alertTile(
-                    name: "Aamir Khan",
-                    status: context.l10n.safeZone_exited,
-                    location: context.l10n
-                        .safeZone_outsideZone("Vikhroli", "Chembur Zone"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 45)),
-                    ago: context.l10n.common_minutesAgo(5),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=13",
-                    isZone: true,
-                  ),
-                ]
+                        _alertTile(
+                          name: "Rahul Verma",
+                          status: context.l10n.safeZone_exited,
+                          location: context.l10n.safeZone_nearOutsideZone(
+                              "Ghatkopar", "Chembur Zone"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 32)),
+                          ago: context.l10n.common_minutesAgo(2),
+                          avatar: "https://i.pravatar.cc/150?img=12",
+                          isZone: true,
+                        ),
+                        Divider(
+                          height: 1,
+                          color: SafeColors.border,
+                        ),
+                        _alertTile(
+                          name: "Aamir Khan",
+                          status: context.l10n.safeZone_exited,
+                          location: context.l10n
+                              .safeZone_outsideZone("Vikhroli", "Chembur Zone"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 45)),
+                          ago: context.l10n.common_minutesAgo(5),
+                          avatar: "https://i.pravatar.cc/150?img=13",
+                          isZone: true,
+                        ),
+                      ]
                     : [
-                  _alertTile(
-                    name: "Aamir Khan",
-                    status: context.l10n.safeRoute_deviated,
-                    location: context.l10n
-                        .safeRoute_deviationAt("Vikhroli", "780 m"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 45)),
-                    ago: context.l10n.common_minutesAgo(3),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=13",
-                    isZone: false,
-                  ),
-
-                  Divider(
-                    height: 1,
-                    color: SafeColors.border,
-                  ),
-
-                  _alertTile(
-                    name: "Sameer Shaikh",
-                    status: context.l10n.safeRoute_deviated,
-                    location: context.l10n
-                        .safeRoute_deviationAt("Kurla", "650 m"),
-                    time: appTime(DateTime(2000, 1, 1, 16, 32)),
-                    ago: context.l10n.common_minutesAgo(6),
-                    avatar:
-                    "https://i.pravatar.cc/150?img=15",
-                    isZone: false,
-                  ),
-                ],
+                        _alertTile(
+                          name: "Aamir Khan",
+                          status: context.l10n.safeRoute_deviated,
+                          location: context.l10n
+                              .safeRoute_deviationAt("Vikhroli", "780 m"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 45)),
+                          ago: context.l10n.common_minutesAgo(3),
+                          avatar: "https://i.pravatar.cc/150?img=13",
+                          isZone: false,
+                        ),
+                        Divider(
+                          height: 1,
+                          color: SafeColors.border,
+                        ),
+                        _alertTile(
+                          name: "Sameer Shaikh",
+                          status: context.l10n.safeRoute_deviated,
+                          location: context.l10n
+                              .safeRoute_deviationAt("Kurla", "650 m"),
+                          time: appTime(DateTime(2000, 1, 1, 16, 32)),
+                          ago: context.l10n.common_minutesAgo(6),
+                          avatar: "https://i.pravatar.cc/150?img=15",
+                          isZone: false,
+                        ),
+                      ],
               ),
             ),
           ),
@@ -1135,13 +1358,10 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       size: 19.sp,
                     ),
                   ),
-
                   SizedBox(width: 10.w),
-
                   Expanded(
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         reausabletext(
@@ -1150,9 +1370,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                           fontfamily: FontFamily.interSemiBold,
                           color: Colors.black,
                         ),
-
                         SizedBox(height: 1.h),
-
                         reausabletext(
                           isZone
                               ? context.l10n.safeZone_alertSettingsDesc
@@ -1166,7 +1384,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   Icon(
                     Icons.chevron_right,
                     color: Colors.grey.shade400,
@@ -1201,15 +1418,11 @@ class SafeAlertBottomSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      isZone
-                          ? Icons.shield_outlined
-                          : Icons.route_outlined,
+                      isZone ? Icons.shield_outlined : Icons.route_outlined,
                       color: Colors.white,
                       size: 17.sp,
                     ),
-
                     SizedBox(width: 7.w),
-
                     Flexible(
                       child: AutoFitText(
                         isZone
@@ -1229,8 +1442,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
           ),
 
           SizedBox(
-            height:
-            MediaQuery.of(context).padding.bottom + 10.h,
+            height: MediaQuery.of(context).padding.bottom + 10.h,
           ),
         ],
       ),
@@ -1261,7 +1473,6 @@ class SafeAlertBottomSheet extends StatelessWidget {
                 radius: 20.r,
                 backgroundImage: NetworkImage(avatar),
               ),
-
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -1269,9 +1480,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                   width: 15.w,
                   height: 15.w,
                   decoration: BoxDecoration(
-                    color: isZone
-                        ? Colors.red
-                        : const Color(0xFFFF8A3D),
+                    color: isZone ? Colors.red : const Color(0xFFFF8A3D),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: Colors.white,
@@ -1279,9 +1488,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                     ),
                   ),
                   child: Icon(
-                    isZone
-                        ? Icons.priority_high
-                        : Icons.alt_route,
+                    isZone ? Icons.priority_high : Icons.alt_route,
                     color: Colors.white,
                     size: 9.sp,
                   ),
@@ -1304,18 +1511,14 @@ class SafeAlertBottomSheet extends StatelessWidget {
                   fontfamily: FontFamily.interSemiBold,
                   color: Colors.black,
                 ),
-
                 SizedBox(height: 1.h),
-
                 reausabletext(
                   status,
                   fontsize: 10,
                   color: Colors.red,
                   fontweight: FontWeight.w600,
                 ),
-
                 SizedBox(height: 1.h),
-
                 Row(
                   children: [
                     Icon(
@@ -1323,9 +1526,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                       size: 11.sp,
                       color: Colors.grey.shade600,
                     ),
-
                     SizedBox(width: 2.w),
-
                     Flexible(
                       child: reausabletext(
                         location,
@@ -1354,9 +1555,7 @@ class SafeAlertBottomSheet extends StatelessWidget {
                 fontsize: 10,
                 color: Colors.grey.shade600,
               ),
-
               SizedBox(height: 1.h),
-
               reausabletext(
                 ago,
                 fontsize: 9,

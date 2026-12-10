@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/Core/util/chat_navigation.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:flutter/material.dart';
@@ -28,28 +29,9 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen> {
   late final NotificationController controller;
 
-  List<Map<String, dynamic>> get filters => [
-    {
-      "title": appL10n.notifications_filterAll,
-      "value": "all",
-    },
-    {
-      "title": appL10n.notifications_filterUnread,
-      "value": "unread",
-    },
-    {
-      "title": appL10n.notifications_filterChats,
-      "value": "chat",
-    },
-    {
-      "title": appL10n.notifications_filterCalls,
-      "value": "call",
-    },
-  ];
-
-  final Color bgColor = const Color(0xffFAFAFF);
-  final Color textDark = const Color(0xff12113A);
-  final Color primaryPurple = const Color(0xff5736F5);
+  final Color bgColor = const Color(0xffFFFFFF);
+  final Color textDark = const Color(0xff17142B);
+  final Color primaryPurple = const Color(0xff4F2BFF);
 
 
   @override
@@ -68,214 +50,172 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        elevation: 0,
-        centerTitle: false,
-        automaticallyImplyLeading: false,
-        backgroundColor: bgColor,
-        titleSpacing: 0,
-        title: Padding(
-          padding: EdgeInsets.only(left: 8.w),
-          child: Row(
-            children: [
-              AppBackButton(onTap: () => Navigator.pop(context)),
-              SizedBox(width: 4.w),
-              Text(
-                context.l10n.notifications_title,
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      backgroundColor: primaryPurple,
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(height: 10.h),
-          _buildFilterTabs(),
-          SizedBox(height: 16.h),
+          _buildPurpleHeader(context),
           Expanded(
-            child: Obx(() {
-              // Skeleton only when there is nothing to show yet: cached /
-              // earlier notifications stay visible while refreshing (doc 07).
-              if (controller.isLoading.value &&
-                  controller.filteredNotifications.isEmpty) {
-                return const _NotificationSkeletonList();
-              }
+            child: Container(
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
+              ),
+              child: Obx(() {
+                // Skeleton only when there is nothing to show yet: cached /
+                // earlier notifications stay visible while refreshing (doc 07).
+                if (controller.isLoading.value &&
+                    controller.filteredNotifications.isEmpty) {
+                  return const _NotificationSkeletonList();
+                }
 
-              if (controller.responseError.value.isNotEmpty &&
-                  controller.filteredNotifications.isEmpty) {
-                return LostinternetConnection(
-                  retry: controller.refreshNotifications,
-                  messgae: controller.responseError.value,
-                );
-              }
+                if (controller.responseError.value.isNotEmpty &&
+                    controller.filteredNotifications.isEmpty) {
+                  return LostinternetConnection(
+                    retry: controller.refreshNotifications,
+                    messgae: controller.responseError.value,
+                  );
+                }
 
-              if (controller.filteredNotifications.isEmpty) {
-                return RefreshIndicator(
+                if (controller.filteredNotifications.isEmpty) {
+                  return RefreshIndicator(
+                    color: primaryPurple,
+                    onRefresh: controller.refreshNotifications,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: 300.h,
+                          child: _emptyWidget(),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final list = RefreshIndicator(
                   color: primaryPurple,
                   onRefresh: controller.refreshNotifications,
-                  child: ListView(
+                  child: ListView.separated(
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                     physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      SizedBox(
-                        height: 300.h,
-                        child: _emptyWidget(),
-                      ),
-                    ],
+                    itemCount: controller.filteredNotifications.length,
+                    separatorBuilder: (_, __) => const Divider(
+                      height: 1,
+                      color: Color(0xffF0EFF5),
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = controller.filteredNotifications[index];
+                      return _buildNotificationCard(item);
+                    },
                   ),
                 );
-              }
-
-              final list = RefreshIndicator(
-                color: primaryPurple,
-                onRefresh: controller.refreshNotifications,
-                child: ListView.separated(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16.w,
-                    vertical: 4.h,
-                  ),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: controller.filteredNotifications.length,
-                  separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                  itemBuilder: (context, index) {
-                    final item = controller.filteredNotifications[index];
-
-                    return _buildNotificationCard(item);
-                  },
-                ),
-              );
-              if (!controller.refreshFailed.value) return list;
-              return Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 6.h),
-                    child: ChatRefreshFailedBar(
-                      visible: true,
-                      onRetry: controller.refreshNotifications,
+                if (!controller.refreshFailed.value) return list;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+                      child: ChatRefreshFailedBar(
+                        visible: true,
+                        onRetry: controller.refreshNotifications,
+                      ),
                     ),
-                  ),
-                  Expanded(child: list),
-                ],
-              );
-            }),
+                    Expanded(child: list),
+                  ],
+                );
+              }),
+            ),
           ),
         ],
       ),
-      bottomNavigationBar: Obx(() {
-        if ((controller.isLoading.value &&
-                controller.filteredNotifications.isEmpty) ||
-            (controller.responseError.value.isNotEmpty &&
-                controller.filteredNotifications.isEmpty)) {
-          return const SizedBox.shrink();
-        }
-
-        return SafeArea(
-          child: GestureDetector(
-            onTap: () async {
-              await controller.clearAllNotifications();
-
-              controller.selectedFilter.value = "all";
-              controller.applyFilter();
-            },
-            child: Container(
-              margin: EdgeInsets.fromLTRB(
-                16.w,
-                8.h,
-                16.w,
-                12.h,
-              ),
-              padding: EdgeInsets.symmetric(
-                vertical: 12.h,
-              ),
-              decoration: BoxDecoration(
-                color: primaryPurple.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.delete_outline_rounded,
-                    color: primaryPurple,
-                    size: 18.sp,
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    context.l10n.notifications_clearAll,
-                    style: TextStyle(
-                      color: primaryPurple,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      }),
     );
   }
 
-  Widget _buildFilterTabs() {
-    return SizedBox(
-      height: 33.h,
-      child: ListView.separated(
-        padding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-        ),
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: filters.length,
-        separatorBuilder: (_, __) => SizedBox(width: 10.w),
-        itemBuilder: (context, index) {
-          final filter = filters[index];
-
-          return Obx(() {
-            final isSelected =
-                controller.selectedFilter.value == filter["value"];
-
-            return GestureDetector(
-              onTap: () {
-                controller.selectedFilter.value = filter["value"];
-
-                controller.applyFilter();
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.center,
-                padding: EdgeInsets.symmetric(
-                  horizontal: 24.w,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected ? primaryPurple : Colors.white,
-                  borderRadius: BorderRadius.circular(24.r),
-                  border: Border.all(
-                    color: isSelected
-                        ? Colors.transparent
-                        : Colors.grey.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  filter["title"],
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : textDark,
+  Widget _buildPurpleHeader(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
+        child: Row(
+          children: [
+            Material(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12.r),
+              child: InkWell(
+                onTap: () => Navigator.pop(context),
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 38.w,
+                  height: 38.w,
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                    size: 20.sp,
                   ),
                 ),
               ),
-            );
-          });
-        },
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                context.l10n.notifications_title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+            Obx(() {
+              final hideClear = (controller.isLoading.value &&
+                      controller.filteredNotifications.isEmpty) ||
+                  (controller.responseError.value.isNotEmpty &&
+                      controller.filteredNotifications.isEmpty);
+              if (hideClear) return const SizedBox.shrink();
+              return Material(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12.r),
+                child: InkWell(
+                  onTap: () async {
+                    await controller.clearAllNotifications();
+                    controller.selectedFilter.value = "all";
+                    controller.applyFilter();
+                  },
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 8.h,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.white,
+                          size: 16.sp,
+                        ),
+                        SizedBox(width: 5.w),
+                        const Text(
+                          'Clear all',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -297,15 +237,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
         itemType == "video_call" ||
         itemType == "group_call";
 
-    IconData leadingIcon = Icons.notifications;
-    Color iconColor = primaryPurple;
-    Color iconBgColor = primaryPurple.withOpacity(0.1);
+    IconData leadingIcon = Icons.notifications_none_rounded;
+    Color iconColor = isUnread ? primaryPurple : const Color(0xff3B3753);
+    Color iconBgColor =
+        isUnread ? const Color(0xffEEEAFF) : const Color(0xffF3F2F8);
     String? profileImage;
 
     if (screenName == "chatScreen" || itemType == "chat") {
       leadingIcon = Icons.chat_bubble_outline_rounded;
-      iconColor = primaryPurple;
-      iconBgColor = primaryPurple.withOpacity(0.1);
+      iconColor = isUnread ? primaryPurple : const Color(0xff3B3753);
+      iconBgColor =
+          isUnread ? const Color(0xffEEEAFF) : const Color(0xffF3F2F8);
 
       final memberData = data?["memberData"];
       if (memberData is Map) {
@@ -315,8 +257,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
     else if (screenName == "groupChatScreen" && !isCallType) {
       leadingIcon = Icons.people_alt_outlined;
-      iconColor = primaryPurple;
-      iconBgColor = primaryPurple.withOpacity(0.1);
+      iconColor = isUnread ? primaryPurple : const Color(0xff3B3753);
+      iconBgColor =
+          isUnread ? const Color(0xffEEEAFF) : const Color(0xffF3F2F8);
 
       profileImage = data?["groupImage"]?.toString() ??
           data?["groupData"]?["groupImage"]?.toString() ??
@@ -589,19 +532,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
             memberData.chatId = chatId;
 
             AppLog.d("Notification chatId => $chatId");
-            Get.toNamed(
-              Routes.chatScreen,
-              arguments: {
-                "userData": memberData,
-                "groupName": "Test",
-                "chatId": chatId,
-                "type": "chatScreen",
-              },
-            );
+            await ChatNavigation.openPrivateChat({
+              "userData": memberData,
+              "groupName": "",
+              "chatId": chatId,
+              "type": "chatScreen",
+              "chatType": "private",
+            });
           }
           else if (notificationData["screen_name"] == "groupChatScreen") {
             final groupId = int.tryParse(
-              item.groupId?.toString() ?? "",
+              (item.groupId ?? notificationData["groupId"] ?? "")?.toString() ?? "",
             );
 
             if (groupId == null) {
@@ -609,66 +550,31 @@ class _NotificationScreenState extends State<NotificationScreen> {
               return;
             }
 
-            Get.toNamed(
-              Routes.groupChatScreen,
-              arguments: {
-                "groupId": groupId.toString(),
-                "groupName": notificationData["groupName"]?.toString() ?? "",
-                "groupImage": notificationData["groupImage"]?.toString() ?? "",
-              },
-            );
+            await ChatNavigation.openGroupChat({
+              "groupId": groupId.toString(),
+              "groupName": notificationData["groupName"]?.toString() ?? "",
+              "groupImage": notificationData["groupImage"]?.toString() ?? "",
+            });
           }
         } catch (e) {
           AppLog.d("Notification Navigation Error => $e");
         }
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        padding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical: 12.h,
-        ),
-        decoration: BoxDecoration(
-          gradient: isUnread
-              ? const LinearGradient(
-            colors: [
-              Color(0xffF5F2FF),
-              Color(0xffFFFFFF),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          )
-              : null,
-          color: isUnread ? null : Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isUnread
-                ? primaryPurple.withOpacity(0.22)
-                : Colors.grey.withOpacity(0.10),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isUnread
-                  ? primaryPurple.withOpacity(0.06)
-                  : Colors.black.withOpacity(0.02),
-              blurRadius: isUnread ? 14 : 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 14.h),
+        color: Colors.white,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 48.w,
-              height: 48.w,
+              width: 44.w,
+              height: 44.w,
               decoration: BoxDecoration(
                 color: iconBgColor,
-                borderRadius: BorderRadius.circular(14.r),
+                borderRadius: BorderRadius.circular(12.r),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14.r),
+                borderRadius: BorderRadius.circular(12.r),
                 child: profileImage != null && profileImage.isNotEmpty
                     ? Image.network(
                   profileImage.startsWith("http://") ||
@@ -680,87 +586,75 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     return Icon(
                       leadingIcon,
                       color: iconColor,
-                      size: 22.sp,
+                      size: 21.sp,
                     );
                   },
                 )
                     : Icon(
                   leadingIcon,
                   color: iconColor,
-                  size: 22.sp,
+                  size: 21.sp,
                 ),
               ),
             ),
-            SizedBox(width: 14.w),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: 2.h),
-                  Text(
-                    item?.title ?? appL10n.notifications_loadingDetails,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: isUnread ? FontWeight.w800 : FontWeight.w700,
-                      color: textDark,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item?.title ?? appL10n.notifications_loadingDetails,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            color: textDark,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Text(
+                        controller.formatTime(
+                          item.createdAt ?? "",
+                        ),
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xff5E5A73),
+                        ),
+                      ),
+                      if (isUnread) ...[
+                        SizedBox(width: 6.w),
+                        Container(
+                          width: 7.w,
+                          height: 7.w,
+                          decoration: BoxDecoration(
+                            color: primaryPurple,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  SizedBox(height: 6.h),
+                  SizedBox(height: 3.h),
                   Text(
                     item?.body ?? appL10n.notifications_loadingDetails,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.sp,
-                      color: const Color(0xff6A6A8B),
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
+                      fontSize: 12.5.sp,
+                      color: const Color(0xff5E5A73),
+                      fontWeight: FontWeight.w400,
+                      height: 1.38,
                     ),
                   ),
                 ],
               ),
-            ),
-            SizedBox(width: 10.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                SizedBox(height: 4.h),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      controller.formatTime(
-                        item.createdAt ?? "",
-                      ),
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xff6A6A8B),
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    if (isUnread)
-                      Container(
-                        width: 8.w,
-                        height: 8.w,
-                        decoration: BoxDecoration(
-                          color: primaryPurple,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: primaryPurple.withOpacity(0.35),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      SizedBox(width: 8.w),
-                  ],
-                ),
-              ],
             ),
           ],
         ),
@@ -809,13 +703,13 @@ class _NotificationSkeletonList extends StatelessWidget {
     return Skeletonizer(
       enabled: true,
       child: ListView.separated(
-        padding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical: 4.h,
-        ),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: 8,
-        separatorBuilder: (_, __) => SizedBox(height: 12.h),
+        itemCount: 6,
+        separatorBuilder: (_, __) => const Divider(
+          height: 1,
+          color: Color(0xffF0EFF5),
+        ),
         itemBuilder: (_, __) {
           return const _NotificationSkeletonCard();
         },
@@ -829,68 +723,53 @@ class _NotificationSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 16.w,
-        vertical: 12.h,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Colors.grey.withOpacity(0.10),
-        ),
-      ),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 14.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 48.w,
-            height: 48.w,
+            width: 44.w,
+            height: 44.w,
             decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(14.r),
+              color: const Color(0xffF3F2F8),
+              borderRadius: BorderRadius.circular(12.r),
             ),
           ),
-          SizedBox(width: 14.w),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 2.h),
-                Text(
-                  "Loading notification",
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        "Loading notification title",
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    Text(
+                      "1 hour ago",
+                      style: TextStyle(fontSize: 11.5.sp),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 6.h),
+                SizedBox(height: 4.h),
                 Text(
-                  "Loading notification details",
+                  "Loading notification details line one and line two",
                   maxLines: 2,
                   style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                SizedBox(height: 6.h),
-                Text(
-                  "Loading notification details",
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
-            ),
-          ),
-          SizedBox(width: 10.w),
-          Text(
-            "...",
-            style: TextStyle(
-              fontSize: 11.sp,
             ),
           ),
         ],

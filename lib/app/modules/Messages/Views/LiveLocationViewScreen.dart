@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -72,7 +74,7 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
           position: LatLng(_currentLocation.latitude, _currentLocation.longitude),
           icon: BitmapDescriptor.defaultMarkerWithHue(themeHue),
           infoWindow: InfoWindow(
-            title: widget.senderName ?? "Live Location",
+            title: widget.senderName ?? appL10n.chat_liveLocation,
             snippet: _currentLocation.address ?? _currentLocation.locationName,
           ),
         ),
@@ -83,7 +85,9 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
   Widget build(BuildContext context) {
     final displayName = widget.senderName?.trim().isNotEmpty == true
         ? widget.senderName!
-        : (widget.isSentByMe ? "You" : "Contact");
+        : (widget.isSentByMe
+            ? context.l10n.common_you
+            : context.l10n.chat_previewContact);
 
     final image = widget.senderImage ?? "";
     final imageUrl = image.startsWith('http://') || image.startsWith('https://')
@@ -103,11 +107,11 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
           children: [
             CircleAvatar(
               radius: 18.r,
-              backgroundColor: Colors.white24,
+              backgroundColor: Colors.grey.shade200,
               backgroundImage:
                   image.isNotEmpty ? CachedNetworkImageProvider(imageUrl) : null,
               child: image.isEmpty
-                  ? Icon(Icons.person, color: Colors.white, size: 20.sp)
+                  ? DefaultProfileAvatar(size: 36.r, iconSize: 20.sp)
                   : null,
             ),
             SizedBox(width: 12.w),
@@ -127,7 +131,7 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
                   ),
                   Text(
                     _isEnded
-                        ? "Live location ended"
+                        ? context.l10n.chat_liveLocationEnded
                         : _currentLocation.liveUntilText,
                     style: TextStyle(
                       fontSize: 11.5.sp,
@@ -201,8 +205,8 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
                             children: [
                               Text(
                                 _isEnded
-                                    ? "Live location ended"
-                                    : "Live location active",
+                                    ? context.l10n.chat_liveLocationEnded
+                                    : context.l10n.chat_liveLocationActive,
                                 style: TextStyle(
                                   fontSize: 15.sp,
                                   fontWeight: FontWeight.w700,
@@ -271,7 +275,7 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
                               ),
                               onPressed: _openDirections,
                               icon: const Icon(Icons.directions, size: 18),
-                              label: const Text("Directions"),
+                              label: Text(context.l10n.chat_directions),
                             ),
                           ),
                         ),
@@ -294,7 +298,7 @@ class _LiveLocationViewScreenState extends State<LiveLocationViewScreen> {
                                   Get.back();
                                 },
                                 icon: const Icon(Icons.stop_rounded, size: 18),
-                                label: const Text("Stop sharing"),
+                                label: Text(context.l10n.chat_stopSharing),
                               ),
                             ),
                           ),

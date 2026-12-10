@@ -2,6 +2,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -54,9 +55,9 @@ class ContactBubbleWidget extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 22.r,
-                child: const Icon(Icons.person),
+              DefaultProfileAvatar(
+                size: 44.r,
+                iconSize: 22.r,
               ),
               SizedBox(width: 10.w),
               Expanded(

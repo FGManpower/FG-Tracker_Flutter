@@ -2,8 +2,10 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
 
 /// Which chat screen is open right now. Used so messages arriving in the open
 /// chat are marked read immediately, and so the chat list doesn't show an
@@ -44,6 +46,7 @@ class ActiveChatTracker {
   static void openGroup(int groupId) {
     _groupId = groupId;
     _syncNative();
+    ChatNotificationManager.clearForChat(isGroup: true, groupId: groupId);
   }
 
   static void closeGroup(int groupId) {
@@ -58,6 +61,11 @@ class ActiveChatTracker {
       _privateChatId = chatId;
     }
     _syncNative();
+    ChatNotificationManager.clearForChat(
+      isGroup: false,
+      chatId: _privateChatId,
+      peerUserId: peerUserId,
+    );
   }
 
   static void setPrivateChatId(String peerUserId, String chatId) {
@@ -65,6 +73,13 @@ class ActiveChatTracker {
       _privateChatId = chatId;
     }
     _syncNative();
+    if (chatId.isNotEmpty && chatId != 'null') {
+      ChatNotificationManager.clearForChat(
+        isGroup: false,
+        chatId: chatId,
+        peerUserId: peerUserId,
+      );
+    }
   }
 
   static void closePrivate(String peerUserId) {
@@ -93,6 +108,7 @@ class ActiveChatTracker {
         'peerId': _privatePeerId,
         'myUserId': myUserId,
         'walkieGroupId': _walkieGroupId,
+        'apiBaseUrl': ConstRes.aBaseUrl,
       }).catchError((_) => null);
     } catch (_) {}
   }

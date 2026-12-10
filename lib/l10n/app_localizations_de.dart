@@ -665,127 +665,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get call_allContacts => 'Alle Kontakte';
 
   @override
-  String get call_alreadyInCall => 'Sie sind bereits in einem Anruf';
-
-  @override
-  String get call_permMicTitle => 'Mikrofon erlauben';
-
-  @override
-  String get call_permMicBody =>
-      'Die andere Person muss Sie hören. Erlauben Sie das Mikrofon, um Anrufe zu tätigen und anzunehmen.';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'Der Mikrofonzugriff ist für FG Tracker deaktiviert. Öffnen Sie die Einstellungen, aktivieren Sie das Mikrofon und kehren Sie dann zurück.';
-
-  @override
-  String get call_permCameraTitle => 'Kamera ist aus';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'Der Kamerazugriff ist für FG Tracker deaktiviert. Starten Sie jetzt einen Sprachanruf oder aktivieren Sie die Kamera in den Einstellungen.';
-
-  @override
-  String get call_permCameraMidCallBody =>
-      'Der Kamerazugriff ist deaktiviert. Aktivieren Sie die Kamera in den Einstellungen, um Video zu teilen. Ihr Anruf läuft weiter.';
-
-  @override
-  String get call_permVoiceInstead => 'Stattdessen Sprachanruf starten';
-
-  @override
-  String get call_permMicNeededToAnswer =>
-      'Zum Annehmen von Anrufen wird Mikrofonzugriff benötigt';
-
-  @override
-  String get call_permCameraOffChip => 'Kamera aus · Erlauben';
-
-  @override
-  String get call_permRingBanner =>
-      'Eingehende Anrufe klingeln eventuell nicht';
-
-  @override
-  String get call_permAnswerReadyTitle => 'Bereit für eingehende Anrufe';
-
-  @override
-  String get call_permAnswerReadyBody =>
-      'Erlauben Sie jetzt das Mikrofon, damit Sie Anrufe auch vom Sperrbildschirm annehmen können.';
-
-  @override
-  String get call_onAnotherCall => 'In einem anderen Anruf';
-
-  @override
-  String call_remoteMuted(String name) {
-    return '$name hat stummgeschaltet';
-  }
-
-  @override
-  String get call_videoPaused => 'Video pausiert';
-
-  @override
-  String get call_poorConnection => 'Schlechte Verbindung';
-
-  @override
-  String get call_goodConnection => 'Gute Verbindung';
-
-  @override
-  String get call_poorConnectionTip =>
-      'Schlechte Verbindung. Schalten Sie Ihre Kamera aus, um besser zu hören.';
-
-  @override
-  String get call_endNoAnswer => 'Keine Antwort';
-
-  @override
-  String get call_endDeclined => 'Anruf abgelehnt';
-
-  @override
-  String get call_endUnavailable => 'Nicht erreichbar';
-
-  @override
-  String get call_endConnectionLost => 'Verbindung verloren';
-
-  @override
-  String get call_callAgain => 'Erneut anrufen';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name ruft an…';
-  }
-
-  @override
-  String get call_endAndAccept => 'Beenden & annehmen';
-
-  @override
-  String get call_end => 'Beenden';
-
-  @override
-  String get call_secureCallLabel => 'FG Tracker-Anruf';
-
-  @override
-  String get call_audioCallBrand => 'FG TRACKER AUDIOANRUF';
-
-  @override
-  String get call_videoCallBrand => 'FG TRACKER VIDEOANRUF';
-
-  @override
-  String get call_isCallingYou => 'ruft dich an…';
-
-  @override
-  String get call_isVideoCallingYou => 'ruft dich per Video an…';
-
-  @override
-  String get call_callBack => 'Zurückrufen';
-
-  @override
-  String get call_onHold => 'Gehalten';
-
-  @override
   String get call_allowAccess => 'Zugriff erlauben';
+
+  @override
+  String get call_alreadyInCall => 'Sie sind bereits in einem Anruf';
 
   @override
   String get call_answer => 'Antworten';
 
   @override
+  String get call_audioCallBrand => 'FG TRACKER AUDIOANRUF';
+
+  @override
   String get call_audioOutput => 'Audioausgabe';
+
+  @override
+  String get call_callAgain => 'Erneut anrufen';
+
+  @override
+  String get call_callBack => 'Zurückrufen';
 
   @override
   String get call_callFrom => 'Anruf von';
@@ -999,7 +897,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get call_earpiece => 'Hörmuschel';
 
   @override
+  String get call_end => 'Beenden';
+
+  @override
+  String get call_endAndAccept => 'Beenden & annehmen';
+
+  @override
   String get call_endCall => 'Anruf beenden';
+
+  @override
+  String get call_endConnectionLost => 'Verbindung verloren';
+
+  @override
+  String get call_endDeclined => 'Anruf abgelehnt';
+
+  @override
+  String get call_endNoAnswer => 'Keine Antwort';
+
+  @override
+  String get call_endUnavailable => 'Nicht erreichbar';
 
   @override
   String get call_ended => 'Beendet';
@@ -1027,6 +943,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'Anruf fehlgeschlagen';
+
+  @override
+  String get call_goodConnection => 'Gute Verbindung';
 
   @override
   String get call_groupBadge => 'Gruppe';
@@ -1141,6 +1060,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get call_inviteToApp => 'Zu FG Tracker einladen';
+
+  @override
+  String get call_isCallingYou => 'ruft dich an…';
+
+  @override
+  String get call_isVideoCallingYou => 'ruft dich per Video an…';
 
   @override
   String get call_join => 'Beitreten';
@@ -1293,6 +1218,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get call_notifySent => 'Erfolgreich benachrichtigt';
 
   @override
+  String get call_onAnotherCall => 'In einem anderen Anruf';
+
+  @override
+  String get call_onHold => 'Gehalten';
+
+  @override
   String get call_ongoingChannelDescription =>
       'Hält den Anruf und die Bildschirmfreigabe aktiv';
 
@@ -1313,6 +1244,49 @@ class AppLocalizationsDe extends AppLocalizations {
   String get call_participants => 'Teilnehmer';
 
   @override
+  String get call_permAnswerReadyBody =>
+      'Erlauben Sie jetzt das Mikrofon, damit Sie Anrufe auch vom Sperrbildschirm annehmen können.';
+
+  @override
+  String get call_permAnswerReadyTitle => 'Bereit für eingehende Anrufe';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'Der Kamerazugriff ist für FG Tracker deaktiviert. Starten Sie jetzt einen Sprachanruf oder aktivieren Sie die Kamera in den Einstellungen.';
+
+  @override
+  String get call_permCameraMidCallBody =>
+      'Der Kamerazugriff ist deaktiviert. Aktivieren Sie die Kamera in den Einstellungen, um Video zu teilen. Ihr Anruf läuft weiter.';
+
+  @override
+  String get call_permCameraOffChip => 'Kamera aus · Erlauben';
+
+  @override
+  String get call_permCameraTitle => 'Kamera ist aus';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'Der Mikrofonzugriff ist für FG Tracker deaktiviert. Öffnen Sie die Einstellungen, aktivieren Sie das Mikrofon und kehren Sie dann zurück.';
+
+  @override
+  String get call_permMicBody =>
+      'Die andere Person muss Sie hören. Erlauben Sie das Mikrofon, um Anrufe zu tätigen und anzunehmen.';
+
+  @override
+  String get call_permMicNeededToAnswer =>
+      'Zum Annehmen von Anrufen wird Mikrofonzugriff benötigt';
+
+  @override
+  String get call_permMicTitle => 'Mikrofon erlauben';
+
+  @override
+  String get call_permRingBanner =>
+      'Eingehende Anrufe klingeln eventuell nicht';
+
+  @override
+  String get call_permVoiceInstead => 'Stattdessen Sprachanruf starten';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name teilt';
   }
@@ -1329,7 +1303,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get call_pleaseWait => 'Bitte warten';
 
   @override
+  String get call_poorConnection => 'Schlechte Verbindung';
+
+  @override
+  String get call_poorConnectionTip =>
+      'Schlechte Verbindung. Schalten Sie Ihre Kamera aus, um besser zu hören.';
+
+  @override
   String get call_recentCalls => 'Letzte Anrufe';
+
+  @override
+  String call_remoteMuted(String name) {
+    return '$name hat stummgeschaltet';
+  }
 
   @override
   String get call_resetZoom => 'Zoom zurücksetzen';
@@ -1381,6 +1367,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => 'Diese Woche';
+
+  @override
+  String get call_secureCallLabel => 'FG Tracker-Anruf';
 
   @override
   String get call_selectAll => 'Alle auswählen';
@@ -1572,6 +1561,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get call_video => 'Video';
+
+  @override
+  String get call_videoCallBrand => 'FG TRACKER VIDEOANRUF';
+
+  @override
+  String get call_videoPaused => 'Video pausiert';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name ruft an…';
+  }
 
   @override
   String get call_waitingForBroadcast => 'Warten auf Übertragungsstart';
@@ -2508,9 +2508,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chat_loadFailedTitle => 'Nachrichten konnten nicht geladen werden';
 
   @override
-  String get chat_refreshFailed => 'Aktualisierung fehlgeschlagen';
-
-  @override
   String get chat_locationFetchFailed =>
       'Dein Standort konnte nicht ermittelt werden. Bitte versuche es erneut.';
 
@@ -2671,6 +2668,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => 'Aufnahme fehlgeschlagen';
+
+  @override
+  String get chat_refreshFailed => 'Aktualisierung fehlgeschlagen';
 
   @override
   String get chat_removeMember => 'Mitglied entfernen';
@@ -4377,6 +4377,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get otpCharges_yourNumber => 'Ihre Nummer';
 
   @override
+  String get package_bannerAdsBadge => 'Verfügbar';
+
+  @override
+  String get package_bannerAdsHighlight1 =>
+      'Feste 7 Folien (nach Datum & Folie)';
+
+  @override
+  String get package_bannerAdsHighlight2 => 'Echtzeit-Slot-Verfügbarkeit';
+
+  @override
+  String get package_bannerAdsHighlight3 => 'Impressions- & Klick-Analysen';
+
+  @override
+  String get package_bannerAdsTagline =>
+      'Bewerben Sie Ihr Unternehmen auf den Startseiten-Folien 1–7';
+
+  @override
+  String get package_bannerAdsTitle => 'Bezahlte Bannerwerbung';
+
+  @override
   String get package_noPackages => 'Derzeit sind keine Pakete verfügbar.';
 
   @override
@@ -4947,6 +4967,202 @@ class AppLocalizationsDe extends AppLocalizations {
   String get safeRoute_title => 'Sichere Route';
 
   @override
+  String get safeRoute_activatedTitle => 'Sichere Route aktiviert';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • $deviation erlaubt';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor =>
+      'Erlaubter Korridor entlang der Route';
+
+  @override
+  String get safeRoute_allowedDeviation => 'Erlaubte Abweichung';
+
+  @override
+  String get safeRoute_best => 'Beste';
+
+  @override
+  String get safeRoute_clear => 'Löschen';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return 'Eine Warnung wird gesendet, wenn sich ein Mitglied mehr als $deviation von der gewählten Route entfernt.';
+  }
+
+  @override
+  String get safeRoute_createSubtitle =>
+      'Geführte Routeneinrichtung in 4 Schritten';
+
+  @override
+  String get safeRoute_createTitle => 'Sichere Route erstellen';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return 'Laden fehlgeschlagen: $error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes => 'Beste Routen werden gesucht...';
+
+  @override
+  String get safeRoute_fitRoute => 'Route anpassen';
+
+  @override
+  String get safeRoute_group => 'Gruppe';
+
+  @override
+  String get safeRoute_hide => 'Ausblenden';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps =>
+      'LIVE-VORSCHAU-ZUSAMMENFASSUNG';
+
+  @override
+  String get safeRoute_modeBike => 'Motorrad';
+
+  @override
+  String get safeRoute_modeCustom => 'Benutzerdefiniert';
+
+  @override
+  String get safeRoute_modeCycling => 'Radfahren';
+
+  @override
+  String get safeRoute_modeDriving => 'Fahren';
+
+  @override
+  String get safeRoute_modeWalking => 'Gehen';
+
+  @override
+  String get safeRoute_noAdminGroups =>
+      'Keine Admin-Gruppen gefunden. Erstelle zuerst eine Gruppe.';
+
+  @override
+  String get safeRoute_noMembersFound => 'Keine Mitglieder gefunden.';
+
+  @override
+  String get safeRoute_searchPlaceEmpty =>
+      'Nach Gebiet, Stadt, Bundesland, Land oder PLZ suchen';
+
+  @override
+  String get safeRoute_searchPlaceHint =>
+      'Gebiet, Stadt, Bundesland, Land oder PLZ suchen...';
+
+  @override
+  String get safeRoute_saving => 'Speichern...';
+
+  @override
+  String get safeRoute_selectDestination => 'Ziel auswählen';
+
+  @override
+  String get safeRoute_selectGroupCaps => 'GRUPPE FÜR ROUTE AUSWÄHLEN';
+
+  @override
+  String get safeRoute_selectGroupMsg =>
+      'Bitte wähle eine Gruppe aus, deren Admin du bist.';
+
+  @override
+  String get safeRoute_selectGroupTitle => 'Gruppe auswählen';
+
+  @override
+  String get safeRoute_selectMemberCaps => 'MITGLIED FÜR ROUTE AUSWÄHLEN';
+
+  @override
+  String get safeRoute_selectMemberMsg =>
+      'Bitte wähle ein Mitglied zur Überwachung aus.';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return 'MITGLIEDER IN GRUPPE AUSWÄHLEN ($count AUSGEWÄHLT)';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => 'Mitglied auswählen';
+
+  @override
+  String get safeRoute_selectRoute => 'Route auswählen';
+
+  @override
+  String get safeRoute_selectStartLocation => 'Startort auswählen';
+
+  @override
+  String get safeRoute_single => 'Einzeln';
+
+  @override
+  String get safeRoute_singleUser => 'Einzelner Benutzer';
+
+  @override
+  String get safeRoute_step2Of4 => 'SCHRITT 2 VON 4';
+
+  @override
+  String get safeRoute_stepAction => 'Aktion';
+
+  @override
+  String get safeRoute_stepCorridor => 'Korridor';
+
+  @override
+  String get safeRoute_stepRoute => 'Route';
+
+  @override
+  String get safeRoute_stepTarget => 'Ziel';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => 'Alarm-Auslöser';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc =>
+      'Benachrichtigt den Admin bei Abweichung von der Route';
+
+  @override
+  String get safeRoute_summaryMode => 'Modus';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance km • $minutes Min.';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => 'Route';
+
+  @override
+  String get safeRoute_summaryTarget => 'Ziel';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type: $target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return 'Karte antippen für Wegpunkte ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => 'Tippen, um Ziel auszuwählen';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers =>
+      'Tippen zum Auswählen & Mitglieder unten wählen';
+
+  @override
+  String get safeRoute_tapToSelectStart => 'Tippen, um Start auszuwählen';
+
+  @override
+  String get safeRoute_undo => 'Rückgängig';
+
+  @override
+  String get safeRoute_useCurrentLocation => 'Aktuellen Standort verwenden';
+
+  @override
+  String get safeRoute_zoomIn => 'Vergrößern';
+
+  @override
+  String get safeRoute_zoomOut => 'Verkleinern';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return 'Radius: $radius  •  Zentrum: $center';
   }
@@ -5183,6 +5399,58 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => 'Alle Mitglieder anzeigen';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return 'Verfolge dein Team und bleibe auf FG Tracker verbunden!\n\nFür Android herunterladen: $playStoreUrl\n\nFür iOS herunterladen: $appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => 'Freunde & Team über jede App einladen';
+
+  @override
+  String get share_appTitle => 'FG Tracker teilen';
+
+  @override
+  String get share_failed =>
+      'Teilen derzeit nicht möglich. Bitte erneut versuchen.';
+
+  @override
+  String get share_fileNotAvailable =>
+      'Die ausgewählte Datei ist nicht verfügbar oder nicht lesbar.';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return '$fileName überschreitet das Limit von $limitMb MB.';
+  }
+
+  @override
+  String get share_locationNotReady =>
+      'Aktueller Standort wird ermittelt, bitte gleich erneut versuchen.';
+
+  @override
+  String get share_loginRequiredToComplete =>
+      'Bitte melde dich an, um das Teilen abzuschließen.';
+
+  @override
+  String get share_noInternet =>
+      'Keine Internetverbindung. Bitte verbinden und erneut versuchen.';
+
+  @override
+  String get share_nothingToShare => 'Nichts zum Teilen verfügbar.';
+
+  @override
+  String get share_permissionDenied =>
+      'Zugriff auf die geteilte Datei verweigert.';
+
+  @override
+  String get share_sentSuccess => 'Erfolgreich geteilt';
+
+  @override
+  String get share_toTitle => 'Teilen mit';
+
+  @override
+  String get share_viaApps => 'Über Apps teilen';
 
   @override
   String get sheet_addGroupMember => 'Gruppenmitglied hinzufügen';
@@ -6786,6 +7054,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => 'Weitere Zahlungsmethoden';
+
+  @override
   String get walkiePlan_payAnnualPlan => 'Jahresplan';
 
   @override
@@ -6850,6 +7121,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get walkiePlan_payIntervalYear => 'Jahr';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return 'Kreditkarte ($network)';
   }
@@ -6879,6 +7153,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'UPI-Zahlung';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6963,6 +7242,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => 'Erneut versuchen';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => 'Debit- / Kreditkarte';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet =>
+      'Per digitaler Geldbörse bezahlen';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return 'Per NetBanking ($bank) bezahlen';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => 'Per UPI / QR bezahlen';
 
   @override
   String get walkiePlan_payViewPlanDetails => 'Plandetails anzeigen';
@@ -7078,6 +7372,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Transaktionen sind mit 256-Bit-SSL-Verschlüsselung geschützt.';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => 'Walkie-Talkie-Abonnement';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => 'Unterstützte Zahlungsarten';
 
   @override
@@ -7091,6 +7388,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get walkiePlan_razorpayVerifyFailed =>
       'Zahlungsüberprüfung fehlgeschlagen.';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => 'Safe-Route-Tarif';
 
   @override
   String get walkiePlan_seatAssignedSeat => 'Zugewiesener Platz';
@@ -8412,6 +8712,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get widget_seen => 'Gesehen';
 
   @override
+  String get safety_noCoordinatesYet => 'Noch keine Koordinaten';
+
+  @override
+  String get safeZone_changeLocationLabel => 'Standort ändern';
+
+  @override
+  String get safeZone_radiusMetersLabel => 'Radius (Meter)';
+
+  @override
+  String get safeZone_zoneActiveLabel => 'Zone aktiv';
+
+  @override
+  String get safety_liveMemberStatusCaps => 'LIVE-MITGLIEDERSTATUS';
+
+  @override
+  String get safeZone_searchAddressHint =>
+      'Gebiet, Adresse, Stadt oder PLZ suchen...';
+
+  @override
   String widget_seenCount(int count) {
     return '($count)';
   }
@@ -8426,4 +8745,2771 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'Benutzer';
+
+  @override
+  String get att_active => 'Aktiv';
+
+  @override
+  String get att_activePlan => 'Aktiver Plan';
+
+  @override
+  String get att_activeSchedules => 'Aktive\nZeitpläne';
+
+  @override
+  String att_allSeatsUsedMessage(int count) {
+    return 'Alle $count Plätze sind belegt. Kaufe unten zusätzliche Plätze oder deaktiviere ein Mitglied zum Ersetzen.';
+  }
+
+  @override
+  String get att_allowedRadius => 'Erlaubter Radius';
+
+  @override
+  String get att_amount => 'Betrag';
+
+  @override
+  String get att_amountPaid => 'Bezahlter Betrag';
+
+  @override
+  String get att_apply => 'Anwenden';
+
+  @override
+  String get att_assignMembers => 'Mitglieder zuweisen';
+
+  @override
+  String get att_assignMembersNow => 'Jetzt Mitglieder zuweisen';
+
+  @override
+  String get att_attendanceDays => 'Anwesenheits-\ntage';
+
+  @override
+  String get att_attendanceHistory => 'Anwesenheitsverlauf';
+
+  @override
+  String get att_attendancePlanExpired => 'Anwesenheitsplan abgelaufen';
+
+  @override
+  String get att_attendanceSubscription => 'Anwesenheits-Abo';
+
+  @override
+  String att_autoPostsMinEarly(int minutes) {
+    return 'Wird $minutes Min. früher automatisch gepostet';
+  }
+
+  @override
+  String get att_avgPresent => 'Ø\nAnwesend';
+
+  @override
+  String att_billingIntervalDuration(String interval, int months) {
+    return '$interval ($months Mon.)';
+  }
+
+  @override
+  String get att_cancelSchedule => 'Zeitplan abbrechen';
+
+  @override
+  String get att_cancelled => 'Abgebrochen';
+
+  @override
+  String get att_clearSearch => 'Suche löschen';
+
+  @override
+  String get att_confirmSafeZone => 'Sicherheitszone bestätigen';
+
+  @override
+  String att_couldNotLoadMembers(String error) {
+    return 'Mitglieder konnten nicht geladen werden: $error';
+  }
+
+  @override
+  String get att_couldNotStartTrial =>
+      'Testphase konnte nicht gestartet werden';
+
+  @override
+  String get att_couponCodeHint => 'Gutscheincode (optional)';
+
+  @override
+  String get att_couponDiscount => 'Gutscheinrabatt';
+
+  @override
+  String get att_dailyPolls => 'Tägliche Umfragen';
+
+  @override
+  String att_dayOfTotal(int current, int total) {
+    return 'Tag $current von $total';
+  }
+
+  @override
+  String att_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: '1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_distanceKm(int count) {
+    return '$count km';
+  }
+
+  @override
+  String att_distanceMeters(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String get att_ended => 'Beendet';
+
+  @override
+  String get att_endedHeader => 'BEENDET';
+
+  @override
+  String att_endedOn(String date) {
+    return 'beendet am $date';
+  }
+
+  @override
+  String get att_endsOn => 'Endet am';
+
+  @override
+  String get att_failed => 'Fehlgeschlagen';
+
+  @override
+  String get att_failedToLoadHistory => 'Verlauf konnte nicht geladen werden';
+
+  @override
+  String get att_failedToLoadMembers =>
+      'Mitglieder konnten nicht geladen werden';
+
+  @override
+  String get att_failedToLoadSchedules =>
+      'Zeitpläne konnten nicht geladen werden';
+
+  @override
+  String get att_failedToLoadSummary =>
+      'Zusammenfassung konnte nicht geladen werden';
+
+  @override
+  String att_fixedFieldCounts(String fixed, String field) {
+    return 'Fest: $fixed · Außendienst: $field';
+  }
+
+  @override
+  String get att_freeTrialAvailable => '7 Tage kostenlos testen verfügbar';
+
+  @override
+  String get att_go => 'Los';
+
+  @override
+  String att_goToMonth(String month) {
+    return 'Zu $month gehen';
+  }
+
+  @override
+  String get att_groupGrownBuySeats =>
+      'Gruppe gewachsen? Zusätzliche Plätze kaufen';
+
+  @override
+  String get att_locationNotFound => 'Standort nicht gefunden';
+
+  @override
+  String get att_locationNotFoundMessage =>
+      'Standort nicht gefunden. Versuche eine vollständigere Adresse oder setze einen Pin auf der Karte.';
+
+  @override
+  String get att_manageAttendanceSeats => 'Anwesenheitsplätze verwalten';
+
+  @override
+  String att_markedCount(int count) {
+    return '$count markiert';
+  }
+
+  @override
+  String get att_member => 'Mitglied';
+
+  @override
+  String get att_memberSeatsLabel => 'Mitgliederplätze:';
+
+  @override
+  String get att_memberSeatsUpdated => 'Mitgliederplätze aktualisiert!';
+
+  @override
+  String get att_memberSeatsUpdatedSuccess =>
+      'Mitgliederplätze erfolgreich aktualisiert!';
+
+  @override
+  String get att_monthly => 'Monatlich';
+
+  @override
+  String get att_monthlyReportEmptyHelper =>
+      'Monatliche Anwesenheitsstatistiken der Mitglieder erscheinen hier.';
+
+  @override
+  String get att_nextMonth => 'Nächster Monat';
+
+  @override
+  String att_noAttendanceInMonth(String month) {
+    return 'Keine Anwesenheit im $month';
+  }
+
+  @override
+  String get att_noGroupMembersPassed =>
+      'Keine Gruppenmitgliederliste übergeben.';
+
+  @override
+  String get att_noPackagesConfigured =>
+      'Noch keine Anwesenheitspakete konfiguriert.';
+
+  @override
+  String att_noReportInMonth(String month) {
+    return 'Kein Bericht im $month';
+  }
+
+  @override
+  String get att_noSchedulesYet => 'Noch keine Zeitpläne';
+
+  @override
+  String get att_oneMonth => '1 Monat';
+
+  @override
+  String get att_orderId => 'Bestell-ID';
+
+  @override
+  String get att_other => 'SONSTIGE';
+
+  @override
+  String get att_pause => 'Pausieren';
+
+  @override
+  String get att_paused => 'Pausiert';
+
+  @override
+  String att_payAndActivate(String amount) {
+    return '$amount zahlen & aktivieren';
+  }
+
+  @override
+  String get att_paymentCancelledOrFailed =>
+      'Zahlung abgebrochen oder fehlgeschlagen';
+
+  @override
+  String get att_paymentError => 'Zahlungsfehler';
+
+  @override
+  String get att_paymentFailed => 'Zahlung fehlgeschlagen';
+
+  @override
+  String get att_paymentSuccessful => 'Zahlung erfolgreich!';
+
+  @override
+  String get att_pickSafeZone => 'Sicherheitszone auswählen';
+
+  @override
+  String get att_plan => 'Plan';
+
+  @override
+  String att_planExpiredMessage(String planName, int seats) {
+    return 'Dein $planName-Plan ($seats Plätze) ist abgelaufen. Verlängere, um den Zugriff wiederherzustellen.';
+  }
+
+  @override
+  String get att_planNoLongerAvailable =>
+      'Plan nicht mehr verfügbar. Bitte wähle einen neuen Plan.';
+
+  @override
+  String get att_planRequired => 'Plan erforderlich';
+
+  @override
+  String get att_planUnavailable => 'Plan nicht verfügbar';
+
+  @override
+  String get att_pleasePurchasePlanFirst => 'Bitte kaufe zuerst einen Plan.';
+
+  @override
+  String get att_pollsGroupedByDayHelper =>
+      'In dieser Gruppe gepostete Umfragen erscheinen hier nach Tagen gruppiert.';
+
+  @override
+  String att_pollsSummary(int count, int liveCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Umfragen',
+      one: '1 Umfrage',
+    );
+    return '$_temp0 · $liveCount aktiv';
+  }
+
+  @override
+  String get att_presentDays => 'Anwesenheitstage';
+
+  @override
+  String get att_previousMonth => 'Vorheriger Monat';
+
+  @override
+  String att_pricePerMember(String price) {
+    return '$price / Mitglied';
+  }
+
+  @override
+  String get att_processing => 'Wird verarbeitet...';
+
+  @override
+  String get att_purchaseFailed => 'Kauf fehlgeschlagen';
+
+  @override
+  String att_renewSamePlanSeats(int seats) {
+    return 'Selben Plan verlängern ($seats Plätze)';
+  }
+
+  @override
+  String get att_resolvingAddress => 'Adresse wird ermittelt...';
+
+  @override
+  String get att_resume => 'Fortsetzen';
+
+  @override
+  String get att_retryPayment => 'Zahlung wiederholen';
+
+  @override
+  String get att_runningHeader => 'LAUFEND';
+
+  @override
+  String get att_saveSeatAssignments => 'Platzzuweisungen speichern';
+
+  @override
+  String get att_saving => 'Wird gespeichert...';
+
+  @override
+  String att_scheduleMarkedStatus(String status) {
+    return 'Zeitplan als $status markiert.';
+  }
+
+  @override
+  String get att_scheduleUpdated => 'Zeitplan aktualisiert';
+
+  @override
+  String get att_schedules => 'Zeitpläne';
+
+  @override
+  String get att_schedulesEmptyHelper =>
+      'Mehrtägige und monatliche Anwesenheitszeitpläne erscheinen hier.';
+
+  @override
+  String get att_searchAreaHint => 'Gebiet, Büroadresse, Stadt suchen...';
+
+  @override
+  String get att_seatLimitReached => 'Platzlimit erreicht';
+
+  @override
+  String att_seatLimitReachedTopup(int count) {
+    return 'Platzlimit ($count) erreicht. Lade unten Plätze auf.';
+  }
+
+  @override
+  String att_seatTopupDescription(int count) {
+    return 'Anwesenheitsplatz-Aufladung ($count Plätze)';
+  }
+
+  @override
+  String att_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Plätze',
+      one: '1 Platz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_seatsPurchased => 'Plätze gekauft';
+
+  @override
+  String get att_seatsUpdated => 'Plätze aktualisiert';
+
+  @override
+  String att_seatsUsedOfMax(int used, int max) {
+    return '$used / $max Plätze belegt';
+  }
+
+  @override
+  String att_selectPackageCurrency(String currency) {
+    return 'Paket auswählen ($currency)';
+  }
+
+  @override
+  String get att_selectedLocation => 'Ausgewählter Standort';
+
+  @override
+  String get att_startTrial => 'Testphase starten';
+
+  @override
+  String get att_startsOn => 'Beginnt am';
+
+  @override
+  String get att_status => 'Status';
+
+  @override
+  String get att_subscriptionActivated => 'Abo aktiviert';
+
+  @override
+  String get att_subscriptionActivatedMessage => 'Anwesenheits-Abo aktiviert!';
+
+  @override
+  String get att_subscriptionNowActive =>
+      'Dein Anwesenheits-Abo ist jetzt aktiv.';
+
+  @override
+  String att_subtotalSeats(int seats, String price) {
+    return 'Zwischensumme ($seats × $price)';
+  }
+
+  @override
+  String get att_tapMapOrDragPin =>
+      'Tippe auf die Karte oder ziehe den Pin, um den Standort anzupassen';
+
+  @override
+  String get att_topUp => 'Aufladen';
+
+  @override
+  String get att_totalPayable => 'Zu zahlender Gesamtbetrag';
+
+  @override
+  String get att_trialActivated => 'Testphase aktiviert';
+
+  @override
+  String get att_trialActivatedMessage =>
+      '7-tägige kostenlose Anwesenheits-Testphase aktiviert!';
+
+  @override
+  String get att_trialStartedMessage =>
+      '7-tägige kostenlose Anwesenheits-Testphase gestartet!';
+
+  @override
+  String get att_tryGroupAttendanceFree =>
+      'Teste die Gruppen-Anwesenheit 7 Tage lang kostenlos in dieser Gruppe.';
+
+  @override
+  String att_untilTime(String time) {
+    return 'Bis $time';
+  }
+
+  @override
+  String get att_updateFailed => 'Aktualisierung fehlgeschlagen';
+
+  @override
+  String get att_useCurrentLocation => 'Aktuellen Standort verwenden';
+
+  @override
+  String get att_validTill => 'Gültig bis';
+
+  @override
+  String get att_verificationFailed => 'Verifizierung fehlgeschlagen';
+
+  @override
+  String att_verificationFailedMessage(String error) {
+    return 'Verifizierung fehlgeschlagen: $error';
+  }
+
+  @override
+  String safeZone_activatedStatusMsg(String name) {
+    return '$name aktiviert.';
+  }
+
+  @override
+  String get safeZone_activatedTitle => 'Sicherheitszone aktiviert';
+
+  @override
+  String get safeZone_activeAlways247 => '24/7 aktiv (Immer)';
+
+  @override
+  String get safeZone_activeDuringHours => 'Während ausgewählter Zeiten aktiv';
+
+  @override
+  String get safeZone_activeTimeSchedule => 'Aktiver Zeitplan';
+
+  @override
+  String get safeZone_alwaysActive247 => '24/7 Immer aktiv';
+
+  @override
+  String get safeZone_areaProtection => 'Sicherheitszone (Bereichsschutz)';
+
+  @override
+  String safeZone_assignedBy(String admin) {
+    return 'Sicherheitszone von $admin';
+  }
+
+  @override
+  String get safeZone_assignedYou => 'hat dir eine Sicherheitszone zugewiesen';
+
+  @override
+  String get safeZone_badgeCaps => 'SICHERHEITSZONE';
+
+  @override
+  String get safeZone_centerDragTitle => 'Zonenmitte (Zum Verschieben ziehen)';
+
+  @override
+  String get safeZone_circle => 'Kreis';
+
+  @override
+  String safeZone_circleRadius(String radius) {
+    return 'Kreis ($radius)';
+  }
+
+  @override
+  String safeZone_circleSummary(String radius) {
+    return 'Kreis • $radius';
+  }
+
+  @override
+  String safeZone_cornerDragTitle(int number) {
+    return 'Ecke $number (Zum Verschieben ziehen)';
+  }
+
+  @override
+  String safeZone_cornerLabel(int number) {
+    return 'Ecke $number';
+  }
+
+  @override
+  String get safeZone_createTitle => 'Sicherheitszone erstellen';
+
+  @override
+  String get safeZone_current => 'Aktuell';
+
+  @override
+  String safeZone_deleteConfirmMsg(String name) {
+    return 'Möchtest du \"$name\" wirklich löschen? Die Live-Überwachung stoppt sofort.';
+  }
+
+  @override
+  String get safeZone_deleteTitle => 'Sicherheitszone löschen?';
+
+  @override
+  String safeZone_deletedMsg(String name) {
+    return '$name gelöscht.';
+  }
+
+  @override
+  String get safeZone_deletedTitle => 'Sicherheitszone gelöscht';
+
+  @override
+  String get safeZone_dragPinToMove => '• Pin zum Verschieben ziehen';
+
+  @override
+  String safeZone_endTimeValue(String time) {
+    return 'Ende $time';
+  }
+
+  @override
+  String get safeZone_featureCirclePolygonDesc =>
+      'Zeichne kreisförmige Zonen ab 50m oder eigene Polygonformen mit optionalen Aktivitätsplänen.';
+
+  @override
+  String get safeZone_featureCirclePolygonTitle =>
+      'Sicherheitszone (Kreis & Polygon)';
+
+  @override
+  String get safeZone_liveAlert => 'Live-Alarm für Sicherheitszone';
+
+  @override
+  String get safeZone_monitoringCaps => 'ÜBERWACHUNG';
+
+  @override
+  String get safeZone_noMembersRefresh =>
+      'Keine Mitglieder gefunden. Ziehe zum Aktualisieren oder prüfe deine Gruppen.';
+
+  @override
+  String get safeZone_noneForFilter =>
+      'Keine Sicherheitszonen für diesen Filter gefunden.';
+
+  @override
+  String safeZone_pausedStatusMsg(String name) {
+    return '$name pausiert.';
+  }
+
+  @override
+  String get safeZone_polygon => 'Polygon';
+
+  @override
+  String get safeZone_polygonBoundaryTitle => 'Polygon-Grenze';
+
+  @override
+  String safeZone_polygonCorners(int count) {
+    return 'Polygon ($count Ecken)';
+  }
+
+  @override
+  String safeZone_polygonCornersSummary(int count) {
+    return 'Polygon • $count Ecken';
+  }
+
+  @override
+  String safeZone_polygonCount(int count) {
+    return 'Polygon ($count)';
+  }
+
+  @override
+  String get safeZone_polygonMinCornersMsg =>
+      'Tippe auf mindestens 3 Ecken auf der Karte.';
+
+  @override
+  String safeZone_polygonPts(int count) {
+    return 'Polygon ($count Pkt.)';
+  }
+
+  @override
+  String get safeZone_scheduleEnabledLabel => 'Zeitplan aktiviert';
+
+  @override
+  String get safeZone_scheduleOptionalHint =>
+      'Optional. Deaktiviert lassen, damit die Zone rund um die Uhr aktiv bleibt.';
+
+  @override
+  String get safeZone_searchAreaHint => 'Gebiet, Stadt oder PLZ suchen';
+
+  @override
+  String get safeZone_selectGroupCaps => 'GRUPPE AUSWÄHLEN';
+
+  @override
+  String get safeZone_selectMemberCaps => 'MITGLIED AUSWÄHLEN';
+
+  @override
+  String get safeZone_setZone => 'Zone festlegen';
+
+  @override
+  String safeZone_startTimeValue(String time) {
+    return 'Start $time';
+  }
+
+  @override
+  String get safeZone_statusInside => 'Innerhalb der Sicherheitszone';
+
+  @override
+  String get safeZone_statusOutside => 'Außerhalb der Sicherheitszone';
+
+  @override
+  String get safeZone_stepReview => 'Prüfen';
+
+  @override
+  String get safeZone_stepSchedule => 'Zeitplan';
+
+  @override
+  String get safeZone_stepZone => 'Zone';
+
+  @override
+  String get safeZone_summaryAlertTriggerDesc =>
+      'Benachrichtigt Admin, wenn Mitglied die Zone verlässt';
+
+  @override
+  String get safeZone_summaryBoundary => 'Grenze';
+
+  @override
+  String get safeZone_summaryLocation => 'Standort';
+
+  @override
+  String safeZone_tabZonesCount(int count) {
+    return 'Zonen ($count)';
+  }
+
+  @override
+  String get safeZone_tapMapAddCorners =>
+      'Auf Karte tippen, um Ecken hinzuzufügen • Marker ziehen zum Verschieben';
+
+  @override
+  String get safeZone_updatedSuccessMsg =>
+      'Sicherheitszone erfolgreich aktualisiert.';
+
+  @override
+  String get safeZone_updatedTitle => 'Sicherheitszone aktualisiert';
+
+  @override
+  String get safeZone_zoneDetailsCaps => 'ZONENDETAILS';
+
+  @override
+  String get safeZone_zoneNameHint => 'z. B. Büro Berlin, Zuhause';
+
+  @override
+  String get safeZone_zoneNameLabel => 'Zonenname';
+
+  @override
+  String get safeZone_zoneNameOptional => 'Zonenname (Optional)';
+
+  @override
+  String get safeZone_zoneRadius => 'Zonenradius';
+
+  @override
+  String get safety_accept => 'Akzeptieren';
+
+  @override
+  String get safety_acceptedTitle => 'Akzeptiert';
+
+  @override
+  String safety_acceptedTrackingMsg(String name) {
+    return 'Live-Tracking für \"$name\" aktiviert.';
+  }
+
+  @override
+  String get safety_activating => 'Wird aktiviert...';
+
+  @override
+  String get safety_activatingTrial =>
+      '7-tägige kostenlose Testphase wird aktiviert...';
+
+  @override
+  String safety_activeDaysLeft(int days) {
+    return 'Aktiv ($days T. übrig)';
+  }
+
+  @override
+  String get safety_admin => 'Admin';
+
+  @override
+  String safety_amountSaved(String amount) {
+    return '$amount gespart';
+  }
+
+  @override
+  String get safety_apply => 'Anwenden';
+
+  @override
+  String safety_assignedByCaps(String admin) {
+    return 'ZUGEWIESEN VON $admin';
+  }
+
+  @override
+  String safety_assignedMonitorsDesc(int count) {
+    return 'Dir sind $count Monitor(e) zugewiesen. Tippe auf \"Alle anzeigen\" für Details.';
+  }
+
+  @override
+  String get safety_assignedRouteYou => 'hat dir eine Sichere Route zugewiesen';
+
+  @override
+  String safety_assignedToYouCount(int count) {
+    return 'Dir zugewiesen ($count)';
+  }
+
+  @override
+  String get safety_buyNow => 'Jetzt kaufen';
+
+  @override
+  String get safety_cancelRouteBtn => 'Route abbrechen';
+
+  @override
+  String safety_cancelRouteConfirmMsg(String name) {
+    return 'Möchtest du \"$name\" wirklich abbrechen? Die Live-Routenüberwachung wird gestoppt.';
+  }
+
+  @override
+  String get safety_cancelRouteTitle => 'Sichere Route abbrechen?';
+
+  @override
+  String get safety_centerMapOnMember => 'Karte auf Mitglied zentrieren';
+
+  @override
+  String get safety_checkout => 'Zur Kasse';
+
+  @override
+  String get safety_compareAdminLiveView => 'Admin-Live-Ansicht';
+
+  @override
+  String get safety_compareAll => 'Alle vergleichen';
+
+  @override
+  String get safety_compareDeviationAlerts => 'Abweichungsalarme';
+
+  @override
+  String get safety_compareEntryExitAlerts => 'Eintritts-/Austrittsalarm';
+
+  @override
+  String get safety_compareFeature => 'Funktion';
+
+  @override
+  String get safety_compareGroupWide => 'Gruppenweit';
+
+  @override
+  String get safety_compareMembers => 'Mitglieder';
+
+  @override
+  String get safety_comparePersonal => 'Persönlich';
+
+  @override
+  String safety_comparePriceInterval(String interval) {
+    return 'Preis / $interval';
+  }
+
+  @override
+  String get safety_compareSafeRoutes => 'Sichere Routen';
+
+  @override
+  String get safety_compareSafeZones => 'Sicherheitszonen';
+
+  @override
+  String get safety_completeBtn => 'Abschließen';
+
+  @override
+  String safety_consentStatus(String status) {
+    return 'Zustimmung $status';
+  }
+
+  @override
+  String get safety_coordinatesLabel => 'Koordinaten';
+
+  @override
+  String safety_corridorMeters(int meters) {
+    return 'Korridor ${meters}m';
+  }
+
+  @override
+  String safety_couponApplied(String code) {
+    return '$code angewendet';
+  }
+
+  @override
+  String safety_couponLabel(String code) {
+    return 'Gutschein $code';
+  }
+
+  @override
+  String get safety_createdByYouCaps => 'VON DIR ERSTELLT';
+
+  @override
+  String safety_daysAgoShort(int count) {
+    return 'vor ${count}T';
+  }
+
+  @override
+  String safety_declinedItemMsg(String name) {
+    return 'Du hast \"$name\" abgelehnt.';
+  }
+
+  @override
+  String get safety_declinedTitle => 'Abgelehnt';
+
+  @override
+  String safety_declinedTrackingMsg(String name) {
+    return 'Du hast das Tracking für \"$name\" abgelehnt.';
+  }
+
+  @override
+  String get safety_defaultFeatureAlerts => 'Sofortige Alarme';
+
+  @override
+  String get safety_defaultFeatureMonitoring => 'Echtzeit-Überwachung';
+
+  @override
+  String get safety_deviationLimitMetersLabel =>
+      'Abweichungslimit (Meter, min. 50)';
+
+  @override
+  String get safety_dismiss => 'Verwerfen';
+
+  @override
+  String get safety_enterCouponError => 'Bitte gib einen Gutscheincode ein';
+
+  @override
+  String get safety_expired => 'Abgelaufen';
+
+  @override
+  String get safety_faqGroupSeats =>
+      'Kann ich später weitere Plätze hinzufügen? Ja, du kannst Plätze in deinem Abo verwalten.';
+
+  @override
+  String get safety_faqSinglePlan =>
+      'Für wen ist der Einzelplan? Ideal für persönliche Überwachung auf einem Konto.';
+
+  @override
+  String get safety_faqTaxes =>
+      'Sind Steuern enthalten? Anfallende GST wird vor der Zahlung an der Kasse berechnet.';
+
+  @override
+  String get safety_featureConsentDesc =>
+      'Mitglieder können Anfragen annehmen oder ablehnen; ein 3-Ping-Anti-Jitter-Filter verhindert Fehlalarme.';
+
+  @override
+  String get safety_featureConsentTitle => 'Zustimmung & Smart-Alarme';
+
+  @override
+  String get safety_featureLiveMapDesc =>
+      'Verfolge Live-Bewegungen und Status (Innerhalb, Außerhalb, Auf Route, Abgewichen, Angekommen) auf deiner Karte.';
+
+  @override
+  String get safety_featureLiveMapTitle => 'Echtzeit-Live-Tracking-Karte';
+
+  @override
+  String get safety_featureRouteModesDesc =>
+      'Verfolge Auto, Motorrad, Zu Fuß, Fahrrad oder eigene Wegpunktkorridore mit Abweichungsalarmen.';
+
+  @override
+  String get safety_featureRouteModesTitle =>
+      'Sichere Route (5 Modi + Benutzerdefiniert)';
+
+  @override
+  String get safety_filterAll => 'Alle';
+
+  @override
+  String get safety_filterAssignedToMe => 'Mir zugewiesen';
+
+  @override
+  String get safety_filterCreatedByMe => 'Von mir erstellt';
+
+  @override
+  String get safety_freeTrialDetails => 'Details zur kostenlosen Testphase';
+
+  @override
+  String get safety_freeTrialTitle => 'Kostenlose Testphase';
+
+  @override
+  String get safety_geofencesSubtitle =>
+      'Geofences, Live-Routenkorridore & Sofortalarme';
+
+  @override
+  String get safety_getGroup => 'Gruppe wählen';
+
+  @override
+  String get safety_getSingle => 'Einzeln wählen';
+
+  @override
+  String get safety_groupMembersSeats => 'Gruppenmitglieder (Plätze)';
+
+  @override
+  String get safety_groupPlan => 'Gruppenplan';
+
+  @override
+  String get safety_groupPlanCaps => 'GRUPPENPLAN';
+
+  @override
+  String get safety_gstIncluded => 'inkl. GST';
+
+  @override
+  String safety_gstPercent(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get safety_heroDesc =>
+      'Schütze Mitarbeiter, Außendienstler und Familienmitglieder mit Live-Karten-Tracking, eigenen Grenzen und zustimmungsbasierter Überwachung.';
+
+  @override
+  String safety_hoursAgoShort(int count) {
+    return 'vor $count Std.';
+  }
+
+  @override
+  String get safety_howManyMembers =>
+      'Wie viele Mitglieder sollen getrackt werden?';
+
+  @override
+  String get safety_howRoute1 =>
+      '1. Lege Start- und Zielroute auf der Karte fest.';
+
+  @override
+  String get safety_howRoute2 =>
+      '2. Weise dir selbst oder deinen Gruppenmitgliedern Plätze zu.';
+
+  @override
+  String get safety_howRoute3 =>
+      '3. Erhalte sofortige Abweichungsalarme, wenn jemand die Route verlässt.';
+
+  @override
+  String get safety_howZone1 =>
+      '1. Zeichne oder wähle Sicherheitszonen-Geofences auf der Karte.';
+
+  @override
+  String get safety_howZone3 =>
+      '3. Erhalte sofortige Eintritts- und Austrittsbenachrichtigungen.';
+
+  @override
+  String get safety_keepBtn => 'Behalten';
+
+  @override
+  String get safety_liveMemberRouteStatus => 'Live-Routenstatus des Mitglieds';
+
+  @override
+  String safety_liveTrackingNowEnabledMsg(String name) {
+    return 'Live-Tracking ist jetzt für \"$name\" aktiviert.';
+  }
+
+  @override
+  String get safety_markAsRead => 'Als gelesen markieren';
+
+  @override
+  String safety_memberNumber(int id) {
+    return 'Mitglied #$id';
+  }
+
+  @override
+  String safety_minutesAgoShort(int count) {
+    return 'vor $count Min.';
+  }
+
+  @override
+  String safety_monitoredMembersCount(int count) {
+    return 'Überwachte Mitglieder ($count)';
+  }
+
+  @override
+  String get safety_nextReviewPay => 'Weiter: Prüfen & Bezahlen';
+
+  @override
+  String get safety_noAlertLogs => 'Noch keine Alarmprotokolle aufgezeichnet.';
+
+  @override
+  String get safety_noPingYet => 'Noch kein Signal';
+
+  @override
+  String get safety_noPlansAvailable =>
+      'Für diese Auswahl sind keine Pläne verfügbar.';
+
+  @override
+  String get safety_noRoutesForFilter =>
+      'Keine Sicheren Routen für diesen Filter gefunden.';
+
+  @override
+  String get safety_now => 'jetzt';
+
+  @override
+  String get safety_openZoneAndRoute => 'Sicherheitszone & Route öffnen';
+
+  @override
+  String get safety_openingPayment => 'Zahlung wird geöffnet...';
+
+  @override
+  String get safety_orderSummaryTitle => 'Bestellübersicht';
+
+  @override
+  String get safety_origin => 'Startpunkt';
+
+  @override
+  String get safety_paidPlansDesc =>
+      'Brauchst du mehr Plätze oder unbegrenzte Monitore? Pläne & Preise vergleichen';
+
+  @override
+  String get safety_paidPlansTitle => 'Bezahlte Einzel- & Gruppenpläne';
+
+  @override
+  String get safety_paused => 'Pausiert';
+
+  @override
+  String safety_payAmount(String amount) {
+    return '$amount zahlen';
+  }
+
+  @override
+  String get safety_paymentCancelledMsg =>
+      'Die Zahlung wurde vor Abschluss abgebrochen.';
+
+  @override
+  String get safety_paymentErrorTitle => 'Zahlungsfehler';
+
+  @override
+  String get safety_paymentFailedMsg =>
+      'Zahlung konnte nicht abgeschlossen werden. Bitte versuche es erneut.';
+
+  @override
+  String get safety_paymentNetworkMsg =>
+      'Während der Zahlung ist ein Netzwerkproblem aufgetreten. Bitte versuche es erneut.';
+
+  @override
+  String get safety_perSeatPlusGst => 'pro Platz · + GST';
+
+  @override
+  String safety_perSeatPrice(String price) {
+    return '$price/Platz';
+  }
+
+  @override
+  String get safety_plansSubtitle => 'Vergleichen & Plan wählen';
+
+  @override
+  String get safety_plansTitle => 'Sicherheitspläne & Preise';
+
+  @override
+  String get safety_plusGst => '+ GST';
+
+  @override
+  String safety_privateModeMobile(String mobile) {
+    return '$mobile • Privatmodus';
+  }
+
+  @override
+  String get safety_promoCodeHint => 'Hast du einen Promo-Code? Hier eingeben';
+
+  @override
+  String get safety_realTimeMonitoring => 'Sicherheitsüberwachung in Echtzeit';
+
+  @override
+  String get safety_refreshLiveLocation => 'Live-Standort aktualisieren';
+
+  @override
+  String get safety_reject => 'Ablehnen';
+
+  @override
+  String get safety_removing => 'Wird entfernt';
+
+  @override
+  String safety_routeAssignedBy(String admin) {
+    return 'Sichere Route von $admin';
+  }
+
+  @override
+  String get safety_routeDetailsEditTitle =>
+      'Details & Bearbeitung der Sicheren Route';
+
+  @override
+  String get safety_routeLiveAlert => 'Live-Alarm für Sichere Route';
+
+  @override
+  String safety_routeMarkedAsMsg(String name, String status) {
+    return '$name als $status markiert.';
+  }
+
+  @override
+  String get safety_routeNameLabel => 'Routenname';
+
+  @override
+  String get safety_routeUpdatedSuccessMsg =>
+      'Sichere Route erfolgreich aktualisiert.';
+
+  @override
+  String get safety_routeUpdatedTitle => 'Sichere Route aktualisiert';
+
+  @override
+  String get safety_safeMonitor => 'Sicherheitsmonitor';
+
+  @override
+  String get safety_safeRouteProtection => 'Sichere Route (Routenschutz)';
+
+  @override
+  String get safety_saveChanges => 'Änderungen speichern';
+
+  @override
+  String get safety_savedItemsSubtitle =>
+      'Erstellte Sicherheitszonen, Sichere Routen & Alarme verwalten';
+
+  @override
+  String get safety_savedItemsTitle => 'Zonen, Routen & Alarmprotokolle';
+
+  @override
+  String get safety_searchLocalityHint =>
+      'Gebiet, Ort, Stadt, Bundesland, PLZ suchen...';
+
+  @override
+  String safety_seatsCount(int count) {
+    return '$count Plätze';
+  }
+
+  @override
+  String safety_seatsEdit(int count) {
+    return '$count Plätze · Bearbeiten';
+  }
+
+  @override
+  String safety_secondsAgo(int count) {
+    return 'vor $count Sek.';
+  }
+
+  @override
+  String get safety_securedAppleIap => 'Gesichert durch Apple In-App-Kauf';
+
+  @override
+  String get safety_securedRazorpay =>
+      'UPI, Karten & Netbanking · Gesichert durch Razorpay';
+
+  @override
+  String get safety_selectNewRoute => 'Neue Route wählen';
+
+  @override
+  String get safety_selectPlan => 'Plan auswählen';
+
+  @override
+  String get safety_selectStart => 'Start wählen';
+
+  @override
+  String safety_selectedLocation(String location) {
+    return 'Ausgewählt: $location';
+  }
+
+  @override
+  String get safety_sevenDayFreeTrialCta => '7 Tage kostenlos testen ›';
+
+  @override
+  String get safety_sevenDaysFree => '7 Tage kostenlos';
+
+  @override
+  String get safety_singleUserCaps => 'EINZELNUTZER';
+
+  @override
+  String get safety_startFreeTrial => 'Kostenlos testen';
+
+  @override
+  String get safety_startSevenDayTrial => '7-tägige Testphase starten';
+
+  @override
+  String get safety_statusArrived => 'Am Ziel angekommen';
+
+  @override
+  String get safety_statusCancelled => 'Abgebrochen';
+
+  @override
+  String get safety_statusCompleted => 'Abgeschlossen';
+
+  @override
+  String safety_statusDeviatedMeters(int meters) {
+    return 'Abgewichen (${meters}m von der Route)';
+  }
+
+  @override
+  String get safety_statusLabel => 'Status';
+
+  @override
+  String get safety_statusOffRoute => 'Abseits der Route';
+
+  @override
+  String get safety_statusOnRoute => 'Auf der Route';
+
+  @override
+  String get safety_statusWaitingGps => 'Warten auf GPS-Signal';
+
+  @override
+  String get safety_stepPlan => 'Plan';
+
+  @override
+  String get safety_stepReviewAndPay => 'Prüfen & Zahlen';
+
+  @override
+  String get safety_stepSeats => 'Plätze';
+
+  @override
+  String safety_subtotalSeats(int count) {
+    return 'Zwischensumme ($count Plätze)';
+  }
+
+  @override
+  String get safety_subtotalSingle => 'Zwischensumme (1 Nutzer)';
+
+  @override
+  String safety_tabAlertsCount(int count) {
+    return 'Alarme ($count)';
+  }
+
+  @override
+  String get safety_tabFaq => 'FAQ';
+
+  @override
+  String get safety_tabFeatures => 'Funktionen';
+
+  @override
+  String get safety_tabHowItWorks => 'So funktioniert\'s';
+
+  @override
+  String safety_tabRoutesCount(int count) {
+    return 'Routen ($count)';
+  }
+
+  @override
+  String get safety_tapForLiveMap => 'Tippen für Live-Karte';
+
+  @override
+  String get safety_tapToFocus => 'Tippen zum Fokussieren';
+
+  @override
+  String get safety_timeLabel => 'Zeit';
+
+  @override
+  String get safety_total => 'Gesamt';
+
+  @override
+  String get safety_totalPayable => 'Zu zahlender Betrag';
+
+  @override
+  String get safety_trackingDeclinedByUser => 'Tracking vom Nutzer abgelehnt';
+
+  @override
+  String safety_trackingDeclinedDesc(String feature) {
+    return 'Der Nutzer hat das Tracking für diese Funktion ($feature) abgelehnt.';
+  }
+
+  @override
+  String get safety_trialActivatedMsg =>
+      'Deine 7-tägige kostenlose Testphase für Sicherheitszone & Sichere Route ist jetzt aktiv.';
+
+  @override
+  String get safety_trialActivatedTitle => 'Testphase aktiviert';
+
+  @override
+  String safety_trialActiveDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '7-tägige Testphase aktiv ($days Tage verbleibend)',
+      one: '7-tägige Testphase aktiv (1 Tag verbleibend)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safety_trialBullet1 =>
+      '7 Tage kostenloser Zugang zu Sicherheitszone & Sicherer Route';
+
+  @override
+  String get safety_trialBullet2 =>
+      'Erstelle bis zu 2 aktive Monitore & verfolge bis zu 2 Mitglieder';
+
+  @override
+  String get safety_trialBullet3 =>
+      'Inklusive Live-Karten-Tracking, Zustimmung (Annehmen/Ablehnen) & Push-Alarmen';
+
+  @override
+  String get safety_trialOverviewSubtitle =>
+      '7-tägige Testphase & Funktionsübersicht';
+
+  @override
+  String safety_trialStartedMsg(String feature) {
+    return '7-tägige kostenlose Testphase für $feature aktiviert.';
+  }
+
+  @override
+  String get safety_trialStartedTitle => 'Testphase gestartet';
+
+  @override
+  String get safety_trialUsed =>
+      '7-tägige Testphase verbraucht — Wähle unten einen Plan';
+
+  @override
+  String get safety_unreadCaps => 'UNGELESEN';
+
+  @override
+  String safety_updatedAgo(String time) {
+    return 'Aktualisiert $time';
+  }
+
+  @override
+  String get safety_viewDetails => 'Details anzeigen';
+
+  @override
+  String get safety_viewLiveMap => 'Live-Karte anzeigen';
+
+  @override
+  String get safety_viewPlansUpgrade => 'Pläne ansehen & upgraden';
+
+  @override
+  String get safety_waitingAcceptanceDesc =>
+      'Der Live-Standort erscheint automatisch, sobald der Nutzer diese Anfrage akzeptiert.';
+
+  @override
+  String get safety_waitingInitialGps =>
+      'Warten auf erste GPS-Daten der überwachten Mitglieder...';
+
+  @override
+  String get safety_waitingUserAcceptance => 'Warten auf Nutzerzustimmung';
+
+  @override
+  String get safety_whatYouGet => 'Das erhältst du';
+
+  @override
+  String get safety_zoneAndRouteTitle => 'Sicherheitszone & Sichere Route';
+
+  @override
+  String get safety_liveTrackingCaps => 'LIVE-TRACKING';
+
+  @override
+  String get safety_reconnectingCaps => 'VERBINDUNG WIRD WIEDERHERGESTELLT...';
+
+  @override
+  String get safety_routeBadgeCaps => 'SICHERE ROUTE';
+
+  @override
+  String banner_aadhaarAlreadyVerified(String masked) {
+    return '✓ Aadhaar bereits verifiziert ($masked)';
+  }
+
+  @override
+  String get banner_aadhaarOtpMcmc => 'Aadhaar-OTP + MCMC-Zertifikat';
+
+  @override
+  String get banner_aadhaarVerifiedChip => '✓ Aadhaar verifiziert';
+
+  @override
+  String get banner_aadhaarVerifiedDigilocker =>
+      '✓ Aadhaar über DigiLocker verifiziert';
+
+  @override
+  String banner_aadhaarVerifiedDigilockerMasked(String masked) {
+    return '✓ Aadhaar über DigiLocker verifiziert ($masked)';
+  }
+
+  @override
+  String banner_aadhaarVerifiedMcmcPending(String masked) {
+    return 'Aadhaar verifiziert ($masked). MCMC-Zertifikat wartet auf Admin-Genehmigung.';
+  }
+
+  @override
+  String get banner_allDoneStatus => 'Alles erledigt! Hier ist dein Status:';
+
+  @override
+  String get banner_allDoneVerified => 'Alles erledigt! Du bist verifiziert.';
+
+  @override
+  String get banner_allGroups => 'Alle Gruppen';
+
+  @override
+  String get banner_allowedFileTypes => 'PDF, JPG, JPEG, PNG oder WEBP';
+
+  @override
+  String banner_alreadySelectedMessage(String label) {
+    return '$label befindet sich bereits in deiner Liste.';
+  }
+
+  @override
+  String get banner_alreadySelectedTitle => 'Bereits ausgewählt';
+
+  @override
+  String get banner_anySlide1To7 => 'Beliebige Folie 1–7';
+
+  @override
+  String get banner_approx5Sec => '~5 Sek.';
+
+  @override
+  String get banner_attachBusinessDocPrompt =>
+      'Letzter Schritt: Hänge dein Gewerberegister-Dokument an.';
+
+  @override
+  String get banner_attachIdDocPrompt =>
+      'Letzter Schritt: Hänge dein Ausweisdokument an.';
+
+  @override
+  String get banner_attachIdOrBusinessDocPrompt =>
+      'Letzter Schritt: Hänge dein Ausweis- / Gewerbedokument an.';
+
+  @override
+  String get banner_attachMcmcPrompt =>
+      'Letzter Schritt: Hänge dein MCMC-Vorabzertifikat an.';
+
+  @override
+  String get banner_backToHome => 'Zurück zur Startseite';
+
+  @override
+  String get banner_bannerAdPlans => 'Banner-Anzeigenpläne';
+
+  @override
+  String get banner_bestValue => 'Bestes Preis-Leistungs-Verhältnis';
+
+  @override
+  String banner_bookPlanWithPrice(String planName, String price) {
+    return '$planName buchen · $price';
+  }
+
+  @override
+  String get banner_businessCompany => 'Unternehmen / Firma';
+
+  @override
+  String get banner_businessGstin => 'Unternehmen (GSTIN)';
+
+  @override
+  String banner_businessGstinWithName(String name) {
+    return 'Unternehmen (GSTIN) · $name';
+  }
+
+  @override
+  String get banner_businessOrBrand => 'Unternehmen oder Marke';
+
+  @override
+  String get banner_cancelDraft => 'Entwurf abbrechen';
+
+  @override
+  String get banner_cancelDraftFailedTitle =>
+      'Entwurf konnte nicht abgebrochen werden';
+
+  @override
+  String banner_cancelDraftMessage(String title, int slot) {
+    return '\"$title\" auf Folie $slot abbrechen? Dadurch wird der unbezahlte Entwurfsplatz freigegeben.';
+  }
+
+  @override
+  String get banner_cancelDraftTitle => 'Unbezahlten Entwurf abbrechen?';
+
+  @override
+  String get banner_cancelUnpaidDraft => 'Unbezahlten Entwurf abbrechen';
+
+  @override
+  String get banner_changeType => 'Typ ändern';
+
+  @override
+  String get banner_checkStatus => 'Status prüfen';
+
+  @override
+  String get banner_chooseAgainWhoRunning =>
+      'Klar, wähle erneut: Wer schaltet diese Anzeige?';
+
+  @override
+  String get banner_chooseDurationSlide => 'Dauer & Startseiten-Folie wählen';
+
+  @override
+  String get banner_chooseNewImageOptional => 'Neues Bild wählen (Optional)';
+
+  @override
+  String get banner_cityWiseSlides => 'Nach Stadt · Folien 9–11';
+
+  @override
+  String get banner_claimRefund => 'Erstattung beantragen';
+
+  @override
+  String get banner_claimRefundMessage =>
+      'Dies löst eine Razorpay-Erstattung für dein abgelehntes Banner aus und gibt den gebuchten Platz frei.';
+
+  @override
+  String get banner_claimRefundTitle => 'Erstattung beantragen?';
+
+  @override
+  String banner_confirmLocationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Standorte bestätigen',
+      one: '1 Standort bestätigen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_confirmRefund => 'Erstattung bestätigen';
+
+  @override
+  String get banner_constituencyRequiredMessage =>
+      'Name der Wahl / des Wahlkreises ist erforderlich';
+
+  @override
+  String get banner_constituencyRequiredTitle => 'Wahlkreis erforderlich';
+
+  @override
+  String banner_dateRange(String start, String end) {
+    return '$start bis $end';
+  }
+
+  @override
+  String banner_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: '1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_daysUpper => 'TAGE';
+
+  @override
+  String get banner_digilockerLaunchFailed =>
+      'Start von DigiLocker fehlgeschlagen';
+
+  @override
+  String get banner_digilockerNotCompleted =>
+      'DigiLocker-Verifizierung noch nicht abgeschlossen';
+
+  @override
+  String get banner_digilockerRequiredMessage =>
+      'Bitte verifiziere zuerst dein Aadhaar über DigiLocker';
+
+  @override
+  String get banner_digilockerRequiredTitle =>
+      'DigiLocker-Verifizierung erforderlich';
+
+  @override
+  String get banner_digilockerUrlFailed =>
+      'DigiLocker-URL konnte nicht abgerufen werden';
+
+  @override
+  String banner_docVerifiedDigilocker(String docType) {
+    return '✓ $docType über DigiLocker verifiziert';
+  }
+
+  @override
+  String banner_docVerifiedDigilockerMasked(String docType, String masked) {
+    return '✓ $docType über DigiLocker verifiziert ($masked)';
+  }
+
+  @override
+  String get banner_documentRequiredMessage =>
+      'Bitte lade dein Ausweis- oder Gewerbedokument hoch';
+
+  @override
+  String get banner_documentRequiredTitle => 'Dokument erforderlich';
+
+  @override
+  String banner_doneCount(int count) {
+    return 'Fertig ($count)';
+  }
+
+  @override
+  String get banner_draftCancelledMessage =>
+      'Der unbezahlte Banner-Entwurf wurde abgebrochen und der Platz ist wieder frei.';
+
+  @override
+  String get banner_draftCancelledTitle => 'Entwurf abgebrochen';
+
+  @override
+  String get banner_editAndResubmit => 'Bearbeiten und erneut einreichen';
+
+  @override
+  String get banner_editResubmitFree =>
+      'Bearbeiten & Erneut einreichen (Kostenlos)';
+
+  @override
+  String get banner_enter15DigitGstin =>
+      'Super! Gib deine 15-stellige GSTIN ein.';
+
+  @override
+  String get banner_enterBusinessNameOptional =>
+      'Gib deinen Firmennamen ein (optional).';
+
+  @override
+  String get banner_enterConstituencyPrompt =>
+      'Gib den Namen der Wahl / des Wahlkreises ein.';
+
+  @override
+  String get banner_enterConstituencyResubmit =>
+      'Gib den Namen der Wahl / des Wahlkreises ein, um MCMC erneut einzureichen.';
+
+  @override
+  String get banner_enterFullNamePrompt =>
+      'Gib deinen vollständigen Namen ein.';
+
+  @override
+  String get banner_enterPartyPrompt =>
+      'Gib den Parteinamen ein (oder tippe auf \'Unabhängig\').';
+
+  @override
+  String get banner_enterValid15Gstin =>
+      'Gib eine gültige 15-stellige GSTIN ein';
+
+  @override
+  String get banner_filterAll => 'Alle';
+
+  @override
+  String banner_foundWithName(String name) {
+    return '✓ Gefunden\n$name';
+  }
+
+  @override
+  String get banner_fullNameRequiredMessage =>
+      'Vollständiger Name ist erforderlich';
+
+  @override
+  String get banner_fullNameRequiredTitle => 'Vollständiger Name erforderlich';
+
+  @override
+  String get banner_globalSlides => 'Global · Folien 1–5';
+
+  @override
+  String get banner_gstinVerificationFailed =>
+      'GSTIN-Verifizierung fehlgeschlagen';
+
+  @override
+  String get banner_gstinVerified => '✓ GSTIN verifiziert';
+
+  @override
+  String get banner_hintAttachFile => 'Datei anhängen…';
+
+  @override
+  String get banner_hintChooseOption => 'Wähle oben eine Option…';
+
+  @override
+  String get banner_hintEnterBusinessName => 'Firmennamen eingeben…';
+
+  @override
+  String get banner_hintEnterConstituency => 'Wahlkreis eingeben…';
+
+  @override
+  String get banner_hintEnterFullName => 'Vollständigen Namen eingeben…';
+
+  @override
+  String get banner_hintEnterGstin => '15-stellige GSTIN eingeben…';
+
+  @override
+  String get banner_hintEnterPan => '10-stellige PAN eingeben…';
+
+  @override
+  String get banner_hintEnterParty => 'Parteinamen eingeben…';
+
+  @override
+  String get banner_hintUseDigilocker =>
+      'Nutze die DigiLocker-Schaltflächen oben…';
+
+  @override
+  String get banner_hintVerificationComplete => 'Verifizierung abgeschlossen';
+
+  @override
+  String banner_inclGst(String amount) {
+    return 'inkl. $amount GST';
+  }
+
+  @override
+  String banner_incompleteAddressMessage(String scope) {
+    return 'Kein $scope an diesem Pin erkannt. Bitte verschiebe den Karten-Pin leicht.';
+  }
+
+  @override
+  String get banner_incompleteAddressTitle => 'Unvollständige Adresse';
+
+  @override
+  String get banner_independent => 'Unabhängig';
+
+  @override
+  String get banner_instantCheckGstin => 'Sofortprüfung mit GSTIN';
+
+  @override
+  String get banner_internationalBusiness => 'Internationales Unternehmen';
+
+  @override
+  String get banner_invalidGstinMessage =>
+      'Sie beginnt mit einem 2-stelligen Bundesstaatscode, z. B. 27.';
+
+  @override
+  String get banner_invalidGstinTitle => 'Diese GSTIN sieht nicht richtig aus';
+
+  @override
+  String get banner_invalidPanMessage =>
+      'Gib eine gültige 10-stellige PAN ein (z. B. ABCDE1234F)';
+
+  @override
+  String get banner_invalidPanTitle => 'Diese PAN sieht nicht richtig aus';
+
+  @override
+  String get banner_keep => 'Behalten';
+
+  @override
+  String get banner_kycHeaderSubtitle => 'Gesichert durch Cashfree';
+
+  @override
+  String get banner_kycHeaderTitle => 'FG Verify';
+
+  @override
+  String get banner_kycSubmittedAdminPending =>
+      'Deine KYC-Daten wurden übermittelt. Admin-Genehmigung steht aus.';
+
+  @override
+  String get banner_kycSubmittedPending =>
+      'KYC übermittelt · Prüfung ausstehend';
+
+  @override
+  String get banner_locationDisabledMessage =>
+      'Bitte aktiviere GPS / Standortdienste, um zu deiner aktuellen Position zu springen.';
+
+  @override
+  String get banner_locationDisabledTitle => 'Standort deaktiviert';
+
+  @override
+  String banner_locationLimitMessage(int count, String scope) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Maximal $count $scope-Standorte für diesen Plan erlaubt.',
+      one: 'Maximal 1 $scope-Standort für diesen Plan erlaubt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_locationLimitTitle => 'Standortlimit erreicht';
+
+  @override
+  String get banner_locationNotFoundMessage =>
+      'Koordinaten für diesen Ort konnten nicht ermittelt werden.';
+
+  @override
+  String get banner_locationNotFoundTitle => 'Standort nicht gefunden';
+
+  @override
+  String get banner_locationPermissionDeniedMessage =>
+      'Standortberechtigung wurde verweigert. Aktiviere sie in den App-Einstellungen für GPS.';
+
+  @override
+  String get banner_locationWise => 'Nach Standort';
+
+  @override
+  String get banner_locked => 'Gesperrt';
+
+  @override
+  String get banner_longerPlansCostLess =>
+      'Längere Pläne kosten pro Tag weniger.';
+
+  @override
+  String get banner_longerPlansSaveMore =>
+      'Längere Pläne sparen mehr pro Tag & steigern die Sichtbarkeit.';
+
+  @override
+  String get banner_mcmcRequiredMessage =>
+      'Bitte lade das MCMC-Vorabzertifizierungsdokument hoch';
+
+  @override
+  String get banner_mcmcRequiredTitle => 'MCMC-Zertifikat erforderlich';
+
+  @override
+  String banner_metaPaidInReview(String details) {
+    return '$details. Bezahlt. Wir prüfen Banner, bevor sie live gehen.';
+  }
+
+  @override
+  String get banner_moveMapToSelect => 'Karte bewegen, um Standort zu wählen';
+
+  @override
+  String get banner_myAds => 'Meine Anzeigen';
+
+  @override
+  String get banner_myBannerAds => 'Meine Banner-Anzeigen';
+
+  @override
+  String get banner_myBusinessGstin => 'Mein Unternehmen (GSTIN)';
+
+  @override
+  String get banner_myShort => 'Meine';
+
+  @override
+  String get banner_myselfPanAadhaar => 'Ich selbst (PAN / Aadhaar)';
+
+  @override
+  String get banner_newImageSelected => 'Neues Bild ausgewählt';
+
+  @override
+  String get banner_noAdsYet => 'Hier sind noch keine Anzeigen';
+
+  @override
+  String get banner_noPlansAvailable =>
+      'Derzeit sind keine Bannerpläne verfügbar.';
+
+  @override
+  String banner_noResultsForQuery(String query) {
+    return 'Kein passender Ort für \"$query\" gefunden. Versuche eine nahe Stadt oder PLZ.';
+  }
+
+  @override
+  String get banner_noResultsTitle => 'Keine Ergebnisse';
+
+  @override
+  String get banner_openDigilocker => 'DigiLocker öffnen';
+
+  @override
+  String get banner_panVerificationFailed => 'PAN-Verifizierung fehlgeschlagen';
+
+  @override
+  String get banner_panVerified => '✓ PAN verifiziert';
+
+  @override
+  String get banner_paymentSuccessSubtitle =>
+      'Dein Banner wurde zur Admin-Genehmigung\neingereicht. Wir benachrichtigen dich,\nsobald es live ist.';
+
+  @override
+  String get banner_paymentSuccessTitle => 'Zahlung erfolgreich!';
+
+  @override
+  String get banner_pendingAdminApprovalTitle => 'Wartet auf Admin-Genehmigung';
+
+  @override
+  String banner_perDayPrice(String price) {
+    return '$price/Tag';
+  }
+
+  @override
+  String get banner_permissionRequiredTitle => 'Berechtigung erforderlich';
+
+  @override
+  String banner_personalDocType(String docType) {
+    return 'Persönlich ($docType)';
+  }
+
+  @override
+  String get banner_personalIndividual => 'Persönlich (Privatperson)';
+
+  @override
+  String get banner_personalLabel => 'Persönlich';
+
+  @override
+  String get banner_personalPan => 'Persönlich (PAN)';
+
+  @override
+  String banner_personalPanWithName(String name) {
+    return 'Persönlich (PAN) · $name';
+  }
+
+  @override
+  String banner_pickScopeOnMap(String scope) {
+    return '$scope auf Google Map auswählen';
+  }
+
+  @override
+  String get banner_pincodeWiseSlides => 'Nach PLZ · Folien 12–14';
+
+  @override
+  String banner_planNameAndDays(String name, int days) {
+    return '$name · $days Tage';
+  }
+
+  @override
+  String get banner_politicalAdsClosedMessage =>
+      'Politische / Wahlwerbeanzeigen sind derzeit geschlossen. Sie sind nur während aktiver Wahlfenster freigeschaltet.';
+
+  @override
+  String get banner_politicalAdsClosedTitle =>
+      'Politische Anzeigen sind geschlossen';
+
+  @override
+  String get banner_politicianOrParty => 'Politiker oder Partei';
+
+  @override
+  String get banner_politicianPartyLabel => 'Politiker / Partei';
+
+  @override
+  String get banner_previousKycRejected => 'Vorheriges KYC abgelehnt';
+
+  @override
+  String banner_pricesExcludeGst(String percent) {
+    return 'Preise zzgl. $percent% GST.';
+  }
+
+  @override
+  String get banner_refreshStatus => 'Status aktualisieren';
+
+  @override
+  String get banner_refundFailedTitle => 'Erstattung fehlgeschlagen';
+
+  @override
+  String get banner_refundInitiatedMessage =>
+      'Deine Erstattung wurde eingeleitet und der Platz ist jetzt wieder frei.';
+
+  @override
+  String get banner_refundInitiatedTitle => 'Erstattung eingeleitet';
+
+  @override
+  String get banner_renewAd => 'Anzeige verlängern';
+
+  @override
+  String get banner_renewBannerAd => 'Banner-Anzeige verlängern';
+
+  @override
+  String get banner_resolvingAddress => 'Google-Map-Adresse wird ermittelt...';
+
+  @override
+  String get banner_resubmitFailedTitle => 'Erneutes Einreichen fehlgeschlagen';
+
+  @override
+  String get banner_resubmitValidDetails =>
+      'Bitte reiche gültige Angaben erneut ein';
+
+  @override
+  String get banner_resubmittedMessage =>
+      'Dein aktualisiertes Banner wurde zur Admin-Genehmigung eingereicht.';
+
+  @override
+  String get banner_resubmittedTitle => 'Erneut eingereicht';
+
+  @override
+  String get banner_reviewPending => 'Prüfung ausstehend';
+
+  @override
+  String get banner_reviewStillPending => 'Prüfung steht noch aus';
+
+  @override
+  String get banner_reviewTag => 'Prüfung';
+
+  @override
+  String get banner_scopeCityWise => 'Nach Stadt';
+
+  @override
+  String get banner_scopeGlobal => 'Global';
+
+  @override
+  String get banner_scopePincodeWise => 'Nach PLZ';
+
+  @override
+  String get banner_scopeStateWise => 'Nach Bundesland';
+
+  @override
+  String get banner_searchErrorMessage =>
+      'Der ausgewählte Ort konnte nicht gefunden werden. Bitte versuche eine andere Suche.';
+
+  @override
+  String get banner_searchErrorTitle => 'Suchfehler';
+
+  @override
+  String get banner_searchLocationHint =>
+      'PLZ, Stadt oder Bundesland suchen...';
+
+  @override
+  String get banner_selectPlanToRenew => 'Plan zum Verlängern wählen';
+
+  @override
+  String get banner_selectSlot => 'Platz wählen';
+
+  @override
+  String banner_selectedLocationsCount(int count, int max) {
+    return 'Ausgewählte Standorte ($count / max. $max)';
+  }
+
+  @override
+  String get banner_skip => 'Überspringen';
+
+  @override
+  String banner_slideEnds(int slot, String date) {
+    return 'Folie $slot, endet am $date';
+  }
+
+  @override
+  String banner_slideOnly(int slot) {
+    return 'Folie $slot';
+  }
+
+  @override
+  String banner_slideOnlyLabel(int slot) {
+    return 'Nur Folie $slot';
+  }
+
+  @override
+  String banner_slideWithTier(int slot, String tier) {
+    return 'Folie $slot · $tier';
+  }
+
+  @override
+  String banner_startsOn(String date) {
+    return 'startet am $date';
+  }
+
+  @override
+  String get banner_statClicks => 'Klicks';
+
+  @override
+  String get banner_statTaps => 'Tipps';
+
+  @override
+  String get banner_statViews => 'Aufrufe';
+
+  @override
+  String get banner_stateWiseSlides => 'Nach Bundesland · Folien 6–8';
+
+  @override
+  String get banner_statusCheckFailed => 'Statusprüfung fehlgeschlagen';
+
+  @override
+  String get banner_statusExpired => 'Abgelaufen';
+
+  @override
+  String get banner_statusInReview => 'In Prüfung';
+
+  @override
+  String get banner_statusLive => 'Live';
+
+  @override
+  String get banner_statusPaymentDue => 'Zahlung fällig';
+
+  @override
+  String get banner_statusPendingReview => 'Status: Prüfung ausstehend';
+
+  @override
+  String get banner_statusRefunded => 'Erstattet';
+
+  @override
+  String get banner_statusRejected => 'Abgelehnt';
+
+  @override
+  String get banner_statusViewsClicks => 'Status, Aufrufe und Klicks';
+
+  @override
+  String get banner_submissionFailed => 'Einreichung fehlgeschlagen';
+
+  @override
+  String get banner_submitForApproval => 'Zur Genehmigung einreichen';
+
+  @override
+  String get banner_submittedForReview => 'Zur Prüfung eingereicht';
+
+  @override
+  String get banner_takesAboutOneMin => 'Dauert ~1 Minute im Chat';
+
+  @override
+  String get banner_tapAddToSelect =>
+      'Tippe auf \"Hinzufügen\", um 1 oder mehr Standorte zu wählen';
+
+  @override
+  String get banner_targetUrlOptional => 'Ziel-URL (Optional)';
+
+  @override
+  String get banner_titleLabel => 'Titel';
+
+  @override
+  String get banner_totalPayable => 'Zu zahlender Betrag';
+
+  @override
+  String get banner_unableToLoadBanners =>
+      'Banner konnten nicht geladen werden';
+
+  @override
+  String get banner_uploadCertificate => 'Zertifikat hochladen';
+
+  @override
+  String get banner_usePersonalDigilocker =>
+      'Stattdessen persönliches DigiLocker verwenden';
+
+  @override
+  String get banner_verifiedAdvertiser => 'Verifizierter Werbetreibender';
+
+  @override
+  String get banner_verifiedAdvertiserTitle => 'Verifizierter Werbetreibender';
+
+  @override
+  String get banner_verifiedViaChat => '✓ Über Chat verifiziert';
+
+  @override
+  String get banner_verifyAadhaarDigilocker =>
+      'Verifiziere dein Aadhaar über DigiLocker. Tippe unten auf \'Mit DigiLocker verifizieren\' — nach Abschluss fahren wir automatisch fort.';
+
+  @override
+  String get banner_verifyFirst => 'Zuerst verifizieren';
+
+  @override
+  String get banner_verifyInChat => 'Im Chat verifizieren';
+
+  @override
+  String get banner_verifyPanAadhaarDigilocker =>
+      'Verifiziere deine PAN oder dein Aadhaar über DigiLocker. Tippe unten auf \'Mit DigiLocker verifizieren\' — nach Abschluss wird dein Konto automatisch verifiziert.';
+
+  @override
+  String get banner_verifyPromptIntro =>
+      'Hallo! Ich stelle 2–3 kurze Fragen, bevor du ein Banner buchst.';
+
+  @override
+  String get banner_verifyWithDigilocker => 'Mit DigiLocker verifizieren';
+
+  @override
+  String get banner_viewInMyAds => 'In Meine Anzeigen ansehen';
+
+  @override
+  String get banner_viewPlans => 'Pläne ansehen';
+
+  @override
+  String get banner_whoIsRunningAd => 'Hallo! Wer schaltet diese Anzeige?';
+
+  @override
+  String get chat_chooseFutureTime => 'Bitte wähle eine zukünftige Uhrzeit';
+
+  @override
+  String get chat_deleteMessageTitle => 'Nachricht löschen?';
+
+  @override
+  String get chat_deleteScheduledMessageTitle => 'Geplante Nachricht löschen?';
+
+  @override
+  String get chat_directions => 'Wegbeschreibung';
+
+  @override
+  String get chat_liveLocation => 'Live-Standort';
+
+  @override
+  String get chat_liveLocationActive => 'Live-Standort aktiv';
+
+  @override
+  String get chat_liveLocationEnded => 'Live-Standort beendet';
+
+  @override
+  String chat_noScheduledMessagesFor(String name) {
+    return 'Keine geplanten Nachrichten für $name';
+  }
+
+  @override
+  String get chat_scheduleMessage => 'Nachricht planen';
+
+  @override
+  String chat_scheduledHeader(int count) {
+    return 'GEPLANT ($count)';
+  }
+
+  @override
+  String get chat_scheduledMessages => 'Geplante Nachrichten';
+
+  @override
+  String chat_sendAtTime(String day, String time) {
+    return '$day um $time senden';
+  }
+
+  @override
+  String get chat_sendNow => 'Jetzt senden';
+
+  @override
+  String chat_sentAtTime(String time) {
+    return 'Gesendet · $time';
+  }
+
+  @override
+  String chat_sentHeader(int count) {
+    return 'GESENDET ($count)';
+  }
+
+  @override
+  String get chat_stopSharing => 'Teilen beenden';
+
+  @override
+  String chat_tomorrowAt(String time) {
+    return 'Morgen, $time';
+  }
+
+  @override
+  String pkg_goToModule(String title) {
+    return 'Zu $title gehen';
+  }
+
+  @override
+  String get pkg_whatYouGet => 'WAS DU ERHÄLTST';
+
+  @override
+  String get scanText_autoDetect => 'Automatisch erkennen';
+
+  @override
+  String get scanText_cameraNotReady => 'Kamera ist nicht bereit';
+
+  @override
+  String get scanText_cameraPermissionDenied =>
+      'Kameraberechtigung verweigert. Bitte erlaube den Kamerazugriff zum Scannen von Text.';
+
+  @override
+  String get scanText_cameraPermissionDeniedSettings =>
+      'Kameraberechtigung verweigert. Bitte erlaube die Kamera in den Einstellungen.';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDenied =>
+      'Kameraberechtigung dauerhaft verweigert. Bitte in den Einstellungen erlauben.';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDeniedLong =>
+      'Kameraberechtigung dauerhaft verweigert. Bitte erlaube die Kamera in den Einstellungen.';
+
+  @override
+  String get scanText_cameraPreviewFailed =>
+      'Kameravorschau konnte nicht gestartet werden. Bitte erneut versuchen.';
+
+  @override
+  String get scanText_chooseGallerySubtitle =>
+      'Wähle ein vorhandenes Foto von deinem Gerät';
+
+  @override
+  String get scanText_chooseGalleryTitle => 'Aus Galerie wählen';
+
+  @override
+  String get scanText_clearText => 'Text löschen';
+
+  @override
+  String get scanText_copyText => 'Text kopieren';
+
+  @override
+  String get scanText_editableScannedText => 'Bearbeitbarer gescannter Text';
+
+  @override
+  String get scanText_enableCameraAccess =>
+      'Bitte aktiviere den Kamerazugriff.';
+
+  @override
+  String get scanText_extractingText => 'Text wird aus Bild extrahiert...';
+
+  @override
+  String get scanText_failedStartPreview =>
+      'Kameravorschau konnte nicht gestartet werden.';
+
+  @override
+  String get scanText_insert => 'Einfügen';
+
+  @override
+  String get scanText_noTextFound =>
+      'Kein Text gefunden, versuche es erneut mit einem klaren Foto';
+
+  @override
+  String get scanText_noTextToCopy => 'Kein Text zum Kopieren';
+
+  @override
+  String get scanText_noTextToSend => 'Kein Text zum Senden';
+
+  @override
+  String get scanText_noTextToShare => 'Kein Text zum Teilen';
+
+  @override
+  String get scanText_permissionRequired => 'Berechtigung erforderlich';
+
+  @override
+  String get scanText_rescan => 'Erneut scannen';
+
+  @override
+  String get scanText_resultHint =>
+      'Gescannter Text erscheint hier. Zum Bearbeiten irgendwo tippen...';
+
+  @override
+  String get scanText_resultTitle => 'Scan-Ergebnis';
+
+  @override
+  String get scanText_scanningAndInserting => 'Scannen & Einfügen...';
+
+  @override
+  String get scanText_scanningTitle => 'Wird gescannt...';
+
+  @override
+  String get scanText_selectPhotoSource => 'Fotoquelle zum Textscannen wählen';
+
+  @override
+  String get scanText_startingCamera => 'Kamera wird gestartet...';
+
+  @override
+  String get scanText_takePhotoSubtitle =>
+      'Foto von Dokument, Papier, Buch oder Bildschirm aufnehmen';
+
+  @override
+  String get scanText_takePhotoTitle => 'Foto mit Kamera aufnehmen';
+
+  @override
+  String get scanText_title => 'Text scannen';
+
+  @override
+  String scanText_wordCharCount(int words, int chars) {
+    return '$words Wörter • $chars Zeichen';
+  }
+
+  @override
+  String get track_errorLoadGroupLocations =>
+      'Gruppenstandorte konnten nicht geladen werden. Bitte erneut versuchen.';
+
+  @override
+  String get track_mapTheme => 'Kartendesign';
+
+  @override
+  String get track_noInternetPrivateMode =>
+      'Keine Internetverbindung. Privatmodus konnte nicht aktualisiert werden.';
+
+  @override
+  String track_noUserWithId(String userId) {
+    return 'Kein Benutzer mit ID \'$userId\' gefunden.';
+  }
+
+  @override
+  String get track_themeDark => 'Dunkel';
+
+  @override
+  String get track_themeHybrid => 'Hybrid';
+
+  @override
+  String get track_themeLight => 'Hell';
+
+  @override
+  String get track_themeSatellite => 'Satellit';
+
+  @override
+  String get track_themeTerrain => 'Gelände';
+
+  @override
+  String get track_unableToUpdatePrivateMode =>
+      'Privatmodus konnte nicht aktualisiert werden';
+
+  @override
+  String get track_userNotFound => 'Benutzer nicht gefunden';
+
+  @override
+  String get attendance_attention => 'Achtung';
+
+  @override
+  String get attendance_viewMap => 'Karte ansehen';
+
+  @override
+  String get attendance_viewPhoto => 'Foto ansehen';
+
+  @override
+  String get banner_applyCoupon => 'Gutschein einlösen';
+
+  @override
+  String get banner_cancelOldDraftsRetry =>
+      'Alte Entwürfe abbrechen & erneut versuchen';
+
+  @override
+  String get banner_checkAreaSlotAvailability =>
+      'Gebiets-Slot-Verfügbarkeit prüfen';
+
+  @override
+  String get banner_chooseASlide => 'Folie auswählen';
+
+  @override
+  String get banner_confirmAndPayArrow => 'Bestätigen & bezahlen →';
+
+  @override
+  String get banner_confirmAndPayTitle => 'Bestätigen und bezahlen';
+
+  @override
+  String get banner_continueToBannerArrow => 'Weiter zum Banner →';
+
+  @override
+  String banner_couponAppliedSaved(String code, String amount) {
+    return '$code angewendet • $amount gespart';
+  }
+
+  @override
+  String get banner_digilockerAadhaarTitle =>
+      'DigiLocker Aadhaar-Verifizierung';
+
+  @override
+  String get banner_digilockerKycTitle => 'DigiLocker KYC (PAN / Aadhaar)';
+
+  @override
+  String banner_gstPercentLabel(String percent) {
+    return 'MwSt. ($percent%)';
+  }
+
+  @override
+  String get banner_homeScreenPreview => 'Startbildschirm-Vorschau';
+
+  @override
+  String get banner_homeSlideLabel => 'Start-Folie';
+
+  @override
+  String get banner_noticeTitle => 'Hinweis';
+
+  @override
+  String banner_payAndSubmit(String amount) {
+    return '$amount bezahlen und absenden';
+  }
+
+  @override
+  String get banner_planSubtotal => 'Plan-Zwischensumme';
+
+  @override
+  String get banner_runsLabel => 'Laufzeit';
+
+  @override
+  String get banner_securePaymentTrackMyAds =>
+      'Sichere Zahlung · In Meine Anzeigen verfolgen';
+
+  @override
+  String banner_slotsAvailableCount(int available, int total) {
+    return '$available von $total verfügbar';
+  }
+
+  @override
+  String get banner_somethingWentWrongTitle => 'Etwas ist schiefgelaufen';
+
+  @override
+  String get banner_stepBanner => 'Banner';
+
+  @override
+  String get banner_stepPlan => 'Plan';
+
+  @override
+  String get banner_stepSlot => 'Slot';
+
+  @override
+  String banner_tapAboveSelectLocations(String scope) {
+    return 'Tippe oben, um einen oder mehrere $scope-Standorte auf Google Live Map auszuwählen.';
+  }
+
+  @override
+  String get banner_unpaidDraftsLimitMessage =>
+      'Du hast 2 alte unbezahlte Banner-Entwürfe, die Slots blockieren. Diese abbrechen und mit diesem Banner fortfahren?';
+
+  @override
+  String get banner_unpaidDraftsLimitTitle =>
+      'Limit für unbezahlte Entwürfe erreicht';
+
+  @override
+  String get safeZone_errorTitle => 'Sicherheitszonen-Fehler';
+
+  @override
+  String get safeZone_locationErrorTitle => 'Standortfehler';
+
+  @override
+  String get safeZone_locationPermissionMessage =>
+      'Bitte erlaube den Standortzugriff, um deinen aktuellen Standort zu verwenden.';
+
+  @override
+  String get safeZone_polygonIncompleteMessage =>
+      'Bitte tippe im Polygon-Modus auf mindestens 3 Ecken auf der Karte.';
+
+  @override
+  String get safeZone_polygonIncompleteTitle => 'Polygon unvollständig';
+
+  @override
+  String get safeZone_selectGroupAdminError =>
+      'Bitte wähle vor dem Speichern eine Gruppe aus, deren Admin du bist.';
+
+  @override
+  String get safety_manageSafety => 'Sicherheit verwalten';
+
+  @override
+  String get safety_noAlertsYet =>
+      'Noch keine Warnungen. Erstelle eine Sicherheitszone oder sichere Route, um die Überwachung zu starten.';
+
+  @override
+  String get safety_viewPlansBanner =>
+      'Einzel- & Gruppenpläne ansehen / 7-Tage-Gratis-Test starten';
+
+  @override
+  String get walkiePlan_appleIap => 'Apple In-App-Kauf';
+
+  @override
+  String get walkiePlan_appleIapDisclaimer =>
+      'Die Zahlung wird bei Kaufbestätigung deinem Apple-ID-Konto belastet.';
+
+  @override
+  String get walkiePlan_restorePurchases => 'Käufe wiederherstellen';
+
+  @override
+  String get banner_actionDisplayOnlySubtitle => 'Kein Button';
+
+  @override
+  String get banner_actionDisplayOnlyTitle => 'Nur Anzeige';
+
+  @override
+  String get banner_actionPhoneSubtitle => 'Wählt deine Nummer';
+
+  @override
+  String get banner_actionPhoneTitle => 'Anruf';
+
+  @override
+  String get banner_actionWebsiteSubtitle => 'Öffnet einen Link';
+
+  @override
+  String get banner_actionWebsiteTitle => 'Webseite';
+
+  @override
+  String get banner_actionWhatsappSubtitle => 'Startet einen Chat';
+
+  @override
+  String get banner_actionWhatsappTitle => 'WhatsApp';
+
+  @override
+  String get banner_addBannerImage => 'Bannerbild hinzufügen';
+
+  @override
+  String banner_addEditLocationsOnMap(int count) {
+    return 'Standorte auf Google Map hinzufügen / bearbeiten ($count)';
+  }
+
+  @override
+  String get banner_addImageAndTitleToContinue =>
+      'Füge ein Bannerbild und einen Titel hinzu, um fortzufahren';
+
+  @override
+  String get banner_addImageToContinue =>
+      'Füge ein Bannerbild hinzu, um fortzufahren';
+
+  @override
+  String get banner_appliedCheck => 'Angewendet ✓';
+
+  @override
+  String get banner_available => 'Verfügbar';
+
+  @override
+  String get banner_bannerImageRequiredMessage =>
+      'Bitte lade vor dem Fortfahren ein Bannerbild hoch.';
+
+  @override
+  String get banner_bannerImageRequiredTitle => 'Bannerbild erforderlich';
+
+  @override
+  String get banner_bannerTextHeading => 'Bannertext';
+
+  @override
+  String get banner_bannerTitleHint =>
+      'z.B. Winterschlussverkauf für Schulranzen';
+
+  @override
+  String get banner_bannerTitleLabel => 'Bannertitel';
+
+  @override
+  String get banner_bookBannerSlot => 'Banner-Slot buchen';
+
+  @override
+  String get banner_buttonTextLabel => 'Button-Text';
+
+  @override
+  String get banner_changeButton => 'Ändern';
+
+  @override
+  String get banner_checkYourDetailsTitle => 'Überprüfe deine Angaben';
+
+  @override
+  String get banner_checkoutFailedTitle => 'Checkout fehlgeschlagen';
+
+  @override
+  String get banner_continueToPay => 'Weiter zur Zahlung';
+
+  @override
+  String get banner_couldNotClearDraftsTitle =>
+      'Entwürfe konnten nicht gelöscht werden';
+
+  @override
+  String banner_couponAppliedMessage(String code, String amount) {
+    return 'Gutschein $code angewendet! Du hast $amount gespart.';
+  }
+
+  @override
+  String get banner_couponAppliedTitle => 'Gutschein angewendet';
+
+  @override
+  String get banner_couponNotApplicableTitle => 'Gutschein nicht anwendbar';
+
+  @override
+  String get banner_couponRequiredMessage =>
+      'Bitte gib einen Gutscheincode ein.';
+
+  @override
+  String get banner_couponRequiredTitle => 'Gutschein erforderlich';
+
+  @override
+  String get banner_cropBannerTitle => 'Banner zuschneiden (2:1)';
+
+  @override
+  String banner_designBannerForPlan(int days) {
+    return 'Gestalte dein Banner für den $days-Tage-Plan';
+  }
+
+  @override
+  String get banner_displayOnlyInfo =>
+      'Dein Banner wird ohne Button angezeigt. Ideal für Ankündigungen und Markenbekanntheit.';
+
+  @override
+  String get banner_enterBannerTitleError => 'Gib einen Bannertitel ein';
+
+  @override
+  String get banner_enterCouponCode => 'Gutscheincode eingeben';
+
+  @override
+  String get banner_enterPhoneNumber => 'Telefonnummer eingeben';
+
+  @override
+  String get banner_enterTitleToContinue =>
+      'Gib einen Bannertitel ein, um fortzufahren';
+
+  @override
+  String get banner_enterValid10DigitNumber =>
+      'Gib eine gültige 10-stellige Nummer ein';
+
+  @override
+  String get banner_enterValidPhoneNumber =>
+      'Gib eine gültige Telefonnummer ein';
+
+  @override
+  String get banner_enterWebsiteLink => 'Gib deinen Website-Link ein';
+
+  @override
+  String get banner_enterWhatsappNumber => 'Gib deine WhatsApp-Nummer ein';
+
+  @override
+  String banner_freeOnDate(String date) {
+    return 'Frei $date';
+  }
+
+  @override
+  String get banner_globalAllUsers => 'Global (Alle Nutzer)';
+
+  @override
+  String get banner_howBannerLooks =>
+      'So sieht dein Banner auf dem Startbildschirm aus.';
+
+  @override
+  String get banner_livePreviewTapToChange =>
+      'Live-Vorschau. Tippe auf das Banner, um das Bild zu ändern.';
+
+  @override
+  String get banner_locationRequiredMessage =>
+      'Bitte wähle mindestens 1 Standort auf Google Live Map aus.';
+
+  @override
+  String get banner_locationRequiredTitle => 'Standort erforderlich';
+
+  @override
+  String get banner_noSlide => 'Keine Folie';
+
+  @override
+  String get banner_notEligibleForPlan => 'Für diesen Plan nicht berechtigt';
+
+  @override
+  String get banner_notInPlan => 'Nicht im Plan';
+
+  @override
+  String get banner_paymentCancelledOrFailed =>
+      'Zahlung abgebrochen oder fehlgeschlagen';
+
+  @override
+  String get banner_phoneNumberLabel => 'Telefonnummer';
+
+  @override
+  String get banner_pickLocationsOnMap =>
+      'Standorte auf Google Live Map wählen';
+
+  @override
+  String get banner_readyMessageHint =>
+      'Hallo, ich möchte mehr über dein Angebot erfahren';
+
+  @override
+  String get banner_readyMessageLabel => 'Vorbereitete Nachricht';
+
+  @override
+  String get banner_renewAndSelectSlot => 'Verlängern & Slot wählen';
+
+  @override
+  String banner_saveOnPlan(String amount) {
+    return 'Spare $amount bei diesem Plan';
+  }
+
+  @override
+  String banner_scopeWise(String scope) {
+    return 'Nach $scope';
+  }
+
+  @override
+  String get banner_searchCountryOrCode => 'Land oder Vorwahl suchen';
+
+  @override
+  String banner_selectAtLeastOneScope(String scope) {
+    return 'Bitte wähle mindestens 1 $scope auf der Karte aus, um fortzufahren.';
+  }
+
+  @override
+  String get banner_shortDescriptionHint => 'Eine Zeile zu deinem Angebot';
+
+  @override
+  String get banner_shortDescriptionLabel => 'Kurzbeschreibung';
+
+  @override
+  String get banner_slideRequiredMessage =>
+      'Bitte wähle einen verfügbaren Folien-Slot aus.';
+
+  @override
+  String get banner_slideRequiredTitle => 'Folie erforderlich';
+
+  @override
+  String get banner_slotAvailabilityErrorTitle => 'Slot-Verfügbarkeitsfehler';
+
+  @override
+  String get banner_sponsoredBadge => 'Gesponsert';
+
+  @override
+  String get banner_startDateLabel => 'Startdatum';
+
+  @override
+  String get banner_tapAvailableSlideBelow =>
+      'Tippe unten auf eine verfügbare Folie';
+
+  @override
+  String get banner_weAddHttps => 'Wir fügen https:// für dich hinzu.';
+
+  @override
+  String get banner_websiteLinkLabel => 'Website-Link';
+
+  @override
+  String get banner_whatsappNumberLabel => 'WhatsApp-Nummer';
+
+  @override
+  String get banner_whenSomeoneTaps => 'Wenn jemand auf das Banner tippt';
+
+  @override
+  String banner_yourBannerHomeSlide(int slot) {
+    return 'Dein Banner · Start-Folie $slot';
+  }
 }

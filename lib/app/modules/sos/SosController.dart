@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/Data/Services/contact_services.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -110,18 +111,11 @@ class SosController extends GetxController {
         final contactNumberSet = contactNumbers.toSet();
 
         final matchedUsers = users.where((user) {
-          String mobileNo =
-          (user.mobileNo ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-
-          if (mobileNo.startsWith('91') && mobileNo.length > 10) {
-            mobileNo = mobileNo.substring(2);
-          }
-
-          if (mobileNo.length > 10) {
-            mobileNo = mobileNo.substring(mobileNo.length - 10);
-          }
-
-          return contactNumberSet.contains(mobileNo);
+          final keys = PhoneNormalizer.lookupKeys(
+            user.mobileNo ?? '',
+            countryCode: user.countryCode,
+          );
+          return keys.any(contactNumberSet.contains);
         }).toList();
 
         allUsers.value = matchedUsers;

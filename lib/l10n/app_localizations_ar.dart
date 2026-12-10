@@ -650,126 +650,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_allContacts => 'جميع جهات الاتصال';
 
   @override
-  String get call_alreadyInCall => 'أنت في مكالمة بالفعل';
-
-  @override
-  String get call_permMicTitle => 'السماح بالميكروفون';
-
-  @override
-  String get call_permMicBody =>
-      'يجب أن يسمعك الطرف الآخر. اسمح باستخدام الميكروفون لإجراء المكالمات والرد عليها.';
-
-  @override
-  String get call_permMicBlockedBody =>
-      'الوصول إلى الميكروفون متوقف لتطبيق FG Tracker. افتح الإعدادات وفعّل الميكروفون، ثم عد للمتابعة.';
-
-  @override
-  String get call_permCameraTitle => 'الكاميرا متوقفة';
-
-  @override
-  String get call_permCameraBlockedBody =>
-      'الوصول إلى الكاميرا متوقف لتطبيق FG Tracker. ابدأ مكالمة صوتية الآن، أو فعّل الكاميرا من الإعدادات.';
-
-  @override
-  String get call_permCameraMidCallBody =>
-      'الوصول إلى الكاميرا متوقف. فعّل الكاميرا من الإعدادات لمشاركة الفيديو. ستستمر مكالمتك.';
-
-  @override
-  String get call_permVoiceInstead => 'بدء مكالمة صوتية بدلاً من ذلك';
-
-  @override
-  String get call_permMicNeededToAnswer =>
-      'يلزم الوصول إلى الميكروفون للرد على المكالمات';
-
-  @override
-  String get call_permCameraOffChip => 'الكاميرا متوقفة · سماح';
-
-  @override
-  String get call_permRingBanner => 'قد لا ترن المكالمات الواردة';
-
-  @override
-  String get call_permAnswerReadyTitle => 'كن مستعدًا للرد على المكالمات';
-
-  @override
-  String get call_permAnswerReadyBody =>
-      'اسمح بالميكروفون الآن لتتمكن من الرد على المكالمات حتى من شاشة القفل.';
-
-  @override
-  String get call_onAnotherCall => 'في مكالمة أخرى';
-
-  @override
-  String call_remoteMuted(String name) {
-    return 'كتم $name الصوت';
-  }
-
-  @override
-  String get call_videoPaused => 'الفيديو متوقف مؤقتًا';
-
-  @override
-  String get call_poorConnection => 'اتصال ضعيف';
-
-  @override
-  String get call_goodConnection => 'اتصال جيد';
-
-  @override
-  String get call_poorConnectionTip =>
-      'الاتصال ضعيف. أوقف الكاميرا للحصول على صوت أوضح.';
-
-  @override
-  String get call_endNoAnswer => 'لا يوجد رد';
-
-  @override
-  String get call_endDeclined => 'تم رفض المكالمة';
-
-  @override
-  String get call_endUnavailable => 'غير متاح';
-
-  @override
-  String get call_endConnectionLost => 'انقطع الاتصال';
-
-  @override
-  String get call_callAgain => 'اتصال مرة أخرى';
-
-  @override
-  String call_waitingCall(String name) {
-    return '$name يتصل…';
-  }
-
-  @override
-  String get call_endAndAccept => 'إنهاء والرد';
-
-  @override
-  String get call_end => 'إنهاء';
-
-  @override
-  String get call_secureCallLabel => 'مكالمة FG Tracker';
-
-  @override
-  String get call_audioCallBrand => 'مكالمة صوتية FG TRACKER';
-
-  @override
-  String get call_videoCallBrand => 'مكالمة فيديو FG TRACKER';
-
-  @override
-  String get call_isCallingYou => 'يتصل بك…';
-
-  @override
-  String get call_isVideoCallingYou => 'يتصل بك بالفيديو…';
-
-  @override
-  String get call_callBack => 'معاودة الاتصال';
-
-  @override
-  String get call_onHold => 'قيد الانتظار';
-
-  @override
   String get call_allowAccess => 'السماح بالوصول';
+
+  @override
+  String get call_alreadyInCall => 'أنت في مكالمة بالفعل';
 
   @override
   String get call_answer => 'رد';
 
   @override
+  String get call_audioCallBrand => 'مكالمة صوتية FG TRACKER';
+
+  @override
   String get call_audioOutput => 'مخرج الصوت';
+
+  @override
+  String get call_callAgain => 'اتصال مرة أخرى';
+
+  @override
+  String get call_callBack => 'معاودة الاتصال';
 
   @override
   String get call_callFrom => 'مكالمة من';
@@ -980,7 +879,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_earpiece => 'سماعة الأذن';
 
   @override
+  String get call_end => 'إنهاء';
+
+  @override
+  String get call_endAndAccept => 'إنهاء والرد';
+
+  @override
   String get call_endCall => 'إنهاء المكالمة';
+
+  @override
+  String get call_endConnectionLost => 'انقطع الاتصال';
+
+  @override
+  String get call_endDeclined => 'تم رفض المكالمة';
+
+  @override
+  String get call_endNoAnswer => 'لا يوجد رد';
+
+  @override
+  String get call_endUnavailable => 'غير متاح';
 
   @override
   String get call_ended => 'انتهت';
@@ -1007,6 +924,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'فشلت المكالمة';
+
+  @override
+  String get call_goodConnection => 'اتصال جيد';
 
   @override
   String get call_groupBadge => 'مجموعة';
@@ -1119,6 +1039,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_inviteToApp => 'دعوة إلى FG Tracker';
+
+  @override
+  String get call_isCallingYou => 'يتصل بك…';
+
+  @override
+  String get call_isVideoCallingYou => 'يتصل بك بالفيديو…';
 
   @override
   String get call_join => 'انضمام';
@@ -1265,6 +1191,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_notifySent => 'تم الإشعار بنجاح';
 
   @override
+  String get call_onAnotherCall => 'في مكالمة أخرى';
+
+  @override
+  String get call_onHold => 'قيد الانتظار';
+
+  @override
   String get call_ongoingChannelDescription =>
       'يحافظ على استمرار المكالمة ومشاركة الشاشة';
 
@@ -1284,6 +1216,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_participants => 'المشاركون';
 
   @override
+  String get call_permAnswerReadyBody =>
+      'اسمح بالميكروفون الآن لتتمكن من الرد على المكالمات حتى من شاشة القفل.';
+
+  @override
+  String get call_permAnswerReadyTitle => 'كن مستعدًا للرد على المكالمات';
+
+  @override
+  String get call_permCameraBlockedBody =>
+      'الوصول إلى الكاميرا متوقف لتطبيق FG Tracker. ابدأ مكالمة صوتية الآن، أو فعّل الكاميرا من الإعدادات.';
+
+  @override
+  String get call_permCameraMidCallBody =>
+      'الوصول إلى الكاميرا متوقف. فعّل الكاميرا من الإعدادات لمشاركة الفيديو. ستستمر مكالمتك.';
+
+  @override
+  String get call_permCameraOffChip => 'الكاميرا متوقفة · سماح';
+
+  @override
+  String get call_permCameraTitle => 'الكاميرا متوقفة';
+
+  @override
+  String get call_permMicBlockedBody =>
+      'الوصول إلى الميكروفون متوقف لتطبيق FG Tracker. افتح الإعدادات وفعّل الميكروفون، ثم عد للمتابعة.';
+
+  @override
+  String get call_permMicBody =>
+      'يجب أن يسمعك الطرف الآخر. اسمح باستخدام الميكروفون لإجراء المكالمات والرد عليها.';
+
+  @override
+  String get call_permMicNeededToAnswer =>
+      'يلزم الوصول إلى الميكروفون للرد على المكالمات';
+
+  @override
+  String get call_permMicTitle => 'السماح بالميكروفون';
+
+  @override
+  String get call_permRingBanner => 'قد لا ترن المكالمات الواردة';
+
+  @override
+  String get call_permVoiceInstead => 'بدء مكالمة صوتية بدلاً من ذلك';
+
+  @override
   String call_personIsSharing(String name) {
     return '$name يشارك الآن';
   }
@@ -1300,7 +1274,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_pleaseWait => 'يرجى الانتظار';
 
   @override
+  String get call_poorConnection => 'اتصال ضعيف';
+
+  @override
+  String get call_poorConnectionTip =>
+      'الاتصال ضعيف. أوقف الكاميرا للحصول على صوت أوضح.';
+
+  @override
   String get call_recentCalls => 'المكالمات الأخيرة';
+
+  @override
+  String call_remoteMuted(String name) {
+    return 'كتم $name الصوت';
+  }
 
   @override
   String get call_resetZoom => 'إعادة ضبط التكبير';
@@ -1349,6 +1335,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_sectionThisWeek => 'هذا الأسبوع';
+
+  @override
+  String get call_secureCallLabel => 'مكالمة FG Tracker';
 
   @override
   String get call_selectAll => 'تحديد الكل';
@@ -1535,6 +1524,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_video => 'فيديو';
+
+  @override
+  String get call_videoCallBrand => 'مكالمة فيديو FG TRACKER';
+
+  @override
+  String get call_videoPaused => 'الفيديو متوقف مؤقتًا';
+
+  @override
+  String call_waitingCall(String name) {
+    return '$name يتصل…';
+  }
 
   @override
   String get call_waitingForBroadcast => 'في انتظار بدء البث';
@@ -2450,9 +2450,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chat_loadFailedTitle => 'تعذر تحميل الرسائل';
 
   @override
-  String get chat_refreshFailed => 'تعذّر التحديث';
-
-  @override
   String get chat_locationFetchFailed =>
       'تعذر الحصول على موقعك. يرجى المحاولة مرة أخرى.';
 
@@ -2611,6 +2608,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chat_recordingFailed => 'فشل التسجيل';
+
+  @override
+  String get chat_refreshFailed => 'تعذّر التحديث';
 
   @override
   String get chat_removeMember => 'إزالة العضو';
@@ -4295,6 +4295,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpCharges_yourNumber => 'رقم هاتفك';
 
   @override
+  String get package_bannerAdsBadge => 'متاح';
+
+  @override
+  String get package_bannerAdsHighlight1 =>
+      '7 شرائح ثابتة (حسب التاريخ والشريحة)';
+
+  @override
+  String get package_bannerAdsHighlight2 => 'توفر الفترات في الوقت الفعلي';
+
+  @override
+  String get package_bannerAdsHighlight3 => 'تحليلات المشاهدات والنقرات';
+
+  @override
+  String get package_bannerAdsTagline =>
+      'روّج لعملك على شرائح الصفحة الرئيسية 1–7';
+
+  @override
+  String get package_bannerAdsTitle => 'إعلانات البانر المدفوعة';
+
+  @override
   String get package_noPackages => 'لا توجد باقات متاحة حالياً.';
 
   @override
@@ -4861,6 +4881,197 @@ class AppLocalizationsAr extends AppLocalizations {
   String get safeRoute_title => 'المسار الآمن';
 
   @override
+  String get safeRoute_activatedTitle => 'تم تفعيل المسار الآمن';
+
+  @override
+  String safeRoute_activatedSummary(
+      String target, String route, String deviation) {
+    return '$target • $route • مسموح $deviation';
+  }
+
+  @override
+  String get safeRoute_allowedCorridor => 'الممر المسموح به على طول المسار';
+
+  @override
+  String get safeRoute_allowedDeviation => 'الانحراف المسموح به';
+
+  @override
+  String get safeRoute_best => 'الأفضل';
+
+  @override
+  String get safeRoute_clear => 'مسح';
+
+  @override
+  String safeRoute_corridorAlertDesc(String deviation) {
+    return 'يتم إرسال تنبيه إذا ابتعد العضو أكثر من $deviation عن المسار المحدد.';
+  }
+
+  @override
+  String get safeRoute_createSubtitle => 'إعداد المسار الموجه في 4 خطوات';
+
+  @override
+  String get safeRoute_createTitle => 'إنشاء مسار آمن';
+
+  @override
+  String safeRoute_failedToLoad(String error) {
+    return 'فشل التحميل: $error';
+  }
+
+  @override
+  String get safeRoute_findingBestRoutes => 'جارٍ البحث عن أفضل المسارات...';
+
+  @override
+  String get safeRoute_fitRoute => 'ملاءمة المسار';
+
+  @override
+  String get safeRoute_group => 'مجموعة';
+
+  @override
+  String get safeRoute_hide => 'إخفاء';
+
+  @override
+  String get safeRoute_livePreviewSummaryCaps => 'ملخص المعاينة المباشرة';
+
+  @override
+  String get safeRoute_modeBike => 'دراجة نارية';
+
+  @override
+  String get safeRoute_modeCustom => 'مخصص';
+
+  @override
+  String get safeRoute_modeCycling => 'ركوب الدراجة';
+
+  @override
+  String get safeRoute_modeDriving => 'قيادة';
+
+  @override
+  String get safeRoute_modeWalking => 'مشي';
+
+  @override
+  String get safeRoute_noAdminGroups =>
+      'لم يتم العثور على مجموعات تديرها. أنشئ مجموعة أولاً.';
+
+  @override
+  String get safeRoute_noMembersFound => 'لم يتم العثور على أعضاء.';
+
+  @override
+  String get safeRoute_searchPlaceEmpty =>
+      'ابحث حسب المنطقة أو المدينة أو الولاية أو البلد أو الرمز البريدي';
+
+  @override
+  String get safeRoute_searchPlaceHint =>
+      'ابحث عن منطقة أو مدينة أو ولاية أو بلد أو رمز بريدي...';
+
+  @override
+  String get safeRoute_saving => 'جارٍ الحفظ...';
+
+  @override
+  String get safeRoute_selectDestination => 'اختر الوجهة';
+
+  @override
+  String get safeRoute_selectGroupCaps => 'اختر مجموعة للمسار';
+
+  @override
+  String get safeRoute_selectGroupMsg => 'يرجى اختيار مجموعة تديرها.';
+
+  @override
+  String get safeRoute_selectGroupTitle => 'اختر المجموعة';
+
+  @override
+  String get safeRoute_selectMemberCaps => 'اختر عضواً للمسار';
+
+  @override
+  String get safeRoute_selectMemberMsg => 'يرجى اختيار عضو للمراقبة.';
+
+  @override
+  String safeRoute_selectMembersInGroupCaps(int count) {
+    return 'اختر الأعضاء في المجموعة ($count محدد)';
+  }
+
+  @override
+  String get safeRoute_selectMemberTitle => 'اختر العضو';
+
+  @override
+  String get safeRoute_selectRoute => 'اختر المسار';
+
+  @override
+  String get safeRoute_selectStartLocation => 'اختر نقطة البداية';
+
+  @override
+  String get safeRoute_single => 'فردي';
+
+  @override
+  String get safeRoute_singleUser => 'مستخدم واحد';
+
+  @override
+  String get safeRoute_step2Of4 => 'الخطوة 2 من 4';
+
+  @override
+  String get safeRoute_stepAction => 'إجراء';
+
+  @override
+  String get safeRoute_stepCorridor => 'الممر';
+
+  @override
+  String get safeRoute_stepRoute => 'المسار';
+
+  @override
+  String get safeRoute_stepTarget => 'الهدف';
+
+  @override
+  String get safeRoute_summaryAlertTrigger => 'مشغل التنبيه';
+
+  @override
+  String get safeRoute_summaryAlertTriggerDesc =>
+      'يُعلم المسؤول عندما ينحرف العضو عن المسار';
+
+  @override
+  String get safeRoute_summaryMode => 'الوضع';
+
+  @override
+  String safeRoute_summaryModeValue(String mode, String distance, int minutes) {
+    return '$mode • $distance كم • $minutes دقيقة';
+  }
+
+  @override
+  String get safeRoute_summaryRoute => 'المسار';
+
+  @override
+  String get safeRoute_summaryTarget => 'الهدف';
+
+  @override
+  String safeRoute_summaryTargetValue(String type, String target) {
+    return '$type: $target';
+  }
+
+  @override
+  String safeRoute_tapMapWaypoints(int count) {
+    return 'انقر على الخريطة لإضافة نقاط ($count)';
+  }
+
+  @override
+  String get safeRoute_tapToSelectDestination => 'انقر لاختيار الوجهة';
+
+  @override
+  String get safeRoute_tapToSelectGroupMembers =>
+      'انقر للاختيار وتحديد الأعضاء أدناه';
+
+  @override
+  String get safeRoute_tapToSelectStart => 'انقر لاختيار البداية';
+
+  @override
+  String get safeRoute_undo => 'تراجع';
+
+  @override
+  String get safeRoute_useCurrentLocation => 'استخدام الموقع الحالي';
+
+  @override
+  String get safeRoute_zoomIn => 'تكبير';
+
+  @override
+  String get safeRoute_zoomOut => 'تصغير';
+
+  @override
   String safeZone_activeDetails(String radius, String center) {
     return 'نصف القطر: $radius  •  المركز: $center';
   }
@@ -5106,6 +5317,57 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get safety_viewAllMembers => 'عرض جميع الأعضاء';
+
+  @override
+  String share_appMessage(String playStoreUrl, String appStoreUrl) {
+    return 'تابع فريقك وابقَ على تواصل على FG Tracker!\n\nالتنزيل على Android: $playStoreUrl\n\nالتنزيل على iOS: $appStoreUrl';
+  }
+
+  @override
+  String get share_appSubtitle => 'ادعُ الأصدقاء والفريق عبر أي تطبيق';
+
+  @override
+  String get share_appTitle => 'مشاركة FG Tracker';
+
+  @override
+  String get share_failed => 'تعذر المشاركة الآن. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get share_fileNotAvailable =>
+      'الملف المحدد غير متوفر أو تعذرت قراءته.';
+
+  @override
+  String share_fileTooLarge(String fileName, String limitMb) {
+    return 'يتجاوز $fileName حد الحجم البالغ $limitMb ميجابايت.';
+  }
+
+  @override
+  String get share_locationNotReady =>
+      'جارٍ جلب الموقع الحالي، يرجى المحاولة مرة أخرى بعد لحظة.';
+
+  @override
+  String get share_loginRequiredToComplete =>
+      'يرجى تسجيل الدخول لإتمام المشاركة.';
+
+  @override
+  String get share_noInternet =>
+      'لا يوجد اتصال بالإنترنت. يرجى الاتصال والمحاولة مرة أخرى.';
+
+  @override
+  String get share_nothingToShare => 'لا يوجد شيء متاح للمشاركة.';
+
+  @override
+  String get share_permissionDenied =>
+      'تم رفض الإذن أثناء الوصول إلى الملف المشترك.';
+
+  @override
+  String get share_sentSuccess => 'تمت المشاركة بنجاح';
+
+  @override
+  String get share_toTitle => 'مشاركة إلى';
+
+  @override
+  String get share_viaApps => 'مشاركة عبر التطبيقات';
 
   @override
   String get sheet_addGroupMember => 'إضافة عضو إلى المجموعة';
@@ -6703,6 +6965,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get walkiePlan_otherPaymentMethods => 'طرق دفع أخرى';
+
+  @override
   String get walkiePlan_payAnnualPlan => 'الباقة السنوية';
 
   @override
@@ -6764,6 +7029,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get walkiePlan_payIntervalYear => 'سنة';
 
   @override
+  String get walkiePlan_payMethodBhimUpi => 'BHIM UPI';
+
+  @override
   String walkiePlan_payMethodCreditCard(String network) {
     return 'بطاقة ائتمان ($network)';
   }
@@ -6792,6 +7060,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get walkiePlan_payMethodUpi => 'دفع عبر UPI';
+
+  @override
+  String walkiePlan_payMethodUpiApp(String app) {
+    return '$app (UPI)';
+  }
 
   @override
   String walkiePlan_payMethodWallet(String wallet) {
@@ -6874,6 +7147,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get walkiePlan_payTryAgain => 'حاول مرة أخرى';
+
+  @override
+  String get walkiePlan_payViaDebitCreditCard => 'بطاقة خصم / ائتمان';
+
+  @override
+  String get walkiePlan_payViaDigitalWallet => 'الدفع عبر المحفظة الرقمية';
+
+  @override
+  String walkiePlan_payViaNetBankingBank(String bank) {
+    return 'الدفع عبر NetBanking ($bank)';
+  }
+
+  @override
+  String get walkiePlan_payViaUpiQr => 'الدفع عبر UPI / QR';
 
   @override
   String get walkiePlan_payViewPlanDetails => 'عرض تفاصيل الباقة';
@@ -6986,6 +7273,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'المعاملات مشفرة بأمان SSL عالي المستوى 256 بت.';
 
   @override
+  String get walkiePlan_razorpaySubscriptionDesc => 'اشتراك ووكي توكي';
+
+  @override
   String get walkiePlan_razorpaySupportedModes => 'طرق الدفع المدعومة';
 
   @override
@@ -6998,6 +7288,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get walkiePlan_razorpayVerifyFailed => 'فشل التحقق من صحة الدفع.';
+
+  @override
+  String get walkiePlan_safeRoutePlanFallback => 'خطة المسار الآمن';
 
   @override
   String get walkiePlan_seatAssignedSeat => 'مقعد مخصص';
@@ -8314,6 +8607,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get widget_seen => 'تمت المشاهدة';
 
   @override
+  String get safety_noCoordinatesYet => 'لا توجد إحداثيات بعد';
+
+  @override
+  String get safeZone_changeLocationLabel => 'تغيير الموقع';
+
+  @override
+  String get safeZone_radiusMetersLabel => 'نصف القطر (بالأمتار)';
+
+  @override
+  String get safeZone_zoneActiveLabel => 'المنطقة نشطة';
+
+  @override
+  String get safety_liveMemberStatusCaps => 'حالة العضو المباشرة';
+
+  @override
+  String get safeZone_searchAddressHint =>
+      'ابحث عن منطقة أو عنوان أو مدينة أو رمز بريدي...';
+
+  @override
   String widget_seenCount(int count) {
     return '($count)';
   }
@@ -8328,4 +8640,2724 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'مستخدم';
+
+  @override
+  String get att_active => 'نشط';
+
+  @override
+  String get att_activePlan => 'الخطة النشطة';
+
+  @override
+  String get att_activeSchedules => 'الجداول\nالنشطة';
+
+  @override
+  String att_allSeatsUsedMessage(int count) {
+    return 'تم استخدام جميع المقاعد ($count). اشترِ مقاعد إضافية أدناه أو ألغِ تحديد عضو للاستبدال.';
+  }
+
+  @override
+  String get att_allowedRadius => 'نصف القطر المسموح';
+
+  @override
+  String get att_amount => 'المبلغ';
+
+  @override
+  String get att_amountPaid => 'المبلغ المدفوع';
+
+  @override
+  String get att_apply => 'تطبيق';
+
+  @override
+  String get att_assignMembers => 'تعيين الأعضاء';
+
+  @override
+  String get att_assignMembersNow => 'تعيين الأعضاء الآن';
+
+  @override
+  String get att_attendanceDays => 'أيام\nالحضور';
+
+  @override
+  String get att_attendanceHistory => 'سجل الحضور';
+
+  @override
+  String get att_attendancePlanExpired => 'انتهت صلاحية خطة الحضور';
+
+  @override
+  String get att_attendanceSubscription => 'اشتراك الحضور';
+
+  @override
+  String att_autoPostsMinEarly(int minutes) {
+    return 'يُنشر تلقائيًا قبل $minutes دقيقة';
+  }
+
+  @override
+  String get att_avgPresent => 'متوسط\nالحضور';
+
+  @override
+  String att_billingIntervalDuration(String interval, int months) {
+    return '$interval ($months شهر)';
+  }
+
+  @override
+  String get att_cancelSchedule => 'إلغاء الجدول';
+
+  @override
+  String get att_cancelled => 'ملغى';
+
+  @override
+  String get att_clearSearch => 'مسح البحث';
+
+  @override
+  String get att_confirmSafeZone => 'تأكيد المنطقة الآمنة';
+
+  @override
+  String att_couldNotLoadMembers(String error) {
+    return 'تعذر تحميل الأعضاء: $error';
+  }
+
+  @override
+  String get att_couldNotStartTrial => 'تعذر بدء الفترة التجريبية';
+
+  @override
+  String get att_couponCodeHint => 'رمز القسيمة (اختياري)';
+
+  @override
+  String get att_couponDiscount => 'خصم القسيمة';
+
+  @override
+  String get att_dailyPolls => 'الاستطلاعات اليومية';
+
+  @override
+  String att_dayOfTotal(int current, int total) {
+    return 'اليوم $current من $total';
+  }
+
+  @override
+  String att_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أيام',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_distanceKm(int count) {
+    return '$count كم';
+  }
+
+  @override
+  String att_distanceMeters(int count) {
+    return '$count م';
+  }
+
+  @override
+  String get att_ended => 'انتهى';
+
+  @override
+  String get att_endedHeader => 'منتهي';
+
+  @override
+  String att_endedOn(String date) {
+    return 'انتهى في $date';
+  }
+
+  @override
+  String get att_endsOn => 'ينتهي في';
+
+  @override
+  String get att_failed => 'فشل';
+
+  @override
+  String get att_failedToLoadHistory => 'فشل تحميل السجل';
+
+  @override
+  String get att_failedToLoadMembers => 'فشل تحميل الأعضاء';
+
+  @override
+  String get att_failedToLoadSchedules => 'فشل تحميل الجداول';
+
+  @override
+  String get att_failedToLoadSummary => 'فشل تحميل الملخص';
+
+  @override
+  String att_fixedFieldCounts(String fixed, String field) {
+    return 'ثابت: $fixed · ميداني: $field';
+  }
+
+  @override
+  String get att_freeTrialAvailable => 'تجربة مجانية لمدة 7 أيام متاحة';
+
+  @override
+  String get att_go => 'انطلاق';
+
+  @override
+  String att_goToMonth(String month) {
+    return 'الانتقال إلى $month';
+  }
+
+  @override
+  String get att_groupGrownBuySeats => 'كبرت المجموعة؟ اشترِ مقاعد إضافية';
+
+  @override
+  String get att_locationNotFound => 'لم يتم العثور على الموقع';
+
+  @override
+  String get att_locationNotFoundMessage =>
+      'لم يتم العثور على الموقع. جرّب عنوانًا أكثر تفصيلًا أو حدّده على الخريطة.';
+
+  @override
+  String get att_manageAttendanceSeats => 'إدارة مقاعد الحضور';
+
+  @override
+  String att_markedCount(int count) {
+    return 'تم تحديد $count';
+  }
+
+  @override
+  String get att_member => 'عضو';
+
+  @override
+  String get att_memberSeatsLabel => 'مقاعد الأعضاء:';
+
+  @override
+  String get att_memberSeatsUpdated => 'تم تحديث مقاعد الأعضاء!';
+
+  @override
+  String get att_memberSeatsUpdatedSuccess => 'تم تحديث مقاعد الأعضاء بنجاح!';
+
+  @override
+  String get att_monthly => 'شهري';
+
+  @override
+  String get att_monthlyReportEmptyHelper =>
+      'ستظهر إحصائيات حضور الأعضاء الشهرية هنا.';
+
+  @override
+  String get att_nextMonth => 'الشهر التالي';
+
+  @override
+  String att_noAttendanceInMonth(String month) {
+    return 'لا يوجد حضور في $month';
+  }
+
+  @override
+  String get att_noGroupMembersPassed => 'لم يتم تمرير قائمة أعضاء المجموعة.';
+
+  @override
+  String get att_noPackagesConfigured => 'لم يتم إعداد باقات حضور بعد.';
+
+  @override
+  String att_noReportInMonth(String month) {
+    return 'لا يوجد تقرير في $month';
+  }
+
+  @override
+  String get att_noSchedulesYet => 'لا توجد جداول بعد';
+
+  @override
+  String get att_oneMonth => 'شهر واحد';
+
+  @override
+  String get att_orderId => 'معرّف الطلب';
+
+  @override
+  String get att_other => 'أخرى';
+
+  @override
+  String get att_pause => 'إيقاف مؤقت';
+
+  @override
+  String get att_paused => 'متوقف مؤقتًا';
+
+  @override
+  String att_payAndActivate(String amount) {
+    return 'ادفع $amount وفعّل';
+  }
+
+  @override
+  String get att_paymentCancelledOrFailed => 'تم إلغاء الدفع أو فشل';
+
+  @override
+  String get att_paymentError => 'خطأ في الدفع';
+
+  @override
+  String get att_paymentFailed => 'فشل الدفع';
+
+  @override
+  String get att_paymentSuccessful => 'تم الدفع بنجاح!';
+
+  @override
+  String get att_pickSafeZone => 'اختر المنطقة الآمنة';
+
+  @override
+  String get att_plan => 'الخطة';
+
+  @override
+  String att_planExpiredMessage(String planName, int seats) {
+    return 'انتهت صلاحية خطة $planName ($seats مقاعد). جدّد لاستعادة الوصول.';
+  }
+
+  @override
+  String get att_planNoLongerAvailable =>
+      'لم تعد الخطة متاحة. يرجى اختيار خطة جديدة.';
+
+  @override
+  String get att_planRequired => 'الخطة مطلوبة';
+
+  @override
+  String get att_planUnavailable => 'الخطة غير متاحة';
+
+  @override
+  String get att_pleasePurchasePlanFirst => 'يرجى شراء خطة أولًا.';
+
+  @override
+  String get att_pollsGroupedByDayHelper =>
+      'ستظهر الاستطلاعات المنشورة في هذه المجموعة هنا، مجمعة حسب اليوم.';
+
+  @override
+  String att_pollsSummary(int count, int liveCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count استطلاعات',
+      one: 'استطلاع واحد',
+    );
+    return '$_temp0 · $liveCount مباشر';
+  }
+
+  @override
+  String get att_presentDays => 'أيام الحضور';
+
+  @override
+  String get att_previousMonth => 'الشهر السابق';
+
+  @override
+  String att_pricePerMember(String price) {
+    return '$price / عضو';
+  }
+
+  @override
+  String get att_processing => 'جارٍ المعالجة...';
+
+  @override
+  String get att_purchaseFailed => 'فشلت عملية الشراء';
+
+  @override
+  String att_renewSamePlanSeats(int seats) {
+    return 'تجديد نفس الخطة ($seats مقاعد)';
+  }
+
+  @override
+  String get att_resolvingAddress => 'جارٍ تحديد العنوان...';
+
+  @override
+  String get att_resume => 'استئناف';
+
+  @override
+  String get att_retryPayment => 'إعادة محاولة الدفع';
+
+  @override
+  String get att_runningHeader => 'قيد التشغيل';
+
+  @override
+  String get att_saveSeatAssignments => 'حفظ تعيينات المقاعد';
+
+  @override
+  String get att_saving => 'جارٍ الحفظ...';
+
+  @override
+  String att_scheduleMarkedStatus(String status) {
+    return 'تم تعيين حالة الجدول إلى $status.';
+  }
+
+  @override
+  String get att_scheduleUpdated => 'تم تحديث الجدول';
+
+  @override
+  String get att_schedules => 'الجداول';
+
+  @override
+  String get att_schedulesEmptyHelper =>
+      'ستظهر جداول الحضور متعددة الأيام والشهرية هنا.';
+
+  @override
+  String get att_searchAreaHint => 'ابحث عن منطقة أو عنوان مكتب أو مدينة...';
+
+  @override
+  String get att_seatLimitReached => 'تم الوصول إلى حد المقاعد';
+
+  @override
+  String att_seatLimitReachedTopup(int count) {
+    return 'تم الوصول إلى حد المقاعد ($count). أضف مقاعد أدناه.';
+  }
+
+  @override
+  String att_seatTopupDescription(int count) {
+    return 'إضافة مقاعد الحضور ($count مقاعد)';
+  }
+
+  @override
+  String att_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مقاعد',
+      one: 'مقعد واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_seatsPurchased => 'تم شراء المقاعد';
+
+  @override
+  String get att_seatsUpdated => 'تم تحديث المقاعد';
+
+  @override
+  String att_seatsUsedOfMax(int used, int max) {
+    return 'تم استخدام $used / $max مقعد';
+  }
+
+  @override
+  String att_selectPackageCurrency(String currency) {
+    return 'اختر الباقة ($currency)';
+  }
+
+  @override
+  String get att_selectedLocation => 'الموقع المحدد';
+
+  @override
+  String get att_startTrial => 'بدء التجربة';
+
+  @override
+  String get att_startsOn => 'يبدأ في';
+
+  @override
+  String get att_status => 'الحالة';
+
+  @override
+  String get att_subscriptionActivated => 'تم تفعيل الاشتراك';
+
+  @override
+  String get att_subscriptionActivatedMessage => 'تم تفعيل اشتراك الحضور!';
+
+  @override
+  String get att_subscriptionNowActive => 'اشتراك الحضور الخاص بك نشط الآن.';
+
+  @override
+  String att_subtotalSeats(int seats, String price) {
+    return 'المجموع الفرعي ($seats × $price)';
+  }
+
+  @override
+  String get att_tapMapOrDragPin =>
+      'انقر على الخريطة أو اسحب الدبوس لضبط الموقع';
+
+  @override
+  String get att_topUp => 'شحن رصيد';
+
+  @override
+  String get att_totalPayable => 'إجمالي المبلغ المستحق';
+
+  @override
+  String get att_trialActivated => 'تم تفعيل التجربة';
+
+  @override
+  String get att_trialActivatedMessage =>
+      'تم تفعيل التجربة المجانية للحضور لمدة 7 أيام!';
+
+  @override
+  String get att_trialStartedMessage =>
+      'بدأت التجربة المجانية للحضور لمدة 7 أيام!';
+
+  @override
+  String get att_tryGroupAttendanceFree =>
+      'جرّب حضور المجموعة مجانًا لمدة 7 أيام في هذه المجموعة.';
+
+  @override
+  String att_untilTime(String time) {
+    return 'حتى $time';
+  }
+
+  @override
+  String get att_updateFailed => 'فشل التحديث';
+
+  @override
+  String get att_useCurrentLocation => 'استخدام الموقع الحالي';
+
+  @override
+  String get att_validTill => 'صالح حتى';
+
+  @override
+  String get att_verificationFailed => 'فشل التحقق';
+
+  @override
+  String att_verificationFailedMessage(String error) {
+    return 'فشل التحقق: $error';
+  }
+
+  @override
+  String safeZone_activatedStatusMsg(String name) {
+    return 'تم تفعيل $name.';
+  }
+
+  @override
+  String get safeZone_activatedTitle => 'تم تفعيل المنطقة الآمنة';
+
+  @override
+  String get safeZone_activeAlways247 => 'نشطة 24/7 (دائمًا)';
+
+  @override
+  String get safeZone_activeDuringHours => 'نشطة خلال الساعات المحددة';
+
+  @override
+  String get safeZone_activeTimeSchedule => 'جدول وقت النشاط';
+
+  @override
+  String get safeZone_alwaysActive247 => 'نشطة دائمًا 24/7';
+
+  @override
+  String get safeZone_areaProtection => 'المنطقة الآمنة (حماية المنطقة)';
+
+  @override
+  String safeZone_assignedBy(String admin) {
+    return 'المنطقة الآمنة بواسطة $admin';
+  }
+
+  @override
+  String get safeZone_assignedYou => 'عيّن لك منطقة آمنة';
+
+  @override
+  String get safeZone_badgeCaps => 'المنطقة الآمنة';
+
+  @override
+  String get safeZone_centerDragTitle => 'مركز المنطقة (اسحب للتحريك)';
+
+  @override
+  String get safeZone_circle => 'دائرة';
+
+  @override
+  String safeZone_circleRadius(String radius) {
+    return 'دائرة ($radius)';
+  }
+
+  @override
+  String safeZone_circleSummary(String radius) {
+    return 'دائرة • $radius';
+  }
+
+  @override
+  String safeZone_cornerDragTitle(int number) {
+    return 'الزاوية $number (اسحب للتحريك)';
+  }
+
+  @override
+  String safeZone_cornerLabel(int number) {
+    return 'الزاوية $number';
+  }
+
+  @override
+  String get safeZone_createTitle => 'إنشاء منطقة آمنة';
+
+  @override
+  String get safeZone_current => 'الحالي';
+
+  @override
+  String safeZone_deleteConfirmMsg(String name) {
+    return 'هل أنت متأكد من حذف \"$name\"؟ ستتوقف المراقبة المباشرة فورًا.';
+  }
+
+  @override
+  String get safeZone_deleteTitle => 'حذف المنطقة الآمنة؟';
+
+  @override
+  String safeZone_deletedMsg(String name) {
+    return 'تم حذف $name.';
+  }
+
+  @override
+  String get safeZone_deletedTitle => 'تم حذف المنطقة الآمنة';
+
+  @override
+  String get safeZone_dragPinToMove => '• اسحب الدبوس للتحريك';
+
+  @override
+  String safeZone_endTimeValue(String time) {
+    return 'النهاية $time';
+  }
+
+  @override
+  String get safeZone_featureCirclePolygonDesc =>
+      'ارسم مناطق دائرية بقطر 50 مترًا فأكثر أو أشكالًا مضلعة مخصصة مع جداول نشاط اختيارية.';
+
+  @override
+  String get safeZone_featureCirclePolygonTitle =>
+      'المنطقة الآمنة (دائرة ومضلع)';
+
+  @override
+  String get safeZone_liveAlert => 'تنبيه مباشر للمنطقة الآمنة';
+
+  @override
+  String get safeZone_monitoringCaps => 'قيد المراقبة';
+
+  @override
+  String get safeZone_noMembersRefresh =>
+      'لم يتم العثور على أعضاء. اسحب للتحديث أو تحقق من مجموعاتك.';
+
+  @override
+  String get safeZone_noneForFilter =>
+      'لم يتم العثور على مناطق آمنة لهذا الفلتر.';
+
+  @override
+  String safeZone_pausedStatusMsg(String name) {
+    return 'تم إيقاف $name مؤقتًا.';
+  }
+
+  @override
+  String get safeZone_polygon => 'مضلع';
+
+  @override
+  String get safeZone_polygonBoundaryTitle => 'حدود المضلع';
+
+  @override
+  String safeZone_polygonCorners(int count) {
+    return 'مضلع ($count زوايا)';
+  }
+
+  @override
+  String safeZone_polygonCornersSummary(int count) {
+    return 'مضلع • $count زوايا';
+  }
+
+  @override
+  String safeZone_polygonCount(int count) {
+    return 'مضلع ($count)';
+  }
+
+  @override
+  String get safeZone_polygonMinCornersMsg =>
+      'انقر على 3 زوايا على الأقل على الخريطة.';
+
+  @override
+  String safeZone_polygonPts(int count) {
+    return 'مضلع ($count نقاط)';
+  }
+
+  @override
+  String get safeZone_scheduleEnabledLabel => 'تفعيل الجدول';
+
+  @override
+  String get safeZone_scheduleOptionalHint =>
+      'اختياري. اتركه مغلقًا لإبقاء المنطقة نشطة على مدار الساعة.';
+
+  @override
+  String get safeZone_searchAreaHint => 'ابحث عن منطقة أو مدينة أو رمز بريدي';
+
+  @override
+  String get safeZone_selectGroupCaps => 'اختر المجموعة';
+
+  @override
+  String get safeZone_selectMemberCaps => 'اختر العضو';
+
+  @override
+  String get safeZone_setZone => 'تعيين المنطقة';
+
+  @override
+  String safeZone_startTimeValue(String time) {
+    return 'البداية $time';
+  }
+
+  @override
+  String get safeZone_statusInside => 'داخل المنطقة الآمنة';
+
+  @override
+  String get safeZone_statusOutside => 'خارج المنطقة الآمنة';
+
+  @override
+  String get safeZone_stepReview => 'مراجعة';
+
+  @override
+  String get safeZone_stepSchedule => 'الجدول';
+
+  @override
+  String get safeZone_stepZone => 'المنطقة';
+
+  @override
+  String get safeZone_summaryAlertTriggerDesc =>
+      'يُعلم المسؤول عند خروج العضو من المنطقة';
+
+  @override
+  String get safeZone_summaryBoundary => 'الحدود';
+
+  @override
+  String get safeZone_summaryLocation => 'الموقع';
+
+  @override
+  String safeZone_tabZonesCount(int count) {
+    return 'المناطق ($count)';
+  }
+
+  @override
+  String get safeZone_tapMapAddCorners =>
+      'انقر على الخريطة لإضافة زوايا • اسحب العلامات للتحريك';
+
+  @override
+  String get safeZone_updatedSuccessMsg => 'تم تحديث المنطقة الآمنة بنجاح.';
+
+  @override
+  String get safeZone_updatedTitle => 'تم تحديث المنطقة الآمنة';
+
+  @override
+  String get safeZone_zoneDetailsCaps => 'تفاصيل المنطقة';
+
+  @override
+  String get safeZone_zoneNameHint => 'مثال: مكتب دبي، المنزل';
+
+  @override
+  String get safeZone_zoneNameLabel => 'اسم المنطقة';
+
+  @override
+  String get safeZone_zoneNameOptional => 'اسم المنطقة (اختياري)';
+
+  @override
+  String get safeZone_zoneRadius => 'نصف قطر المنطقة';
+
+  @override
+  String get safety_accept => 'قبول';
+
+  @override
+  String get safety_acceptedTitle => 'تم القبول';
+
+  @override
+  String safety_acceptedTrackingMsg(String name) {
+    return 'تم تفعيل التتبع المباشر لـ \"$name\".';
+  }
+
+  @override
+  String get safety_activating => 'جارٍ التفعيل...';
+
+  @override
+  String get safety_activatingTrial =>
+      'جارٍ تفعيل التجربة المجانية لمدة 7 أيام...';
+
+  @override
+  String safety_activeDaysLeft(int days) {
+    return 'نشط (متبقي $days يوم)';
+  }
+
+  @override
+  String get safety_admin => 'المسؤول';
+
+  @override
+  String safety_amountSaved(String amount) {
+    return 'تم توفير $amount';
+  }
+
+  @override
+  String get safety_apply => 'تطبيق';
+
+  @override
+  String safety_assignedByCaps(String admin) {
+    return 'معيّن من قِبل $admin';
+  }
+
+  @override
+  String safety_assignedMonitorsDesc(int count) {
+    return 'لديك $count مراقب(ين) معيّن(ين). انقر على \"عرض الكل\" للتحقق من التفاصيل.';
+  }
+
+  @override
+  String get safety_assignedRouteYou => 'عيّن لك مسارًا آمنًا';
+
+  @override
+  String safety_assignedToYouCount(int count) {
+    return 'معيّن لك ($count)';
+  }
+
+  @override
+  String get safety_buyNow => 'اشترِ الآن';
+
+  @override
+  String get safety_cancelRouteBtn => 'إلغاء المسار';
+
+  @override
+  String safety_cancelRouteConfirmMsg(String name) {
+    return 'هل أنت متأكد من إلغاء \"$name\"؟ ستتوقف مراقبة المسار المباشرة.';
+  }
+
+  @override
+  String get safety_cancelRouteTitle => 'إلغاء المسار الآمن؟';
+
+  @override
+  String get safety_centerMapOnMember => 'توسيط الخريطة على العضو';
+
+  @override
+  String get safety_checkout => 'إتمام الدفع';
+
+  @override
+  String get safety_compareAdminLiveView => 'عرض المسؤول المباشر';
+
+  @override
+  String get safety_compareAll => 'مقارنة الكل';
+
+  @override
+  String get safety_compareDeviationAlerts => 'تنبيهات الانحراف';
+
+  @override
+  String get safety_compareEntryExitAlerts => 'تنبيهات الدخول / الخروج';
+
+  @override
+  String get safety_compareFeature => 'الميزة';
+
+  @override
+  String get safety_compareGroupWide => 'على مستوى المجموعة';
+
+  @override
+  String get safety_compareMembers => 'الأعضاء';
+
+  @override
+  String get safety_comparePersonal => 'شخصي';
+
+  @override
+  String safety_comparePriceInterval(String interval) {
+    return 'السعر / $interval';
+  }
+
+  @override
+  String get safety_compareSafeRoutes => 'المسارات الآمنة';
+
+  @override
+  String get safety_compareSafeZones => 'المناطق الآمنة';
+
+  @override
+  String get safety_completeBtn => 'إكمال';
+
+  @override
+  String safety_consentStatus(String status) {
+    return 'الموافقة: $status';
+  }
+
+  @override
+  String get safety_coordinatesLabel => 'الإحداثيات';
+
+  @override
+  String safety_corridorMeters(int meters) {
+    return 'الممر $meters م';
+  }
+
+  @override
+  String safety_couponApplied(String code) {
+    return 'تم تطبيق $code';
+  }
+
+  @override
+  String safety_couponLabel(String code) {
+    return 'القسيمة $code';
+  }
+
+  @override
+  String get safety_createdByYouCaps => 'أنشأته أنت';
+
+  @override
+  String safety_daysAgoShort(int count) {
+    return 'منذ $count ي';
+  }
+
+  @override
+  String safety_declinedItemMsg(String name) {
+    return 'رفضت \"$name\".';
+  }
+
+  @override
+  String get safety_declinedTitle => 'مرفوض';
+
+  @override
+  String safety_declinedTrackingMsg(String name) {
+    return 'رفضت التتبع لـ \"$name\".';
+  }
+
+  @override
+  String get safety_defaultFeatureAlerts => 'تنبيهات فورية';
+
+  @override
+  String get safety_defaultFeatureMonitoring => 'مراقبة في الوقت الفعلي';
+
+  @override
+  String get safety_deviationLimitMetersLabel =>
+      'حد الانحراف (بالأمتار، بحد أدنى 50)';
+
+  @override
+  String get safety_dismiss => 'تجاهل';
+
+  @override
+  String get safety_enterCouponError => 'يرجى إدخال رمز القسيمة';
+
+  @override
+  String get safety_expired => 'منتهي الصلاحية';
+
+  @override
+  String get safety_faqGroupSeats =>
+      'هل يمكنني إضافة المزيد من المقاعد لاحقًا؟ نعم، يمكنك إدارة المقاعد من اشتراكك.';
+
+  @override
+  String get safety_faqSinglePlan =>
+      'لمن تناسب الخطة الفردية؟ مثالية للمراقبة الشخصية على حساب واحد.';
+
+  @override
+  String get safety_faqTaxes =>
+      'هل الضرائب مشمولة؟ تُحسب ضريبة السلع والخدمات المطبقة عند الدفع.';
+
+  @override
+  String get safety_featureConsentDesc =>
+      'يمكن للأعضاء قبول الطلبات أو رفضها؛ تمنع تصفية التذبذب ثلاثية الإشارات الإنذارات الكاذبة.';
+
+  @override
+  String get safety_featureConsentTitle => 'الموافقة والتنبيهات الذكية';
+
+  @override
+  String get safety_featureLiveMapDesc =>
+      'شاهد الحركة المباشرة والحالة (داخل، خارج، على المسار، منحرف، وصل) على خريطتك.';
+
+  @override
+  String get safety_featureLiveMapTitle =>
+      'خريطة التتبع المباشر في الوقت الفعلي';
+
+  @override
+  String get safety_featureRouteModesDesc =>
+      'تتبع ممرات القيادة أو الدراجة النارية أو المشي أو ركوب الدراجة أو نقاط الطريق المخصصة مع تنبيهات الانحراف.';
+
+  @override
+  String get safety_featureRouteModesTitle => 'المسار الآمن (5 أوضاع + مخصص)';
+
+  @override
+  String get safety_filterAll => 'الكل';
+
+  @override
+  String get safety_filterAssignedToMe => 'معيّن لي';
+
+  @override
+  String get safety_filterCreatedByMe => 'أنشأته أنا';
+
+  @override
+  String get safety_freeTrialDetails => 'تفاصيل التجربة المجانية';
+
+  @override
+  String get safety_freeTrialTitle => 'تجربة مجانية';
+
+  @override
+  String get safety_geofencesSubtitle =>
+      'السياج الجغرافي وممرات المسارات المباشرة والتنبيهات الفورية';
+
+  @override
+  String get safety_getGroup => 'احصل على خطة المجموعة';
+
+  @override
+  String get safety_getSingle => 'احصل على الخطة الفردية';
+
+  @override
+  String get safety_groupMembersSeats => 'أعضاء المجموعة (المقاعد)';
+
+  @override
+  String get safety_groupPlan => 'خطة المجموعة';
+
+  @override
+  String get safety_groupPlanCaps => 'خطة المجموعة';
+
+  @override
+  String get safety_gstIncluded => 'شامل ضريبة GST';
+
+  @override
+  String safety_gstPercent(String percent) {
+    return 'ضريبة GST ($percent%)';
+  }
+
+  @override
+  String get safety_heroDesc =>
+      'احمِ الموظفين والموظفين الميدانيين وأفراد العائلة عبر تتبع الخريطة المباشر والحدود المخصصة والمراقبة القائمة على الموافقة.';
+
+  @override
+  String safety_hoursAgoShort(int count) {
+    return 'منذ $count س';
+  }
+
+  @override
+  String get safety_howManyMembers => 'كم عدد الأعضاء المراد تتبعهم؟';
+
+  @override
+  String get safety_howRoute1 => '1. حدد مسار البداية والوجهة على الخريطة.';
+
+  @override
+  String get safety_howRoute2 => '2. عيّن مقاعد لنفسك أو لأعضاء مجموعتك.';
+
+  @override
+  String get safety_howRoute3 =>
+      '3. تلقَّ تنبيهات انحراف فورية عندما يغادر شخص ما المسار.';
+
+  @override
+  String get safety_howZone1 =>
+      '1. ارسم أو اختر مناطق السياج الجغرافي للمنطقة الآمنة على الخريطة.';
+
+  @override
+  String get safety_howZone3 => '3. احصل على إشعارات فورية عند الدخول والخروج.';
+
+  @override
+  String get safety_keepBtn => 'إبقاء';
+
+  @override
+  String get safety_liveMemberRouteStatus => 'حالة مسار العضو المباشرة';
+
+  @override
+  String safety_liveTrackingNowEnabledMsg(String name) {
+    return 'التتبع المباشر مفعّل الآن لـ \"$name\".';
+  }
+
+  @override
+  String get safety_markAsRead => 'تحديد كمقروء';
+
+  @override
+  String safety_memberNumber(int id) {
+    return 'العضو #$id';
+  }
+
+  @override
+  String safety_minutesAgoShort(int count) {
+    return 'منذ $count د';
+  }
+
+  @override
+  String safety_monitoredMembersCount(int count) {
+    return 'الأعضاء المراقَبون ($count)';
+  }
+
+  @override
+  String get safety_nextReviewPay => 'التالي: المراجعة والدفع';
+
+  @override
+  String get safety_noAlertLogs => 'لم يتم تسجيل أي سجلات تنبيهات بعد.';
+
+  @override
+  String get safety_noPingYet => 'لا توجد إشارة بعد';
+
+  @override
+  String get safety_noPlansAvailable => 'لا توجد خطط متاحة لهذا الاختيار.';
+
+  @override
+  String get safety_noRoutesForFilter =>
+      'لم يتم العثور على مسارات آمنة لهذا الفلتر.';
+
+  @override
+  String get safety_now => 'الآن';
+
+  @override
+  String get safety_openZoneAndRoute => 'فتح المنطقة الآمنة والمسار';
+
+  @override
+  String get safety_openingPayment => 'جارٍ فتح الدفع...';
+
+  @override
+  String get safety_orderSummaryTitle => 'ملخص الطلب';
+
+  @override
+  String get safety_origin => 'نقطة الانطلاق';
+
+  @override
+  String get safety_paidPlansDesc =>
+      'هل تحتاج إلى مقاعد أكثر أو مراقبين غير محدودين؟ قارن الخطط والأسعار';
+
+  @override
+  String get safety_paidPlansTitle => 'الخطط المدفوعة الفردية والجماعية';
+
+  @override
+  String get safety_paused => 'متوقف مؤقتًا';
+
+  @override
+  String safety_payAmount(String amount) {
+    return 'ادفع $amount';
+  }
+
+  @override
+  String get safety_paymentCancelledMsg => 'تم إلغاء الدفع قبل الاكتمال.';
+
+  @override
+  String get safety_paymentErrorTitle => 'خطأ في الدفع';
+
+  @override
+  String get safety_paymentFailedMsg =>
+      'تعذر إتمام الدفع. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get safety_paymentNetworkMsg =>
+      'حدثت مشكلة في الشبكة أثناء الدفع. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get safety_perSeatPlusGst => 'لكل مقعد · + GST';
+
+  @override
+  String safety_perSeatPrice(String price) {
+    return '$price/مقعد';
+  }
+
+  @override
+  String get safety_plansSubtitle => 'قارن واختر خطتك';
+
+  @override
+  String get safety_plansTitle => 'خطط الأمان والأسعار';
+
+  @override
+  String get safety_plusGst => '+ GST';
+
+  @override
+  String safety_privateModeMobile(String mobile) {
+    return '$mobile • الوضع الخاص';
+  }
+
+  @override
+  String get safety_promoCodeHint => 'هل لديك رمز ترويجي؟ أدخله هنا';
+
+  @override
+  String get safety_realTimeMonitoring => 'مراقبة الأمان في الوقت الفعلي';
+
+  @override
+  String get safety_refreshLiveLocation => 'تحديث الموقع المباشر';
+
+  @override
+  String get safety_reject => 'رفض';
+
+  @override
+  String get safety_removing => 'جارٍ الإزالة';
+
+  @override
+  String safety_routeAssignedBy(String admin) {
+    return 'المسار الآمن بواسطة $admin';
+  }
+
+  @override
+  String get safety_routeDetailsEditTitle => 'تفاصيل المسار الآمن وتعديله';
+
+  @override
+  String get safety_routeLiveAlert => 'تنبيه مباشر للمسار الآمن';
+
+  @override
+  String safety_routeMarkedAsMsg(String name, String status) {
+    return 'تم تعيين $name كـ $status.';
+  }
+
+  @override
+  String get safety_routeNameLabel => 'اسم المسار';
+
+  @override
+  String get safety_routeUpdatedSuccessMsg => 'تم تحديث المسار الآمن بنجاح.';
+
+  @override
+  String get safety_routeUpdatedTitle => 'تم تحديث المسار الآمن';
+
+  @override
+  String get safety_safeMonitor => 'المراقب الآمن';
+
+  @override
+  String get safety_safeRouteProtection => 'المسار الآمن (حماية المسار)';
+
+  @override
+  String get safety_saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get safety_savedItemsSubtitle =>
+      'إدارة المناطق الآمنة والمسارات الآمنة والتنبيهات المنشأة';
+
+  @override
+  String get safety_savedItemsTitle => 'المناطق والمسارات وسجلات التنبيهات';
+
+  @override
+  String get safety_searchLocalityHint =>
+      'ابحث عن منطقة أو حي أو مدينة أو ولاية أو رمز بريدي...';
+
+  @override
+  String safety_seatsCount(int count) {
+    return '$count مقاعد';
+  }
+
+  @override
+  String safety_seatsEdit(int count) {
+    return '$count مقاعد · تعديل';
+  }
+
+  @override
+  String safety_secondsAgo(int count) {
+    return 'منذ $count ث';
+  }
+
+  @override
+  String get safety_securedAppleIap =>
+      'محمي بواسطة الشراء داخل التطبيق من Apple';
+
+  @override
+  String get safety_securedRazorpay =>
+      'UPI والبطاقات والخدمات المصرفية · محمي بواسطة Razorpay';
+
+  @override
+  String get safety_selectNewRoute => 'اختيار مسار جديد';
+
+  @override
+  String get safety_selectPlan => 'اختر خطة';
+
+  @override
+  String get safety_selectStart => 'اختر نقطة البداية';
+
+  @override
+  String safety_selectedLocation(String location) {
+    return 'المحدد: $location';
+  }
+
+  @override
+  String get safety_sevenDayFreeTrialCta => 'تجربة مجانية 7 أيام ›';
+
+  @override
+  String get safety_sevenDaysFree => '7 أيام مجانًا';
+
+  @override
+  String get safety_singleUserCaps => 'مستخدم واحد';
+
+  @override
+  String get safety_startFreeTrial => 'بدء التجربة المجانية';
+
+  @override
+  String get safety_startSevenDayTrial => 'بدء تجربة مجانية لمدة 7 أيام';
+
+  @override
+  String get safety_statusArrived => 'وصل إلى الوجهة';
+
+  @override
+  String get safety_statusCancelled => 'ملغى';
+
+  @override
+  String get safety_statusCompleted => 'مكتمل';
+
+  @override
+  String safety_statusDeviatedMeters(int meters) {
+    return 'منحرف (بعيد $meters م عن المسار)';
+  }
+
+  @override
+  String get safety_statusLabel => 'الحالة';
+
+  @override
+  String get safety_statusOffRoute => 'خارج المسار';
+
+  @override
+  String get safety_statusOnRoute => 'على المسار';
+
+  @override
+  String get safety_statusWaitingGps => 'في انتظار إشارة GPS';
+
+  @override
+  String get safety_stepPlan => 'الخطة';
+
+  @override
+  String get safety_stepReviewAndPay => 'المراجعة والدفع';
+
+  @override
+  String get safety_stepSeats => 'المقاعد';
+
+  @override
+  String safety_subtotalSeats(int count) {
+    return 'المجموع الفرعي ($count مقاعد)';
+  }
+
+  @override
+  String get safety_subtotalSingle => 'المجموع الفرعي (مستخدم واحد)';
+
+  @override
+  String safety_tabAlertsCount(int count) {
+    return 'التنبيهات ($count)';
+  }
+
+  @override
+  String get safety_tabFaq => 'الأسئلة الشائعة';
+
+  @override
+  String get safety_tabFeatures => 'الميزات';
+
+  @override
+  String get safety_tabHowItWorks => 'كيف يعمل';
+
+  @override
+  String safety_tabRoutesCount(int count) {
+    return 'المسارات ($count)';
+  }
+
+  @override
+  String get safety_tapForLiveMap => 'انقر للخريطة المباشرة';
+
+  @override
+  String get safety_tapToFocus => 'انقر للتركيز';
+
+  @override
+  String get safety_timeLabel => 'الوقت';
+
+  @override
+  String get safety_total => 'الإجمالي';
+
+  @override
+  String get safety_totalPayable => 'إجمالي المبلغ المستحق';
+
+  @override
+  String get safety_trackingDeclinedByUser => 'تم رفض التتبع من قِبل المستخدم';
+
+  @override
+  String safety_trackingDeclinedDesc(String feature) {
+    return 'رفض المستخدم التتبع لهذه الميزة ($feature).';
+  }
+
+  @override
+  String get safety_trialActivatedMsg =>
+      'التجربة المجانية للمنطقة الآمنة والمسار الآمن لمدة 7 أيام نشطة الآن.';
+
+  @override
+  String get safety_trialActivatedTitle => 'تم تفعيل التجربة المجانية';
+
+  @override
+  String safety_trialActiveDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'التجربة المجانية لمدة 7 أيام نشطة (متبقي $days أيام)',
+      one: 'التجربة المجانية لمدة 7 أيام نشطة (متبقي يوم واحد)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safety_trialBullet1 =>
+      'وصول مجاني لمدة 7 أيام لكل من المنطقة الآمنة والمسار الآمن';
+
+  @override
+  String get safety_trialBullet2 =>
+      'إنشاء ما يصل إلى مراقبَين نشطَين وتتبع ما يصل إلى عضوَين';
+
+  @override
+  String get safety_trialBullet3 =>
+      'يتضمن التتبع المباشر على الخريطة وموافقة القبول/الرفض وإشعارات الدفع';
+
+  @override
+  String get safety_trialOverviewSubtitle =>
+      'التجربة المجانية لمدة 7 أيام ونظرة عامة على الميزات';
+
+  @override
+  String safety_trialStartedMsg(String feature) {
+    return 'تم تفعيل التجربة المجانية لمدة 7 أيام لـ $feature.';
+  }
+
+  @override
+  String get safety_trialStartedTitle => 'بدأت التجربة';
+
+  @override
+  String get safety_trialUsed =>
+      'تم استخدام التجربة المجانية لمدة 7 أيام — اختر خطة أدناه';
+
+  @override
+  String get safety_unreadCaps => 'غير مقروء';
+
+  @override
+  String safety_updatedAgo(String time) {
+    return 'تم التحديث $time';
+  }
+
+  @override
+  String get safety_viewDetails => 'عرض التفاصيل';
+
+  @override
+  String get safety_viewLiveMap => 'عرض الخريطة المباشرة';
+
+  @override
+  String get safety_viewPlansUpgrade => 'عرض الخطط والترقية';
+
+  @override
+  String get safety_waitingAcceptanceDesc =>
+      'سيظهر الموقع المباشر تلقائيًا بمجرد قبول المستخدم لهذا الطلب.';
+
+  @override
+  String get safety_waitingInitialGps =>
+      'في انتظار بيانات GPS الأولية من الأعضاء المراقَبين...';
+
+  @override
+  String get safety_waitingUserAcceptance => 'في انتظار موافقة المستخدم';
+
+  @override
+  String get safety_whatYouGet => 'ما ستحصل عليه';
+
+  @override
+  String get safety_zoneAndRouteTitle => 'المنطقة الآمنة والمسار الآمن';
+
+  @override
+  String get safety_liveTrackingCaps => 'تتبع مباشر';
+
+  @override
+  String get safety_reconnectingCaps => 'إعادة الاتصال...';
+
+  @override
+  String get safety_routeBadgeCaps => 'المسار الآمن';
+
+  @override
+  String banner_aadhaarAlreadyVerified(String masked) {
+    return '✓ تم التحقق من Aadhaar مسبقًا ($masked)';
+  }
+
+  @override
+  String get banner_aadhaarOtpMcmc => 'رمز تحقق Aadhaar OTP + شهادة MCMC';
+
+  @override
+  String get banner_aadhaarVerifiedChip => '✓ تم التحقق من Aadhaar';
+
+  @override
+  String get banner_aadhaarVerifiedDigilocker =>
+      '✓ تم التحقق من Aadhaar عبر DigiLocker';
+
+  @override
+  String banner_aadhaarVerifiedDigilockerMasked(String masked) {
+    return '✓ تم التحقق من Aadhaar عبر DigiLocker ($masked)';
+  }
+
+  @override
+  String banner_aadhaarVerifiedMcmcPending(String masked) {
+    return 'تم التحقق من Aadhaar ($masked). شهادة MCMC بانتظار موافقة المسؤول.';
+  }
+
+  @override
+  String get banner_allDoneStatus => 'اكتمل كل شيء! إليك حالتك:';
+
+  @override
+  String get banner_allDoneVerified => 'اكتمل كل شيء! تم التحقق منك.';
+
+  @override
+  String get banner_allGroups => 'جميع المجموعات';
+
+  @override
+  String get banner_allowedFileTypes => 'PDF أو JPG أو JPEG أو PNG أو WEBP';
+
+  @override
+  String banner_alreadySelectedMessage(String label) {
+    return '$label موجود بالفعل في قائمتك.';
+  }
+
+  @override
+  String get banner_alreadySelectedTitle => 'محدد بالفعل';
+
+  @override
+  String get banner_anySlide1To7 => 'أي شريحة 1–7';
+
+  @override
+  String get banner_approx5Sec => '~5 ثوانٍ';
+
+  @override
+  String get banner_attachBusinessDocPrompt =>
+      'الخطوة الأخيرة: أرفق مستند تسجيل النشاط التجاري.';
+
+  @override
+  String get banner_attachIdDocPrompt => 'الخطوة الأخيرة: أرفق مستند الهوية.';
+
+  @override
+  String get banner_attachIdOrBusinessDocPrompt =>
+      'الخطوة الأخيرة: أرفق مستند الهوية / النشاط التجاري.';
+
+  @override
+  String get banner_attachMcmcPrompt =>
+      'الخطوة الأخيرة: أرفق الشهادة المسبقة لـ MCMC.';
+
+  @override
+  String get banner_backToHome => 'العودة إلى الرئيسية';
+
+  @override
+  String get banner_bannerAdPlans => 'خطط إعلانات البانر';
+
+  @override
+  String get banner_bestValue => 'أفضل قيمة';
+
+  @override
+  String banner_bookPlanWithPrice(String planName, String price) {
+    return 'احجز $planName · $price';
+  }
+
+  @override
+  String get banner_businessCompany => 'نشاط تجاري / شركة';
+
+  @override
+  String get banner_businessGstin => 'نشاط تجاري (GSTIN)';
+
+  @override
+  String banner_businessGstinWithName(String name) {
+    return 'نشاط تجاري (GSTIN) · $name';
+  }
+
+  @override
+  String get banner_businessOrBrand => 'نشاط تجاري أو علامة تجارية';
+
+  @override
+  String get banner_cancelDraft => 'إلغاء المسودة';
+
+  @override
+  String get banner_cancelDraftFailedTitle => 'فشل إلغاء المسودة';
+
+  @override
+  String banner_cancelDraftMessage(String title, int slot) {
+    return 'هل تريد إلغاء \"$title\" في الشريحة $slot؟ سيؤدي هذا إلى تحرير خانة المسودة غير المدفوعة.';
+  }
+
+  @override
+  String get banner_cancelDraftTitle => 'إلغاء المسودة غير المدفوعة؟';
+
+  @override
+  String get banner_cancelUnpaidDraft => 'إلغاء المسودة غير المدفوعة';
+
+  @override
+  String get banner_changeType => 'تغيير النوع';
+
+  @override
+  String get banner_checkStatus => 'التحقق من الحالة';
+
+  @override
+  String get banner_chooseAgainWhoRunning =>
+      'بالتأكيد، اختر مجددًا: من يدير هذا الإعلان؟';
+
+  @override
+  String get banner_chooseDurationSlide => 'اختر المدة وشريحة الصفحة الرئيسية';
+
+  @override
+  String get banner_chooseNewImageOptional => 'اختيار صورة جديدة (اختياري)';
+
+  @override
+  String get banner_cityWiseSlides => 'حسب المدينة · الشرائح 9–11';
+
+  @override
+  String get banner_claimRefund => 'المطالبة بالاسترداد';
+
+  @override
+  String get banner_claimRefundMessage =>
+      'سيؤدي هذا إلى إصدار استرداد عبر Razorpay للبانر المرفوض وتحرير الخانة المحجوزة.';
+
+  @override
+  String get banner_claimRefundTitle => 'المطالبة بالاسترداد؟';
+
+  @override
+  String banner_confirmLocationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تأكيد $count مواقع',
+      one: 'تأكيد موقع واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_confirmRefund => 'تأكيد الاسترداد';
+
+  @override
+  String get banner_constituencyRequiredMessage =>
+      'اسم الانتخابات / الدائرة الانتخابية مطلوب';
+
+  @override
+  String get banner_constituencyRequiredTitle => 'الدائرة الانتخابية مطلوبة';
+
+  @override
+  String banner_dateRange(String start, String end) {
+    return '$start إلى $end';
+  }
+
+  @override
+  String banner_daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أيام',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_daysUpper => 'أيام';
+
+  @override
+  String get banner_digilockerLaunchFailed => 'فشل تشغيل DigiLocker';
+
+  @override
+  String get banner_digilockerNotCompleted =>
+      'لم يكتمل التحقق عبر DigiLocker بعد';
+
+  @override
+  String get banner_digilockerRequiredMessage =>
+      'يرجى التحقق من Aadhaar عبر DigiLocker أولًا';
+
+  @override
+  String get banner_digilockerRequiredTitle => 'مطلوب التحقق عبر DigiLocker';
+
+  @override
+  String get banner_digilockerUrlFailed => 'فشل الحصول على رابط DigiLocker';
+
+  @override
+  String banner_docVerifiedDigilocker(String docType) {
+    return '✓ تم التحقق من $docType عبر DigiLocker';
+  }
+
+  @override
+  String banner_docVerifiedDigilockerMasked(String docType, String masked) {
+    return '✓ تم التحقق من $docType عبر DigiLocker ($masked)';
+  }
+
+  @override
+  String get banner_documentRequiredMessage =>
+      'يرجى رفع مستند الهوية أو النشاط التجاري';
+
+  @override
+  String get banner_documentRequiredTitle => 'المستند مطلوب';
+
+  @override
+  String banner_doneCount(int count) {
+    return 'تم ($count)';
+  }
+
+  @override
+  String get banner_draftCancelledMessage =>
+      'تم إلغاء مسودة البانر غير المدفوعة وتم تحرير الخانة.';
+
+  @override
+  String get banner_draftCancelledTitle => 'تم إلغاء المسودة';
+
+  @override
+  String get banner_editAndResubmit => 'تعديل وإعادة إرسال';
+
+  @override
+  String get banner_editResubmitFree => 'تعديل وإعادة إرسال (مجانًا)';
+
+  @override
+  String get banner_enter15DigitGstin =>
+      'رائع! أدخل رقم GSTIN المكون من 15 رقمًا.';
+
+  @override
+  String get banner_enterBusinessNameOptional =>
+      'أدخل اسم نشاطك التجاري (اختياري).';
+
+  @override
+  String get banner_enterConstituencyPrompt =>
+      'أدخل اسم الانتخابات / الدائرة الانتخابية.';
+
+  @override
+  String get banner_enterConstituencyResubmit =>
+      'أدخل اسم الانتخابات / الدائرة الانتخابية لإعادة إرسال MCMC.';
+
+  @override
+  String get banner_enterFullNamePrompt => 'أدخل اسمك الكامل.';
+
+  @override
+  String get banner_enterPartyPrompt =>
+      'أدخل اسم الحزب (أو انقر على \'مستقل\').';
+
+  @override
+  String get banner_enterValid15Gstin =>
+      'أدخل رقم GSTIN صالحًا مكونًا من 15 حرفًا';
+
+  @override
+  String get banner_filterAll => 'الكل';
+
+  @override
+  String banner_foundWithName(String name) {
+    return '✓ تم العثور عليه\n$name';
+  }
+
+  @override
+  String get banner_fullNameRequiredMessage => 'الاسم الكامل مطلوب';
+
+  @override
+  String get banner_fullNameRequiredTitle => 'الاسم الكامل مطلوب';
+
+  @override
+  String get banner_globalSlides => 'عالمي · الشرائح 1–5';
+
+  @override
+  String get banner_gstinVerificationFailed => 'فشل التحقق من GSTIN';
+
+  @override
+  String get banner_gstinVerified => '✓ تم التحقق من GSTIN';
+
+  @override
+  String get banner_hintAttachFile => 'إرفاق ملف…';
+
+  @override
+  String get banner_hintChooseOption => 'اختر خيارًا أعلاه…';
+
+  @override
+  String get banner_hintEnterBusinessName => 'أدخل اسم النشاط التجاري…';
+
+  @override
+  String get banner_hintEnterConstituency => 'أدخل الدائرة الانتخابية…';
+
+  @override
+  String get banner_hintEnterFullName => 'أدخل الاسم الكامل…';
+
+  @override
+  String get banner_hintEnterGstin => 'أدخل رقم GSTIN من 15 رقمًا…';
+
+  @override
+  String get banner_hintEnterPan => 'أدخل رقم PAN من 10 أحرف…';
+
+  @override
+  String get banner_hintEnterParty => 'أدخل اسم الحزب…';
+
+  @override
+  String get banner_hintUseDigilocker => 'استخدم أزرار DigiLocker أعلاه…';
+
+  @override
+  String get banner_hintVerificationComplete => 'اكتمل التحقق';
+
+  @override
+  String banner_inclGst(String amount) {
+    return 'شامل $amount GST';
+  }
+
+  @override
+  String banner_incompleteAddressMessage(String scope) {
+    return 'لم يتم اكتشاف $scope عند هذا الدبوس. يرجى تحريك دبوس الخريطة قليلًا.';
+  }
+
+  @override
+  String get banner_incompleteAddressTitle => 'عنوان غير مكتمل';
+
+  @override
+  String get banner_independent => 'مستقل';
+
+  @override
+  String get banner_instantCheckGstin => 'فحص فوري باستخدام GSTIN';
+
+  @override
+  String get banner_internationalBusiness => 'نشاط تجاري دولي';
+
+  @override
+  String get banner_invalidGstinMessage =>
+      'يبدأ برمز ولاية مكون من رقمين، مثل 27.';
+
+  @override
+  String get banner_invalidGstinTitle => 'رقم GSTIN هذا لا يبدو صحيحًا';
+
+  @override
+  String get banner_invalidPanMessage =>
+      'أدخل رقم PAN صالحًا من 10 أحرف (مثل ABCDE1234F)';
+
+  @override
+  String get banner_invalidPanTitle => 'رقم PAN هذا لا يبدو صحيحًا';
+
+  @override
+  String get banner_keep => 'إبقاء';
+
+  @override
+  String get banner_kycHeaderSubtitle => 'محمي بواسطة Cashfree';
+
+  @override
+  String get banner_kycHeaderTitle => 'FG Verify';
+
+  @override
+  String get banner_kycSubmittedAdminPending =>
+      'تم إرسال تفاصيل KYC الخاصة بك. موافقة المسؤول قيد الانتظار.';
+
+  @override
+  String get banner_kycSubmittedPending =>
+      'تم إرسال KYC · المراجعة قيد الانتظار';
+
+  @override
+  String get banner_locationDisabledMessage =>
+      'يرجى تفعيل خدمات GPS / الموقع للانتقال إلى موقعك الحالي.';
+
+  @override
+  String get banner_locationDisabledTitle => 'الموقع معطل';
+
+  @override
+  String banner_locationLimitMessage(int count, String scope) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الحد الأقصى المسموح به هو $count مواقع $scope لهذه الخطة.',
+      one: 'الحد الأقصى المسموح به هو موقع $scope واحد لهذه الخطة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get banner_locationLimitTitle => 'تم الوصول إلى حد المواقع';
+
+  @override
+  String get banner_locationNotFoundMessage =>
+      'تعذر تحديد الإحداثيات لهذا المكان.';
+
+  @override
+  String get banner_locationNotFoundTitle => 'لم يتم العثور على الموقع';
+
+  @override
+  String get banner_locationPermissionDeniedMessage =>
+      'تم رفض إذن الموقع. فعّله في إعدادات التطبيق لاستخدام GPS.';
+
+  @override
+  String get banner_locationWise => 'حسب الموقع';
+
+  @override
+  String get banner_locked => 'مقفل';
+
+  @override
+  String get banner_longerPlansCostLess => 'الخطط الأطول تكلف أقل يوميًا.';
+
+  @override
+  String get banner_longerPlansSaveMore =>
+      'الخطط الأطول توفر أكثر يوميًا وتعزز الظهور.';
+
+  @override
+  String get banner_mcmcRequiredMessage =>
+      'يرجى رفع مستند الشهادة المسبقة لـ MCMC';
+
+  @override
+  String get banner_mcmcRequiredTitle => 'شهادة MCMC مطلوبة';
+
+  @override
+  String banner_metaPaidInReview(String details) {
+    return '$details. مدفوع. نراجع البانرات قبل نشرها.';
+  }
+
+  @override
+  String get banner_moveMapToSelect => 'حرّك الخريطة لتحديد الموقع';
+
+  @override
+  String get banner_myAds => 'إعلاناتي';
+
+  @override
+  String get banner_myBannerAds => 'إعلانات البانر الخاصة بي';
+
+  @override
+  String get banner_myBusinessGstin => 'نشاطي التجاري (GSTIN)';
+
+  @override
+  String get banner_myShort => 'الخاصة بي';
+
+  @override
+  String get banner_myselfPanAadhaar => 'بنفسي (PAN / Aadhaar)';
+
+  @override
+  String get banner_newImageSelected => 'تم اختيار صورة جديدة';
+
+  @override
+  String get banner_noAdsYet => 'لا توجد إعلانات هنا بعد';
+
+  @override
+  String get banner_noPlansAvailable => 'لا توجد خطط بانر متاحة حاليًا.';
+
+  @override
+  String banner_noResultsForQuery(String query) {
+    return 'لم يتم العثور على موقع مطابق لـ \"$query\". جرّب مدينة قريبة أو رمزًا بريديًا.';
+  }
+
+  @override
+  String get banner_noResultsTitle => 'لا توجد نتائج';
+
+  @override
+  String get banner_openDigilocker => 'فتح DigiLocker';
+
+  @override
+  String get banner_panVerificationFailed => 'فشل التحقق من PAN';
+
+  @override
+  String get banner_panVerified => '✓ تم التحقق من PAN';
+
+  @override
+  String get banner_paymentSuccessSubtitle =>
+      'تم إرسال البانر الخاص بك لموافقة\nالمسؤول. سنخطرك بمجرد\nنشره مباشرة.';
+
+  @override
+  String get banner_paymentSuccessTitle => 'تم الدفع بنجاح!';
+
+  @override
+  String get banner_pendingAdminApprovalTitle => 'بانتظار موافقة المسؤول';
+
+  @override
+  String banner_perDayPrice(String price) {
+    return '$price/يوم';
+  }
+
+  @override
+  String get banner_permissionRequiredTitle => 'الإذن مطلوب';
+
+  @override
+  String banner_personalDocType(String docType) {
+    return 'شخصي ($docType)';
+  }
+
+  @override
+  String get banner_personalIndividual => 'شخصي (فرد)';
+
+  @override
+  String get banner_personalLabel => 'شخصي';
+
+  @override
+  String get banner_personalPan => 'شخصي (PAN)';
+
+  @override
+  String banner_personalPanWithName(String name) {
+    return 'شخصي (PAN) · $name';
+  }
+
+  @override
+  String banner_pickScopeOnMap(String scope) {
+    return 'اختر $scope على خريطة Google';
+  }
+
+  @override
+  String get banner_pincodeWiseSlides => 'حسب الرمز البريدي · الشرائح 12–14';
+
+  @override
+  String banner_planNameAndDays(String name, int days) {
+    return '$name · $days يوم';
+  }
+
+  @override
+  String get banner_politicalAdsClosedMessage =>
+      'الإعلانات السياسية / الانتخابية مغلقة حاليًا. يتم تفعيلها فقط خلال فترات الانتخابات النشطة.';
+
+  @override
+  String get banner_politicalAdsClosedTitle => 'الإعلانات السياسية مغلقة';
+
+  @override
+  String get banner_politicianOrParty => 'سياسي أو حزب';
+
+  @override
+  String get banner_politicianPartyLabel => 'سياسي / حزب';
+
+  @override
+  String get banner_previousKycRejected => 'تم رفض KYC السابق';
+
+  @override
+  String banner_pricesExcludeGst(String percent) {
+    return 'الأسعار لا تشمل ضريبة GST بنسبة $percent%.';
+  }
+
+  @override
+  String get banner_refreshStatus => 'تحديث الحالة';
+
+  @override
+  String get banner_refundFailedTitle => 'فشل الاسترداد';
+
+  @override
+  String get banner_refundInitiatedMessage =>
+      'تم بدء استرداد أموالك وتم تحرير الخانة الآن.';
+
+  @override
+  String get banner_refundInitiatedTitle => 'تم بدء الاسترداد';
+
+  @override
+  String get banner_renewAd => 'تجديد الإعلان';
+
+  @override
+  String get banner_renewBannerAd => 'تجديد إعلان البانر';
+
+  @override
+  String get banner_resolvingAddress => 'جارٍ تحديد عنوان خريطة Google...';
+
+  @override
+  String get banner_resubmitFailedTitle => 'فشلت إعادة الإرسال';
+
+  @override
+  String get banner_resubmitValidDetails => 'يرجى إعادة إرسال تفاصيل صالحة';
+
+  @override
+  String get banner_resubmittedMessage =>
+      'تم إرسال البانر المحدّث لموافقة المسؤول.';
+
+  @override
+  String get banner_resubmittedTitle => 'تمت إعادة الإرسال';
+
+  @override
+  String get banner_reviewPending => 'المراجعة قيد الانتظار';
+
+  @override
+  String get banner_reviewStillPending => 'المراجعة لا تزال قيد الانتظار';
+
+  @override
+  String get banner_reviewTag => 'مراجعة';
+
+  @override
+  String get banner_scopeCityWise => 'حسب المدينة';
+
+  @override
+  String get banner_scopeGlobal => 'عالمي';
+
+  @override
+  String get banner_scopePincodeWise => 'حسب الرمز البريدي';
+
+  @override
+  String get banner_scopeStateWise => 'حسب الولاية';
+
+  @override
+  String get banner_searchErrorMessage =>
+      'تعذر تحديد موقع المكان المحدد. يرجى تجربة بحث آخر.';
+
+  @override
+  String get banner_searchErrorTitle => 'خطأ في البحث';
+
+  @override
+  String get banner_searchLocationHint =>
+      'ابحث عن رمز بريدي أو مدينة أو ولاية...';
+
+  @override
+  String get banner_selectPlanToRenew => 'اختر خطة للتجديد';
+
+  @override
+  String get banner_selectSlot => 'اختر الخانة';
+
+  @override
+  String banner_selectedLocationsCount(int count, int max) {
+    return 'المواقع المحددة ($count / $max كحد أقصى)';
+  }
+
+  @override
+  String get banner_skip => 'تخطي';
+
+  @override
+  String banner_slideEnds(int slot, String date) {
+    return 'الشريحة $slot، تنتهي في $date';
+  }
+
+  @override
+  String banner_slideOnly(int slot) {
+    return 'الشريحة $slot';
+  }
+
+  @override
+  String banner_slideOnlyLabel(int slot) {
+    return 'الشريحة $slot فقط';
+  }
+
+  @override
+  String banner_slideWithTier(int slot, String tier) {
+    return 'الشريحة $slot · $tier';
+  }
+
+  @override
+  String banner_startsOn(String date) {
+    return 'يبدأ في $date';
+  }
+
+  @override
+  String get banner_statClicks => 'النقرات';
+
+  @override
+  String get banner_statTaps => 'الضغطات';
+
+  @override
+  String get banner_statViews => 'المشاهدات';
+
+  @override
+  String get banner_stateWiseSlides => 'حسب الولاية · الشرائح 6–8';
+
+  @override
+  String get banner_statusCheckFailed => 'فشل التحقق من الحالة';
+
+  @override
+  String get banner_statusExpired => 'منتهي الصلاحية';
+
+  @override
+  String get banner_statusInReview => 'قيد المراجعة';
+
+  @override
+  String get banner_statusLive => 'مباشر';
+
+  @override
+  String get banner_statusPaymentDue => 'الدفع مستحق';
+
+  @override
+  String get banner_statusPendingReview => 'الحالة: بانتظار المراجعة';
+
+  @override
+  String get banner_statusRefunded => 'مسترد';
+
+  @override
+  String get banner_statusRejected => 'مرفوض';
+
+  @override
+  String get banner_statusViewsClicks => 'الحالة والمشاهدات والنقرات';
+
+  @override
+  String get banner_submissionFailed => 'فشل الإرسال';
+
+  @override
+  String get banner_submitForApproval => 'إرسال للموافقة';
+
+  @override
+  String get banner_submittedForReview => 'تم الإرسال للمراجعة';
+
+  @override
+  String get banner_takesAboutOneMin => 'يستغرق ~1 دقيقة في الدردشة';
+
+  @override
+  String get banner_tapAddToSelect =>
+      'انقر على \"إضافة\" لاختيار موقع واحد أو أكثر';
+
+  @override
+  String get banner_targetUrlOptional => 'الرابط المستهدف (اختياري)';
+
+  @override
+  String get banner_titleLabel => 'العنوان';
+
+  @override
+  String get banner_totalPayable => 'إجمالي المبلغ المستحق';
+
+  @override
+  String get banner_unableToLoadBanners => 'تعذر تحميل البانرات';
+
+  @override
+  String get banner_uploadCertificate => 'رفع الشهادة';
+
+  @override
+  String get banner_usePersonalDigilocker =>
+      'استخدام DigiLocker الشخصي بدلًا من ذلك';
+
+  @override
+  String get banner_verifiedAdvertiser => 'معلن موثق';
+
+  @override
+  String get banner_verifiedAdvertiserTitle => 'معلن موثق';
+
+  @override
+  String get banner_verifiedViaChat => '✓ تم التحقق عبر الدردشة';
+
+  @override
+  String get banner_verifyAadhaarDigilocker =>
+      'تحقق من Aadhaar عبر DigiLocker. انقر على \'التحقق عبر DigiLocker\' أدناه — بمجرد الاكتمال، سنواصل تلقائيًا.';
+
+  @override
+  String get banner_verifyFirst => 'تحقق أولًا';
+
+  @override
+  String get banner_verifyInChat => 'التحقق في الدردشة';
+
+  @override
+  String get banner_verifyPanAadhaarDigilocker =>
+      'تحقق من PAN أو Aadhaar عبر DigiLocker. انقر على \'التحقق عبر DigiLocker\' أدناه — بمجرد الاكتمال، سنتحقق من حسابك تلقائيًا.';
+
+  @override
+  String get banner_verifyPromptIntro =>
+      'مرحبًا! سأطرح عليك 2–3 أسئلة سريعة قبل حجز بانر.';
+
+  @override
+  String get banner_verifyWithDigilocker => 'التحقق عبر DigiLocker';
+
+  @override
+  String get banner_viewInMyAds => 'عرض في إعلاناتي';
+
+  @override
+  String get banner_viewPlans => 'عرض الخطط';
+
+  @override
+  String get banner_whoIsRunningAd => 'مرحبًا! من يدير هذا الإعلان؟';
+
+  @override
+  String get chat_chooseFutureTime => 'يرجى اختيار وقت في المستقبل';
+
+  @override
+  String get chat_deleteMessageTitle => 'حذف الرسالة؟';
+
+  @override
+  String get chat_deleteScheduledMessageTitle => 'حذف الرسالة المجدولة؟';
+
+  @override
+  String get chat_directions => 'الاتجاهات';
+
+  @override
+  String get chat_liveLocation => 'الموقع المباشر';
+
+  @override
+  String get chat_liveLocationActive => 'الموقع المباشر نشط';
+
+  @override
+  String get chat_liveLocationEnded => 'انتهى الموقع المباشر';
+
+  @override
+  String chat_noScheduledMessagesFor(String name) {
+    return 'لا توجد رسائل مجدولة لـ $name';
+  }
+
+  @override
+  String get chat_scheduleMessage => 'جدولة رسالة';
+
+  @override
+  String chat_scheduledHeader(int count) {
+    return 'مجدولة ($count)';
+  }
+
+  @override
+  String get chat_scheduledMessages => 'الرسائل المجدولة';
+
+  @override
+  String chat_sendAtTime(String day, String time) {
+    return 'إرسال $day الساعة $time';
+  }
+
+  @override
+  String get chat_sendNow => 'إرسال الآن';
+
+  @override
+  String chat_sentAtTime(String time) {
+    return 'أُرسلت · $time';
+  }
+
+  @override
+  String chat_sentHeader(int count) {
+    return 'المرسلة ($count)';
+  }
+
+  @override
+  String get chat_stopSharing => 'إيقاف المشاركة';
+
+  @override
+  String chat_tomorrowAt(String time) {
+    return 'غدًا، $time';
+  }
+
+  @override
+  String pkg_goToModule(String title) {
+    return 'الانتقال إلى $title';
+  }
+
+  @override
+  String get pkg_whatYouGet => 'ما ستحصل عليه';
+
+  @override
+  String get scanText_autoDetect => 'كشف تلقائي';
+
+  @override
+  String get scanText_cameraNotReady => 'الكاميرا غير جاهزة';
+
+  @override
+  String get scanText_cameraPermissionDenied =>
+      'تم رفض إذن الكاميرا. يرجى السماح بالوصول إلى الكاميرا لمسح النص.';
+
+  @override
+  String get scanText_cameraPermissionDeniedSettings =>
+      'تم رفض إذن الكاميرا. يرجى السماح بالكاميرا في الإعدادات.';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDenied =>
+      'تم رفض إذن الكاميرا نهائيًا. يرجى السماح في الإعدادات.';
+
+  @override
+  String get scanText_cameraPermissionPermanentlyDeniedLong =>
+      'تم رفض إذن الكاميرا نهائيًا. يرجى السماح بالكاميرا في الإعدادات.';
+
+  @override
+  String get scanText_cameraPreviewFailed =>
+      'فشل بدء معاينة الكاميرا. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get scanText_chooseGallerySubtitle => 'اختر أي صورة موجودة من جهازك';
+
+  @override
+  String get scanText_chooseGalleryTitle => 'الاختيار من المعرض';
+
+  @override
+  String get scanText_clearText => 'مسح النص';
+
+  @override
+  String get scanText_copyText => 'نسخ النص';
+
+  @override
+  String get scanText_editableScannedText => 'نص ممسوح قابل للتعديل';
+
+  @override
+  String get scanText_enableCameraAccess => 'يرجى تفعيل الوصول إلى الكاميرا.';
+
+  @override
+  String get scanText_extractingText => 'جارٍ استخراج النص من الصورة...';
+
+  @override
+  String get scanText_failedStartPreview => 'فشل بدء معاينة الكاميرا.';
+
+  @override
+  String get scanText_insert => 'إدراج';
+
+  @override
+  String get scanText_noTextFound =>
+      'لم يتم العثور على نص، حاول مرة أخرى بصورة واضحة';
+
+  @override
+  String get scanText_noTextToCopy => 'لا يوجد نص للنسخ';
+
+  @override
+  String get scanText_noTextToSend => 'لا يوجد نص للإرسال';
+
+  @override
+  String get scanText_noTextToShare => 'لا يوجد نص للمشاركة';
+
+  @override
+  String get scanText_permissionRequired => 'الإذن مطلوب';
+
+  @override
+  String get scanText_rescan => 'إعادة المسح';
+
+  @override
+  String get scanText_resultHint =>
+      'سيظهر النص الممسوح هنا. انقر في أي مكان للتعديل...';
+
+  @override
+  String get scanText_resultTitle => 'نتيجة المسح';
+
+  @override
+  String get scanText_scanningAndInserting => 'جارٍ المسح والإدراج...';
+
+  @override
+  String get scanText_scanningTitle => 'جارٍ المسح...';
+
+  @override
+  String get scanText_selectPhotoSource => 'اختر مصدر الصورة لمسح النص';
+
+  @override
+  String get scanText_startingCamera => 'جارٍ تشغيل الكاميرا...';
+
+  @override
+  String get scanText_takePhotoSubtitle =>
+      'التقط صورة لمستند أو ورقة أو كتاب أو شاشة';
+
+  @override
+  String get scanText_takePhotoTitle => 'التقاط صورة بالكاميرا';
+
+  @override
+  String get scanText_title => 'مسح النص';
+
+  @override
+  String scanText_wordCharCount(int words, int chars) {
+    return '$words كلمة • $chars حرف';
+  }
+
+  @override
+  String get track_errorLoadGroupLocations =>
+      'فشل تحميل مواقع المجموعة. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get track_mapTheme => 'سمة الخريطة';
+
+  @override
+  String get track_noInternetPrivateMode =>
+      'لا يوجد اتصال بالإنترنت. تعذر تحديث الوضع الخاص.';
+
+  @override
+  String track_noUserWithId(String userId) {
+    return 'لم يتم العثور على مستخدم بالمعرّف \'$userId\'.';
+  }
+
+  @override
+  String get track_themeDark => 'داكن';
+
+  @override
+  String get track_themeHybrid => 'هجين';
+
+  @override
+  String get track_themeLight => 'فاتح';
+
+  @override
+  String get track_themeSatellite => 'قمر صناعي';
+
+  @override
+  String get track_themeTerrain => 'تضاريس';
+
+  @override
+  String get track_unableToUpdatePrivateMode => 'تعذر تحديث الوضع الخاص';
+
+  @override
+  String get track_userNotFound => 'المستخدم غير موجود';
+
+  @override
+  String get attendance_attention => 'تنبيه';
+
+  @override
+  String get attendance_viewMap => 'عرض الخريطة';
+
+  @override
+  String get attendance_viewPhoto => 'عرض الصورة';
+
+  @override
+  String get banner_applyCoupon => 'تطبيق القسيمة';
+
+  @override
+  String get banner_cancelOldDraftsRetry =>
+      'إلغاء المسودات القديمة وإعادة المحاولة';
+
+  @override
+  String get banner_checkAreaSlotAvailability =>
+      'التحقق من توفر الخانات في المنطقة';
+
+  @override
+  String get banner_chooseASlide => 'اختر شريحة';
+
+  @override
+  String get banner_confirmAndPayArrow => 'تأكيد ودفع ←';
+
+  @override
+  String get banner_confirmAndPayTitle => 'تأكيد ودفع';
+
+  @override
+  String get banner_continueToBannerArrow => 'المتابعة إلى البانر ←';
+
+  @override
+  String banner_couponAppliedSaved(String code, String amount) {
+    return 'تم تطبيق $code • تم توفير $amount';
+  }
+
+  @override
+  String get banner_digilockerAadhaarTitle =>
+      'التحقق من Aadhaar عبر DigiLocker';
+
+  @override
+  String get banner_digilockerKycTitle =>
+      'تحقق KYC عبر DigiLocker (PAN / Aadhaar)';
+
+  @override
+  String banner_gstPercentLabel(String percent) {
+    return 'ضريبة ($percent%)';
+  }
+
+  @override
+  String get banner_homeScreenPreview => 'معاينة الشاشة الرئيسية';
+
+  @override
+  String get banner_homeSlideLabel => 'الشريحة الرئيسية';
+
+  @override
+  String get banner_noticeTitle => 'ملاحظة';
+
+  @override
+  String banner_payAndSubmit(String amount) {
+    return 'ادفع $amount وأرسل';
+  }
+
+  @override
+  String get banner_planSubtotal => 'المجموع الفرعي للخطة';
+
+  @override
+  String get banner_runsLabel => 'المدة';
+
+  @override
+  String get banner_securePaymentTrackMyAds => 'دفع آمن · تتبعه في إعلاناتي';
+
+  @override
+  String banner_slotsAvailableCount(int available, int total) {
+    return '$available من $total متاح';
+  }
+
+  @override
+  String get banner_somethingWentWrongTitle => 'حدث خطأ ما';
+
+  @override
+  String get banner_stepBanner => 'البانر';
+
+  @override
+  String get banner_stepPlan => 'الخطة';
+
+  @override
+  String get banner_stepSlot => 'الخانة';
+
+  @override
+  String banner_tapAboveSelectLocations(String scope) {
+    return 'انقر أعلاه لاختيار موقع أو أكثر ($scope) من خريطة Google المباشرة.';
+  }
+
+  @override
+  String get banner_unpaidDraftsLimitMessage =>
+      'لديك مسودتان قديمتان غير مدفوعتين تحجزان الخانات. هل تريد إلغاءهما والمتابعة بهذا البانر؟';
+
+  @override
+  String get banner_unpaidDraftsLimitTitle =>
+      'تم بلوغ حد المسودات غير المدفوعة';
+
+  @override
+  String get safeZone_errorTitle => 'خطأ في المنطقة الآمنة';
+
+  @override
+  String get safeZone_locationErrorTitle => 'خطأ في الموقع';
+
+  @override
+  String get safeZone_locationPermissionMessage =>
+      'يرجى السماح بالوصول إلى الموقع لاستخدام موقعك الحالي.';
+
+  @override
+  String get safeZone_polygonIncompleteMessage =>
+      'يرجى النقر على 3 زوايا على الأقل على الخريطة لوضع المضلع.';
+
+  @override
+  String get safeZone_polygonIncompleteTitle => 'المضلع غير مكتمل';
+
+  @override
+  String get safeZone_selectGroupAdminError =>
+      'يرجى اختيار مجموعة أنت مسؤول فيها قبل الحفظ.';
+
+  @override
+  String get safety_manageSafety => 'إدارة الأمان';
+
+  @override
+  String get safety_noAlertsYet =>
+      'لا توجد تنبيهات بعد. أنشئ منطقة آمنة أو مسارًا آمنًا لبدء المراقبة.';
+
+  @override
+  String get safety_viewPlansBanner =>
+      'عرض خطط الأفراد والمجموعات / بدء تجربة مجانية 7 أيام';
+
+  @override
+  String get walkiePlan_appleIap => 'الشراء داخل التطبيق من Apple';
+
+  @override
+  String get walkiePlan_appleIapDisclaimer =>
+      'سيتم خصم المبلغ من حساب Apple ID الخاص بك عند تأكيد الشراء.';
+
+  @override
+  String get walkiePlan_restorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get banner_actionDisplayOnlySubtitle => 'بدون زر';
+
+  @override
+  String get banner_actionDisplayOnlyTitle => 'عرض فقط';
+
+  @override
+  String get banner_actionPhoneSubtitle => 'يتصل برقمك';
+
+  @override
+  String get banner_actionPhoneTitle => 'مكالمة هاتفية';
+
+  @override
+  String get banner_actionWebsiteSubtitle => 'يفتح رابطًا';
+
+  @override
+  String get banner_actionWebsiteTitle => 'الموقع الإلكتروني';
+
+  @override
+  String get banner_actionWhatsappSubtitle => 'يبدأ محادثة';
+
+  @override
+  String get banner_actionWhatsappTitle => 'واتساب';
+
+  @override
+  String get banner_addBannerImage => 'إضافة صورة البانر';
+
+  @override
+  String banner_addEditLocationsOnMap(int count) {
+    return 'إضافة / تعديل المواقع على خريطة Google ($count)';
+  }
+
+  @override
+  String get banner_addImageAndTitleToContinue =>
+      'أضف صورة بانر وعنوانًا للمتابعة';
+
+  @override
+  String get banner_addImageToContinue => 'أضف صورة بانر للمتابعة';
+
+  @override
+  String get banner_appliedCheck => 'تم التطبيق ✓';
+
+  @override
+  String get banner_available => 'متاح';
+
+  @override
+  String get banner_bannerImageRequiredMessage =>
+      'يرجى تحميل صورة البانر قبل المتابعة.';
+
+  @override
+  String get banner_bannerImageRequiredTitle => 'صورة البانر مطلوبة';
+
+  @override
+  String get banner_bannerTextHeading => 'نص البانر';
+
+  @override
+  String get banner_bannerTitleHint =>
+      'مثال: تخفيضات الشتاء على الحقائب المدرسية';
+
+  @override
+  String get banner_bannerTitleLabel => 'عنوان البانر';
+
+  @override
+  String get banner_bookBannerSlot => 'حجز خانة البانر';
+
+  @override
+  String get banner_buttonTextLabel => 'نص الزر';
+
+  @override
+  String get banner_changeButton => 'تغيير';
+
+  @override
+  String get banner_checkYourDetailsTitle => 'تحقق من تفاصيلك';
+
+  @override
+  String get banner_checkoutFailedTitle => 'فشل الدفع';
+
+  @override
+  String get banner_continueToPay => 'المتابعة للدفع';
+
+  @override
+  String get banner_couldNotClearDraftsTitle => 'تعذر مسح المسودات';
+
+  @override
+  String banner_couponAppliedMessage(String code, String amount) {
+    return 'تم تطبيق القسيمة $code! وفّرت $amount.';
+  }
+
+  @override
+  String get banner_couponAppliedTitle => 'تم تطبيق القسيمة';
+
+  @override
+  String get banner_couponNotApplicableTitle => 'القسيمة غير صالحة';
+
+  @override
+  String get banner_couponRequiredMessage => 'يرجى إدخال رمز القسيمة لتطبيقها.';
+
+  @override
+  String get banner_couponRequiredTitle => 'القسيمة مطلوبة';
+
+  @override
+  String get banner_cropBannerTitle => 'قص البانر (2:1)';
+
+  @override
+  String banner_designBannerForPlan(int days) {
+    return 'صمّم بانرك لخطة $days يومًا';
+  }
+
+  @override
+  String get banner_displayOnlyInfo =>
+      'سيظهر البانر بدون زر. مناسب للإعلانات وتعزيز الوعي بالعلامة التجارية.';
+
+  @override
+  String get banner_enterBannerTitleError => 'أدخل عنوان البانر';
+
+  @override
+  String get banner_enterCouponCode => 'أدخل رمز القسيمة';
+
+  @override
+  String get banner_enterPhoneNumber => 'أدخل رقم الهاتف';
+
+  @override
+  String get banner_enterTitleToContinue => 'أدخل عنوان البانر للمتابعة';
+
+  @override
+  String get banner_enterValid10DigitNumber =>
+      'أدخل رقمًا صحيحًا مكونًا من 10 أرقام';
+
+  @override
+  String get banner_enterValidPhoneNumber => 'أدخل رقم هاتف صحيحًا';
+
+  @override
+  String get banner_enterWebsiteLink => 'أدخل رابط موقعك الإلكتروني';
+
+  @override
+  String get banner_enterWhatsappNumber => 'أدخل رقم واتساب الخاص بك';
+
+  @override
+  String banner_freeOnDate(String date) {
+    return 'متاح $date';
+  }
+
+  @override
+  String get banner_globalAllUsers => 'عالمي (جميع المستخدمين)';
+
+  @override
+  String get banner_howBannerLooks => 'هكذا سيبدو بانرك على الشاشة الرئيسية.';
+
+  @override
+  String get banner_livePreviewTapToChange =>
+      'معاينة مباشرة. انقر على البانر لتغيير الصورة.';
+
+  @override
+  String get banner_locationRequiredMessage =>
+      'يرجى اختيار موقع واحد على الأقل من خريطة Google المباشرة.';
+
+  @override
+  String get banner_locationRequiredTitle => 'الموقع مطلوب';
+
+  @override
+  String get banner_noSlide => 'لا توجد شريحة';
+
+  @override
+  String get banner_notEligibleForPlan => 'غير مؤهل لهذه الخطة';
+
+  @override
+  String get banner_notInPlan => 'غير مشمول بالخطة';
+
+  @override
+  String get banner_paymentCancelledOrFailed => 'تم إلغاء الدفع أو فشل';
+
+  @override
+  String get banner_phoneNumberLabel => 'رقم الهاتف';
+
+  @override
+  String get banner_pickLocationsOnMap =>
+      'اختر المواقع على خريطة Google المباشرة';
+
+  @override
+  String get banner_readyMessageHint => 'مرحبًا، أريد معرفة تفاصيل عرضك';
+
+  @override
+  String get banner_readyMessageLabel => 'رسالة جاهزة';
+
+  @override
+  String get banner_renewAndSelectSlot => 'تجديد واختيار خانة';
+
+  @override
+  String banner_saveOnPlan(String amount) {
+    return 'وفّر $amount في هذه الخطة';
+  }
+
+  @override
+  String banner_scopeWise(String scope) {
+    return 'حسب $scope';
+  }
+
+  @override
+  String get banner_searchCountryOrCode => 'ابحث عن الدولة أو الرمز';
+
+  @override
+  String banner_selectAtLeastOneScope(String scope) {
+    return 'يرجى اختيار $scope واحد على الأقل من الخريطة للمتابعة.';
+  }
+
+  @override
+  String get banner_shortDescriptionHint => 'سطر واحد عن عرضك';
+
+  @override
+  String get banner_shortDescriptionLabel => 'وصف قصير';
+
+  @override
+  String get banner_slideRequiredMessage => 'يرجى اختيار خانة شريحة متاحة.';
+
+  @override
+  String get banner_slideRequiredTitle => 'الشريحة مطلوبة';
+
+  @override
+  String get banner_slotAvailabilityErrorTitle => 'خطأ في توفر الخانات';
+
+  @override
+  String get banner_sponsoredBadge => 'مُموّل';
+
+  @override
+  String get banner_startDateLabel => 'تاريخ البدء';
+
+  @override
+  String get banner_tapAvailableSlideBelow => 'انقر على شريحة متاحة أدناه';
+
+  @override
+  String get banner_weAddHttps => 'نضيف https:// تلقائيًا.';
+
+  @override
+  String get banner_websiteLinkLabel => 'رابط الموقع';
+
+  @override
+  String get banner_whatsappNumberLabel => 'رقم واتساب';
+
+  @override
+  String get banner_whenSomeoneTaps => 'عند النقر على البانر';
+
+  @override
+  String banner_yourBannerHomeSlide(int slot) {
+    return 'بانرك · الشريحة الرئيسية $slot';
+  }
 }

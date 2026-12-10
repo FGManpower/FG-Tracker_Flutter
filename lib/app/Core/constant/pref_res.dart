@@ -18,4 +18,5 @@ class PrefConst {
   static const String userEmail = "userEmail";
   static const String userPhone = "userPhone";
   static const String appLanguage = "app_language";
+  static const String loginCountryIso = "login_country_iso";
 }

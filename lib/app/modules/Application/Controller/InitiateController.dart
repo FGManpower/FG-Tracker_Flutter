@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
+import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/app_version_service.dart';
 import 'package:get/get.dart';
 import '../../../Core/constant/pref_res.dart';
@@ -88,10 +90,23 @@ class InitiateController extends GetxController
         return;
       }
 
-      _splashTimer = Timer(
-        const Duration(seconds: 4),
-        () => checkLoginStatus(),
-      );
+      if (Platform.isIOS) {
+        _splashTimer = Timer(const Duration(milliseconds: 350), () {
+          if (AppShareService.instance.hasPendingShare) {
+            checkLoginStatus();
+          } else {
+            _splashTimer = Timer(
+              const Duration(milliseconds: 3650),
+              () => checkLoginStatus(),
+            );
+          }
+        });
+      } else {
+        _splashTimer = Timer(
+          const Duration(seconds: 4),
+          () => checkLoginStatus(),
+        );
+      }
     });
   }
 
@@ -127,7 +142,9 @@ class InitiateController extends GetxController
       debugPrint('[InitiateController] Version check error: $e');
     }
 
-    await Future.delayed(const Duration(seconds: 1));
+    if (!(Platform.isIOS && AppShareService.instance.hasPendingShare)) {
+      await Future.delayed(const Duration(seconds: 1));
+    }
 
     if (_isCallOrWalkieActive ||
         (Get.currentRoute.isNotEmpty && Get.currentRoute != Routes.Splash)) {

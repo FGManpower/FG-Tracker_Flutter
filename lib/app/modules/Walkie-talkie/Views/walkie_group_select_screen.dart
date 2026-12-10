@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/BottomSheet/bottom_actions_bar.dart';
@@ -597,8 +598,7 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
       if (errStr.contains("socketexception") ||
           errStr.contains("network is unreachable") ||
           errStr.contains("failed host lookup")) {
-        membersError.value =
-            "No internet connection. Please check your network.";
+        membersError.value = appL10n.walkiePlan_noInternetCheckNetwork;
       } else {
         membersError.value = "";
       }
@@ -1585,122 +1585,134 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 44.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE5E7EB),
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
               ),
-              SizedBox(height: 20.h),
-              Container(
-                width: 64.w,
-                height: 64.w,
-                decoration: BoxDecoration(
-                  color: isNoPlan
-                      ? const Color(0xFFEEF2FF)
-                      : const Color(0xFFFFF7ED),
-                  shape: BoxShape.circle,
-                ),
-                child: isNoPlan
-                    ? Center(child: GoldenCrownBadge(size: 32.sp))
-                    : Icon(
-                        Icons.groups_rounded,
-                        color: const Color(0xFFEA580C),
-                        size: 32.sp,
-                      ),
-              ),
-              SizedBox(height: 16.h),
-              reausabletext(
-                isNoPlan
-                    ? context.l10n.walkie_planRequiredTitle
-                    : context.l10n.walkie_teamPlanRequired,
-                fontsize: 18.sp,
-                fontfamily: FontFamily.interBold,
-                color: const Color(0xFF1E1B4B),
-                align: TextAlign.center,
-              ),
-              SizedBox(height: 8.h),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8.w),
-                child: Text(
-                  isNoPlan
-                      ? context.l10n.walkie_noSubscriptionMessage
-                      : context.l10n.walkie_individualLimitMessage,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: const Color(0xFF6B7280),
-                    fontFamily: FontFamily.interRegular,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-              SizedBox(height: 22.h),
-              SizedBox(
-                width: double.infinity,
-                height: 50.h,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF5B4DFF),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    elevation: 0,
-                  ),
-                  onPressed: () {
-                    Get.back();
-                    Get.to(() => WalkieTalkiePlanScreen(
-                          initialTabIndex: isNoPlan ? 0 : 1,
-                        ));
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        isNoPlan
-                            ? Icons.shopping_bag_outlined
-                            : Icons.upgrade_rounded,
-                        color: Colors.white,
-                        size: 20.sp,
+                      Container(
+                        width: 44.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5E7EB),
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
                       ),
-                      SizedBox(width: 8.w),
+                      SizedBox(height: 20.h),
+                      Container(
+                        width: 64.w,
+                        height: 64.w,
+                        decoration: BoxDecoration(
+                          color: isNoPlan
+                              ? const Color(0xFFEEF2FF)
+                              : const Color(0xFFFFF7ED),
+                          shape: BoxShape.circle,
+                        ),
+                        child: isNoPlan
+                            ? Center(child: GoldenCrownBadge(size: 32.sp))
+                            : Icon(
+                                Icons.groups_rounded,
+                                color: const Color(0xFFEA580C),
+                                size: 32.sp,
+                              ),
+                      ),
+                      SizedBox(height: 16.h),
                       reausabletext(
                         isNoPlan
-                            ? context.l10n.walkie_chooseAPlan
-                            : context.l10n.walkie_upgradeToTeamPlan,
-                        fontsize: 15.sp,
-                        fontfamily: FontFamily.interSemiBold,
-                        color: Colors.white,
+                            ? context.l10n.walkie_planRequiredTitle
+                            : context.l10n.walkie_teamPlanRequired,
+                        fontsize: 18.sp,
+                        fontfamily: FontFamily.interBold,
+                        color: const Color(0xFF1E1B4B),
+                        align: TextAlign.center,
                       ),
+                      SizedBox(height: 8.h),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w),
+                        child: Text(
+                          isNoPlan
+                              ? context.l10n.walkie_noSubscriptionMessage
+                              : context.l10n.walkie_individualLimitMessage,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: const Color(0xFF6B7280),
+                            fontFamily: FontFamily.interRegular,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 22.h),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50.h,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF5B4DFF),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r),
+                            ),
+                            elevation: 0,
+                          ),
+                          onPressed: () {
+                            Get.back();
+                            Get.to(() => WalkieTalkiePlanScreen(
+                                  initialTabIndex: isNoPlan ? 0 : 1,
+                                ));
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                isNoPlan
+                                    ? Icons.shopping_bag_outlined
+                                    : Icons.upgrade_rounded,
+                                color: Colors.white,
+                                size: 20.sp,
+                              ),
+                              SizedBox(width: 8.w),
+                              reausabletext(
+                                isNoPlan
+                                    ? context.l10n.walkie_chooseAPlan
+                                    : context.l10n.walkie_upgradeToTeamPlan,
+                                fontsize: 15.sp,
+                                fontfamily: FontFamily.interSemiBold,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 10.h),
+                      TextButton(
+                        onPressed: () => Get.back(),
+                        child: reausabletext(
+                          context.l10n.walkie_maybeLater,
+                          fontsize: 13.sp,
+                          color: const Color(0xFF9CA3AF),
+                          fontfamily: FontFamily.interMedium,
+                        ),
+                      ),
+                      SizedBox(height: 6.h),
                     ],
                   ),
                 ),
               ),
-              SizedBox(height: 10.h),
-              TextButton(
-                onPressed: () => Get.back(),
-                child: reausabletext(
-                  context.l10n.walkie_maybeLater,
-                  fontsize: 13.sp,
-                  color: const Color(0xFF9CA3AF),
-                  fontfamily: FontFamily.interMedium,
-                ),
-              ),
-              SizedBox(height: 6.h),
-            ],
+            ),
           ),
         );
       },
@@ -1730,18 +1742,26 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.88,
-          ),
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-          ),
-          child: Column(
+        final mediaQuery = MediaQuery.of(ctx);
+        final double viewInsetsBottom = mediaQuery.viewInsets.bottom;
+        final double maxHeight = ((mediaQuery.size.height - viewInsetsBottom) * 0.88)
+            .clamp(240.0, mediaQuery.size.height * 0.88);
+
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(bottom: viewInsetsBottom),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Container(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+                ),
+                child: Column(
             children: [
               Center(
                 child: Container(
@@ -2121,7 +2141,9 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
 
                   if (assignedList.isEmpty && availableList.isEmpty) {
                     final bool isOffline = membersError.value.isNotEmpty &&
-                        (membersError.value
+                        (membersError.value ==
+                                context.l10n.walkiePlan_noInternetCheckNetwork ||
+                            membersError.value
                                 .toLowerCase()
                                 .contains("internet") ||
                             membersError.value
@@ -2229,7 +2251,7 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
                               context.l10n.walkie_currentlyAssigned(assignedMembers.length),
                               style: TextStyle(
                                 fontFamily: FontFamily.interBold,
-                                fontSize: 14.sp.sp,
+                                fontSize: 14.sp,
                                 color: const Color(0xFF1E1B4B),
                               ),
                             ),
@@ -2257,7 +2279,7 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
                                         context.l10n.walkie_removeAll,
                                         style: TextStyle(
                                           fontFamily: FontFamily.interSemiBold,
-                                          fontSize: 12.sp.sp,
+                                          fontSize: 12.sp,
                                           color: const Color(0xFF5B4DFF),
                                         ),
                                       ),
@@ -2435,7 +2457,7 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
                                         context.l10n.walkie_updatingMembers,
                                         style: TextStyle(
                                           fontFamily: FontFamily.interSemiBold,
-                                          fontSize: 15.sp.sp,
+                                          fontSize: 15.sp,
                                           color: Colors.white,
                                         ),
                                       ),
@@ -2450,7 +2472,7 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
                                         context.l10n.walkie_updateMembers(assignedMembers.length, maxAllowedSeats.value),
                                         style: TextStyle(
                                           fontFamily: FontFamily.interSemiBold,
-                                          fontSize: 15.sp.sp,
+                                          fontSize: 15.sp,
                                           color: Colors.white,
                                         ),
                                       ),
@@ -2471,6 +2493,9 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
               ),
             ],
           ),
+        ),
+        ),
+        ),
         );
       },
     );
@@ -2546,22 +2571,10 @@ class _WalkieGroupSelectScreenState extends State<WalkieGroupSelectScreen> {
   }
 
   Widget _avatarFallback(String name) {
-    final displayName = name.trim();
-    final letter = displayName.isNotEmpty ? displayName[0].toUpperCase() : "M";
-    return Container(
-      width: 40.w,
-      height: 40.w,
-      color: const Color(0xFFEDE9FE),
-      child: Center(
-        child: Text(
-          letter,
-          style: TextStyle(
-            color: const Color(0xFF6B4DFF),
-            fontFamily: FontFamily.interSemiBold,
-            fontSize: 14.sp,
-          ),
-        ),
-      ),
+    return DefaultProfileAvatar(
+      size: 40.w,
+      iconSize: 22.sp,
+      isCircle: false,
     );
   }
 

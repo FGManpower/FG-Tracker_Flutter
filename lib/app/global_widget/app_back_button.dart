@@ -17,7 +17,7 @@ class AppBackButton extends StatelessWidget {
   /// Icon colour; the brand purple by default.
   final Color? color;
 
-  static const Color purple = Color(0xFF5045B9);
+  static const Color purple = Color(0xFF5338EE);
 
   @override
   Widget build(BuildContext context) {

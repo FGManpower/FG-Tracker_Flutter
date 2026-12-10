@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:developer';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/logoutuser.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:get/get.dart';
@@ -15,6 +18,17 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   bool get isSocketConnected => _socket?.connected == true;
 
   final Set<String> connectedGroupIds = {};
+
+  final StreamController<Map<String, dynamic>> _safeLiveUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _safeConsentUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _contactLocationController =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  Stream<Map<String, dynamic>> get safeLiveUpdateStream => _safeLiveUpdateController.stream;
+  Stream<Map<String, dynamic>> get safeConsentUpdateStream => _safeConsentUpdateController.stream;
+  Stream<Map<String, dynamic>> get contactLocationStream => _contactLocationController.stream;
 
   IO.Socket get socket {
     if (_socket == null) {
@@ -56,6 +70,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       }
       requestNotificationMarkers();
       requestGroupCount();
+      unawaited(ContactService().syncContactsToServer());
     });
 
     _socket?.onReconnect((_) {
@@ -65,6 +80,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       }
       requestNotificationMarkers();
       requestGroupCount();
+      unawaited(ContactService().syncContactsToServer());
     });
 
     _socket?.off('force_logout');
@@ -72,6 +88,62 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       log("force_logout received on location socket: $data");
       LogoutUser().handleForceLogout();
     });
+
+    void handleSafeAlert(dynamic res) {
+      try {
+        if (res is Map) {
+          final map = Map<String, dynamic>.from(res);
+          if (Get.isRegistered<SafetyDashboardController>()) {
+            Get.find<SafetyDashboardController>().onIncomingSocketAlert(map);
+          }
+          // FCM push handles the notification banner + custom sound so we don't fire a duplicate snackbar.
+        }
+      } catch (e) {
+        log("Error parsing safe alert: $e");
+      }
+    }
+
+    _socket?.off('safe-zone-alert');
+    _socket?.on('safe-zone-alert', handleSafeAlert);
+    _socket?.off('safe-route-alert');
+    _socket?.on('safe-route-alert', handleSafeAlert);
+
+    _socket?.off('safe-zone-assigned');
+    _socket?.on('safe-zone-assigned', (_) {
+      // Handled via FCM custom Safe Zone notification card (no duplicate socket snackbar).
+    });
+
+    _socket?.off('safe-route-assigned');
+    _socket?.on('safe-route-assigned', (_) {
+      // Handled via FCM custom Safe Route notification card (no duplicate socket snackbar).
+    });
+
+    void handleLiveUpdate(String category, dynamic res) {
+      if (res is Map) {
+        final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
+        data['category'] = category;
+        _safeLiveUpdateController.add(data);
+      }
+    }
+
+    _socket?.off('safe-zone-live-update');
+    _socket?.on('safe-zone-live-update', (res) => handleLiveUpdate('safe_zone', res));
+    _socket?.off('safe-route-live-update');
+    _socket?.on('safe-route-live-update', (res) => handleLiveUpdate('safe_route', res));
+
+    void handleConsentUpdate(String category, dynamic res) {
+      if (res is Map) {
+        final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
+        data['category'] = category;
+        _safeConsentUpdateController.add(data);
+        // FCM push delivers the notification banner; stream updates the live map immediately.
+      }
+    }
+
+    _socket?.off('safe-zone-consent-updated');
+    _socket?.on('safe-zone-consent-updated', (res) => handleConsentUpdate('safe_zone', res));
+    _socket?.off('safe-route-consent-updated');
+    _socket?.on('safe-route-consent-updated', (res) => handleConsentUpdate('safe_route', res));
 
     _socket?.off("group_dashboard_counts");
     _socket?.on("group_dashboard_counts", (res) {
@@ -111,6 +183,17 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.on("user-offline", (res) {
       log("[LocationSocket] user-offline received: $res");
       requestGroupCount();
+    });
+
+    _socket?.off("contact-location-update");
+    _socket?.on("contact-location-update", (res) {
+      try {
+        if (res is Map) {
+          _contactLocationController.add(Map<String, dynamic>.from(res));
+        }
+      } catch (e) {
+        log("Error parsing contact-location-update: $e");
+      }
     });
 
     _socket?.off("location-update-success");

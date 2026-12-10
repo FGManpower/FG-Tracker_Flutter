@@ -48,11 +48,19 @@ extension AppL10nContext on BuildContext {
       Localizations.of<AppLocalizations>(this, AppLocalizations) ?? englishL10n;
 }
 
+String? _localeCode(Locale? locale) {
+  if (locale == null) return null;
+  if (locale.scriptCode != null && locale.scriptCode!.isNotEmpty) {
+    return '${locale.languageCode}_${locale.scriptCode}';
+  }
+  return locale.languageCode;
+}
+
 /// Translations where there is no BuildContext (controllers, validators,
 /// models, toasts). Follows the app language (Get.locale: the saved
 /// language, or English) and falls back to English for a missing or
 /// unsupported locale.
-AppLocalizations get appL10n => _lookup(Get.locale?.languageCode);
+AppLocalizations get appL10n => _lookup(_localeCode(Get.locale));
 
 /// True while Login or OTP is the current screen. Those screens stay English.
 bool get isOnLoginOrOtp {

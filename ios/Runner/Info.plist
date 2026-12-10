@@ -5,6 +5,7 @@
 	<key>AssociatedDomains</key>
 	<array>
 		<string>applinks:fgtracker.in</string>
+		<string>applinks:fgtracker.fgmanpower.co.in</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>

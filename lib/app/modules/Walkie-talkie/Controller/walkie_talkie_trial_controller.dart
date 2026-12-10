@@ -108,14 +108,16 @@ class WalkieTalkieTrialController extends GetxController
   bool get hasAssignedTeamAccess =>
       access?.hasTeamAccess == true ||
       access?.accessType == 'team' ||
-      teamState?.currentSubscription?.isAssignedMember == true ||
-      activeTeamSubscriptions.any((s) => s.isAssignedMember);
+      (teamState?.currentSubscription?.isAssignedMember == true &&
+          teamState?.currentSubscription?.isActive == true) ||
+      activeTeamSubscriptions.any((s) => s.isAssignedMember && s.isActive);
 
   bool get hasAnyActiveSubscription =>
       hasActiveIndividualSubscription ||
       hasActiveTeamSubscription ||
       hasAssignedTeamAccess ||
-      (access?.canUseWalkie == true && access?.accessType != 'trial');
+      (access?.canUseWalkie == true &&
+          (access?.accessType == 'individual' || access?.accessType == 'team'));
 
   /// Backward-compatible getter for other screens/controllers
   bool get hasActiveSubscription => hasAnyActiveSubscription;

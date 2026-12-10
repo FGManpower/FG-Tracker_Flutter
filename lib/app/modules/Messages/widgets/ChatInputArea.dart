@@ -26,6 +26,9 @@ import 'package:fgtracker/features/voice_input/voice_input_sheet.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/chat_screen_logic.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/scan_text/services/scan_text_service.dart';
+import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/schedule_message_sheet.dart';
+import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
 
 class ChatInputArea extends StatefulWidget {
   final RxString messageText;
@@ -266,6 +269,9 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                   children: [
                     if (isEditing)
                       _buildEditingBanner(editingMessage, context),
+                    if (widget.messageController != null ||
+                        widget.groupMessageController != null)
+                      _buildScheduledBanner(context),
                     if (isImageSelected)
                       SizedBox(
                         height: 110.h,
@@ -604,20 +610,22 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                                             },
                                             onAttendance: isGroupAdmin
                                                 ? () {
-                                                    // The attach menu already closed itself;
-                                                    // popping again would close the chat screen.
-                                                    final groupController =
-                                                        widget.groupMessageController!;
-                                                    ChatBottomSheet
-                                                        .showCreateAttendance(
-                                                      context,
-                                                      groupId:
-                                                          groupController.groupId,
-                                                      groupMembers:
-                                                          widget.groupMembers,
-                                                      onCreated: groupController
-                                                          .addCreatedAttendanceMessage,
-                                                    );
+                                                    Get.to(() =>
+                                                        const AttendanceComingSoonScreen());
+                                                    // // The attach menu already closed itself;
+                                                    // // popping again would close the chat screen.
+                                                    // final groupController =
+                                                    //     widget.groupMessageController!;
+                                                    // ChatBottomSheet
+                                                    //     .showCreateAttendance(
+                                                    //   context,
+                                                    //   groupId:
+                                                    //       groupController.groupId,
+                                                    //   groupMembers:
+                                                    //       widget.groupMembers,
+                                                    //   onCreated: groupController
+                                                    //       .addCreatedAttendanceMessage,
+                                                    // );
                                                   }
                                                 : null,
                                           );
@@ -687,6 +695,17 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                               child: shouldShowSend
                                   ? GestureDetector(
                                       key: const ValueKey("chat_send_button"),
+                                      onLongPress: ((widget.messageController !=
+                                                      null ||
+                                                  widget.groupMessageController !=
+                                                      null) &&
+                                              !isEditing &&
+                                              !hasRecordedAudio &&
+                                              !widget.isSending.value &&
+                                              !voiceInputController
+                                                  .isBusyListeningOrRecording)
+                                          ? () => _onScheduleLongPress(context)
+                                          : null,
                                       onTap: (widget.isSending.value ||
                                               voiceInputController
                                                   .isBusyListeningOrRecording)
@@ -1316,5 +1335,120 @@ class _ChatInputAreaState extends State<ChatInputArea> {
         ],
       ),
     );
+  }
+
+  Future<void> _onScheduleLongPress(BuildContext context) async {
+    final msgController = widget.messageController;
+    final grpController = widget.groupMessageController;
+    if (msgController == null && grpController == null) return;
+    final text = _safeInputText.trim();
+    if (text.isEmpty) return;
+
+    focusNode.unfocus();
+    final receiverName = msgController != null
+        ? (msgController.memberData.name?.toString() ?? '')
+        : grpController!.groupName.value;
+    final scheduledAt = await ScheduleMessageSheet.showPicker(
+      context: context,
+      messageText: text,
+      receiverName: receiverName,
+    );
+    if (scheduledAt == null) return;
+
+    if (msgController != null) {
+      await msgController.scheduleTextMessage(
+        text: text,
+        scheduledAt: scheduledAt,
+      );
+    } else {
+      await grpController!.scheduleTextMessage(
+        text: text,
+        scheduledAt: scheduledAt,
+      );
+    }
+    widget.textController.clear();
+    widget.messageText.value = '';
+    Utils().fluttertoast(
+      'Scheduled for ${ScheduleMessageSheet.formatScheduleTime(scheduledAt)}',
+    );
+  }
+
+  Widget _buildScheduledBanner(BuildContext context) {
+    final msgController = widget.messageController;
+    final grpController = widget.groupMessageController;
+    if (msgController == null && grpController == null) {
+      return const SizedBox.shrink();
+    }
+    final isGroup = grpController != null;
+    final peerId = msgController?.memberData.userId?.toString() ?? '';
+    final groupId = grpController?.groupId;
+    if (!isGroup && peerId.isEmpty) return const SizedBox.shrink();
+    if (isGroup && groupId == null) return const SizedBox.shrink();
+
+    final service = ScheduledMessageService.instance;
+    return Obx(() {
+      final pendingList =
+          isGroup ? service.forGroup(groupId!) : service.forPeer(peerId);
+      if (pendingList.isEmpty) return const SizedBox.shrink();
+      final pendingCount = pendingList.length;
+
+      final receiverName = isGroup
+          ? grpController.groupName.value
+          : (msgController!.memberData.name?.toString() ?? '');
+      return Center(
+        child: GestureDetector(
+          onTap: () => ScheduleMessageSheet.showPendingList(
+            context: context,
+            receiverId: peerId,
+            groupId: isGroup ? groupId : null,
+            receiverName: receiverName,
+          ),
+          child: Container(
+            margin: EdgeInsets.only(bottom: 8.h),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EFFD),
+              borderRadius: BorderRadius.circular(18.r),
+              border: Border.all(
+                color: const Color(0xFF5045B9).withValues(alpha: 0.22),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.access_time_rounded,
+                  size: 15.sp,
+                  color: const Color(0xFF5045B9),
+                ),
+                SizedBox(width: 7.w),
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      color: const Color(0xFF1E202B),
+                    ),
+                    children: [
+                      TextSpan(
+                        text: pendingCount == 1
+                            ? 'You scheduled a message. '
+                            : 'You scheduled $pendingCount messages. ',
+                      ),
+                      const TextSpan(
+                        text: 'View',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF5045B9),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
@@ -26,14 +27,18 @@ String chatListForwardedLabel(String? label) {
 /// 2. If name is missing / Unknown User, display phone number if available.
 /// 3. Group fallback ("Group") in app language.
 /// 4. Otherwise, unknown user in app language.
-String chatListDisplayName(String? name, {String? phone}) {
+String chatListDisplayName(String? name, {String? phone, String? countryCode}) {
   final n = name?.trim() ?? '';
   if (n.isNotEmpty && n != kUnknownUserName && n != kGroupFallbackName) {
+    // If server/cache sent a bare digit phone number as `name`, format with country code
+    if (RegExp(r'^[0-9]{7,15}$').hasMatch(n)) {
+      return PhoneNormalizer.formatDisplay(n, countryCode: countryCode);
+    }
     return name!;
   }
   final p = phone?.trim() ?? '';
   if (p.isNotEmpty) {
-    return p;
+    return PhoneNormalizer.formatDisplay(p, countryCode: countryCode);
   }
   if (n == kGroupFallbackName) return appL10n.chatList_groupFallback;
   return appL10n.chatList_unknownUser;
@@ -126,7 +131,7 @@ class ChatTypingText extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 10.sp,
+        fontSize: 12.5.sp,
         fontStyle: FontStyle.italic,
         color: color,
         fontFamily: FontFamily.interMedium,

@@ -47,15 +47,20 @@ assets/service_account.json
 
 # Documentation
 /docs/
+/UPDATED_DOC.md
 
 # Privacy Policy & Legal Docs
 /assets/legal/
 
-# Test Cases
+# Test Cases, Coverage & QA Test Scripts
 /test/
 /integration_test/
+/coverage/
+/scripts/call_qa/
+/scripts/chat_qa/
 
-# Scratch & temporary outputs
+# Scratch, AI & temporary outputs
+/AGENTS.md
 /scratch/
 /Claude outputs/
 

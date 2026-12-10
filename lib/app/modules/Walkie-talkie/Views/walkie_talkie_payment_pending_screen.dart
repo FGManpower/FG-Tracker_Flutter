@@ -1,10 +1,16 @@
 import 'dart:math' as math;
+import 'package:fgtracker/app/Core/util/currency_format.dart';
+import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/Data/Repositories/walkie_plan_repo.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Razorpay/Controller/razorpay_payment_controller.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Razorpay/Model/razorpay_payment_model.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_plan_details.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -22,6 +28,18 @@ class WalkieTalkiePaymentPendingScreen extends StatefulWidget {
   final num? amountPaid;
   final String? transactionTime;
   final String? orderId;
+  final String source;
+  final String? currency;
+  final String? durationName;
+  final int? attendancePaymentId;
+  final String? razorpayOrderId;
+  final String? razorpayPaymentId;
+  final String? razorpaySignature;
+  final int? groupId;
+  final int? subscriptionId;
+  final String? validTill;
+  final int? bannerSlot;
+  final String? bannerTitle;
 
   const WalkieTalkiePaymentPendingScreen({
     super.key,
@@ -31,6 +49,18 @@ class WalkieTalkiePaymentPendingScreen extends StatefulWidget {
     this.amountPaid,
     this.transactionTime,
     this.orderId,
+    this.source = 'walkie',
+    this.currency,
+    this.durationName,
+    this.attendancePaymentId,
+    this.razorpayOrderId,
+    this.razorpayPaymentId,
+    this.razorpaySignature,
+    this.groupId,
+    this.subscriptionId,
+    this.validTill,
+    this.bannerSlot,
+    this.bannerTitle,
   });
 
   @override
@@ -61,6 +91,11 @@ class _WalkieTalkiePaymentPendingScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
+    if ((_isAttendance || _isBanner || _isSafeZone) &&
+        widget.currency != null &&
+        widget.currency!.isNotEmpty) {
+      controller.currency.value = CurrencyFormat.code(widget.currency);
+    }
 
     _pulseController = AnimationController(
       vsync: this,
@@ -106,12 +141,260 @@ class _WalkieTalkiePaymentPendingScreenState
     return 798;
   }
 
+  bool get _isAttendance => widget.source == 'attendance';
+  bool get _isBanner => widget.source == 'banner';
+  bool get _isSafeZone => widget.source == 'safe_zone';
+
   String get _displayTitle {
+    if ((_isAttendance || _isBanner || _isSafeZone) &&
+        widget.planTitle.isNotEmpty) {
+      return widget.planTitle;
+    }
     if (controller.planTitle.value.isNotEmpty &&
         controller.planTitle.value != "Team Plan (Monthly)") {
       return controller.planTitle.value;
     }
     return widget.planTitle;
+  }
+
+  String get _displayInterval {
+    final d = (widget.durationName ?? '').toLowerCase();
+    if (d.contains("year") || d.contains("annual")) {
+      return context.l10n.walkiePlan_payIntervalYear;
+    }
+    if (d.contains("quarter")) {
+      return context.l10n.walkiePlan_payIntervalQuarter;
+    }
+    if (d.contains("month")) {
+      return context.l10n.walkiePlan_payIntervalMonth;
+    }
+    return context.l10n.walkiePlan_payIntervalPlan;
+  }
+
+  Future<void> _handleAttendanceRefreshStatus() async {
+    final payId = widget.attendancePaymentId;
+    if (payId == null || payId <= 0) {
+      controller.showTopSnackbar(appL10n.walkiePlan_payPendingStillProcessing);
+      return;
+    }
+
+    if (widget.razorpayPaymentId != null &&
+        widget.razorpayPaymentId!.isNotEmpty &&
+        widget.razorpaySignature != null &&
+        widget.razorpaySignature!.isNotEmpty) {
+      try {
+        final verifyRes = await AttendanceSubscriptionRepo.verifyPayment(
+          paymentId: payId,
+          razorpayOrderId: widget.razorpayOrderId ?? widget.orderId ?? '',
+          razorpayPaymentId: widget.razorpayPaymentId!,
+          razorpaySignature: widget.razorpaySignature!,
+        );
+        final subData = (verifyRes['data'] as Map?)?['subscription'] as Map?;
+        final subId =
+            (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
+        final expiresAt =
+            subData?['expiresAt']?.toString() ?? widget.validTill ?? '';
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<bool>(
+            builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+              source: 'attendance',
+              isTeam: true,
+              planTitle: _displayTitle,
+              memberCount: widget.memberCount ?? 1,
+              validTill: expiresAt,
+              paymentId: widget.razorpayPaymentId,
+              orderId: widget.orderId,
+              amountPaid: _displayAmount,
+              transactionTime: _displayTime,
+              currency: widget.currency,
+              groupId: widget.groupId,
+              subscriptionId: subId,
+            ),
+          ),
+        );
+        return;
+      } catch (_) {}
+    }
+
+    final rt = await AttendanceSubscriptionRepo.getPaymentStatus(payId);
+    final statusStr = (rt['status'] ?? '').toString().toLowerCase();
+    if (statusStr == 'paid') {
+      final subData = rt['subscription'] as Map?;
+      final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
+      final expiresAt =
+          subData?['expiresAt']?.toString() ?? widget.validTill ?? '';
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<bool>(
+          builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+            source: 'attendance',
+            isTeam: true,
+            planTitle: _displayTitle,
+            memberCount: widget.memberCount ?? 1,
+            validTill: expiresAt,
+            paymentId: widget.razorpayPaymentId,
+            orderId: widget.orderId,
+            amountPaid: _displayAmount,
+            transactionTime: _displayTime,
+            currency: widget.currency,
+            groupId: widget.groupId,
+            subscriptionId: subId,
+          ),
+        ),
+      );
+      return;
+    }
+    if (statusStr == 'failed' || statusStr == 'cancelled') {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<dynamic>(
+          builder: (_) => WalkieTalkiePaymentFailedScreen(
+            source: 'attendance',
+            isTeam: true,
+            planTitle: _displayTitle,
+            durationName: widget.durationName,
+            memberCount: widget.memberCount ?? 1,
+            amountPaid: _displayAmount,
+            transactionTime: _displayTime,
+            errorMessage: rt['failureReason']?.toString(),
+            orderId: widget.orderId,
+            currency: widget.currency,
+            retryResult: 'retry',
+          ),
+        ),
+      );
+      return;
+    }
+
+    controller.showTopSnackbar(appL10n.walkiePlan_payPendingStillProcessing);
+  }
+
+  Future<void> _handleBannerRefreshStatus() async {
+    if (widget.razorpayPaymentId != null &&
+        widget.razorpayPaymentId!.isNotEmpty &&
+        widget.razorpaySignature != null &&
+        widget.razorpaySignature!.isNotEmpty) {
+      try {
+        await BannerRepo.verifyPayment(
+          razorpayOrderId: widget.razorpayOrderId ?? widget.orderId ?? '',
+          razorpayPaymentId: widget.razorpayPaymentId!,
+          razorpaySignature: widget.razorpaySignature!,
+        );
+        if (!mounted) return;
+        Get.offAll(
+          () => WalkieTalkiePurchaseSuccessScreen(
+            source: 'banner',
+            isTeam: true,
+            planTitle: _displayTitle,
+            memberCount: 1,
+            validTill: widget.validTill ?? '',
+            paymentId: widget.razorpayPaymentId,
+            orderId: widget.orderId,
+            amountPaid: _displayAmount,
+            transactionTime: _displayTime,
+            currency: widget.currency,
+            bannerSlot: widget.bannerSlot,
+            bannerTitle: widget.bannerTitle,
+          ),
+        );
+        return;
+      } catch (e) {
+        final lower = e.toString().toLowerCase();
+        if (lower.contains('invalid') ||
+            lower.contains('failed') ||
+            lower.contains('rejected') ||
+            lower.contains('signature')) {
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<dynamic>(
+              builder: (_) => WalkieTalkiePaymentFailedScreen(
+                source: 'banner',
+                isTeam: false,
+                planTitle: _displayTitle,
+                durationName: widget.durationName,
+                memberCount: 1,
+                amountPaid: _displayAmount,
+                transactionTime: _displayTime,
+                errorMessage: e.toString(),
+                orderId: widget.orderId,
+                currency: widget.currency,
+                retryResult: 'retry',
+                bannerSlot: widget.bannerSlot,
+                bannerTitle: widget.bannerTitle,
+              ),
+            ),
+          );
+          return;
+        }
+      }
+    }
+    controller.showTopSnackbar(appL10n.walkiePlan_payPendingStillProcessing);
+  }
+
+  Future<void> _handleSafeZoneRefreshStatus() async {
+    if (widget.razorpayPaymentId != null &&
+        widget.razorpayPaymentId!.isNotEmpty &&
+        widget.razorpaySignature != null &&
+        widget.razorpaySignature!.isNotEmpty) {
+      try {
+        await SafeModuleRepo.verifyPayment(
+          razorpayOrderId: widget.razorpayOrderId ?? widget.orderId ?? '',
+          razorpayPaymentId: widget.razorpayPaymentId!,
+          razorpaySignature: widget.razorpaySignature!,
+        );
+        if (Get.isRegistered<SafetyDashboardController>()) {
+          await Get.find<SafetyDashboardController>().loadDashboardData();
+        }
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement<bool, bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+              source: 'safe_zone',
+              isTeam: widget.isTeam,
+              planTitle: _displayTitle,
+              memberCount: widget.memberCount ?? 1,
+              validTill: widget.validTill ?? '',
+              paymentId: widget.razorpayPaymentId,
+              orderId: widget.orderId,
+              amountPaid: _displayAmount,
+              transactionTime: _displayTime,
+              currency: widget.currency,
+              bannerTitle: widget.bannerTitle,
+            ),
+          ),
+        );
+        return;
+      } catch (e) {
+        final lower = e.toString().toLowerCase();
+        if (lower.contains('invalid') ||
+            lower.contains('failed') ||
+            lower.contains('rejected') ||
+            lower.contains('signature')) {
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<dynamic>(
+              builder: (_) => WalkieTalkiePaymentFailedScreen(
+                source: 'safe_zone',
+                isTeam: widget.isTeam,
+                planTitle: _displayTitle,
+                durationName: widget.durationName,
+                memberCount: widget.memberCount ?? 1,
+                amountPaid: _displayAmount,
+                transactionTime: _displayTime,
+                errorMessage: e.toString(),
+                orderId: widget.orderId,
+                currency: widget.currency,
+                retryResult: 'retry',
+                bannerTitle: widget.bannerTitle,
+              ),
+            ),
+          );
+          return;
+        }
+      }
+    }
+    controller.showTopSnackbar(appL10n.walkiePlan_payPendingStillProcessing);
   }
 
   Future<void> _handleRefreshStatus() async {
@@ -120,6 +403,18 @@ class _WalkieTalkiePaymentPendingScreenState
     HapticFeedback.mediumImpact();
 
     try {
+      if (_isBanner) {
+        await _handleBannerRefreshStatus();
+        return;
+      }
+      if (_isAttendance) {
+        await _handleAttendanceRefreshStatus();
+        return;
+      }
+      if (_isSafeZone) {
+        await _handleSafeZoneRefreshStatus();
+        return;
+      }
       if (controller.createdPaymentId != null &&
           controller.createdPaymentId! > 0) {
         final verifyRes = await WalkiePlanRepo.verifyPayment(
@@ -252,7 +547,11 @@ class _WalkieTalkiePaymentPendingScreenState
       scrolledUnderElevation: 0,
       surfaceTintColor: AppBarStyle.surfaceTintColor,
       leadingWidth: AppBarStyle.leadingWidth,
-      leading: AppBarStyle.leading(onTap: () => Get.back()),
+      leading: AppBarStyle.leading(
+        onTap: (_isAttendance || _isBanner || _isSafeZone)
+            ? () => Navigator.of(context).pop(false)
+            : () => Get.back(),
+      ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -324,7 +623,8 @@ class _WalkieTalkiePaymentPendingScreenState
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFFEFF2FE),
-                    border: Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
+                    border:
+                        Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFF6366F1).withValues(alpha: 0.15),
@@ -352,7 +652,8 @@ class _WalkieTalkiePaymentPendingScreenState
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFFEFF6FF),
-                    border: Border.all(color: const Color(0xFFBFDBFE), width: 1.5),
+                    border:
+                        Border.all(color: const Color(0xFFBFDBFE), width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
@@ -450,7 +751,13 @@ class _WalkieTalkiePaymentPendingScreenState
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Icon(
-                  Icons.near_me_rounded,
+                  _isBanner
+                      ? Icons.campaign_rounded
+                      : (_isAttendance
+                          ? Icons.event_available_rounded
+                          : (_isSafeZone
+                              ? Icons.shield_outlined
+                              : Icons.near_me_rounded)),
                   color: _primaryPurple,
                   size: 18.sp,
                 ),
@@ -464,7 +771,10 @@ class _WalkieTalkiePaymentPendingScreenState
                       children: [
                         Flexible(
                           child: Text(
-                            walkiePlanTitleText(_displayTitle, context.l10n),
+                            (_isAttendance || _isBanner || _isSafeZone)
+                                ? _displayTitle
+                                : walkiePlanTitleText(
+                                    _displayTitle, context.l10n),
                             style: TextStyle(
                               fontSize: 13.sp,
                               fontFamily: FontFamily.interBold,
@@ -483,7 +793,20 @@ class _WalkieTalkiePaymentPendingScreenState
                             borderRadius: BorderRadius.circular(5.r),
                           ),
                           child: Text(
-                            context.l10n.walkiePlan_monthlyPlan,
+                            _isBanner
+                                ? (widget.bannerSlot != null
+                                    ? 'Slide ${widget.bannerSlot}'
+                                    : 'Banner Ad')
+                                : (_isAttendance
+                                    ? context.l10n.walkiePlan_orderMemberCount(
+                                        widget.memberCount ?? 1)
+                                    : (_isSafeZone
+                                        ? (widget.isTeam
+                                            ? context.l10n
+                                                .walkiePlan_orderMemberCount(
+                                                    widget.memberCount ?? 1)
+                                            : 'Individual Plan')
+                                        : context.l10n.walkiePlan_monthlyPlan)),
                             style: TextStyle(
                               fontSize: 9.sp,
                               fontFamily: FontFamily.interMedium,
@@ -495,7 +818,22 @@ class _WalkieTalkiePaymentPendingScreenState
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      context.l10n.walkiePlan_payIndividualFeatures,
+                      _isBanner
+                          ? (widget.bannerTitle != null &&
+                                  widget.bannerTitle!.isNotEmpty
+                              ? '${widget.bannerTitle} • ${widget.orderId ?? ''}'
+                              : 'Banner Ad • ${widget.orderId ?? ''}')
+                          : (_isAttendance
+                              ? (widget.orderId != null &&
+                                      widget.orderId!.isNotEmpty
+                                  ? 'Attendance • ${widget.orderId}'
+                                  : 'Attendance Subscription • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                              : (_isSafeZone
+                                  ? (widget.orderId != null &&
+                                          widget.orderId!.isNotEmpty
+                                      ? '${widget.bannerTitle?.isNotEmpty == true ? widget.bannerTitle : 'Safe Zone / Route'} • ${widget.orderId}'
+                                      : '${widget.bannerTitle?.isNotEmpty == true ? widget.bannerTitle : 'Safe Zone / Route'} • ${context.l10n.common_membersCount(widget.memberCount ?? 1)}')
+                                  : context.l10n.walkiePlan_payIndividualFeatures)),
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -567,7 +905,8 @@ class _WalkieTalkiePaymentPendingScreenState
                       ),
                     ),
                     TextSpan(
-                      text: " / ${context.l10n.walkiePlan_payIntervalMonth}",
+                      text:
+                          " / ${(_isBanner || _isSafeZone) ? (widget.durationName ?? context.l10n.walkiePlan_payIntervalPlan) : (_isAttendance ? _displayInterval : context.l10n.walkiePlan_payIntervalMonth)}",
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -777,8 +1116,7 @@ class _WalkieTalkiePaymentPendingScreenState
                 ),
                 SizedBox(width: 6.w),
                 Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                   decoration: BoxDecoration(
                     color: statusBadgeBg,
                     borderRadius: BorderRadius.circular(6.r),
@@ -837,12 +1175,16 @@ class _WalkieTalkiePaymentPendingScreenState
                   : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          context.l10n.walkiePlan_payRefreshStatus,
-                          style: TextStyle(
-                            fontSize: 14.5.sp,
-                            fontFamily: FontFamily.interBold,
-                            color: Colors.white,
+                        Flexible(
+                          child: Text(
+                            context.l10n.walkiePlan_payRefreshStatus,
+                            style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontFamily: FontFamily.interBold,
+                              color: Colors.white,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         SizedBox(width: 8.w),
@@ -859,16 +1201,18 @@ class _WalkieTalkiePaymentPendingScreenState
 
         SizedBox(height: 10.h),
 
-        // View Plan Details Secondary Button
+        // View Plan Details Secondary Button (Back for Attendance/Banner)
         SizedBox(
           width: double.infinity,
           height: 48.h,
           child: OutlinedButton(
-            onPressed: () {
-              Get.to(() => WalkieTalkiePlanScreen(
-                    initialTabIndex: widget.isTeam ? 1 : 0,
-                  ));
-            },
+            onPressed: (_isAttendance || _isBanner || _isSafeZone)
+                ? () => Navigator.of(context).pop(false)
+                : () {
+                    Get.to(() => WalkieTalkiePlanScreen(
+                          initialTabIndex: widget.isTeam ? 1 : 0,
+                        ));
+                  },
             style: OutlinedButton.styleFrom(
               backgroundColor: Colors.transparent,
               side: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -877,7 +1221,9 @@ class _WalkieTalkiePaymentPendingScreenState
               ),
             ),
             child: Text(
-              context.l10n.walkiePlan_payViewPlanDetails,
+              (_isAttendance || _isBanner || _isSafeZone)
+                  ? context.l10n.common_back
+                  : context.l10n.walkiePlan_payViewPlanDetails,
               style: TextStyle(
                 fontSize: 14.sp,
                 fontFamily: FontFamily.interMedium,

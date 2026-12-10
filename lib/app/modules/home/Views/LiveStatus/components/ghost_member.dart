@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
 import 'package:fgtracker/app/Core/values/Dialog/DialogBox.dart';
@@ -88,8 +89,9 @@ class _GhostMemberState extends State<GhostMember> {
                     ),
                     SizedBox(height: 2.h),
                     Obx(
-                          () => Text(
-                        appL10n.home_activeSessionsCount(controller.privateMemberList.length),
+                      () => Text(
+                        appL10n.home_activeSessionsCount(
+                            controller.privateMemberList.length),
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontFamily: FontFamily.interRegular,
@@ -182,9 +184,8 @@ class _GhostMemberState extends State<GhostMember> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18.r),
           border: Border.all(
-            color: isPrivate
-                ? const Color(0xFFE2DCFE)
-                : const Color(0xFFEAECF0),
+            color:
+                isPrivate ? const Color(0xFFE2DCFE) : const Color(0xFFEAECF0),
             width: 1.2,
           ),
           boxShadow: [
@@ -240,8 +241,8 @@ class _GhostMemberState extends State<GhostMember> {
                   SizedBox(height: 3.h),
                   Text(
                     isPrivate
-                    ? appL10n.home_privateModeOnHint
-                    : appL10n.home_privateModeOffHint,
+                        ? appL10n.home_privateModeOnHint
+                        : appL10n.home_privateModeOffHint,
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       fontFamily: FontFamily.interRegular,
@@ -282,7 +283,7 @@ class _GhostMemberState extends State<GhostMember> {
         ),
         SizedBox(width: 8.w),
         Obx(
-              () => Container(
+          () => Container(
             padding: EdgeInsets.symmetric(
               horizontal: 8.w,
               vertical: 2.h,
@@ -402,65 +403,63 @@ class _GhostMemberState extends State<GhostMember> {
                         chatId: member.chatId,
                       ),
               child: Stack(
-              children: [
-                Container(
-                  width: 50.r,
-                  height: 50.r,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFF6B4DFF).withValues(alpha: 0.25),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: ClipOval(
-                    child: member.resolvedImageUrl.isNotEmpty
-                        ? CachedNetworkImage(
-                      imageUrl: member.resolvedImageUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: Colors.grey.shade100,
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        ),
-                      ),
-                      errorWidget: (_, __, ___) => Icon(
-                        Icons.person,
-                        size: 26.sp,
-                        color: const Color(0xFF6B4DFF),
-                      ),
-                    )
-                        : Icon(
-                      Icons.person,
-                      size: 26.sp,
-                      color: const Color(0xFF6B4DFF),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    padding: EdgeInsets.all(3.r),
+                children: [
+                  Container(
+                    width: 50.r,
+                    height: 50.r,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6B4DFF),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white,
-                        width: 1.5.r,
+                        color: const Color(0xFF6B4DFF).withValues(alpha: 0.25),
+                        width: 1.5,
                       ),
                     ),
-                    child: Icon(
-                      Icons.lock_rounded,
-                      size: 9.sp,
-                      color: Colors.white,
+                    child: ClipOval(
+                      child: member.resolvedImageUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: member.resolvedImageUrl,
+                              fit: BoxFit.cover,
+                              placeholder: (_, __) => Container(
+                                color: Colors.grey.shade100,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                              errorWidget: (_, __, ___) => DefaultProfileAvatar(
+                                iconSize: 26.sp,
+                                isCircle: false,
+                              ),
+                            )
+                          : DefaultProfileAvatar(
+                              iconSize: 26.sp,
+                              isCircle: false,
+                            ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: EdgeInsets.all(3.r),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF6B4DFF),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 1.5.r,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.lock_rounded,
+                        size: 9.sp,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             SizedBox(width: 14.w),
             Expanded(
@@ -497,7 +496,9 @@ class _GhostMemberState extends State<GhostMember> {
                       ),
                       SizedBox(width: 5.w),
                       Text(
-                        member.formattedStartedAt.toLowerCase().startsWith('started at')
+                        member.formattedStartedAt
+                                .toLowerCase()
+                                .startsWith('started at')
                             ? member.formattedStartedAt
                             : appL10n.home_startedAt(member.formattedStartedAt),
                         style: TextStyle(

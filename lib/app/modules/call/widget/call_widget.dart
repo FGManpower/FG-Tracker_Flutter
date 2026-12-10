@@ -1,9 +1,11 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -352,7 +354,9 @@ class CallAvatar extends StatelessWidget {
   static String? resolveUrl(Object? raw) {
     if (raw == null) return null;
     final String path = raw.toString().trim();
-    if (path.isEmpty || path == 'null' || path == 'false') return null;
+    if (DefaultProfileAvatar.isPlaceholderImage(path) || path == 'false') {
+      return null;
+    }
     if (path.startsWith('http://') || path.startsWith('https://')) {
       return path;
     }
@@ -363,24 +367,10 @@ class CallAvatar extends StatelessWidget {
   }
 
   Widget _initial() {
-    final String n = name.trim();
-    final Color bg = n.isEmpty
-        ? _palette.first
-        : _palette[n.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length];
-    return Container(
-      color: bg,
-      alignment: Alignment.center,
-      child: n.isEmpty
-          ? Icon(Icons.person_rounded, color: Colors.white, size: size * 0.5)
-          : Text(
-              n.characters.first.toUpperCase(),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: size * 0.40,
-                fontFamily: FontFamily.interSemiBold,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+    return DefaultProfileAvatar(
+      size: size,
+      iconSize: size * 0.5,
+      isCircle: false,
     );
   }
 
@@ -589,14 +579,7 @@ String formatPhoneForDisplay(String raw) {
 }
 
 String normalizePhone(String phone) {
-  String digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-  if (digits.startsWith('91') && digits.length > 10) {
-    digits = digits.substring(2);
-  }
-  if (digits.length > 10) {
-    digits = digits.substring(digits.length - 10);
-  }
-  return digits;
+  return PhoneNormalizer.normalize(phone);
 }
 
 class CallValidation {

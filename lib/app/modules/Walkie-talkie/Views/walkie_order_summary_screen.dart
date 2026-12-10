@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/Model/walkie_payment_order_model.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+import 'package:fgtracker/app/global_widget/payment_processing_overlay.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Controller/walkie_order_summary_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
@@ -58,56 +60,67 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
     return Scaffold(
       backgroundColor: _bgSoft,
       appBar: _buildAppBar(isWideScreen),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: Container(
-            constraints:
-                isWideScreen ? const BoxConstraints(maxWidth: 520) : null,
-            child: Column(
-              children: [
-                // Scrollable Body Content
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    child: Obx(
-                      () => Skeletonizer(
-                        enabled: controller.isLoadingSummary.value &&
-                            controller.summaryData.value == null,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: 8.h),
+      body: Stack(
+        children: [
+          SafeArea(
+            top: false,
+            child: Center(
+              child: Container(
+                constraints:
+                    isWideScreen ? const BoxConstraints(maxWidth: 520) : null,
+                child: Column(
+                  children: [
+                    // Scrollable Body Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: Obx(
+                          () => Skeletonizer(
+                            enabled: controller.isLoadingSummary.value &&
+                                controller.summaryData.value == null,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(height: 8.h),
 
-                            // Top Error / Offline Banner
-                            _buildTopErrorBanner(),
+                                // Top Error / Offline Banner
+                                _buildTopErrorBanner(),
 
-                            // Card 1: Selected Plan Details Card
-                            _buildPlanOverviewCard(),
+                                // Card 1: Selected Plan Details Card
+                                _buildPlanOverviewCard(),
 
-                            SizedBox(height: 14.h),
+                                SizedBox(height: 14.h),
 
-                            // Card 2: Razorpay Payment Initiation Card
-                            _buildRazorpayInitiateCard(),
+                                // Card 2: Razorpay Payment Initiation Card
+                                _buildRazorpayInitiateCard(),
 
-                            // Card 3: Payment Details Summary Card
-                            _buildPaymentDetailsCard(),
+                                // Card 3: Payment Details Summary Card
+                                _buildPaymentDetailsCard(),
 
-                            SizedBox(height: 24.h),
-                          ],
+                                SizedBox(height: 24.h),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
 
-                // Fixed Bottom Action Bar (Pay Button & Terms)
-                _buildBottomPaymentBar(),
-              ],
+                    // Fixed Bottom Action Bar (Pay Button & Terms)
+                    _buildBottomPaymentBar(),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          Obx(
+            () => controller.isProcessingPayment.value
+                ? const PaymentProcessingOverlay(
+                    indicatorColor: _primaryPurple,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }
@@ -589,6 +602,52 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
   // CARD 3: PAYMENT METHODS & RAZORPAY INITIATION CARD
   // ==========================================
   Widget _buildRazorpayInitiateCard() {
+    if (Platform.isIOS) {
+      return Container(
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: 14.h),
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: _cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.apple_rounded, size: 24.sp, color: Colors.black87),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    context.l10n.walkiePlan_appleIap,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontFamily: FontFamily.interSemiBold,
+                      color: const Color(0xFF111827),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: controller.restoreApplePurchases,
+                  child: Text(context.l10n.walkiePlan_restorePurchases),
+                ),
+              ],
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              context.l10n.walkiePlan_appleIapDisclaimer,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontFamily: FontFamily.interRegular,
+                color: const Color(0xFF6B7280),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Obx(() {
       final bool isProcessing = controller.isProcessingPayment.value;
 
@@ -897,14 +956,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  context.l10n.walkiePlan_orderSubtotal,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontFamily: FontFamily.interRegular,
-                    color: _textSecondary,
+                Expanded(
+                  child: Text(
+                    context.l10n.walkiePlan_orderSubtotal,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontFamily: FontFamily.interRegular,
+                      color: _textSecondary,
+                    ),
                   ),
                 ),
+                SizedBox(width: 8.w),
                 Text(
                   controller.money(planAmount),
                   style: TextStyle(
@@ -922,18 +984,21 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    controller.currentPromoCode != null &&
-                            controller.currentPromoCode!.isNotEmpty
-                        ? context.l10n.walkiePlan_orderDiscountWithCode(
-                            controller.currentPromoCode!)
-                        : context.l10n.walkiePlan_orderDiscount,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _greenText,
+                  Expanded(
+                    child: Text(
+                      controller.currentPromoCode != null &&
+                              controller.currentPromoCode!.isNotEmpty
+                          ? context.l10n.walkiePlan_orderDiscountWithCode(
+                              controller.currentPromoCode!)
+                          : context.l10n.walkiePlan_orderDiscount,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _greenText,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     "- ${controller.money(discount)}",
                     style: TextStyle(
@@ -952,14 +1017,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    context.l10n.walkiePlan_orderAmountAfterDiscount,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
+                  Expanded(
+                    child: Text(
+                      context.l10n.walkiePlan_orderAmountAfterDiscount,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     controller.money(amountAfterDiscount),
                     style: TextStyle(
@@ -978,14 +1046,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    controller.taxTitle,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
+                  Expanded(
+                    child: Text(
+                      controller.taxTitle,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     "+ ${controller.money(gstAmount)}",
                     style: TextStyle(
@@ -1001,14 +1072,17 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    context.l10n.walkiePlan_orderTaxExport,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
+                  Expanded(
+                    child: Text(
+                      context.l10n.walkiePlan_orderTaxExport,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 8.w),
                   Text(
                     controller.money(0),
                     style: TextStyle(
@@ -1127,6 +1201,9 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryPurple,
+                  disabledBackgroundColor:
+                      _primaryPurple.withValues(alpha: 0.65),
+                  disabledForegroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
@@ -1194,8 +1271,9 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
             SizedBox(height: 8.h),
 
             // Terms Subtext
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   context.l10n.walkiePlan_orderAgreePrefix,
@@ -1225,11 +1303,10 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
     });
   }
 
-  // Same Terms & Conditions page as Side menu → About → Terms & Conditions
+  // Same Terms & Conditions page as Side menu → Legal → Terms & Conditions
   Future<void> _openTerms() async {
     try {
-      final Uri url =
-          Uri.parse('https://www.fgmanpower.co.in/terms-conditions/');
+      final Uri url = Uri.parse('https://fgtracker.fgmanpower.com/terms/');
       if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
         AppLog.d('Could not launch $url');
       }

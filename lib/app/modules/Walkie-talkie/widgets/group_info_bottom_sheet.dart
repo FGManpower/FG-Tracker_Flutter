@@ -1,6 +1,7 @@
 
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -56,6 +57,7 @@ class GroupInfoBottomSheet extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (modalContext) => GroupInfoBottomSheet(
         groupId: groupId,
@@ -215,16 +217,22 @@ class GroupInfoBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 12.h),
-      decoration: BoxDecoration(
-        color: _cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      child: Column(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75,
+          ),
+          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 12.h),
+          decoration: BoxDecoration(
+            color: _cardWhite,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -296,6 +304,9 @@ class GroupInfoBottomSheet extends StatelessWidget {
           ],
           SizedBox(height: 8.h),
         ],
+      ),
+          ),
+        ),
       ),
     );
   }
@@ -695,17 +706,10 @@ class GroupInfoBottomSheet extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 18.r,
-          backgroundColor: _softPurple,
+          backgroundColor: Colors.grey.shade200,
           backgroundImage: hasValidImage ? NetworkImage(fullUrl) : null,
           child: !hasValidImage
-              ? Text(
-                  _getInitials(memberName),
-                  style: TextStyle(
-                    color: _primaryPurple,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.sp,
-                  ),
-                )
+              ? DefaultProfileAvatar(size: 36.r, iconSize: 20.sp)
               : null,
         ),
         // Bottom-right: Walkie / Online status indicator

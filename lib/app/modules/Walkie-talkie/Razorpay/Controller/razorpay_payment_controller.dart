@@ -12,13 +12,15 @@ import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
+import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
+    if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Utils/walkie_plan_l10n.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 class RazorpayPaymentController extends GetxController {
-  late final Razorpay _razorpay;
+  late final PlatformRazorpayGateway _razorpay;
 
   final Rx<PaymentProcessStatus> status = PaymentProcessStatus.initial.obs;
   final RxBool isProcessing = false.obs;
@@ -44,9 +46,9 @@ class RazorpayPaymentController extends GetxController {
   final RxnDouble otpChargeBase = RxnDouble();
   final RxDouble otpGstPercent = 0.0.obs;
 
-  Function(PaymentSuccessResponse)? _customSuccessCallback;
-  Function(PaymentFailureResponse)? _customFailureCallback;
-  Function(ExternalWalletResponse)? _customWalletCallback;
+  Function(PlatformPaymentSuccess)? _customSuccessCallback;
+  Function(PlatformPaymentFailure)? _customFailureCallback;
+  VoidCallback? _customWalletCallback;
 
   @override
   void onInit() {
@@ -55,13 +57,15 @@ class RazorpayPaymentController extends GetxController {
   }
 
   void _initRazorpay() {
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    _razorpay = createPlatformRazorpayGateway();
+    _razorpay.init(
+      onSuccess: _handlePaymentSuccess,
+      onError: _handlePaymentError,
+      onExternalWallet: _handleExternalWallet,
+    );
   }
 
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+  Future<void> _handlePaymentSuccess(PlatformPaymentSuccess response) async {
     AppLog.d(
         "✅ [RazorpayPaymentController] Payment Success: ${response.paymentId}");
     HapticFeedback.heavyImpact();
@@ -187,7 +191,7 @@ class RazorpayPaymentController extends GetxController {
     }
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
+  void _handlePaymentError(PlatformPaymentFailure response) {
     AppLog.d(
         "❌ [RazorpayPaymentController] Payment Error: Code ${response.code} | Message: ${response.message}");
     isProcessing.value = false;
@@ -254,11 +258,10 @@ class RazorpayPaymentController extends GetxController {
     }
   }
 
-  void _handleExternalWallet(ExternalWalletResponse response) {
-    AppLog.d(
-        "💳 [RazorpayPaymentController] External Wallet: ${response.walletName}");
+  void _handleExternalWallet() {
+    AppLog.d("💳 [RazorpayPaymentController] External Wallet");
     if (_customWalletCallback != null) {
-      _customWalletCallback!(response);
+      _customWalletCallback!();
     }
   }
 
@@ -272,9 +275,9 @@ class RazorpayPaymentController extends GetxController {
     String? validity,
     double? amount,
     String? method,
-    Function(PaymentSuccessResponse)? onSuccess,
-    Function(PaymentFailureResponse)? onError,
-    Function(ExternalWalletResponse)? onWallet,
+    Function(PlatformPaymentSuccess)? onSuccess,
+    Function(PlatformPaymentFailure)? onError,
+    VoidCallback? onWallet,
   }) async {
     return openCheckoutMap(
       optionsMap: options.toMap(),
@@ -301,9 +304,9 @@ class RazorpayPaymentController extends GetxController {
     String? validity,
     double? amount,
     String? method,
-    Function(PaymentSuccessResponse)? onSuccess,
-    Function(PaymentFailureResponse)? onError,
-    Function(ExternalWalletResponse)? onWallet,
+    Function(PlatformPaymentSuccess)? onSuccess,
+    Function(PlatformPaymentFailure)? onError,
+    VoidCallback? onWallet,
     double? otpCharge,
     double? otpGstPercent,
   }) async {

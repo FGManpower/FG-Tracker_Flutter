@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Model/CommonRes.dart';
 import 'package:fgtracker/app/Model/GroupRes.dart';
 import 'package:fgtracker/app/Model/recent_call.dart';
@@ -304,6 +305,19 @@ class CallController extends GetxController {
       return pDigits == inputDigits ||
           (inputCore10.isNotEmpty && pCore == inputCore10);
     });
+
+    // 3. Fallback: force-sync phonebook contacts with server in case user just saved the number
+    if (targetUser == null || targetUser.userId == null) {
+      final synced = await ContactService().syncContactsToServer(force: true);
+      for (final item in synced) {
+        final String pDigits = normalizePhone(item['mobileNo']?.toString() ?? '');
+        final String pCore = _normalizeToCore10(item['mobileNo']?.toString() ?? '');
+        if (pDigits == inputDigits || (inputCore10.isNotEmpty && pCore == inputCore10)) {
+          targetUser = UserListData.fromJson(item);
+          break;
+        }
+      }
+    }
 
     // STRICT RULE: Agar contacts me nahi mila to call bilkul nahi jayegi
     if (targetUser == null || targetUser.userId == null) {

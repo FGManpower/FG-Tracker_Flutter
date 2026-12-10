@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -24,6 +25,11 @@ class SearchMembers extends GetView<SearchMemberController> {
       () => Scaffold(
         appBar: AppBar(
           backgroundColor: ToggleThemeData.darkPurple,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: ToggleThemeData.joinGroupGradient,
+            ),
+          ),
           elevation: 4,
           titleSpacing: 0,
           toolbarHeight: 70.h,
@@ -120,10 +126,14 @@ class SearchMembers extends GetView<SearchMemberController> {
                   children: [
                     CircleAvatar(
                       radius: 30.r,
-                      backgroundImage: imgUrl != null ? NetworkImage(imgUrl) : null,
-                      backgroundColor: AppColors.appGreybackgroundcolor,
-                      child: imgUrl == null
-                          ? Icon(Icons.person, color: AppColors.primaryElement, size: 28.sp)
+                      backgroundImage: (imgUrl != null &&
+                              !DefaultProfileAvatar.isPlaceholderImage(imgUrl))
+                          ? NetworkImage(imgUrl)
+                          : null,
+                      backgroundColor: Colors.grey.shade200,
+                      child: (imgUrl == null ||
+                              DefaultProfileAvatar.isPlaceholderImage(imgUrl))
+                          ? DefaultProfileAvatar(size: 60.r, iconSize: 28.sp)
                           : null,
                     ),
                     Positioned(

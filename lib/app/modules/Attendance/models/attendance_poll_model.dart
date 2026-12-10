@@ -138,10 +138,21 @@ class AttendanceLocation {
   final double? lng;
   final String? name;
   final double? accuracy;
+  final String? photoUrl;
+  final DateTime? capturedAt;
 
-  const AttendanceLocation({this.lat, this.lng, this.name, this.accuracy});
+  const AttendanceLocation({
+    this.lat,
+    this.lng,
+    this.name,
+    this.accuracy,
+    this.photoUrl,
+    this.capturedAt,
+  });
 
   bool get hasCoordinates => lat != null && lng != null;
+
+  String? get photoFullUrl => attendanceMediaUrl(photoUrl);
 
   static AttendanceLocation? fromJson(dynamic raw) {
     final json = _asMap(raw);
@@ -151,20 +162,28 @@ class AttendanceLocation {
       lng: _toDouble(json["lng"] ?? json["longitude"]),
       name: _nonEmpty(json["name"] ?? json["locationName"]),
       accuracy: _toDouble(json["accuracy"]),
+      photoUrl: _nonEmpty(json["photoUrl"]),
+      capturedAt: _toDate(json["capturedAt"]),
     );
-    return (loc.hasCoordinates || loc.name != null) ? loc : null;
+    return (loc.hasCoordinates || loc.name != null || loc.photoUrl != null)
+        ? loc
+        : null;
   }
 }
 
 /// The current user's vote (`myVote`).
 class AttendanceVote {
   final String optionId;
+  final String? workMode;
+  final List<AttendanceLocation> fieldLocations;
   final DateTime? votedAt;
   final String? photoUrl;
   final AttendanceLocation? location;
 
   const AttendanceVote({
     required this.optionId,
+    this.workMode,
+    this.fieldLocations = const [],
     this.votedAt,
     this.photoUrl,
     this.location,
@@ -176,8 +195,18 @@ class AttendanceVote {
     final json = _asMap(raw);
     final optionId = _nonEmpty(json?["optionId"]);
     if (json == null || optionId == null) return null;
+    final rawFieldLocs = json["fieldLocations"];
+    final fieldLocs = <AttendanceLocation>[];
+    if (rawFieldLocs is List) {
+      for (final item in rawFieldLocs) {
+        final loc = AttendanceLocation.fromJson(item);
+        if (loc != null) fieldLocs.add(loc);
+      }
+    }
     return AttendanceVote(
       optionId: optionId,
+      workMode: _nonEmpty(json["workMode"]),
+      fieldLocations: fieldLocs,
       votedAt: _toDate(json["votedAt"]),
       photoUrl: _nonEmpty(json["photoUrl"]),
       location: AttendanceLocation.fromJson(json["location"]),
@@ -192,6 +221,8 @@ class AttendanceVoter {
   final String? profileImage;
   final String? optionId;
   final String? optionLabel;
+  final String? workMode;
+  final List<AttendanceLocation> fieldLocations;
   final DateTime? votedAt;
   final String? photoUrl;
   final AttendanceLocation? location;
@@ -202,6 +233,8 @@ class AttendanceVoter {
     this.profileImage,
     this.optionId,
     this.optionLabel,
+    this.workMode,
+    this.fieldLocations = const [],
     this.votedAt,
     this.photoUrl,
     this.location,
@@ -257,9 +290,63 @@ class AttendanceVoter {
       ])),
       optionId: _nonEmpty(json["optionId"]),
       optionLabel: _nonEmpty(json["optionLabel"]),
+      workMode: _nonEmpty(json["workMode"]),
+      fieldLocations: (json["fieldLocations"] is List)
+          ? (json["fieldLocations"] as List)
+              .map(AttendanceLocation.fromJson)
+              .whereType<AttendanceLocation>()
+              .toList()
+          : const [],
       votedAt: _toDate(json["votedAt"] ?? json["createdAt"]),
       photoUrl: _nonEmpty(json["photoUrl"]),
       location: location,
+    );
+  }
+}
+
+class AttendanceScheduleModel {
+  final int id;
+  final int groupId;
+  final String title;
+  final String? description;
+  final String startDate;
+  final String endDate;
+  final String startTime;
+  final String endTime;
+  final int notifyBeforeMinutes;
+  final String status;
+  final String? lastGeneratedDate;
+  final String? fixedLocationName;
+
+  const AttendanceScheduleModel({
+    required this.id,
+    required this.groupId,
+    required this.title,
+    this.description,
+    required this.startDate,
+    required this.endDate,
+    required this.startTime,
+    required this.endTime,
+    this.notifyBeforeMinutes = 30,
+    this.status = 'active',
+    this.lastGeneratedDate,
+    this.fixedLocationName,
+  });
+
+  factory AttendanceScheduleModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceScheduleModel(
+      id: _toInt(json['id']),
+      groupId: _toInt(json['groupId']),
+      title: json['title']?.toString() ?? 'Daily Attendance',
+      description: _nonEmpty(json['description']),
+      startDate: json['startDate']?.toString() ?? '',
+      endDate: json['endDate']?.toString() ?? '',
+      startTime: json['startTime']?.toString() ?? '',
+      endTime: json['endTime']?.toString() ?? '',
+      notifyBeforeMinutes: _toInt(json['notifyBeforeMinutes'], 30),
+      status: json['status']?.toString() ?? 'active',
+      lastGeneratedDate: _nonEmpty(json['lastGeneratedDate']),
+      fixedLocationName: _nonEmpty(json['fixedLocationName']),
     );
   }
 }
@@ -275,6 +362,11 @@ class AttendancePoll {
   final String? eventDate;
   final String? eventTime;
   final String? location;
+  final bool safeZoneEnabled;
+  final String? safeZoneName;
+  final double? safeZoneLat;
+  final double? safeZoneLng;
+  final int? safeZoneRadiusMeters;
   final List<AttendanceOption> options;
   final String? photoRequiredOptionId;
   final bool allowVoteChange;
@@ -307,6 +399,11 @@ class AttendancePoll {
     this.eventDate,
     this.eventTime,
     this.location,
+    this.safeZoneEnabled = false,
+    this.safeZoneName,
+    this.safeZoneLat,
+    this.safeZoneLng,
+    this.safeZoneRadiusMeters,
     this.options = const [],
     this.photoRequiredOptionId,
     this.allowVoteChange = true,
@@ -323,7 +420,22 @@ class AttendancePoll {
     this.fields = const {},
   });
 
-  bool get isOpen => status == "open";
+  bool get isOpen {
+    if (status != "open") return false;
+    if (deadlineAt != null && !deadlineAt!.isAfter(DateTime.now())) {
+      return false;
+    }
+    if (eventDate != null && eventDate!.isNotEmpty) {
+      final parsed = DateTime.tryParse(eventDate!);
+      if (parsed != null) {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final pollDay = DateTime(parsed.year, parsed.month, parsed.day);
+        if (pollDay.isBefore(today)) return false;
+      }
+    }
+    return true;
+  }
 
   bool get isClosed => !isOpen;
 
@@ -386,6 +498,13 @@ class AttendancePoll {
       eventDate: _nonEmpty(json["eventDate"]),
       eventTime: _nonEmpty(json["eventTime"]),
       location: _nonEmpty(json["location"]),
+      safeZoneEnabled: json["safeZoneEnabled"] == true,
+      safeZoneName: _nonEmpty(json["safeZoneName"]),
+      safeZoneLat: _toDouble(json["safeZoneLat"]),
+      safeZoneLng: _toDouble(json["safeZoneLng"]),
+      safeZoneRadiusMeters: json["safeZoneRadiusMeters"] != null
+          ? _toInt(json["safeZoneRadiusMeters"])
+          : null,
       options: options,
       photoRequiredOptionId: _nonEmpty(json["photoRequiredOptionId"]),
       allowVoteChange: json["allowVoteChange"] is bool

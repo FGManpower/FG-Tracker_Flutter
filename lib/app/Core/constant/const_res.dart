@@ -3,8 +3,8 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 class ConstRes {
   ///------------------------ App Version ------------------------///
-  static const String appVersion = '2.0.8';
-  static const int appBuildNumber = 347;
+  static const String appVersion = '2.0.9';
+  static const int appBuildNumber = 366;
 
   ///------------------------ Environment Switch ------------------------///
   /// Set [isProduction] = true to connect to AWS Cloud Production (Mumbai ap-south-1).

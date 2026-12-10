@@ -1,5 +1,6 @@
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
@@ -8,8 +9,10 @@ import 'package:fgtracker/app/Core/values/Utils.dart' show Utils;
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
+import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -482,24 +485,12 @@ class ChatScreen extends GetView<MessageController> {
                     Container(
                       height: 40.w,
                       width: 40.w,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF8B78FF), Color(0xFF6A5AE0)],
-                        ),
+                        color: Colors.grey.shade200,
                       ),
-                      child: (userData.profileImage != null &&
-                              userData.profileImage
-                                  .toString()
-                                  .trim()
-                                  .isNotEmpty &&
-                              userData.profileImage
-                                      .toString()
-                                      .trim()
-                                      .toLowerCase() !=
-                                  'null')
+                      child: !DefaultProfileAvatar.isPlaceholderImage(
+                              userData.profileImage?.toString())
                           ? ClipOval(
                               child: Image.network(
                                 (userData.profileImage
@@ -513,17 +504,16 @@ class ChatScreen extends GetView<MessageController> {
                                     ? userData.profileImage.toString().trim()
                                     : "${ConstRes.aImageBaseUrl}${userData.profileImage.toString().trim()}",
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
-                                  Icons.person,
-                                  color: Colors.white,
-                                  size: 22.sp,
+                                errorBuilder: (_, __, ___) =>
+                                    DefaultProfileAvatar(
+                                  size: 40.w,
+                                  iconSize: 22.sp,
                                 ),
                               ),
                             )
-                          : Icon(
-                              Icons.person,
-                              color: Colors.white,
-                              size: 22.sp,
+                          : DefaultProfileAvatar(
+                              size: 40.w,
+                              iconSize: 22.sp,
                             ),
                     ),
                     SizedBox(width: 8.w),
@@ -533,9 +523,23 @@ class ChatScreen extends GetView<MessageController> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            userData.name?.toString().isEmpty ?? true
-                                ? context.l10n.chat_unknown
-                                : userData.name.toString(),
+                            () {
+                              final rawName = userData.name?.toString().trim() ?? '';
+                              final rawPhone = (userData is MemberData
+                                      ? userData.mobileNo?.toString().trim()
+                                      : null) ??
+                                  '';
+                              if (rawName.isNotEmpty) {
+                                if (RegExp(r'^[0-9]{7,15}$').hasMatch(rawName)) {
+                                  return PhoneNormalizer.formatDisplay(rawName);
+                                }
+                                return rawName;
+                              }
+                              if (rawPhone.isNotEmpty) {
+                                return PhoneNormalizer.formatDisplay(rawPhone);
+                              }
+                              return context.l10n.chat_unknown;
+                            }(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

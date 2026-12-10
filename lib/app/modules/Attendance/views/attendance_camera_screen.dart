@@ -1,4 +1,4 @@
-import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'dart:io';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'dart:typed_data';
@@ -32,7 +32,11 @@ class AttendanceCameraScreen extends StatefulWidget {
   State<AttendanceCameraScreen> createState() => _AttendanceCameraScreenState();
 }
 
-enum _BlinkStage { waitingOpen, waitingClose, waitingReopen }
+enum _BlinkStage {
+  waitingOpen,
+  waitingClose,
+  waitingReopen,
+}
 
 class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
     with WidgetsBindingObserver {
@@ -43,13 +47,15 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
   static const _warn = Color(0xFFF59E0B);
   static const _error = Color(0xFFEF4444);
 
-  // Eye-open probability thresholds for the blink sequence.
-  static const double _eyeOpen = 0.7;
-  static const double _eyeClosed = 0.3;
+  // Eye-open probability thresholds tuned for smooth, fast blink capture.
+  static const double _eyeOpen = 0.6;
+  static const double _eyeClosed = 0.35;
+  static const int _challengeTimeoutSec = 15;
 
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
       enableClassification: true,
+      enableTracking: true,
       performanceMode: FaceDetectorMode.fast,
       minFaceSize: 0.2,
     ),
@@ -64,6 +70,8 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
   bool _isDetecting = false;
   bool _isCapturing = false;
   _BlinkStage _stage = _BlinkStage.waitingOpen;
+  int? _activeTrackingId;
+  DateTime? _challengeStartedAt;
   String _status = appL10n.attendance_cameraStarting;
   Color _statusColor = _textMuted;
   bool _faceReady = false;
@@ -187,6 +195,8 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
 
   void _resetBlink() {
     _stage = _BlinkStage.waitingOpen;
+    _activeTrackingId = null;
+    _challengeStartedAt = DateTime.now();
     _faceReady = false;
     _setStatus(appL10n.attendance_lookAtCamera, _textMuted);
   }
@@ -233,14 +243,12 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
     CameraImage frame,
   ) {
     if (faces.isEmpty) {
-      _stage = _BlinkStage.waitingOpen;
-      _faceReady = false;
+      _resetBlink();
       _setStatus(appL10n.attendance_noFace, _error);
       return;
     }
     if (faces.length > 1) {
-      _stage = _BlinkStage.waitingOpen;
-      _faceReady = false;
+      _resetBlink();
       _setStatus(appL10n.attendance_multipleFaces, _error);
       return;
     }
@@ -251,16 +259,30 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
     final cy = box.center.dy / frameH;
     final widthRatio = box.width / frameW;
 
-    if (cx < 0.25 || cx > 0.75 || cy < 0.2 || cy > 0.8) {
-      _stage = _BlinkStage.waitingOpen;
-      _faceReady = false;
+    if (cx < 0.2 || cx > 0.8 || cy < 0.18 || cy > 0.82) {
+      _resetBlink();
       _setStatus(appL10n.attendance_keepFaceInCircle, _warn);
       return;
     }
-    if (widthRatio < 0.3) {
-      _stage = _BlinkStage.waitingOpen;
-      _faceReady = false;
+    if (widthRatio < 0.25) {
+      _resetBlink();
       _setStatus(appL10n.attendance_moveCloser, _warn);
+      return;
+    }
+
+    // Reset if face tracking ID changes (prevents swapping recorded video/photo)
+    // or if the active challenge times out.
+    if (face.trackingId != null) {
+      if (_activeTrackingId != null && _activeTrackingId != face.trackingId) {
+        _resetBlink();
+      }
+      _activeTrackingId = face.trackingId;
+    }
+    if (_challengeStartedAt != null &&
+        DateTime.now().difference(_challengeStartedAt!).inSeconds >
+            _challengeTimeoutSec) {
+      _resetBlink();
+      _setStatus(appL10n.attendance_faceDetectedBlink, _warn);
       return;
     }
 
@@ -442,23 +464,10 @@ class _AttendanceCameraScreenState extends State<AttendanceCameraScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: AppBarStyle.surfaceTintColor,
-        scrolledUnderElevation: AppBarStyle.scrolledUnderElevation,
-        leadingWidth: AppBarStyle.leadingWidth,
-        leading: AppBarStyle.leading(onTap: () => Navigator.pop(context)),
-        titleSpacing: 0,
-        title: Text(
-          appL10n.attendance_photoTitle,
-          style: TextStyle(
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-            color: _textDark,
-          ),
-        ),
+      backgroundColor: const Color(0xFFF8F7FF),
+      appBar: SafeAppBar(
+        title: appL10n.attendance_photoTitle,
+        onBack: () => Navigator.pop(context),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

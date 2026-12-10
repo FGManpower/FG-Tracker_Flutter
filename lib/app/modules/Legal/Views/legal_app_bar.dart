@@ -9,7 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// so long document names ("Data Protection & Information Security Policy")
 /// are not cut, and it does not depend on the global navigator context.
 AppBar legalAppBar(BuildContext context, String title) {
-  const Color purple = Color(0xFF5045B9);
+  const Color purple = Color(0xFF5338EE);
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return AppBar(
     backgroundColor: isDark ? ToggleThemeData.darkThemeBackground : Colors.white,
