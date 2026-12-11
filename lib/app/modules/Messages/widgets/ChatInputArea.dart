@@ -28,7 +28,6 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/scan_text/services/scan_text_service.dart';
 import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/schedule_message_sheet.dart';
-import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
 
 class ChatInputArea extends StatefulWidget {
   final RxString messageText;
@@ -610,22 +609,20 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                                             },
                                             onAttendance: isGroupAdmin
                                                 ? () {
-                                                    Get.to(() =>
-                                                        const AttendanceComingSoonScreen());
-                                                    // // The attach menu already closed itself;
-                                                    // // popping again would close the chat screen.
-                                                    // final groupController =
-                                                    //     widget.groupMessageController!;
-                                                    // ChatBottomSheet
-                                                    //     .showCreateAttendance(
-                                                    //   context,
-                                                    //   groupId:
-                                                    //       groupController.groupId,
-                                                    //   groupMembers:
-                                                    //       widget.groupMembers,
-                                                    //   onCreated: groupController
-                                                    //       .addCreatedAttendanceMessage,
-                                                    // );
+                                                    // The attach menu already closed itself;
+                                                    // popping again would close the chat screen.
+                                                    final groupController =
+                                                        widget.groupMessageController!;
+                                                    ChatBottomSheet
+                                                        .showCreateAttendance(
+                                                      context,
+                                                      groupId:
+                                                          groupController.groupId,
+                                                      groupMembers:
+                                                          widget.groupMembers,
+                                                      onCreated: groupController
+                                                          .addCreatedAttendanceMessage,
+                                                    );
                                                   }
                                                 : null,
                                           );

@@ -5,8 +5,7 @@ import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
-// import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
-// import 'package:fgtracker/features/banners/coming_soon/banner_coming_soon_screen.dart';
+import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -483,8 +482,7 @@ class _BannerSliderState extends State<BannerSlider> {
                         child: OutlinedButton.icon(
                           onPressed: () {
                             Navigator.pop(ctx);
-                            // Get.to(() => const MyBannersScreen());
-                            Get.to(() => const BannerComingSoonScreen());
+                            Get.to(() => const MyBannersScreen());
                           },
                           icon: const Icon(Icons.campaign_rounded),
                           label: const Text('My Ads'),

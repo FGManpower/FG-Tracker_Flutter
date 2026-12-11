@@ -1,5 +1,4 @@
-// import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
-import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/Track/Views/Tracking_screen.dart';
 import 'package:fgtracker/app/modules/call/Views/call_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -10,10 +9,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../Messages/Views/chatlist_screen.dart';
-// import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
-// import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
-// import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
-import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
@@ -207,117 +205,107 @@ class QuickActionsSection extends StatelessWidget {
                   },
                 );
               }),
-              _QuickActionCard(
-                title: 'Attendance',
-                imagePath: "assets/icons/new_action_attendance.png",
-                onTap: () => Get.to(() => const AttendanceComingSoonScreen()),
-              ),
-              // Obx(() {
-              //   final homeController = Get.isRegistered<HomeController>()
-              //       ? Get.find<HomeController>()
-              //       : null;
-              //   final attTrial = homeController
-              //       ?.initializeModel.value?.data?.trialOverview
-              //       ?.moduleByKey('attendance');
-              //
-              //   String? attSubtitle;
-              //   Color? attColor;
-              //   bool attSubscribed = false;
-              //
-              //   if (attTrial != null) {
-              //     if (attTrial.hasActiveSubscription) {
-              //       attSubtitle = context.l10n.home_walkieSubscribed;
-              //       attColor = const Color(0xFF16A34A);
-              //       attSubscribed = true;
-              //     } else if (attTrial.isTrialActive) {
-              //       attSubtitle = '${attTrial.daysRemaining}d Free Left';
-              //       attColor = const Color(0xFF16A34A);
-              //     } else if (attTrial.canStartTrial) {
-              //       attSubtitle = '7d Free Trial';
-              //       attColor = const Color(0xFF5338EE);
-              //     } else if (attTrial.isTrialExpired) {
-              //       attSubtitle = context.l10n.home_walkieExpired;
-              //       attColor = const Color(0xFFDC2626);
-              //     }
-              //   }
-              //
-              //   return _QuickActionCard(
-              //     title: 'Attendance',
-              //     imagePath: "assets/icons/new_action_attendance.png",
-              //     subtitle: attSubtitle,
-              //     subtitleColor: attColor,
-              //     isPremium: attSubscribed,
-              //     onTap: () async {
-              //       await Get.to(() => const AttendanceTrialDetailsScreen());
-              //       homeController?.fetchInitializeData();
-              //     },
-              //   );
-              // }),
-              _QuickActionCard(
-                title: context.l10n.home_actionSafeZone,
-                imagePath: "assets/icons/new_action_safe_zone.png",
-                onTap: () => Get.to(() => const SafetyComingSoonMapScreen()),
-              ),
-              // Obx(() {
-              //   final homeController = Get.isRegistered<HomeController>()
-              //       ? Get.find<HomeController>()
-              //       : null;
-              //   final overview =
-              //       homeController?.initializeModel.value?.data?.trialOverview;
-              //   final sz = overview?.moduleByKey('safe_zone');
-              //   final sr = overview?.moduleByKey('safe_route');
-              //
-              //   String? safeSubtitle;
-              //   Color? safeSubtitleColor;
-              //   bool safeSubscribed = homeController?.initializeModel.value?.data
-              //           ?.safeRoute?['hasActiveSubscription'] ==
-              //       true;
-              //
-              //   if (sz != null || sr != null) {
-              //     if (sz?.hasActiveSubscription == true ||
-              //         sr?.hasActiveSubscription == true) {
-              //       safeSubtitle = context.l10n.home_walkieSubscribed;
-              //       safeSubtitleColor = const Color(0xFF16A34A);
-              //       safeSubscribed = true;
-              //     } else if (sz?.isTrialActive == true ||
-              //         sr?.isTrialActive == true) {
-              //       final days = [
-              //         if (sz?.isTrialActive == true) sz!.daysRemaining,
-              //         if (sr?.isTrialActive == true) sr!.daysRemaining,
-              //       ].fold<int>(0, (a, b) => a > b ? a : b);
-              //       safeSubtitle = '${days}d Free Left';
-              //       safeSubtitleColor = const Color(0xFF16A34A);
-              //     } else if (sz?.canStartTrial == true ||
-              //         sr?.canStartTrial == true) {
-              //       safeSubtitle = '7d Free Trial';
-              //       safeSubtitleColor = const Color(0xFF5338EE);
-              //     } else if (sz?.isTrialExpired == true ||
-              //         sr?.isTrialExpired == true) {
-              //       safeSubtitle = context.l10n.home_walkieExpired;
-              //       safeSubtitleColor = const Color(0xFFDC2626);
-              //     }
-              //   }
-              //
-              //   return _QuickActionCard(
-              //     title: context.l10n.home_actionSafeZone,
-              //     subtitle: safeSubtitle,
-              //     subtitleColor: safeSubtitleColor,
-              //     isPremium: safeSubscribed,
-              //     imagePath: "assets/icons/new_action_safe_zone.png",
-              //     onTap: () async {
-              //       final hasActiveTrial =
-              //           sz?.isTrialActive == true || sr?.isTrialActive == true;
-              //       // Subscribed or Active Trial → SafetyDashboardView directly;
-              //       // Otherwise → SafeTrialOverviewScreen (Features, 7-day Trial & Plans) first.
-              //       if (safeSubscribed || hasActiveTrial) {
-              //         await Get.to(() => SafetyDashboardView());
-              //       } else {
-              //         await Get.to(() => const SafeTrialOverviewScreen());
-              //       }
-              //       homeController?.fetchInitializeData();
-              //     },
-              //   );
-              // }),
+              Obx(() {
+                final homeController = Get.isRegistered<HomeController>()
+                    ? Get.find<HomeController>()
+                    : null;
+                final attTrial = homeController
+                    ?.initializeModel.value?.data?.trialOverview
+                    ?.moduleByKey('attendance');
+
+                String? attSubtitle;
+                Color? attColor;
+                bool attSubscribed = false;
+
+                if (attTrial != null) {
+                  if (attTrial.hasActiveSubscription) {
+                    attSubtitle = context.l10n.home_walkieSubscribed;
+                    attColor = const Color(0xFF16A34A);
+                    attSubscribed = true;
+                  } else if (attTrial.isTrialActive) {
+                    attSubtitle = '${attTrial.daysRemaining}d Free Left';
+                    attColor = const Color(0xFF16A34A);
+                  } else if (attTrial.canStartTrial) {
+                    attSubtitle = '7d Free Trial';
+                    attColor = const Color(0xFF5338EE);
+                  } else if (attTrial.isTrialExpired) {
+                    attSubtitle = context.l10n.home_walkieExpired;
+                    attColor = const Color(0xFFDC2626);
+                  }
+                }
+
+                return _QuickActionCard(
+                  title: 'Attendance',
+                  imagePath: "assets/icons/new_action_attendance.png",
+                  subtitle: attSubtitle,
+                  subtitleColor: attColor,
+                  isPremium: attSubscribed,
+                  onTap: () async {
+                    await Get.to(() => const AttendanceTrialDetailsScreen());
+                    homeController?.fetchInitializeData();
+                  },
+                );
+              }),
+              Obx(() {
+                final homeController = Get.isRegistered<HomeController>()
+                    ? Get.find<HomeController>()
+                    : null;
+                final overview =
+                    homeController?.initializeModel.value?.data?.trialOverview;
+                final sz = overview?.moduleByKey('safe_zone');
+                final sr = overview?.moduleByKey('safe_route');
+
+                String? safeSubtitle;
+                Color? safeSubtitleColor;
+                bool safeSubscribed = homeController?.initializeModel.value?.data
+                        ?.safeRoute?['hasActiveSubscription'] ==
+                    true;
+
+                if (sz != null || sr != null) {
+                  if (sz?.hasActiveSubscription == true ||
+                      sr?.hasActiveSubscription == true) {
+                    safeSubtitle = context.l10n.home_walkieSubscribed;
+                    safeSubtitleColor = const Color(0xFF16A34A);
+                    safeSubscribed = true;
+                  } else if (sz?.isTrialActive == true ||
+                      sr?.isTrialActive == true) {
+                    final days = [
+                      if (sz?.isTrialActive == true) sz!.daysRemaining,
+                      if (sr?.isTrialActive == true) sr!.daysRemaining,
+                    ].fold<int>(0, (a, b) => a > b ? a : b);
+                    safeSubtitle = '${days}d Free Left';
+                    safeSubtitleColor = const Color(0xFF16A34A);
+                  } else if (sz?.canStartTrial == true ||
+                      sr?.canStartTrial == true) {
+                    safeSubtitle = '7d Free Trial';
+                    safeSubtitleColor = const Color(0xFF5338EE);
+                  } else if (sz?.isTrialExpired == true ||
+                      sr?.isTrialExpired == true) {
+                    safeSubtitle = context.l10n.home_walkieExpired;
+                    safeSubtitleColor = const Color(0xFFDC2626);
+                  }
+                }
+
+                return _QuickActionCard(
+                  title: context.l10n.home_actionSafeZone,
+                  subtitle: safeSubtitle,
+                  subtitleColor: safeSubtitleColor,
+                  isPremium: safeSubscribed,
+                  imagePath: "assets/icons/new_action_safe_zone.png",
+                  onTap: () async {
+                    final hasActiveTrial =
+                        sz?.isTrialActive == true || sr?.isTrialActive == true;
+                    // Subscribed or Active Trial → SafetyDashboardView directly;
+                    // Otherwise → SafeTrialOverviewScreen (Features, 7-day Trial & Plans) first.
+                    if (safeSubscribed || hasActiveTrial) {
+                      await Get.to(() => SafetyDashboardView());
+                    } else {
+                      await Get.to(() => const SafeTrialOverviewScreen());
+                    }
+                    homeController?.fetchInitializeData();
+                  },
+                );
+              }),
             ],
           ),
         ],

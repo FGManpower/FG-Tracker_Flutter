@@ -11,8 +11,7 @@ import 'package:fgtracker/app/Model/PrivateChatModel.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
-// import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
-import 'package:fgtracker/features/attendance/coming_soon/attendance_coming_soon_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/status/views/status_section.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -382,8 +381,7 @@ class _QuickCommunicationBarState extends State<QuickCommunicationBar> {
                 bgColor: const Color(0xFFEEEBFF),
                 iconColor: const Color(0xFF5B4CE6),
                 tooltip: 'Attendance',
-                // onTap: () => Get.to(() => const AttendanceTrialDetailsScreen()),
-                onTap: () => Get.to(() => const AttendanceComingSoonScreen()),
+                onTap: () => Get.to(() => const AttendanceTrialDetailsScreen()),
               ),
               SizedBox(width: 6.w),
               _quickConnectButton(
