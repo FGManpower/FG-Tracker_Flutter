@@ -88,20 +88,25 @@ class GroupsResData {
   bool? isCreator;
   int? memberCount;
 
-  GroupsResData(
-      {this.id,
-      this.groupName,
-      this.groupDesc,
-      this.groupProfile,
-      this.groupCode,
-      this.isActive,
-      this.isCreator,
-      this.memberCount});
+  // Local Safe Kid flag (not coming from API)
+  bool isSafeKid = false;
+
+  GroupsResData({
+    this.id,
+    this.groupName,
+    this.groupDesc,
+    this.groupProfile,
+    this.groupCode,
+    this.isActive,
+    this.isCreator,
+    this.memberCount,
+  });
 
   GroupsResData.fromJson(Map<String, dynamic> json) {
     id = GroupRes._parseInt(json['id']);
     groupName = json['groupName']?.toString();
     groupDesc = json['groupDesc']?.toString();
+
     groupProfile = json['groupProfile']?.toString() ??
         json['group_profile']?.toString() ??
         json['groupImage']?.toString() ??
@@ -109,16 +114,31 @@ class GroupsResData {
         json['profileImage']?.toString() ??
         json['image']?.toString() ??
         json['profile']?.toString();
+
     groupCode = json['groupCode']?.toString();
+
     isActive = GroupRes._parseBool(
-      json['isActive'] ?? json['is_active'] ?? json['status'] ?? json['groupStatus'],
+      json['isActive'] ??
+          json['is_active'] ??
+          json['status'] ??
+          json['groupStatus'],
     );
-    isCreator = GroupRes._parseBool(json['isCreator'] ?? json['is_creator']);
-    memberCount = GroupRes._parseInt(json['memberCount'] ?? json['member_count']);
+
+    isCreator = GroupRes._parseBool(
+      json['isCreator'] ?? json['is_creator'],
+    );
+
+    memberCount = GroupRes._parseInt(
+      json['memberCount'] ?? json['member_count'],
+    );
+
+    // API se nahi aayega, default false rahega
+    isSafeKid = false;
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};
+
     data['id'] = id;
     data['groupName'] = groupName;
     data['groupDesc'] = groupDesc;
@@ -127,6 +147,10 @@ class GroupsResData {
     data['isActive'] = isActive;
     data['isCreator'] = isCreator;
     data['memberCount'] = memberCount;
+
+    // Local property
+    data['isSafeKid'] = isSafeKid;
+
     return data;
   }
 }

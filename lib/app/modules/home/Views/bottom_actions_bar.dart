@@ -145,6 +145,8 @@ class _CreateGroupButton extends StatelessWidget {
         try {
           groupController.groupName.clear();
           groupController.groupDesc.clear();
+          groupController.isSafeKidGroup.value = false;
+
         } catch (e) {
           AppLog.d("Clear error: $e");
         }

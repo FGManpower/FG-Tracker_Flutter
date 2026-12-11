@@ -26,7 +26,8 @@ class GroupController extends GetxController {
   RxBool groupDataLoading = false.obs;
   var groupData = <GroupsResData>[].obs;
   var responseError = "".obs;
-
+  RxBool isSafeKidGroup = false.obs;
+  final RxSet<int> safeKidGroupIds = <int>{}.obs;
   // ---- App cache (doc 07): last groups list shown at once ----
 
   /// The last refresh failed / timed out while groups are shown:
@@ -104,23 +105,57 @@ class GroupController extends GetxController {
 
   void handleJoinGroup(String groupCode) {}
 
-  Future<bool> createGroup(BuildContext context,
-      {required GroupController controller}) async {
+  Future<bool> createGroup(
+      BuildContext context, {
+        required GroupController controller,
+      }) async {
     if (!createGroupKey.currentState!.validate()) return false;
+
+    // Capture Safe Kid toggle value before API call
+    final bool safeKidSelected = isSafeKidGroup.value;
+
+    debugPrint("SAFE KID SELECTED: $safeKidSelected");
+
     try {
       Loading().showloading();
+
       dynamic param = {
         "groupName": groupName.text,
         "groupDesc": groupDesc.text,
       };
+
       final result = await GroupRepo.createGroup(
         param,
         imagePath: selectedGroupImage.value?.path,
-      );      if (result.status == true) {
+      );
+
+      if (result.status == true) {
         Loading().dismissloading();
+
         // Success feedback: GroupMembershipSheet, shown by the caller.
 
-        controller.getGroupData();
+        await controller.getGroupData();
+
+        debugPrint("TOTAL GROUPS: ${controller.groupData.length}");
+
+        // Locally mark newly created group as Safe Kid
+        if (safeKidSelected && controller.groupData.isNotEmpty) {
+          final latestGroup = controller.groupData.first;
+
+          debugPrint("LATEST GROUP ID: ${latestGroup.id}");
+          debugPrint("LATEST GROUP NAME: ${latestGroup.groupName}");
+
+          if (latestGroup.id != null) {
+            latestGroup.isSafeKid = true;
+
+            controller.safeKidGroupIds.add(latestGroup.id!);
+
+            controller.groupData.refresh();
+
+            debugPrint("SAFE KID IDS: ${controller.safeKidGroupIds}");
+            debugPrint("IS SAFE KID: ${latestGroup.isSafeKid}");
+          }
+        }
 
         return true;
       } else {
@@ -134,7 +169,6 @@ class GroupController extends GetxController {
       return false;
     }
   }
-
 
   Future<void> updateGroupDetail({required String groupId}) async {
     CommonDialog.ConfirmationDialog(
@@ -277,15 +311,24 @@ class GroupController extends GetxController {
           .timeout(const Duration(seconds: 10)); // never an endless loader
       if (result.status == true) {
         final list = result.data?.groupData ?? <GroupsResData>[];
+
+        // Preserve locally selected Safe Kid groups
+        for (final group in list) {
+          group.isSafeKid = group.id != null &&
+              safeKidGroupIds.contains(group.id);
+        }
+
         groupData.value = list;
         responseError.value = "";
         refreshFailed.value = false;
         groupDataLoading.value = false;
+
         _perf?.mark('API done', extra: '${list.length} groups');
         _perf?.markAfterFrame('rendered');
-        // The server confirms "no groups" (e.g. the last one was left):
-        // drop the saved copy, so it never comes back as a ghost (R5).
-        if (list.isEmpty) unawaited(AppCache.clearArea(AppCache.groups));
+
+        if (list.isEmpty) {
+          unawaited(AppCache.clearArea(AppCache.groups));
+        }
       } else {
         groupDataLoading.value = false;
         _onGroupLoadFailed(result.message.toString());

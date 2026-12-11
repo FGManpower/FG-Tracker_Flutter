@@ -4,6 +4,7 @@ import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/widgets/group_membership_sheet.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -19,6 +20,8 @@ void _clearCreateGroupDraft() {
   controller.groupName.clear();
   controller.groupDesc.clear();
   controller.removeSelectedGroupImage();
+  controller.isSafeKidGroup.value = false;
+
 }
 
 Future<void> showCreateGroupSheet() {
@@ -88,6 +91,7 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
     if (isCreated) {
       final createdName = _controller.groupName.text;
       _clearCreateGroupDraft();
+      _controller.isSafeKidGroup.value = false;
       Get.back();
       // Stay on the screen the user created from (Home or Walkie group
       // select); the sheet's "Open Group" opens the chat on top of it.
@@ -307,6 +311,133 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
                                   ),
                                   _CharacterCounter(
                                       controller: _controller.groupDesc),
+
+                                  SizedBox(height: 14.h),
+
+                                  Obx(() {
+                                    final bool isEnabled = _controller.isSafeKidGroup.value;
+
+                                    return GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        _controller.isSafeKidGroup.value = !isEnabled;
+                                      },
+                                      child: Container(
+                                        padding: EdgeInsets.fromLTRB(11.w, 11.h, 9.w, 11.h),
+                                        decoration: BoxDecoration(
+                                          color: isEnabled ? null : Colors.white,
+                                          gradient: isEnabled
+                                              ? const LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [Color(0xFFF8F5FF), Color(0xFFEFE9FF)],
+                                          )
+                                              : null,
+                                          borderRadius: BorderRadius.circular(18.r),
+                                          border: Border.all(
+                                            color: isEnabled ? const Color(0xFFCBBCFF) : const Color(0xFFEBE9F6),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: isEnabled ? const Color(0x226B4DFF) : const Color(0x0D1B1B29),
+                                              blurRadius: isEnabled ? 18 : 12,
+                                              offset: const Offset(0, 6),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 40.w,
+                                              height: 40.w,
+                                              decoration: BoxDecoration(
+                                                color: isEnabled ? null : const Color(0xFFF1EEFC),
+                                                gradient: isEnabled
+                                                    ? const LinearGradient(
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                  colors: [Color(0xFF8F7BFF), Color(0xFF6B4DFF)],
+                                                )
+                                                    : null,
+                                                borderRadius: BorderRadius.circular(12.r),
+                                                border: Border.all(
+                                                  color: isEnabled ? Colors.transparent : const Color(0xFFE4DEFB),
+                                                ),
+                                                boxShadow: isEnabled
+                                                    ? [
+                                                  BoxShadow(
+                                                    color: const Color(0x406B4DFF),
+                                                    blurRadius: 10,
+                                                    offset: const Offset(0, 4),
+                                                  ),
+                                                ]
+                                                    : null,
+                                              ),
+                                              child: Center(
+                                                child: Icon(
+                                                  Icons.shield_rounded,
+                                                  size: 20.sp,
+                                                  color: isEnabled ? Colors.white : const Color(0xFF7C6CF0),
+                                                ),
+                                              ),
+                                            ),
+
+                                            SizedBox(width: 12.w),
+
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    'Safe Kid',
+                                                    style: TextStyle(
+                                                      fontSize: 13.5.sp,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: const Color(0xFF25213D),
+                                                      height: 1.2,
+                                                      letterSpacing: -0.2,
+                                                    ),
+                                                  ),
+                                                  SizedBox(height: 4.h),
+                                                  Text(
+                                                    'Enable child safety for this group',
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 10.5.sp,
+                                                      height: 1.3,
+                                                      fontWeight: FontWeight.w400,
+                                                      color: const Color(0xFF85819B),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            SizedBox(width: 6.w),
+
+                                            Transform.scale(
+                                              scale: 0.80,
+                                              child: CupertinoSwitch(
+                                                value: isEnabled,
+                                                activeTrackColor: const Color(0xFF6B4DFF),
+                                                inactiveTrackColor: const Color(0xFFE1DFEC),
+                                                onChanged: (value) {
+                                                  _controller.isSafeKidGroup.value = value;
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }),
+
+                                  SizedBox(height: 16.h),
+
                                 ],
                               ),
                             ),
