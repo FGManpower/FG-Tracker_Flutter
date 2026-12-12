@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,8 +11,7 @@ import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
-import 'AgeVerificationResultScreen.dart';
-import 'AgeVerificationScreen.dart';
+
 import 'PrivacyConsentScreen.dart';
 
 class SafeKidBindingScreen extends StatefulWidget {
@@ -627,25 +627,27 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                           Get.to(
                                 () => PrivacyConsentScreen(
                               onContinue: () {
-                                Get.to(
-                                      () => AgeVerificationScreen(
-                                        onVerify: (aadhaarNumber) {
-                                          debugPrint('PARENT CALLBACK RECEIVED');
-
-                                          Get.to(
-                                                () => AgeVerificationResultScreen(
-                                              verifiedAge: 13,
-                                              onContinue: () {
-                                                Get.snackbar(
-                                                  'Success',
-                                                  'Child Dashboard UI testing',
-                                                );
-                                              },
-                                            ),
-                                          );
-                                        },
-                                  ),
-                                );
+                                Get.toNamed( Routes.ageVerificationScreen);
+                                // Get.to(
+                                //       () => AgeVerificationScreen(
+                                //
+                                //         // onVerify: (aadhaarNumber) {
+                                //         //   debugPrint('PARENT CALLBACK RECEIVED');
+                                //         //
+                                //         //   Get.to(
+                                //         //         () => AgeVerificationResultScreen(
+                                //         //       verifiedAge: 13,
+                                //         //       onContinue: () {
+                                //         //         Get.snackbar(
+                                //         //           'Success',
+                                //         //           'Child Dashboard UI testing',
+                                //         //         );
+                                //         //       },
+                                //         //     ),
+                                //         //   );
+                                //         // },
+                                //   ),
+                                // );
                               },
                             ),
                           );

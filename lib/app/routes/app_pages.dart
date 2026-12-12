@@ -1,4 +1,6 @@
 import 'package:fgtracker/app/modules/Application/splashscreen.dart';
+import 'package:fgtracker/app/modules/safe-kids/Bindings/child_binding.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/age_verification_screen.dart';
 import 'package:fgtracker/features/language/language_controller.dart';
 import 'package:fgtracker/features/language/language_screen.dart';
 import 'package:fgtracker/app/modules/Group/Bindings/Member_binding.dart';
@@ -398,8 +400,14 @@ class AppPages {
       page: () => const SafeKidBindingScreen(),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 400),
+    ),
 
-
+    GetPage(
+      name: Routes.ageVerificationScreen,
+      page: () => const AgeVerificationScreen(),
+      transition: Transition.rightToLeft,
+      binding: ChildBinding(),
+      transitionDuration: const Duration(milliseconds: 400),
     ),
   ];
 }
