@@ -100,17 +100,30 @@ class QuickActionsSection extends StatelessWidget {
             crossAxisSpacing: 8.w,
             childAspectRatio: 0.98,
             children: [
+              // Obx(() => _QuickActionCard(
+              //   title: context.l10n.home_actionAudioVideoCall,
+              //   imagePath: "assets/icons/new_action_call.png",
+              //   showBadge:
+              //       NotificationMarkerService.instance.hasCallingMarker.value,
+              //   badgeColor: const Color(0xFFEF4444),
+              //   onTap: () {
+              //     SocketService.instance.markCallHistoryViewed();
+              //     Get.to(() => const CallScreen());
+              //   },
+              // )),
+
               Obx(() => _QuickActionCard(
-                title: context.l10n.home_actionAudioVideoCall,
-                imagePath: "assets/icons/new_action_call.png",
+                title: "Safe Kids",
+                imagePath: "assets/icons/safe_kids.png",
                 showBadge:
-                    NotificationMarkerService.instance.hasCallingMarker.value,
+                NotificationMarkerService.instance.hasCallingMarker.value,
                 badgeColor: const Color(0xFFEF4444),
                 onTap: () {
                   SocketService.instance.markCallHistoryViewed();
                   Get.to(() => const CallScreen());
                 },
               )),
+
               Obx(() => _QuickActionCard(
                 title: context.l10n.home_actionChatting,
                 imagePath: "assets/icons/new_action_chat.png",
