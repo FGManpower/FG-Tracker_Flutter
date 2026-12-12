@@ -386,9 +386,9 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
     final bool isCreator = data?.isCreator ?? false;
     final String rawProfile = (data?.groupProfile ?? '').trim();
 
-    final bool isSafeKid = data != null &&
-        (data.isSafeKid ||
-            groupController.safeKidGroupIds.contains(data.id));
+    // final bool isSafeKid = data != null &&
+    //     (data.isSafeKid ?? false ||
+    //         groupController.safeKidGroupIds.contains(data.id));
 
     final String groupImageUrl =
     rawProfile.isEmpty || rawProfile.toLowerCase() == 'null'
@@ -427,7 +427,7 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
             });
           }
         },
-        child: isSafeKid
+        child: data?.isSafeKid ?? false
             ? _buildSafeKidCard(
           context,
           data!,
@@ -628,7 +628,7 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
                               onTap: () {
                                 if (data == null) return;
 
-                                if (isSafeKid) {
+                                if (data.isSafeKid ?? false) {
                                   Get.toNamed(
                                     Routes.safeKidBindingScreen,
                                     arguments: {

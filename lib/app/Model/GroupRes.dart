@@ -11,10 +11,21 @@ class GroupRes {
     if (value is num) return value != 0;
     if (value is String) {
       final s = value.toLowerCase().trim();
-      if (s == 'true' || s == 'yes' || s == '1' || s == 'active' || s == 'success' || s == 'ok') {
+      if (s == 'true' ||
+          s == 'yes' ||
+          s == '1' ||
+          s == 'active' ||
+          s == 'success' ||
+          s == 'ok') {
         return true;
       }
-      if (s == 'false' || s == 'no' || s == '0' || s == 'deactivated' || s == 'inactive' || s == 'error' || s == 'failed') {
+      if (s == 'false' ||
+          s == 'no' ||
+          s == '0' ||
+          s == 'deactivated' ||
+          s == 'inactive' ||
+          s == 'error' ||
+          s == 'failed') {
         return false;
       }
     }
@@ -36,7 +47,8 @@ class GroupRes {
       return;
     }
     final json = Map<String, dynamic>.from(input);
-    status = _parseBool(json['status'] ?? json['success'] ?? json['ok']) ?? true;
+    status =
+        _parseBool(json['status'] ?? json['success'] ?? json['ok']) ?? true;
     message = json['message']?.toString();
     data = json['data'] != null ? GroupData.fromJson(json['data']) : null;
   }
@@ -87,9 +99,7 @@ class GroupsResData {
   bool? isActive;
   bool? isCreator;
   int? memberCount;
-
-  // Local Safe Kid flag (not coming from API)
-  bool isSafeKid = false;
+  bool? isSafeKid;
 
   GroupsResData({
     this.id,
@@ -100,11 +110,13 @@ class GroupsResData {
     this.isActive,
     this.isCreator,
     this.memberCount,
+    this.isSafeKid,
   });
 
   GroupsResData.fromJson(Map<String, dynamic> json) {
     id = GroupRes._parseInt(json['id']);
     groupName = json['groupName']?.toString();
+    isSafeKid = json['isSafeKids'];
     groupDesc = json['groupDesc']?.toString();
 
     groupProfile = json['groupProfile']?.toString() ??
@@ -131,9 +143,6 @@ class GroupsResData {
     memberCount = GroupRes._parseInt(
       json['memberCount'] ?? json['member_count'],
     );
-
-    // API se nahi aayega, default false rahega
-    isSafeKid = false;
   }
 
   Map<String, dynamic> toJson() {
@@ -141,15 +150,13 @@ class GroupsResData {
 
     data['id'] = id;
     data['groupName'] = groupName;
+    data['isSafeKids'] = isSafeKid;
     data['groupDesc'] = groupDesc;
     data['groupProfile'] = groupProfile;
     data['groupCode'] = groupCode;
     data['isActive'] = isActive;
     data['isCreator'] = isCreator;
     data['memberCount'] = memberCount;
-
-    // Local property
-    data['isSafeKid'] = isSafeKid;
 
     return data;
   }

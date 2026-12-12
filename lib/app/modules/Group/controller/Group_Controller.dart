@@ -106,9 +106,9 @@ class GroupController extends GetxController {
   void handleJoinGroup(String groupCode) {}
 
   Future<bool> createGroup(
-      BuildContext context, {
-        required GroupController controller,
-      }) async {
+    BuildContext context, {
+    required GroupController controller,
+  }) async {
     if (!createGroupKey.currentState!.validate()) return false;
 
     // Capture Safe Kid toggle value before API call
@@ -122,6 +122,7 @@ class GroupController extends GetxController {
       dynamic param = {
         "groupName": groupName.text,
         "groupDesc": groupDesc.text,
+        "isSafeKids": safeKidSelected,
       };
 
       final result = await GroupRepo.createGroup(
@@ -129,6 +130,7 @@ class GroupController extends GetxController {
         imagePath: selectedGroupImage.value?.path,
       );
 
+      print("=================Parameters:${param}");
       if (result.status == true) {
         Loading().dismissloading();
 
@@ -214,7 +216,8 @@ class GroupController extends GetxController {
         _refreshGroupProfile(groupId);
         return true;
       } else {
-        Utils().fluttertoast(result.message ?? appL10n.groupAdmin_updateSettingFailed);
+        Utils().fluttertoast(
+            result.message ?? appL10n.groupAdmin_updateSettingFailed);
         return false;
       }
     } catch (e) {
@@ -278,7 +281,8 @@ class GroupController extends GetxController {
     await profileController.fetchProfileDetails(gId, silent: true);
 
     // Keep the open group chat header image in sync too
-    final String? newImage = profileController.profileData.value?.group?.groupProfile;
+    final String? newImage =
+        profileController.profileData.value?.group?.groupProfile;
     if (newImage != null && Get.isRegistered<GroupMessageController>()) {
       Get.find<GroupMessageController>().groupImage = newImage;
     }
@@ -313,10 +317,10 @@ class GroupController extends GetxController {
         final list = result.data?.groupData ?? <GroupsResData>[];
 
         // Preserve locally selected Safe Kid groups
-        for (final group in list) {
-          group.isSafeKid = group.id != null &&
-              safeKidGroupIds.contains(group.id);
-        }
+        // for (final group in list) {
+        //   group.isSafeKid =
+        //       group.id != null && safeKidGroupIds.contains(group.id);
+        // }
 
         groupData.value = list;
         responseError.value = "";
@@ -356,8 +360,10 @@ class GroupController extends GetxController {
         groupStatus.toLowerCase() == "active";
 
     // Optimistically update the in-memory group state so the switch reflects immediately
-    final targetIndex = groupData.indexWhere((g) => g.id?.toString() == groupId);
-    final previousState = targetIndex != -1 ? groupData[targetIndex].isActive : null;
+    final targetIndex =
+        groupData.indexWhere((g) => g.id?.toString() == groupId);
+    final previousState =
+        targetIndex != -1 ? groupData[targetIndex].isActive : null;
     if (targetIndex != -1) {
       groupData[targetIndex].isActive = newActiveState;
       groupData.refresh();
@@ -375,13 +381,15 @@ class GroupController extends GetxController {
 
       if (result.isSuccess || result.status == true) {
         // Sync local socket service deactivated map
-        SocketMessageService.instance.groupDeactivated[groupId] = !newActiveState;
+        SocketMessageService.instance.groupDeactivated[groupId] =
+            !newActiveState;
 
-        final toastMsg = (result.message != null && result.message!.trim().isNotEmpty)
-            ? result.message!
-            : (newActiveState
-                ? appL10n.group_activatedSuccess
-                : appL10n.group_deactivatedSuccess);
+        final toastMsg =
+            (result.message != null && result.message!.trim().isNotEmpty)
+                ? result.message!
+                : (newActiveState
+                    ? appL10n.group_activatedSuccess
+                    : appL10n.group_deactivatedSuccess);
         Utils().fluttertoast(toastMsg);
 
         controller.getGroupData();
@@ -391,7 +399,8 @@ class GroupController extends GetxController {
           groupData[targetIndex].isActive = previousState;
           groupData.refresh();
         }
-        CommonDialog.errorMessage(result.message ?? appL10n.group_statusUpdateFailed);
+        CommonDialog.errorMessage(
+            result.message ?? appL10n.group_statusUpdateFailed);
       }
     } catch (e) {
       Loading().dismissloading();
@@ -568,7 +577,6 @@ class GroupController extends GetxController {
     }
   }
 
-
   Future<void> pickGroupImage() async {
     final image = await _imagePicker.pickImage(
       source: ImageSource.gallery,
@@ -583,9 +591,4 @@ class GroupController extends GetxController {
   void removeSelectedGroupImage() {
     selectedGroupImage.value = null;
   }
-
-
-
-
-
 }
