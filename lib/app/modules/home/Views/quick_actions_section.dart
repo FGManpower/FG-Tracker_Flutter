@@ -111,30 +111,28 @@ class QuickActionsSection extends StatelessWidget {
               //     Get.to(() => const CallScreen());
               //   },
               // )),
+              Obx(() => _QuickActionCard(
+                    title: "Safe Kids",
+                    imagePath: "assets/icons/safe_kids.png",
+                    showBadge: NotificationMarkerService
+                        .instance.hasCallingMarker.value,
+                    badgeColor: const Color(0xFFEF4444),
+                    onTap: () {
+                      Get.toNamed(Routes.parentMonitoringDashboard);
+                    },
+                  )),
 
               Obx(() => _QuickActionCard(
-                title: "Safe Kids",
-                imagePath: "assets/icons/safe_kids.png",
-                showBadge:
-                NotificationMarkerService.instance.hasCallingMarker.value,
-                badgeColor: const Color(0xFFEF4444),
-                onTap: () {
-                  SocketService.instance.markCallHistoryViewed();
-                  Get.to(() => const CallScreen());
-                },
-              )),
-
-              Obx(() => _QuickActionCard(
-                title: context.l10n.home_actionChatting,
-                imagePath: "assets/icons/new_action_chat.png",
-                showBadge:
-                    NotificationMarkerService.instance.hasChattingMarker.value,
-                badgeColor: const Color(0xFFEF4444),
-                onTap: () {
-                  SocketService.instance.markChatListViewed();
-                  Get.to(() => ChatListScreen());
-                },
-              )),
+                    title: context.l10n.home_actionChatting,
+                    imagePath: "assets/icons/new_action_chat.png",
+                    showBadge: NotificationMarkerService
+                        .instance.hasChattingMarker.value,
+                    badgeColor: const Color(0xFFEF4444),
+                    onTap: () {
+                      SocketService.instance.markChatListViewed();
+                      Get.to(() => ChatListScreen());
+                    },
+                  )),
               _QuickActionCard(
                 title: context.l10n.home_actionTracking,
                 imagePath: "assets/icons/new_action_tracking.png",
@@ -271,8 +269,8 @@ class QuickActionsSection extends StatelessWidget {
 
                 String? safeSubtitle;
                 Color? safeSubtitleColor;
-                bool safeSubscribed = homeController?.initializeModel.value?.data
-                        ?.safeRoute?['hasActiveSubscription'] ==
+                bool safeSubscribed = homeController?.initializeModel.value
+                        ?.data?.safeRoute?['hasActiveSubscription'] ==
                     true;
 
                 if (sz != null || sr != null) {

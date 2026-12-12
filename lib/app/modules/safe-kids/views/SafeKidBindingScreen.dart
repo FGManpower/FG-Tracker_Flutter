@@ -191,7 +191,7 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                                 Text(
                                   'No Child Devices Linked Yet',
                                   style: TextStyle(
-                                    fontSize: 15.sp,
+                                    fontSize: 13.sp,
                                     fontFamily: FontFamily.interBold,
                                     color: Colors.black87,
                                   ),
@@ -224,7 +224,7 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                                   child: Text(
                                     'Pending Device Binding',
                                     style: TextStyle(
-                                      fontSize: 11.sp,
+                                      fontSize: 10.sp,
                                       color:
                                       const Color(0xFF79552B),
                                       fontFamily:
@@ -276,7 +276,7 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                               Text(
                                 'Link Child Device',
                                 style: TextStyle(
-                                  fontSize: 19.sp,
+                                  fontSize: 17.sp,
                                   fontFamily:
                                   FontFamily.interBold,
                                 ),
@@ -464,7 +464,7 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryPurple,
                                 padding: EdgeInsets.symmetric(
-                                  vertical: 10.h,
+                                  vertical: 9.h,
                                 ),
                                 elevation: 2,
                                 shape: RoundedRectangleBorder(

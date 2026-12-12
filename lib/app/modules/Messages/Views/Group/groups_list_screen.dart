@@ -1049,12 +1049,20 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
                 color: const Color(0xff168C83),
                 background: const Color(0xffE7F7F5),
               ),
-
               _safeKidActionTile(
                 icon: Icons.analytics_rounded,
                 label: "Dashboard",
                 color: const Color(0xff7952B7),
                 background: const Color(0xffF2EAFE),
+                onTap: () {
+                  Get.toNamed(
+                    Routes.parentMonitoringDashboard,
+                    arguments: {
+                      'groupId': data.id.toString(),
+                      'groupName': data.groupName ?? 'KidSafe Group',
+                    },
+                  );
+                },
               ),
             ],
           ),
@@ -1068,42 +1076,45 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
     required String label,
     required Color color,
     required Color background,
+    VoidCallback? onTap,
   }) {
     return Expanded(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            height: 42.h,
-            width: 42.h,
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(11.r),
-              border: Border.all(
-                color: color.withOpacity(0.30),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11.r),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 42.h,
+              width: 42.h,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(11.r),
+                border: Border.all(
+                  color: color.withOpacity(0.30),
+                ),
+              ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 20.sp,
               ),
             ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 20.sp,
+            SizedBox(height: 4.h),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: TextStyle(
+                fontSize: 8.5.sp,
+                height: 1.15,
+                color: Colors.black87,
+                fontFamily: FontFamily.interMedium,
+              ),
             ),
-          ),
-
-          SizedBox(height: 4.h),
-
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: TextStyle(
-              fontSize: 8.5.sp,
-              height: 1.15,
-              color: Colors.black87,
-              fontFamily: FontFamily.interMedium,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
