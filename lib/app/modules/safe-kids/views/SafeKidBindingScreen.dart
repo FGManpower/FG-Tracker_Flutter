@@ -1,16 +1,18 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:screenshot/screenshot.dart';
-
 import 'package:fgtracker/app/modules/Group/controller/QrController.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+
+import 'AgeVerificationResultScreen.dart';
+import 'AgeVerificationScreen.dart';
+import 'PrivacyConsentScreen.dart';
 
 class SafeKidBindingScreen extends StatefulWidget {
   const SafeKidBindingScreen({super.key});
@@ -52,7 +54,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // FIXED HEADER
             Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 18.w,
@@ -143,7 +144,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
               ),
             ),
 
-            // SCROLLABLE CONTENT
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
@@ -155,7 +155,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                   children: [
                     SizedBox(height: 22.h),
 
-                    // Device binding status card
                     Container(
                       width: double.infinity,
                       padding: EdgeInsets.symmetric(
@@ -247,7 +246,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
 
                     SizedBox(height: 18.h),
 
-                    // QR Binding Card
                     Container(
                       width: double.infinity,
                       padding: EdgeInsets.all(16.r),
@@ -267,7 +265,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                         crossAxisAlignment:
                         CrossAxisAlignment.start,
                         children: [
-                          // Card heading
                           Row(
                             children: [
                               Icon(
@@ -300,7 +297,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
 
                           SizedBox(height: 17.h),
 
-                          // QR Code
                           Center(
                             child: Screenshot(
                               controller:
@@ -365,7 +361,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
 
                           SizedBox(height: 17.h),
 
-                          // Binding code + copy
                           Container(
                             padding: EdgeInsets.symmetric(
                               horizontal: 12.w,
@@ -443,7 +438,6 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
 
                           SizedBox(height: 12.h),
 
-                          // Share QR button
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -614,13 +608,60 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
 
                     SizedBox(height: 20.h),
 
-                    // Waiting status
                     Center(
                       child: Text(
                         'Waiting for child device to connect...',
                         style: TextStyle(
                           fontSize: 12.sp,
                           color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 18.h),
+
+                    SizedBox(height: 18.h),
+
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () {
+                          Get.to(
+                                () => PrivacyConsentScreen(
+                              onContinue: () {
+                                Get.to(
+                                      () => AgeVerificationScreen(
+                                        onVerify: (aadhaarNumber) {
+                                          debugPrint('PARENT CALLBACK RECEIVED');
+
+                                          Get.to(
+                                                () => AgeVerificationResultScreen(
+                                              verifiedAge: 13,
+                                              onContinue: () {
+                                                Get.snackbar(
+                                                  'Success',
+                                                  'Child Dashboard UI testing',
+                                                );
+                                              },
+                                            ),
+                                          );
+                                        },
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.privacy_tip_outlined,
+                          color: primaryPurple,
+                          size: 18.sp,
+                        ),
+                        label: Text(
+                          'Privacy & Transparency',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: primaryPurple,
+                            fontFamily: FontFamily.interSemiBold,
+                          ),
                         ),
                       ),
                     ),
