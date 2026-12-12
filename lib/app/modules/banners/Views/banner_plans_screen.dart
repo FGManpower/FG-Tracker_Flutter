@@ -79,15 +79,26 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
 
   Future<void> _openKycChat() async {
     if (_kycStatus == null) return;
+    final wasVerified = _kycStatus!.isVerified;
     final ok = await Get.to(
       () => AdvertiserKycScreen(initialStatus: _kycStatus!),
     );
-    if (ok == true && mounted) {
+    if (!mounted) return;
+    if (ok == true) {
       setState(() => _showVerifiedToast = true);
       Future.delayed(const Duration(milliseconds: 2500), () {
         if (mounted) setState(() => _showVerifiedToast = false);
       });
-      _loadPlans();
+    }
+    await _loadPlans();
+    if (!wasVerified &&
+        (_kycStatus?.isVerified ?? false) &&
+        ok != true &&
+        mounted) {
+      setState(() => _showVerifiedToast = true);
+      Future.delayed(const Duration(milliseconds: 2500), () {
+        if (mounted) setState(() => _showVerifiedToast = false);
+      });
     }
   }
 
@@ -105,7 +116,13 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   Widget build(BuildContext context) {
     final isRenew = widget.renewBanner != null;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        Get.back();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.primarySecondaryBackground,
       appBar: _buildAppBar(isRenew),
       body: SafeArea(
@@ -218,6 +235,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
               _buildStickyBottomBar(),
           ],
         ),
+      ),
       ),
     );
   }

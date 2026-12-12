@@ -10,6 +10,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 
 enum _KycChatStep {
   chooseType,
@@ -1315,11 +1316,17 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
     final stackedReplies =
         _step == _KycChatStep.chooseType || _step == _KycChatStep.intlChooseType;
 
-    return Scaffold(
-      backgroundColor: KycChatPalette.lavenderBg,
-      body: Column(
-        children: [
-          KycChatHeader(onBack: () => Navigator.pop(context)),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        Get.back();
+      },
+      child: Scaffold(
+        backgroundColor: KycChatPalette.lavenderBg,
+        body: Column(
+          children: [
+            KycChatHeader(onBack: () => Get.back()),
           Expanded(
             child: ListView.separated(
               controller: _scrollCtrl,
@@ -1387,6 +1394,7 @@ class _AdvertiserKycScreenState extends State<AdvertiserKycScreen>
             onSendOrAttach: _onSendPressed,
           ),
         ],
+      ),
       ),
     );
   }

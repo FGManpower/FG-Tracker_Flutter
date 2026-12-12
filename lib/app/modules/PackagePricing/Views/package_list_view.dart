@@ -155,10 +155,10 @@ class _PackageSliderBody extends StatefulWidget {
   final ValueChanged<PackageItem> onOpenModule;
 
   const _PackageSliderBody({
-    required this.items,
-    this.trialOverview,
-    this.statusInfoFor,
-    required this.onOpenModule,
+  required this.items,
+  this.trialOverview,
+  this.statusInfoFor,
+  required this.onOpenModule,
   });
 
   @override
@@ -314,181 +314,135 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
       children: [
         if (overview != null &&
             (overview.hasAnyActiveTrial || overview.hasAnyEligibleTrial))
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
-              decoration: BoxDecoration(
-                color: overview.hasAnyActiveTrial
-                    ? const Color(0xFFECFDF5)
-                    : const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: overview.hasAnyActiveTrial
-                      ? const Color(0xFFA7F3D0)
-                      : const Color(0xFFBFDBFE),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    overview.hasAnyActiveTrial
-                        ? Icons.timer_outlined
-                        : Icons.card_giftcard_rounded,
-                    size: 18.sp,
-                    color: overview.hasAnyActiveTrial
-                        ? const Color(0xFF059669)
-                        : const Color(0xFF2563EB),
-                  ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      overview.hasAnyActiveTrial
-                          ? 'Free Trial Active • Up to ${overview.maxRemainingDays} ${overview.maxRemainingDays == 1 ? 'day' : 'days'} left. Tap any module for details.'
-                          : '7-Day Free Trial available! Tap any module below to view details & start your trial.',
-                      style: TextStyle(
-                        fontSize: 11.5.sp.clamp(11.0, 13.0),
-                        fontWeight: FontWeight.w600,
-                        color: overview.hasAnyActiveTrial
-                            ? const Color(0xFF065F46)
-                            : const Color(0xFF1E40AF),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final maxHighlights = widget.items.fold<int>(
-                0,
-                    (previous, item) => item.highlights.length > previous
-                    ? item.highlights.length
-                    : previous,
-              );
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxHighlights = widget.items.fold<int>(
+                  0,
+                      (previous, item) => item.highlights.length > previous
+                      ? item.highlights.length
+                      : previous,
+                );
 
-              final estimatedFeaturesHeight =
-              maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
+                final estimatedFeaturesHeight =
+                maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
 
-              final availableForCard = constraints.maxHeight -
-                  6 -
-                  32 -
-                  estimatedFeaturesHeight -
-                  36;
+                final availableForCard = constraints.maxHeight -
+                    6 -
+                    32 -
+                    estimatedFeaturesHeight -
+                    36;
 
-              final cardHeight = availableForCard.clamp(250.0, 420.0);
+                final cardHeight = availableForCard.clamp(250.0, 420.0);
 
-              return SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  children: [
-                    SizedBox(height: 4.h),
-                    SizedBox(
-                      height: cardHeight + 28,
-                      child: NotificationListener<ScrollStartNotification>(
-                        onNotification: (notification) {
-                          if (notification.dragDetails != null) {
-                            _stopAutoPlayPermanently();
-                          }
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    children: [
+                      SizedBox(height: 4.h),
+                      SizedBox(
+                        height: cardHeight + 28,
+                        child: NotificationListener<ScrollStartNotification>(
+                          onNotification: (notification) {
+                            if (notification.dragDetails != null) {
+                              _stopAutoPlayPermanently();
+                            }
 
-                          return false;
-                        },
-                        child: PageView.builder(
-                          controller: _pageCtrl,
-                          clipBehavior: Clip.none,
-                          itemCount: widget.items.length > 1
-                              ? null
-                              : widget.items.length,
-                          onPageChanged: (rawIndex) {
-                            setState(() {
-                              _currentPage = rawIndex;
-                              _activeIndex = rawIndex % widget.items.length;
-                            });
+                            return false;
                           },
-                          itemBuilder: (_, rawIndex) {
-                            final moduleIndex = rawIndex % widget.items.length;
+                          child: PageView.builder(
+                            controller: _pageCtrl,
+                            clipBehavior: Clip.none,
+                            itemCount: widget.items.length > 1
+                                ? null
+                                : widget.items.length,
+                            onPageChanged: (rawIndex) {
+                              setState(() {
+                                _currentPage = rawIndex;
+                                _activeIndex = rawIndex % widget.items.length;
+                              });
+                            },
+                            itemBuilder: (_, rawIndex) {
+                              final moduleIndex = rawIndex % widget.items.length;
 
-                            final item = widget.items[moduleIndex];
-                            final isActive = rawIndex == _currentPage;
+                              final item = widget.items[moduleIndex];
+                              final isActive = rawIndex == _currentPage;
 
-                            return AnimatedBuilder(
-                              animation: _pageCtrl,
-                              builder: (context, child) {
-                                double page = _currentPage.toDouble();
+                              return AnimatedBuilder(
+                                animation: _pageCtrl,
+                                builder: (context, child) {
+                                  double page = _currentPage.toDouble();
 
-                                if (_pageCtrl.hasClients &&
-                                    _pageCtrl.position.haveDimensions) {
-                                  page = _pageCtrl.page ?? page;
-                                }
+                                  if (_pageCtrl.hasClients &&
+                                      _pageCtrl.position.haveDimensions) {
+                                    page = _pageCtrl.page ?? page;
+                                  }
 
-                                final distance =
-                                (page - rawIndex).abs().clamp(0.0, 1.0);
+                                  final distance =
+                                  (page - rawIndex).abs().clamp(0.0, 1.0);
 
-                                final progress =
-                                Curves.easeOut.transform(1.0 - distance);
+                                  final progress =
+                                  Curves.easeOut.transform(1.0 - distance);
 
-                                final scale = 0.86 + (0.14 * progress);
-                                final opacity = 0.55 + (0.45 * progress);
+                                  final scale = 0.86 + (0.14 * progress);
+                                  final opacity = 0.55 + (0.45 * progress);
 
-                                return Transform.scale(
-                                  scale: scale,
-                                  alignment: Alignment.center,
-                                  child: Opacity(
-                                    opacity: opacity,
-                                    child: child,
+                                  return Transform.scale(
+                                    scale: scale,
+                                    alignment: Alignment.center,
+                                    child: Opacity(
+                                      opacity: opacity,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    6,
+                                    4,
+                                    6,
+                                    24,
                                   ),
-                                );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  6,
-                                  4,
-                                  6,
-                                  24,
+                                  child: ModuleSliderCard(
+                                    item: item,
+                                    isActive: isActive,
+                                    height: cardHeight,
+                                    statusLabel: widget.statusInfoFor?.call(item.moduleKey).text,
+                                    statusColor: widget.statusInfoFor?.call(item.moduleKey).color,
+                                    onTap: () {
+                                      if (isActive) {
+                                        _stopAutoPlayPermanently();
+                                        widget.onOpenModule(item);
+                                      } else {
+                                        _animateToRawPage(rawIndex);
+                                      }
+                                    },
+                                  ),
                                 ),
-                                child: ModuleSliderCard(
-                                  item: item,
-                                  isActive: isActive,
-                                  height: cardHeight,
-                                  statusLabel: widget.statusInfoFor?.call(item.moduleKey).text,
-                                  statusColor: widget.statusInfoFor?.call(item.moduleKey).color,
-                                  onTap: () {
-                                    if (isActive) {
-                                      _stopAutoPlayPermanently();
-                                      widget.onOpenModule(item);
-                                    } else {
-                                      _animateToRawPage(rawIndex);
-                                    }
-                                  },
-                                ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    SliderDots(
-                      items: widget.items,
-                      activeIndex: safeIndex,
-                      activeColor: activeTheme.main,
-                      onDotTap: _animateToModuleIndex,
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
-                      child: ModuleFeatureList(
-                        activeItem: activeItem,
-                        accentColor: activeTheme.main,
+                      SliderDots(
+                        items: widget.items,
+                        activeIndex: safeIndex,
+                        activeColor: activeTheme.main,
+                        onDotTap: _animateToModuleIndex,
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
+                        child: ModuleFeatureList(
+                          activeItem: activeItem,
+                          accentColor: activeTheme.main,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-        ),
         Padding(
           padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
           child: AnimatedContainer(

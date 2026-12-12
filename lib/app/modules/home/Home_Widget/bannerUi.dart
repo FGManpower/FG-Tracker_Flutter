@@ -5,7 +5,8 @@ import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
 import 'package:fgtracker/app/Data/Services/local_banner_service.dart';
-import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+// import 'package:fgtracker/app/modules/banners/Views/my_banners_screen.dart';
+import 'package:fgtracker/features/banners/coming_soon/banner_coming_soon_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,7 +14,7 @@ import 'package:get/get.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-// import 'package:url_launcher/url_launcher.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../Model/banner_model.dart';
 
 class BannerUi extends StatelessWidget {
@@ -261,7 +262,6 @@ class _BannerSliderState extends State<BannerSlider> {
     );
   }
 
-  /*
   String _formatCount(int n) {
     if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
     if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
@@ -284,11 +284,12 @@ class _BannerSliderState extends State<BannerSlider> {
       builder: (ctx) {
         final target = banner.targetUrl?.trim();
         final hasCta = target != null && target.isNotEmpty;
-        final isWhatsapp = hasCta &&
-            (target.contains('wa.me') || target.contains('whatsapp'));
-        final ctaLabel = (banner.ctaText != null && banner.ctaText!.trim().isNotEmpty)
-            ? banner.ctaText!.trim()
-            : (isWhatsapp ? 'Chat on WhatsApp' : 'Open Website');
+        final isWhatsapp =
+            hasCta && (target.contains('wa.me') || target.contains('whatsapp'));
+        final ctaLabel =
+            (banner.ctaText != null && banner.ctaText!.trim().isNotEmpty)
+                ? banner.ctaText!.trim()
+                : (isWhatsapp ? 'Chat on WhatsApp' : 'Open Website');
         final double ctr = banner.impressionsCount > 0
             ? (banner.clicksCount / banner.impressionsCount) * 100
             : 0.0;
@@ -325,7 +326,8 @@ class _BannerSliderState extends State<BannerSlider> {
                   children: [
                     if (isOwner)
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 8.w, vertical: 3.h),
                         margin: EdgeInsets.only(right: 8.w),
                         decoration: BoxDecoration(
                           color: const Color(0xFFECFDF5),
@@ -342,7 +344,8 @@ class _BannerSliderState extends State<BannerSlider> {
                       )
                     else if (banner.isSponsored)
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 8.w, vertical: 3.h),
                         margin: EdgeInsets.only(right: 8.w),
                         decoration: BoxDecoration(
                           color: const Color(0xFFEEF2FF),
@@ -359,7 +362,8 @@ class _BannerSliderState extends State<BannerSlider> {
                       ),
                     Expanded(
                       child: Text(
-                        (banner.title != null && banner.title!.trim().isNotEmpty)
+                        (banner.title != null &&
+                                banner.title!.trim().isNotEmpty)
                             ? banner.title!.trim()
                             : 'Sponsored Banner',
                         style: TextStyle(
@@ -482,7 +486,8 @@ class _BannerSliderState extends State<BannerSlider> {
                         child: OutlinedButton.icon(
                           onPressed: () {
                             Navigator.pop(ctx);
-                            Get.to(() => const MyBannersScreen());
+                            // Get.to(() => const MyBannersScreen());
+                            Get.to(() => const BannerComingSoonScreen());
                           },
                           icon: const Icon(Icons.campaign_rounded),
                           label: const Text('My Ads'),
@@ -527,7 +532,9 @@ class _BannerSliderState extends State<BannerSlider> {
                         ),
                       ),
                       icon: Icon(
-                        isWhatsapp ? Icons.chat_rounded : Icons.open_in_new_rounded,
+                        isWhatsapp
+                            ? Icons.chat_rounded
+                            : Icons.open_in_new_rounded,
                       ),
                       label: Text(
                         ctaLabel,
@@ -543,7 +550,8 @@ class _BannerSliderState extends State<BannerSlider> {
                         Navigator.pop(ctx);
                         final uri = Uri.tryParse(target);
                         if (uri != null) {
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
                         }
                       },
                     ),
@@ -556,7 +564,6 @@ class _BannerSliderState extends State<BannerSlider> {
       },
     ).then((_) => _startAutoPlay());
   }
-  */
 
   /// Renders server-fetched API promotional banners
   Widget _buildApiBanner(BannerData banner) {
@@ -566,12 +573,12 @@ class _BannerSliderState extends State<BannerSlider> {
       BannerRepo.trackEvent(banner.id!, 'impression');
     }
 
-    // final int? currentUserId = Get.isRegistered<HomeController>()
-    //     ? Get.find<HomeController>().userData.value.userId
-    //     : null;
-    // final bool isOwnBanner = banner.userId != null &&
-    //     currentUserId != null &&
-    //     banner.userId == currentUserId;
+    final int? currentUserId = Get.isRegistered<HomeController>()
+        ? Get.find<HomeController>().userData.value.userId
+        : null;
+    final bool isOwnBanner = banner.userId != null &&
+        currentUserId != null &&
+        banner.userId == currentUserId;
 
     final String resolvedUrl = banner.resolvedImageUrl.isNotEmpty
         ? banner.resolvedImageUrl
@@ -580,15 +587,15 @@ class _BannerSliderState extends State<BannerSlider> {
             : banner.imageUrl.toString());
 
     return GestureDetector(
-      // onTap: () {
-      //   if (!isOwnBanner && banner.id != null) {
-      //     setState(() {
-      //       banner.clicksCount += 1;
-      //     });
-      //     BannerRepo.trackEvent(banner.id!, 'click');
-      //   }
-      //   _showBannerDetailSheet(banner, resolvedUrl, isOwner: isOwnBanner);
-      // },
+      onTap: () {
+        if (!isOwnBanner && banner.id != null) {
+          setState(() {
+            banner.clicksCount += 1;
+          });
+          BannerRepo.trackEvent(banner.id!, 'click');
+        }
+        _showBannerDetailSheet(banner, resolvedUrl, isOwner: isOwnBanner);
+      },
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w),
         decoration: BoxDecoration(
@@ -633,69 +640,66 @@ class _BannerSliderState extends State<BannerSlider> {
                   );
                 },
               ),
-              /*
-            /*
-            if (banner.isSponsored)
+              if (banner.isSponsored)
+                Positioned(
+                  top: 8.h,
+                  left: 8.w,
+                  child: Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(6.r),
+                    ),
+                    child: Text(
+                      banner.advertiserType == 'politician'
+                          ? 'Political Ad'
+                          : 'Sponsored',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 top: 8.h,
-                left: 8.w,
+                right: 8.w,
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(6.r),
                   ),
-                  child: Text(
-                    banner.advertiserType == 'politician'
-                        ? 'Political Ad'
-                        : 'Sponsored',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.visibility, color: Colors.white, size: 11.sp),
+                      SizedBox(width: 3.w),
+                      Text(
+                        _formatCount(banner.impressionsCount),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Icon(Icons.touch_app, color: Colors.white, size: 11.sp),
+                      SizedBox(width: 3.w),
+                      Text(
+                        _formatCount(banner.clicksCount),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            Positioned(
-              top: 8.h,
-              right: 8.w,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(6.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.visibility, color: Colors.white, size: 11.sp),
-                    SizedBox(width: 3.w),
-                    Text(
-                      _formatCount(banner.impressionsCount),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(width: 6.w),
-                    Icon(Icons.touch_app, color: Colors.white, size: 11.sp),
-                    SizedBox(width: 3.w),
-                    Text(
-                      _formatCount(banner.clicksCount),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            */
-            */
             ],
           ),
         ),
