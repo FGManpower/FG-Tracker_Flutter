@@ -61,7 +61,9 @@ import '../modules/OtpCharges/Binding/otp_charges_binding.dart';
 import '../modules/OtpCharges/Views/otp_charges_view.dart';
 import '../modules/PackagePricing/Binding/package_pricing_binding.dart';
 import '../modules/PackagePricing/Views/package_list_view.dart';
+import '../modules/safe-kids/binding/parent_dashboard_binding.dart';
 import '../modules/safe-kids/views/SafeKidBindingScreen.dart';
+import '../modules/safe-kids/views/parent_dashboard_screen.dart';
 import '../modules/sos/SosBinding.dart';
 import '../modules/sos/sos_screen.dart';
 
@@ -401,6 +403,13 @@ class AppPages {
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 400),
     ),
+    GetPage(
+      name: Routes.parentMonitoringDashboard,
+      page: () => const ParentDashboardScreen(),
+      binding: ParentDashboardBinding(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 400),
+    ),
 
     GetPage(
       name: Routes.ageVerificationScreen,
@@ -409,5 +418,6 @@ class AppPages {
       binding: ChildBinding(),
       transitionDuration: const Duration(milliseconds: 400),
     ),
+
   ];
 }

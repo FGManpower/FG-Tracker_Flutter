@@ -53,6 +53,7 @@ abstract class Routes {
   static const settings = _Paths.settings;
   static const safeKidBindingScreen = _Paths.safeKidBindingScreen;
   static const ageVerificationScreen = _Paths.ageVerificationScreen;
+  static const parentMonitoringDashboard = _Paths.parentMonitoringDashboard;
 }
 
 abstract class _Paths {
@@ -108,4 +109,5 @@ abstract class _Paths {
   static const settings = '/settings';
   static const safeKidBindingScreen = '/safeKidBindingScreen';
   static const ageVerificationScreen = '/AgeVerificationScreen';
+  static const parentMonitoringDashboard = '/parent-monitoring-dashboard';
 }
