@@ -1584,9 +1584,11 @@ class CallingScreen extends StatelessWidget {
     BuildContext context,
     CallingController c,
   ) async {
-    final List<Map<String, String>> candidates = c.getEscalationCandidates();
+    List<Map<String, String>> candidates = c.getEscalationCandidates();
     final Set<String> selectedIds = <String>{};
     String query = '';
+    bool loading = candidates.isEmpty;
+    bool loadStarted = false;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1598,13 +1600,26 @@ class CallingScreen extends StatelessWidget {
       builder: (BuildContext sheetCtx) {
         return StatefulBuilder(
           builder: (BuildContext ctx, StateSetter setSheetState) {
-            final List<Map<String, String>> filtered = candidates
-                .where(
-                  (item) => (item['name'] ?? '')
-                      .toLowerCase()
-                      .contains(query.trim().toLowerCase()),
-                )
-                .toList();
+            if (!loadStarted) {
+              loadStarted = true;
+              c.loadEscalationCandidates().then((fresh) {
+                if (!ctx.mounted) return;
+                setSheetState(() {
+                  candidates = fresh;
+                  loading = false;
+                });
+              }).catchError((_) {
+                if (!ctx.mounted) return;
+                setSheetState(() => loading = false);
+              });
+            }
+            final String q = query.trim().toLowerCase();
+            final List<Map<String, String>> filtered = candidates.where((item) {
+              if (q.isEmpty) return true;
+              final name = (item['name'] ?? '').toLowerCase();
+              final phone = (item['phone'] ?? '').toLowerCase();
+              return name.contains(q) || phone.contains(q);
+            }).toList();
 
             return SafeArea(
               child: Padding(
@@ -1666,45 +1681,81 @@ class CallingScreen extends StatelessWidget {
                     SizedBox(height: 10.h),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: 280.h),
-                      child: filtered.isEmpty
+                      child: loading && candidates.isEmpty
                           ? Center(
                               child: Padding(
                                 padding: EdgeInsets.symmetric(vertical: 28.h),
-                                child: Text(
-                                  appL10n.call_noContactsToAdd,
-                                  style: const TextStyle(color: Colors.white54),
+                                child: const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: _good,
+                                  ),
                                 ),
                               ),
                             )
-                          : ListView.builder(
-                              shrinkWrap: true,
-                              itemCount: filtered.length,
-                              itemBuilder: (_, int i) {
-                                final item = filtered[i];
-                                final String uid = item['userId'] ?? '';
-                                final String name = item['name'] ?? uid;
-                                final bool picked = selectedIds.contains(uid);
-                                return CheckboxListTile(
-                                  value: picked,
-                                  activeColor: _good,
-                                  checkColor: Colors.white,
-                                  contentPadding: EdgeInsets.zero,
-                                  onChanged: (bool? val) {
-                                    setSheetState(() {
-                                      if (val == true) {
-                                        selectedIds.add(uid);
-                                      } else {
-                                        selectedIds.remove(uid);
-                                      }
-                                    });
-                                  },
-                                  title: Text(
-                                    name,
-                                    style: const TextStyle(color: Colors.white),
+                          : filtered.isEmpty
+                              ? Center(
+                                  child: Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(vertical: 28.h),
+                                    child: Text(
+                                      appL10n.call_noContactsToAdd,
+                                      style: const TextStyle(
+                                          color: Colors.white54),
+                                    ),
                                   ),
-                                );
-                              },
-                            ),
+                                )
+                              : ListView.builder(
+                                  shrinkWrap: true,
+                                  itemCount: filtered.length,
+                                  itemBuilder: (_, int i) {
+                                    final item = filtered[i];
+                                    final String uid = item['userId'] ?? '';
+                                    final String name = item['name'] ?? uid;
+                                    final String phone = item['phone'] ?? '';
+                                    final String shortTag =
+                                        item['shortTag'] ?? '';
+                                    final String subtitleText = [
+                                      if (phone.isNotEmpty) phone,
+                                      if (shortTag.isNotEmpty) shortTag,
+                                    ].join(' • ');
+                                    final bool picked =
+                                        selectedIds.contains(uid);
+                                    return CheckboxListTile(
+                                      value: picked,
+                                      activeColor: _good,
+                                      checkColor: Colors.white,
+                                      contentPadding: EdgeInsets.zero,
+                                      onChanged: (bool? val) {
+                                        setSheetState(() {
+                                          if (val == true) {
+                                            selectedIds.add(uid);
+                                          } else {
+                                            selectedIds.remove(uid);
+                                          }
+                                        });
+                                      },
+                                      title: Text(
+                                        name,
+                                        style: const TextStyle(
+                                            color: Colors.white),
+                                      ),
+                                      subtitle: subtitleText.isNotEmpty
+                                          ? Text(
+                                              subtitleText,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white60,
+                                                fontSize: 12,
+                                              ),
+                                            )
+                                          : null,
+                                    );
+                                  },
+                                ),
                     ),
                     SizedBox(height: 12.h),
                     Obx(() {
