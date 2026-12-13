@@ -10800,22 +10800,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widget_userFallback => '用户';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'Select contacts to switch into a group call';
-
-  @override
-  String get call_noContactsToAdd => 'No contacts available to add';
-
-  @override
-  String get call_searchContactsHint => 'Search contacts';
-=======
   String get call_addPerson => '添加成员';
 
   @override
@@ -10829,7 +10813,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_searchContactsHint => '搜索联系人';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String call_inviteSelected(int count) {
@@ -10890,11 +10873,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_rateCallQuality => '通话质量如何？';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => '感谢您的反馈';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).

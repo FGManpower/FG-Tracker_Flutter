@@ -11461,17 +11461,10 @@ class AppLocalizationsBn extends AppLocalizations {
   String get widget_userFallback => 'ইউজার';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-=======
   String get call_addPerson => 'ব্যক্তি যোগ করুন';
 
   @override
   String get call_addParticipantTitle => 'কলে যোগ করুন';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String get call_addParticipantSubtitle =>
@@ -11546,9 +11539,5 @@ class AppLocalizationsBn extends AppLocalizations {
   String get call_rateCallQuality => 'কলের মান কেমন ছিল?';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => 'আপনার মতামতের জন্য ধন্যবাদ';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }

@@ -11450,22 +11450,6 @@ class AppLocalizationsPa extends AppLocalizations {
   String get widget_userFallback => 'ਯੂਜ਼ਰ';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'Select contacts to switch into a group call';
-
-  @override
-  String get call_noContactsToAdd => 'No contacts available to add';
-
-  @override
-  String get call_searchContactsHint => 'Search contacts';
-=======
   String get call_addPerson => 'ਵਿਅਕਤੀ ਸ਼ਾਮਲ ਕਰੋ';
 
   @override
@@ -11479,7 +11463,6 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get call_searchContactsHint => 'ਸੰਪਰਕ ਖੋਜੋ';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String call_inviteSelected(int count) {
@@ -11544,9 +11527,5 @@ class AppLocalizationsPa extends AppLocalizations {
   String get call_rateCallQuality => 'ਕਾਲ ਦੀ ਗੁਣਵੱਤਾ ਕਿਵੇਂ ਸੀ?';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => 'ਤੁਹਾਡੇ ਫੀਡਬੈਕ ਲਈ ਧੰਨਵਾਦ';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }

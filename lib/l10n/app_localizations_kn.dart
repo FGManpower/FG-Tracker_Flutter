@@ -11553,17 +11553,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get widget_userFallback => 'ಬಳಕೆದಾರ';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-=======
   String get call_addPerson => 'ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ';
 
   @override
   String get call_addParticipantTitle => 'ಕರೆಗೆ ಸೇರಿಸಿ';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String get call_addParticipantSubtitle =>
@@ -11638,9 +11631,5 @@ class AppLocalizationsKn extends AppLocalizations {
   String get call_rateCallQuality => 'ಕರೆ ಗುಣಮಟ್ಟ ಹೇಗಿತ್ತು?';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => 'ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಗೆ ಧನ್ಯವಾದಗಳು';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }

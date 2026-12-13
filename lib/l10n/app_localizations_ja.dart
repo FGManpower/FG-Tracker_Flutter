@@ -10883,22 +10883,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get widget_userFallback => 'ユーザー';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'Select contacts to switch into a group call';
-
-  @override
-  String get call_noContactsToAdd => 'No contacts available to add';
-
-  @override
-  String get call_searchContactsHint => 'Search contacts';
-=======
   String get call_addPerson => 'ユーザーを追加';
 
   @override
@@ -10912,7 +10896,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_searchContactsHint => '連絡先を検索';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String call_inviteSelected(int count) {
@@ -10973,9 +10956,5 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_rateCallQuality => '通話品質はいかがでしたか？';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => 'フィードバックありがとうございます';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }
