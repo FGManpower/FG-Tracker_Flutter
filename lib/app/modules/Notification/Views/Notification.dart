@@ -18,7 +18,9 @@ import 'package:fgtracker/app/modules/call/Views/call_recent_calls_tab.dart';
 import '../../call/Controller/call_controller.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
-import '../../Messages/widgets/chat_history_widgets.dart' show ChatRefreshFailedBar;
+import '../../Messages/widgets/chat_history_widgets.dart'
+    show ChatRefreshFailedBar;
+
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -32,7 +34,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
   final Color bgColor = const Color(0xffFFFFFF);
   final Color textDark = const Color(0xff17142B);
   final Color primaryPurple = const Color(0xff4F2BFF);
-
 
   @override
   void initState() {
@@ -139,22 +140,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
         padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
         child: Row(
           children: [
-            Material(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12.r),
-              child: InkWell(
-                onTap: () => Navigator.pop(context),
-                borderRadius: BorderRadius.circular(12.r),
-                child: SizedBox(
-                  width: 38.w,
-                  height: 38.w,
-                  child: Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                    size: 20.sp,
-                  ),
-                ),
-              ),
+            AppBackButton(
+              onTap: () => Navigator.pop(context),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -254,8 +241,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         profileImage = memberData["ProfileImage"]?.toString() ??
             memberData["profileImage"]?.toString();
       }
-    }
-    else if (screenName == "groupChatScreen" && !isCallType) {
+    } else if (screenName == "groupChatScreen" && !isCallType) {
       leadingIcon = Icons.people_alt_outlined;
       iconColor = isUnread ? primaryPurple : const Color(0xff3B3753);
       iconBgColor =
@@ -264,13 +250,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
       profileImage = data?["groupImage"]?.toString() ??
           data?["groupData"]?["groupImage"]?.toString() ??
           data?["groupData"]?["profileImage"]?.toString();
-    }
-    else if (isCallType) {
+    } else if (isCallType) {
       leadingIcon = itemType.contains("missed")
           ? Icons.phone_missed_rounded
           : (screenName.contains("group") || itemType.contains("group"))
-          ? Icons.phone_in_talk_rounded
-          : Icons.phone_callback_rounded;
+              ? Icons.phone_in_talk_rounded
+              : Icons.phone_callback_rounded;
 
       iconColor = const Color(0xffFF8C00);
       iconBgColor = const Color(0xffFF8C00).withOpacity(0.1);
@@ -314,7 +299,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
 
     return GestureDetector(
-      onTap: () async { // <-- async banaya
+      onTap: () async {
+        // <-- async banaya
         try {
           if (item.id != null && isUnread) {
             controller.markAsRead(item.id!);
@@ -520,12 +506,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
             );
             final int? chatId = int.tryParse(
               (notificationData["chatId"] ??
-                  notificationData["conversationId"] ??
-                  notificationData["privateChatId"] ??
-                  item.chatId ??
-                  item.conversationId ??
-                  item.privateChatId)
-                  ?.toString() ??
+                          notificationData["conversationId"] ??
+                          notificationData["privateChatId"] ??
+                          item.chatId ??
+                          item.conversationId ??
+                          item.privateChatId)
+                      ?.toString() ??
                   "",
             );
 
@@ -539,10 +525,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
               "type": "chatScreen",
               "chatType": "private",
             });
-          }
-          else if (notificationData["screen_name"] == "groupChatScreen") {
+          } else if (notificationData["screen_name"] == "groupChatScreen") {
             final groupId = int.tryParse(
-              (item.groupId ?? notificationData["groupId"] ?? "")?.toString() ?? "",
+              (item.groupId ?? notificationData["groupId"] ?? "")?.toString() ??
+                  "",
             );
 
             if (groupId == null) {
@@ -577,24 +563,24 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 borderRadius: BorderRadius.circular(12.r),
                 child: profileImage != null && profileImage.isNotEmpty
                     ? Image.network(
-                  profileImage.startsWith("http://") ||
-                          profileImage.startsWith("https://")
-                      ? profileImage
-                      : "${ConstRes.aImageBaseUrl.replaceAll(RegExp(r'/+$'), '')}/${profileImage.replaceAll(RegExp(r'^/+'), '')}",
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Icon(
-                      leadingIcon,
-                      color: iconColor,
-                      size: 21.sp,
-                    );
-                  },
-                )
+                        profileImage.startsWith("http://") ||
+                                profileImage.startsWith("https://")
+                            ? profileImage
+                            : "${ConstRes.aImageBaseUrl.replaceAll(RegExp(r'/+$'), '')}/${profileImage.replaceAll(RegExp(r'^/+'), '')}",
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Icon(
+                            leadingIcon,
+                            color: iconColor,
+                            size: 21.sp,
+                          );
+                        },
+                      )
                     : Icon(
-                  leadingIcon,
-                  color: iconColor,
-                  size: 21.sp,
-                ),
+                        leadingIcon,
+                        color: iconColor,
+                        size: 21.sp,
+                      ),
               ),
             ),
             SizedBox(width: 12.w),

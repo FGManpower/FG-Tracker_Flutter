@@ -45,8 +45,11 @@ import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Core/util/rt_attachment_log.dart'; // TODO(rt-diagnostics)
 import 'group_profile_details_controller.dart';
 import '../../Group/controller/MemberController.dart';
-import 'package:flutter/foundation.dart' show kDebugMode; // TODO(gc-diagnostics)
-class GroupMessageController extends GetxController with WidgetsBindingObserver {
+import 'package:flutter/foundation.dart'
+    show kDebugMode; // TODO(gc-diagnostics)
+
+class GroupMessageController extends GetxController
+    with WidgetsBindingObserver {
   final socketService = SocketMessageService.instance;
 
   final ItemScrollController itemScrollController = ItemScrollController();
@@ -276,8 +279,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         m.senderName?.toString() != 'null';
     if (hasName) return false;
     final id = m.senderId?.toString();
-    final member = groupMembers
-        .firstWhereOrNull((x) => x.userId?.toString() == id);
+    final member =
+        groupMembers.firstWhereOrNull((x) => x.userId?.toString() == id);
     final name = member?.name?.toString().trim() ?? '';
     if (name.isEmpty) return false;
     m.senderName = name;
@@ -414,8 +417,7 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
   /// `group_status_updated` event wins over the value the screen opened
   /// with. Reactive (read inside Obx).
   bool get isGroupDeactivated =>
-      socketService.groupDeactivated[groupId.toString()] ??
-      _deactivatedOnOpen;
+      socketService.groupDeactivated[groupId.toString()] ?? _deactivatedOnOpen;
 
   /// I was removed from / left this group (live event, or not in the loaded
   /// member list): banner instead of input, sending blocked. Reactive.
@@ -501,8 +503,10 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
             message["message"]?["group_id"] ??
             message["data"]?["groupId"] ??
             incomingMessage.groupId;
-        if (eventGroupId != null && eventGroupId.toString() != groupId.toString()) {
-          AppLog.d("GROUP MESSAGE IGNORED => DIFFERENT GROUP $eventGroupId vs $groupId");
+        if (eventGroupId != null &&
+            eventGroupId.toString() != groupId.toString()) {
+          AppLog.d(
+              "GROUP MESSAGE IGNORED => DIFFERENT GROUP $eventGroupId vs $groupId");
           rtDecision('group listener', incomingMessage,
               'SKIPPED: different group ($eventGroupId vs $groupId)'); // TODO(rt-diagnostics)
           return;
@@ -513,7 +517,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
         final currentUserId =
             Global.storageServices.get(PrefConst.userId)?.toString();
-        final isMyMessage = incomingMessage.senderId?.toString() == currentUserId;
+        final isMyMessage =
+            incomingMessage.senderId?.toString() == currentUserId;
         final wasAtBottom = isUserAtBottom();
 
         int existingIndex = _messages.indexWhere((item) {
@@ -548,14 +553,18 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
               incomingMessage.timestamp.toString().isNotEmpty) {
             existing.timestamp = incomingMessage.timestamp;
           }
-          final hasOldContent = (existing.content?.toString().trim().isNotEmpty ?? false) ||
-              (existing.caption?.toString().trim().isNotEmpty ?? false) ||
-              (existing.images?.isNotEmpty ?? false) ||
-              (existing.videos?.isNotEmpty ?? false);
-          final hasNewContent = (incomingMessage.content?.toString().trim().isNotEmpty ?? false) ||
-              (incomingMessage.caption?.toString().trim().isNotEmpty ?? false) ||
-              (incomingMessage.images?.isNotEmpty ?? false) ||
-              (incomingMessage.videos?.isNotEmpty ?? false);
+          final hasOldContent =
+              (existing.content?.toString().trim().isNotEmpty ?? false) ||
+                  (existing.caption?.toString().trim().isNotEmpty ?? false) ||
+                  (existing.images?.isNotEmpty ?? false) ||
+                  (existing.videos?.isNotEmpty ?? false);
+          final hasNewContent =
+              (incomingMessage.content?.toString().trim().isNotEmpty ??
+                      false) ||
+                  (incomingMessage.caption?.toString().trim().isNotEmpty ??
+                      false) ||
+                  (incomingMessage.images?.isNotEmpty ?? false) ||
+                  (incomingMessage.videos?.isNotEmpty ?? false);
           if (!hasOldContent && hasNewContent) {
             existing.content = incomingMessage.content;
             existing.caption = incomingMessage.caption;
@@ -581,16 +590,15 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
                   incomingMessage.caption.toString().trim().isNotEmpty &&
                   incomingMessage.caption.toString().trim() !=
                       (existing.caption?.toString().trim() ?? '')) ||
-              (!ChatScreenRules.isAttachment(
-                      existing.messageType, existing) &&
+              (!ChatScreenRules.isAttachment(existing.messageType, existing) &&
                   incomingMessage.content != null &&
                   incomingMessage.content.toString().trim().isNotEmpty &&
                   incomingMessage.content.toString().trim() !=
                       (existing.content?.toString().trim() ?? ''));
 
           if (isEditUpdate) {
-            final isAtt = ChatScreenRules.isAttachment(
-                existing.messageType, existing);
+            final isAtt =
+                ChatScreenRules.isAttachment(existing.messageType, existing);
             if (isAtt) {
               final newCap = incomingMessage.caption?.toString().trim();
               if (newCap != null && newCap.isNotEmpty) {
@@ -613,29 +621,35 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
                 incomingMessage.editedAt.toString().trim().isNotEmpty) {
               existing.editedAt = incomingMessage.editedAt;
             } else {
-              existing.editedAt =
-                  DateTime.now().toUtc().toIso8601String();
+              existing.editedAt = DateTime.now().toUtc().toIso8601String();
             }
           }
-          if (incomingMessage.senderName != null && incomingMessage.senderName.toString().isNotEmpty) {
+          if (incomingMessage.senderName != null &&
+              incomingMessage.senderName.toString().isNotEmpty) {
             existing.senderName = incomingMessage.senderName;
           }
-          if (incomingMessage.senderImage != null && incomingMessage.senderImage.toString().isNotEmpty) {
+          if (incomingMessage.senderImage != null &&
+              incomingMessage.senderImage.toString().isNotEmpty) {
             existing.senderImage = incomingMessage.senderImage;
           }
           updateMessageStream();
-          AppLog.d("DUPLICATE OR OPTIMISTIC MESSAGE MERGED => $incomingId (client: $clientMsgId)");
-          rtDecision('group list', incomingMessage,
+          AppLog.d(
+              "DUPLICATE OR OPTIMISTIC MESSAGE MERGED => $incomingId (client: $clientMsgId)");
+          rtDecision(
+              'group list',
+              incomingMessage,
               'MERGED into index $existingIndex (contentUpdated=${!hasOldContent && hasNewContent}) '
-              'bubbleNowShows images=${existing.images} content=${existing.content} '
-              'listLength=${_messages.length} streamEmitted=true'); // TODO(rt-diagnostics)
+                  'bubbleNowShows images=${existing.images} content=${existing.content} '
+                  'listLength=${_messages.length} streamEmitted=true'); // TODO(rt-diagnostics)
           return;
         }
 
-        final hasContent = (incomingMessage.content?.toString().trim().isNotEmpty ?? false) ||
-            (incomingMessage.caption?.toString().trim().isNotEmpty ?? false) ||
-            (incomingMessage.images?.isNotEmpty ?? false) ||
-            (incomingMessage.videos?.isNotEmpty ?? false);
+        final hasContent =
+            (incomingMessage.content?.toString().trim().isNotEmpty ?? false) ||
+                (incomingMessage.caption?.toString().trim().isNotEmpty ??
+                    false) ||
+                (incomingMessage.images?.isNotEmpty ?? false) ||
+                (incomingMessage.videos?.isNotEmpty ?? false);
 
         if (incomingMessage.isForwarded == true && !hasContent) {
           final fromId = incomingMessage.forwardedFromMessageId;
@@ -724,8 +738,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         if (eventGroupId != null && eventGroupId != groupId) return;
 
         final deleteType =
-        (data["deleteType"] ?? data["delete_type"] ?? "for_everyone")
-            .toString();
+            (data["deleteType"] ?? data["delete_type"] ?? "for_everyone")
+                .toString();
 
         final index = _messages.indexWhere((m) => m.id == messageId);
 
@@ -736,8 +750,7 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         if (index != -1) {
           if (deleteType == "for_me") {
             // Only the user who deleted it loses it.
-            final me =
-                Global.storageServices.get(PrefConst.userId)?.toString();
+            final me = Global.storageServices.get(PrefConst.userId)?.toString();
             if (!ChatScreenRules.isDeleteForMeByMe(data, me)) return;
             _messages.removeAt(index);
           } else {
@@ -753,8 +766,6 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         updateMessageStream();
         // The chat list row must not keep showing the deleted message.
         _syncChatListPreview();
-
-
       },
     );
 
@@ -864,11 +875,15 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
     socketService.listenGroupUpdated(
       callback: (data) {
-        final evGid = int.tryParse((data['groupId'] ?? data['group_id'] ?? data['id'] ?? '').toString());
+        final evGid = int.tryParse(
+            (data['groupId'] ?? data['group_id'] ?? data['id'] ?? '')
+                .toString());
         if (evGid != null && evGid != groupId) return;
         final newName = data['groupName']?.toString();
-        final newProfile = data['groupProfile']?.toString() ?? data['groupProfileUrl']?.toString();
-        final newDesc = data['groupDesc']?.toString() ?? data['description']?.toString();
+        final newProfile = data['groupProfile']?.toString() ??
+            data['groupProfileUrl']?.toString();
+        final newDesc =
+            data['groupDesc']?.toString() ?? data['description']?.toString();
 
         if (newName != null && newName.isNotEmpty) {
           groupName.value = newName;
@@ -885,9 +900,11 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
     socketService.listenGroupChatCleared(
       callback: (data) {
-        final evGid = int.tryParse((data['groupId'] ?? data['group_id'] ?? '').toString());
+        final evGid = int.tryParse(
+            (data['groupId'] ?? data['group_id'] ?? '').toString());
         if (evGid != null && evGid != groupId) return;
-        final myUserId = Global.storageServices.get(PrefConst.userId)?.toString();
+        final myUserId =
+            Global.storageServices.get(PrefConst.userId)?.toString();
         final uId = data['userId']?.toString();
         if (uId != null && uId != myUserId) return;
         _messages.clear();
@@ -971,7 +988,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
               groupTypingUsers.remove(uid);
               _groupTypingUserTimers.remove(uid);
               _updateGroupTypingText();
-              AppLog.d("[TYPING] Group typing timer expired for $uid: ${groupTypingText.value}");
+              AppLog.d(
+                  "[TYPING] Group typing timer expired for $uid: ${groupTypingText.value}");
             }
           });
         } catch (e) {
@@ -1011,7 +1029,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
             _groupTypingUserTimers.remove(uid);
             groupTypingUsers.remove(uid);
             _updateGroupTypingText();
-            AppLog.d("[TYPING] Group typing stopped for $uid: ${groupTypingText.value}");
+            AppLog.d(
+                "[TYPING] Group typing stopped for $uid: ${groupTypingText.value}");
           }
         } catch (_) {}
       },
@@ -1033,10 +1052,12 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
           final eventGid = data['chatId'] ?? data['groupId'];
           if (eventGid != null && _isOtherGroup(eventGid)) return;
 
-          final targetMsgId = MessageData.parseIntOrNull(data['messageId'] ?? data['id']);
+          final targetMsgId =
+              MessageData.parseIntOrNull(data['messageId'] ?? data['id']);
           if (targetMsgId == null) return;
 
-          final currentUid = Global.storageServices.get(PrefConst.userId)?.toString();
+          final currentUid =
+              Global.storageServices.get(PrefConst.userId)?.toString();
           final eventUserId = data['userId']?.toString();
           final rawReactions = data['reactions'];
 
@@ -1046,7 +1067,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
               if (rawReactions is List) {
                 msg.reactions = rawReactions
                     .whereType<Map>()
-                    .map((r) => MessageReactionModel.fromJson(Map<String, dynamic>.from(r)))
+                    .map((r) => MessageReactionModel.fromJson(
+                        Map<String, dynamic>.from(r)))
                     .toList();
               }
               if (currentUid != null && eventUserId == currentUid) {
@@ -1078,7 +1100,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     final eventGroupId = data['groupId'] ?? data['group_id'];
     if (eventGroupId == null || _isOtherGroup(eventGroupId)) return;
     final removedId =
-        (data['userId'] ?? data['removedUserId'] ?? data['user_id'])?.toString();
+        (data['userId'] ?? data['removedUserId'] ?? data['user_id'])
+            ?.toString();
     if (removedId == null || removedId.isEmpty) return;
 
     final before = groupMembers.length;
@@ -1668,9 +1691,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     final message = data["message"] is Map
         ? Map<String, dynamic>.from(data["message"])
         : <String, dynamic>{"id": data["messageId"]};
-    final poll = data["poll"] is Map
-        ? Map<String, dynamic>.from(data["poll"])
-        : null;
+    final poll =
+        data["poll"] is Map ? Map<String, dynamic>.from(data["poll"]) : null;
     message["id"] ??= data["messageId"] ??
         data["data"]?["messageId"] ??
         data["message"]?["id"] ??
@@ -1683,7 +1705,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
       "title": poll?["title"],
       "eventDate": poll?["eventDate"],
     });
-    message["timestamp"] ??= poll?["createdAt"] ?? DateTime.now().toUtc().toIso8601String();
+    message["timestamp"] ??=
+        poll?["createdAt"] ?? DateTime.now().toUtc().toIso8601String();
     message["senderId"] ??=
         Global.storageServices.get(PrefConst.userId)?.toString();
     message["senderName"] ??=
@@ -1944,9 +1967,12 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         "address": location.address ?? location.locationName,
         "locationName": location.locationName,
         "isLive": location.isLive,
-        if (location.durationMinutes != null) "durationMinutes": location.durationMinutes,
-        if (location.startTime != null) "startTime": location.startTime!.toIso8601String(),
-        if (location.endTime != null) "endTime": location.endTime!.toIso8601String(),
+        if (location.durationMinutes != null)
+          "durationMinutes": location.durationMinutes,
+        if (location.startTime != null)
+          "startTime": location.startTime!.toIso8601String(),
+        if (location.endTime != null)
+          "endTime": location.endTime!.toIso8601String(),
         if (location.comment != null) "comment": location.comment,
       };
 
@@ -1993,7 +2019,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     final myUserId = Global.storageServices.get(PrefConst.userId)?.toString();
     if (myUserId == null) return;
 
-    _liveLocationTimer = Timer.periodic(const Duration(seconds: 15), (timer) async {
+    _liveLocationTimer =
+        Timer.periodic(const Duration(seconds: 15), (timer) async {
       if (DateTime.now().isAfter(endTime)) {
         timer.cancel();
         return;
@@ -2020,7 +2047,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         message.content = updated.toContent();
         updateMessageStream();
 
-        final myUserId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+        final myUserId =
+            Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
         socketService.editMessage(
           messageId: message.id!,
           userId: myUserId,
@@ -2079,8 +2107,7 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     required int messageId,
     required String deleteType,
   }) async {
-    final userId =
-    Global.storageServices.get(PrefConst.userId).toString();
+    final userId = Global.storageServices.get(PrefConst.userId).toString();
 
     AppLog.d("========== DELETE MESSAGE START ==========");
     AppLog.d("DELETE messageId: $messageId");
@@ -2126,7 +2153,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
           (m) =>
               (target.id != null && m.id == target.id) ||
               (target.forwardedFromMessageId != null &&
-                  m.id?.toString() == target.forwardedFromMessageId?.toString()),
+                  m.id?.toString() ==
+                      target.forwardedFromMessageId?.toString()),
         );
 
         if (found != null) {
@@ -2260,7 +2288,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         final perf = _perf;
         if (perf != null) {
           WidgetsBinding.instance.addPostFrameCallback(
-            (_) => perf.mark('list rendered', extra: '${_messages.length} msgs'),
+            (_) =>
+                perf.mark('list rendered', extra: '${_messages.length} msgs'),
           );
         }
 
@@ -2278,7 +2307,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
             }
           });
         } else {
-          scrollToBottom(instant: true); // Instantly jumps to the latest message
+          scrollToBottom(
+              instant: true); // Instantly jumps to the latest message
         }
       } catch (e, st) {
         log("GROUP HISTORY PROCESSING ERROR => $e\n$st");
@@ -2321,8 +2351,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         // loaded, non-empty member list = no longer a member. Re-added =
         // input comes back. An empty / failed list changes nothing.
         if (groupMembers.isNotEmpty) {
-          removedFromGroup.value = !groupMembers
-              .any((m) => m.userId.toString() == currentUserId);
+          removedFromGroup.value =
+              !groupMembers.any((m) => m.userId.toString() == currentUserId);
         }
 
         // Default
@@ -2342,9 +2372,11 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
         // Fetch group settings (onlyAdminsCanSend)
         try {
-          final profileRes = await MessageRepo.getGroupProfileDetails(groupId: groupId);
+          final profileRes =
+              await MessageRepo.getGroupProfileDetails(groupId: groupId);
           if (profileRes.status == true && profileRes.data?.group != null) {
-            onlyAdminsCanSend.value = profileRes.data!.group!.onlyAdminsCanSend == true;
+            onlyAdminsCanSend.value =
+                profileRes.data!.group!.onlyAdminsCanSend == true;
           }
         } catch (_) {}
       }
@@ -2386,7 +2418,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         log("Scroll execution error: $e");
         if (retryCount < 6) {
           Future.delayed(const Duration(milliseconds: 60), () {
-            _scrollToBottomExecution(instant: instant, retryCount: retryCount + 1);
+            _scrollToBottomExecution(
+                instant: instant, retryCount: retryCount + 1);
           });
         }
       }
@@ -2749,7 +2782,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
     if (isAttachment) {
       targetMsg.caption = text;
-      final msgType = targetMsg.messageType?.toString().toLowerCase().trim() ?? '';
+      final msgType =
+          targetMsg.messageType?.toString().toLowerCase().trim() ?? '';
       if (msgType == 'audio' || msgType == 'voice') {
         targetMsg.audioUrl ??= originalMedia;
         if (originalMedia != null) {
@@ -2772,7 +2806,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
 
     // 2. Emit socket event to notify group members
     final isMediaAttachment = isAttachment &&
-        (targetMsg.messageType != 'text' && targetMsg.messageType != 'text_message');
+        (targetMsg.messageType != 'text' &&
+            targetMsg.messageType != 'text_message');
 
     socketService.editMessage(
       messageId: message.id!,
@@ -2806,15 +2841,13 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
         updateMessageStream();
 
         Utils().fluttertoast(
-          response['message']?.toString() ??
-              appL10n.chat_groupChatCleared,
+          response['message']?.toString() ?? appL10n.chat_groupChatCleared,
         );
         _syncChatListPreview();
         return true;
       } else {
         Utils().fluttertoast(
-          response['message']?.toString() ??
-              appL10n.chat_clearGroupChatFailed,
+          response['message']?.toString() ?? appL10n.chat_clearGroupChatFailed,
         );
       }
     } catch (e) {
@@ -2824,6 +2857,7 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     }
     return false;
   }
+
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
@@ -2984,8 +3018,10 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     ChatTranslationService.instance.stopAudio();
     WidgetsBinding.instance.removeObserver(this);
     itemPositionsListener.itemPositions.removeListener(_onScrollDateChanged);
-    itemPositionsListener.itemPositions.removeListener(_updateScrollBottomState);
-    itemPositionsListener.itemPositions.removeListener(_onScrollForOlderMessages);
+    itemPositionsListener.itemPositions
+        .removeListener(_updateScrollBottomState);
+    itemPositionsListener.itemPositions
+        .removeListener(_onScrollForOlderMessages);
     // Note: textEditingController and focusNode are left for GC to avoid
     // crashing widget builds during the 500ms route pop transition.
     _messageStreamController.close();
@@ -3209,7 +3245,9 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
             ..clear()
             ..addAll(merged.messages);
         }
-        if (overlapped || batch.isEmpty || result.pagination?.hasNextPage == false) {
+        if (overlapped ||
+            batch.isEmpty ||
+            result.pagination?.hasNextPage == false) {
           break;
         }
       }
@@ -3239,7 +3277,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
           limit: ChatScreenRules.pageSize,
         );
         if (recentResult.status == true && recentResult.messageData != null) {
-          final recentMerge = ChatScreenRules.merge(_messages, recentResult.messageData!);
+          final recentMerge =
+              ChatScreenRules.merge(_messages, recentResult.messageData!);
           if (recentMerge.updated || recentMerge.added > 0) {
             _messages
               ..clear()
@@ -3274,7 +3313,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
   // ==========================================
   void toggleReaction(MessageData message, String emoji) {
     if (message.id == null) return;
-    final currentUserId = Global.storageServices.get(PrefConst.userId)?.toString();
+    final currentUserId =
+        Global.storageServices.get(PrefConst.userId)?.toString();
     if (currentUserId == null) return;
 
     // Optimistic local update
@@ -3282,9 +3322,11 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
     final isToggleOff = existingUserReaction == emoji;
     message.userReaction = isToggleOff ? null : emoji;
 
-    final currentReactions = List<MessageReactionModel>.from(message.reactions ?? []);
+    final currentReactions =
+        List<MessageReactionModel>.from(message.reactions ?? []);
     if (isToggleOff) {
-      final existingIndex = currentReactions.indexWhere((r) => r.emoji == emoji);
+      final existingIndex =
+          currentReactions.indexWhere((r) => r.emoji == emoji);
       if (existingIndex >= 0) {
         final existing = currentReactions[existingIndex];
         final newCount = (existing.count ?? 1) - 1;
@@ -3297,7 +3339,8 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
       }
     } else {
       if (existingUserReaction != null) {
-        final prevIndex = currentReactions.indexWhere((r) => r.emoji == existingUserReaction);
+        final prevIndex =
+            currentReactions.indexWhere((r) => r.emoji == existingUserReaction);
         if (prevIndex >= 0) {
           final prev = currentReactions[prevIndex];
           final newCount = (prev.count ?? 1) - 1;
@@ -3311,8 +3354,11 @@ class GroupMessageController extends GetxController with WidgetsBindingObserver 
       }
       final newIndex = currentReactions.indexWhere((r) => r.emoji == emoji);
       if (newIndex >= 0) {
-        currentReactions[newIndex].count = (currentReactions[newIndex].count ?? 0) + 1;
-        currentReactions[newIndex].userIds?.add(int.tryParse(currentUserId) ?? 0);
+        currentReactions[newIndex].count =
+            (currentReactions[newIndex].count ?? 0) + 1;
+        currentReactions[newIndex]
+            .userIds
+            ?.add(int.tryParse(currentUserId) ?? 0);
       } else {
         currentReactions.add(MessageReactionModel(
           emoji: emoji,
