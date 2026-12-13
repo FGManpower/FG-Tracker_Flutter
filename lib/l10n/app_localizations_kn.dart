@@ -11553,83 +11553,94 @@ class AppLocalizationsKn extends AppLocalizations {
   String get widget_userFallback => 'ಬಳಕೆದಾರ';
 
   @override
+<<<<<<< HEAD
   String get call_addPerson => 'Add person';
 
   @override
   String get call_addParticipantTitle => 'Add to call';
+=======
+  String get call_addPerson => 'ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get call_addParticipantTitle => 'ಕರೆಗೆ ಸೇರಿಸಿ';
+>>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String get call_addParticipantSubtitle =>
-      'Select contacts to switch into a group call';
+      'ಗುಂಪು ಕರೆಗೆ ಬದಲಾಯಿಸಲು ಸಂಪರ್ಕಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ';
 
   @override
-  String get call_noContactsToAdd => 'No contacts available to add';
+  String get call_noContactsToAdd => 'ಸೇರಿಸಲು ಯಾವುದೇ ಸಂಪರ್ಕಗಳು ಲಭ್ಯವಿಲ್ಲ';
 
   @override
-  String get call_searchContactsHint => 'Search contacts';
+  String get call_searchContactsHint => 'ಸಂಪರ್ಕಗಳನ್ನು ಹುಡುಕಿ';
 
   @override
   String call_inviteSelected(int count) {
-    return 'Add ($count)';
+    return 'ಸೇರಿಸಿ ($count)';
   }
 
   @override
   String call_videoUpgradeRequestTitle(String name) {
-    return '$name wants to switch to a video call';
+    return '$name ವೀಡಿಯೊ ಕರೆಗೆ ಬದಲಾಯಿಸಲು ಬಯಸುತ್ತಾರೆ';
   }
 
   @override
-  String get call_videoUpgradeSwitchAction => 'Switch';
+  String get call_videoUpgradeSwitchAction => 'ಬದಲಾಯಿಸಿ';
 
   @override
-  String get call_createCallLinkTitle => 'Create call link';
+  String get call_createCallLinkTitle => 'ಕರೆ ಲಿಂಕ್ ರಚಿಸಿ';
 
   @override
   String get call_createCallLinkSubtitle =>
-      'Share a link for anyone to join this call';
+      'ಈ ಕರೆಗೆ ಯಾರಾದರೂ ಸೇರಲು ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ';
 
   @override
-  String get call_callLinkReady => 'Your call link is ready';
+  String get call_callLinkReady => 'ನಿಮ್ಮ ಕರೆ ಲಿಂಕ್ ಸಿದ್ಧವಾಗಿದೆ';
 
   @override
-  String get call_joinCallLinkAction => 'Join call';
+  String get call_joinCallLinkAction => 'ಕರೆಗೆ ಸೇರಿ';
 
   @override
-  String get call_shareCallLinkAction => 'Share link';
+  String get call_shareCallLinkAction => 'ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ';
 
   @override
-  String get call_copyCallLinkAction => 'Copy link';
+  String get call_copyCallLinkAction => 'ಲಿಂಕ್ ನಕಲಿಸಿ';
 
   @override
-  String get call_privacyTitle => 'Call privacy';
+  String get call_privacyTitle => 'ಕರೆ ಗೌಪ್ಯತೆ';
 
   @override
-  String get call_protectIpTitle => 'Protect IP address in calls';
+  String get call_protectIpTitle => 'ಕರೆಗಳಲ್ಲಿ IP ವಿಳಾಸ ರಕ್ಷಿಸಿ';
 
   @override
   String get call_protectIpSubtitle =>
-      'Relay calls through FG Tracker servers to hide your IP address';
+      'ನಿಮ್ಮ IP ವಿಳಾಸವನ್ನು ಮರೆಮಾಡಲು FG Tracker ಸರ್ವರ್‌ಗಳ ಮೂಲಕ ಕರೆಗಳನ್ನು ರಿಲೇ ಮಾಡಿ';
 
   @override
-  String get call_silenceUnknownTitle => 'Silence unknown callers';
+  String get call_silenceUnknownTitle => 'ಅಜ್ಞಾತ ಕರೆಗಳನ್ನು ಮೌನಗೊಳಿಸಿ';
 
   @override
   String get call_silenceUnknownSubtitle =>
-      'Mute incoming calls from people outside your contacts and groups';
+      'ನಿಮ್ಮ ಸಂಪರ್ಕಗಳು ಮತ್ತು ಗುಂಪುಗಳ ಹೊರಗಿನವರಿಂದ ಬರುವ ಕರೆಗಳನ್ನು ಮ್ಯೂಟ್ ಮಾಡಿ';
 
   @override
-  String get call_e2eeDialogTitle => 'End-to-end encrypted';
+  String get call_e2eeDialogTitle => 'ಎಂಡ್-ಟು-ಎಂಡ್ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿದೆ';
 
   @override
   String get call_e2eeDialogBody =>
-      'Audio and video in this call are secured with DTLS-SRTP encryption between participants.';
+      'ಈ ಕರೆಯಲ್ಲಿನ ಆಡಿಯೋ ಮತ್ತು ವೀಡಿಯೊ ಭಾಗವಹಿಸುವವರ ನಡುವೆ DTLS-SRTP ಎನ್‌ಕ್ರಿಪ್ಶನ್‌ನಿಂದ ಸುರಕ್ಷಿತವಾಗಿದೆ.';
 
   @override
-  String get call_remoteOnHold => 'Call on hold';
+  String get call_remoteOnHold => 'ಕರೆ ಹೋಲ್ಡ್‌ನಲ್ಲಿದೆ';
 
   @override
-  String get call_rateCallQuality => 'How was the call quality?';
+  String get call_rateCallQuality => 'ಕರೆ ಗುಣಮಟ್ಟ ಹೇಗಿತ್ತು?';
 
   @override
+<<<<<<< HEAD
   String get call_feedbackSubmitted => 'Thanks for your feedback';
+=======
+  String get call_feedbackSubmitted => 'ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಗೆ ಧನ್ಯವಾದಗಳು';
+>>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }

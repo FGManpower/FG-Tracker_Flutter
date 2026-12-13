@@ -10800,6 +10800,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widget_userFallback => '用户';
 
   @override
+<<<<<<< HEAD
   String get call_addPerson => 'Add person';
 
   @override
@@ -10814,71 +10815,86 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_searchContactsHint => 'Search contacts';
+=======
+  String get call_addPerson => '添加成员';
+
+  @override
+  String get call_addParticipantTitle => '添加到通话';
+
+  @override
+  String get call_addParticipantSubtitle => '选择联系人以切换为群组通话';
+
+  @override
+  String get call_noContactsToAdd => '没有可添加的联系人';
+
+  @override
+  String get call_searchContactsHint => '搜索联系人';
+>>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String call_inviteSelected(int count) {
-    return 'Add ($count)';
+    return '添加 ($count)';
   }
 
   @override
   String call_videoUpgradeRequestTitle(String name) {
-    return '$name wants to switch to a video call';
+    return '$name 想要切换到视频通话';
   }
 
   @override
-  String get call_videoUpgradeSwitchAction => 'Switch';
+  String get call_videoUpgradeSwitchAction => '切换';
 
   @override
-  String get call_createCallLinkTitle => 'Create call link';
+  String get call_createCallLinkTitle => '创建通话链接';
 
   @override
-  String get call_createCallLinkSubtitle =>
-      'Share a link for anyone to join this call';
+  String get call_createCallLinkSubtitle => '分享链接以便任何人加入此通话';
 
   @override
-  String get call_callLinkReady => 'Your call link is ready';
+  String get call_callLinkReady => '您的通话链接已就绪';
 
   @override
-  String get call_joinCallLinkAction => 'Join call';
+  String get call_joinCallLinkAction => '加入通话';
 
   @override
-  String get call_shareCallLinkAction => 'Share link';
+  String get call_shareCallLinkAction => '分享链接';
 
   @override
-  String get call_copyCallLinkAction => 'Copy link';
+  String get call_copyCallLinkAction => '复制链接';
 
   @override
-  String get call_privacyTitle => 'Call privacy';
+  String get call_privacyTitle => '通话隐私';
 
   @override
-  String get call_protectIpTitle => 'Protect IP address in calls';
+  String get call_protectIpTitle => '在通话中保护 IP 地址';
 
   @override
-  String get call_protectIpSubtitle =>
-      'Relay calls through FG Tracker servers to hide your IP address';
+  String get call_protectIpSubtitle => '通过 FG Tracker 服务器中继通话以隐藏您的 IP 地址';
 
   @override
-  String get call_silenceUnknownTitle => 'Silence unknown callers';
+  String get call_silenceUnknownTitle => '静音未知来电';
 
   @override
-  String get call_silenceUnknownSubtitle =>
-      'Mute incoming calls from people outside your contacts and groups';
+  String get call_silenceUnknownSubtitle => '将联系人和群组之外的来电静音';
 
   @override
-  String get call_e2eeDialogTitle => 'End-to-end encrypted';
+  String get call_e2eeDialogTitle => '端到端加密';
 
   @override
-  String get call_e2eeDialogBody =>
-      'Audio and video in this call are secured with DTLS-SRTP encryption between participants.';
+  String get call_e2eeDialogBody => '此通话中的音频和视频在参与者之间通过 DTLS-SRTP 加密保护。';
 
   @override
-  String get call_remoteOnHold => 'Call on hold';
+  String get call_remoteOnHold => '通话保持中';
 
   @override
-  String get call_rateCallQuality => 'How was the call quality?';
+  String get call_rateCallQuality => '通话质量如何？';
 
   @override
+<<<<<<< HEAD
   String get call_feedbackSubmitted => 'Thanks for your feedback';
+=======
+  String get call_feedbackSubmitted => '感谢您的反馈';
+>>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -21830,4 +21846,80 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widget_userFallback => '使用者';
+
+  @override
+  String get call_addPerson => '新增成員';
+
+  @override
+  String get call_addParticipantTitle => '新增至通話';
+
+  @override
+  String get call_addParticipantSubtitle => '選擇聯絡人以切換為群組通話';
+
+  @override
+  String get call_noContactsToAdd => '沒有可新增的聯絡人';
+
+  @override
+  String get call_searchContactsHint => '搜尋聯絡人';
+
+  @override
+  String call_inviteSelected(int count) {
+    return '新增 ($count)';
+  }
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name 想要切換至視訊通話';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => '切換';
+
+  @override
+  String get call_createCallLinkTitle => '建立通話連結';
+
+  @override
+  String get call_createCallLinkSubtitle => '分享連結讓任何人加入此通話';
+
+  @override
+  String get call_callLinkReady => '您的通話連結已就緒';
+
+  @override
+  String get call_joinCallLinkAction => '加入通話';
+
+  @override
+  String get call_shareCallLinkAction => '分享連結';
+
+  @override
+  String get call_copyCallLinkAction => '複製連結';
+
+  @override
+  String get call_privacyTitle => '通話隱私';
+
+  @override
+  String get call_protectIpTitle => '在通話中保護 IP 位址';
+
+  @override
+  String get call_protectIpSubtitle => '透過 FG Tracker 伺服器中繼通話以隱藏您的 IP 位址';
+
+  @override
+  String get call_silenceUnknownTitle => '將未知來電靜音';
+
+  @override
+  String get call_silenceUnknownSubtitle => '將聯絡人和群組之外的來電靜音';
+
+  @override
+  String get call_e2eeDialogTitle => '端對端加密';
+
+  @override
+  String get call_e2eeDialogBody => '此通話中的音訊與視訊在參與者之間透過 DTLS-SRTP 加密保護。';
+
+  @override
+  String get call_remoteOnHold => '通話保留中';
+
+  @override
+  String get call_rateCallQuality => '通話品質如何？';
+
+  @override
+  String get call_feedbackSubmitted => '感謝您的意見回饋';
 }
