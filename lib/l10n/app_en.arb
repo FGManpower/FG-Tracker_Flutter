@@ -7353,7 +7353,6 @@
     }
   },
   "widget_somethingWentWrongTitle": "Something went wrong",
-<<<<<<< HEAD
   "widget_userFallback": "User",
   "att_active": "Active",
   "att_activePlan": "Active Plan",
@@ -9169,7 +9168,4 @@
   "call_remoteOnHold": "Call on hold",
   "call_rateCallQuality": "How was the call quality?",
   "call_feedbackSubmitted": "Thanks for your feedback"
-=======
-  "widget_userFallback": "User"
->>>>>>> 1cbeb48053967d13ea6decd4abfd144f1c9138f3
 }
