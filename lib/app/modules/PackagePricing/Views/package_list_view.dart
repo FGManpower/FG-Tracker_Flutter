@@ -155,10 +155,10 @@ class _PackageSliderBody extends StatefulWidget {
   final ValueChanged<PackageItem> onOpenModule;
 
   const _PackageSliderBody({
-  required this.items,
-  this.trialOverview,
-  this.statusInfoFor,
-  required this.onOpenModule,
+    required this.items,
+    this.trialOverview,
+    this.statusInfoFor,
+    required this.onOpenModule,
   });
 
   @override
@@ -171,14 +171,12 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
 
   late final PageController _pageCtrl = PageController(
     viewportFraction: 0.77,
-    initialPage: widget.items.length > 1
-        ? widget.items.length * _loopMultiplier
-        : 0,
+    initialPage:
+        widget.items.length > 1 ? widget.items.length * _loopMultiplier : 0,
   );
 
-  late int _currentPage = widget.items.length > 1
-      ? widget.items.length * _loopMultiplier
-      : 0;
+  late int _currentPage =
+      widget.items.length > 1 ? widget.items.length * _loopMultiplier : 0;
 
   int _activeIndex = 0;
   Timer? _autoPlayTimer;
@@ -308,141 +306,138 @@ class _PackageSliderBodyState extends State<_PackageSliderBody>
         activeItem.moduleKey == PackageModuleKey.bannerAds ||
         activeItem.moduleKey == PackageModuleKey.safeZoneRoute;
 
-    final overview = widget.trialOverview;
-
     return Column(
       children: [
-        if (overview != null &&
-            (overview.hasAnyActiveTrial || overview.hasAnyEligibleTrial))
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final maxHighlights = widget.items.fold<int>(
-                  0,
-                      (previous, item) => item.highlights.length > previous
-                      ? item.highlights.length
-                      : previous,
-                );
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxHighlights = widget.items.fold<int>(
+                0,
+                (previous, item) => item.highlights.length > previous
+                    ? item.highlights.length
+                    : previous,
+              );
 
-                final estimatedFeaturesHeight =
-                maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
+              final estimatedFeaturesHeight =
+                  maxHighlights == 0 ? 0.0 : (24.0 + maxHighlights * 38.0);
 
-                final availableForCard = constraints.maxHeight -
-                    6 -
-                    32 -
-                    estimatedFeaturesHeight -
-                    36;
+              final availableForCard =
+                  constraints.maxHeight - 6 - 32 - estimatedFeaturesHeight - 36;
 
-                final cardHeight = availableForCard.clamp(250.0, 420.0);
+              final cardHeight = availableForCard.clamp(250.0, 420.0);
 
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    children: [
-                      SizedBox(height: 4.h),
-                      SizedBox(
-                        height: cardHeight + 28,
-                        child: NotificationListener<ScrollStartNotification>(
-                          onNotification: (notification) {
-                            if (notification.dragDetails != null) {
-                              _stopAutoPlayPermanently();
-                            }
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  children: [
+                    SizedBox(height: 4.h),
+                    SizedBox(
+                      height: cardHeight + 28,
+                      child: NotificationListener<ScrollStartNotification>(
+                        onNotification: (notification) {
+                          if (notification.dragDetails != null) {
+                            _stopAutoPlayPermanently();
+                          }
 
-                            return false;
+                          return false;
+                        },
+                        child: PageView.builder(
+                          controller: _pageCtrl,
+                          clipBehavior: Clip.none,
+                          itemCount: widget.items.length > 1
+                              ? null
+                              : widget.items.length,
+                          onPageChanged: (rawIndex) {
+                            setState(() {
+                              _currentPage = rawIndex;
+                              _activeIndex = rawIndex % widget.items.length;
+                            });
                           },
-                          child: PageView.builder(
-                            controller: _pageCtrl,
-                            clipBehavior: Clip.none,
-                            itemCount: widget.items.length > 1
-                                ? null
-                                : widget.items.length,
-                            onPageChanged: (rawIndex) {
-                              setState(() {
-                                _currentPage = rawIndex;
-                                _activeIndex = rawIndex % widget.items.length;
-                              });
-                            },
-                            itemBuilder: (_, rawIndex) {
-                              final moduleIndex = rawIndex % widget.items.length;
+                          itemBuilder: (_, rawIndex) {
+                            final moduleIndex = rawIndex % widget.items.length;
 
-                              final item = widget.items[moduleIndex];
-                              final isActive = rawIndex == _currentPage;
+                            final item = widget.items[moduleIndex];
+                            final isActive = rawIndex == _currentPage;
 
-                              return AnimatedBuilder(
-                                animation: _pageCtrl,
-                                builder: (context, child) {
-                                  double page = _currentPage.toDouble();
+                            return AnimatedBuilder(
+                              animation: _pageCtrl,
+                              builder: (context, child) {
+                                double page = _currentPage.toDouble();
 
-                                  if (_pageCtrl.hasClients &&
-                                      _pageCtrl.position.haveDimensions) {
-                                    page = _pageCtrl.page ?? page;
-                                  }
+                                if (_pageCtrl.hasClients &&
+                                    _pageCtrl.position.haveDimensions) {
+                                  page = _pageCtrl.page ?? page;
+                                }
 
-                                  final distance =
-                                  (page - rawIndex).abs().clamp(0.0, 1.0);
+                                final distance =
+                                    (page - rawIndex).abs().clamp(0.0, 1.0);
 
-                                  final progress =
-                                  Curves.easeOut.transform(1.0 - distance);
+                                final progress =
+                                    Curves.easeOut.transform(1.0 - distance);
 
-                                  final scale = 0.86 + (0.14 * progress);
-                                  final opacity = 0.55 + (0.45 * progress);
+                                final scale = 0.86 + (0.14 * progress);
+                                final opacity = 0.55 + (0.45 * progress);
 
-                                  return Transform.scale(
-                                    scale: scale,
-                                    alignment: Alignment.center,
-                                    child: Opacity(
-                                      opacity: opacity,
-                                      child: child,
-                                    ),
-                                  );
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    6,
-                                    4,
-                                    6,
-                                    24,
+                                return Transform.scale(
+                                  scale: scale,
+                                  alignment: Alignment.center,
+                                  child: Opacity(
+                                    opacity: opacity,
+                                    child: child,
                                   ),
-                                  child: ModuleSliderCard(
-                                    item: item,
-                                    isActive: isActive,
-                                    height: cardHeight,
-                                    statusLabel: widget.statusInfoFor?.call(item.moduleKey).text,
-                                    statusColor: widget.statusInfoFor?.call(item.moduleKey).color,
-                                    onTap: () {
-                                      if (isActive) {
-                                        _stopAutoPlayPermanently();
-                                        widget.onOpenModule(item);
-                                      } else {
-                                        _animateToRawPage(rawIndex);
-                                      }
-                                    },
-                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  6,
+                                  4,
+                                  6,
+                                  24,
                                 ),
-                              );
-                            },
-                          ),
+                                child: ModuleSliderCard(
+                                  item: item,
+                                  isActive: isActive,
+                                  height: cardHeight,
+                                  statusLabel: widget.statusInfoFor
+                                      ?.call(item.moduleKey)
+                                      .text,
+                                  statusColor: widget.statusInfoFor
+                                      ?.call(item.moduleKey)
+                                      .color,
+                                  onTap: () {
+                                    if (isActive) {
+                                      _stopAutoPlayPermanently();
+                                      widget.onOpenModule(item);
+                                    } else {
+                                      _animateToRawPage(rawIndex);
+                                    }
+                                  },
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
-                      SliderDots(
-                        items: widget.items,
-                        activeIndex: safeIndex,
-                        activeColor: activeTheme.main,
-                        onDotTap: _animateToModuleIndex,
+                    ),
+                    SliderDots(
+                      items: widget.items,
+                      activeIndex: safeIndex,
+                      activeColor: activeTheme.main,
+                      onDotTap: _animateToModuleIndex,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
+                      child: ModuleFeatureList(
+                        activeItem: activeItem,
+                        accentColor: activeTheme.main,
                       ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
-                        child: ModuleFeatureList(
-                          activeItem: activeItem,
-                          accentColor: activeTheme.main,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
+        ),
         Padding(
           padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
           child: AnimatedContainer(

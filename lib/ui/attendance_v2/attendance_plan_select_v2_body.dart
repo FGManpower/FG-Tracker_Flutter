@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_page_dots.dart';
@@ -222,34 +223,7 @@ class _AttendancePlanSelectV2BodyState
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          Semantics(
-            button: true,
-            label: 'Back',
-            excludeSemantics: true,
-            child: Material(
-              color: PlanSwipeColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              shadowColor: Colors.transparent,
-              child: Ink(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: PlanSwipeColors.tinyShadow,
-                  color: PlanSwipeColors.surface,
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    size: 18,
-                    color: PlanSwipeColors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const AppBackButton(),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

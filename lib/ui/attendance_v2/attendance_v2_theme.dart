@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -99,28 +100,7 @@ class AttendanceV2Header extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10.h),
       child: Row(
         children: [
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(15.r),
-            child: InkWell(
-              onTap: onBack ?? () => Navigator.of(context).maybePop(),
-              borderRadius: BorderRadius.circular(15.r),
-              child: Container(
-                width: 42.w,
-                height: 42.w,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15.r),
-                  border: Border.all(color: AttendanceV2Theme.cardBorder),
-                  boxShadow: AttendanceV2Theme.softCardShadow,
-                ),
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 17.sp,
-                  color: AttendanceV2Theme.textPrimary,
-                ),
-              ),
-            ),
-          ),
+          AppBackButton(onTap: onBack),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(

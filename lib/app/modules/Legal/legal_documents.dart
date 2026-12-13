@@ -108,9 +108,6 @@ class LegalContact {
   final String uri;
 }
 
-const String _legalOfficeAddress =
-    'Ghatkopar West, Mumbai, Maharashtra 400086, India';
-
 /// Contact details shown under the documents, in this order.
 final List<LegalContact> legalContacts = [
   LegalContact(
@@ -124,15 +121,6 @@ final List<LegalContact> legalContacts = [
     label: (l) => l.call_infoEmail,
     value: 'fgtracker@fgmanpower.com',
     uri: 'mailto:fgtracker@fgmanpower.com',
-  ),
-  LegalContact(
-    id: 'address',
-    label: (l) => l.about_address,
-    value: _legalOfficeAddress,
-    uri: Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': _legalOfficeAddress,
-    }).toString(),
   ),
   LegalContact(
     id: 'website',

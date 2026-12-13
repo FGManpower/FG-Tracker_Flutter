@@ -10,8 +10,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the Contact Us bottom sheet with customer support illustration
-/// and complete contact details from the Legal module:
-/// Phone, Email, WhatsApp, Website, and Office Address.
+/// and contact details: Phone, Email, WhatsApp, and Website.
 void showContactUsBottomSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
@@ -28,8 +27,6 @@ class ContactUsBottomSheet extends StatelessWidget {
   static const String companyPhoneHours = '9:00 AM - 6:00 PM';
   static const String companyEmail = 'fgtracker@fgmanpower.com';
   static const String companyWhatsApp = '919372723727';
-  static const String companyAddress =
-      'Ghatkopar West, Mumbai, Maharashtra 400086, India';
 
   Future<void> _launchUrl(
     BuildContext context,
@@ -190,23 +187,6 @@ class ContactUsBottomSheet extends StatelessWidget {
                 onTap: () {
                   Navigator.pop(context);
                   _launchUrl(context, legalWebsiteUrl);
-                },
-              ),
-              _buildDivider(),
-
-              // Office Address (from Legal)
-              _buildContactOption(
-                context,
-                icon: Icons.location_on_outlined,
-                title: context.l10n.about_address,
-                subtitle: companyAddress,
-                onTap: () {
-                  Navigator.pop(context);
-                  final mapsUri = Uri.https('www.google.com', '/maps/search/', {
-                    'api': '1',
-                    'query': companyAddress,
-                  }).toString();
-                  _launchUrl(context, mapsUri);
                 },
               ),
               SizedBox(height: 16.h),

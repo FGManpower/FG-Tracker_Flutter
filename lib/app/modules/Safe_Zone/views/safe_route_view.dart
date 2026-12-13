@@ -2246,13 +2246,13 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller,
   Timer? debounceTimer;
 
   Get.bottomSheet(
-    Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      child: Column(
+    Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
@@ -2355,6 +2355,7 @@ void _showRoutePlaceSearchSheet(SafeRouteController controller,
             );
           }),
         ],
+      ),
       ),
     ),
     isScrollControlled: true,

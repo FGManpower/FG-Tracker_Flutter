@@ -56,8 +56,6 @@ class About extends StatelessWidget {
             _infoRow(l10n.about_supportEmail, "fgtracker@fgmanpower.com"),
             _infoRow(l10n.about_developerEmail, "developer.46solution@gmail.com"),
             _infoRow(l10n.about_company, "FG Manpower LLP"),
-            _infoRow(l10n.about_address,
-                "Ghatkopar West, Mumbai, Maharashtra 400086, India"),
             _infoRow(l10n.about_website, "https://fgmanpower.in/"),
             SizedBox(height: 20.h),
             _sectionTitle(l10n.about_downloadTitle),

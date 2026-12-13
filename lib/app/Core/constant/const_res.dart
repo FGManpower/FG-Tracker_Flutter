@@ -4,7 +4,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 class ConstRes {
   ///------------------------ App Version ------------------------///
   static const String appVersion = '2.0.9';
-  static const int appBuildNumber = 369;
+  static const int appBuildNumber = 370;
 
   ///------------------------ Environment Switch ------------------------///
   /// Set [isProduction] = true to connect to AWS Cloud Production (Mumbai ap-south-1).
@@ -36,7 +36,7 @@ class ConstRes {
 
   ///------------------------ Payment Gateway Credentials ------------------------///
   // Environment Switch: true = Production (Live), false = Testing (Sandbox)
-  static const bool isPaymentLive = true;
+  static const bool isPaymentLive = false;
 
   // Razorpay Key IDs (Public Keys for Mobile SDK)
   static const String razorpayTestKey = 'rzp_test_ThoFEwOj0pMgTH';
