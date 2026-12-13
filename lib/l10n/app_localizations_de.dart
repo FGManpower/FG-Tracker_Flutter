@@ -11622,17 +11622,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get widget_userFallback => 'Benutzer';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-=======
   String get call_addPerson => 'Person hinzufügen';
 
   @override
   String get call_addParticipantTitle => 'Zum Anruf hinzufügen';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String get call_addParticipantSubtitle =>
@@ -11707,9 +11700,5 @@ class AppLocalizationsDe extends AppLocalizations {
   String get call_rateCallQuality => 'Wie war die Anrufqualität?';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => 'Danke für dein Feedback';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }

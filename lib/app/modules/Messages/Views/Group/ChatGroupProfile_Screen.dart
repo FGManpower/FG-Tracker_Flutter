@@ -36,12 +36,8 @@ import 'media_links_docs_screen.dart';
 import 'package:fgtracker/app/Model/group_profile_details_model.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
-import 'package:fgtracker/app/Data/Repositories/TrackRepo.dart';
-import 'package:fgtracker/app/Data/Services/contact_services.dart';
-import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
-import 'package:fgtracker/app/Model/group_member_model.dart';
+import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 
 class GroupProfileScreen extends StatefulWidget {
   const GroupProfileScreen({super.key});
@@ -1390,33 +1386,6 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 }
 
-class _CandidateMember {
-  final UserListData user;
-  final bool isSavedContact;
-  final bool isInOtherGroup;
-
-  _CandidateMember({
-    required this.user,
-    required this.isSavedContact,
-    required this.isInOtherGroup,
-  });
-
-  String get tag {
-    if (isSavedContact && isInOtherGroup) return "Saved Contact • Other Group";
-    if (isSavedContact) return "Saved Contact";
-    if (isInOtherGroup) return "In Other Group";
-    return "";
-  }
-
-  /// Compact label shown next to the Add button.
-  String get shortTag {
-    if (isSavedContact && isInOtherGroup) return appL10n.groupAdmin_tagContactAndGroup;
-    if (isSavedContact) return appL10n.groupAdmin_tagSavedContact;
-    if (isInOtherGroup) return appL10n.groupAdmin_tagYourGroups;
-    return "";
-  }
-}
-
 /// Lifts a bottom sheet above the keyboard without rebuilding it: only this
 /// widget depends on the keyboard inset; [child] is the same instance on
 /// every keyboard frame, so it is laid out again, not rebuilt. Height is
@@ -1468,42 +1437,13 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
   bool _loading = true;
   String? _error;
   bool _contactPermissionGranted = false;
-  List<_CandidateMember> _allCandidates = [];
-  List<_CandidateMember> _filteredCandidates = [];
+  List<ConnectedMemberCandidate> _allCandidates = [];
+  List<ConnectedMemberCandidate> _filteredCandidates = [];
 
   @override
   void initState() {
     super.initState();
     _fetchUsers();
-  }
-
-  Future<List<String>> _getDeviceContactsPlatformWise() async {
-    try {
-      // Platform-wise permission check using permission_handler (Android & iOS)
-      PermissionStatus status = await Permission.contacts.status;
-
-      if (!status.isGranted && !status.isLimited) {
-        status = await Permission.contacts.request();
-      }
-
-      if (status.isGranted || status.isLimited) {
-        _contactPermissionGranted = true;
-        final contactService = ContactService();
-        return await contactService.getMobileNumbers();
-      } else {
-        // Fallback request via FlutterContacts
-        final bool granted =
-            await FlutterContacts.requestPermission(readonly: true);
-        if (granted) {
-          _contactPermissionGranted = true;
-          final contactService = ContactService();
-          return await contactService.getMobileNumbers();
-        }
-      }
-    } catch (e) {
-      log("Contact permission error: $e");
-    }
-    return [];
   }
 
   Future<void> _fetchUsers() async {
@@ -1513,95 +1453,19 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
     });
 
     try {
-      // 1. Concurrently fetch contacts, all-group members, co-group IDs, and all users
-      final contactNumbersFuture = _getDeviceContactsPlatformWise();
-      final allGroupMembersFuture =
-          TrackRepo.getGroupMember(filter: 'all', limit: 200);
-      final coMemberIdsFuture = GroupRepo.getCoGroupMemberIds();
-      final allUsersFuture = GroupRepo.getAllUserData();
-
-      final results = await Future.wait([
-        contactNumbersFuture,
-        allGroupMembersFuture,
-        coMemberIdsFuture,
-        allUsersFuture,
-      ]);
-
-      final List<String> contactNumbers = results[0] as List<String>;
-      final GroupMemberModel allGroupModel = results[1] as GroupMemberModel;
-      final List<int> coMemberIds = results[2] as List<int>;
-      final UserProfileListRes allUsersRes = results[3] as UserProfileListRes;
-
-      final Set<String> contactSet = contactNumbers.toSet();
-      final Set<String> coMemberIdSet =
-          coMemberIds.map((id) => id.toString()).toSet();
-
-      final Map<String, UserListData> candidateUsersMap = {};
-
-      // 2. Extract co-members from allGroupMembers (covers all joined groups)
-      final allGroupMembers = allGroupModel.data?.allMemberList ?? [];
-      for (final m in allGroupMembers) {
-        final idStr = m.userId?.toString();
-        if (idStr != null && idStr.isNotEmpty && idStr != widget.myUserId) {
-          coMemberIdSet.add(idStr);
-          candidateUsersMap[idStr] = UserListData(
-            userId: m.userId,
-            name: m.name,
-            mobileNo: m.mobileNo,
-            profileImage: m.profileImage,
-          );
-        }
-      }
-
-      // 3. Merge users from getAllUserData
-      if (allUsersRes.status == true && allUsersRes.userData != null) {
-        for (final u in allUsersRes.userData!) {
-          final idStr = u.userId?.toString();
-          if (idStr != null && idStr.isNotEmpty && idStr != widget.myUserId) {
-            candidateUsersMap[idStr] = u;
-          }
-        }
-      }
-
-      final List<_CandidateMember> candidates = [];
-
-      for (final u in candidateUsersMap.values) {
-        final uId = u.userId?.toString();
-        if (uId == null || uId.isEmpty) continue;
-        if (uId == widget.myUserId) continue;
-        if (widget.existingMemberIds.contains(uId)) continue;
-
-        final keys = PhoneNormalizer.lookupKeys(
-          u.mobileNo ?? '',
-          countryCode: u.countryCode,
-        );
-        final bool isSaved = keys.any(contactSet.contains);
-        final bool isInOther = coMemberIdSet.contains(uId);
-
-        // ONLY Saved Member OR Who are in other group!
-        if (isSaved || isInOther) {
-          candidates.add(_CandidateMember(
-            user: u,
-            isSavedContact: isSaved,
-            isInOtherGroup: isInOther,
-          ));
-        }
-      }
-
-      candidates.sort((a, b) {
-        if (a.isSavedContact && !b.isSavedContact) return -1;
-        if (!a.isSavedContact && b.isSavedContact) return 1;
-        final nameA = (a.user.name ?? "").toLowerCase();
-        final nameB = (b.user.name ?? "").toLowerCase();
-        return nameA.compareTo(nameB);
-      });
-
+      final result = await ConnectedMembersHelper.fetchConnectedMembers(
+        myUserId: widget.myUserId,
+        excludeUserIds: widget.existingMemberIds.whereType<String>().toSet(),
+      );
+      if (!mounted) return;
       setState(() {
-        _allCandidates = candidates;
-        _filteredCandidates = candidates;
+        _contactPermissionGranted = result.contactPermissionGranted;
+        _allCandidates = result.candidates;
+        _filteredCandidates = result.candidates;
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -1933,7 +1797,7 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
 
   /// Shimmer while contacts / group members load: same rows as the real list.
   Widget _buildSkeletonList(Color purple) {
-    final placeholder = _CandidateMember(
+    final placeholder = ConnectedMemberCandidate(
       user: UserListData(
         name: 'Loading member name',
         mobileNo: '+91 98765 43210',
@@ -1959,7 +1823,7 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
   /// (saved contact / other group) and an "Add" button. The whole row is
   /// tappable.
   Widget _candidateTile(
-    _CandidateMember candidate,
+    ConnectedMemberCandidate candidate,
     Color purple, {
     VoidCallback? onTap,
   }) {

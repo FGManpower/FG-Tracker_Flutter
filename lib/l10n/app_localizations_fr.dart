@@ -11627,17 +11627,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get widget_userFallback => 'Utilisateur';
 
   @override
-<<<<<<< HEAD
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-=======
   String get call_addPerson => 'Ajouter une personne';
 
   @override
   String get call_addParticipantTitle => 'Ajouter à l\'appel';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 
   @override
   String get call_addParticipantSubtitle =>
@@ -11712,9 +11705,5 @@ class AppLocalizationsFr extends AppLocalizations {
   String get call_rateCallQuality => 'Comment était la qualité de l\'appel ?';
 
   @override
-<<<<<<< HEAD
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
-=======
   String get call_feedbackSubmitted => 'Merci pour votre retour';
->>>>>>> fbc1df737021026c21e65970284d6afa1ed59eb4
 }

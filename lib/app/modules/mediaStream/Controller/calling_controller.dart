@@ -29,7 +29,7 @@ import '../Services/call_events.dart';
 import '../Services/call_entry.dart';
 import '../Services/call_foreground_service.dart';
 import '../Services/call_media_transport.dart';
-import '../../call/Controller/contact_controller.dart';
+import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
 import '../Services/call_permissions.dart';
 import '../Services/call_pip.dart';
 import '../Services/call_platform.dart';
@@ -2513,25 +2513,38 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   final RxBool isEscalatingToGroup = false.obs;
 
   List<Map<String, String>> getEscalationCandidates() {
-    final String me = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    String me = '';
+    try {
+      me = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    } catch (_) {}
     final String currentPeer = _peerUserId;
-    if (!Get.isRegistered<ContactController>()) return <Map<String, String>>[];
-    final users = ContactController.instance.allUserProfileData;
-    final List<Map<String, String>> out = <Map<String, String>>[];
-    final Set<String> seen = <String>{};
-    for (final u in users) {
-      final String uid = u.userId?.toString() ?? '';
-      if (uid.isEmpty || uid == me || uid == currentPeer || seen.contains(uid)) {
-        continue;
-      }
-      seen.add(uid);
-      out.add(<String, String>{
-        'userId': uid,
-        'name': (u.name?.trim().isNotEmpty == true) ? u.name!.trim() : uid,
-        'avatar': u.profileImage ?? '',
-      });
+    return ConnectedMembersHelper.getCachedCandidates(
+      myUserId: me,
+      excludeUserIds: <String>{if (currentPeer.isNotEmpty) currentPeer},
+    ).map((c) => c.toEscalationMap()).toList();
+  }
+
+  /// Loads both saved phonebook contacts and common group members for 1-to-1
+  /// call escalation using [ConnectedMembersHelper].
+  Future<List<Map<String, String>>> loadEscalationCandidates({
+    bool requestContactPermission = true,
+  }) async {
+    String me = '';
+    try {
+      me = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    } catch (_) {}
+    final String currentPeer = _peerUserId;
+    try {
+      final result = await ConnectedMembersHelper.fetchConnectedMembers(
+        myUserId: me,
+        excludeUserIds: <String>{if (currentPeer.isNotEmpty) currentPeer},
+        requestContactPermission: requestContactPermission,
+      );
+      return result.candidates.map((c) => c.toEscalationMap()).toList();
+    } catch (e) {
+      log('[Call] loadEscalationCandidates failed: $e');
+      return getEscalationCandidates();
     }
-    return out;
   }
 
   Future<void> escalateToGroupCall(
