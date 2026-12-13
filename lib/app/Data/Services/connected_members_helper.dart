@@ -309,14 +309,9 @@ class ConnectedMembersHelper {
       }
     } catch (_) {}
 
-<<<<<<< HEAD
-    if (NewChatController.cachedMatched!.isNotEmpty) {
-      addSavedUsers(NewChatController.cachedMatched as Iterable<UserListData>);
-=======
     final List<UserListData>? cachedMatched = NewChatController.cachedMatched;
     if (cachedMatched != null && cachedMatched.isNotEmpty) {
       addSavedUsers(cachedMatched);
->>>>>>> 2e0c376c4b0f05aa47ee7956c3383389ebbd0e9d
     }
 
     return _filterExcludedAndSort(
@@ -458,11 +453,7 @@ class ConnectedMembersHelper {
     final List<UserListData>? cachedMatched = NewChatController.cachedMatched;
     final List<UserListData> inMemorySavedContacts = <UserListData>[
       ...diskCachedContacts,
-<<<<<<< HEAD
-      ...?NewChatController.cachedMatched,
-=======
       if (cachedMatched != null) ...cachedMatched,
->>>>>>> 2e0c376c4b0f05aa47ee7956c3383389ebbd0e9d
       if (Get.isRegistered<ContactController>())
         ...ContactController.instance.allUserProfileData,
     ];
