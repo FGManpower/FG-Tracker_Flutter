@@ -85,6 +85,7 @@ class CallingScreen extends StatelessWidget {
           _cameraPermissionChip(c),
           _statusPills(c, isVideo),
           _waitingCallBanner(c),
+          _videoUpgradeBanner(c),
         ],
       ),
     );
@@ -97,6 +98,8 @@ class CallingScreen extends StatelessWidget {
       final String name = c.args["callerName"]?.toString() ?? '';
       final List<(String, IconData)> pills = <(String, IconData)>[
         if (c.isOnHold.value) (appL10n.call_onHold, Icons.pause_rounded),
+        if (c.isRemoteOnHold.value)
+          (appL10n.call_remoteOnHold, Icons.pause_circle_outline_rounded),
         if (c.remoteMicMuted.value)
           (
             appL10n.call_remoteMuted(name.isEmpty ? appL10n.call_someone : name),
@@ -226,6 +229,84 @@ class CallingScreen extends StatelessWidget {
                         ),
                         onPressed: c.endAndAcceptWaitingCall,
                         child: Text(appL10n.call_endAndAccept),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _videoUpgradeBanner(CallingController c) {
+    return Obx(() {
+      if (!c.hasPendingVideoUpgradeRequest.value) {
+        return const SizedBox.shrink();
+      }
+      final String requester = c.videoUpgradeRequesterName.value.isNotEmpty
+          ? c.videoUpgradeRequesterName.value
+          : appL10n.call_someone;
+      return Positioned(
+        left: 12.w,
+        right: 12.w,
+        top: MediaQuery.of(Get.context!).padding.top + 8.h,
+        child: Material(
+          key: const ValueKey<String>('call_video_upgrade_banner'),
+          color: _panelBg,
+          elevation: 8,
+          borderRadius: BorderRadius.circular(18.r),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.videocam_rounded,
+                      color: Colors.white70,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        appL10n.call_videoUpgradeRequestTitle(requester),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        key: const ValueKey<String>('call_upgrade_decline'),
+                        style: TextButton.styleFrom(
+                          backgroundColor: _danger,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: c.declineVideoUpgrade,
+                        child: Text(appL10n.call_decline),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: TextButton(
+                        key: const ValueKey<String>('call_upgrade_accept'),
+                        style: TextButton.styleFrom(
+                          backgroundColor: CallColors.accept,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: c.acceptVideoUpgrade,
+                        child: Text(appL10n.call_videoUpgradeSwitchAction),
                       ),
                     ),
                   ],
@@ -443,9 +524,19 @@ class CallingScreen extends StatelessWidget {
           ),
           Expanded(
             child: isVideo
-                ? _videoTitle(c)
-                : Center(child: _callKindPill(onDark: onDark)),
+                ? _videoTitle(context, c)
+                : Center(child: _callKindPill(context, onDark: onDark)),
           ),
+          if (connected) ...[
+            _topBarButton(
+              key: const ValueKey<String>('call_add_participant'),
+              icon: Icons.person_add_alt_1_rounded,
+              label: appL10n.call_addPerson,
+              onDark: onDark,
+              onTap: () => _showAddParticipantSheet(context, c),
+            ),
+            SizedBox(width: 8.w),
+          ],
           if (isVideo && connected)
             _shareTopButton(context, c)
           else if (!isVideo)
@@ -460,73 +551,123 @@ class CallingScreen extends StatelessWidget {
     );
   }
 
-  Widget _videoTitle(CallingController c) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          _peerName(c),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 17.sp,
-            fontFamily: FontFamily.interBold,
-            shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
+  Widget _videoTitle(BuildContext context, CallingController c) {
+    return GestureDetector(
+      key: const ValueKey<String>('call_video_e2ee_badge'),
+      onTap: () => _showE2eeDialog(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline_rounded, color: Colors.white70, size: 13.r),
+              SizedBox(width: 4.w),
+              Flexible(
+                child: Text(
+                  _peerName(c),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17.sp,
+                    fontFamily: FontFamily.interBold,
+                    shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        SizedBox(height: 2.h),
-        Obx(() {
-          final bool reconnecting =
-              c.callStatus.value.toLowerCase().startsWith('reconnecting');
-          final bool running = isCallConnected(c);
-          return Text(
-            running && !reconnecting
-                ? formatCallDuration(c.callDurationRx.value)
-                : '${callStatusLabel(appL10n, c.callStatus.value)}…',
-            key: const ValueKey<String>('call_status_text'),
-            style: TextStyle(
-              color: reconnecting ? _warn : Colors.white.withOpacity(0.85),
-              fontSize: 12.sp,
-              fontFamily: FontFamily.interMedium,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+          SizedBox(height: 2.h),
+          Obx(() {
+            final bool reconnecting =
+                c.callStatus.value.toLowerCase().startsWith('reconnecting');
+            final bool running = isCallConnected(c);
+            return Text(
+              running && !reconnecting
+                  ? formatCallDuration(c.callDurationRx.value)
+                  : '${callStatusLabel(appL10n, c.callStatus.value)}…',
+              key: const ValueKey<String>('call_status_text'),
+              style: TextStyle(
+                color: reconnecting ? _warn : Colors.white.withOpacity(0.85),
+                fontSize: 12.sp,
+                fontFamily: FontFamily.interMedium,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  void _showE2eeDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        backgroundColor: _panelBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Icon(Icons.lock_rounded, color: _good, size: 22.r),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: Text(
+                appL10n.call_e2eeDialogTitle,
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+              ),
             ),
-          );
-        }),
-      ],
+          ],
+        ),
+        content: Text(
+          appL10n.call_e2eeDialogBody,
+          style: const TextStyle(color: Colors.white70, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
     );
   }
 
   /// Small "📞 Audio Call" label in the middle of the audio top bar.
-  Widget _callKindPill({required bool onDark}) {
+  Widget _callKindPill(BuildContext context, {required bool onDark}) {
     final Color fg = onDark ? Colors.white : AppColors.primaryPurple;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: onDark
-            ? Colors.white.withOpacity(0.14)
-            : Colors.white.withOpacity(0.70),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.call_rounded, color: fg, size: 13.r),
-          SizedBox(width: 6.w),
-          Flexible(
-            child: Text(
-              appL10n.call_secureCallLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: fg,
-                fontSize: 12.sp,
-                fontFamily: FontFamily.interMedium,
+    return GestureDetector(
+      key: const ValueKey<String>('call_e2ee_badge'),
+      onTap: () => _showE2eeDialog(context),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: onDark
+              ? Colors.white.withOpacity(0.14)
+              : Colors.white.withOpacity(0.70),
+          borderRadius: BorderRadius.circular(20.r),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_outline_rounded, color: fg, size: 13.r),
+            SizedBox(width: 6.w),
+            Flexible(
+              child: Text(
+                appL10n.call_secureCallLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 12.sp,
+                  fontFamily: FontFamily.interMedium,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1437,6 +1578,196 @@ class CallingScreen extends StatelessWidget {
         },
       );
     });
+  }
+
+  Future<void> _showAddParticipantSheet(
+    BuildContext context,
+    CallingController c,
+  ) async {
+    final List<Map<String, String>> candidates = c.getEscalationCandidates();
+    final Set<String> selectedIds = <String>{};
+    String query = '';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _panelBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetCtx) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setSheetState) {
+            final List<Map<String, String>> filtered = candidates
+                .where(
+                  (item) => (item['name'] ?? '')
+                      .toLowerCase()
+                      .contains(query.trim().toLowerCase()),
+                )
+                .toList();
+
+            return SafeArea(
+              child: Padding(
+                key: const ValueKey<String>('add_participant_sheet'),
+                padding: EdgeInsets.only(
+                  left: 16.w,
+                  right: 16.w,
+                  top: 14.h,
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 16.h,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    Text(
+                      appL10n.call_addParticipantTitle,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      appL10n.call_addParticipantSubtitle,
+                      style: TextStyle(color: Colors.white60, fontSize: 12.sp),
+                    ),
+                    SizedBox(height: 12.h),
+                    TextField(
+                      onChanged: (v) => setSheetState(() => query = v),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: appL10n.call_searchContactsHint,
+                        hintStyle: const TextStyle(color: Colors.white38),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: Colors.white54,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white10,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        isDense: true,
+                      ),
+                    ),
+                    SizedBox(height: 10.h),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: 280.h),
+                      child: filtered.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(vertical: 28.h),
+                                child: Text(
+                                  appL10n.call_noContactsToAdd,
+                                  style: const TextStyle(color: Colors.white54),
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: filtered.length,
+                              itemBuilder: (_, int i) {
+                                final item = filtered[i];
+                                final String uid = item['userId'] ?? '';
+                                final String name = item['name'] ?? uid;
+                                final bool picked = selectedIds.contains(uid);
+                                return CheckboxListTile(
+                                  value: picked,
+                                  activeColor: _good,
+                                  checkColor: Colors.white,
+                                  contentPadding: EdgeInsets.zero,
+                                  onChanged: (bool? val) {
+                                    setSheetState(() {
+                                      if (val == true) {
+                                        selectedIds.add(uid);
+                                      } else {
+                                        selectedIds.remove(uid);
+                                      }
+                                    });
+                                  },
+                                  title: Text(
+                                    name,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    SizedBox(height: 12.h),
+                    Obx(() {
+                      final bool busy = c.isEscalatingToGroup.value;
+                      return ElevatedButton(
+                        key: const ValueKey<String>('add_participant_confirm'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _good,
+                          disabledBackgroundColor: Colors.white12,
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: (selectedIds.isEmpty || busy)
+                            ? null
+                            : () {
+                                c.escalateToGroupCall(
+                                  selectedIds.toList(),
+                                  onDone: (bool ok, String? message) {
+                                    if (!ok) {
+                                      Utils().fluttertoast(
+                                        message ??
+                                            appL10n.call_unableToMakeCall,
+                                      );
+                                      return;
+                                    }
+                                    if (sheetCtx.mounted) {
+                                      Navigator.of(sheetCtx).pop();
+                                    }
+                                  },
+                                );
+                              },
+                        child: busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                selectedIds.isEmpty
+                                    ? appL10n.call_addPerson
+                                    : appL10n.call_inviteSelected(
+                                        selectedIds.length,
+                                      ),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 }
 

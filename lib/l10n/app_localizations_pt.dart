@@ -11466,4 +11466,85 @@ class AppLocalizationsPt extends AppLocalizations {
   String banner_yourBannerHomeSlide(int slot) {
     return 'Seu banner · Slide inicial $slot';
   }
+
+  @override
+  String get call_addPerson => 'Add person';
+
+  @override
+  String get call_addParticipantTitle => 'Add to call';
+
+  @override
+  String get call_addParticipantSubtitle =>
+      'Select contacts to switch into a group call';
+
+  @override
+  String get call_noContactsToAdd => 'No contacts available to add';
+
+  @override
+  String get call_searchContactsHint => 'Search contacts';
+
+  @override
+  String call_inviteSelected(int count) {
+    return 'Add ($count)';
+  }
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name wants to switch to a video call';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => 'Switch';
+
+  @override
+  String get call_createCallLinkTitle => 'Create call link';
+
+  @override
+  String get call_createCallLinkSubtitle =>
+      'Share a link for anyone to join this call';
+
+  @override
+  String get call_callLinkReady => 'Your call link is ready';
+
+  @override
+  String get call_joinCallLinkAction => 'Join call';
+
+  @override
+  String get call_shareCallLinkAction => 'Share link';
+
+  @override
+  String get call_copyCallLinkAction => 'Copy link';
+
+  @override
+  String get call_privacyTitle => 'Call privacy';
+
+  @override
+  String get call_protectIpTitle => 'Protect IP address in calls';
+
+  @override
+  String get call_protectIpSubtitle =>
+      'Relay calls through FG Tracker servers to hide your IP address';
+
+  @override
+  String get call_silenceUnknownTitle => 'Silence unknown callers';
+
+  @override
+  String get call_silenceUnknownSubtitle =>
+      'Mute incoming calls from people outside your contacts and groups';
+
+  @override
+  String get call_e2eeDialogTitle => 'End-to-end encrypted';
+
+  @override
+  String get call_e2eeDialogBody =>
+      'Audio and video in this call are secured with DTLS-SRTP encryption between participants.';
+
+  @override
+  String get call_remoteOnHold => 'Call on hold';
+
+  @override
+  String get call_rateCallQuality => 'How was the call quality?';
+
+  @override
+  String get call_feedbackSubmitted => 'Thanks for your feedback';
 }

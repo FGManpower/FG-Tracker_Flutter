@@ -235,4 +235,126 @@ class CallRepo {
       return CommonResponse(status: false, message: e.toString());
     }
   }
+
+  static Future<Map<String, dynamic>> createCallLink({
+    bool isVideo = false,
+  }) async {
+    try {
+      final response = await HttpUtil().Authpost(
+        Urls.createCallLink,
+        data: <String, dynamic>{'isVideo': isVideo},
+      );
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false, 'message': 'Invalid response'};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getCallLinkDetails(
+    String linkToken,
+  ) async {
+    try {
+      final response = await HttpUtil().get(
+        Urls.getCallLinkDetails(linkToken.trim()),
+      );
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false, 'message': 'Invalid response'};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> joinCallLink(String linkToken) async {
+    try {
+      final response = await HttpUtil().Authpost(
+        Urls.joinCallLink(linkToken.trim()),
+        data: <String, dynamic>{},
+      );
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false, 'message': 'Invalid response'};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> deactivateCallLink(
+    String linkToken,
+  ) async {
+    try {
+      final response = await HttpUtil().Authdelete(
+        Urls.deactivateCallLink(linkToken.trim()),
+      );
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false, 'message': 'Invalid response'};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getCallPrivacy() async {
+    try {
+      final response = await HttpUtil().get(Urls.callPrivacy);
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateCallPrivacy({
+    bool? callsRelayOnly,
+    bool? silenceUnknownCallers,
+  }) async {
+    try {
+      final response = await HttpUtil().Authpost(
+        Urls.callPrivacy,
+        data: <String, dynamic>{
+          if (callsRelayOnly != null) 'callsRelayOnly': callsRelayOnly,
+          if (silenceUnknownCallers != null)
+            'silenceUnknownCallers': silenceUnknownCallers,
+        },
+      );
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> submitCallFeedback({
+    required String callId,
+    required int rating,
+    String? feedback,
+  }) async {
+    try {
+      final cleanId = callId.replaceFirst(RegExp(r'^call_'), '').trim();
+      final response = await HttpUtil().Authpost(
+        Urls.callFeedback(cleanId),
+        data: <String, dynamic>{
+          'rating': rating,
+          if (feedback != null && feedback.trim().isNotEmpty)
+            'feedback': feedback.trim(),
+        },
+      );
+      if (response is Map) {
+        return Map<String, dynamic>.from(response);
+      }
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
 }

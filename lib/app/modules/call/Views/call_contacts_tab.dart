@@ -9,6 +9,8 @@ import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/global_widget/invite_helper.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_controller.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_privacy_helper.dart';
 import 'package:fgtracker/app/modules/call/Controller/contact_controller.dart';
 import 'package:fgtracker/app/modules/call/widget/SkeletonContactCard.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
@@ -290,6 +292,13 @@ class _CallContactsTabState extends State<CallContactsTab>
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
+                  if (!loading)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 12.h),
+                        child: _buildCreateCallLinkTile(context),
+                      ),
+                    ),
                   if (showRegisteredHeader)
                     SliverToBoxAdapter(
                       child: Padding(
@@ -435,6 +444,67 @@ class _CallContactsTabState extends State<CallContactsTab>
                   fontfamily: FontFamily.interSemiBold,
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCreateCallLinkTile(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey<String>('create_call_link_tile'),
+      onTap: () => CallLinkHandler.createAndPresentSheet(context),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F0FF),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42.w,
+              height: 42.w,
+              decoration: const BoxDecoration(
+                color: Color(0xFF4818F0),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.link_rounded, color: Colors.white),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  reausabletext(
+                    context.l10n.call_createCallLinkTitle,
+                    fontsize: 14.sp,
+                    fontfamily: FontFamily.interSemiBold,
+                    color: const Color(0xFF1E1B4B),
+                  ),
+                  SizedBox(height: 2.h),
+                  reausabletext(
+                    context.l10n.call_createCallLinkSubtitle,
+                    fontsize: 11.sp,
+                    color: const Color(0xFF64748B),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Color(0xFF6B4DFF),
+            ),
+            SizedBox(width: 6.w),
+            IconButton(
+              key: const ValueKey<String>('call_privacy_shield_btn'),
+              tooltip: context.l10n.call_privacyTitle,
+              icon: const Icon(
+                Icons.shield_outlined,
+                color: Color(0xFF4818F0),
+              ),
+              onPressed: () => CallPrivacyHelper.showPrivacySheet(context),
             ),
           ],
         ),

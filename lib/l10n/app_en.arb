@@ -7320,5 +7320,43 @@
         "type": "int"
       }
     }
-  }
+  },
+  "call_addPerson": "Add person",
+  "call_addParticipantTitle": "Add to call",
+  "call_addParticipantSubtitle": "Select contacts to switch into a group call",
+  "call_noContactsToAdd": "No contacts available to add",
+  "call_searchContactsHint": "Search contacts",
+  "call_inviteSelected": "Add ({count})",
+  "@call_inviteSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "call_videoUpgradeRequestTitle": "{name} wants to switch to a video call",
+  "@call_videoUpgradeRequestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_videoUpgradeSwitchAction": "Switch",
+  "call_createCallLinkTitle": "Create call link",
+  "call_createCallLinkSubtitle": "Share a link for anyone to join this call",
+  "call_callLinkReady": "Your call link is ready",
+  "call_joinCallLinkAction": "Join call",
+  "call_shareCallLinkAction": "Share link",
+  "call_copyCallLinkAction": "Copy link",
+  "call_privacyTitle": "Call privacy",
+  "call_protectIpTitle": "Protect IP address in calls",
+  "call_protectIpSubtitle": "Relay calls through FG Tracker servers to hide your IP address",
+  "call_silenceUnknownTitle": "Silence unknown callers",
+  "call_silenceUnknownSubtitle": "Mute incoming calls from people outside your contacts and groups",
+  "call_e2eeDialogTitle": "End-to-end encrypted",
+  "call_e2eeDialogBody": "Audio and video in this call are secured with DTLS-SRTP encryption between participants.",
+  "call_remoteOnHold": "Call on hold",
+  "call_rateCallQuality": "How was the call quality?",
+  "call_feedbackSubmitted": "Thanks for your feedback"
 }

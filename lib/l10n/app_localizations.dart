@@ -19059,6 +19059,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your Banner · Home Slide {slot}'**
   String banner_yourBannerHomeSlide(int slot);
+
+  /// No description provided for @call_addPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add person'**
+  String get call_addPerson;
+
+  /// No description provided for @call_addParticipantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to call'**
+  String get call_addParticipantTitle;
+
+  /// No description provided for @call_addParticipantSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select contacts to switch into a group call'**
+  String get call_addParticipantSubtitle;
+
+  /// No description provided for @call_noContactsToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts available to add'**
+  String get call_noContactsToAdd;
+
+  /// No description provided for @call_searchContactsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search contacts'**
+  String get call_searchContactsHint;
+
+  /// No description provided for @call_inviteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ({count})'**
+  String call_inviteSelected(int count);
+
+  /// No description provided for @call_videoUpgradeRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to switch to a video call'**
+  String call_videoUpgradeRequestTitle(String name);
+
+  /// No description provided for @call_videoUpgradeSwitchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get call_videoUpgradeSwitchAction;
+
+  /// No description provided for @call_createCallLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create call link'**
+  String get call_createCallLinkTitle;
+
+  /// No description provided for @call_createCallLinkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a link for anyone to join this call'**
+  String get call_createCallLinkSubtitle;
+
+  /// No description provided for @call_callLinkReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your call link is ready'**
+  String get call_callLinkReady;
+
+  /// No description provided for @call_joinCallLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join call'**
+  String get call_joinCallLinkAction;
+
+  /// No description provided for @call_shareCallLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get call_shareCallLinkAction;
+
+  /// No description provided for @call_copyCallLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get call_copyCallLinkAction;
+
+  /// No description provided for @call_privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call privacy'**
+  String get call_privacyTitle;
+
+  /// No description provided for @call_protectIpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect IP address in calls'**
+  String get call_protectIpTitle;
+
+  /// No description provided for @call_protectIpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay calls through FG Tracker servers to hide your IP address'**
+  String get call_protectIpSubtitle;
+
+  /// No description provided for @call_silenceUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence unknown callers'**
+  String get call_silenceUnknownTitle;
+
+  /// No description provided for @call_silenceUnknownSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute incoming calls from people outside your contacts and groups'**
+  String get call_silenceUnknownSubtitle;
+
+  /// No description provided for @call_e2eeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encrypted'**
+  String get call_e2eeDialogTitle;
+
+  /// No description provided for @call_e2eeDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio and video in this call are secured with DTLS-SRTP encryption between participants.'**
+  String get call_e2eeDialogBody;
+
+  /// No description provided for @call_remoteOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Call on hold'**
+  String get call_remoteOnHold;
+
+  /// No description provided for @call_rateCallQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'How was the call quality?'**
+  String get call_rateCallQuality;
+
+  /// No description provided for @call_feedbackSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback'**
+  String get call_feedbackSubmitted;
 }
 
 class _AppLocalizationsDelegate

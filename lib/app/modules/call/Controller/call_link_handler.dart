@@ -1,0 +1,308 @@
+import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
+import 'package:fgtracker/app/routes/app_pages.dart';
+import 'package:fgtracker/l10n/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:share_plus/share_plus.dart';
+
+/// End-to-end WhatsApp-style Call Link creation, preview, sharing and joining.
+class CallLinkHandler {
+  CallLinkHandler._();
+
+  static const String _publicLinkPrefix = 'https://fgtracker.in/call/';
+
+  static String buildShareUrl(String linkToken) {
+    final clean = linkToken.trim();
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+    return '$_publicLinkPrefix$clean';
+  }
+
+  /// Extracts a call link token from `https://fgtracker.in/call/<token>`,
+  /// `fgtracker://call/<token>`, or query `?linkToken=<token>`.
+  static String? extractLinkToken(Uri? uri) {
+    if (uri == null) return null;
+    final queryToken = uri.queryParameters['linkToken'] ??
+        uri.queryParameters['callLink'] ??
+        uri.queryParameters['token'];
+    if (queryToken != null && queryToken.trim().isNotEmpty) {
+      return queryToken.trim();
+    }
+    final segs = uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
+    if (uri.scheme == 'fgtracker' && uri.host == 'call' && segs.isNotEmpty) {
+      return segs.first.trim();
+    }
+    final int callIdx = segs.indexOf('call');
+    if (callIdx >= 0 && callIdx + 1 < segs.length) {
+      return segs[callIdx + 1].trim();
+    }
+    return null;
+  }
+
+  static Future<void> createAndPresentSheet(
+    BuildContext context, {
+    bool isVideo = false,
+  }) async {
+    bool videoSelected = isVideo;
+    bool busy = true;
+    String? linkToken;
+    String? errorMsg;
+
+    Future<void> generate(StateSetter setState) async {
+      setState(() {
+        busy = true;
+        errorMsg = null;
+      });
+      final resp = await CallRepo.createCallLink(isVideo: videoSelected);
+      if (resp['status'] == true && resp['data'] is Map) {
+        final data = Map<String, dynamic>.from(resp['data'] as Map);
+        setState(() {
+          linkToken = data['linkToken']?.toString();
+          busy = false;
+        });
+      } else {
+        setState(() {
+          errorMsg = resp['message']?.toString() ?? 'Could not create call link';
+          busy = false;
+        });
+      }
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1E1F2B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetCtx) {
+        bool started = false;
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setSheetState) {
+            if (!started) {
+              started = true;
+              Future<void>.microtask(() => generate(setSheetState));
+            }
+            final String? url =
+                linkToken != null ? buildShareUrl(linkToken!) : null;
+            return SafeArea(
+              child: Padding(
+                key: const ValueKey<String>('create_call_link_sheet'),
+                padding: EdgeInsets.all(20.w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      appL10n.call_createCallLinkTitle,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    Text(
+                      appL10n.call_createCallLinkSubtitle,
+                      style: TextStyle(color: Colors.white60, fontSize: 13.sp),
+                    ),
+                    SizedBox(height: 14.h),
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment<bool>(
+                          value: false,
+                          icon: Icon(Icons.call),
+                          label: Text('Voice'),
+                        ),
+                        ButtonSegment<bool>(
+                          value: true,
+                          icon: Icon(Icons.videocam),
+                          label: Text('Video'),
+                        ),
+                      ],
+                      selected: <bool>{videoSelected},
+                      onSelectionChanged: (Set<bool> next) {
+                        videoSelected = next.first;
+                        generate(setSheetState);
+                      },
+                    ),
+                    SizedBox(height: 16.h),
+                    if (busy)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else if (errorMsg != null)
+                      Text(
+                        errorMsg!,
+                        style: const TextStyle(color: Colors.redAccent),
+                      )
+                    else if (url != null) ...[
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white10,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: SelectableText(
+                          url,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 14.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: url));
+                                Utils().fluttertoast('Call link copied');
+                              },
+                              icon: const Icon(Icons.copy, size: 18),
+                              label: Text(appL10n.call_copyCallLinkAction),
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF4818F0),
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => Share.share(url),
+                              icon: const Icon(Icons.share, size: 18),
+                              label: Text(appL10n.call_shareCallLinkAction),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 8.h),
+                      TextButton(
+                        onPressed: () {
+                          final tok = linkToken!;
+                          Navigator.of(sheetCtx).pop();
+                          joinCallLink(tok);
+                        },
+                        child: Text(appL10n.call_joinCallLinkAction),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static Future<void> openCallLink(String linkToken) async {
+    final clean = linkToken.trim();
+    if (clean.isEmpty) return;
+
+    final details = await CallRepo.getCallLinkDetails(clean);
+    if (details['status'] != true || details['data'] is! Map) {
+      Utils().fluttertoast(
+        details['message']?.toString() ?? 'Call link not found',
+      );
+      return;
+    }
+
+    final data = Map<String, dynamic>.from(details['data'] as Map);
+    if (data['isExpired'] == true || data['status'] == 'ended') {
+      Utils().fluttertoast('This call link has expired or ended');
+      return;
+    }
+
+    final callerName =
+        (data['caller'] is Map ? data['caller']['name'] : null)?.toString() ??
+            'FG Tracker User';
+    final bool isVideo = data['isVideo'] == true;
+
+    final BuildContext? ctx = Get.context;
+    if (ctx == null) {
+      await joinCallLink(clean);
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: ctx,
+      backgroundColor: const Color(0xFF1E1F2B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetCtx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                isVideo ? 'Video Call Link' : 'Audio Call Link',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                'Hosted by $callerName',
+                style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+              ),
+              SizedBox(height: 16.h),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF22C55E),
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                ),
+                onPressed: () {
+                  Navigator.of(sheetCtx).pop();
+                  joinCallLink(clean);
+                },
+                icon: Icon(isVideo ? Icons.videocam : Icons.call),
+                label: Text(appL10n.call_joinCallLinkAction),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Future<void> joinCallLink(String linkToken) async {
+    final resp = await CallRepo.joinCallLink(linkToken);
+    if (resp['status'] != true || resp['data'] is! Map) {
+      Utils().fluttertoast(
+        resp['message']?.toString() ?? 'Could not join call link',
+      );
+      return;
+    }
+    final data = Map<String, dynamic>.from(resp['data'] as Map);
+    Get.toNamed(
+      Routes.groupCallingScreen,
+      arguments: <String, dynamic>{
+        'callId': data['callId']?.toString() ?? '',
+        'groupId': data['callId']?.toString() ?? '',
+        'groupName':
+            (data['caller'] is Map ? data['caller']['name'] : null)?.toString() ??
+                'Call Link',
+        'isVideo': data['isVideo'] == true,
+        'callType': 'outgoing',
+        'livekitRoom': data['livekitRoom'],
+        'livekitWsUrl': data['livekitWsUrl'],
+        'livekitToken': data['livekitToken'],
+      },
+    );
+  }
+}

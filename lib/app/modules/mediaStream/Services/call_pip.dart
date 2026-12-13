@@ -18,7 +18,7 @@ class CallPip {
 
   static const MethodChannel _channel = MethodChannel('com.fgtracker/pip');
 
-  /// True while the activity is in the PiP window (hide the controls).
+  /// True while the activity/controller is in the PiP window (hide the controls).
   static final RxBool inPip = false.obs;
 
   static bool _bound = false;
@@ -42,7 +42,10 @@ class CallPip {
   }
 
   static Future<void> setAuto(bool enabled) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
     if (enabled == _auto) return;
     _auto = enabled;
     _bind();
@@ -56,5 +59,30 @@ class CallPip {
       // Older app build without the native side: no PiP, nothing else.
     }
     if (!enabled) inPip.value = false;
+  }
+
+  static Future<bool> enterPip() async {
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return false;
+    }
+    _bind();
+    try {
+      final bool? entered = await _channel.invokeMethod<bool>('enterPip');
+      return entered == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> stopPip() async {
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
+    try {
+      await _channel.invokeMethod<void>('stopPip');
+    } catch (_) {}
+    inPip.value = false;
   }
 }

@@ -9,6 +9,7 @@ import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_co
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_privacy_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -27,6 +28,8 @@ import '../Services/call_end_probe.dart';
 import '../Services/call_events.dart';
 import '../Services/call_entry.dart';
 import '../Services/call_foreground_service.dart';
+import '../Services/call_media_transport.dart';
+import '../../call/Controller/contact_controller.dart';
 import '../Services/call_permissions.dart';
 import '../Services/call_pip.dart';
 import '../Services/call_platform.dart';
@@ -50,6 +53,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   bool _screenRemoteDescSet = false;
   bool _screenShareStarting = false;
   bool _screenShareAnnounced = false;
+  final CallMediaTransportState mediaTransport = CallMediaTransportState();
   bool _screenRendererReleased = false;
   final RxBool isScreenSharing = false.obs;
   final RxBool isScreenShareLive = false.obs;
@@ -1382,6 +1386,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (s.containsKey("videoPaused")) {
       remoteVideoPaused.value = flag(s["videoPaused"]);
     }
+    if (s.containsKey("onHold") || s.containsKey("held")) {
+      isRemoteOnHold.value = flag(s["onHold"] ?? s["held"]);
+    }
     if (s.containsKey("cameraOn") || s.containsKey("cameraState") || s.containsKey("videoOn") || s.containsKey("isVideoOn")) {
       final bool camOn = flag(s["cameraOn"] ?? s["cameraState"] ?? s["videoOn"] ?? s["isVideoOn"]);
       final bool wasRemoteVideoOn = isRemoteVideoOn;
@@ -1449,6 +1456,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       localStream?.getVideoTracks().forEach((t) => t.enabled = !held);
     }
     _emitMediaState(videoPaused: held);
+    final String to = _peerUserId;
+    if (to.isNotEmpty && callId != null && (_everConnected || callTimer != null)) {
+      socket?.emit(held ? "holdCall" : "resumeCall", <String, dynamic>{
+        "callId": callId,
+        "remoteUserId": to,
+        "held": held,
+      });
+    }
     update();
   }
 
@@ -1511,6 +1526,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       name: args["callerName"]?.toString() ?? '',
       avatar: (args["profileImage"] ?? args["callerProfile"])?.toString(),
       isVideo: is_video,
+      callId: callId?.toString(),
     );
   }
 
@@ -1644,6 +1660,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       } catch (_) {}
 
       await _disposePeerResources();
+      await mediaTransport.dispose();
       await audioRouteController.stopCall();
       await _platform.stopCallService();
 
@@ -1919,7 +1936,15 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     update();
   }
 
-  Future<void> upgradeToVideoCall() async {
+  final RxBool isRemoteOnHold = false.obs;
+  final RxBool hasPendingVideoUpgradeRequest = false.obs;
+  final RxString videoUpgradeRequesterName = ''.obs;
+  final RxBool isWaitingVideoUpgradeConsent = false.obs;
+  Map<String, dynamic>? _deferredVideoOffer;
+  bool _videoUpgradeConsentGranted = false;
+  Timer? _videoConsentTimeoutTimer;
+
+  Future<void> upgradeToVideoCall({bool bypassConsent = false}) async {
     if (isUpgradingToVideo.value) return;
     if (callDurationRx.value <= 0 && callTimer == null) {
       Utils().fluttertoast("You can switch to video after the call is answered.");
@@ -1933,6 +1958,24 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     if (peer == null || localStream == null) {
       Utils().fluttertoast(appL10n.call_notReady);
+      return;
+    }
+
+    // WhatsApp-style video upgrade consent when moving from an active audio call:
+    // ask the callee first before pushing live video (bypassed once consent granted or if already video).
+    if (!bypassConsent &&
+        !isVideoCall.value &&
+        !isVideoOn &&
+        !_videoUpgradeConsentGranted &&
+        (socket?.connected == true || !_platform.mediaEnabled)) {
+      if (isWaitingVideoUpgradeConsent.value) return;
+      isWaitingVideoUpgradeConsent.value = true;
+      _emitUpgradeIntent();
+      _videoConsentTimeoutTimer?.cancel();
+      _videoConsentTimeoutTimer = Timer(const Duration(seconds: 25), () {
+        if (!isClosed) isWaitingVideoUpgradeConsent.value = false;
+      });
+      update();
       return;
     }
     _emitUpgradeIntent();
@@ -1988,11 +2031,36 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     _handlers.off("upgradeToVideo");
     _handlers.off("upgradeToVideoAnswer");
     _handlers.off("requestVideoUpgrade");
+    _handlers.off("videoUpgradeResponse");
 
     _handlers.on("requestVideoUpgrade", (data) {
       final String from = data["callerId"]?.toString() ?? "";
       log("[CAM] requestVideoUpgrade from=$from");
+      // Prompt callee with Accept / Decline banner when currently in audio-only mode
+      if (!isVideoCall.value && !isVideoOn && !hasPendingVideoUpgradeRequest.value) {
+        hasPendingVideoUpgradeRequest.value = true;
+        videoUpgradeRequesterName.value =
+            args["callerName"]?.toString().trim().isNotEmpty == true
+                ? args["callerName"].toString().trim()
+                : appL10n.call_someone;
+        update();
+      }
       _markRemoteUpgrading("intent");
+    });
+
+    _handlers.on("videoUpgradeResponse", (data) async {
+      _videoConsentTimeoutTimer?.cancel();
+      isWaitingVideoUpgradeConsent.value = false;
+      final bool accepted = data is Map &&
+          (data["accepted"] == true || data["accepted"]?.toString() == "true");
+      if (!accepted) {
+        _clearRemoteUpgrading();
+        Utils().fluttertoast("Video call request declined");
+        update();
+        return;
+      }
+      _videoUpgradeConsentGranted = true;
+      await upgradeToVideoCall(bypassConsent: true);
     });
 
     _handlers.on("upgradeToVideo", (data) async {
@@ -2014,176 +2082,24 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         final dynamic sdp = data is Map ? data["sdpOffer"] : null;
         // ICE restart: same offer/answer, but no video-upgrade side effects.
         final bool iceRestart = data is Map && data["iceRestart"] == true;
-        log(
-          "[CAM] upgradeToVideo recv hasSdp=${sdp != null} "
-          "cameraState=${data is Map ? data["cameraState"] : null} from=${data is Map ? data["callerId"] : null} "
-          "videoOn=$isVideoOn remoteOn=$isRemoteVideoOn",
-        );
 
-        if (sdp != null && !_localOfferPending && !iceRestart) {
-          _markRemoteUpgrading("offer");
-        }
-
-        if (sdp == null) {
-          if (data is Map && data["needKeyframe"] == true) {
-            await _forceKeyframe();
-            return;
-          }
-
-          final dynamic state = (data is Map) ? (data["cameraState"] ?? data["cameraOn"]) : null;
-          if (state != null) {
-            final bool boolState = state == true || state.toString() == 'true';
-            final bool wasRemoteVideoOn = isRemoteVideoOn;
-            _remoteCamStateKnown = true;
-            isRemoteVideoOn = boolState;
-            log("[CAM] recv cameraState=$boolState from=${data is Map ? data["callerId"] : null}");
-            _clearRemoteUpgrading();
-            if (boolState) {
-              isVideoCall.value = true;
-              is_video = true;
-              if (!wasRemoteVideoOn) {
-                isLocalVideoMain = false;
-                await _rebindRemoteForFirstFrames();
-                _startFirstFrameWatchdog();
-                _watchRemoteVideo("camOn");
-              }
-            } else if (isVideoOn) {
-              isLocalVideoMain = true;
-            }
-            await _syncVideoState();
-          }
+        // If peer jumped straight to video SDP offer while we haven't consented yet,
+        // hold the offer behind the Accept/Decline banner first.
+        if (sdp != null &&
+            !iceRestart &&
+            !isVideoCall.value &&
+            !isVideoOn &&
+            !_videoUpgradeConsentGranted) {
+          _deferredVideoOffer = Map<String, dynamic>.from(data as Map);
+          hasPendingVideoUpgradeRequest.value = true;
+          videoUpgradeRequesterName.value =
+              args["callerName"]?.toString().trim().isNotEmpty == true
+                  ? args["callerName"].toString().trim()
+                  : appL10n.call_someone;
           update();
           return;
         }
-
-        if (_localOfferPending) {
-          final String myId =
-              Global.storageServices.get(PrefConst.userId).toString();
-          final String peerId = data["callerId"]?.toString() ?? "";
-          final bool polite = myId.compareTo(peerId) > 0;
-          log("[CAM] glare offer from=$peerId polite=$polite");
-
-          if (!polite) {
-            log("[CAM] glare: ignoring incoming offer, our offer wins");
-            return;
-          }
-
-          try {
-            await pc.setLocalDescription(RTCSessionDescription('', 'rollback'));
-            log("[CAM] glare: rolled back our offer");
-          } catch (e) {
-            log("[CAM] glare rollback failed: $e");
-          }
-          _localOfferPending = false;
-          _renegotiating = false;
-          _pendingRenegotiation = false;
-        }
-
-        final bool? remoteCam = _camStateFromSdp(sdp["sdp"]?.toString() ?? '');
-        final bool remoteSendingVideo = remoteCam ?? isRemoteVideoOn;
-        if (remoteCam != null) {
-          _remoteCamStateKnown = true;
-        }
-
-        if (!isVideoCall.value && remoteSendingVideo) {
-          await audioRouteController.updateCallType(isVideo: true);
-        }
-
-        await _applyRemoteSdp(pc, sdp);
-
-        isRemoteVideoOn = remoteSendingVideo;
-        if (isRemoteVideoOn) {
-          isLocalVideoMain = isVideoOn ? isLocalVideoMain : false;
-        } else if (isVideoOn) {
-          isLocalVideoMain = true;
-        }
-
-        if (!iceRestart && _localVideoSender == null && !isVideoOn) {
-          try {
-            final bool answerNeedsReneg = await _ensureLocalVideoTrackAttached(
-              pc,
-              muted: true,
-            );
-            log(
-              "[CAM] answer: muted video track attached before answer "
-              "(reneg=$answerNeedsReneg)",
-            );
-          } catch (e) {
-            log("[CAM] answer: muted attach failed: $e");
-          }
-        }
-
-        bool slotAdvertised = false;
-        try {
-          final RTCRtpTransceiver? slot = _remoteVideoTransceiver;
-          if (slot != null && !iceRestart) {
-            await slot.setDirection(TransceiverDirection.SendRecv);
-            slotAdvertised = true;
-            log("[CAM] answer: video slot advertised sendrecv");
-          } else {
-            log("[CAM] answer: no video transceiver captured yet");
-          }
-        } catch (e) {
-          log("[CAM] answer: setDirection failed: $e");
-        }
-
-        RTCSessionDescription rawAnswer;
-        try {
-          rawAnswer = await pc.createAnswer({
-            'offerToReceiveAudio': true,
-            'offerToReceiveVideo': true,
-          });
-        } catch (e) {
-          log("[CAM] answer: createAnswer failed with sendrecv: $e");
-          if (slotAdvertised) {
-            try {
-              await _remoteVideoTransceiver?.setDirection(
-                TransceiverDirection.RecvOnly,
-              );
-            } catch (_) {}
-            slotAdvertised = false;
-          }
-          rawAnswer = await pc.createAnswer({
-            'offerToReceiveAudio': true,
-            'offerToReceiveVideo': true,
-          });
-        }
-
-        final RTCSessionDescription answer = RTCSessionDescription(
-          _withCamTag(_preferH264InSdp(rawAnswer.sdp ?? ''), isVideoOn),
-          rawAnswer.type,
-        );
-        await pc.setLocalDescription(answer);
-        log(
-          "[SDP] answer ${_sdpInfo(answer.sdp)} "
-          "slotAdvertised=$slotAdvertised",
-        );
-
-        if (slotAdvertised) {
-          try {
-            final TransceiverDirection? current =
-                await _remoteVideoTransceiver?.getCurrentDirection();
-            _videoSlotReady = current == TransceiverDirection.SendRecv ||
-                current == TransceiverDirection.SendOnly;
-          } catch (_) {
-            _videoSlotReady = false;
-          }
-          log("[CAM] answer: slotReady=$_videoSlotReady");
-        }
-
-        if (isVideoOn) {
-          await _tuneLocalVideoSender();
-        }
-
-        socket?.emit("upgradeToVideoAnswer", {
-          "callId": callId,
-          "remoteUserId": data["callerId"],
-          "sdpAnswer": answer.toMap(),
-        });
-        _clearRemoteUpgrading();
-
-        callStatus.value = "Connected";
-        await _syncVideoState();
+        await _processIncomingUpgradeToVideo(pc, data);
       } catch (e) {
         log("upgradeToVideo handler error: $e");
       }
@@ -2231,6 +2147,218 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         log("upgradeToVideoAnswer error: $e");
       }
     });
+  }
+
+  Future<void> acceptVideoUpgrade() async {
+    hasPendingVideoUpgradeRequest.value = false;
+    _videoUpgradeConsentGranted = true;
+    final Map<String, dynamic>? deferred = _deferredVideoOffer;
+    _deferredVideoOffer = null;
+    socket?.emit("respondVideoUpgrade", <String, dynamic>{
+      "callId": callId,
+      "remoteUserId": _peerUserId,
+      "accepted": true,
+    });
+    if (deferred != null && peer != null) {
+      await _processIncomingUpgradeToVideo(peer!, deferred);
+    }
+    update();
+  }
+
+  Future<void> declineVideoUpgrade() async {
+    hasPendingVideoUpgradeRequest.value = false;
+    _deferredVideoOffer = null;
+    _clearRemoteUpgrading();
+    socket?.emit("respondVideoUpgrade", <String, dynamic>{
+      "callId": callId,
+      "remoteUserId": _peerUserId,
+      "accepted": false,
+      "reason": "declined",
+    });
+    update();
+  }
+
+  Future<void> _processIncomingUpgradeToVideo(
+    RTCPeerConnection pc,
+    dynamic data,
+  ) async {
+    try {
+      final dynamic sdp = data is Map ? data["sdpOffer"] : null;
+      final bool iceRestart = data is Map && data["iceRestart"] == true;
+      log(
+        "[CAM] upgradeToVideo recv hasSdp=${sdp != null} "
+        "cameraState=${data is Map ? data["cameraState"] : null} from=${data is Map ? data["callerId"] : null} "
+        "videoOn=$isVideoOn remoteOn=$isRemoteVideoOn",
+      );
+
+      if (sdp != null && !_localOfferPending && !iceRestart) {
+        _markRemoteUpgrading("offer");
+      }
+
+      if (sdp == null) {
+        if (data is Map && data["needKeyframe"] == true) {
+          await _forceKeyframe();
+          return;
+        }
+
+        final dynamic state =
+            (data is Map) ? (data["cameraState"] ?? data["cameraOn"]) : null;
+        if (state != null) {
+          final bool boolState = state == true || state.toString() == 'true';
+          final bool wasRemoteVideoOn = isRemoteVideoOn;
+          _remoteCamStateKnown = true;
+          isRemoteVideoOn = boolState;
+          log("[CAM] recv cameraState=$boolState from=${data is Map ? data["callerId"] : null}");
+          _clearRemoteUpgrading();
+          if (boolState) {
+            isVideoCall.value = true;
+            is_video = true;
+            if (!wasRemoteVideoOn) {
+              isLocalVideoMain = false;
+              await _rebindRemoteForFirstFrames();
+              _startFirstFrameWatchdog();
+              _watchRemoteVideo("camOn");
+            }
+          } else if (isVideoOn) {
+            isLocalVideoMain = true;
+          }
+          await _syncVideoState();
+        }
+        update();
+        return;
+      }
+
+      if (_localOfferPending) {
+        final String myId =
+            Global.storageServices.get(PrefConst.userId).toString();
+        final String peerId = data["callerId"]?.toString() ?? "";
+        final bool polite = myId.compareTo(peerId) > 0;
+        log("[CAM] glare offer from=$peerId polite=$polite");
+
+        if (!polite) {
+          log("[CAM] glare: ignoring incoming offer, our offer wins");
+          return;
+        }
+
+        try {
+          await pc.setLocalDescription(RTCSessionDescription('', 'rollback'));
+          log("[CAM] glare: rolled back our offer");
+        } catch (e) {
+          log("[CAM] glare rollback failed: $e");
+        }
+        _localOfferPending = false;
+        _renegotiating = false;
+        _pendingRenegotiation = false;
+      }
+
+      final bool? remoteCam = _camStateFromSdp(sdp["sdp"]?.toString() ?? '');
+      final bool remoteSendingVideo = remoteCam ?? isRemoteVideoOn;
+      if (remoteCam != null) {
+        _remoteCamStateKnown = true;
+      }
+
+      if (!isVideoCall.value && remoteSendingVideo) {
+        await audioRouteController.updateCallType(isVideo: true);
+      }
+
+      await _applyRemoteSdp(pc, sdp);
+
+      isRemoteVideoOn = remoteSendingVideo;
+      if (isRemoteVideoOn) {
+        isLocalVideoMain = isVideoOn ? isLocalVideoMain : false;
+      } else if (isVideoOn) {
+        isLocalVideoMain = true;
+      }
+
+      if (!iceRestart && _localVideoSender == null && !isVideoOn) {
+        try {
+          final bool answerNeedsReneg = await _ensureLocalVideoTrackAttached(
+            pc,
+            muted: true,
+          );
+          log(
+            "[CAM] answer: muted video track attached before answer "
+            "(reneg=$answerNeedsReneg)",
+          );
+        } catch (e) {
+          log("[CAM] answer: muted attach failed: $e");
+        }
+      }
+
+      bool slotAdvertised = false;
+      try {
+        final RTCRtpTransceiver? slot = _remoteVideoTransceiver;
+        if (slot != null && !iceRestart) {
+          await slot.setDirection(TransceiverDirection.SendRecv);
+          slotAdvertised = true;
+          log("[CAM] answer: video slot advertised sendrecv");
+        } else {
+          log("[CAM] answer: no video transceiver captured yet");
+        }
+      } catch (e) {
+        log("[CAM] answer: setDirection failed: $e");
+      }
+
+      RTCSessionDescription rawAnswer;
+      try {
+        rawAnswer = await pc.createAnswer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': true,
+        });
+      } catch (e) {
+        log("[CAM] answer: createAnswer failed with sendrecv: $e");
+        if (slotAdvertised) {
+          try {
+            await _remoteVideoTransceiver?.setDirection(
+              TransceiverDirection.RecvOnly,
+            );
+          } catch (_) {}
+          slotAdvertised = false;
+        }
+        rawAnswer = await pc.createAnswer({
+          'offerToReceiveAudio': true,
+          'offerToReceiveVideo': true,
+        });
+      }
+
+      final RTCSessionDescription answer = RTCSessionDescription(
+        _withCamTag(_preferH264InSdp(rawAnswer.sdp ?? ''), isVideoOn),
+        rawAnswer.type,
+      );
+      await pc.setLocalDescription(answer);
+      log(
+        "[SDP] answer ${_sdpInfo(answer.sdp)} "
+        "slotAdvertised=$slotAdvertised",
+      );
+
+      if (slotAdvertised) {
+        try {
+          final TransceiverDirection? current =
+              await _remoteVideoTransceiver?.getCurrentDirection();
+          _videoSlotReady = current == TransceiverDirection.SendRecv ||
+              current == TransceiverDirection.SendOnly;
+        } catch (_) {
+          _videoSlotReady = false;
+        }
+        log("[CAM] answer: slotReady=$_videoSlotReady");
+      }
+
+      if (isVideoOn) {
+        await _tuneLocalVideoSender();
+      }
+
+      socket?.emit("upgradeToVideoAnswer", {
+        "callId": callId,
+        "remoteUserId": data["callerId"],
+        "sdpAnswer": answer.toMap(),
+      });
+      _clearRemoteUpgrading();
+
+      callStatus.value = "Connected";
+      await _syncVideoState();
+    } catch (e) {
+      log("upgradeToVideo handler error: $e");
+    }
   }
 
   /// A `newCall` while this call is live: a SECOND call (BUG-CALL-05).
@@ -2382,8 +2510,113 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     );
   }
 
+  final RxBool isEscalatingToGroup = false.obs;
+
+  List<Map<String, String>> getEscalationCandidates() {
+    final String me = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    final String currentPeer = _peerUserId;
+    if (!Get.isRegistered<ContactController>()) return <Map<String, String>>[];
+    final users = ContactController.instance.allUserProfileData;
+    final List<Map<String, String>> out = <Map<String, String>>[];
+    final Set<String> seen = <String>{};
+    for (final u in users) {
+      final String uid = u.userId?.toString() ?? '';
+      if (uid.isEmpty || uid == me || uid == currentPeer || seen.contains(uid)) {
+        continue;
+      }
+      seen.add(uid);
+      out.add(<String, String>{
+        'userId': uid,
+        'name': (u.name?.trim().isNotEmpty == true) ? u.name!.trim() : uid,
+        'avatar': u.profileImage ?? '',
+      });
+    }
+    return out;
+  }
+
+  Future<void> escalateToGroupCall(
+    List<String> inviteUserIds, {
+    void Function(bool ok, String? message)? onDone,
+  }) async {
+    final String cid = callId?.toString().trim() ?? '';
+    if (cid.isEmpty || cid == 'null' || !isCallLive || isEscalatingToGroup.value) {
+      onDone?.call(false, 'Call is not active');
+      return;
+    }
+    final List<String> cleanIds = inviteUserIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty && e != _myUserId && e != _peerUserId)
+        .toSet()
+        .toList();
+    if (cleanIds.isEmpty) {
+      onDone?.call(false, 'Select at least one participant');
+      return;
+    }
+    isEscalatingToGroup.value = true;
+    try {
+      socket?.emitWithAck(
+        'escalate_to_group_call',
+        <String, dynamic>{
+          'callId': cid,
+          'inviteUserIds': cleanIds,
+          'isVideo': isVideoCall.value || is_video,
+          'callerId': callerId,
+        },
+        ack: (dynamic resp) {
+          isEscalatingToGroup.value = false;
+          if (resp is Map && resp['success'] == true) {
+            onDone?.call(true, null);
+          } else {
+            onDone?.call(false, resp is Map ? resp['message']?.toString() : null);
+          }
+        },
+      );
+    } catch (e) {
+      isEscalatingToGroup.value = false;
+      onDone?.call(false, e.toString());
+    }
+  }
+
+  Future<void> _onCallEscalatedToGroup(dynamic data) async {
+    if (data is! Map) return;
+    final String orig = (data['originalCallId'] ?? '').toString().trim();
+    if (orig.isNotEmpty && callId != null && !_isThisCallIds(callId: orig)) {
+      return;
+    }
+    mediaTransport.capturePayload(data);
+    final String groupCallId = (data['groupCallId'] ?? data['callId'] ?? '').toString();
+    final String groupId = (data['groupId'] ?? groupCallId).toString();
+    final bool escVideo = data['isVideo'] == true || data['isVideo']?.toString() == 'true';
+
+    // Close the 1-to-1 media cleanly without emitting endCall, then enter group call
+    await _finishCall(
+      notifyRemote: false,
+      navigateBack: false,
+      type: 'escalated_to_group',
+    );
+    try {
+      Get.offNamed(
+        Routes.groupCallingScreen,
+        arguments: <String, dynamic>{
+          'callId': groupCallId,
+          'groupId': groupId,
+          'groupName': data['groupName']?.toString() ?? 'Group Call',
+          'isVideo': escVideo,
+          'callType': 'outgoing',
+          'livekitRoom': data['livekitRoom'],
+          'livekitWsUrl': data['livekitWsUrl'],
+          'livekitToken': data['livekitToken'],
+          'participants': data['participants'],
+        },
+      );
+    } catch (e) {
+      log('[Call] group escalation route error: $e');
+    }
+  }
+
   void _onCallCreated(dynamic data) {
     try {
+      mediaTransport.capturePayload(data);
       if (data['callId'] != null) callId = data['callId'];
       final sid = data['sessionId'] ?? data['session_id'];
       if (sid != null && sid.toString().isNotEmpty) {
@@ -2402,9 +2635,15 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     for (final String ev in kCallCancelSignals) {
       _handlers.off(ev);
     }
+    _handlers.off("callCancelledOnOtherDevice");
     _handlers.off("callAccepted");
+    _handlers.off("callHeld");
+    _handlers.off("callResumed");
+    _handlers.off("call_glare_resolved");
+    _handlers.off("livekitCallAccepted");
     _handlers.off("callStatus");
     _handlers.off("callCreated");
+    _handlers.off("call_escalated_to_group");
     _handlers.off("newCall");
     _handlers.off("sdpOfferFromCaller");
     _handlers.off("callError");
@@ -2416,6 +2655,28 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     _handlers.off("screen_share_ice");
 
     _handlers.on("callCreated", _onCallCreated);
+    _handlers.on("callCancelledOnOtherDevice", _onCallCancelled);
+    _handlers.on("call_escalated_to_group", _onCallEscalatedToGroup);
+    _handlers.on("callHeld", (data) {
+      if (!_isForThisCall(data)) return;
+      isRemoteOnHold.value = true;
+      update();
+    });
+    _handlers.on("callResumed", (data) {
+      if (!_isForThisCall(data)) return;
+      isRemoteOnHold.value = false;
+      update();
+    });
+    _handlers.on("call_glare_resolved", (data) {
+      if (data is Map) {
+        if (data["callId"] != null) callId = data["callId"];
+        mediaTransport.capturePayload(data);
+        _onCallAcceptedByServer(data);
+      }
+    });
+    _handlers.on("livekitCallAccepted", (data) {
+      mediaTransport.capturePayload(data);
+    });
 
     _handlers.on("callError", (data) async {
       log("CALL ERROR => $data");
@@ -2670,6 +2931,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         };
 
         pc.onTrack = (event) async {
+          if (event.track.kind == 'audio') {
+            event.track.enabled = true;
+            log("[SHARE] remote screen audio track bound id=${event.track.id}");
+            return;
+          }
           if (event.track.kind != 'video') return;
           final stream = event.streams.isNotEmpty
               ? event.streams.first
@@ -3022,10 +3288,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       stopSound();
       return;
     }
+    final bool relayOnly = await CallPrivacyHelper.isRelayOnly();
     final RTCPeerConnection pc = await createPeerConnection({
       'sdpSemantics': 'unified-plan',
       'iceServers': iceServers,
-      'iceTransportPolicy': 'all',
+      'iceTransportPolicy': relayOnly ? 'relay' : 'all',
     });
     if (isClosed || _callFinished || _isCleaningUp) {
       unawaited(pc.close());
@@ -3243,6 +3510,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       pc.onIceCandidate = (c) => iceCandidates.add(c);
 
       _handlers.on("callAnswered", (data) async {
+        mediaTransport.capturePayload(data);
         if (!identical(peer, pc) || _remoteDescriptionSet) return;
 
         stopSound();
@@ -3720,14 +3988,27 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         }
       }
 
+      final bool allowDeviceAudio =
+          defaultTargetPlatform == TargetPlatform.android;
       final Map<String, dynamic> constraints = WebRTC.platformIsIOS
           ? <String, dynamic>{
               'video': <String, dynamic>{'deviceId': 'broadcast'},
             }
-          : <String, dynamic>{'video': true, 'audio': false};
+          : <String, dynamic>{'video': true, 'audio': allowDeviceAudio};
 
-      final MediaStream? stream =
-          await navigator.mediaDevices.getDisplayMedia(constraints);
+      MediaStream? stream;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia(constraints);
+      } catch (audioCapErr) {
+        if (allowDeviceAudio) {
+          log("[SHARE] screen audio capture unavailable, falling back to video-only: $audioCapErr");
+          stream = await navigator.mediaDevices.getDisplayMedia(
+            <String, dynamic>{'video': true, 'audio': false},
+          );
+        } else {
+          rethrow;
+        }
+      }
       if (stream == null || stream.getVideoTracks().isEmpty) {
         log("[SHARE] getDisplayMedia returned no video track");
         throw Exception("No screen stream");
@@ -3804,6 +4085,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       };
 
       _screenSender = await pc.addTrack(screenTrack, stream);
+      for (final MediaStreamTrack audioTrack in stream.getAudioTracks()) {
+        audioTrack.enabled = true;
+        await pc.addTrack(audioTrack, stream);
+      }
       log("[SHARE] sender ready id=${_screenSender?.track?.id}");
 
       if (WebRTC.platformIsIOS) {
@@ -4203,6 +4488,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
 
     _peerDisconnectTimer?.cancel();
+    _videoConsentTimeoutTimer?.cancel();
     _controlsTimer?.cancel();
     _clearTimers();
 

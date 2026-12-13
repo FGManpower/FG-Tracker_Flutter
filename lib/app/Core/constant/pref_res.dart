@@ -19,4 +19,6 @@ class PrefConst {
   static const String userPhone = "userPhone";
   static const String appLanguage = "app_language";
   static const String loginCountryIso = "login_country_iso";
+  static const String callRelayOnly = "calls_relay_only";
+  static const String silenceUnknownCallers = "silence_unknown_callers";
 }

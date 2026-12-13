@@ -131,16 +131,18 @@ class Urls {
   static const String contactsLocations = '${ConstRes.aBaseUrl}contacts-locations';
 
   ///------------------------ WebRTC TURN / STUN Configuration ------------------------///
-  // AWS Production LiveKit TURN Credentials (Mumbai ap-south-1)
-  static const String _awsRtcUserName = 'API_fgtracker_sfu_2026';
+  // Production TURN credentials are fetched short-lived via GET /api/calls/turn-credentials.
+  // Never bundle LiveKit server secrets in mobile binaries.
+  static const String _awsRtcUserName =
+      String.fromEnvironment('TURN_FALLBACK_USER', defaultValue: '');
   static const String _awsRtcCredential =
-      'SEC_livekit_prod_7f8a9b2c3d4e5f6a7b8c9d0e1f2a3b4c';
+      String.fromEnvironment('TURN_FALLBACK_CRED', defaultValue: '');
   static const List<String> _awsRtcUrl = [
     'stun:sfu.fgtracker.fgmanpower.co.in:3478',
+    'stun:stun.l.google.com:19302',
     'turn:sfu.fgtracker.fgmanpower.co.in:3478?transport=udp',
     'turn:sfu.fgtracker.fgmanpower.co.in:3478?transport=tcp',
     // TURN over TLS on 443 for networks that block 3478 (BUG-CALL-07).
-    // Needs the coturn TLS listener on the server (backend handover doc).
     'turns:sfu.fgtracker.fgmanpower.co.in:443?transport=tcp',
   ];
 
@@ -164,4 +166,18 @@ class Urls {
   ///------------------------ LiveKit SFU Endpoints ------------------------///
   static const String livekitToken = '${ConstRes.aBaseUrl}calls/livekit-token';
   static const String livekitWsUrl = 'wss://sfu.fgtracker.fgmanpower.co.in';
+
+  // Call Links endpoints
+  static const String createCallLink = '${ConstRes.aBaseUrl}calls/create-link';
+  static String getCallLinkDetails(String linkToken) =>
+      '${ConstRes.aBaseUrl}calls/link/$linkToken';
+  static String joinCallLink(String linkToken) =>
+      '${ConstRes.aBaseUrl}calls/link/$linkToken/join';
+  static String deactivateCallLink(String linkToken) =>
+      '${ConstRes.aBaseUrl}calls/link/$linkToken';
+
+  // Call Privacy & Feedback endpoints
+  static const String callPrivacy = '${ConstRes.aBaseUrl}calls/privacy';
+  static String callFeedback(String callId) =>
+      '${ConstRes.aBaseUrl}calls/$callId/feedback';
 }

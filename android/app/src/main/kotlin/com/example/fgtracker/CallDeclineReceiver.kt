@@ -31,6 +31,8 @@ class CallDeclineReceiver : BroadcastReceiver() {
         val groupId = extractGroupId(intent)
         val callerId = extractCallerId(intent)
         val userId = extractUserId(intent) ?: readUserId(context)
+        val actionToken = extractStringExtra(intent, "callActionToken", "call_action_token")
+        val pushApiBaseUrl = extractStringExtra(intent, "apiBaseUrl", "api_base_url")
 
         Log.d(TAG, "ACTION_CALL_DECLINE received action=$action callId=$callId groupId=$groupId callerId=$callerId userId=$userId")
 
@@ -50,7 +52,7 @@ class CallDeclineReceiver : BroadcastReceiver() {
 
         executor.execute {
             try {
-                rejectCallViaApi(appContext, callId, groupId, callerId, userId)
+                rejectCallViaApi(appContext, callId, groupId, callerId, userId, actionToken, pushApiBaseUrl)
             } catch (e: Exception) {
                 inFlightOrHandledCallIds.remove(deDupeKey)
                 Log.e(TAG, "rejectCallViaApi exception: ${e.message}", e)
@@ -65,9 +67,12 @@ class CallDeclineReceiver : BroadcastReceiver() {
         callId: String?,
         groupId: String?,
         callerId: String? = null,
-        userId: String? = null
+        userId: String? = null,
+        actionToken: String? = null,
+        pushApiBaseUrl: String? = null
     ) {
         val token = readAccessToken(context)
+        val resolvedBaseUrl = resolveBaseUrl(context, pushApiBaseUrl)
         val query = StringBuilder()
         if (!callId.isNullOrBlank() && callId != "null") {
             query.append("callId=").append(URLEncoder.encode(callId, "UTF-8"))
@@ -88,8 +93,12 @@ class CallDeclineReceiver : BroadcastReceiver() {
             if (query.isNotEmpty()) query.append("&")
             query.append("userId=").append(URLEncoder.encode(effectiveUserId, "UTF-8"))
         }
+        if (!actionToken.isNullOrBlank() && actionToken != "null") {
+            if (query.isNotEmpty()) query.append("&")
+            query.append("actionToken=").append(URLEncoder.encode(actionToken, "UTF-8"))
+        }
 
-        val urlString = "$BASE_URL/callRejected?$query"
+        val urlString = "$resolvedBaseUrl/callRejected?$query"
         Log.d(TAG, "Sending GET $urlString")
 
         var conn: HttpURLConnection? = null
@@ -102,6 +111,9 @@ class CallDeclineReceiver : BroadcastReceiver() {
                 setRequestProperty("Accept", "application/json")
                 if (!token.isNullOrBlank()) {
                     setRequestProperty("Authorization", "Bearer $token")
+                }
+                if (!actionToken.isNullOrBlank() && actionToken != "null") {
+                    setRequestProperty("X-Call-Action-Token", actionToken)
                 }
             }
 
@@ -205,10 +217,45 @@ class CallDeclineReceiver : BroadcastReceiver() {
             ?: topExtra?.get("user_id")?.toString()?.takeIf { it.isNotBlank() && it != "null" }
     }
 
+    @Suppress("DEPRECATION")
+    private fun extractStringExtra(intent: Intent, vararg keys: String): String? {
+        for (k in keys) {
+            intent.getStringExtra(k)?.takeIf { it.isNotBlank() && it != "null" }?.let { return it }
+        }
+        val dataBundle: Bundle? = intent.extras?.getBundle("EXTRA_CALLKIT_INCOMING_DATA")
+        if (dataBundle != null) {
+            val map = dataBundle.getSerializable("EXTRA_CALLKIT_EXTRA") as? Map<*, *>
+            for (k in keys) {
+                map?.get(k)?.toString()?.takeIf { it.isNotBlank() && it != "null" }?.let { return it }
+            }
+        }
+        val topExtra = intent.getSerializableExtra("EXTRA_CALLKIT_EXTRA") as? Map<*, *>
+        for (k in keys) {
+            topExtra?.get(k)?.toString()?.takeIf { it.isNotBlank() && it != "null" }?.let { return it }
+        }
+        return null
+    }
+
     companion object {
         private const val TAG = "CallDeclineReceiver"
-        // VPS Testing Server host as the Dart app (ConstRes.aBaseUrl)
-        private const val BASE_URL = "http://89.116.23.2:3000/api"
+        // Production AWS default (runtime prefers push payload apiBaseUrl -> FlutterSharedPreferences native_api_base_url)
+        private const val BASE_URL = "https://api.fgtracker.fgmanpower.co.in/api"
+
+        fun resolveBaseUrl(context: Context, pushOverride: String? = null): String {
+            val cleanPush = pushOverride?.trim()?.trimEnd('/')
+            if (!cleanPush.isNullOrBlank() && cleanPush != "null") {
+                return if (cleanPush.endsWith("/api")) cleanPush else "$cleanPush/api"
+            }
+            val flutterPrefs =
+                context.getSharedPreferences(FLUTTER_PREFS_NAME, Context.MODE_PRIVATE)
+            val saved = flutterPrefs.getString("flutter.native_api_base_url", null)
+                ?: flutterPrefs.getString("native_api_base_url", null)
+            val cleanSaved = saved?.trim()?.trimEnd('/')
+            if (!cleanSaved.isNullOrBlank() && cleanSaved != "null") {
+                return cleanSaved
+            }
+            return BASE_URL
+        }
 
         private const val FLUTTER_PREFS_NAME = "FlutterSharedPreferences"
         private const val PLUGIN_DECLINE_ACTION =

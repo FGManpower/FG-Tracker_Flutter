@@ -7,6 +7,7 @@ import PushKit
 import CallKit
 import AVFAudio
 import AVFoundation
+import AVKit
 import UserNotifications
 import Intents
 import CryptoKit
@@ -14,8 +15,8 @@ import WebRTC
 import flutter_callkit_incoming
 
 // private let apiBaseUrl = "http://10.57.204.163:4000/api"
-// VPS Testing Server host as the Dart app (ConstRes.aBaseUrl).
-private let apiBaseUrl = "http://89.116.23.2:3000/api"
+// Production AWS default (runtime resolves push payload apiBaseUrl -> UserDefaults flutter.native_api_base_url)
+private let apiBaseUrl = "https://api.fgtracker.fgmanpower.co.in/api"
 private let callingStatusEndpoints = ["/calling-status"]
 private let candidateTokenPrefKeys = [
     "flutter.user_token_key",
@@ -55,6 +56,8 @@ private let candidateTokenPrefKeys = [
     private var handledDeclineCallIds = Set<String>()
     private var handledRingingCallIds = Set<String>()
     private var callDisplayNames: [String: String] = [:]
+    private var callApiBaseUrls: [String: String] = [:]
+    private var callActionTokens: [String: String] = [:]
     private var pendingRecentsCallback: [String: Any]?
     private var deferredRouteCheck: DispatchWorkItem?
     private var nativeCallKitProvider: CXProvider?
@@ -66,6 +69,9 @@ private let candidateTokenPrefKeys = [
     private let shareDefaultsKey = "pending_share_payload"
     private let sharePendingFileName = "pending_payload.json"
     private let staleAppGroupShareMaxAgeMs: Double = 90_000
+    private var pipChannel: FlutterMethodChannel?
+    private var isAutoPipEnabled = false
+    private var pipControllerObj: AnyObject?
 
     override func application(
         _ application: UIApplication,
@@ -100,6 +106,7 @@ private let candidateTokenPrefKeys = [
 
         let launched = super.application(application, didFinishLaunchingWithOptions: effectiveLaunchOptions)
         setupAudioRouteChannelIfNeeded()
+        setupPipChannelIfNeeded()
         setupActiveChatChannel()
         setupShareIntakeChannelsIfNeeded()
         if pendingShareFromLaunchUrl {
@@ -115,6 +122,8 @@ private let candidateTokenPrefKeys = [
         hasLaunchedIntoForeground = true
         enteredBackgroundAt = nil
         setupAudioRouteChannelIfNeeded()
+        setupPipChannelIfNeeded()
+        stopIosPipIfActive()
         setupShareIntakeChannelsIfNeeded()
         deliverAppGroupShareIfPresent(ignoreAge: pendingShareFromLaunchUrl)
         pendingShareFromLaunchUrl = false
@@ -126,7 +135,99 @@ private let candidateTokenPrefKeys = [
 
     override func applicationDidEnterBackground(_ application: UIApplication) {
         enteredBackgroundAt = Date()
+        startIosPipIfNeeded()
         super.applicationDidEnterBackground(application)
+    }
+
+    override func applicationWillEnterForeground(_ application: UIApplication) {
+        stopIosPipIfActive()
+        super.applicationWillEnterForeground(application)
+    }
+
+    private func setupPipChannelIfNeeded() {
+        guard pipChannel == nil,
+              let vc = window?.rootViewController as? FlutterViewController else {
+            return
+        }
+        let channel = FlutterMethodChannel(
+            name: "com.fgtracker/pip",
+            binaryMessenger: vc.binaryMessenger
+        )
+        channel.setMethodCallHandler { [weak self] call, result in
+            guard let self = self else {
+                result(nil)
+                return
+            }
+            switch call.method {
+            case "setAutoPip":
+                let args = call.arguments as? [String: Any]
+                let enabled = (args?["enabled"] as? Bool) ?? false
+                self.isAutoPipEnabled = enabled
+                self.configureIosPipControllerIfSupported(enabled: enabled)
+                result(true)
+            case "enterPip":
+                let started = self.startIosPipIfNeeded(force: true)
+                result(started)
+            case "stopPip":
+                self.stopIosPipIfActive()
+                result(true)
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
+        pipChannel = channel
+    }
+
+    private func configureIosPipControllerIfSupported(enabled: Bool) {
+        if #available(iOS 15.0, *),
+           AVPictureInPictureController.isPictureInPictureSupported() {
+            if !enabled {
+                stopIosPipIfActive()
+                if let pip = pipControllerObj as? AVPictureInPictureController {
+                    pip.canStartPictureInPictureAutomaticallyFromInline = false
+                }
+                pipControllerObj = nil
+                return
+            }
+            guard let sourceView = window?.rootViewController?.view else { return }
+            if pipControllerObj == nil {
+                let pipVideoVC = AVPictureInPictureVideoCallViewController()
+                pipVideoVC.preferredContentSize = CGSize(width: 180, height: 320)
+                let contentSource = AVPictureInPictureController.ContentSource(
+                    activeVideoCallSourceView: sourceView,
+                    contentViewController: pipVideoVC
+                )
+                let pip = AVPictureInPictureController(contentSource: contentSource)
+                pip.canStartPictureInPictureAutomaticallyFromInline = true
+                pip.delegate = self
+                pipControllerObj = pip
+            } else if let pip = pipControllerObj as? AVPictureInPictureController {
+                pip.canStartPictureInPictureAutomaticallyFromInline = true
+            }
+        }
+    }
+
+    @discardableResult
+    private func startIosPipIfNeeded(force: Bool = false) -> Bool {
+        guard force || isAutoPipEnabled else { return false }
+        if #available(iOS 15.0, *),
+           AVPictureInPictureController.isPictureInPictureSupported() {
+            configureIosPipControllerIfSupported(enabled: true)
+            if let pip = pipControllerObj as? AVPictureInPictureController,
+               !pip.isPictureInPictureActive {
+                pip.startPictureInPicture()
+                return true
+            }
+        }
+        return false
+    }
+
+    private func stopIosPipIfActive() {
+        if #available(iOS 15.0, *),
+           let pip = pipControllerObj as? AVPictureInPictureController,
+           pip.isPictureInPictureActive {
+            pip.stopPictureInPicture()
+        }
     }
 
     override func applicationWillTerminate(_ application: UIApplication) {
@@ -616,6 +717,28 @@ private let candidateTokenPrefKeys = [
 
         let screen = (dict["screen_name"] as? String) ?? (userInfo["screen_name"] as? String)
         let type = (dict["type"] as? String) ?? (userInfo["type"] as? String)
+        let signalType = (dict["signal_type"] as? String) ?? (userInfo["signal_type"] as? String)
+
+        let bgEndSignals: Set<String> = [
+            "endCall", "callEnded", "call_ended", "cancelCall", "callRejected",
+            "callCancelled", "call_cancelled", "callCanceled", "call_canceled",
+        ]
+        if bgEndSignals.contains(type ?? "") || bgEndSignals.contains(signalType ?? "") || bgEndSignals.contains(screen ?? "") {
+            let sidRaw = Self.stringValue(dict["sessionId"])
+                ?? Self.stringValue(dict["session_id"])
+                ?? Self.stringValue(dict["id"])
+                ?? Self.stringValue(userInfo["sessionId"])
+                ?? Self.stringValue(userInfo["session_id"])
+                ?? ""
+            if !sidRaw.isEmpty {
+                let uuid = Self.ensureValidUuid(sidRaw)
+                releaseCallKitManualAudio()
+                let endData = flutter_callkit_incoming.Data(id: uuid, nameCaller: "Call", handle: "FG Tracker", type: 0)
+                endData.appName = "FG Tracker"
+                SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(endData)
+                nativeEndCall(uuidString: uuid)
+            }
+        }
 
         var isWalkie = screen == "group_walkie" || screen == "walkie" || type == "WALKIE_INVITE" || type == "WALKIE_ADMIN_ALERT"
 
@@ -916,7 +1039,7 @@ private let candidateTokenPrefKeys = [
                   let parsed = (try? JSONSerialization.jsonObject(with: jsonData)) as? [String: Any] {
             extraDict.merge(parsed) { _, new in new }
         }
-        for key in ["callId", "call_id", "caller_id", "groupId", "group_id", "sessionId", "session_id", "callerId", "callerPhone", "caller_phone", "phone", "mobile"] {
+        for key in ["callId", "call_id", "caller_id", "groupId", "group_id", "sessionId", "session_id", "callerId", "callerPhone", "caller_phone", "phone", "mobile", "apiBaseUrl", "api_base_url", "callActionToken", "call_action_token", "userId", "user_id"] {
             if extraDict[key] == nil, let topVal = p[key] {
                 extraDict[key] = topVal
             }
@@ -960,11 +1083,33 @@ private let candidateTokenPrefKeys = [
             real.normalHandle = isPhone ? 1 : 0
             real.appName = "FG Tracker"
 
-            print("[AppDelegate] endCall push received for id=\(id) name=\(name), ending CallKit call")
-            SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
-            SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endAllCalls()
-            nativeEndCall(uuidString: id)
-            completion()
+            let hasLiveCall = CXCallController().callObserver.calls.contains {
+                $0.uuid.uuidString.caseInsensitiveCompare(id) == .orderedSame
+            }
+            print("[AppDelegate] endCall push received for id=\(id) name=\(name) hasLiveCall=\(hasLiveCall)")
+            if hasLiveCall {
+                SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
+                nativeEndCall(uuidString: id)
+                completion()
+            } else {
+                // iOS 13+ PushKit requirement: every .voIP push wakeup must report a CallKit call
+                // before finishing or the OS terminates the app and revokes VoIP pushes.
+                let provider = getNativeCallKitProvider(isVideo: isVideo)
+                if let uuid = UUID(uuidString: id) {
+                    let update = CXCallUpdate()
+                    update.remoteHandle = CXHandle(type: isPhone ? .phoneNumber : .generic, value: handleValue)
+                    update.localizedCallerName = name
+                    update.hasVideo = isVideo
+                    provider.reportNewIncomingCall(with: uuid, update: update) { _ in
+                        provider.reportCall(with: uuid, endedAt: Date(), reason: .remoteEnded)
+                        SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
+                        completion()
+                    }
+                } else {
+                    SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
+                    completion()
+                }
+            }
         } else {
             manualAudioRoute = nil
             currentCallIsVideo = isVideo
@@ -974,6 +1119,15 @@ private let candidateTokenPrefKeys = [
                 ?? ""
             if incomingCallId.isEmpty || incomingCallId == "null" {
                 incomingCallId = id
+            }
+            if let pushBase = Self.stringValue(extraDict["apiBaseUrl"]) ?? Self.stringValue(extraDict["api_base_url"]), !pushBase.isEmpty {
+                let cleanBase = pushBase.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+                callApiBaseUrls[incomingCallId] = cleanBase
+                callApiBaseUrls[id] = cleanBase
+            }
+            if let pushActionToken = Self.stringValue(extraDict["callActionToken"]) ?? Self.stringValue(extraDict["call_action_token"]), !pushActionToken.isEmpty {
+                callActionTokens[incomingCallId] = pushActionToken
+                callActionTokens[id] = pushActionToken
             }
             let callerIdInt = Int(
                 Self.stringValue(extraDict["callerId"])
@@ -1775,18 +1929,23 @@ private let candidateTokenPrefKeys = [
         }
 
         let token = Self.readAccessToken() ?? ""
+        let resolvedBase = resolveApiBaseUrl(for: callId)
+        let actionToken = resolveCallActionToken(for: callId)
 
         let path = callingStatusEndpoints[endpointIndex]
-        guard let url = URL(string: "\(apiBaseUrl)\(path)") else {
+        guard let url = URL(string: "\(resolvedBase)\(path)") else {
             return
         }
 
-        let bodyDict: [String: Any] = [
+        var bodyDict: [String: Any] = [
             "callId": callId,
             "remoteUserId": remoteUserId,
             "callerId": remoteUserId,
             "callingStatus": callingStatus
         ]
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            bodyDict["actionToken"] = actionToken
+        }
 
         guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict, options: []) else {
             return
@@ -1799,6 +1958,9 @@ private let candidateTokenPrefKeys = [
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            req.setValue(actionToken, forHTTPHeaderField: "X-Call-Action-Token")
         }
 
         let taskKey = UUID()
@@ -1858,8 +2020,10 @@ private let candidateTokenPrefKeys = [
         handledDeclineCallIds.insert(deDupeKey)
 
         let token = Self.readAccessToken()
+        let resolvedBase = resolveApiBaseUrl(for: cleanCallId)
+        let actionToken = resolveCallActionToken(for: cleanCallId)
 
-        var comps = URLComponents(string: "\(apiBaseUrl)/callRejected")
+        var comps = URLComponents(string: "\(resolvedBase)/callRejected")
         var items: [URLQueryItem] = []
         if !cleanCallId.isEmpty && cleanCallId != "null" {
             items.append(URLQueryItem(name: "callId", value: cleanCallId))
@@ -1875,6 +2039,9 @@ private let candidateTokenPrefKeys = [
         if let u = effectiveUserId, !u.isEmpty, u != "null" {
             items.append(URLQueryItem(name: "userId", value: u))
         }
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            items.append(URLQueryItem(name: "actionToken", value: actionToken))
+        }
         comps?.queryItems = items
 
         guard let url = comps?.url else {
@@ -1889,6 +2056,9 @@ private let candidateTokenPrefKeys = [
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let auth = token, !auth.isEmpty {
             req.setValue("Bearer \(auth)", forHTTPHeaderField: "Authorization")
+        }
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            req.setValue(actionToken, forHTTPHeaderField: "X-Call-Action-Token")
         }
 
         let taskKey = UUID()
@@ -2098,7 +2268,7 @@ private let candidateTokenPrefKeys = [
         update.localizedCallerName = callerName
         update.hasVideo = isVideo
         update.supportsDTMF = false
-        update.supportsHolding = false
+        update.supportsHolding = true
         update.supportsGrouping = false
         update.supportsUngrouping = false
 
@@ -2134,9 +2304,36 @@ private let candidateTokenPrefKeys = [
         }
     }
 
+    private func resolveApiBaseUrl(for callId: String? = nil) -> String {
+        if let cid = callId?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !cid.isEmpty,
+           let mapped = callApiBaseUrls[cid],
+           !mapped.isEmpty {
+            return mapped.hasSuffix("/api") ? mapped : "\(mapped)/api"
+        }
+        let defaults = UserDefaults.standard
+        for key in ["flutter.native_api_base_url", "native_api_base_url"] {
+            if let saved = defaults.string(forKey: key)?
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/ ")),
+               !saved.isEmpty {
+                return saved.hasSuffix("/api") ? saved : "\(saved)/api"
+            }
+        }
+        return apiBaseUrl
+    }
+
+    private func resolveCallActionToken(for callId: String? = nil) -> String? {
+        guard let cid = callId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !cid.isEmpty else {
+            return nil
+        }
+        return callActionTokens[cid]
+    }
+
     private func uploadVoipTokenViaApi(token: String) {
         guard !token.isEmpty else { return }
-        guard let url = URL(string: "\(apiBaseUrl)/update-voip-token") else { return }
+        let resolvedBase = resolveApiBaseUrl(for: nil)
+        guard let url = URL(string: "\(resolvedBase)/update-voip-token") else { return }
 
         var req = URLRequest(url: url, timeoutInterval: 10)
         req.httpMethod = "POST"
@@ -2368,5 +2565,16 @@ extension AppDelegate: CXProviderDelegate {
     func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
         print("[AppDelegate] native CXProvider didDeactivate audioSession")
         didDeactivateAudioSession(audioSession)
+    }
+}
+
+@available(iOS 15.0, *)
+extension AppDelegate: AVPictureInPictureControllerDelegate {
+    func pictureInPictureControllerDidStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
+        pipChannel?.invokeMethod("onPipChanged", arguments: true)
+    }
+
+    func pictureInPictureControllerDidStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
+        pipChannel?.invokeMethod("onPipChanged", arguments: false)
     }
 }

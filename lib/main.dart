@@ -223,6 +223,10 @@ Future<void> main() async {
   FacebookAppEvents().setAutoLogAppEventsEnabled(true);
   await FacebookAppEvents().setAdvertiserIdCollectionEnabled(true);
   final shared = await SharedPreferences.getInstance();
+  await shared.setString(
+    'native_api_base_url',
+    ConstRes.aBaseUrl.replaceAll(RegExp(r'/+$'), ''),
+  );
 
   var userId = shared.get(PrefConst.userId);
 

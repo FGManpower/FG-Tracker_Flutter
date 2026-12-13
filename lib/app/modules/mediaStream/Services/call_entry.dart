@@ -107,6 +107,7 @@ class CallEndInfo {
     required this.name,
     this.avatar,
     required this.isVideo,
+    this.callId,
   });
 
   final CallEndOutcome outcome;
@@ -114,6 +115,7 @@ class CallEndInfo {
   final String name;
   final String? avatar;
   final bool isVideo;
+  final String? callId;
 }
 
 /// Outcome of a `callRejected` / `callStatus: rejected`: busy when the

@@ -31,7 +31,7 @@ const String kCallDialToneAsset = 'assets/music/call_dialing_tone.wav';
 
 /// iOS: report outgoing calls to CallKit (BUG-CALL-12). Disabled to prevent
 /// CallKit from auto-terminating outgoing WebRTC calls when callee answers.
-const bool kReportOutgoingCallsToCallKit = false;
+const bool kReportOutgoingCallsToCallKit = true;
 
 /// Side effects of a 1:1 call outside WebRTC and the socket: device (wakelock,
 /// proximity, ringtone, foreground service), CallKit, audio route, tracking.

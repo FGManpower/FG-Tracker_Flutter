@@ -55,7 +55,7 @@
         android:usesCleartextTraffic="true"
         android:requestLegacyExternalStorage="true"
         android:enableOnBackInvokedCallback="true"
-        android:allowAudioPlaybackCapture="false"
+        android:allowAudioPlaybackCapture="true"
         android:allowBackup="false"
         android:fullBackupContent="false"
         tools:targetApi="31">
