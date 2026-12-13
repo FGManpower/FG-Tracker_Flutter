@@ -31,8 +31,10 @@ class ConnectedMemberCandidate {
 
   String get userId => user.userId?.toString() ?? '';
 
-  String get displayName =>
-      (user.name?.trim().isNotEmpty == true) ? user.name!.trim() : userId;
+  String get displayName {
+    final String? trimmed = user.name?.trim();
+    return (trimmed != null && trimmed.isNotEmpty) ? trimmed : userId;
+  }
 
   String get phone => user.mobileNo ?? '';
 
@@ -273,7 +275,7 @@ class ConnectedMembersHelper {
     final Map<String, ConnectedMemberCandidate> byId =
         <String, ConnectedMemberCandidate>{};
 
-    if (me.isEmpty || _cachedOwnerUserId == me) {
+    if (_cachedOwnerUserId == me) {
       for (final c in _cachedCandidates) {
         if (c.userId.isNotEmpty) {
           byId[c.userId] = c;
@@ -307,8 +309,9 @@ class ConnectedMembersHelper {
       }
     } catch (_) {}
 
-    if (NewChatController.cachedMatched.isNotEmpty) {
-      addSavedUsers(NewChatController.cachedMatched);
+    final List<UserListData>? cachedMatched = NewChatController.cachedMatched;
+    if (cachedMatched != null && cachedMatched.isNotEmpty) {
+      addSavedUsers(cachedMatched);
     }
 
     return _filterExcludedAndSort(
@@ -447,9 +450,10 @@ class ConnectedMembersHelper {
     final UserProfileListRes allUsersRes = await allUsersFuture;
     final List<UserListData> diskCachedContacts = await diskContactsFuture;
 
+    final List<UserListData>? cachedMatched = NewChatController.cachedMatched;
     final List<UserListData> inMemorySavedContacts = <UserListData>[
       ...diskCachedContacts,
-      ...NewChatController.cachedMatched,
+      if (cachedMatched != null) ...cachedMatched,
       if (Get.isRegistered<ContactController>())
         ...ContactController.instance.allUserProfileData,
     ];
@@ -466,10 +470,9 @@ class ConnectedMembersHelper {
       cachedSavedContacts: inMemorySavedContacts,
     );
 
-    if (remoteFailures == 3 &&
-        unfiltered.isEmpty &&
-        firstRemoteError != null) {
-      throw firstRemoteError!;
+    final Object? remoteErr = firstRemoteError;
+    if (remoteFailures == 3 && unfiltered.isEmpty && remoteErr != null) {
+      throw remoteErr;
     }
 
     _lastContactPermissionGranted = contactResult.permissionGranted;
