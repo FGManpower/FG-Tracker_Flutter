@@ -16,6 +16,7 @@ import 'package:fgtracker/app/modules/call/Controller/contact_controller.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:flutter/material.dart' show BuildContext;
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
+import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_entry.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
@@ -178,7 +179,7 @@ void setupCallKitHandlers() {
       final String effectiveGroupId =
           (extra['groupId'] ?? extra['group_id'] ?? '').toString();
       if (effectiveCallId.isNotEmpty && effectiveGroupId.isNotEmpty) {
-        Socket_GroupCallService.instance
+        await Socket_GroupCallService.instance
             .rejectGroupCall(effectiveCallId, effectiveGroupId);
       }
       return;
@@ -229,7 +230,9 @@ void setupCallKitHandlers() {
     final CallingController? live = _liveCall();
     if (live != null) {
       live.setMutedFromSystem(muted);
+      return;
     }
+    _liveGroupCall()?.setMutedFromSystem(muted);
   };
 
   CallKitService.onRecentsCallback = (String handle, bool isVideo) async {
@@ -285,6 +288,16 @@ void setupCallKitHandlers() {
         final CallingController? live = _liveCall();
         if (live != null) {
           live.setMutedFromSystem(muted);
+        } else {
+          _liveGroupCall()?.setMutedFromSystem(muted);
+        }
+      } else if (call.method == 'onCallKitHoldChanged') {
+        final bool held = call.arguments?['held'] == true;
+        final CallingController? live = _liveCall();
+        if (live != null) {
+          live.setOnHoldFromSystem(held);
+        } else {
+          _liveGroupCall()?.setOnHoldFromSystem(held);
         }
       }
       return null;
@@ -305,21 +318,41 @@ void setupCallKitHandlers() {
 
   // Hang-up push for the live call (its socket `callEnded` may be lost).
   callKit.onRemoteEndPush = (String sessionId, String callId) {
-    _liveCall()?.onRemoteEndHint(sessionId: sessionId, callId: callId);
+    final CallingController? live = _liveCall();
+    if (live != null) {
+      live.onRemoteEndHint(sessionId: sessionId, callId: callId);
+    } else {
+      _liveGroupCall()?.onRemoteEndHint(sessionId: sessionId, callId: callId);
+    }
   };
 
   // Second call while in a call: waiting banner, not the system UI.
-  callKit.isInCall = () => _liveCall() != null;
+  callKit.isInCall = () => _liveCall() != null || _liveGroupCall() != null;
   callKit.onCallWaiting = (Map<String, dynamic> data) {
-    _liveCall()?.showWaitingCall(data);
+    final CallingController? live = _liveCall();
+    if (live != null) {
+      live.showWaitingCall(data);
+    } else {
+      _liveGroupCall()?.showWaitingCall(data);
+    }
   };
 
   // Lock screen / CallKit / headset mute and hold (BUG-CALL-12).
   callKit.onMuteChanged = (String id, bool muted) {
-    _liveCall()?.setMutedFromSystem(muted);
+    final CallingController? live = _liveCall();
+    if (live != null) {
+      live.setMutedFromSystem(muted);
+    } else {
+      _liveGroupCall()?.setMutedFromSystem(muted);
+    }
   };
   callKit.onHoldChanged = (String id, bool held) {
-    _liveCall()?.setOnHoldFromSystem(held);
+    final CallingController? live = _liveCall();
+    if (live != null) {
+      live.setOnHoldFromSystem(held);
+    } else {
+      _liveGroupCall()?.setOnHoldFromSystem(held);
+    }
   };
 
   // "Call back" on the missed-call notification.
@@ -347,6 +380,13 @@ CallingController? _liveCall() {
   return c.isCallLive ? c : null;
 }
 
+/// The live group call, if any.
+GroupCallingController? _liveGroupCall() {
+  if (!Get.isRegistered<GroupCallingController>()) return null;
+  final GroupCallingController g = Get.find<GroupCallingController>();
+  return g.isCallLive ? g : null;
+}
+
 /// "End" pressed in the system call UI (iOS CallKit, Android call
 /// notification).
 ///
@@ -359,6 +399,45 @@ Future<void> handleSystemEndCall({
   String? uuid,
   Map<String, dynamic> extra = const <String, dynamic>{},
 }) async {
+  final bool isGroup = _isGroupCall(extra) || _liveGroupCall() != null;
+  if (isGroup) {
+    final GroupCallingController? gCtrl = _liveGroupCall();
+    if (gCtrl != null) {
+      final Set<String> gIds = <String>{
+        callId,
+        if (uuid != null) uuid,
+        extra['sessionId']?.toString() ?? '',
+        extra['session_id']?.toString() ?? '',
+        gCtrl.callId?.toString() ?? '',
+      }..removeWhere((String id) => id.isEmpty || id == 'null');
+
+      if (extra['direction'] == 'outgoing' && gCtrl.isCallLive) {
+        log('[CALL] system End ignored: active outgoing group call');
+        return;
+      }
+      if (gIds.any(CallKitService.isAudioHandoverActive)) {
+        log('[CALL] system End ignored: audio handover of group call');
+        return;
+      }
+      await gCtrl.endCall();
+      return;
+    }
+
+    final String effectiveCallId = (callId.isNotEmpty
+            ? callId
+            : (extra['callId'] ?? extra['call_id'] ?? ''))
+        .toString();
+    final String effectiveGroupId =
+        (extra['groupId'] ?? extra['group_id'] ?? '').toString();
+    if (effectiveCallId.isNotEmpty && effectiveGroupId.isNotEmpty) {
+      await Socket_GroupCallService.instance
+          .rejectGroupCall(effectiveCallId, effectiveGroupId);
+    } else if (effectiveCallId.isNotEmpty) {
+      await rejectCallViaRest(effectiveCallId);
+    }
+    return;
+  }
+
   if (!Get.isRegistered<CallingController>()) {
     final String resolvedCallerId = (extra['callerId'] ??
             extra['caller_id'] ??

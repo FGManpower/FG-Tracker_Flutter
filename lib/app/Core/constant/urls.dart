@@ -180,4 +180,10 @@ class Urls {
   static const String callPrivacy = '${ConstRes.aBaseUrl}calls/privacy';
   static String callFeedback(String callId) =>
       '${ConstRes.aBaseUrl}calls/$callId/feedback';
+
+  // Ongoing & Scheduled Group Calls
+  static const String activeGroupCalls = '${ConstRes.aBaseUrl}calls/active';
+  static const String scheduledCalls = '${ConstRes.aBaseUrl}calls/scheduled';
+  static String cancelScheduledCall(dynamic scheduleId) =>
+      '${ConstRes.aBaseUrl}calls/scheduled/$scheduleId';
 }

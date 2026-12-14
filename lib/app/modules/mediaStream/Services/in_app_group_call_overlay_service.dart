@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -256,15 +257,9 @@ class _FloatingGroupCallBubbleState extends State<_FloatingGroupCallBubble> {
                             );
                           }),
                         ),
-                        // Speaker Button
+                        // Audio route / Speaker Button
                         GestureDetector(
-                          onTap: () {
-                            final current = widget.controller.audioRouteController.currentRoute.value;
-                            final next = current == CallAudioRoute.speaker
-                                ? CallAudioRoute.earpiece
-                                : CallAudioRoute.speaker;
-                            widget.controller.audioRouteController.selectRoute(next);
-                          },
+                          onTap: () => widget.controller.openAudioRoutePicker(context),
                           child: Obx(() {
                             final isSpeaker = widget.controller.audioRouteController.currentRoute.value == CallAudioRoute.speaker;
                             return Container(
@@ -314,12 +309,46 @@ class _FloatingGroupCallBubbleState extends State<_FloatingGroupCallBubble> {
   Widget _buildMediaContent() {
     return Obx(() {
       final c = widget.controller;
-      final bool isVideoActive = c.isVideo && c.isVideoOn.value;
+      c.participantsUiTick.value;
 
-      if (isVideoActive && c.localRenderer.srcObject != null) {
+      // 1. Prefer active remote screen sharer or active speaker with video
+      RTCVideoRenderer? chosenRenderer;
+      bool mirrorChosen = false;
+      final svc = Socket_GroupCallService.instance;
+
+      for (final p in c.activeParticipants) {
+        if (p.isLocal) continue;
+        final r = svc.remoteRenderers[p.userId] ?? p.renderer;
+        final hasVid = r != null &&
+            r.textureId != null &&
+            r.srcObject != null &&
+            (r.srcObject!.getVideoTracks().firstOrNull?.enabled == true);
+        if (!hasVid) continue;
+        final bool isPreferred = c.isUserScreenSharing(p.userId) ||
+            c.activeSpeakerId.value == p.userId ||
+            p.isVideoOn.value;
+        if (isPreferred) {
+          chosenRenderer = r;
+          mirrorChosen = false;
+          if (c.isUserScreenSharing(p.userId) || c.activeSpeakerId.value == p.userId) {
+            break;
+          }
+        }
+      }
+
+      // 2. Fallback to local camera if active
+      if (chosenRenderer == null &&
+          c.isVideo &&
+          c.isVideoOn.value &&
+          c.localRenderer.srcObject != null) {
+        chosenRenderer = c.localRenderer;
+        mirrorChosen = c.isFrontCamera.value && !c.isScreenSharing.value;
+      }
+
+      if (chosenRenderer != null) {
         return RTCVideoView(
-          c.localRenderer,
-          mirror: c.isFrontCamera.value,
+          chosenRenderer,
+          mirror: mirrorChosen,
           objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
         );
       }

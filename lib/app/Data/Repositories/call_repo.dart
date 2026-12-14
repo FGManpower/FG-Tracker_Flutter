@@ -357,4 +357,85 @@ class CallRepo {
       return <String, dynamic>{'status': false, 'message': e.toString()};
     }
   }
+
+  static Future<List<Map<String, dynamic>>> getActiveGroupCalls({
+    String? groupId,
+  }) async {
+    try {
+      final url = (groupId != null && groupId.isNotEmpty)
+          ? '${Urls.activeGroupCalls}?groupId=${Uri.encodeQueryComponent(groupId)}'
+          : Urls.activeGroupCalls;
+      final response = await HttpUtil().get(url);
+      if (response is Map && response['status'] == true && response['data'] is List) {
+        return (response['data'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return <Map<String, dynamic>>[];
+    } catch (e) {
+      return <Map<String, dynamic>>[];
+    }
+  }
+
+  static Future<Map<String, dynamic>> createScheduledCall({
+    String? groupId,
+    required String title,
+    String? description,
+    bool isVideo = false,
+    required DateTime scheduledAt,
+    List<String>? participantIds,
+  }) async {
+    try {
+      final response = await HttpUtil().Authpost(
+        Urls.scheduledCalls,
+        data: <String, dynamic>{
+          if (groupId != null && groupId.isNotEmpty) 'groupId': int.tryParse(groupId) ?? groupId,
+          'title': title.trim(),
+          if (description != null && description.trim().isNotEmpty)
+            'description': description.trim(),
+          'isVideo': isVideo,
+          'scheduledAt': scheduledAt.toUtc().toIso8601String(),
+          if (participantIds != null && participantIds.isNotEmpty)
+            'participantIds': participantIds,
+        },
+      );
+      if (response is Map) return Map<String, dynamic>.from(response);
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getScheduledCalls({
+    String? groupId,
+  }) async {
+    try {
+      final url = (groupId != null && groupId.isNotEmpty)
+          ? '${Urls.scheduledCalls}?groupId=${Uri.encodeQueryComponent(groupId)}'
+          : Urls.scheduledCalls;
+      final response = await HttpUtil().get(url);
+      if (response is Map && response['status'] == true && response['data'] is List) {
+        return (response['data'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return <Map<String, dynamic>>[];
+    } catch (_) {
+      return <Map<String, dynamic>>[];
+    }
+  }
+
+  static Future<Map<String, dynamic>> cancelScheduledCall(dynamic scheduleId) async {
+    try {
+      final response = await HttpUtil().Authdelete(
+        Urls.cancelScheduledCall(scheduleId),
+      );
+      if (response is Map) return Map<String, dynamic>.from(response);
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
 }

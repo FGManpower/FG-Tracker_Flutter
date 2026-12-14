@@ -382,26 +382,16 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
 
   Future<void> _initiateGroupCall(GroupProfileData data,
       {required bool isVideo}) async {
-    if (!GroupCallService.isGroupCallEnabled) {
-      GroupCallService.showComingSoon();
-      return;
-    }
-    try {
-      Get.toNamed(
-        Routes.groupCallingScreen,
-        arguments: {
-          "groupId": chatController.groupId.toString(),
-          "groupName": data.group?.groupName ?? appL10n.groupInfo_unknownGroup,
-          "groupProfile": data.group?.groupProfile ?? "",
-          "isVideo": isVideo,
-          "memberCount": data.membersSummary?.totalMembers ?? 0,
-          "callType": "outgoing",
-        },
-      );
-    } catch (e) {
-      Get.snackbar(appL10n.common_error, appL10n.groupInfo_groupCallFailed,
-          backgroundColor: Colors.red, colorText: Colors.white);
-    }
+    final BuildContext? ctx = Get.context;
+    if (ctx == null) return;
+    await GroupCallService.instance.startGroupCall(
+      ctx,
+      groupId: chatController.groupId.toString(),
+      groupName: data.group?.groupName ?? appL10n.groupInfo_unknownGroup,
+      groupProfile: data.group?.groupProfile ?? "",
+      isVideo: isVideo,
+      memberCount: data.membersSummary?.totalMembers ?? 0,
+    );
   }
 
   Widget _buildQuickActions(GroupProfileData data) {

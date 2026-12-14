@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Model/GroupRes.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
+import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +60,50 @@ class _CallGroupsTabState extends State<CallGroupsTab>
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 90.h),
           children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: 10.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => showDirectGroupCallPicker(context),
+                      icon: const Icon(Icons.group_add_rounded, size: 18),
+                      label: const Text('New Group Call'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF4818F0),
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color: const Color(0xFF4818F0).withValues(alpha: 0.25),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 10.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => showScheduleCallSheet(context),
+                      icon: const Icon(Icons.event_available_rounded, size: 18),
+                      label: const Text('Scheduled Calls'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF4818F0),
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color: const Color(0xFF4818F0).withValues(alpha: 0.25),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 10.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -104,32 +149,16 @@ Future<void> _initiateGroupCall({
   required dynamic group,
   required bool isVideo,
 }) async {
-  if (!GroupCallService.isGroupCallEnabled) {
-    GroupCallService.showComingSoon();
-    return;
-  }
-  try {
-    Get.toNamed(
-      Routes.groupCallingScreen,
-      arguments: {
-        "groupId": group.id.toString(),
-        "groupName": group.groupName ?? appL10n.call_unknownGroup,
-        "groupProfile": group.groupProfile,
-        "isVideo": isVideo,
-        "memberCount": group.memberCount ?? 0,
-        "callType": "outgoing",
-      },
-    );
-  } catch (e) {
-    AppLog.d("Error initiating group call: $e");
-    Get.snackbar(
-      appL10n.common_error,
-      appL10n.call_groupCallStartFailed,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: Colors.red,
-      colorText: Colors.white,
-    );
-  }
+  final BuildContext? ctx = Get.context;
+  if (ctx == null) return;
+  await GroupCallService.instance.startGroupCall(
+    ctx,
+    groupId: group.id.toString(),
+    groupName: group.groupName ?? appL10n.call_unknownGroup,
+    groupProfile: group.groupProfile,
+    isVideo: isVideo,
+    memberCount: group.memberCount ?? 0,
+  );
 }
 
 class _GroupTile extends StatelessWidget {

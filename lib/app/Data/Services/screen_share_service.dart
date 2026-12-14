@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:get/get.dart';
+import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
@@ -42,12 +43,34 @@ class ScreenShareTaskHandler extends TaskHandler {
 
   void _redirectToCallingScreen() {
     if (Get.currentRoute != Routes.groupCallingScreen) {
-      Get.toNamed(Routes.groupCallingScreen);
+      if (Get.isRegistered<GroupCallingController>()) {
+        final ctrl = Get.find<GroupCallingController>();
+        if (ctrl.isMinimized.value) {
+          ctrl.isMinimized.value = false;
+        }
+        Get.toNamed(
+          Routes.groupCallingScreen,
+          arguments: ScreenShareForegroundService.lastCallArgs ??
+              {
+                'groupId': ctrl.groupId,
+                'groupName': ctrl.groupName,
+                'callId': ctrl.callId,
+                'isVideo': ctrl.isVideo,
+                'callType': 'ongoing',
+              },
+        );
+      } else if (ScreenShareForegroundService.lastCallArgs != null) {
+        Get.toNamed(
+          Routes.groupCallingScreen,
+          arguments: ScreenShareForegroundService.lastCallArgs,
+        );
+      }
     }
   }
 }
 
 class ScreenShareForegroundService {
+  static Map<String, dynamic>? lastCallArgs;
   static void init() {
     if (GetPlatform.isAndroid) {
       FlutterForegroundTask.init(

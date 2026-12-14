@@ -94,7 +94,7 @@ class GroupCallControls extends StatelessWidget {
                     : const Color(0xFF261D45),
                 iconColor: Colors.white,
                 onTap: () async {
-                  await controller.toggleSpeaker(context);
+                  await controller.openAudioRoutePicker(context);
                 },
               );
             }),

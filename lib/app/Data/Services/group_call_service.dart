@@ -13,7 +13,7 @@ class GroupCallService {
 
   /// Master switch for STARTING standalone outgoing group calls from Group Chat / tabs.
   /// Escalated 1-to-1 calls ("Add person") and explicit call links remain allowed.
-  static const bool isGroupCallEnabled = false;
+  static const bool isGroupCallEnabled = true;
 
   static bool _isTruthyFlag(dynamic val) =>
       val == true || val?.toString().trim().toLowerCase() == 'true';
@@ -82,6 +82,38 @@ class GroupCallService {
         "isVideo": perm.video,
         "memberCount": memberCount ?? 0,
         "callType": "outgoing",
+      },
+    );
+  }
+
+  /// P1: Direct Multi-Contact Group Calling (WhatsApp "New Group Call" without chat group).
+  Future<void> startDirectGroupCall(
+    BuildContext context, {
+    required List<String> participantIds,
+    required bool isVideo,
+    String? callName,
+  }) async {
+    if (!isGroupCallEnabled) {
+      showComingSoon();
+      return;
+    }
+    if (participantIds.isEmpty) return;
+
+    final CallPermResult perm =
+        await CallPermissionFlow().beforeCall(video: isVideo, incoming: false);
+    if (!perm.proceed) return;
+
+    Get.toNamed(
+      Routes.groupCallingScreen,
+      arguments: {
+        "groupId": "",
+        "groupName": (callName != null && callName.trim().isNotEmpty)
+            ? callName.trim()
+            : "Group Call (${participantIds.length + 1})",
+        "isVideo": perm.video,
+        "memberCount": participantIds.length + 1,
+        "callType": "direct",
+        "participantIds": participantIds,
       },
     );
   }

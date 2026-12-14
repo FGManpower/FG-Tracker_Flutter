@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
@@ -152,9 +153,40 @@ class CallPlatform {
   Future<void> callEndedCleanup(String sessionId, {String? type}) =>
       callEnded(sessionId, type: type);
 
+  /// Plays a transient one-shot tone (waiting beep / call end / busy) even
+  /// after [stopRingtone] silenced dial/ringback loops.
+  Future<void> _playOneShotAsset(
+    String asset, {
+    double volume = 0.7,
+  }) async {
+    if (_isMobilePlatform) {
+      try {
+        _player ??= AudioPlayer();
+        await _player!.stop();
+        await _player!.setAsset(asset);
+        await _player!.setLoopMode(LoopMode.off);
+        await _player!.setVolume(volume);
+        await _player!.play();
+        return;
+      } catch (e) {
+        if (kDebugMode) {
+          log('[CallPlatform] one-shot AudioPlayer error: $e');
+        }
+      }
+    }
+    try {
+      FlutterRingtonePlayer().play(
+        asAlarm: false,
+        fromAsset: asset,
+        looping: false,
+        volume: volume,
+      );
+    } catch (_) {}
+  }
+
   /// One-shot tone (end / busy). Never loops.
   void playTone(String asset) {
-    _playAssetWithPlayer(asset, loop: false, volume: 0.7);
+    unawaited(_playOneShotAsset(asset, volume: 0.7).catchError((_) {}));
   }
 
   Future<void> reportOutgoingToCallKit({

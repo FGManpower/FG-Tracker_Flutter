@@ -12,7 +12,6 @@ class GroupCallBinding extends Bindings {
     }
     Get.put<GroupCallingController>(
       GroupCallingController(),
-      permanent: true,
     );
   }
 }

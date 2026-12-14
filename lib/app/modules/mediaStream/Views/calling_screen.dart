@@ -102,6 +102,13 @@ class CallingScreen extends StatelessWidget {
         if (c.isOnHold.value) (appL10n.call_onHold, Icons.pause_rounded),
         if (c.isRemoteOnHold.value)
           (appL10n.call_remoteOnHold, Icons.pause_circle_outline_rounded),
+        if (c.isWaitingVideoUpgradeConsent.value)
+          (
+            appL10n.call_videoUpgradeRequestTitle(
+              name.isEmpty ? appL10n.call_someone : name,
+            ),
+            Icons.videocam_rounded,
+          ),
         if (c.remoteMicMuted.value)
           (
             appL10n.call_remoteMuted(name.isEmpty ? appL10n.call_someone : name),
@@ -530,6 +537,21 @@ class CallingScreen extends StatelessWidget {
                 : Center(child: _callKindPill(context, onDark: onDark)),
           ),
           if (connected) ...[
+            Obx(
+              () => _topBarButton(
+                key: const ValueKey<String>('call_hold_toggle'),
+                icon: c.isOnHold.value
+                    ? Icons.play_arrow_rounded
+                    : Icons.pause_rounded,
+                label: c.isOnHold.value ? 'Resume' : 'Hold',
+                onDark: onDark,
+                onTap: () {
+                  c.toggleHold();
+                  c.showControlsTemporarily();
+                },
+              ),
+            ),
+            SizedBox(width: 6.w),
             _topBarButton(
               key: const ValueKey<String>('call_add_participant'),
               icon: Icons.person_add_alt_1_rounded,
@@ -540,7 +562,14 @@ class CallingScreen extends StatelessWidget {
             SizedBox(width: 8.w),
           ],
           if (isVideo && connected)
-            _shareTopButton(context, c)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _signalDots(c),
+                SizedBox(width: 6.w),
+                _shareTopButton(context, c),
+              ],
+            )
           else if (!isVideo)
             SizedBox(
               width: 44.r,
@@ -1557,7 +1586,7 @@ class CallingScreen extends StatelessWidget {
     double size = 52,
   }) {
     return Obx(() {
-      final bool busy = _busy(c);
+      final bool busy = _busy(c) || c.isWaitingVideoUpgradeConsent.value;
       final bool connected = isCallConnected(c);
       final bool blocked = _blocked(c) || !connected;
 

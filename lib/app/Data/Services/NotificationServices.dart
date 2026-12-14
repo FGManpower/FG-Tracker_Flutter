@@ -1421,10 +1421,14 @@ class firebaseNotificationServices {
           return;
         }
 
-        // If user is already in active group call, suppress 1:1 incoming full screen
-        if (Get.isRegistered<GroupCallingController>() && Get.find<GroupCallingController>().isConnected) {
-          AppLog.d("📞 User is in active group call, suppressed 1:1 incoming full screen");
-          return;
+        // If user is already in active group call, show cross-mode call waiting banner
+        if (Get.isRegistered<GroupCallingController>()) {
+          final groupLive = Get.find<GroupCallingController>();
+          if (!groupLive.isClosed && groupLive.isCallLive) {
+            AppLog.d("📞 User is in active group call, showing call waiting banner");
+            groupLive.showWaitingCall(callMap);
+            return;
+          }
         }
 
         final call = IncomingCallModel.fromMap(callMap);
@@ -1456,20 +1460,26 @@ class firebaseNotificationServices {
           return;
         }
 
-        // If user is already in another call, do not crash or replace
-        if (Get.isRegistered<CallingController>() && Get.find<CallingController>().isCallLive) {
-          AppLog.d("📞 User in 1:1 call, suppressed group incoming screen");
-          return;
-        }
-        if (Get.isRegistered<GroupCallingController>() && Get.find<GroupCallingController>().isConnected) {
-          AppLog.d("📞 User in active group call, suppressed new group incoming screen");
-          return;
-        }
-
         final rawCallData = message.data['callData'];
         final Map<dynamic, dynamic> data = (rawCallData is String)
             ? (jsonDecode(rawCallData) as Map<dynamic, dynamic>)
             : (rawCallData is Map ? rawCallData : message.data);
+
+        // If user is already in 1:1 call, show cross-mode waiting call banner
+        if (Get.isRegistered<CallingController>()) {
+          final live = Get.find<CallingController>();
+          if (live.isCallLive) {
+            AppLog.d("📞 User in 1:1 call, showing waiting call banner for group call");
+            live.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
+            return;
+          }
+        }
+        if (Get.isRegistered<GroupCallingController>() && Get.find<GroupCallingController>().isCallLive) {
+          final gLive = Get.find<GroupCallingController>();
+          AppLog.d("📞 User already in group call, showing waiting call banner");
+          gLive.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
+          return;
+        }
 
         final bool isEscalated =
             GroupCallService.isEscalatedCallData(data) ||
@@ -1729,13 +1739,31 @@ class firebaseNotificationServices {
       }
 
       if (message.data['screen_name'] == "incomingGroupCall") {
-        final callData = jsonDecode(message.data['callData']);
-        final originalCallId = callData['callId'].toString();
-        socket?.emit("CallingStatus", {
-          "callId": originalCallId,
-          "remoteUserId": int.tryParse(callData['callerId'].toString()) ?? 0,
-          "callingStatus": "Ringing",
-        });
+        try {
+          final rawData = message.data['callData'];
+          final Map<dynamic, dynamic> callData = rawData is String
+              ? Map<dynamic, dynamic>.from(jsonDecode(rawData) as Map)
+              : (rawData is Map
+                  ? Map<dynamic, dynamic>.from(rawData)
+                  : Map<dynamic, dynamic>.from(message.data));
+          final originalCallId = (callData['callId'] ?? callData['call_id'] ?? '').toString();
+          final callerUid = int.tryParse((callData['callerId'] ?? '').toString()) ?? 0;
+          if (socket != null && socket!.connected) {
+            socket?.emit("CallingStatus", {
+              "callId": originalCallId,
+              "remoteUserId": callerUid,
+              "callingStatus": "Ringing",
+            });
+          } else {
+            await CallRepo.updateCallingStatus(
+              callId: originalCallId,
+              callingStatus: 'Ringing',
+              remoteUserId: callerUid,
+            );
+          }
+        } catch (e) {
+          log('Group calling status error: $e');
+        }
       }
 
       if (message.data['screen_name'] == "missedCall") {

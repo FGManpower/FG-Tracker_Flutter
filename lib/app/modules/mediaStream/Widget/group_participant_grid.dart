@@ -185,19 +185,25 @@ class GroupParticipantGrid extends StatelessWidget {
       borderRadius: BorderRadius.circular(
         isFullScreen ? 0 : (isThumbnail ? 12.r : 16.r),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF141024),
-          borderRadius: BorderRadius.circular(
-            isFullScreen ? 0 : (isThumbnail ? 12.r : 16.r),
+      child: Obx(() {
+        final bool isSpeaking = participant.isSpeaking.value && !participant.isMuted.value;
+        final Border? activeBorder = sharing
+            ? Border.all(color: const Color(0xFF7B61FF), width: 2.2)
+            : (isSpeaking
+                ? Border.all(color: const Color(0xFF25D366), width: 2.5)
+                : null);
+
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF141024),
+            borderRadius: BorderRadius.circular(
+              isFullScreen ? 0 : (isThumbnail ? 12.r : 16.r),
+            ),
+            border: activeBorder,
           ),
-          border: sharing
-              ? Border.all(color: const Color(0xFF7B61FF), width: 2)
-              : null,
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
             Obx(() {
               // 1. Force UI rebuild when new WebRTC streams attach to peers
               final c = _groupController;
@@ -269,7 +275,7 @@ class GroupParticipantGrid extends StatelessWidget {
             if (!isPinned &&
                 !isFullScreen &&
                 !isThumbnail &&
-                isVideoMode == true)
+                (isVideoMode || sharing || participant.isVideoOn.value || participants.length >= 2))
               Positioned(
                 top: 10.h,
                 right: 10.w,
@@ -281,8 +287,7 @@ class GroupParticipantGrid extends StatelessWidget {
 
             if (isPinned &&
                 !isFullScreen &&
-                !isThumbnail &&
-                isVideoMode == true)
+                !isThumbnail)
               Positioned(
                 right: 12.w,
                 bottom: 12.h,
@@ -352,21 +357,47 @@ class GroupParticipantGrid extends StatelessWidget {
                 right: 12.w,
                 bottom: isPinned ? 52.h : 12.h,
                 child: Obx(() {
-                  if (!participant.isMuted.value) return const SizedBox.shrink();
-                  return Container(
-                    padding: EdgeInsets.all(5.r),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEA4335).withOpacity(0.85),
-                      shape: BoxShape.circle,
-                    ),
-                    child:
-                    Icon(Icons.mic_off_rounded, color: Colors.white, size: 13.sp),
+                  final bool muted = participant.isMuted.value;
+                  final bool raised = participant.handRaised.value;
+                  if (!muted && !raised) return const SizedBox.shrink();
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (raised)
+                        Container(
+                          margin: EdgeInsets.only(right: muted ? 6.w : 0),
+                          padding: EdgeInsets.all(5.r),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFB020).withOpacity(0.9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.front_hand_rounded,
+                            color: Colors.black,
+                            size: 13.sp,
+                          ),
+                        ),
+                      if (muted)
+                        Container(
+                          padding: EdgeInsets.all(5.r),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEA4335).withOpacity(0.85),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.mic_off_rounded,
+                            color: Colors.white,
+                            size: 13.sp,
+                          ),
+                        ),
+                    ],
                   );
                 }),
               ),
           ],
         ),
-      ),
+        );
+      }),
     );
 
     if (isThumbnail) {
@@ -456,9 +487,12 @@ class GroupParticipantGrid extends StatelessWidget {
         required bool isFullScreen,
         bool isThumbnail = false,
       }) {
-    final imageUrl = Utility.isNullEmptyOrFalse(participant.profileImage)
+    final rawImg = (participant.profileImage ?? '').trim();
+    final imageUrl = Utility.isNullEmptyOrFalse(rawImg)
         ? MyAppTheme.ProfilenotFoundImg
-        : ConstRes.aImageBaseUrl + (participant.profileImage ?? '');
+        : (rawImg.startsWith('http://') || rawImg.startsWith('https://')
+            ? rawImg
+            : ConstRes.aImageBaseUrl + rawImg);
     return Stack(
       fit: StackFit.expand,
       children: [

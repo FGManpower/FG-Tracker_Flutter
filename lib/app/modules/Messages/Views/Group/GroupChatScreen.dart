@@ -22,6 +22,7 @@ import '../../../../Core/constant/pref_res.dart';
 import '../../../../Core/util/message_preview_builder.dart';
 import '../../../../Core/values/global.dart';
 import '../../../../Data/Services/group_call_service.dart';
+import '../../../call/widget/group_call_parity_sheets.dart';
 import '../ContactPickerPage.dart';
 import '../LocationPickerPage.dart';
 
@@ -60,6 +61,74 @@ class GroupChatScreen extends GetView<GroupMessageController> {
         bottom: false,
         child: Column(
           children: [
+            Obx(() {
+              final activeCall = controller.activeGroupCallBanner.value;
+              if (activeCall == null || controller.removedFromGroup.value) {
+                return const SizedBox.shrink();
+              }
+              final bool isVid = activeCall['isVideo'] == true;
+              final int count =
+                  int.tryParse(activeCall['participantCount']?.toString() ?? '') ?? 1;
+              return Container(
+                width: double.infinity,
+                color: const Color(0xFF16A34A),
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                child: Row(
+                  children: [
+                    Icon(
+                      isVid ? Icons.videocam_rounded : Icons.call_rounded,
+                      color: Colors.white,
+                      size: 18.sp,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        '${isVid ? "Video" : "Voice"} call in progress · $count joined',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF16A34A),
+                        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+                        minimumSize: Size(0, 28.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                      ),
+                      onPressed: () {
+                        Get.toNamed(
+                          Routes.groupCallingScreen,
+                          arguments: {
+                            "groupId": controller.groupId.toString(),
+                            "groupName": controller.groupName.value.isEmpty
+                                ? "Group Call"
+                                : controller.groupName.value,
+                            "groupProfile": controller.groupImage,
+                            "callerId": activeCall['callerId']?.toString() ?? "",
+                            "callerName": activeCall['callerName']?.toString() ?? "",
+                            "isVideo": isVid,
+                            "callId": activeCall['callId']?.toString() ?? "",
+                            "callType": "incoming",
+                          },
+                        );
+                      },
+                      child: const Text(
+                        'Join',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
             Obx(() {
               final pinned = controller.pinnedMessage.value;
               if (pinned == null || !controller.showPinnedBanner.value) {
@@ -437,34 +506,18 @@ class GroupChatScreen extends GetView<GroupMessageController> {
   Future<void> _initiateGroupCall({
     required bool isVideo,
   }) async {
-    if (!GroupCallService.isGroupCallEnabled) {
-      GroupCallService.showComingSoon();
-      return;
-    }
-    try {
-      Get.toNamed(
-        Routes.groupCallingScreen,
-        arguments: {
-          "groupId": controller.groupId.toString(),
-          "groupName": controller.groupName.isEmpty
-              ? appL10n.groupInfo_unknownGroup
-              : controller.groupName,
-          "groupProfile": controller.groupImage,
-          "isVideo": isVideo,
-          "memberCount": controller.groupMembers.length,
-          "callType": "outgoing",
-        },
-      );
-    } catch (e) {
-      AppLog.d("Error initiating group call: $e");
-      Get.snackbar(
-        appL10n.common_error,
-        appL10n.groupInfo_groupCallFailed,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
+    final BuildContext? ctx = Get.context;
+    if (ctx == null) return;
+    await GroupCallService.instance.startGroupCall(
+      ctx,
+      groupId: controller.groupId.toString(),
+      groupName: controller.groupName.value.isEmpty
+          ? appL10n.groupInfo_unknownGroup
+          : controller.groupName.value,
+      groupProfile: controller.groupImage,
+      isVideo: isVideo,
+      memberCount: controller.groupMembers.length,
+    );
   }
 
   Widget _buildNormalAppBar(BuildContext context) {
@@ -646,6 +699,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                       groupId: controller.groupId.toString(),
                       currentImage: controller.groupImage,
                     );
+                  } else if (value == 2) {
+                    showScheduleCallSheet(
+                      context,
+                      groupId: controller.groupId.toString(),
+                      groupName: controller.groupName.value,
+                    );
                   }
                 },
                 itemBuilder: (context) {
@@ -655,6 +714,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                       icon: Icons.search,
                       iconColor: const Color(0xFF5045B9),
                       title: context.l10n.chat_searchMessages,
+                    ),
+                    _buildPopupMenuItem(
+                      value: 2,
+                      icon: Icons.event_available_rounded,
+                      iconColor: const Color(0xFF5045B9),
+                      title: "Schedule Call",
                     ),
                     if (controller.isCreator.value) ...[
                       _buildPopupMenuItem(

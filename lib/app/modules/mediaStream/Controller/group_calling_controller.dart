@@ -4,11 +4,15 @@ import 'dart:io';
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
+import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
+import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_SignallingService.dart';
+import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/Data/Services/screen_share_service.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
+import 'package:fgtracker/app/modules/mediaStream/Services/call_end_probe.dart';
 import 'package:fgtracker/app/modules/mediaStream/Widget/groupCallMore_Sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc;
@@ -45,17 +49,38 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   int totalMemberCount = 0;
   String callType = "outgoing";
   bool isEscalated = false;
+  bool isDirectGroupCall = false;
+  List<String> directParticipantIds = <String>[];
   String? callId;
   String? callerId;
+  bool _initialMuted = false;
+  bool _ending = false;
+  bool _wasMutedBeforeHold = false;
 
   RxString callStatus = "Calling...".obs;
   Timer? callTimer;
+  Timer? _statsTimer;
+  CallEndProbe? _endProbe;
   RxInt callDurationSeconds = 0.obs;
 
   RxBool isAudioOn = true.obs;
   RxBool isVideoOn = true.obs;
   RxBool isFrontCamera = true.obs;
+  RxBool isOnHold = false.obs;
+  RxBool isHandRaised = false.obs;
+  RxBool isPoorConnection = false.obs;
+  RxString activeSpeakerId = "".obs;
+  final RxList<Map<String, dynamic>> activeReactions = <Map<String, dynamic>>[].obs;
+  final Rxn<Map<String, dynamic>> waitingCall = Rxn<Map<String, dynamic>>();
   final RxBool isMinimized = false.obs;
+
+  bool get isCallLive =>
+      !isClosed && !_ending && callStatus.value.toLowerCase() != "ended";
+
+  bool get isHost {
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    return myId.isNotEmpty && (callerId == myId || callType == "outgoing" || callType == "direct");
+  }
 
   bool get isConnected =>
       callTimer != null ||
@@ -127,70 +152,112 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
 
     _initData();
+    if (args.isNotEmpty) {
+      ScreenShareForegroundService.lastCallArgs = Map<String, dynamic>.from(args);
+    }
     WidgetsBinding.instance.addObserver(this);
     WakelockPlus.enable();
     resetControlsTimer();
     _bindServiceCallbacks();
 
+    unawaited(_startGroupCallAfterPermissions());
+  }
+
+  Future<void> _startGroupCallAfterPermissions() async {
+    final perm = await CallPermissionFlow()
+        .beforeCall(video: isVideo, incoming: callType == "incoming");
+    if (isClosed || _ending) return;
+    if (!perm.proceed) {
+      if (callType == "incoming" && callId != null && callId!.isNotEmpty) {
+        unawaited(Socket_GroupCallService.instance.rejectGroupCall(callId!, groupId));
+      }
+      Get.back();
+      return;
+    }
+    if (!perm.video && isVideo) {
+      isVideo = false;
+      isVideoOn.value = false;
+    }
+
     final svc = Socket_GroupCallService.instance;
+    final myName = Global.storageServices.get(PrefConst.userName)?.toString() ?? "User";
+    final myImage = Global.storageServices.get(PrefConst.profileImage)?.toString() ?? "";
 
-    if (callType == "outgoing" && !isEscalated) {
+    if (callType == "direct" && directParticipantIds.isNotEmpty) {
       _playSound();
-      final myName = Global.storageServices.get(PrefConst.userName) ?? "User";
-      final myImage = Global.storageServices.get(PrefConst.profileImage)?.toString() ?? "";
-
-      svc.startGroupCall(
-        groupId: groupId,
-        isVideo: isVideo,
-        callerName: myName.toString(),
-        callerProfileImage: myImage,
-        onResponse: (success, generatedCallId, errorMessage) {
-          if (success) {
-            callId = generatedCallId;
-            callStatus.value = "Ringing...";
-          } else {
-            _stopSound();
-            Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
-            Get.back();
-          }
-        },
+      unawaited(
+        svc.startDirectGroupCall(
+          participantIds: directParticipantIds,
+          isVideo: isVideo,
+          callName: groupName,
+          onResponse: (success, generatedCallId, generatedGroupId, errorMessage) {
+            if (success) {
+              callId = generatedCallId;
+              if (generatedGroupId != null && generatedGroupId.isNotEmpty) {
+                groupId = generatedGroupId;
+              }
+              callStatus.value = "Ringing...";
+            } else {
+              _stopSound();
+              Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
+              Get.back();
+            }
+          },
+        ),
+      );
+    } else if (callType == "outgoing" && !isEscalated) {
+      _playSound();
+      unawaited(
+        svc.startGroupCall(
+          groupId: groupId,
+          isVideo: isVideo,
+          callerName: myName,
+          callerProfileImage: myImage,
+          onResponse: (success, generatedCallId, errorMessage) {
+            if (success) {
+              callId = generatedCallId;
+              callStatus.value = "Ringing...";
+            } else {
+              _stopSound();
+              Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
+              Get.back();
+            }
+          },
+        ),
       );
     } else {
       callStatus.value = isEscalated ? "Calling..." : "Connecting...";
       if (callId != null && callId!.isNotEmpty) {
-        svc.joinGroupCall(callId!, groupId, (success) {
-          if (!success) {
-            _stopSound();
-            Utils().fluttertoast(appL10n.call_sessionConnectFailed);
-            Get.back();
-          } else {
-            _syncParticipants();
-          }
-        });
+        unawaited(
+          svc.joinGroupCall(callId!, groupId, (success) {
+            if (!success) {
+              _stopSound();
+              Utils().fluttertoast(appL10n.call_sessionConnectFailed);
+              Get.back();
+            } else {
+              _syncParticipants();
+              if (_initialMuted) {
+                svc.emitMute(isMuted: true);
+              }
+            }
+          }),
+        );
       }
     }
 
-    CallPermissionFlow()
-        .beforeCall(video: isVideo, incoming: callType == "incoming")
-        .then((perm) {
-      if (!perm.proceed) {
-        Get.back();
-        return;
-      }
-      if (!perm.video && isVideo) {
-        isVideo = false;
-        isVideoOn.value = false;
-      }
-      _setupLocalMedia().then((_) async {
-        await Socket_GroupCallService.instance.onLocalStreamReady();
-      }).catchError((e) {
-        Utils().fluttertoast(appL10n.call_cameraMicRequired);
-        Get.back();
-      });
-    });
+    try {
+      await _setupLocalMedia();
+      await Socket_GroupCallService.instance.onLocalStreamReady();
+      _startStatsAndHealthLoop();
+    } catch (_) {
+      Utils().fluttertoast(appL10n.call_cameraMicRequired);
+      Get.back();
+    }
 
     final gid = groupId.isNotEmpty ? groupId : (args["groupId"]?.toString() ?? "");
-    if (gid.isNotEmpty && !(isEscalated && gid == callId)) {
+    if (gid.isNotEmpty &&
+        !gid.startsWith("direct_") &&
+        !(isEscalated && gid == callId)) {
       getGroupMembersData(gid);
     }
   }
@@ -222,6 +289,38 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       if (pinnedUserId.value == userId) pinnedUserId.value = null;
       if (fullScreenShareUserId.value == userId) closeFullScreenShare();
     };
+    svc.onReactionReceived = (data) {
+      final entry = {
+        'id': '${data['userId']}_${data['timestamp'] ?? DateTime.now().millisecondsSinceEpoch}',
+        'userId': data['userId']?.toString() ?? '',
+        'name': data['name']?.toString() ?? 'Someone',
+        'emoji': data['emoji']?.toString() ?? '',
+      };
+      activeReactions.add(entry);
+      Future.delayed(const Duration(seconds: 3), () {
+        activeReactions.removeWhere((r) => r['id'] == entry['id']);
+      });
+    };
+    svc.onHandRaiseChanged = (data) {
+      final uid = data['userId']?.toString();
+      final isRaised = data['isRaised'] == true;
+      if (uid != null && uid.isNotEmpty) {
+        final p = activeParticipants.firstWhereOrNull((e) => e.userId == uid);
+        if (p != null) p.handRaised.value = isRaised;
+        activeParticipants.refresh();
+      }
+    };
+    svc.onHostMutedAll = (mutedBy) {
+      if (isAudioOn.value) {
+        isAudioOn.value = false;
+        Socket_GroupCallService.instance.localStream
+            ?.getAudioTracks()
+            .forEach((t) => t.enabled = false);
+        activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isMuted.value = true;
+      }
+      Utils().fluttertoast('Muted by ${svc.getParticipantName(mutedBy)}');
+    };
+    svc.onCallWaitingReceived = (data) => showWaitingCall(data);
   }
 
   void _updateProximitySensor({bool forceDisable = false}) {
@@ -315,6 +414,16 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     totalMemberCount = safeArgs["memberCount"] ?? safeArgs["totalMemberCount"] ?? 0;
     callType = safeArgs["callType"]?.toString() ?? "outgoing";
     isEscalated = GroupCallService.isEscalatedCallData(safeArgs);
+    _initialMuted = safeArgs["initialMuted"] == true;
+    isAudioOn.value = !_initialMuted;
+    final rawDirectIds = safeArgs["participantIds"];
+    if (rawDirectIds is List) {
+      isDirectGroupCall = callType == "direct";
+      directParticipantIds = rawDirectIds
+          .map((e) => e.toString())
+          .where((id) => id.isNotEmpty)
+          .toList();
+    }
     callId = safeArgs["callId"]?.toString() ?? Socket_GroupCallService.instance.currentCallId;
     callerId = safeArgs["callerId"]?.toString();
     isVideoOn.value = isVideo;
@@ -414,6 +523,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     };
 
     final stream = await webrtc.navigator.mediaDevices.getUserMedia(mediaConstraints);
+    if (_initialMuted) {
+      for (final t in stream.getAudioTracks()) {
+        t.enabled = false;
+      }
+    }
     localRenderer.srcObject = stream;
     Socket_GroupCallService.instance.localStream = stream;
     Socket_GroupCallService.instance.activeVideoTrack = stream.getVideoTracks().firstOrNull;
@@ -431,6 +545,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       name: myName.toString(),
       profileImage: myImage,
       isLocal: true,
+      muted: _initialMuted,
       videoOn: isVideo,
       connected: true,
       renderer: localRenderer,
@@ -569,6 +684,13 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         Get.back();
         openParticipantsSheet();
       },
+      isOnHold: isOnHold,
+      onToggleHold: toggleHold,
+      isHandRaised: isHandRaised,
+      onToggleHandRaise: toggleHandRaise,
+      isHost: isHost,
+      onMuteAll: muteAllParticipants,
+      onSendReaction: sendReaction,
     ).then((_) => onSheetClosed());
   }
 
@@ -880,7 +1002,10 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     } catch (_) {}
   }
 
-  Future<void> endCall() async {
+  Future<void> endCall({String type = 'user'}) async {
+    if (_ending) return;
+    _ending = true;
+    final int totalDuration = callDurationSeconds.value;
     InAppGroupCallOverlayService.instance.hideOverlay();
     _updateProximitySensor(forceDisable: true);
     _clearTimers();
@@ -896,7 +1021,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
     if (!isEscalated && callType == "outgoing" && !hasOtherActiveParticipants) {
       Socket_GroupCallService.instance.endGroupCall();
-    } else if (isEscalated && callerId == myId && !hasOtherActiveParticipants) {
+    } else if ((isEscalated || isDirectGroupCall) && callerId == myId && !hasOtherActiveParticipants) {
       Socket_GroupCallService.instance.endGroupCall();
     } else {
       Socket_GroupCallService.instance.leaveGroupCall();
@@ -908,13 +1033,28 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       } catch (_) {}
     }
 
-    if (callId != null) {
-      // callEnded(callIdToUuid(callId.toString()), type: "GroupCallEnded-Type");
+    final String sid = CallSessionState.sessionId ?? '';
+    if (sid.isNotEmpty) {
+      await CallPlatform.instance
+          .dismissCallKit(sid)
+          .catchError((_) {});
+    }
+    if (callId != null && callId!.isNotEmpty) {
+      await CallPlatform.instance
+          .dismissCallKit(callId!)
+          .catchError((_) {});
     }
 
     CallSessionState.reset();
+    ScreenShareForegroundService.lastCallArgs = null;
     isMinimized.value = false;
-    InAppGroupCallOverlayService.instance.hideOverlay();
+    callStatus.value = "Ended";
+
+    if (totalDuration > 0) {
+      Utils().fluttertoast(
+        '${groupName.isNotEmpty ? groupName : "Group"} call ended ($formattedDuration)',
+      );
+    }
 
     if (Get.currentRoute == Routes.groupCallingScreen) {
       Get.offAllNamed(Routes.Home_Screen);
@@ -970,6 +1110,10 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   void _clearTimers() {
     callTimer?.cancel();
     callTimer = null;
+    _statsTimer?.cancel();
+    _statsTimer = null;
+    _endProbe?.stop();
+    _endProbe = null;
     callDurationSeconds.value = 0;
     _controlsTimer?.cancel();
     _aloneCallTimer?.cancel();
@@ -1058,9 +1202,195 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
   }
 
-  bool isUserScreenSharing(dynamic userId) => false;
-  void openFullScreenShare(dynamic userId) {}
-  void closeFullScreenShare() {}
+  bool isUserScreenSharing(dynamic userId) {
+    final uid = userId?.toString() ?? '';
+    return uid.isNotEmpty && screenSharingUsers.contains(uid);
+  }
+
+  void openFullScreenShare(dynamic userId) {
+    final uid = userId?.toString() ?? '';
+    if (uid.isNotEmpty) {
+      fullScreenShareUserId.value = uid;
+    }
+  }
+
+  void closeFullScreenShare() {
+    fullScreenShareUserId.value = null;
+  }
+
+  void setMutedFromSystem(bool muted) {
+    final bool shouldBeOn = !muted;
+    if (isAudioOn.value == shouldBeOn) return;
+    isAudioOn.value = shouldBeOn;
+    Socket_GroupCallService.instance.localStream
+        ?.getAudioTracks()
+        .forEach((t) => t.enabled = shouldBeOn);
+    activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isMuted.value = muted;
+    Socket_GroupCallService.instance.emitMute(isMuted: muted);
+  }
+
+  void setOnHoldFromSystem(bool held) {
+    if (isOnHold.value == held) return;
+    isOnHold.value = held;
+    if (held) {
+      _wasMutedBeforeHold = !isAudioOn.value;
+      if (isAudioOn.value) setMutedFromSystem(true);
+      callStatus.value = "On Hold";
+    } else {
+      if (!_wasMutedBeforeHold) setMutedFromSystem(false);
+      callStatus.value = "Connected";
+    }
+  }
+
+  Future<void> toggleHold() async {
+    final bool nextHeld = !isOnHold.value;
+    setOnHoldFromSystem(nextHeld);
+    final String sid = CallSessionState.sessionId ?? '';
+    if (sid.isNotEmpty) {
+      await CallPlatform.instance
+          .syncCallKitMute(sid, !isAudioOn.value)
+          .catchError((_) {});
+    }
+  }
+
+  void onRemoteEndHint({String? sessionId, String? callId}) {
+    if (_ending) return;
+    if (callId != null && this.callId != null && callId == this.callId) {
+      unawaited(endCall(type: 'remote_hint'));
+    }
+  }
+
+  void showWaitingCall(Map<String, dynamic> data) {
+    waitingCall.value = Map<String, dynamic>.from(data);
+  }
+
+  void declineWaitingCall() {
+    final w = waitingCall.value;
+    waitingCall.value = null;
+    if (w == null) return;
+    final cid = (w['callId'] ?? w['call_id'] ?? '').toString();
+    final gid = (w['groupId'] ?? w['group_id'] ?? '').toString();
+    if (gid.isNotEmpty && gid != '0' && cid.isNotEmpty) {
+      unawaited(Socket_GroupCallService.instance.rejectGroupCall(cid, gid));
+    } else if (cid.isNotEmpty) {
+      SignallingService.instance.socket?.emit('rejectCall', {
+        'callId': cid,
+        'callerId': (w['callerId'] ?? w['caller_id'] ?? '').toString(),
+      });
+    }
+  }
+
+  Future<void> acceptWaitingCall() async {
+    final w = waitingCall.value;
+    waitingCall.value = null;
+    if (w == null) return;
+    await endCall(type: 'switch_waiting');
+    if (w['isGroup'] == true ||
+        ((w['groupId'] ?? '').toString().isNotEmpty &&
+            (w['groupId'] ?? '').toString() != '0')) {
+      Get.toNamed(
+        Routes.groupCallingScreen,
+        arguments: {
+          "groupId": (w['groupId'] ?? '').toString(),
+          "groupName": (w['groupName'] ?? 'Group Call').toString(),
+          "callerId": (w['callerId'] ?? '').toString(),
+          "callerName": (w['callerName'] ?? 'Someone').toString(),
+          "isVideo": w['isVideo'] == true || w['isVideo'] == 'true',
+          "callId": (w['callId'] ?? '').toString(),
+          "callType": "incoming",
+        },
+      );
+    } else {
+      CallService().startOutGoingCall(
+        Get.context!,
+        callerId: Global.storageServices.get(PrefConst.userId).toString(),
+        remoteUserId: (w['callerId'] ?? w['caller_id'] ?? '').toString(),
+        is_video: w['isVideo'] == true || w['isVideo'] == 'true',
+        callerName: (w['callerName'] ?? 'Someone').toString(),
+      );
+    }
+  }
+
+  void sendReaction(String emoji) {
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    final myName = Global.storageServices.get(PrefConst.userName)?.toString() ?? 'You';
+    Socket_GroupCallService.instance.emitReaction(emoji);
+    final entry = {
+      'id': '${myId}_${DateTime.now().millisecondsSinceEpoch}',
+      'userId': myId,
+      'name': myName,
+      'emoji': emoji,
+    };
+    activeReactions.add(entry);
+    Future.delayed(const Duration(seconds: 3), () {
+      activeReactions.removeWhere((r) => r['id'] == entry['id']);
+    });
+  }
+
+  void toggleHandRaise() {
+    isHandRaised.value = !isHandRaised.value;
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    activeParticipants.firstWhereOrNull((p) => p.isLocal)?.handRaised.value =
+        isHandRaised.value;
+    activeParticipants.refresh();
+    Socket_GroupCallService.instance.emitHandRaise(isHandRaised.value);
+    if (myId.isEmpty) return;
+  }
+
+  void muteAllParticipants() {
+    if (!isHost) return;
+    Socket_GroupCallService.instance.emitMuteAll();
+    Utils().fluttertoast('Muted all participants');
+  }
+
+  void _startStatsAndHealthLoop() {
+    _statsTimer?.cancel();
+    _statsTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
+      if (isClosed || _ending) return;
+      final stats = await Socket_GroupCallService.instance.collectPeerStats();
+      String loudestUid = '';
+      double loudestLevel = 0.02; // ~ -34 dBFS threshold for active speech
+      bool anyPoor = false;
+
+      stats.forEach((uid, metrics) {
+        final double level = (metrics['audioLevel'] as num?)?.toDouble() ?? 0.0;
+        final double loss = (metrics['lossPct'] as num?)?.toDouble() ?? 0.0;
+        final double rtt = (metrics['rttMs'] as num?)?.toDouble() ?? 0.0;
+        final p = activeParticipants.firstWhereOrNull((e) => e.userId == uid);
+        final bool muted = p?.isMuted.value ?? false;
+        final bool speaking = !muted && level > loudestLevel;
+        if (p != null) {
+          p.isSpeaking.value = speaking;
+        }
+        if (speaking && level >= loudestLevel) {
+          loudestLevel = level;
+          loudestUid = uid;
+        }
+        if (loss >= 8.0 || rtt >= 450.0) {
+          anyPoor = true;
+        }
+      });
+      activeSpeakerId.value = loudestUid;
+      isPoorConnection.value = anyPoor;
+
+      // Start end-probe automatically if link looks down / socket disconnected
+      final sock = Socket_GroupCallService.instance.socket;
+      if ((sock == null || !sock.connected) &&
+          callId != null &&
+          callId!.isNotEmpty) {
+        _endProbe ??= CallEndProbe(
+          check: () async {
+            final state = await CallRepo.fetchCallServerState(callId!);
+            return isServerCallOver(state, linkDown: true);
+          },
+          onEnded: () => _onRemoteCallEnded(),
+        );
+        _endProbe?.start();
+      } else {
+        _endProbe?.stop();
+      }
+    });
+  }
 
   @override
   void onClose() {
@@ -1101,6 +1431,10 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     svc.onScreenShareStopped = null;
     svc.onParticipantCameraChanged = null;
     svc.onParticipantsRosterUpdated = null;
+    svc.onReactionReceived = null;
+    svc.onHandRaiseChanged = null;
+    svc.onHostMutedAll = null;
+    svc.onCallWaitingReceived = null;
 
     try {
       localRenderer.dispose();

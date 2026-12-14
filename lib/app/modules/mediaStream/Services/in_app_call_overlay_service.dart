@@ -103,59 +103,66 @@ class _FloatingCallBubbleState extends State<_FloatingCallBubble> {
   @override
   Widget build(BuildContext context) {
     final Size screenSize = MediaQuery.of(context).size;
-    final bool isVideo = widget.controller.isVideoCall.value &&
-        (widget.controller.isRemoteVideoOn || widget.controller.isVideoOn);
-
-    final double cardWidth = isVideo ? 130.w : 255.w;
-    final double cardHeight = isVideo ? 175.h : 68.h;
-
     return Positioned(
       left: _pos.dx,
       top: _pos.dy,
-      child: GestureDetector(
-        onPanUpdate: (details) {
-          setState(() {
-            final double newX = (_pos.dx + details.delta.dx).clamp(
-              8.0,
-              screenSize.width - cardWidth - 8.0,
-            );
-            final double newY = (_pos.dy + details.delta.dy).clamp(
-              40.0,
-              screenSize.height - cardHeight - 40.0,
-            );
-            _pos = Offset(newX, newY);
-            widget.onPositionChanged(_pos);
-          });
-        },
-        onTap: widget.onExpand,
-        child: Material(
-          elevation: 10,
-          borderRadius: BorderRadius.circular(16.r),
-          color: Colors.transparent,
-          child: Container(
-            width: cardWidth,
-            height: cardHeight,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E1F2B),
+      child: GetBuilder<CallingController>(
+        init: widget.controller,
+        global: false,
+        builder: (_) => Obx(() {
+          final bool isVideo = widget.controller.isVideoCall.value &&
+              (widget.controller.isRemoteVideoOn ||
+                  widget.controller.isVideoOn);
+
+          final double cardWidth = isVideo ? 130.w : 255.w;
+          final double cardHeight = isVideo ? 175.h : 68.h;
+
+          return GestureDetector(
+            onPanUpdate: (details) {
+              setState(() {
+                final double newX = (_pos.dx + details.delta.dx).clamp(
+                  8.0,
+                  screenSize.width - cardWidth - 8.0,
+                );
+                final double newY = (_pos.dy + details.delta.dy).clamp(
+                  40.0,
+                  screenSize.height - cardHeight - 40.0,
+                );
+                _pos = Offset(newX, newY);
+                widget.onPositionChanged(_pos);
+              });
+            },
+            onTap: widget.onExpand,
+            child: Material(
+              elevation: 10,
               borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: const Color(0xFF4CAF50).withOpacity(0.8),
-                width: 2.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.5),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
+              color: Colors.transparent,
+              child: Container(
+                width: cardWidth,
+                height: cardHeight,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E1F2B),
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(
+                    color: const Color(0xFF4CAF50).withOpacity(0.8),
+                    width: 2.0,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.5),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
-              ],
+                clipBehavior: Clip.antiAlias,
+                child: isVideo
+                    ? _buildVideoBubble(context)
+                    : _buildAudioBubble(context),
+              ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: isVideo
-                ? _buildVideoBubble(context)
-                : _buildAudioBubble(context),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }
@@ -221,17 +228,12 @@ class _FloatingCallBubbleState extends State<_FloatingCallBubble> {
                       )),
                 ),
                 GestureDetector(
-                  onTap: () {
-                    final current = c.audioRouteController.currentRoute.value;
-                    final next = current == CallAudioRoute.speaker
-                        ? CallAudioRoute.earpiece
-                        : CallAudioRoute.speaker;
-                    c.audioRouteController.selectRoute(next);
-                  },
+                  onTap: () => c.toggleSpeaker(context),
                   child: Obx(() {
-                    final isSpeaker = c.audioRouteController.currentRoute.value == CallAudioRoute.speaker;
+                    final route = c.audioRouteController.currentRoute.value;
+                    final isSpeaker = route == CallAudioRoute.speaker;
                     return Icon(
-                      isSpeaker ? Icons.volume_up : Icons.phone_in_talk,
+                      c.audioRouteController.currentAudioRouteIcon,
                       color: isSpeaker ? const Color(0xFF7B61FF) : Colors.white,
                       size: 14.sp,
                     );

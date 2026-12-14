@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
+import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Model/group_call_participant.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:get/get.dart';
@@ -126,6 +127,12 @@ class GroupParticipantsSheetController extends GetxController {
       return (a.name ?? '').compareTo(b.name ?? '');
     });
     newNotInCall.sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
+
+    ringingParticipantUserIds.removeWhere((uid) {
+      if (activeIds.contains(uid)) return true;
+      final st = Socket_GroupCallService.instance.participantStatus[uid]?.toLowerCase() ?? '';
+      return st == 'rejected' || st == 'missed' || st == 'left' || st == 'accepted';
+    });
 
     inCallList.assignAll(newInCall);
     notInCallList.assignAll(newNotInCall);

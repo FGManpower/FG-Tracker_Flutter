@@ -12,6 +12,7 @@ class GroupCallParticipant {
   RxBool isVideoOn;
   RxBool isSpeaking;
   RxBool isConnected;
+  RxBool handRaised;
 
   RTCVideoRenderer? renderer;
   MediaStream? stream;
@@ -25,10 +26,12 @@ class GroupCallParticipant {
     bool videoOn = true,
     bool speaking = false,
     bool connected = false,
+    bool raisedHand = false,
     this.renderer,
     this.stream,
   })  : isMuted = muted.obs,
         isVideoOn = videoOn.obs,
         isSpeaking = speaking.obs,
-        isConnected = connected.obs;
+        isConnected = connected.obs,
+        handRaised = raisedHand.obs;
 }

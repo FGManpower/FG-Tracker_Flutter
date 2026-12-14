@@ -24,6 +24,8 @@ import '../../../Core/values/Utils.dart';
 import '../../../Core/values/global.dart';
 
 import '../../../Data/Repositories/GetMessageRepo.dart';
+import '../../../Data/Repositories/call_repo.dart';
+import '../../../Data/Services/Socket/Socket_Group_Calling.dart';
 
 import '../../../Model/GetMessage.dart';
 
@@ -396,6 +398,19 @@ class GroupMessageController extends GetxController
   }
 
   int? _attendanceListenerToken;
+  final Rxn<Map<String, dynamic>> activeGroupCallBanner = Rxn<Map<String, dynamic>>();
+  StreamSubscription<Map<String, dynamic>>? _activeCallBannerSub;
+
+  Future<void> refreshActiveGroupCallBanner() async {
+    try {
+      final list = await CallRepo.getActiveGroupCalls(groupId: groupId.toString());
+      if (isClosed) return;
+      final match = list.firstWhereOrNull(
+        (c) => c['groupId']?.toString() == groupId.toString(),
+      );
+      activeGroupCallBanner.value = match;
+    } catch (_) {}
+  }
 
   // ---- Deactivated group (backend v2.5.0) ----
   bool _deactivatedOnOpen = false;
@@ -463,6 +478,30 @@ class GroupMessageController extends GetxController
       groupId: groupId,
       userId: currentUserId,
     );
+
+    _activeCallBannerSub?.cancel();
+    _activeCallBannerSub =
+        Socket_GroupCallService.instance.activeStatusStream.listen((data) {
+      if (isClosed) return;
+      if (data['groupId']?.toString() != groupId.toString()) return;
+      if (data['isActive'] == true) {
+        activeGroupCallBanner.value = Map<String, dynamic>.from(data);
+      } else {
+        activeGroupCallBanner.value = null;
+      }
+    });
+    socketService.socket.off("group_call_active_status");
+    socketService.socket.on("group_call_active_status", (raw) {
+      if (isClosed || raw is! Map) return;
+      final data = Map<String, dynamic>.from(raw);
+      if (data['groupId']?.toString() != groupId.toString()) return;
+      if (data['isActive'] == true) {
+        activeGroupCallBanner.value = data;
+      } else {
+        activeGroupCallBanner.value = null;
+      }
+    });
+    unawaited(refreshActiveGroupCallBanner());
 
     // No mark_seen here: socketService.init() above already sends it (at
     // once when connected, else from the connect handler). Sending it here
@@ -2992,6 +3031,9 @@ class GroupMessageController extends GetxController
     if (ActiveChatTracker.isAppInForeground) _emitGroupSeen();
     _receiptSub?.cancel();
     _receiptSub = null;
+    _activeCallBannerSub?.cancel();
+    _activeCallBannerSub = null;
+    socketService.socket.off("group_call_active_status");
     _memberChangeSub?.cancel();
     _memberChangeTimers.forEach((t) => t.cancel());
     ActiveChatTracker.closeGroup(groupId);

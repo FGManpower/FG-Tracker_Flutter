@@ -1,0 +1,480 @@
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
+import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
+import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
+
+/// Shows the WhatsApp-style "New Group Call" multi-contact picker reusing
+/// [ConnectedMembersHelper] and [ConnectedMemberRowTile].
+Future<void> showDirectGroupCallPicker(BuildContext context) async {
+  final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+  final initialCandidates = ConnectedMembersHelper.getCachedCandidates(
+    myUserId: myId,
+    excludeUserIds: {if (myId.isNotEmpty) myId},
+  );
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+    ),
+    builder: (sheetCtx) {
+      return _DirectGroupCallSheet(
+        myUserId: myId,
+        initialCandidates: initialCandidates,
+        parentContext: context,
+      );
+    },
+  );
+}
+
+class _DirectGroupCallSheet extends StatefulWidget {
+  const _DirectGroupCallSheet({
+    required this.myUserId,
+    required this.initialCandidates,
+    required this.parentContext,
+  });
+
+  final String myUserId;
+  final List<ConnectedMemberCandidate> initialCandidates;
+  final BuildContext parentContext;
+
+  @override
+  State<_DirectGroupCallSheet> createState() => _DirectGroupCallSheetState();
+}
+
+class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet> {
+  late List<ConnectedMemberCandidate> _candidates;
+  final Set<String> _selectedIds = <String>{};
+  bool _loading = false;
+  String _query = '';
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _candidates = List<ConnectedMemberCandidate>.from(widget.initialCandidates);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (_candidates.isEmpty) setState(() => _loading = true);
+    try {
+      final res = await ConnectedMembersHelper.fetchConnectedMembers(
+        myUserId: widget.myUserId,
+        excludeUserIds: {if (widget.myUserId.isNotEmpty) widget.myUserId},
+        requestContactPermission: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        _candidates = res.candidates;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  List<ConnectedMemberCandidate> get _filtered {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _candidates;
+    return _candidates.where((c) {
+      return c.displayName.toLowerCase().contains(q) ||
+          c.phone.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  void _toggle(String uid) {
+    setState(() {
+      if (_selectedIds.contains(uid)) {
+        _selectedIds.remove(uid);
+      } else {
+        if (_selectedIds.length >= 31) {
+          Utils().fluttertoast('Maximum 32 participants supported in a call');
+          return;
+        }
+        _selectedIds.add(uid);
+      }
+    });
+  }
+
+  Future<void> _start({required bool isVideo}) async {
+    if (_selectedIds.isEmpty) {
+      Utils().fluttertoast('Select at least one person');
+      return;
+    }
+    final ids = _selectedIds.toList();
+    Navigator.of(context).pop();
+    await GroupCallService.instance.startDirectGroupCall(
+      widget.parentContext,
+      participantIds: ids,
+      isVideo: isVideo,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _filtered;
+    return KeyboardAwareModalSheet(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+      child: Column(
+        children: [
+          ConnectedMemberPickerHeader(
+            title: 'New Group Call',
+            subtitle: _selectedIds.isEmpty
+                ? 'Select up to 31 contacts or group members'
+                : '${_selectedIds.length} selected',
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: 'Search contacts or group members',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: const Color(0xFFF3F4F8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _loading && filtered.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No contacts or group members available',
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.symmetric(horizontal: 12.w),
+                        itemCount: filtered.length,
+                        itemBuilder: (_, index) {
+                          final c = filtered[index];
+                          final selected = _selectedIds.contains(c.userId);
+                          return ConnectedMemberRowTile(
+                            candidate: c,
+                            onTap: () => _toggle(c.userId),
+                            trailing: Checkbox(
+                              value: selected,
+                              activeColor: ConnectedMemberPickerStyles.primaryPurple,
+                              onChanged: (_) => _toggle(c.userId),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          _selectedIds.isEmpty ? null : () => _start(isVideo: false),
+                      icon: const Icon(Icons.call_rounded),
+                      label: const Text('Voice Call'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ConnectedMemberPickerStyles.primaryPurple,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed:
+                          _selectedIds.isEmpty ? null : () => _start(isVideo: true),
+                      icon: const Icon(Icons.videocam_rounded),
+                      label: const Text('Video Call'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ConnectedMemberPickerStyles.primaryPurple,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows upcoming scheduled calls & lets the user create or cancel a scheduled
+/// group call (P2 WhatsApp scheduled calls parity).
+Future<void> showScheduleCallSheet(
+  BuildContext context, {
+  String? groupId,
+  String? groupName,
+}) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+    ),
+    builder: (ctx) => _ScheduledCallSheet(
+      groupId: groupId,
+      groupName: groupName,
+    ),
+  );
+}
+
+class _ScheduledCallSheet extends StatefulWidget {
+  const _ScheduledCallSheet({this.groupId, this.groupName});
+
+  final String? groupId;
+  final String? groupName;
+
+  @override
+  State<_ScheduledCallSheet> createState() => _ScheduledCallSheetState();
+}
+
+class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
+  final TextEditingController _titleCtrl = TextEditingController();
+  DateTime _scheduledAt = DateTime.now().add(const Duration(hours: 1));
+  bool _isVideo = true;
+  bool _submitting = false;
+  bool _loadingList = true;
+  List<Map<String, dynamic>> _items = <Map<String, dynamic>>[];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.groupName != null && widget.groupName!.isNotEmpty) {
+      _titleCtrl.text = '${widget.groupName} Sync';
+    }
+    _fetchList();
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchList() async {
+    final list = await CallRepo.getScheduledCalls(groupId: widget.groupId);
+    if (!mounted) return;
+    setState(() {
+      _items = list;
+      _loadingList = false;
+    });
+  }
+
+  Future<void> _pickDateTime() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _scheduledAt,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (d == null || !mounted) return;
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_scheduledAt),
+    );
+    if (t == null || !mounted) return;
+    setState(() {
+      _scheduledAt = DateTime(d.year, d.month, d.day, t.hour, t.minute);
+    });
+  }
+
+  Future<void> _create() async {
+    final title = _titleCtrl.text.trim();
+    if (title.isEmpty) {
+      Utils().fluttertoast('Please enter a call title');
+      return;
+    }
+    setState(() => _submitting = true);
+    final resp = await CallRepo.createScheduledCall(
+      groupId: widget.groupId,
+      title: title,
+      isVideo: _isVideo,
+      scheduledAt: _scheduledAt,
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (resp['status'] == true) {
+      Utils().fluttertoast('Call scheduled');
+      _titleCtrl.clear();
+      await _fetchList();
+    } else {
+      Utils().fluttertoast(resp['message']?.toString() ?? 'Could not schedule call');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    return KeyboardAwareModalSheet(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConnectedMemberPickerHeader(
+              title: 'Schedule Call',
+              subtitle: widget.groupName?.isNotEmpty == true
+                  ? widget.groupName!
+                  : 'Plan an upcoming group call with reminders',
+              onClose: () => Navigator.of(context).pop(),
+            ),
+            SizedBox(height: 8.h),
+            TextField(
+              controller: _titleCtrl,
+              decoration: InputDecoration(
+                hintText: 'Call title (e.g., Daily Standup)',
+                filled: true,
+                fillColor: const Color(0xFFF3F4F8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            SizedBox(height: 10.h),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickDateTime,
+                    icon: const Icon(Icons.event_rounded, size: 18),
+                    label: Text(
+                      DateFormat('MMM d, h:mm a').format(_scheduledAt),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                ChoiceChip(
+                  label: Text(_isVideo ? 'Video' : 'Voice'),
+                  selected: _isVideo,
+                  onSelected: (v) => setState(() => _isVideo = v),
+                ),
+                SizedBox(width: 8.w),
+                ElevatedButton(
+                  onPressed: _submitting ? null : _create,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ConnectedMemberPickerStyles.primaryPurple,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Save'),
+                ),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              'Upcoming Scheduled Calls',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1E1B4B),
+              ),
+            ),
+            SizedBox(height: 6.h),
+            Expanded(
+              child: _loadingList
+                  ? const Center(child: CircularProgressIndicator())
+                  : _items.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No upcoming scheduled calls',
+                            style: TextStyle(color: Colors.grey.shade600),
+                          ),
+                        )
+                      : ListView.separated(
+                          itemCount: _items.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, idx) {
+                            final item = _items[idx];
+                            final dt = DateTime.tryParse(
+                                    item['scheduledAt']?.toString() ?? '')
+                                ?.toLocal();
+                            final whenStr = dt != null
+                                ? DateFormat('EEE, MMM d · h:mm a').format(dt)
+                                : '';
+                            final bool canCancel =
+                                item['creatorId']?.toString() == myId;
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: const Color(0xFFEDE9FE),
+                                child: Icon(
+                                  item['isVideo'] == true
+                                      ? Icons.videocam_rounded
+                                      : Icons.call_rounded,
+                                  color: ConnectedMemberPickerStyles.primaryPurple,
+                                ),
+                              ),
+                              title: Text(
+                                item['title']?.toString() ?? 'Scheduled Call',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(whenStr),
+                              trailing: canCancel
+                                  ? IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          color: Colors.redAccent),
+                                      onPressed: () async {
+                                        await CallRepo.cancelScheduledCall(
+                                            item['id']);
+                                        await _fetchList();
+                                      },
+                                    )
+                                  : null,
+                            );
+                          },
+                        ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

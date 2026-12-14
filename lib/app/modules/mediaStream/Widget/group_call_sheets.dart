@@ -101,7 +101,7 @@ class _GroupParticipantsSheetView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontFamily: FontFamily.interBold,
-                      color: Colors.black,
+                      color: Colors.white,
                     ),
                   ),
                 ),

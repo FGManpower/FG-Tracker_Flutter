@@ -4,6 +4,7 @@ import 'dart:developer';
 
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/constant/urls.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_privacy_helper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,7 +92,18 @@ class TurnCredentialService {
           },
         ).timeout(timeout);
         if (r.statusCode == 200) {
-          final parsed = parse(jsonDecode(r.body));
+          final decoded = jsonDecode(r.body);
+          final dynamic bodyData =
+              decoded is Map && decoded['data'] is Map ? decoded['data'] : decoded;
+          if (bodyData is Map && bodyData['callsRelayOnly'] != null) {
+            unawaited(
+              CallPrivacyHelper.setRelayOnly(
+                bodyData['callsRelayOnly'] == true ||
+                    bodyData['callsRelayOnly']?.toString() == 'true',
+              ),
+            );
+          }
+          final parsed = parse(decoded);
           if (parsed != null) {
             _cached = parsed.servers;
             // Refresh a minute before the credentials expire.

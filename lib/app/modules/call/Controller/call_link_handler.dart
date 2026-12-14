@@ -185,13 +185,43 @@ class CallLinkHandler {
                         ],
                       ),
                       SizedBox(height: 8.h),
-                      TextButton(
-                        onPressed: () {
-                          final tok = linkToken!;
-                          Navigator.of(sheetCtx).pop();
-                          joinCallLink(tok);
-                        },
-                        child: Text(appL10n.call_joinCallLinkAction),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () {
+                                final tok = linkToken!;
+                                Navigator.of(sheetCtx).pop();
+                                joinCallLink(tok);
+                              },
+                              child: Text(appL10n.call_joinCallLinkAction),
+                            ),
+                          ),
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () async {
+                                final tok = linkToken!;
+                                final resp =
+                                    await CallRepo.deactivateCallLink(tok);
+                                if (resp['status'] == true) {
+                                  Utils().fluttertoast('Call link deactivated');
+                                  if (sheetCtx.mounted) {
+                                    Navigator.of(sheetCtx).pop();
+                                  }
+                                } else {
+                                  Utils().fluttertoast(
+                                    resp['message']?.toString() ??
+                                        'Could not deactivate link',
+                                  );
+                                }
+                              },
+                              child: const Text(
+                                'Deactivate',
+                                style: TextStyle(color: Colors.redAccent),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -299,6 +329,7 @@ class CallLinkHandler {
                 'Call Link',
         'isVideo': data['isVideo'] == true,
         'callType': 'outgoing',
+        'isCallLink': true,
         'livekitRoom': data['livekitRoom'],
         'livekitWsUrl': data['livekitWsUrl'],
         'livekitToken': data['livekitToken'],

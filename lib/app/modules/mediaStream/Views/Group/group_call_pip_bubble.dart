@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_in_app_pip/flutter_in_app_pip.dart';
@@ -313,8 +314,15 @@ class _PipParticipantTile extends StatelessWidget {
               child: CircleAvatar(
                 radius: 18,
                 backgroundColor: Colors.grey.shade200,
-                backgroundImage:
-                (img != null && img.isNotEmpty) ? NetworkImage(img) : null,
+                backgroundImage: (img != null && img.isNotEmpty)
+                    ? NetworkImage(
+                        img.startsWith('http://') || img.startsWith('https://')
+                            ? img
+                            : ConstRes.aImageBaseUrl + img,
+                      )
+                    : null,
+                onBackgroundImageError:
+                    (img != null && img.isNotEmpty) ? (_, __) {} : null,
                 child: (img == null || img.isEmpty)
                     ? const DefaultProfileAvatar(size: 36, iconSize: 20)
                     : null,

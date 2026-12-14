@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart';
@@ -22,6 +23,7 @@ class GroupIncomingCallController extends GetxController {
   String? callerId;
   bool isEscalated = false;
   RxBool isMuted = false.obs;
+  Timer? _ringTimeoutTimer;
 
   @override
   void onInit() {
@@ -49,6 +51,7 @@ class GroupIncomingCallController extends GetxController {
       };
     }
     Socket_GroupCallService.instance.onCallEnded = () {
+      _ringTimeoutTimer?.cancel();
       _stopRingtone();
       CallStateTracker.isIncomingCallScreenOpen = false;
       if (Get.currentRoute == Routes.groupIncomingCallScreen) {
@@ -56,6 +59,14 @@ class GroupIncomingCallController extends GetxController {
       }
     };
     _playRingtone();
+    _ringTimeoutTimer?.cancel();
+    _ringTimeoutTimer = Timer(const Duration(seconds: 45), () {
+      _stopRingtone();
+      CallStateTracker.isIncomingCallScreenOpen = false;
+      if (Get.currentRoute == Routes.groupIncomingCallScreen) {
+        Get.back();
+      }
+    });
   }
 
   void _playRingtone() {
@@ -104,11 +115,13 @@ class GroupIncomingCallController extends GetxController {
         "callId": callId,
         "callType": isEscalated ? "escalated" : "incoming",
         "isEscalated": isEscalated,
+        "initialMuted": isMuted.value,
       },
     );
   }
 
   void declineCall() {
+    _ringTimeoutTimer?.cancel();
     _stopRingtone();
     CallStateTracker.isIncomingCallScreenOpen = false;
     if (callId != null && callId!.isNotEmpty) {
@@ -125,6 +138,7 @@ class GroupIncomingCallController extends GetxController {
 
   @override
   void onClose() {
+    _ringTimeoutTimer?.cancel();
     _stopRingtone();
     CallStateTracker.isIncomingCallScreenOpen = false;
     super.onClose();

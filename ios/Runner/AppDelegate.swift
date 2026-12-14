@@ -2557,6 +2557,16 @@ extension AppDelegate: CXProviderDelegate {
         action.fulfill()
     }
 
+    func provider(_ provider: CXProvider, perform action: CXSetHeldCallAction) {
+        print("[AppDelegate] native CXProvider perform CXSetHeldCallAction: onHold=\(action.isOnHold)")
+        let isOnHold = action.isOnHold
+        if let vc = window?.rootViewController as? FlutterViewController {
+            let channel = FlutterMethodChannel(name: "com.fgtracker.audio_route", binaryMessenger: vc.binaryMessenger)
+            channel.invokeMethod("onCallKitHoldChanged", arguments: ["held": isOnHold, "callId": action.callUUID.uuidString])
+        }
+        action.fulfill()
+    }
+
     func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         print("[AppDelegate] native CXProvider didActivate audioSession")
         didActivateAudioSession(audioSession)

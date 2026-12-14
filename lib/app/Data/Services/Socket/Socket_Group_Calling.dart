@@ -6,8 +6,12 @@ import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_privacy_helper.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
+import 'package:fgtracker/app/modules/mediaStream/Services/turn_credentials.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:socket_io_client/socket_io_client.dart';
 import 'package:get/get.dart';
 
@@ -61,24 +65,51 @@ class Socket_GroupCallService {
   Function(List<Map<String, dynamic>> participants, int total)?
   onParticipantsRosterUpdated;
 
+  Function(Map<String, dynamic> data)? onGroupCallActiveStatus;
+  Function(Map<String, dynamic> data)? onReactionReceived;
+  Function(Map<String, dynamic> data)? onHandRaiseChanged;
+  Function(String mutedBy)? onHostMutedAll;
+  Function(Map<String, dynamic> data)? onCallWaitingReceived;
+
+  final Map<String, bool> remoteHandRaised = {};
+  final StreamController<Map<String, dynamic>> _activeStatusController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get activeStatusStream =>
+      _activeStatusController.stream;
+
   bool _listenersBound = false;
   bool _isDisposed = false;
 
   String? get selfUserId => _selfUserId;
 
-  static const Map<String, dynamic> _rtcConfig = {
-    'iceServers': [
-      {
-        'urls': ['stun:stun.l.google.com:19302']
-      },
-      {
-        'urls': Urls.rtcUrl,
-        'username': Urls.rtcUserName,
-        'credential': Urls.rtcCredential,
+  Future<Map<String, dynamic>> _buildRtcConfig() async {
+    try {
+      final iceServers = await TurnCredentialService.instance.iceServers();
+      final relayOnly = await CallPrivacyHelper.isRelayOnly();
+      if (iceServers.isNotEmpty) {
+        return {
+          'iceServers': iceServers,
+          'iceTransportPolicy': relayOnly ? 'relay' : 'all',
+          'sdpSemantics': 'unified-plan',
+        };
       }
-    ],
-    'iceTransportPolicy': 'all',
-  };
+    } catch (_) {}
+    final relayOnly = await CallPrivacyHelper.isRelayOnly().catchError((_) => false);
+    return {
+      'iceServers': [
+        {
+          'urls': ['stun:stun.l.google.com:19302']
+        },
+        {
+          'urls': Urls.rtcUrl,
+          'username': Urls.rtcUserName,
+          'credential': Urls.rtcCredential,
+        }
+      ],
+      'iceTransportPolicy': relayOnly ? 'relay' : 'all',
+      'sdpSemantics': 'unified-plan',
+    };
+  }
 
   void _log(String message) => log('[GroupCallService] $message');
 
@@ -169,11 +200,18 @@ class Socket_GroupCallService {
 
     _log('Initializing socket for $userId at ${ConstRes.socketUrl}/groupCall');
 
+    final jwtToken =
+        Global.storageServices.get(PrefConst.STORAGE_USER_TOKEN_KEY)?.toString() ?? '';
+
     socket = io(
       "${ConstRes.socketUrl}/groupCall",
       OptionBuilder()
           .setTransports(['websocket'])
-          .setQuery({'userId': userId})
+          .setQuery({'userId': userId, if (jwtToken.isNotEmpty) 'token': jwtToken})
+          .setAuth({if (jwtToken.isNotEmpty) 'token': jwtToken, 'userId': userId})
+          .setExtraHeaders({
+            if (jwtToken.isNotEmpty) 'Authorization': 'Bearer $jwtToken',
+          })
           .enableForceNew()
           .enableAutoConnect()
           .enableReconnection()
@@ -244,15 +282,22 @@ class Socket_GroupCallService {
       "group_call_participant_joined",
       "group_call_participant_left",
       "group_call_participant_rejected",
+      "group_call_participant_ringing",
       "group_call_participant_mute",
       "group_call_camera_changed",
       "group_call_offer",
       "group_call_answer",
       "group_call_ice",
       "group_call_ended",
+      "end_group_call",
+      "groupCallEnded",
       "group_call_screen_share_started",
       "group_call_screen_share_stopped",
       "group_call_participants_update",
+      "group_call_active_status",
+      "group_call_reaction",
+      "group_call_hand_raise",
+      "group_call_mute_all",
       "force_logout",
     ];
     for (final e in events) {
@@ -292,8 +337,14 @@ class Socket_GroupCallService {
             if (!c.isClosed && c.isCallLive) live1on1 = c;
           } catch (_) {}
         }
-        if (live1on1 != null) return;
-        if (currentCallId != null) return;
+        if (live1on1 != null) {
+          live1on1.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
+          return;
+        }
+        if (currentCallId != null) {
+          onCallWaitingReceived?.call(Map<String, dynamic>.from(data)..['isGroup'] = true);
+          return;
+        }
 
         final bool isEscalated = GroupCallService.isEscalatedCallData(data);
         CallStateTracker.isIncomingCallScreenOpen = true;
@@ -489,6 +540,67 @@ class Socket_GroupCallService {
 
     socket?.on("group_call_participants_update", (raw) async {
       await _handleParticipantsUpdate(raw);
+    });
+
+    socket?.on("end_group_call", (raw) async {
+      if (Get.currentRoute == Routes.groupIncomingCallScreen) {
+        CallStateTracker.isIncomingCallScreenOpen = false;
+        Get.back();
+      }
+      onCallEnded?.call();
+      await endCallLocalCleanup(navigate: true);
+      CallSessionState.reset();
+    });
+
+    socket?.on("groupCallEnded", (raw) async {
+      if (Get.currentRoute == Routes.groupIncomingCallScreen) {
+        CallStateTracker.isIncomingCallScreenOpen = false;
+        Get.back();
+      }
+      onCallEnded?.call();
+      await endCallLocalCleanup(navigate: true);
+      CallSessionState.reset();
+    });
+
+    socket?.on("group_call_active_status", (raw) {
+      if (raw is Map) {
+        final map = Map<String, dynamic>.from(raw);
+        _activeStatusController.add(map);
+        onGroupCallActiveStatus?.call(map);
+      }
+    });
+
+    socket?.on("group_call_reaction", (raw) {
+      if (raw is Map) {
+        onReactionReceived?.call(Map<String, dynamic>.from(raw));
+      }
+    });
+
+    socket?.on("group_call_hand_raise", (raw) {
+      if (raw is Map) {
+        final data = Map<String, dynamic>.from(raw);
+        final uid = data['userId']?.toString();
+        if (uid != null && uid.isNotEmpty) {
+          remoteHandRaised[uid] = data['isRaised'] == true;
+        }
+        onHandRaiseChanged?.call(data);
+        onParticipantsUpdated?.call();
+      }
+    });
+
+    socket?.on("group_call_mute_all", (raw) {
+      if (raw is Map) {
+        final data = Map<String, dynamic>.from(raw);
+        final mutedBy = data['mutedBy']?.toString() ?? '';
+        final List mutedIds = (data['mutedUserIds'] as List?) ?? [];
+        for (final id in mutedIds) {
+          _saveParticipantMeta(id.toString(), isMuted: true);
+        }
+        if (mutedBy != _selfUserId) {
+          onHostMutedAll?.call(mutedBy);
+        }
+        onParticipantsUpdated?.call();
+      }
     });
   }
 
@@ -799,6 +911,32 @@ class Socket_GroupCallService {
 
         currentCallId = response['callId']?.toString() ?? callId;
 
+        // Hydrate late-joiner state snapshot (mute, cameras, raised hands, screen share)
+        final mutedUsers = (response['mutedUsers'] as List?) ?? [];
+        for (final mUid in mutedUsers) {
+          _saveParticipantMeta(mUid.toString(), isMuted: true);
+        }
+        final cameraStatesRaw = response['cameraStates'];
+        if (cameraStatesRaw is Map) {
+          cameraStatesRaw.forEach((k, v) {
+            final uid = k.toString();
+            final isOn = v is Map ? (v['isVideoOn'] == true) : (v == true);
+            remoteCameraStates[uid] = isOn;
+          });
+        }
+        final handRaisedUsers = (response['handRaisedUsers'] as List?) ?? [];
+        for (final hUid in handRaisedUsers) {
+          remoteHandRaised[hUid.toString()] = true;
+        }
+        final screenShareRaw = response['screenShare'];
+        if (screenShareRaw is Map && screenShareRaw['active'] == true) {
+          final sharer = screenShareRaw['userId']?.toString();
+          if (sharer != null && sharer.isNotEmpty && sharer != _selfUserId) {
+            remoteCameraStates[sharer] = true;
+            onScreenShareStarted?.call(sharer);
+          }
+        }
+
         final participants = (response['existingParticipants'] as List?) ?? [];
         for (final p in participants) {
           if (p is! Map) continue;
@@ -840,16 +978,150 @@ class Socket_GroupCallService {
     );
   }
 
-  void rejectGroupCall(String callId, String groupId) {
-    _log('🚀 emit reject_group_call');
+  Future<void> rejectGroupCall(String callId, String groupId) async {
+    _log('🚀 emit reject_group_call callId=$callId groupId=$groupId');
+    final connected = await _ensureConnected(timeoutSeconds: 6);
+    if (connected && socket != null && socket!.connected) {
+      final completer = Completer<void>();
+      socket?.emitWithAck(
+        "reject_group_call",
+        {
+          "callId": int.tryParse(callId) ?? callId,
+          "groupId": int.tryParse(groupId) ?? groupId,
+        },
+        ack: (r) {
+          _log('reject_group_call ACK: $r');
+          if (!completer.isCompleted) completer.complete();
+        },
+      );
+      await completer.future.timeout(const Duration(seconds: 3), onTimeout: () {});
+    }
+    await _rejectViaRestFallback(callId);
+  }
+
+  Future<void> _rejectViaRestFallback(String callId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(PrefConst.STORAGE_USER_TOKEN_KEY) ?? '';
+      final uid = prefs.getString(PrefConst.userId) ?? _selfUserId ?? '';
+      final uri = Uri.parse('${ConstRes.aBaseUrl}callRejected').replace(
+        queryParameters: {
+          'callId': callId,
+          'reason': 'declined',
+          if (uid.isNotEmpty) 'userId': uid,
+        },
+      );
+      await http.get(
+        uri,
+        headers: {
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 6));
+    } catch (_) {}
+  }
+
+  Future<void> startDirectGroupCall({
+    required List<String> participantIds,
+    required bool isVideo,
+    String? callName,
+    required Function(bool success, String? callId, String? groupId, String? message) onResponse,
+  }) async {
+    _log('emit start_direct_group_call count=${participantIds.length}');
+    final connected = await _ensureConnected(timeoutSeconds: 8);
+    if (!connected) {
+      onResponse(false, null, null, appL10n.call_connectionTimeout);
+      return;
+    }
+
     socket?.emitWithAck(
-      "reject_group_call",
+      "start_direct_group_call",
       {
-        "callId": int.tryParse(callId) ?? callId,
-        "groupId": int.tryParse(groupId) ?? groupId,
+        "participantIds": participantIds,
+        "isVideo": isVideo,
+        if (callName != null && callName.isNotEmpty) "callName": callName,
       },
-      ack: (r) => _log('reject_group_call ACK: $r'),
+      ack: (response) {
+        if (response is Map && response['success'] == true) {
+          currentCallId = response['callId']?.toString();
+          currentGroupId = response['groupId']?.toString();
+          onResponse(true, currentCallId, currentGroupId, null);
+        } else if (response is Map) {
+          onResponse(false, null, null, response['message']?.toString());
+        } else {
+          onResponse(false, null, null, appL10n.call_unexpectedResponse);
+        }
+      },
     );
+  }
+
+  void emitReaction(String emoji) {
+    if (currentCallId == null || currentGroupId == null) return;
+    socket?.emit("group_call_reaction", {
+      "callId": int.tryParse(currentCallId!) ?? currentCallId,
+      "groupId": int.tryParse(currentGroupId!) ?? currentGroupId,
+      "emoji": emoji,
+    });
+  }
+
+  void emitHandRaise(bool isRaised) {
+    if (currentCallId == null || currentGroupId == null) return;
+    if (_selfUserId != null) remoteHandRaised[_selfUserId!] = isRaised;
+    socket?.emit("group_call_hand_raise", {
+      "callId": int.tryParse(currentCallId!) ?? currentCallId,
+      "groupId": int.tryParse(currentGroupId!) ?? currentGroupId,
+      "isRaised": isRaised,
+    });
+  }
+
+  void emitMuteAll() {
+    if (currentCallId == null || currentGroupId == null) return;
+    socket?.emit("group_call_mute_all", {
+      "callId": int.tryParse(currentCallId!) ?? currentCallId,
+      "groupId": int.tryParse(currentGroupId!) ?? currentGroupId,
+    });
+  }
+
+  Future<Map<String, Map<String, dynamic>>> collectPeerStats() async {
+    final Map<String, Map<String, dynamic>> out = {};
+    for (final entry in _peers.entries) {
+      try {
+        final reports = await entry.value.getStats();
+        double audioLevel = 0.0;
+        double packetsLost = 0.0;
+        double packetsReceived = 0.0;
+        double rttMs = 0.0;
+
+        for (final report in reports) {
+          final v = report.values;
+          if (report.type == 'inbound-rtp' &&
+              (v['kind'] == 'audio' || v['mediaType'] == 'audio')) {
+            final lvl = v['audioLevel'];
+            if (lvl is num && lvl.toDouble() > audioLevel) {
+              audioLevel = lvl.toDouble();
+            }
+            final lost = v['packetsLost'];
+            final rec = v['packetsReceived'];
+            if (lost is num) packetsLost += lost.toDouble();
+            if (rec is num) packetsReceived += rec.toDouble();
+          } else if (report.type == 'remote-inbound-rtp' ||
+              (report.type == 'candidate-pair' && v['state'] == 'succeeded')) {
+            final rtt = v['currentRoundTripTime'] ?? v['roundTripTime'];
+            if (rtt is num && rtt.toDouble() > 0) {
+              rttMs = rtt.toDouble() * 1000.0;
+            }
+          }
+        }
+        final total = packetsLost + packetsReceived;
+        final lossPct = total > 0 ? (packetsLost / total) * 100.0 : 0.0;
+        out[entry.key] = {
+          'audioLevel': audioLevel,
+          'lossPct': lossPct,
+          'rttMs': rttMs,
+        };
+      } catch (_) {}
+    }
+    return out;
   }
 
   void emitMute({required bool isMuted}) {
@@ -948,7 +1220,9 @@ class Socket_GroupCallService {
         } else if (localStream != null) {
           await pc.addTrack(newTrack, localStream!);
           _log('➕ video track added for peer ${entry.key}');
-          await _renegotiateIfNeeded(entry.key);
+          if (_shouldCreateOfferTo(entry.key)) {
+            await _renegotiateIfNeeded(entry.key);
+          }
         }
       } catch (e) {
         _log(' replaceVideoTrack error for ${entry.key}: $e');
@@ -960,7 +1234,8 @@ class Socket_GroupCallService {
     final remoteId = remoteUserId.toString();
     if (_peers.containsKey(remoteId)) return _peers[remoteId]!;
 
-    final pc = await createPeerConnection(_rtcConfig);
+    final rtcConfig = await _buildRtcConfig();
+    final pc = await createPeerConnection(rtcConfig);
 
     // Placeholder so UI can list this member before onTrack
     _addRemoteUser(remoteId);
@@ -1298,6 +1573,7 @@ class Socket_GroupCallService {
 
     remoteUsers.clear();
     remoteCameraStates.clear();
+    remoteHandRaised.clear();
     participantStatus.clear();
     participantMeta.clear();
     totalParticipants = 0;

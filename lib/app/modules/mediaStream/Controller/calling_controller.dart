@@ -1441,6 +1441,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     update();
   }
 
+  /// Toggles in-app call hold/resume using the same signaling/track path as CallKit.
+  void toggleHold() {
+    setOnHoldFromSystem(!isOnHold.value);
+  }
+
   /// Hold from CallKit (e.g. a cellular call comes in) and resume.
   void setOnHoldFromSystem(bool held) {
     if (isOnHold.value == held) return;
@@ -2154,6 +2159,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     _videoUpgradeConsentGranted = true;
     final Map<String, dynamic>? deferred = _deferredVideoOffer;
     _deferredVideoOffer = null;
+    if (deferred == null) {
+      _clearRemoteUpgrading();
+    }
     socket?.emit("respondVideoUpgrade", <String, dynamic>{
       "callId": callId,
       "remoteUserId": _peerUserId,
@@ -2908,7 +2916,15 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
     });
 
+    bool _matchesScreenShareCall(dynamic payload) {
+      if (payload is! Map) return true;
+      final dynamic rawCid = payload['callId'] ?? payload['call_id'];
+      if (rawCid == null || callId == null) return true;
+      return _isThisCallIds(callId: rawCid);
+    }
+
     _handlers.on("screen_share_started", (data) {
+      if (!_matchesScreenShareCall(data)) return;
       log("[SHARE] remote started: $data");
       isRemoteScreenSharing.value = true;
       showControlsTemporarily();
@@ -2916,6 +2932,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     });
 
     _handlers.on("screen_share_stopped", (data) async {
+      if (!_matchesScreenShareCall(data)) return;
       log("[SHARE] remote stopped: $data");
       isRemoteScreenSharing.value = false;
       _remoteScreenStream = null;
@@ -2933,6 +2950,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     });
 
     _handlers.on("screen_share_offer", (data) async {
+      if (!_matchesScreenShareCall(data)) return;
       try {
         final sdp = data["sdpOffer"];
         if (sdp == null) return;
@@ -2944,9 +2962,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
         await _teardownScreenStream();
 
+        final bool relayOnly = await CallPrivacyHelper.isRelayOnly();
         final pc = await createPeerConnection({
           'sdpSemantics': 'unified-plan',
           'iceServers': await TurnCredentialService.instance.iceServers(),
+          'iceTransportPolicy': relayOnly ? 'relay' : 'all',
         });
         _screenPc = pc;
 
@@ -3006,7 +3026,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         _screenPendingRemoteIce.clear();
 
         final answer = await pc.createAnswer({
-          'offerToReceiveAudio': false,
+          'offerToReceiveAudio': true,
           'offerToReceiveVideo': true,
         });
         await pc.setLocalDescription(answer);
@@ -3036,6 +3056,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     });
 
     _handlers.on("screen_share_answer", (data) async {
+      if (!_matchesScreenShareCall(data)) return;
       try {
         final sdp = data["sdpAnswer"];
         final pc = _screenPc;
@@ -3069,6 +3090,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     });
 
     _handlers.on("screen_share_ice", (data) async {
+      if (!_matchesScreenShareCall(data)) return;
       try {
         final ice = data["iceCandidate"];
         if (ice == null) return;
@@ -4088,9 +4110,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _screenShareAnnounced = true;
       log("[SHARE] start_screen_share to=$_screenPeerUserId callId=$callId");
 
+      final bool relayOnly = await CallPrivacyHelper.isRelayOnly();
       final pc = await createPeerConnection({
         'sdpSemantics': 'unified-plan',
         'iceServers': await TurnCredentialService.instance.iceServers(),
+        'iceTransportPolicy': relayOnly ? 'relay' : 'all',
       });
       _screenPc = pc;
 
