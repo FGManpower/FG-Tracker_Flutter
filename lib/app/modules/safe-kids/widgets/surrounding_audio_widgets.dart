@@ -1,34 +1,37 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../controller/parent_dashboard_controller.dart';
+import '../controller/local_surrounding_audio_controller.dart';
 import 'parent_dashboard_widgets.dart';
 
-
-class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
+class KsSurroundingAudioTab extends StatelessWidget {
   const KsSurroundingAudioTab({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller =
+    Get.isRegistered<LocalSurroundingAudioController>()
+        ? Get.find<LocalSurroundingAudioController>()
+        : Get.put(LocalSurroundingAudioController());
+
     return Obx(() {
-      final isLive = controller.isAudioLive.value;
+      final isLive = controller.isListening.value;
 
       return Column(
         children: [
+
           KsCard(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ─────────────────────── header + LIVE / INACTIVE pill
                 KsSectionHeader(
                   icon: Icons.mic_none_rounded,
                   title: 'Surrounding Audio',
                   trailing: isLive
                       ? const KsPill(
-                    text: 'LIVE • Listening',
+                    text: 'LIVE • Demo Mode',
                     color: Colors.white,
                     background: KsColors.green,
                     showDot: true,
@@ -41,10 +44,10 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                     fontSize: 9,
                   ),
                 ),
+
                 const SizedBox(height: 14),
 
-                // ──────────────────────────── waveform + timer panel
-                // Sirf waveform + timer grey panel ke andar (Figma jaisa).
+                // WAVEFORM + TIMER
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
@@ -53,25 +56,35 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                   ),
                   decoration: BoxDecoration(
                     color: KsColors.fieldBg,
-                    borderRadius: BorderRadius.circular(KsColors.rInner),
+                    borderRadius:
+                    BorderRadius.circular(KsColors.rInner),
                     border: Border.all(color: KsColors.border),
                   ),
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      _Waveform(active: isLive),
-                      _TimerChip(active: isLive),
+                      _Waveform(controller: controller),
+
+                      Obx(
+                            () => _TimerChip(
+                          active: controller.isListening.value,
+                          duration: controller.formattedDuration,
+                        ),
+                      ),
                     ],
                   ),
                 ),
+
                 const SizedBox(height: 12),
 
-                // ─────────── sound level / quality — white card par (panel ke bahar)
-                const Center(
+                // SOUND LEVEL
+                Center(
                   child: Text(
-                    'Sound Level: Low (34 dB) • Real-time streaming',
+                    isLive
+                        ? 'Listening session active • UI Preview'
+                        : 'Sound Level: Waiting for audio input',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: KsColors.body,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -79,10 +92,12 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 3),
+
                 const Center(
                   child: Text(
-                    'Audio Quality: High • Low Latency',
+                    'Audio Quality: Pending WebRTC Integration',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: KsColors.body,
@@ -92,34 +107,45 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 12),
 
-                // ──────────────────────────────────────── OS policy notice
-                const KsNoticeStrip(
-                  text: 'Notice: Child device displays an active audio '
-                      'indicator. Silent audio listening is restricted by OS '
-                      'policies.',
+                KsNoticeStrip(
+                  text: 'Frontend preview only. Actual child-device '
+                      'audio requires microphone permission, an active '
+                      'listening indicator and WebRTC integration.',
                 ),
-                // ── divider: notice ke neeche (Figma jaisa), phir buttons
-                const SizedBox(height: 12),
-                const Divider(height: 1, color: KsColors.border),
+
                 const SizedBox(height: 12),
 
-                // ────────────── Stop Listening + Parent Speaker Volume
+                const Divider(
+                  height: 1,
+                  color: KsColors.border,
+                ),
+
+                const SizedBox(height: 12),
+
+                // CONTROLS
                 Row(
                   children: [
                     Expanded(
                       flex: 4,
                       child: KsPrimaryButton(
-                        label: isLive ? 'Stop Listening' : 'Start Listening',
+                        label: isLive
+                            ? 'Stop Listening'
+                            : 'Start Listening',
                         icon: isLive
                             ? Icons.stop_circle_outlined
                             : Icons.mic_rounded,
-                        color: isLive ? KsColors.red : KsColors.primary,
-                        onTap: controller.toggleAudioSession,
+                        color: isLive
+                            ? KsColors.red
+                            : KsColors.primary,
+                        onTap: controller.toggleListening,
                       ),
                     ),
+
                     const SizedBox(width: 12),
+
                     Expanded(
                       flex: 5,
                       child: Column(
@@ -131,15 +157,19 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                                 size: 15,
                                 color: KsColors.muted,
                               ),
+
                               Expanded(
                                 child: Obx(
                                       () => SliderTheme(
                                     data: SliderThemeData(
                                       trackHeight: 3,
-                                      activeTrackColor: KsColors.primary,
-                                      inactiveTrackColor: KsColors.border,
+                                      activeTrackColor:
+                                      KsColors.primary,
+                                      inactiveTrackColor:
+                                      KsColors.border,
                                       thumbColor: Colors.white,
-                                      thumbShape: const RoundSliderThumbShape(
+                                      thumbShape:
+                                      const RoundSliderThumbShape(
                                         enabledThumbRadius: 6,
                                         elevation: 2,
                                       ),
@@ -149,14 +179,17 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                                       ),
                                     ),
                                     child: Slider(
-                                      value: controller.parentVolume.value,
-                                      onChanged: controller.setParentVolume,
+                                      value: controller
+                                          .parentVolume.value,
+                                      onChanged:
+                                      controller.setParentVolume,
                                     ),
                                   ),
                                 ),
                               ),
                             ],
                           ),
+
                           const Text(
                             'Parent Speaker Volume',
                             style: TextStyle(
@@ -172,9 +205,10 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
               ],
             ),
           ),
+
           const SizedBox(height: 14),
 
-          // ───────────────────────────────── session status card
+
           KsCard(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
@@ -185,27 +219,37 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
                   title: 'Audio Session Information & Status',
                   fontSize: 13.5,
                 ),
+
                 const SizedBox(height: 2),
-                const KsStatusRow(
-                  label: 'Connection Status',
-                  value: 'Connected (Socket.IO & WebRTC)',
-                  valueIcon: Icons.signal_cellular_alt_rounded,
+
+                Obx(
+                      () => KsStatusRow(
+                    label: 'Connection Status',
+                    value: controller.isListening.value
+                        ? 'UI Preview Active'
+                        : 'Not Connected',
+                    valueIcon: Icons.signal_cellular_alt_rounded,
+                  ),
                 ),
+
                 const KsStatusRow(
                   label: 'Child Microphone',
-                  value: 'Active • Background stream enabled',
-                  valueIcon: Icons.check_rounded,
+                  value: 'Pending Backend Integration',
+                  valueIcon: Icons.info_outline_rounded,
                 ),
+
                 const KsStatusRow(
                   label: 'Audio Permission',
-                  value: 'Granted (Android/iOS approved)',
+                  value: 'Pending Child Device Permission',
                   showDivider: false,
                 ),
+
                 const SizedBox(height: 4),
+
                 const KsFootnote(
-                  text: 'Note: Surrounding audio streams live environmental '
-                      'sound from the child device microphone. Stream is '
-                      'encrypted end-to-end.',
+                  text: 'Note: This is currently a frontend UI preview. '
+                      'Actual environmental audio streaming will be '
+                      'connected through WebRTC and backend signaling.',
                 ),
               ],
             ),
@@ -216,71 +260,76 @@ class KsSurroundingAudioTab extends GetView<ParentDashboardController> {
   }
 }
 
-// ═══════════════════════════════════════════════ Waveform (purple → teal)
 class _Waveform extends StatelessWidget {
-  final bool active;
+  final LocalSurroundingAudioController controller;
 
-  const _Waveform({required this.active});
-
-  /// Relative bar heights (half of the wave, mirror karke poora banta hai).
-  static const List<double> _pattern = [
-    0.18, 0.34, 0.22, 0.46, 0.62, 0.40, 0.55, 0.78, 0.60,
-    0.86, 0.52, 0.70, 0.44, 0.30, 0.42, 0.26, 0.34, 0.20,
-  ];
+  const _Waveform({
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
     const colorA = Color(0xFF8B5CF6);
     const colorB = Color(0xFF3FB6C9);
 
-    final bars = <Widget>[];
+    return Obx(() {
+      final values = controller.waveform.toList();
+      final isActive = controller.isListening.value;
 
-    // left → centre
-    for (var i = 0; i < _pattern.length; i++) {
-      final t = i / (_pattern.length - 1);
-      bars.add(_bar(Color.lerp(colorA, colorB, t)!, _pattern[i]));
-    }
-    // centre → right (mirrored)
-    for (var i = _pattern.length - 1; i >= 0; i--) {
-      final t = i / (_pattern.length - 1);
-      bars.add(_bar(Color.lerp(colorA, colorB, t)!, _pattern[i]));
-    }
+      return SizedBox(
+        height: 84,
+        child: Opacity(
+          opacity: isActive ? 1 : 0.55,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(values.length, (index) {
+              final t = index < 18
+                  ? index / 17
+                  : (35 - index) / 17;
 
-    return SizedBox(
-      height: 84,
-      child: Opacity(
-        opacity: active ? 1 : 0.55,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: bars,
+              final color = Color.lerp(
+                colorA,
+                colorB,
+                t.clamp(0.0, 1.0),
+              )!;
+
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 130),
+                curve: Curves.easeInOut,
+                width: 3.2,
+                height: (values[index] * 80).clamp(6.0, 80.0),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 1.4,
+                ),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              );
+            }),
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _bar(Color color, double factor) {
-    return Container(
-      width: 3.2,
-      height: math.max(6, factor * 80),
-      margin: const EdgeInsets.symmetric(horizontal: 1.4),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(3),
-      ),
-    );
+      );
+    });
   }
 }
 
-// ═══════════════════════════════════════════════════════════════ timer chip
 class _TimerChip extends StatelessWidget {
   final bool active;
+  final String duration;
 
-  const _TimerChip({required this.active});
+  const _TimerChip({
+    required this.active,
+    required this.duration,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 9,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
@@ -294,8 +343,7 @@ class _TimerChip extends StatelessWidget {
         ],
       ),
       child: Text(
-        // TODO: live timer ke liye stopwatch stream se replace karo
-        active ? '01:42' : '00:00',
+        active ? duration : '00:00',
         style: const TextStyle(
           color: KsColors.dark,
           fontSize: 15,

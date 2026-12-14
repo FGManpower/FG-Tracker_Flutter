@@ -25,7 +25,12 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<Map<String, dynamic>> _contactLocationController =
       StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>>
+  _childLiveLocationController =
+  StreamController<Map<String, dynamic>>.broadcast();
 
+  Stream<Map<String, dynamic>> get childLiveLocationStream =>
+      _childLiveLocationController.stream;
   Stream<Map<String, dynamic>> get safeLiveUpdateStream => _safeLiveUpdateController.stream;
   Stream<Map<String, dynamic>> get safeConsentUpdateStream => _safeConsentUpdateController.stream;
   Stream<Map<String, dynamic>> get contactLocationStream => _contactLocationController.stream;
@@ -247,6 +252,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.onDisconnect((_) => log(" Socket disconnected"));
     _socket?.onError((err) => log("Socket error: $err"));
     _socket?.onAny((event, data) {});
+    listenChildLiveLocation();
   }
 
   void joinGroup({required String groupId, required String userId}) {
@@ -456,6 +462,27 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     }
   }
 
+  void listenChildLiveLocation() {
+    _socket?.off('user-live-location');
+
+    _socket?.on('user-live-location', (res) {
+      try {
+        if (res is Map) {
+          final payload = Map<String, dynamic>.from(res);
+
+          log('[ChildTracking] Live Location: $payload');
+
+          if (!_childLiveLocationController.isClosed) {
+            _childLiveLocationController.add(payload);
+          }
+        }
+      } catch (e) {
+        log('[ChildTracking] Error: $e');
+      }
+    });
+  }
+
+
   void disconnect() {
     try {
       connectedGroupIds.clear();
@@ -469,6 +496,11 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
+
+    if (!_childLiveLocationController.isClosed) {
+      _childLiveLocationController.close();
+    }
+
     disconnect();
     super.onClose();
   }

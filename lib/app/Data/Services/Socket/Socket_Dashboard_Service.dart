@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:developer';
-
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -9,7 +8,6 @@ import 'package:fgtracker/app/Model/live_location_model.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:socket_io_client/socket_io_client.dart';
-
 import '../GroupCountService.dart';
 
 class SocketDashboardService extends GetxService with WidgetsBindingObserver {
@@ -133,6 +131,14 @@ class SocketDashboardService extends GetxService with WidgetsBindingObserver {
 
     _socket!.on('user-live-location', (response) {
       try {
+        log('''
+========== LIVE LOCATION RESPONSE ==========
+Event: user-live-location
+Response Type: ${response.runtimeType}
+Actual Response JSON:
+$response
+=============================================
+''');
         log('[DashboardSocket] user-live-location received: $response');
         List<dynamic> data = [];
 
@@ -211,7 +217,7 @@ class SocketDashboardService extends GetxService with WidgetsBindingObserver {
     String? city,
     int? battery,
   }) {
-    var param = {
+    final param = {
       'userId': Global.storageServices.get(PrefConst.userId),
       'userLat': userLat,
       'userLong': userLong,
@@ -224,11 +230,19 @@ class SocketDashboardService extends GetxService with WidgetsBindingObserver {
 
     _lastLiveLocationParams = param;
 
-    log('[DashboardSocket] Emitting get-user-live-location: $param');
-    _socket?.emit(
-      'get-user-live-location',
-      param,
-    );
+    log('''
+========== LIVE LOCATION REQUEST ==========
+Event: get-user-live-location
+Socket Connected: $isConnected
+Request JSON: $param
+============================================
+''');
+
+    if (isConnected) {
+      _socket?.emit('get-user-live-location', param);
+    } else {
+      log('[DashboardSocket] Request not emitted: socket disconnected');
+    }
   }
 
   void disconnect() {

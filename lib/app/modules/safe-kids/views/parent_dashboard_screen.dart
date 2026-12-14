@@ -9,15 +9,10 @@ import '../widgets/surrounding_audio_widgets.dart';
 import '../widgets/usage_history_widgets.dart';
 
 
-// ═══════════════════════════════════════════════════════════════════════════
-//  PARENT MONITORING DASHBOARD — SCREEN
-//  Header + compact child chip + Add Child + tab card + tab content
-// ═══════════════════════════════════════════════════════════════════════════
 
 class ParentDashboardScreen extends GetView<ParentDashboardController> {
   const ParentDashboardScreen({super.key});
 
-  /// Dono side same padding — header, tab card aur content, sab isi par align.
   static const double hPad = 14;
 
   @override
@@ -32,7 +27,7 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
 
             // ─────────────────────────────── tab card (floating + shadow)
             Padding(
-              padding: const EdgeInsets.fromLTRB(hPad, 10, hPad, 0),
+              padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
               child: _buildTabCard(),
             ),
 
@@ -217,8 +212,7 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
                                   ),
                                   const SizedBox(width: 2),
                                   Text(
-                                    '${child.batteryPercent}% battery',
-                                    style: const TextStyle(
+                                    '${child.batteryPercent == null ? 'N/A' : '${child.batteryPercent}%'} battery',                                    style: const TextStyle(
                                       color: Color(0xFFE3DBFF),
                                       fontSize: 8.2,
                                       fontWeight: FontWeight.w600,
@@ -344,7 +338,6 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════ TAB SWITCHER
   static const List<_DashboardTab> _tabs = [
     _DashboardTab('Live Location', Icons.location_on_rounded),
     _DashboardTab('Live Camera', Icons.photo_camera_rounded),
@@ -352,13 +345,12 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
     _DashboardTab('Usage & History', Icons.bar_chart_rounded),
   ];
 
-  /// White card with side padding + shadow, jaisa Figma me hai.
   Widget _buildTabCard() {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 8, 6, 7),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        // borderRadius: BorderRadius.circular(18),
         border: Border.all(color: KsColors.border),
         boxShadow: [
           BoxShadow(
