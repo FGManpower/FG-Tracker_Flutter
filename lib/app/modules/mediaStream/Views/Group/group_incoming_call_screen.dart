@@ -16,7 +16,7 @@ class GroupIncomingCallScreen extends GetView<GroupIncomingCallController> {
 
   @override
   Widget build(BuildContext context) {
-    if (!GroupCallService.isGroupCallEnabled) {
+    if (!GroupCallService.canAllowGroupCallScreen(Get.arguments)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         GroupCallService.showComingSoon();
         if (Get.currentRoute == Routes.groupIncomingCallScreen) {

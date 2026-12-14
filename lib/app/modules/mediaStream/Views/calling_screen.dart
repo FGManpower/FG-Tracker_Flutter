@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
+import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Views/AudioCall_screen.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
@@ -1584,241 +1586,250 @@ class CallingScreen extends StatelessWidget {
     BuildContext context,
     CallingController c,
   ) async {
-    List<Map<String, String>> candidates = c.getEscalationCandidates();
+    List<ConnectedMemberCandidate> candidates =
+        c.getEscalationMemberCandidates();
     final Set<String> selectedIds = <String>{};
+    final TextEditingController searchCtrl = TextEditingController();
     String query = '';
     bool loading = candidates.isEmpty;
+    bool contactPermissionGranted = true;
     bool loadStarted = false;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: _panelBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (BuildContext sheetCtx) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setSheetState) {
-            if (!loadStarted) {
-              loadStarted = true;
-              c.loadEscalationCandidates().then((fresh) {
-                if (!ctx.mounted) return;
-                setSheetState(() {
-                  candidates = fresh;
-                  loading = false;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (BuildContext sheetCtx) {
+          return StatefulBuilder(
+            builder: (BuildContext ctx, StateSetter setSheetState) {
+              if (!loadStarted) {
+                loadStarted = true;
+                c.fetchEscalationMemberCandidates().then((result) {
+                  if (!ctx.mounted) return;
+                  setSheetState(() {
+                    candidates = result.candidates;
+                    contactPermissionGranted = result.contactPermissionGranted;
+                    loading = false;
+                  });
+                }).catchError((_) {
+                  if (!ctx.mounted) return;
+                  setSheetState(() => loading = false);
                 });
-              }).catchError((_) {
-                if (!ctx.mounted) return;
-                setSheetState(() => loading = false);
-              });
-            }
-            final String q = query.trim().toLowerCase();
-            final List<Map<String, String>> filtered = candidates.where((item) {
-              if (q.isEmpty) return true;
-              final name = (item['name'] ?? '').toLowerCase();
-              final phone = (item['phone'] ?? '').toLowerCase();
-              return name.contains(q) || phone.contains(q);
-            }).toList();
+              }
 
-            return SafeArea(
-              child: Padding(
-                key: const ValueKey<String>('add_participant_sheet'),
-                padding: EdgeInsets.only(
-                  left: 16.w,
-                  right: 16.w,
-                  top: 14.h,
-                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 16.h,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40.w,
-                        height: 4.h,
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+              final String q = query.trim().toLowerCase();
+              final List<ConnectedMemberCandidate> filtered = q.isEmpty
+                  ? candidates
+                  : candidates.where((item) {
+                      final name = (item.user.name ?? '').toLowerCase();
+                      final phone = (item.user.mobileNo ?? '').toLowerCase();
+                      return name.contains(q) || phone.contains(q);
+                    }).toList();
+
+              const Color purple = ConnectedMemberPickerStyles.primaryPurple;
+
+              return KeyboardAwareModalSheet(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+                child: Container(
+                  key: const ValueKey<String>('add_participant_sheet'),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(20.r)),
+                  ),
+                  child: Column(
+                    children: [
+                      ConnectedMemberPickerHeader(
+                        title: appL10n.call_addParticipantTitle,
+                        subtitle: appL10n.call_addParticipantSubtitle,
+                        onClose: () => Navigator.of(sheetCtx).pop(),
                       ),
-                    ),
-                    SizedBox(height: 12.h),
-                    Text(
-                      appL10n.call_addParticipantTitle,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      appL10n.call_addParticipantSubtitle,
-                      style: TextStyle(color: Colors.white60, fontSize: 12.sp),
-                    ),
-                    SizedBox(height: 12.h),
-                    TextField(
-                      onChanged: (v) => setSheetState(() => query = v),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
+                      ConnectedMemberSearchField(
+                        controller: searchCtrl,
                         hintText: appL10n.call_searchContactsHint,
-                        hintStyle: const TextStyle(color: Colors.white38),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: Colors.white54,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white10,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        isDense: true,
+                        onChanged: (v) => setSheetState(() => query = v),
+                        onClear: () {
+                          searchCtrl.clear();
+                          setSheetState(() => query = '');
+                        },
                       ),
-                    ),
-                    SizedBox(height: 10.h),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: 280.h),
-                      child: loading && candidates.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(vertical: 28.h),
-                                child: const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: _good,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : filtered.isEmpty
-                              ? Center(
-                                  child: Padding(
-                                    padding:
-                                        EdgeInsets.symmetric(vertical: 28.h),
-                                    child: Text(
-                                      appL10n.call_noContactsToAdd,
-                                      style: const TextStyle(
-                                          color: Colors.white54),
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  itemCount: filtered.length,
-                                  itemBuilder: (_, int i) {
-                                    final item = filtered[i];
-                                    final String uid = item['userId'] ?? '';
-                                    final String name = item['name'] ?? uid;
-                                    final String phone = item['phone'] ?? '';
-                                    final String shortTag =
-                                        item['shortTag'] ?? '';
-                                    final String subtitleText = [
-                                      if (phone.isNotEmpty) phone,
-                                      if (shortTag.isNotEmpty) shortTag,
-                                    ].join(' • ');
-                                    final bool picked =
-                                        selectedIds.contains(uid);
-                                    return CheckboxListTile(
-                                      value: picked,
-                                      activeColor: _good,
-                                      checkColor: Colors.white,
-                                      contentPadding: EdgeInsets.zero,
-                                      onChanged: (bool? val) {
-                                        setSheetState(() {
-                                          if (val == true) {
-                                            selectedIds.add(uid);
-                                          } else {
-                                            selectedIds.remove(uid);
-                                          }
-                                        });
-                                      },
-                                      title: Text(
-                                        name,
-                                        style: const TextStyle(
-                                            color: Colors.white),
-                                      ),
-                                      subtitle: subtitleText.isNotEmpty
-                                          ? Text(
-                                              subtitleText,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: Colors.white60,
-                                                fontSize: 12,
-                                              ),
-                                            )
-                                          : null,
-                                    );
-                                  },
-                                ),
-                    ),
-                    SizedBox(height: 12.h),
-                    Obx(() {
-                      final bool busy = c.isEscalatingToGroup.value;
-                      return ElevatedButton(
-                        key: const ValueKey<String>('add_participant_confirm'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _good,
-                          disabledBackgroundColor: Colors.white12,
-                          padding: EdgeInsets.symmetric(vertical: 12.h),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                      Divider(height: 12.h, color: Colors.grey.shade200),
+                      if (!contactPermissionGranted && !loading)
+                        const ConnectedMemberPermissionBanner(
+                          accentColor: purple,
                         ),
-                        onPressed: (selectedIds.isEmpty || busy)
-                            ? null
-                            : () {
-                                c.escalateToGroupCall(
-                                  selectedIds.toList(),
-                                  onDone: (bool ok, String? message) {
-                                    if (!ok) {
-                                      Utils().fluttertoast(
-                                        message ??
-                                            appL10n.call_unableToMakeCall,
-                                      );
-                                      return;
-                                    }
-                                    if (sheetCtx.mounted) {
-                                      Navigator.of(sheetCtx).pop();
-                                    }
-                                  },
-                                );
-                              },
-                        child: busy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                      Expanded(
+                        child: loading && candidates.isEmpty
+                            ? ConnectedMemberSkeletonList(
+                                trailingPlaceholderBuilder: () => Icon(
+                                  Icons.radio_button_unchecked_rounded,
+                                  size: 22.sp,
+                                  color: Colors.grey.shade300,
                                 ),
                               )
-                            : Text(
-                                selectedIds.isEmpty
-                                    ? appL10n.call_addPerson
-                                    : appL10n.call_inviteSelected(
-                                        selectedIds.length,
+                            : filtered.isEmpty
+                                ? Center(
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 32.w,
                                       ),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.people_outline_rounded,
+                                            size: 48.sp,
+                                            color: Colors.grey.shade400,
+                                          ),
+                                          SizedBox(height: 10.h),
+                                          Text(
+                                            q.isNotEmpty
+                                                ? ctx.l10n
+                                                    .groupAdmin_noMatchingContacts
+                                                : appL10n.call_noContactsToAdd,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ),
+                                          SizedBox(height: 4.h),
+                                          Text(
+                                            ctx.l10n.groupAdmin_candidatesHint,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              color: Colors.grey.shade500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16.w,
+                                      vertical: 8.h,
+                                    ),
+                                    itemCount: filtered.length,
+                                    separatorBuilder: (_, __) => Divider(
+                                      height: 1,
+                                      color: Colors.grey.shade100,
+                                      indent: 56.w,
+                                    ),
+                                    itemBuilder: (_, int i) {
+                                      final item = filtered[i];
+                                      final String uid = item.userId;
+                                      final bool picked =
+                                          selectedIds.contains(uid);
+                                      void togglePick() {
+                                        setSheetState(() {
+                                          if (picked) {
+                                            selectedIds.remove(uid);
+                                          } else {
+                                            selectedIds.add(uid);
+                                          }
+                                        });
+                                      }
+
+                                      return ConnectedMemberRowTile(
+                                        candidate: item,
+                                        onTap: togglePick,
+                                        trailing: Icon(
+                                          picked
+                                              ? Icons.check_circle_rounded
+                                              : Icons
+                                                  .radio_button_unchecked_rounded,
+                                          size: 22.sp,
+                                          color: picked
+                                              ? purple
+                                              : Colors.grey.shade400,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                      ),
+                      SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+                          child: Obx(() {
+                            final bool busy = c.isEscalatingToGroup.value;
+                            return SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                key: const ValueKey<String>(
+                                  'add_participant_confirm',
                                 ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: purple,
+                                  disabledBackgroundColor: Colors.grey.shade300,
+                                  elevation: 0,
+                                  padding:
+                                      EdgeInsets.symmetric(vertical: 13.h),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24.r),
+                                  ),
+                                ),
+                                onPressed: (selectedIds.isEmpty || busy)
+                                    ? null
+                                    : () {
+                                        c.escalateToGroupCall(
+                                          selectedIds.toList(),
+                                          onDone: (bool ok, String? message) {
+                                            if (!ok) {
+                                              Utils().fluttertoast(
+                                                message ??
+                                                    appL10n
+                                                        .call_unableToMakeCall,
+                                              );
+                                              return;
+                                            }
+                                            if (sheetCtx.mounted) {
+                                              Navigator.of(sheetCtx).pop();
+                                            }
+                                          },
+                                        );
+                                      },
+                                child: busy
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        selectedIds.isEmpty
+                                            ? appL10n.call_addPerson
+                                            : appL10n.call_inviteSelected(
+                                                selectedIds.length,
+                                              ),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                               ),
-                      );
-                    }),
-                  ],
+                            );
+                          }),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      searchCtrl.dispose();
+    }
   }
 }
 

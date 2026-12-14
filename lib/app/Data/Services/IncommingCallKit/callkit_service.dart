@@ -1024,7 +1024,10 @@ class CallKitService with WidgetsBindingObserver {
           _ck('handlePush incoming with EMPTY sessionId');
           return true;
         }
-        if (screen == 'incomingGroupCall' && !GroupCallService.isGroupCallEnabled) {
+        if (screen == 'incomingGroupCall' &&
+            !GroupCallService.canAllowGroupCallScreen(
+              <String, dynamic>{...d, 'callData': cd},
+            )) {
           _ck('handlePush incomingGroupCall SKIPPED (group calls disabled)');
           return true;
         }

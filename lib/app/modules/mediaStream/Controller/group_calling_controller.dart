@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_SignallingService.dart';
+import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/Data/Services/screen_share_service.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
@@ -43,7 +44,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   late bool isVideo;
   int totalMemberCount = 0;
   String callType = "outgoing";
+  bool isEscalated = false;
   String? callId;
+  String? callerId;
 
   RxString callStatus = "Calling...".obs;
   Timer? callTimer;
@@ -131,7 +134,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
     final svc = Socket_GroupCallService.instance;
 
-    if (callType == "outgoing") {
+    if (callType == "outgoing" && !isEscalated) {
       _playSound();
       final myName = Global.storageServices.get(PrefConst.userName) ?? "User";
       final myImage = Global.storageServices.get(PrefConst.profileImage)?.toString() ?? "";
@@ -153,8 +156,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         },
       );
     } else {
-      callStatus.value = "Connecting...";
-      if (callId != null) {
+      callStatus.value = isEscalated ? "Calling..." : "Connecting...";
+      if (callId != null && callId!.isNotEmpty) {
         svc.joinGroupCall(callId!, groupId, (success) {
           if (!success) {
             _stopSound();
@@ -187,7 +190,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     });
 
     final gid = groupId.isNotEmpty ? groupId : (args["groupId"]?.toString() ?? "");
-    if (gid.isNotEmpty) {
+    if (gid.isNotEmpty && !(isEscalated && gid == callId)) {
       getGroupMembersData(gid);
     }
   }
@@ -311,16 +314,18 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     isVideo = safeArgs["isVideo"] == true;
     totalMemberCount = safeArgs["memberCount"] ?? safeArgs["totalMemberCount"] ?? 0;
     callType = safeArgs["callType"]?.toString() ?? "outgoing";
+    isEscalated = GroupCallService.isEscalatedCallData(safeArgs);
     callId = safeArgs["callId"]?.toString() ?? Socket_GroupCallService.instance.currentCallId;
+    callerId = safeArgs["callerId"]?.toString();
     isVideoOn.value = isVideo;
 
-    final callerId = safeArgs["callerId"]?.toString();
+    final String? seededCallerId = callerId;
     final callerName = safeArgs["callerName"]?.toString();
     final callerImage = (safeArgs["callerProfileImage"] ?? safeArgs["groupProfile"])?.toString();
 
-    if (callerId != null && callerId.isNotEmpty) {
-      _groupMemberIds.add(callerId);
-      Socket_GroupCallService.instance.participantMeta[callerId] = {
+    if (seededCallerId != null && seededCallerId.isNotEmpty) {
+      _groupMemberIds.add(seededCallerId);
+      Socket_GroupCallService.instance.participantMeta[seededCallerId] = {
         "name": callerName ?? appL10n.call_someone,
         "profileImage": callerImage ?? "",
         "isMuted": false,
@@ -332,6 +337,24 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
     if (membersArg is List) {
       for (final m in membersArg) {
+        if (m is String && m.trim().isNotEmpty) {
+          final uid = m.trim();
+          _groupMemberIds.add(uid);
+          final uName = appL10n.call_userWithId(uid);
+          Socket_GroupCallService.instance.participantMeta.putIfAbsent(uid, () => {
+            "name": uName,
+            "profileImage": "",
+            "isMuted": false,
+          });
+          seeded.add(GroupCallParticipant(
+            userId: uid,
+            name: uName,
+            isLocal: false,
+            videoOn: false,
+            connected: false,
+          ));
+          continue;
+        }
         if (m is! Map) continue;
         final uid = (m["userId"] ?? m["UserId"] ?? m["id"])?.toString();
 
@@ -871,7 +894,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     final bool hasOtherActiveParticipants =
         activeParticipants.where((p) => p.userId != myId).isNotEmpty;
 
-    if (callType == "outgoing" && !hasOtherActiveParticipants) {
+    if (!isEscalated && callType == "outgoing" && !hasOtherActiveParticipants) {
+      Socket_GroupCallService.instance.endGroupCall();
+    } else if (isEscalated && callerId == myId && !hasOtherActiveParticipants) {
       Socket_GroupCallService.instance.endGroupCall();
     } else {
       Socket_GroupCallService.instance.leaveGroupCall();

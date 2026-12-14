@@ -20,6 +20,7 @@ class GroupIncomingCallController extends GetxController {
   late bool isVideo;
   String? callId;
   String? callerId;
+  bool isEscalated = false;
   RxBool isMuted = false.obs;
 
   @override
@@ -39,6 +40,7 @@ class GroupIncomingCallController extends GetxController {
     isVideo = args["isVideo"] == true;
     callId = args["callId"]?.toString();
     callerId = args["callerId"]?.toString();
+    isEscalated = GroupCallService.isEscalatedCallData(args);
     if (callerId != null && callerId!.isNotEmpty) {
       Socket_GroupCallService.instance.participantMeta[callerId!] = {
         "name": callerName,
@@ -83,7 +85,7 @@ class GroupIncomingCallController extends GetxController {
   void joinCall() {
     _stopRingtone();
     CallStateTracker.isIncomingCallScreenOpen = false;
-    if (!GroupCallService.isGroupCallEnabled) {
+    if (!GroupCallService.canAllowGroupCallScreen(args)) {
       GroupCallService.showComingSoon();
       Get.back();
       return;
@@ -100,7 +102,8 @@ class GroupIncomingCallController extends GetxController {
         "isVideo": isVideo,
         "memberCount": totalMemberCount,
         "callId": callId,
-        "callType": "incoming",
+        "callType": isEscalated ? "escalated" : "incoming",
+        "isEscalated": isEscalated,
       },
     );
   }

@@ -37,7 +37,7 @@ import 'package:fgtracker/app/Model/group_profile_details_model.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
 
 class GroupProfileScreen extends StatefulWidget {
   const GroupProfileScreen({super.key});
@@ -1386,31 +1386,6 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 }
 
-/// Lifts a bottom sheet above the keyboard without rebuilding it: only this
-/// widget depends on the keyboard inset; [child] is the same instance on
-/// every keyboard frame, so it is laid out again, not rebuilt. Height is
-/// [maxHeight], shrunk when the keyboard leaves less room (the list inside
-/// is `Expanded`, so it gets shorter and stays scrollable above the keys).
-class _KeyboardAwareSheet extends StatelessWidget {
-  const _KeyboardAwareSheet({required this.maxHeight, required this.child});
-
-  final double maxHeight;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
-    final room = MediaQuery.sizeOf(context).height -
-        MediaQuery.paddingOf(context).top -
-        inset;
-    final height = room < maxHeight ? room : maxHeight;
-    return Padding(
-      padding: EdgeInsets.only(bottom: inset),
-      child: SizedBox(height: height < 0 ? 0 : height, child: child),
-    );
-  }
-}
-
 class _AddGroupMemberSheet extends StatefulWidget {
   final String groupId;
   final String groupName;
@@ -1513,14 +1488,10 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const Color purple = Color(0xFF5045B9);
-    // sizeOf, not of(): of() also listens to the keyboard inset, which
-    // changes every frame while the keyboard opens / closes and rebuilt the
-    // whole sheet each frame (search typing lagged). The keyboard is
-    // handled by _KeyboardAwareSheet, which only re-lays out this child.
+    const Color purple = ConnectedMemberPickerStyles.primaryPurple;
     final double sheetHeight = MediaQuery.sizeOf(context).height * 0.75;
 
-    return _KeyboardAwareSheet(
+    return KeyboardAwareModalSheet(
       maxHeight: sheetHeight,
       child: _buildSheetBody(context, purple),
     );
@@ -1534,142 +1505,23 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
       ),
       child: Column(
         children: [
-          // Drag handle
-          Container(
-            margin: EdgeInsets.only(top: 10.h, bottom: 6.h),
-            width: 40.w,
-            height: 4.h,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(2.r),
-            ),
+          ConnectedMemberPickerHeader(
+            title: context.l10n.groupAdmin_addMembersTitle,
+            subtitle: context.l10n.groupAdmin_selectContactSubtitle,
+            onClose: () => Navigator.pop(context),
           ),
-          // Title row
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.groupAdmin_addMembersTitle,
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        context.l10n.groupAdmin_selectContactSubtitle,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  color: Colors.grey.shade600,
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          // Search box
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-            child: Container(
-              height: 42.h,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 14.w),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded,
-                      color: Colors.grey.shade500, size: 20.sp),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: _onSearch,
-                      style: TextStyle(fontSize: 14.sp),
-                      decoration: InputDecoration(
-                        hintText: context.l10n.groupAdmin_searchHint,
-                        hintStyle: TextStyle(
-                          fontSize: 13.sp,
-                          color: Colors.grey.shade400,
-                        ),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                  if (_searchCtrl.text.isNotEmpty)
-                    GestureDetector(
-                      onTap: () {
-                        _searchCtrl.clear();
-                        _onSearch("");
-                      },
-                      child: Icon(Icons.clear_rounded,
-                          color: Colors.grey.shade500, size: 18.sp),
-                    ),
-                ],
-              ),
-            ),
+          ConnectedMemberSearchField(
+            controller: _searchCtrl,
+            hintText: context.l10n.groupAdmin_searchHint,
+            onChanged: _onSearch,
+            onClear: () {
+              _searchCtrl.clear();
+              _onSearch('');
+            },
           ),
           Divider(height: 12.h, color: Colors.grey.shade200),
           if (!_contactPermissionGranted && !_loading && _error == null)
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF8E1),
-                borderRadius: BorderRadius.circular(8.r),
-                border: Border.all(color: const Color(0xFFFFE082)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.contacts_outlined,
-                      size: 18.sp, color: const Color(0xFFF57F17)),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      context.l10n.groupAdmin_contactsPermissionOff,
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        color: const Color(0xFF5D4037),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () async {
-                      await openAppSettings();
-                    },
-                    child: Padding(
-                      padding: EdgeInsets.only(left: 6.w),
-                      child: Text(
-                        context.l10n.groupAdmin_enable,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: purple,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ConnectedMemberPermissionBanner(accentColor: purple),
           // List
           Expanded(
             child: _loading
@@ -1797,24 +1649,32 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
 
   /// Shimmer while contacts / group members load: same rows as the real list.
   Widget _buildSkeletonList(Color purple) {
-    final placeholder = ConnectedMemberCandidate(
-      user: UserListData(
-        name: 'Loading member name',
-        mobileNo: '+91 98765 43210',
-      ),
-      isSavedContact: true,
-      isInOtherGroup: false,
+    return ConnectedMemberSkeletonList(
+      trailingPlaceholderBuilder: () => _buildAddPill(purple),
     );
-    return Skeletonizer(
-      key: const ValueKey('add_member_skeleton'),
-      enabled: true,
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        itemCount: 8,
-        separatorBuilder: (_, __) =>
-            Divider(height: 1, color: Colors.grey.shade100, indent: 56.w),
-        itemBuilder: (_, __) => _candidateTile(placeholder, purple),
+  }
+
+  Widget _buildAddPill(Color purple) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: purple,
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.person_add_alt_1_rounded, size: 14.sp, color: Colors.white),
+          SizedBox(width: 4.w),
+          Text(
+            context.l10n.common_add,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1827,125 +1687,11 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
     Color purple, {
     VoidCallback? onTap,
   }) {
-    final u = candidate.user;
-    final name = (u.name ?? '').trim().isEmpty ? "Member" : u.name!.trim();
-    final phone = u.mobileNo ?? "";
-    final rawImg = u.profileImage ?? "";
-    final imgUrl = rawImg.isNotEmpty
-        ? (rawImg.startsWith("http://") || rawImg.startsWith("https://")
-            ? rawImg
-            : "${ConstRes.aImageBaseUrl}$rawImg")
-        : null;
-
-    return InkWell(
+    return ConnectedMemberRowTile(
+      candidate: candidate,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12.r),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22.r,
-              backgroundColor: Colors.grey.shade200,
-              backgroundImage: imgUrl != null ? NetworkImage(imgUrl) : null,
-              child: imgUrl == null
-                  ? DefaultProfileAvatar(size: 44.r, iconSize: 22.sp)
-                  : null,
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1E202B),
-                    ),
-                  ),
-                  if (phone.isNotEmpty) ...[
-                    SizedBox(height: 2.h),
-                    Text(
-                      phone,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            SizedBox(width: 8.w),
-            // Right side: where the person comes from, then the Add button.
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (candidate.tag.isNotEmpty) ...[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        candidate.isSavedContact
-                            ? Icons.contacts_rounded
-                            : Icons.groups_rounded,
-                        size: 11.sp,
-                        color: candidate.isSavedContact
-                            ? const Color(0xFF2E7D32)
-                            : const Color(0xFF5E35B1),
-                      ),
-                      SizedBox(width: 3.w),
-                      Text(
-                        candidate.shortTag,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.w600,
-                          color: candidate.isSavedContact
-                              ? const Color(0xFF2E7D32)
-                              : const Color(0xFF5E35B1),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 5.h),
-                ],
-                Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
-                  decoration: BoxDecoration(
-                    color: purple,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.person_add_alt_1_rounded,
-                          size: 14.sp, color: Colors.white),
-                      SizedBox(width: 4.w),
-                      Text(
-                        context.l10n.common_add,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      fallbackName: appL10n.groupInfo_member,
+      trailing: _buildAddPill(purple),
     );
   }
 }

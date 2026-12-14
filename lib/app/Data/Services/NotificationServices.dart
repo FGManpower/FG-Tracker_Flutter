@@ -1439,7 +1439,7 @@ class firebaseNotificationServices {
           message.data['screenName'] == 'incomingGroupCall' ||
           message.data['screen_name'] == 'group_call' ||
           message.data['screen'] == 'incomingGroupCall') {
-        if (!GroupCallService.isGroupCallEnabled) {
+        if (!GroupCallService.canAllowGroupCallScreen(message.data)) {
           AppLog.d("Group calls currently disabled (Coming Soon), ignoring incoming notification");
           return;
         }
@@ -1471,6 +1471,10 @@ class firebaseNotificationServices {
             ? (jsonDecode(rawCallData) as Map<dynamic, dynamic>)
             : (rawCallData is Map ? rawCallData : message.data);
 
+        final bool isEscalated =
+            GroupCallService.isEscalatedCallData(data) ||
+            GroupCallService.isEscalatedCallData(message.data);
+
         CallStateTracker.isIncomingCallScreenOpen = true;
         Get.toNamed(
           Routes.groupIncomingCallScreen,
@@ -1478,13 +1482,15 @@ class firebaseNotificationServices {
             "callId": (data['callId'] ?? message.data['callId'] ?? "").toString(),
             "groupId": (data['groupId'] ?? message.data['groupId'] ?? "").toString(),
             "groupName": (data['groupName'] ?? message.data['groupName'] ?? "Group Call").toString(),
+            "callerId": (data['callerId'] ?? message.data['callerId'] ?? "").toString(),
             "callerName": (data['callerName'] ?? message.data['callerName'] ?? "Someone").toString(),
             "groupProfile": data['callerProfileImage'] ?? data['groupProfile'] ?? message.data['callerProfileImage'],
             "callerProfileImage": data['callerProfileImage'] ?? message.data['callerProfileImage'],
             "activeMemberCount": 1,
             "totalMemberCount": data['totalGroupMember'] ?? data['totalMemberCount'] ?? 0,
             "isVideo": data['isVideo'] == true || data['isVideo'] == 'true' || message.data['isVideo'] == 'true',
-            "callType": "incoming",
+            "isEscalated": isEscalated,
+            "callType": isEscalated ? "escalated" : "incoming",
           },
         );
         flutterLocalNotificationsPlugin.cancelAll();

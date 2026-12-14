@@ -2512,7 +2512,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   final RxBool isEscalatingToGroup = false.obs;
 
-  List<Map<String, String>> getEscalationCandidates() {
+  bool lastEscalationContactPermission = true;
+
+  List<ConnectedMemberCandidate> getEscalationMemberCandidates() {
     String me = '';
     try {
       me = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
@@ -2521,12 +2523,18 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     return ConnectedMembersHelper.getCachedCandidates(
       myUserId: me,
       excludeUserIds: <String>{if (currentPeer.isNotEmpty) currentPeer},
-    ).map((c) => c.toEscalationMap()).toList();
+    );
+  }
+
+  List<Map<String, String>> getEscalationCandidates() {
+    return getEscalationMemberCandidates()
+        .map((c) => c.toEscalationMap())
+        .toList();
   }
 
   /// Loads both saved phonebook contacts and common group members for 1-to-1
   /// call escalation using [ConnectedMembersHelper].
-  Future<List<Map<String, String>>> loadEscalationCandidates({
+  Future<ConnectedMembersResult> fetchEscalationMemberCandidates({
     bool requestContactPermission = true,
   }) async {
     String me = '';
@@ -2540,11 +2548,24 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         excludeUserIds: <String>{if (currentPeer.isNotEmpty) currentPeer},
         requestContactPermission: requestContactPermission,
       );
-      return result.candidates.map((c) => c.toEscalationMap()).toList();
+      lastEscalationContactPermission = result.contactPermissionGranted;
+      return result;
     } catch (e) {
       log('[Call] loadEscalationCandidates failed: $e');
-      return getEscalationCandidates();
+      return ConnectedMembersResult(
+        candidates: getEscalationMemberCandidates(),
+        contactPermissionGranted: lastEscalationContactPermission,
+      );
     }
+  }
+
+  Future<List<Map<String, String>>> loadEscalationCandidates({
+    bool requestContactPermission = true,
+  }) async {
+    final result = await fetchEscalationMemberCandidates(
+      requestContactPermission: requestContactPermission,
+    );
+    return result.candidates.map((c) => c.toEscalationMap()).toList();
   }
 
   Future<void> escalateToGroupCall(
@@ -2598,7 +2619,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     mediaTransport.capturePayload(data);
     final String groupCallId = (data['groupCallId'] ?? data['callId'] ?? '').toString();
-    final String groupId = (data['groupId'] ?? groupCallId).toString();
+    final String rawGroupId = (data['groupId'] ?? '').toString().trim();
+    final String groupId = rawGroupId.isNotEmpty ? rawGroupId : groupCallId;
     final bool escVideo = data['isVideo'] == true || data['isVideo']?.toString() == 'true';
 
     // Close the 1-to-1 media cleanly without emitting endCall, then enter group call
@@ -2613,9 +2635,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         arguments: <String, dynamic>{
           'callId': groupCallId,
           'groupId': groupId,
+          'callerId': (data['callerId'] ?? data['escalatedBy'] ?? callerId ?? _myUserId).toString(),
           'groupName': data['groupName']?.toString() ?? 'Group Call',
           'isVideo': escVideo,
-          'callType': 'outgoing',
+          'isEscalated': true,
+          'callType': 'escalated',
           'livekitRoom': data['livekitRoom'],
           'livekitWsUrl': data['livekitWsUrl'],
           'livekitToken': data['livekitToken'],

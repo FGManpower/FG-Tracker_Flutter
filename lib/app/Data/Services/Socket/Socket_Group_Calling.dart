@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/constant/urls.dart' show Urls;
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
+import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:socket_io_client/socket_io_client.dart';
@@ -268,6 +269,10 @@ class Socket_GroupCallService {
       _log("group_call_started received: $raw");
       try {
         final data = Map<String, dynamic>.from(raw);
+        if (!GroupCallService.canAllowGroupCallScreen(data)) {
+          _log("group_call_started ignored (group calls disabled)");
+          return;
+        }
         final callerId = (data['callerId'] ?? data['userId'] ?? '').toString();
         if (callerId.isNotEmpty && callerId == _selfUserId) return;
 
@@ -290,6 +295,7 @@ class Socket_GroupCallService {
         if (live1on1 != null) return;
         if (currentCallId != null) return;
 
+        final bool isEscalated = GroupCallService.isEscalatedCallData(data);
         CallStateTracker.isIncomingCallScreenOpen = true;
         Get.toNamed(
           Routes.groupIncomingCallScreen,
@@ -297,13 +303,15 @@ class Socket_GroupCallService {
             "callId": (data['callId'] ?? data['id'] ?? "").toString(),
             "groupId": (data['groupId'] ?? "").toString(),
             "groupName": (data['groupName'] ?? data['group_name'] ?? "Group Call").toString(),
+            "callerId": callerId,
             "callerName": (data['callerName'] ?? data['name'] ?? "Someone").toString(),
             "groupProfile": data['callerProfileImage'] ?? data['profileImage'] ?? data['groupProfile'],
             "callerProfileImage": data['callerProfileImage'] ?? data['profileImage'],
             "activeMemberCount": 1,
             "totalMemberCount": data['totalGroupMember'] ?? data['totalMemberCount'] ?? 0,
             "isVideo": data['isVideo'] == true || data['isVideo'] == 'true',
-            "callType": "incoming",
+            "isEscalated": isEscalated,
+            "callType": isEscalated ? "escalated" : "incoming",
           },
         );
       } catch (e, st) {

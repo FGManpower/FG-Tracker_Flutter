@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_permissions.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -9,11 +11,47 @@ class GroupCallService {
   static final GroupCallService instance = GroupCallService._internal();
   GroupCallService._internal();
 
-  /// Master switch for STARTING outgoing group calls from the UI.
-  /// Set to false to disable group calling and show "Coming Soon".
+  /// Master switch for STARTING standalone outgoing group calls from Group Chat / tabs.
+  /// Escalated 1-to-1 calls ("Add person") and explicit call links remain allowed.
   static const bool isGroupCallEnabled = false;
 
-  /// Shared "Coming soon" feedback for all group call buttons.
+  static bool _isTruthyFlag(dynamic val) =>
+      val == true || val?.toString().trim().toLowerCase() == 'true';
+
+  /// Returns true when the payload or navigation arguments represent a 1-to-1
+  /// call escalated to multi-party or an explicit call link session.
+  static bool isEscalatedCallData(dynamic raw) {
+    if (raw is! Map) return false;
+    if (_isTruthyFlag(raw['isEscalated']) ||
+        _isTruthyFlag(raw['is_escalated']) ||
+        _isTruthyFlag(raw['isCallLink']) ||
+        _isTruthyFlag(raw['is_call_link'])) {
+      return true;
+    }
+    final String callType =
+        (raw['callType'] ?? raw['call_type'] ?? '').toString().trim().toLowerCase();
+    if (callType == 'escalated' || callType == 'escalated_group') {
+      return true;
+    }
+    final nested = raw['callData'] ?? raw['extra'];
+    if (nested is Map) {
+      return isEscalatedCallData(nested);
+    }
+    if (nested is String && nested.trim().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(nested);
+        if (decoded is Map) return isEscalatedCallData(decoded);
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  /// True when group-call UI / signaling should proceed (either standalone
+  /// group calling is enabled or this session was escalated from a 1-to-1 call).
+  static bool canAllowGroupCallScreen(dynamic raw) =>
+      isGroupCallEnabled || isEscalatedCallData(raw);
+
+  /// Shared "Coming soon" feedback for disabled standalone group call buttons.
   static void showComingSoon() {
     Utils().fluttertoast(appL10n.call_groupCallComingSoon);
   }

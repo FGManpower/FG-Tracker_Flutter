@@ -74,7 +74,8 @@ void setupCallKitHandlers() {
           extra['type'] == 1 ||
           extra['type'] == '1';
 
-      if (!GroupCallService.isGroupCallEnabled) {
+      final bool isEscalated = GroupCallService.isEscalatedCallData(extra);
+      if (!GroupCallService.canAllowGroupCallScreen(extra)) {
         if (uuid != null && uuid.isNotEmpty) {
           unawaited(CallPlatform.instance.dismissCallKit(uuid).catchError((_) {}));
         }
@@ -99,7 +100,8 @@ void setupCallKitHandlers() {
           "callerProfileImage": extra['callerProfileImage'] ?? extra['caller_profile_image'],
           "isVideo": isVideo,
           "callId": effectiveCallId,
-          "callType": "incoming",
+          "callType": isEscalated ? "escalated" : "incoming",
+          "isEscalated": isEscalated,
           "fromCallKit": true,
         },
         preventDuplicates: false,
