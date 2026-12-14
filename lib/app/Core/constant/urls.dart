@@ -106,8 +106,7 @@ class Urls {
   static const String appleIapRestore =
       '${ConstRes.aBaseUrl}apple-iap/restore';
   static const String callingStatus = '${ConstRes.aBaseUrl}calling-status';
-  static const String walkieUpdateMemberSubscription =
-      '${ConstRes.aBaseUrl}walkie/update-member-subscription';
+  static const String walkieUpdateMemberSubscription = '${ConstRes.aBaseUrl}walkie/update-member-subscription';
 
   static const String walkieChannels = '${ConstRes.aBaseUrl}walkie/channels';
   static String walkieChannelNotifications(dynamic groupId) =>
@@ -117,6 +116,14 @@ class Urls {
 
   // Package Pricing (contract: docs/packages/02_backend_requirements.md)
   static const String packages = '${ConstRes.aBaseUrl}packages';
+
+
+  //===================== Safe-Kids=================== //
+  static const String initiateAgeVerification = '${ConstRes.aBaseUrl}child/age-verification/initiate';
+  // static const String ageVerificationStatus = '${ConstRes.aBaseUrl}child/age-verification/status/:sessionId';
+
+  static const String ageVerificationStatus =
+      'child/age-verification/status';
 
   static const String createStatus = "status/create";
   static const String statusFeed = "status/feed";
