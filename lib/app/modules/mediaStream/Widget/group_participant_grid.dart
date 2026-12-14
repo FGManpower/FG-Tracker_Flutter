@@ -487,33 +487,34 @@ class GroupParticipantGrid extends StatelessWidget {
         required bool isFullScreen,
         bool isThumbnail = false,
       }) {
-    final rawImg = (participant.profileImage ?? '').trim();
-    final imageUrl = Utility.isNullEmptyOrFalse(rawImg)
-        ? MyAppTheme.ProfilenotFoundImg
-        : (rawImg.startsWith('http://') || rawImg.startsWith('https://')
-            ? rawImg
-            : ConstRes.aImageBaseUrl + rawImg);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Container(color: const Color(0xFF141024)),
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: isFullScreen ? 70.r : (isThumbnail ? 18.r : 36.r),
-                backgroundColor: Colors.white12,
-                backgroundImage: NetworkImage(imageUrl),
-                onBackgroundImageError: (_, __) {},
-                child: Utility.isNullEmptyOrFalse(participant.profileImage)
-                    ? Icon(
-                  Icons.person,
-                  color: Colors.white,
-                  size: isFullScreen ? 72.r : (isThumbnail ? 20.r : 40.r),
-                )
-                    : null,
-              ),
+        final rawImg = (participant.profileImage ?? '').trim();
+      final hasCustomImage = !Utility.isNullEmptyOrFalse(rawImg);
+      final imageUrl = !hasCustomImage
+          ? ''
+          : (rawImg.startsWith('http://') || rawImg.startsWith('https://')
+              ? rawImg
+              : ConstRes.aImageBaseUrl + rawImg);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(color: const Color(0xFF141024)),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: isFullScreen ? 70.r : (isThumbnail ? 18.r : 36.r),
+                  backgroundColor: Colors.white12,
+                  backgroundImage: hasCustomImage ? NetworkImage(imageUrl) : null,
+                  onBackgroundImageError: hasCustomImage ? (_, __) {} : null,
+                  child: !hasCustomImage
+                      ? Icon(
+                    Icons.person,
+                    color: Colors.white,
+                    size: isFullScreen ? 72.r : (isThumbnail ? 20.r : 40.r),
+                  )
+                      : null,
+                ),
               if (!participant.isLocal && !isThumbnail)
                 Obx(() {
                   if (participant.isConnected.value) return const SizedBox.shrink();
