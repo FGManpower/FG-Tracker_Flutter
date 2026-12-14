@@ -74,6 +74,7 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: const Color(0xFFF8F7FF),
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       toolbarHeight: 70.h,
