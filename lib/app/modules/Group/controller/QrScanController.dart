@@ -1,9 +1,13 @@
+import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
+import 'package:fgtracker/app/modules/safe-kids/controller/child_controller.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/PrivacyConsentScreen.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../controller/Group_Controller.dart';
 import '../controller/JoinGroup_Controller.dart';
 import '../widgets/group_membership_sheet.dart';
@@ -43,6 +47,40 @@ class QRScanController extends GetxController {
   Future<void> processJoin(BuildContext context, String code) async {
     try {
       isProcessing.value = true;
+
+      final groupCode = code.trim().toUpperCase();
+
+      if (code.isEmpty) {
+        CommonDialog.errorMessage(
+          appL10n.groupDialog_noValidQr,
+        );
+        return;
+      }
+
+      if (code.startsWith('KID-')) {
+        Navigator.of(context).pop();
+
+        Get.to(
+          () => PrivacyConsentScreen(
+            groupCode: groupCode,
+            homeRoute: '/Home_Screen',
+            joinGroup: (privacyContext, groupCode) {
+              return joinController.joinGroup(
+                privacyContext,
+                groupController: groupController,
+                groupCode: groupCode,
+                type: 'Qr',
+              );
+            },
+          ),
+          binding: BindingsBuilder(() {
+            Get.lazyPut<ChildController>(() => ChildController());
+          }),
+        );
+
+        return;
+      }
+
       final bool isJoined = await joinController.joinGroup(
         context,
         type: "Qr",

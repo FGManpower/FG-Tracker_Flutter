@@ -624,33 +624,11 @@ class _SafeKidBindingScreenState extends State<SafeKidBindingScreen> {
                     Center(
                       child: TextButton.icon(
                         onPressed: () {
-                          Get.to(
-                                () => PrivacyConsentScreen(
-                              onContinue: () {
-                                Get.toNamed( Routes.ageVerificationScreen);
-                                // Get.to(
-                                //       () => AgeVerificationScreen(
-                                //
-                                //         // onVerify: (aadhaarNumber) {
-                                //         //   debugPrint('PARENT CALLBACK RECEIVED');
-                                //         //
-                                //         //   Get.to(
-                                //         //         () => AgeVerificationResultScreen(
-                                //         //       verifiedAge: 13,
-                                //         //       onContinue: () {
-                                //         //         Get.snackbar(
-                                //         //           'Success',
-                                //         //           'Child Dashboard UI testing',
-                                //         //         );
-                                //         //       },
-                                //         //     ),
-                                //         //   );
-                                //         // },
-                                //   ),
-                                // );
-                              },
-                            ),
-                          );
+                          // Get.to(
+                          //       () => PrivacyConsentScreen(groupCode: '', joinGroup: (BuildContext context, String groupCode)==> {  }, homeRoute: '',
+                          //
+                          //   ),
+                          // );
                         },
                         icon: Icon(
                           Icons.privacy_tip_outlined,

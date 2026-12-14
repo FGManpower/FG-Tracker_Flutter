@@ -21,9 +21,9 @@ class ConstRes {
   static const String _awsSocketUrl = 'https://api.fgtracker.fgmanpower.co.in';
   static const String _awsDeepLinkUrl = 'https://fgtracker.fgmanpower.co.in';
 
-  // // Local Server (Testing / Staging - HTTP & WS)
-  // static const String _vpsServerUrl = 'http://10.160.135.163:4000/';
-  // static const String _vpsSocketUrl = 'http://10.160.135.163:4000';
+  // Local Server (Testing / Staging - HTTP & WS)
+  // static const String _vpsServerUrl = 'http://192.168.1.41:4000/';
+  // static const String _vpsSocketUrl = 'http://192.168.1.41:4000';
   // static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
 
 

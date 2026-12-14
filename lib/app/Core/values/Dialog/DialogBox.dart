@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/modules/safe-kids/views/PrivacyConsentScreen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'dart:developer';
@@ -35,6 +36,7 @@ import 'package:fgtracker/app/modules/Messages/Controller/chat_list_controller.d
 import '../../../Model/MemberDataRes.dart';
 import '../../../global_widget/common_widget.dart';
 import '../../../modules/auth/Auth_Widget/Auth_widget.dart';
+import '../../../modules/safe-kids/controller/child_controller.dart';
 import '../../../routes/app_pages.dart';
 import '../../constant/pref_res.dart';
 import '../../util/profile_navigation.dart';
@@ -88,8 +90,8 @@ class DialogBox {
                     maxLines: 1,
                     hintname: appL10n.groupDialog_nameHint,
                     textctr: controller.groupName,
-                    validators: (value) =>
-                        Validator.validate(value: value, title: appL10n.groupDialog_nameLabel),
+                    validators: (value) => Validator.validate(
+                        value: value, title: appL10n.groupDialog_nameLabel),
                   ),
                   SizedBox(height: 25.h),
                   inputField(
@@ -140,12 +142,12 @@ class DialogBox {
       String? currentImage}) {
     // Existing group image (shown until the user picks a new one)
     final String rawImg = (currentImage ?? '').trim();
-    final String currentImageUrl =
-        (rawImg.isEmpty || rawImg.toLowerCase() == 'null')
-            ? ''
-            : (rawImg.startsWith('http://') || rawImg.startsWith('https://'))
-                ? rawImg
-                : '${ConstRes.aImageBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/${rawImg.replaceFirst(RegExp(r'^/+'), '')}';
+    final String currentImageUrl = (rawImg.isEmpty ||
+            rawImg.toLowerCase() == 'null')
+        ? ''
+        : (rawImg.startsWith('http://') || rawImg.startsWith('https://'))
+            ? rawImg
+            : '${ConstRes.aImageBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/${rawImg.replaceFirst(RegExp(r'^/+'), '')}';
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -194,14 +196,15 @@ class DialogBox {
                               backgroundImage: image != null
                                   ? FileImage(File(image.path))
                                   : (currentImageUrl.isNotEmpty
-                                      ? CachedNetworkImageProvider(currentImageUrl)
+                                      ? CachedNetworkImageProvider(
+                                          currentImageUrl)
                                       : null) as ImageProvider?,
                               child: (image == null && currentImageUrl.isEmpty)
                                   ? Icon(
-                                Icons.camera_alt_outlined,
-                                size: 30.sp,
-                                color: const Color(0xFF6B4DFF),
-                              )
+                                      Icons.camera_alt_outlined,
+                                      size: 30.sp,
+                                      color: const Color(0xFF6B4DFF),
+                                    )
                                   : null,
                             ),
                             if (image != null)
@@ -241,7 +244,6 @@ class DialogBox {
                       ),
                     );
                   }),
-
                   SizedBox(height: 20.h),
                   inputField(
                     context,
@@ -249,8 +251,8 @@ class DialogBox {
                     maxLength: 50,
                     maxLines: 1,
                     textctr: controller.groupName,
-                    validators: (value) =>
-                        Validator.validate(value: value, title: appL10n.groupDialog_nameLabel),
+                    validators: (value) => Validator.validate(
+                        value: value, title: appL10n.groupDialog_nameLabel),
                   ),
                   SizedBox(height: 15.h),
                   inputField(
@@ -262,7 +264,6 @@ class DialogBox {
                     textctr: controller.groupDesc,
                   ),
                   SizedBox(height: 15.h),
-
                   reausablebutton(
                     title: appL10n.groupDialog_update,
                     ontap: () async {
@@ -282,10 +283,11 @@ class DialogBox {
     );
   }
 
-  void showGroupCodeBottomSheet(
-      {required BuildContext context,
-      required JoinGroupController controller,
-      required GroupController groupController}) {
+  void showGroupCodeBottomSheet({
+    required BuildContext context,
+    required JoinGroupController controller,
+    required GroupController groupController,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -327,7 +329,7 @@ class DialogBox {
                     title: appL10n.groupDialog_codeLabel,
                     hintText: appL10n.groupDialog_enterCodeTitle,
                     controller: controller.groupCodeController,
-                    maxLength: 6,
+                    // maxLength: 6,
                     textCapitalization: TextCapitalization.characters,
                     inputFormatters: [
                       UpperCaseTextFormatter(),
@@ -340,19 +342,54 @@ class DialogBox {
                   reausablebutton(
                     title: appL10n.groupDialog_join,
                     ontap: () async {
-                      if (controller.joinGroupKey.currentState!.validate()) {
-                        bool isJoined = await controller.joinGroup(context,
-                            groupController: groupController,
-                            groupCode: controller.groupCodeController.text);
-                        if (isJoined) {
-                          final joinedCode =
-                              controller.groupCodeController.text;
-                          controller.groupCodeController.clear();
-                          GroupMembershipSheet.showJoinedForCode(
-                            groupCode: joinedCode,
-                            groupController: groupController,
-                          );
-                        }
+                      final code = controller.groupCodeController.text
+                          .trim()
+                          .toUpperCase();
+
+                      if (code.isEmpty) {
+                        CommonDialog.errorMessage(
+                          appL10n.groupDialog_noValidQr,
+                        );
+                        return;
+                      }
+
+                      if (code.startsWith('KID-')) {
+                        Navigator.of(context).pop();
+
+                        Get.to(
+                          () => PrivacyConsentScreen(
+                            groupCode: code,
+                            homeRoute: '/Home_Screen',
+                            joinGroup: (privacyContext, groupCode) {
+                              return controller.joinGroup(
+                                privacyContext,
+                                groupController: groupController,
+                                groupCode: groupCode,
+                                type: 'Qr',
+                              );
+                            },
+                          ),
+                          binding: BindingsBuilder(() {
+                            Get.lazyPut<ChildController>(
+                                () => ChildController());
+                          }),
+                        );
+
+                        return;
+                      }
+
+                      final bool joined = await controller.joinGroup(
+                        context,
+                        groupController: groupController,
+                        groupCode: code,
+                        type: "Qr",
+                      );
+
+                      if (joined) {
+                        GroupMembershipSheet.showJoinedForCode(
+                          groupCode: code,
+                          groupController: groupController,
+                        );
                       }
                     },
                     borderradiues: 50.r,
@@ -367,9 +404,11 @@ class DialogBox {
     );
   }
 
-  showQRScanOptions(BuildContext context,
-      {required JoinGroupController controller,
-      required GroupController groupController}) {
+  showQRScanOptions(
+    BuildContext context, {
+    required JoinGroupController controller,
+    required GroupController groupController,
+  }) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -433,6 +472,43 @@ class DialogBox {
                                   final groupCode = barcodes.first.rawValue;
                                   if (groupCode != null &&
                                       groupCode.isNotEmpty) {
+                                    //======================== Safe-Kids ================== //
+                                    final code = groupCode.trim().toUpperCase();
+
+                                    if (code.isEmpty) {
+                                      CommonDialog.errorMessage(
+                                        appL10n.groupDialog_noValidQr,
+                                      );
+                                      return;
+                                    }
+
+                                    if (code.startsWith('KID-')) {
+                                      Navigator.of(context).pop();
+
+                                      Get.to(
+                                        () => PrivacyConsentScreen(
+                                          groupCode: code,
+                                          homeRoute: '/Home_Screen',
+                                          joinGroup:
+                                              (privacyContext, groupCode) {
+                                            return controller.joinGroup(
+                                              privacyContext,
+                                              groupController: groupController,
+                                              groupCode: groupCode,
+                                              type: 'Qr',
+                                            );
+                                          },
+                                        ),
+                                        binding: BindingsBuilder(() {
+                                          Get.lazyPut<ChildController>(
+                                              () => ChildController());
+                                        }),
+                                      );
+
+                                      return;
+                                    }
+
+                                    //================================ Normal =================== //
                                     final bool joined =
                                         await controller.joinGroup(
                                       context,
@@ -457,8 +533,8 @@ class DialogBox {
 
                                 await barcodeScanner.close();
                               } catch (e) {
-                                CommonDialog.errorMessage(
-                                    appL10n.groupDialog_qrDecodeError(e.toString()));
+                                CommonDialog.errorMessage(appL10n
+                                    .groupDialog_qrDecodeError(e.toString()));
                               }
                             }
                           },
@@ -608,17 +684,23 @@ class DialogBox {
         ? imageUrl.trim()
         : null;
 
-    String? resolvedPhone =
-        (phone != null && phone.trim().isNotEmpty && phone.trim().toLowerCase() != 'null')
-            ? phone.trim()
-            : null;
-    String? resolvedLocation =
-        (location != null && location.trim().isNotEmpty && location.trim().toLowerCase() != 'null')
-            ? location.trim()
-            : null;
-    String? resolvedTeam = (team != null && team.trim().isNotEmpty && team.trim().toLowerCase() != 'null')
+    String? resolvedPhone = (phone != null &&
+            phone.trim().isNotEmpty &&
+            phone.trim().toLowerCase() != 'null')
+        ? phone.trim()
+        : null;
+    String? resolvedLocation = (location != null &&
+            location.trim().isNotEmpty &&
+            location.trim().toLowerCase() != 'null')
+        ? location.trim()
+        : null;
+    String? resolvedTeam = (team != null &&
+            team.trim().isNotEmpty &&
+            team.trim().toLowerCase() != 'null')
         ? team.trim()
-        : (groupName != null && groupName.trim().isNotEmpty && groupName.trim().toLowerCase() != 'null'
+        : (groupName != null &&
+                groupName.trim().isNotEmpty &&
+                groupName.trim().toLowerCase() != 'null'
             ? groupName.trim()
             : null);
     int? resolvedBattery = battery;
@@ -636,7 +718,9 @@ class DialogBox {
 
       final myImg =
           Global.storageServices.get(PrefConst.profileImage)?.toString() ?? '';
-      if (resolvedImg == null && myImg.trim().isNotEmpty && myImg.trim().toLowerCase() != 'null') {
+      if (resolvedImg == null &&
+          myImg.trim().isNotEmpty &&
+          myImg.trim().toLowerCase() != 'null') {
         resolvedImg = myImg.trim();
       }
 
@@ -780,7 +864,8 @@ class DialogBox {
               if (resolvedImg == null &&
                   match.profileImage != null &&
                   match.profileImage!.toString().trim().isNotEmpty &&
-                  match.profileImage!.toString().trim().toLowerCase() != 'null') {
+                  match.profileImage!.toString().trim().toLowerCase() !=
+                      'null') {
                 resolvedImg = match.profileImage!.toString().trim();
               }
               if (resolvedPhone == null &&
@@ -830,7 +915,10 @@ class DialogBox {
               resolvedLocation = liveLoc.address!.trim();
             } else {
               final parts = [liveLoc.area, liveLoc.city]
-                  .where((s) => s != null && s.trim().isNotEmpty && s.trim().toLowerCase() != 'null')
+                  .where((s) =>
+                      s != null &&
+                      s.trim().isNotEmpty &&
+                      s.trim().toLowerCase() != 'null')
                   .map((s) => s!.trim())
                   .toList();
               if (parts.isNotEmpty) {
@@ -854,8 +942,7 @@ class DialogBox {
       if (Get.isRegistered<GroupMessageController>()) {
         final gc = Get.find<GroupMessageController>();
         final gm = gc.groupMembers.firstWhereOrNull(
-          (m) =>
-              m.userId?.toString() == uidStr || m.id?.toString() == uidStr,
+          (m) => m.userId?.toString() == uidStr || m.id?.toString() == uidStr,
         );
         if (gm != null) {
           if (resolvedName == null &&
@@ -894,10 +981,14 @@ class DialogBox {
       // Check LivesStatusController
       if (Get.isRegistered<LivesStatusController>()) {
         final lsc = Get.find<LivesStatusController>();
-        final member = lsc.allMemberList.firstWhereOrNull((m) => m.userId?.toString() == uidStr) ??
-            lsc.onlineNowList.firstWhereOrNull((m) => m.userId?.toString() == uidStr) ??
-            lsc.recentlyOnlineList.firstWhereOrNull((m) => m.userId?.toString() == uidStr) ??
-            lsc.privateMemberList.firstWhereOrNull((m) => m.userId?.toString() == uidStr);
+        final member = lsc.allMemberList
+                .firstWhereOrNull((m) => m.userId?.toString() == uidStr) ??
+            lsc.onlineNowList
+                .firstWhereOrNull((m) => m.userId?.toString() == uidStr) ??
+            lsc.recentlyOnlineList
+                .firstWhereOrNull((m) => m.userId?.toString() == uidStr) ??
+            lsc.privateMemberList
+                .firstWhereOrNull((m) => m.userId?.toString() == uidStr);
         if (member != null) {
           if (resolvedName == null &&
               member.displayName.trim().isNotEmpty &&
@@ -910,10 +1001,12 @@ class DialogBox {
               member.profileImage!.trim().toLowerCase() != 'null') {
             resolvedImg = member.profileImage!.trim();
           }
-          if (resolvedPhone == null && (member.phone ?? member.mobileNo) != null) {
+          if (resolvedPhone == null &&
+              (member.phone ?? member.mobileNo) != null) {
             resolvedPhone = (member.phone ?? member.mobileNo)!.trim();
           }
-          if (resolvedTeam == null && member.displayDepartment.trim().isNotEmpty) {
+          if (resolvedTeam == null &&
+              member.displayDepartment.trim().isNotEmpty) {
             resolvedTeam = member.displayDepartment.trim();
           }
           if (resolvedChatId == null || resolvedChatId == 0) {
@@ -927,7 +1020,10 @@ class DialogBox {
               resolvedLocation = locStr;
             } else {
               final parts = [member.location?.area, member.location?.city]
-                  .where((s) => s != null && s.toString().trim().isNotEmpty && s.toString().trim().toLowerCase() != 'null')
+                  .where((s) =>
+                      s != null &&
+                      s.toString().trim().isNotEmpty &&
+                      s.toString().trim().toLowerCase() != 'null')
                   .map((s) => s!.toString().trim())
                   .toList();
               if (parts.isNotEmpty) {
@@ -939,13 +1035,18 @@ class DialogBox {
       }
 
       // Check ChatListController for existing private chat
-      if ((resolvedChatId == null || resolvedChatId == 0) && Get.isRegistered<ChatListController>()) {
+      if ((resolvedChatId == null || resolvedChatId == 0) &&
+          Get.isRegistered<ChatListController>()) {
         final clc = Get.find<ChatListController>();
         final chat = clc.privateChats.firstWhereOrNull(
-          (c) => c.userId?.toString() == uidStr || (c.chatType == 'private' && c.id?.toString() == uidStr),
+          (c) =>
+              c.userId?.toString() == uidStr ||
+              (c.chatType == 'private' && c.id?.toString() == uidStr),
         );
         if (chat != null) {
-          resolvedChatId = int.tryParse((chat.chatId ?? chat.conversationId ?? chat.id)?.toString() ?? '');
+          resolvedChatId = int.tryParse(
+              (chat.chatId ?? chat.conversationId ?? chat.id)?.toString() ??
+                  '');
         }
       }
     }
@@ -972,28 +1073,36 @@ class DialogBox {
       }
 
       // 2. Check HomeController liveLocations
-      if (finalDestination.latitude == 0.0 && Get.isRegistered<HomeController>()) {
+      if (finalDestination.latitude == 0.0 &&
+          Get.isRegistered<HomeController>()) {
         final hc = Get.find<HomeController>();
         final liveLoc = hc.liveLocations.firstWhereOrNull(
           (l) => l.userId.toString() == uidStr,
         );
-        if (liveLoc != null && liveLoc.latitude != 0.0 && liveLoc.longitude != 0.0) {
+        if (liveLoc != null &&
+            liveLoc.latitude != 0.0 &&
+            liveLoc.longitude != 0.0) {
           finalDestination = LatLng(liveLoc.latitude, liveLoc.longitude);
         }
       }
 
       // 3. Check LivesStatusController member lists
-      if (finalDestination.latitude == 0.0 && Get.isRegistered<LivesStatusController>()) {
+      if (finalDestination.latitude == 0.0 &&
+          Get.isRegistered<LivesStatusController>()) {
         final lsc = Get.find<LivesStatusController>();
-        final m = lsc.allMemberList.firstWhereOrNull((x) => x.userId?.toString() == uidStr) ??
-            lsc.onlineNowList.firstWhereOrNull((x) => x.userId?.toString() == uidStr) ??
-            lsc.recentlyOnlineList.firstWhereOrNull((x) => x.userId?.toString() == uidStr);
+        final m = lsc.allMemberList
+                .firstWhereOrNull((x) => x.userId?.toString() == uidStr) ??
+            lsc.onlineNowList
+                .firstWhereOrNull((x) => x.userId?.toString() == uidStr) ??
+            lsc.recentlyOnlineList
+                .firstWhereOrNull((x) => x.userId?.toString() == uidStr);
         if (m != null &&
             m.location?.latitude != null &&
             m.location!.latitude != 0.0 &&
             m.location?.longitude != null &&
             m.location!.longitude != 0.0) {
-          finalDestination = LatLng(m.location!.latitude!, m.location!.longitude!);
+          finalDestination =
+              LatLng(m.location!.latitude!, m.location!.longitude!);
         }
       }
 
@@ -1003,8 +1112,11 @@ class DialogBox {
             ? Get.find<GroupTrackingController>().groupWiseUserData
             : GroupTrackingController.instance.groupWiseUserData;
         for (final list in trackingUserData.values) {
-          final match = list.firstWhereOrNull((l) => l.userId?.toString() == uidStr);
-          if (match != null && match.latitude != null && match.longitude != null) {
+          final match =
+              list.firstWhereOrNull((l) => l.userId?.toString() == uidStr);
+          if (match != null &&
+              match.latitude != null &&
+              match.longitude != null) {
             final lat = double.tryParse(match.latitude.toString()) ?? 0.0;
             final lng = double.tryParse(match.longitude.toString()) ?? 0.0;
             if (lat != 0.0 && lng != 0.0) {
@@ -1101,8 +1213,8 @@ class DialogBox {
       }
     }
 
-    final String shownName =
-        resolvedName ?? (isMe ? appL10n.common_you : (name ?? appL10n.groupDialog_member));
+    final String shownName = resolvedName ??
+        (isMe ? appL10n.common_you : (name ?? appL10n.groupDialog_member));
     final String displayName =
         resolvedName ?? (isMe ? 'You' : (name ?? AppText.member));
 
@@ -1155,9 +1267,10 @@ class DialogBox {
       }
     }
 
-    final String effectiveTeam = (resolvedTeam != null && resolvedTeam.trim().isNotEmpty)
-        ? resolvedTeam.trim()
-        : '';
+    final String effectiveTeam =
+        (resolvedTeam != null && resolvedTeam.trim().isNotEmpty)
+            ? resolvedTeam.trim()
+            : '';
 
     showModalBottomSheet(
       context: Get.context!,
@@ -1189,9 +1302,9 @@ class DialogBox {
                   if (isMe) {
                     Navigator.pop(ctx);
                     Get.to(() => UserProfileScreen(
-                      userData: currentMemberData,
-                      chatId: resolvedChatId ?? currentMemberData.chatId,
-                    ));
+                          userData: currentMemberData,
+                          chatId: resolvedChatId ?? currentMemberData.chatId,
+                        ));
                     return;
                   }
                   // Photo tap → photo popup with Message / Call / Video / Info
@@ -1213,7 +1326,8 @@ class DialogBox {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: ToggleThemeData.darkPurple.withValues(alpha: 0.15),
+                          color: ToggleThemeData.darkPurple
+                              .withValues(alpha: 0.15),
                           width: 2.5,
                         ),
                       ),
@@ -1248,9 +1362,9 @@ class DialogBox {
                 onTap: () {
                   Navigator.pop(ctx);
                   Get.to(() => UserProfileScreen(
-                    userData: currentMemberData,
-                    chatId: resolvedChatId ?? currentMemberData.chatId,
-                  ));
+                        userData: currentMemberData,
+                        chatId: resolvedChatId ?? currentMemberData.chatId,
+                      ));
                 },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1271,7 +1385,8 @@ class DialogBox {
                         padding: EdgeInsets.symmetric(
                             horizontal: 8.w, vertical: 2.h),
                         decoration: BoxDecoration(
-                          color: ToggleThemeData.Appcolor.withValues(alpha: 0.12),
+                          color:
+                              ToggleThemeData.Appcolor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Text(
@@ -1328,8 +1443,8 @@ class DialogBox {
                     ] else ...[
                       Builder(
                         builder: (context) {
-                          final bool hasAddress =
-                              resolvedLocation != null && resolvedLocation.isNotEmpty;
+                          final bool hasAddress = resolvedLocation != null &&
+                              resolvedLocation.isNotEmpty;
 
                           // Compute distance string if available
                           final String? computedDistance = () {
@@ -1341,20 +1456,26 @@ class DialogBox {
                                 !raw.startsWith("0.0")) {
                               return appL10n.groupDialog_distance(raw);
                             }
-                            if (hasValidDestination && myLat != 0.0 && myLng != 0.0) {
+                            if (hasValidDestination &&
+                                myLat != 0.0 &&
+                                myLng != 0.0) {
                               final double meters = effectiveDistance * 1000.0;
                               if (effectiveDistance >= 1.0) {
-                                return appL10n.groupDialog_distance("${effectiveDistance.toStringAsFixed(2)} Km");
+                                return appL10n.groupDialog_distance(
+                                    "${effectiveDistance.toStringAsFixed(2)} Km");
                               } else if (meters >= 1.0) {
-                                return appL10n.groupDialog_distance("${meters.round()} m");
+                                return appL10n.groupDialog_distance(
+                                    "${meters.round()} m");
                               } else {
                                 return appL10n.groupDialog_distance("0 m");
                               }
                             }
                             if (effectiveDistance > 0.0) {
                               return effectiveDistance >= 1.0
-                                  ? appL10n.groupDialog_distance("${effectiveDistance.toStringAsFixed(2)} Km")
-                                  : appL10n.groupDialog_distance("${(effectiveDistance * 1000.0).round()} m");
+                                  ? appL10n.groupDialog_distance(
+                                      "${effectiveDistance.toStringAsFixed(2)} Km")
+                                  : appL10n.groupDialog_distance(
+                                      "${(effectiveDistance * 1000.0).round()} m");
                             }
                             return null;
                           }();
@@ -1366,7 +1487,8 @@ class DialogBox {
                                 Row(
                                   children: [
                                     Icon(Icons.place_outlined,
-                                        color: ToggleThemeData.darkPurple, size: 18.sp),
+                                        color: ToggleThemeData.darkPurple,
+                                        size: 18.sp),
                                     SizedBox(width: 10.w),
                                     Expanded(
                                       child: Text(
@@ -1383,13 +1505,17 @@ class DialogBox {
                                   ],
                                 ),
                                 if (computedDistance != null)
-                                  Divider(height: 16.h, color: Colors.grey.shade200),
+                                  Divider(
+                                      height: 16.h,
+                                      color: Colors.grey.shade200),
                               ],
                               if (computedDistance != null) ...[
                                 Row(
                                   children: [
                                     Icon(
-                                      isMe ? Icons.my_location : Icons.near_me_outlined,
+                                      isMe
+                                          ? Icons.my_location
+                                          : Icons.near_me_outlined,
                                       color: ToggleThemeData.darkPurple,
                                       size: 18.sp,
                                     ),
@@ -1465,7 +1591,8 @@ class DialogBox {
                               "isCreator": false,
                               "type": "chatScreen",
                               "chatType": "private",
-                              "chatId": currentMemberData.chatId ?? resolvedChatId,
+                              "chatId":
+                                  currentMemberData.chatId ?? resolvedChatId,
                               "groupId": groupId ?? 0,
                             },
                           );
@@ -1494,8 +1621,8 @@ class DialogBox {
                             ),
                             builder: (_) {
                               return Container(
-                                padding: EdgeInsets.fromLTRB(
-                                    20.w, 12.h, 20.w, 24.h),
+                                padding:
+                                    EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.vertical(
@@ -1527,15 +1654,15 @@ class DialogBox {
                                         Navigator.pop(ctx);
                                         Navigator.pop(ctx);
 
-
-
-
                                         CallService().startOutGoingCall(ctx,
                                             callerId: currentUserId,
-                                            remoteUserId:  (effectiveUserId ?? "").toString(),
+                                            remoteUserId:
+                                                (effectiveUserId ?? "")
+                                                    .toString(),
                                             is_video: false,
                                             callerName: displayName,
-                                            callerProfile: fullImageUrl ?? imageUrl);
+                                            callerProfile:
+                                                fullImageUrl ?? imageUrl);
                                       },
                                       child: Container(
                                         padding: EdgeInsets.symmetric(
@@ -1553,12 +1680,14 @@ class DialogBox {
                                               padding: EdgeInsets.all(12.r),
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
-                                                color: ToggleThemeData.darkPurple
+                                                color: ToggleThemeData
+                                                    .darkPurple
                                                     .withValues(alpha: 0.12),
                                               ),
                                               child: Icon(
                                                 Icons.call,
-                                                color: ToggleThemeData.darkPurple,
+                                                color:
+                                                    ToggleThemeData.darkPurple,
                                                 size: 22.sp,
                                               ),
                                             ),
@@ -1569,14 +1698,16 @@ class DialogBox {
                                                     CrossAxisAlignment.start,
                                                 children: [
                                                   reausabletext(
-                                                    appL10n.groupDialog_audioCall,
+                                                    appL10n
+                                                        .groupDialog_audioCall,
                                                     fontsize: 16,
-                                                    fontfamily:
-                                                        FontFamily.interSemiBold,
+                                                    fontfamily: FontFamily
+                                                        .interSemiBold,
                                                   ),
                                                   SizedBox(height: 2.h),
                                                   reausabletext(
-                                                    appL10n.groupDialog_audioCallSubtitle,
+                                                    appL10n
+                                                        .groupDialog_audioCallSubtitle,
                                                     fontsize: 11,
                                                     color: Colors.black54,
                                                   ),
@@ -1593,24 +1724,20 @@ class DialogBox {
                                       ),
                                     ),
                                     SizedBox(height: 14.h),
-
-
                                     GestureDetector(
                                       onTap: () {
                                         Navigator.pop(ctx);
                                         Navigator.pop(ctx);
 
-
-
-
-                                        CallService().startOutGoingCall(
-                                            ctx,
+                                        CallService().startOutGoingCall(ctx,
                                             callerId: currentUserId,
-                                            remoteUserId:   (effectiveUserId ?? "").toString(),
+                                            remoteUserId:
+                                                (effectiveUserId ?? "")
+                                                    .toString(),
                                             is_video: true,
                                             callerName: displayName,
-                                            callerProfile: fullImageUrl ?? imageUrl
-                                        );
+                                            callerProfile:
+                                                fullImageUrl ?? imageUrl);
                                       },
                                       child: Container(
                                         padding: EdgeInsets.symmetric(
@@ -1628,12 +1755,14 @@ class DialogBox {
                                               padding: EdgeInsets.all(12.r),
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
-                                                color: ToggleThemeData.darkPurple
+                                                color: ToggleThemeData
+                                                    .darkPurple
                                                     .withValues(alpha: 0.12),
                                               ),
                                               child: Icon(
                                                 Icons.videocam_rounded,
-                                                color: ToggleThemeData.darkPurple,
+                                                color:
+                                                    ToggleThemeData.darkPurple,
                                                 size: 22.sp,
                                               ),
                                             ),
@@ -1644,14 +1773,16 @@ class DialogBox {
                                                     CrossAxisAlignment.start,
                                                 children: [
                                                   reausabletext(
-                                                    appL10n.groupDialog_videoCall,
+                                                    appL10n
+                                                        .groupDialog_videoCall,
                                                     fontsize: 16,
-                                                    fontfamily:
-                                                        FontFamily.interSemiBold,
+                                                    fontfamily: FontFamily
+                                                        .interSemiBold,
                                                   ),
                                                   SizedBox(height: 2.h),
                                                   reausabletext(
-                                                    appL10n.groupDialog_videoCallSubtitle,
+                                                    appL10n
+                                                        .groupDialog_videoCallSubtitle,
                                                     fontsize: 11,
                                                     color: Colors.black54,
                                                   ),
@@ -1703,7 +1834,8 @@ class DialogBox {
                             mapsUri,
                             mode: LaunchMode.externalApplication,
                           );
-                        } else if (Get.currentRoute == Routes.LocationTracking) {
+                        } else if (Get.currentRoute ==
+                            Routes.LocationTracking) {
                           GroupTrackingController.instance.searchUserAndZoom(
                             (groupId ?? 0).toString(),
                             (userId ?? '').toString(),
