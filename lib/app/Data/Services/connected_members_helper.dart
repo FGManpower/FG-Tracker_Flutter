@@ -346,6 +346,7 @@ class ConnectedMembersHelper {
         if (fcGranted) {
           granted = true;
           final keys = await ContactService()
+          
               .getMobileNumbers(force: forceRefreshContacts);
           return (keys: keys, permissionGranted: true);
         }
