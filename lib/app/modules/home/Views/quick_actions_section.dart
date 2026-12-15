@@ -7,7 +7,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-
+import '../../Group/controller/Group_Controller.dart';
 import '../../Messages/Views/chatlist_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
@@ -18,9 +18,51 @@ import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+import '../../safe-kids/views/safe_kids_welcome_screen.dart';
 
 class QuickActionsSection extends StatelessWidget {
   const QuickActionsSection({super.key});
+  Future<void> _openSafeKids(BuildContext context) async {
+    try {
+      final groupController = Get.isRegistered<GroupController>()
+          ? Get.find<GroupController>()
+          : Get.put(GroupController());
+
+      await groupController.getGroupData();
+
+      if (!groupController.lastGroupFetchSucceeded.value) {
+        Get.snackbar(
+          'Error',
+          'Unable to load groups. Please try again.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      final allGroups = groupController.groupData.toList();
+
+      final safeKidsGroups = allGroups
+          .where((group) => group.isSafeKid == true)
+          .toList();
+
+      if (safeKidsGroups.isNotEmpty) {
+        Get.toNamed(Routes.parentMonitoringDashboard);
+        return;
+      }
+
+      final bool isParent = allGroups.any(
+            (group) => group.isCreator == true,
+      );
+
+      Get.to(
+            () => SafeKidsWelcomeScreen(
+          isParent: isParent,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Safe Kids navigation error: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,9 +159,7 @@ class QuickActionsSection extends StatelessWidget {
                     showBadge: NotificationMarkerService
                         .instance.hasCallingMarker.value,
                     badgeColor: const Color(0xFFEF4444),
-                    onTap: () {
-                      Get.toNamed(Routes.parentMonitoringDashboard);
-                    },
+                onTap: () => _openSafeKids(context),
                   )),
 
               Obx(() => _QuickActionCard(

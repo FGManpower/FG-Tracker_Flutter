@@ -24,9 +24,17 @@ void _clearCreateGroupDraft() {
 
 }
 
-Future<void> showCreateGroupSheet() {
+Future<void> showCreateGroupSheet({
+  bool isSafeKid = false,
+}) {
   final int generation = ++_createGroupSheetGeneration;
+
   _clearCreateGroupDraft();
+
+  if (Get.isRegistered<GroupController>()) {
+    Get.find<GroupController>().isSafeKidGroup.value = isSafeKid;
+  }
+
   return Get.bottomSheet(
     CreateGroupSheet(sheetGeneration: generation),
     isScrollControlled: true,

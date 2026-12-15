@@ -3,7 +3,6 @@ import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/loading.dart';
 import 'dart:async';
-
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
 import 'package:fgtracker/app/modules/Group/controller/MemberController.dart';
@@ -14,7 +13,6 @@ import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:image_picker/image_picker.dart';
-
 import '../../Messages/Controller/GroupChatController.dart';
 import '../../Messages/Controller/group_profile_details_controller.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart';
@@ -28,11 +26,10 @@ class GroupController extends GetxController {
   var responseError = "".obs;
   RxBool isSafeKidGroup = false.obs;
   final RxSet<int> safeKidGroupIds = <int>{}.obs;
-  // ---- App cache (doc 07): last groups list shown at once ----
 
-  /// The last refresh failed / timed out while groups are shown:
-  /// "Couldn't refresh · Retry" instead of replacing the list with an error.
+
   final RxBool refreshFailed = false.obs;
+  final RxBool lastGroupFetchSucceeded = false.obs;
   bool _cacheReadDone = false;
   AppCachePerf? _perf;
 
@@ -311,20 +308,18 @@ class GroupController extends GetxController {
   Future<void> getGroupData({String? type}) async {
     try {
       groupDataLoading.value = true;
-      var result = await GroupRepo.getGroupData()
-          .timeout(const Duration(seconds: 10)); // never an endless loader
+      lastGroupFetchSucceeded.value = false;
+
+      final result = await GroupRepo.getGroupData()
+          .timeout(const Duration(seconds: 10));
+
       if (result.status == true) {
         final list = result.data?.groupData ?? <GroupsResData>[];
-
-        // Preserve locally selected Safe Kid groups
-        // for (final group in list) {
-        //   group.isSafeKid =
-        //       group.id != null && safeKidGroupIds.contains(group.id);
-        // }
 
         groupData.value = list;
         responseError.value = "";
         refreshFailed.value = false;
+        lastGroupFetchSucceeded.value = true;
         groupDataLoading.value = false;
 
         _perf?.mark('API done', extra: '${list.length} groups');
@@ -342,7 +337,6 @@ class GroupController extends GetxController {
       _onGroupLoadFailed(e.toString());
     }
   }
-
   /// Groups on screen (cached or earlier) stay, with a small retry bar;
   /// only an empty screen gets the full error view (as before).
   void _onGroupLoadFailed(String message) {

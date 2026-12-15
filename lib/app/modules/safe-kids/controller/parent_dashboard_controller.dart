@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -8,10 +7,6 @@ class ParentDashboardController extends GetxController {
 
   static const String testingChildId = '19';
 
-  // ─────────────────────────────────────────────
-  // DASHBOARD STATE
-  // ─────────────────────────────────────────────
-
   final RxInt selectedMonitoringTab = 0.obs;
   final RxInt usageRange = 0.obs;
   final RxInt selectedChildIndex = 0.obs;
@@ -19,10 +14,6 @@ class ParentDashboardController extends GetxController {
   final RxBool isAudioLive = false.obs;
   final RxDouble parentVolume = 0.75.obs;
   final RxBool isLoading = false.obs;
-
-  // ─────────────────────────────────────────────
-  // CHILD LIST
-  // ─────────────────────────────────────────────
 
   final RxList<DashboardChild> children = <DashboardChild>[
     DashboardChild(
@@ -33,10 +24,6 @@ class ParentDashboardController extends GetxController {
     ),
   ].obs;
 
-  // ─────────────────────────────────────────────
-  // INITIAL CAMERA POSITION
-  // ─────────────────────────────────────────────
-
   @override
   void onInit() {
     super.onInit();
@@ -45,8 +32,7 @@ class ParentDashboardController extends GetxController {
 
     groupId = arguments?['groupId']?.toString() ?? '';
 
-    groupName = arguments?['groupName']?.toString() ??
-        'Family - KidSafe Group';
+    groupName = arguments?['groupName']?.toString() ?? 'Family - KidSafe Group';
   }
 
   @override
@@ -60,10 +46,6 @@ class ParentDashboardController extends GetxController {
       );
     }
   }
-
-  // ─────────────────────────────────────────────
-  // SELECTED CHILD
-  // ─────────────────────────────────────────────
 
   DashboardChild get selectedChild {
     if (children.isEmpty) {
@@ -89,25 +71,13 @@ class ParentDashboardController extends GetxController {
     selectedChildIndex.value = index;
   }
 
-  // ─────────────────────────────────────────────
-  // MONITORING TAB
-  // ─────────────────────────────────────────────
-
   void changeMonitoringTab(int index) {
     selectedMonitoringTab.value = index;
   }
 
-  // ─────────────────────────────────────────────
-  // USAGE RANGE
-  // ─────────────────────────────────────────────
-
   void changeUsageRange(int index) {
     usageRange.value = index;
   }
-
-  // ─────────────────────────────────────────────
-  // AUDIO SESSION
-  // ─────────────────────────────────────────────
 
   void toggleAudioSession() {
     isAudioLive.value = !isAudioLive.value;
@@ -117,10 +87,6 @@ class ParentDashboardController extends GetxController {
     parentVolume.value = value.clamp(0.0, 1.0);
   }
 
-  // ─────────────────────────────────────────────
-  // ADD CHILD
-  // ─────────────────────────────────────────────
-
   void addChild() {
     Get.snackbar(
       'Add Child',
@@ -129,10 +95,6 @@ class ParentDashboardController extends GetxController {
     );
   }
 }
-
-// ═══════════════════════════════════════════════════════════════
-// DASHBOARD CHILD MODEL
-// ═══════════════════════════════════════════════════════════════
 
 class DashboardChild {
   final String userId;
