@@ -53,6 +53,8 @@ void setupCallKitHandlers() {
 
     if (isGroup) {
       log('[CallKit] Group call accepted: $extra');
+      CallSessionState.isCallActive = true;
+      CallSessionState.launchedFromCall = true;
       final CallingController? live = _liveCall();
       if (live != null) {
         await live.endCall(type: 'switchFromSystemUi');
@@ -104,6 +106,7 @@ void setupCallKitHandlers() {
         "callerProfileImage": extra['callerProfileImage'] ?? extra['caller_profile_image'],
         "isVideo": isVideo,
         "callId": effectiveCallId,
+        "sessionId": (uuid ?? extra['sessionId'] ?? extra['session_id'] ?? effectiveCallId).toString(),
         "callType": isEscalated ? "escalated" : "incoming",
         "isEscalated": isEscalated,
         "fromCallKit": true,

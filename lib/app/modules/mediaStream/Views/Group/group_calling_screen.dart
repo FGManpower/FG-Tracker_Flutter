@@ -16,6 +16,11 @@ import '../../../../../gen/fonts.gen.dart';
 class GroupCallingScreen extends StatelessWidget {
   const GroupCallingScreen({super.key});
 
+  GroupCallingController? get _maybeController =>
+      Get.isRegistered<GroupCallingController>()
+          ? Get.find<GroupCallingController>()
+          : null;
+
   GroupCallingController get _controller {
     if (!Get.isRegistered<GroupCallingController>()) {
       Get.put<GroupCallingController>(GroupCallingController());
@@ -35,6 +40,12 @@ class GroupCallingScreen extends StatelessWidget {
       return const Scaffold(
         backgroundColor: Color(0xFF0E0C14),
         body: SizedBox.shrink(),
+      );
+    }
+    if (GroupCallingController.isExitingRoute && _maybeController == null) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0E0C14),
+        body: SizedBox.expand(),
       );
     }
     final ctrl = _controller;
@@ -64,13 +75,18 @@ class GroupCallingScreen extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: Obx(() {
-                    final c = _controller;
+                    final c = _maybeController;
                     if (c == null) return const SizedBox.shrink();
                     final fullUserId = c.fullScreenShareUserId.value;
 
+                    // Subscribe explicitly to BOTH roster tick and RxList length
+                    final _ = c.participantsUiTick.value;
+                    final int count = c.activeParticipants.length;
+                    final participants = List.of(c.activeParticipants);
+
                     if (fullUserId != null && fullUserId.isNotEmpty) {
-                      final participant = c.activeParticipants.firstWhereOrNull(
-                            (p) => p.userId.toString().trim() == fullUserId.trim(),
+                      final participant = participants.firstWhereOrNull(
+                        (p) => p.userId.toString().trim() == fullUserId.trim(),
                       );
                       if (participant != null) {
                         return GroupScreenShareFullScreen(
@@ -80,10 +96,7 @@ class GroupCallingScreen extends StatelessWidget {
                       }
                     }
 
-                    // Force rebuild when tracks attach / roster changes
-                    final _ = c.participantsUiTick.value;
-                    final participants = c.activeParticipants.toList();
-                    if (participants.isEmpty) {
+                    if (count == 0 || participants.isEmpty) {
                       return const Center(
                         child: CircularProgressIndicator(color: Color(0xFF7B61FF)),
                       );
@@ -101,13 +114,15 @@ class GroupCallingScreen extends StatelessWidget {
                     );
                   }),
                 ),
-                Obx(() {
-                  final c = _controller;
-                  if (c.activeReactions.isEmpty) return const SizedBox.shrink();
-                  return Positioned(
-                    left: 16.w,
-                    bottom: 120.h,
-                    child: IgnorePointer(
+                Positioned(
+                  left: 16.w,
+                  bottom: 120.h,
+                  child: Obx(() {
+                    final c = _maybeController;
+                    if (c == null || c.activeReactions.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    return IgnorePointer(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -133,20 +148,21 @@ class GroupCallingScreen extends StatelessWidget {
                             )
                             .toList(),
                       ),
-                    ),
-                  );
-                }),
-                Obx(() {
-                  final c = _controller;
-                  final w = c.waitingCall.value;
-                  if (w == null) return const SizedBox.shrink();
-                  final callerName =
-                      (w['callerName'] ?? w['groupName'] ?? 'Incoming call').toString();
-                  return Positioned(
-                    top: MediaQuery.of(context).padding.top + 68.h,
-                    left: 16.w,
-                    right: 16.w,
-                    child: Material(
+                    );
+                  }),
+                ),
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 68.h,
+                  left: 16.w,
+                  right: 16.w,
+                  child: Obx(() {
+                    final c = _maybeController;
+                    final w = c?.waitingCall.value;
+                    if (c == null || w == null) return const SizedBox.shrink();
+                    final callerName =
+                        (w['callerName'] ?? w['groupName'] ?? 'Incoming call')
+                            .toString();
+                    return Material(
                       color: const Color(0xFF1F1738),
                       elevation: 8,
                       borderRadius: BorderRadius.circular(16.r),
@@ -185,73 +201,81 @@ class GroupCallingScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                    ),
-                  );
-                }),
-                Obx(() {
-                  final c = _controller;
-                  if (c == null || c.fullScreenShareUserId.value != null) {
-                    return const SizedBox.shrink();
-                  }
-
-                  final show = c.showControls.value;
-
-                  return AnimatedPositioned(
-                    duration: const Duration(milliseconds: 300),
-                    top: show ? 0 : -150.h,
-                    left: 0,
-                    right: 0,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 300),
-                      opacity: show ? 1.0 : 0.0,
-                      child: Listener(
-                        onPointerDown: (_) => c.resetControlsTimer(),
-                        child: Container(
-                          padding: EdgeInsets.only(
-                            top: MediaQuery.of(context).padding.top,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withOpacity(0.7),
-                                Colors.transparent,
-                              ],
+                    );
+                  }),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Obx(() {
+                    final c = _maybeController;
+                    if (c == null || c.fullScreenShareUserId.value != null) {
+                      return const SizedBox.shrink();
+                    }
+                    final show = c.showControls.value;
+                    return IgnorePointer(
+                      ignoring: !show,
+                      child: AnimatedSlide(
+                        duration: const Duration(milliseconds: 280),
+                        offset: show ? Offset.zero : const Offset(0, -1.2),
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 280),
+                          opacity: show ? 1.0 : 0.0,
+                          child: Listener(
+                            onPointerDown: (_) => c.resetControlsTimer(),
+                            child: Container(
+                              padding: EdgeInsets.only(
+                                top: MediaQuery.of(context).padding.top,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withOpacity(0.7),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                              child: _buildHeader(context, c),
                             ),
                           ),
-                          child: _buildHeader(context, c),
                         ),
                       ),
-                    ),
-                  );
-                }),
-                Obx(() {
-                  final c = _controller;
-                  if (c == null || c.fullScreenShareUserId.value != null) {
-                    return const SizedBox.shrink();
-                  }
-
-                  final show = c.showControls.value;
-
-                  return AnimatedPositioned(
-                    duration: const Duration(milliseconds: 300),
-                    bottom: show ? 0 : -200.h,
-                    left: 0,
-                    right: 0,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 300),
-                      opacity: show ? 1.0 : 0.0,
-                      child: Listener(
-                        onPointerDown: (_) => c.resetControlsTimer(),
-                        child: SafeArea(
-                          top: false,
-                          child: GroupCallControls(controller: c),
+                    );
+                  }),
+                ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Obx(() {
+                    final c = _maybeController;
+                    if (c == null || c.fullScreenShareUserId.value != null) {
+                      return const SizedBox.shrink();
+                    }
+                    final show = c.showControls.value;
+                    return IgnorePointer(
+                      ignoring: !show,
+                      child: AnimatedSlide(
+                        duration: const Duration(milliseconds: 280),
+                        offset: show ? Offset.zero : const Offset(0, 1.2),
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 280),
+                          opacity: show ? 1.0 : 0.0,
+                          child: Listener(
+                            onPointerDown: (_) => c.resetControlsTimer(),
+                            child: SafeArea(
+                              top: false,
+                              child: GroupCallControls(controller: c),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ],
             ),
           ),

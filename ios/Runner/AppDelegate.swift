@@ -1085,6 +1085,7 @@ private let candidateTokenPrefKeys = [
             "endCall", "callEnded", "call_ended", "cancelCall", "callRejected",
             "missedCall", "missCall",
             "callCancelled", "call_cancelled", "callCanceled", "call_canceled",
+            "groupCallEnded", "group_call_ended", "end_group_call", "missedGroupCall",
         ]
         // The backend may send the cancel as `type: "call_cancelled"`.
         // `type` only counts when it is an end signal.

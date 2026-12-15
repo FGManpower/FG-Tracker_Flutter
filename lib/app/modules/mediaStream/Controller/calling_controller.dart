@@ -1707,6 +1707,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     required bool navigateBack,
     required String type,
     String? sessionId,
+    bool deferControllerDelete = false,
   }) async {
     stopSound();
     if (_isCleaningUp || _callFinished) {
@@ -1793,7 +1794,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       log("[Call] General cleanup error: $e", stackTrace: stackTrace);
     } finally {
       _isCleaningUp = false;
-      _releaseController();
+      if (!deferControllerDelete) {
+        _releaseController();
+      }
     }
   }
 
@@ -2767,11 +2770,18 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       } catch (_) {}
     }
     // Close the 1-to-1 media cleanly without emitting endCall, then enter group call
+    final String escSessionId = (data['sessionId'] ?? '').toString().trim();
+    isEscalatingToGroup.value = true;
     await _finishCall(
       notifyRemote: false,
       navigateBack: false,
       type: 'escalated_to_group',
+      deferControllerDelete: true,
     );
+    CallSessionState.isCallActive = true;
+    if (escSessionId.isNotEmpty) {
+      CallSessionState.sessionId = escSessionId;
+    }
     if (wasVideoActive) {
       await Future<void>.delayed(const Duration(milliseconds: 140));
     }
@@ -2781,6 +2791,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         arguments: <String, dynamic>{
           'callId': groupCallId,
           'groupId': groupId,
+          if (escSessionId.isNotEmpty) 'sessionId': escSessionId,
           'callerId': (data['callerId'] ?? data['escalatedBy'] ?? callerId ?? _myUserId).toString(),
           'groupName': data['groupName']?.toString() ?? 'Group Call',
           'isVideo': escVideo,
@@ -2794,6 +2805,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       );
     } catch (e) {
       log('[Call] group escalation route error: $e');
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _releaseController();
+      });
     }
   }
 

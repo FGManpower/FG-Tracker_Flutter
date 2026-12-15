@@ -59,14 +59,18 @@ class GroupIncomingCallScreen extends GetView<GroupIncomingCallController> {
                         size: 18.sp,
                       ),
                       SizedBox(width: 8.w),
-                      Text(
-                        controller.isVideo
-                            ? appL10n.call_incomingGroupVideo
-                            : appL10n.call_incomingGroupAudio,
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontFamily: FontFamily.interMedium,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          controller.isVideo
+                              ? appL10n.call_incomingGroupVideo
+                              : appL10n.call_incomingGroupAudio,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontFamily: FontFamily.interMedium,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       SizedBox(width: 6.w),
@@ -143,12 +147,16 @@ class GroupIncomingCallScreen extends GetView<GroupIncomingCallController> {
                         ),
                       ),
                       SizedBox(width: 8.w),
-                      Text(
-                        appL10n.call_membersInCall(controller.activeMemberCount),
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontFamily: FontFamily.interMedium,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          appL10n.call_membersInCall(controller.activeMemberCount),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontFamily: FontFamily.interMedium,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ],

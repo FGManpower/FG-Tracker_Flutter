@@ -17,6 +17,7 @@ import 'package:fgtracker/app/modules/mediaStream/Widget/groupCallMore_Sheet.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc;
 import 'package:get/get.dart' hide navigator;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:proximity_screen_lock/proximity_screen_lock.dart';
@@ -33,6 +34,8 @@ import '../Widget/audio_route_sheet.dart';
 import '../Widget/group_call_sheets.dart';
 
 class GroupCallingController extends GetxController with WidgetsBindingObserver {
+  static bool isExitingRoute = false;
+
   Map<String, dynamic> get args {
     final raw = Get.arguments;
     if (raw is Map<String, dynamic>) return raw;
@@ -55,6 +58,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   String? callerId;
   bool _initialMuted = false;
   bool _ending = false;
+  bool get isEnding => _ending;
   bool _wasMutedBeforeHold = false;
   bool _manualHold = false;
   bool _waitingCallHold = false;
@@ -134,11 +138,63 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
   static const int maxAllowedVideos = 4;
 
+  void _safeExitOnFailure() {
+    if (isClosed || _ending) return;
+    isExitingRoute = true;
+    CallSessionState.reset();
+    final NavigatorState? nav = Get.key.currentState;
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+      return;
+    }
+    if (Get.currentRoute == Routes.groupCallingScreen) {
+      Get.offAllNamed(Routes.Home_Screen);
+    }
+  }
+
+  Future<Map<String, String>> _resolveSelfIdentity() async {
+    String uid = '';
+    String name = '';
+    String img = '';
+    try {
+      uid = Global.storageServices.get(PrefConst.userId)?.toString().trim() ?? '';
+      name = Global.storageServices.get(PrefConst.userName)?.toString().trim() ?? '';
+      img = Global.storageServices.get(PrefConst.profileImage)?.toString().trim() ?? '';
+    } catch (_) {}
+    if (uid.isEmpty || uid == 'null') {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        uid = prefs.getString(PrefConst.userId)?.trim() ??
+            prefs.get(PrefConst.userId)?.toString().trim() ??
+            '';
+        if (name.isEmpty) {
+          name = prefs.getString(PrefConst.userName)?.trim() ?? '';
+        }
+        if (img.isEmpty) {
+          img = prefs.getString(PrefConst.profileImage)?.trim() ?? '';
+        }
+      } catch (_) {}
+    }
+    if (uid == 'null') uid = '';
+    if (name == 'null' || name.isEmpty) name = appL10n.common_you;
+    if (img == 'null') img = '';
+    return {'userId': uid, 'name': name, 'image': img};
+  }
+
   @override
   void onInit() {
     super.onInit();
+    isExitingRoute = false;
+    CallSessionState.isCallActive = true;
+    final rawSid = args['sessionId']?.toString().trim() ?? '';
+    if (rawSid.isNotEmpty) {
+      CallSessionState.sessionId = rawSid;
+    }
+    if (args['fromCallKit'] == true) {
+      CallSessionState.launchedFromCall = true;
+    }
 
-    _audioRouteTag = "group_call_audio_${callId ?? DateTime.now().microsecondsSinceEpoch}";
+    _audioRouteTag = "group_call_audio_${args['callId'] ?? callId ?? DateTime.now().microsecondsSinceEpoch}";
 
     audioRouteController = Get.put(
       CallAudioRouteController(),
@@ -150,13 +206,6 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           (_) => _updateProximitySensor(),
     );
 
-    if (callId != null && activeParticipants.isNotEmpty && callType == 'ongoing') {
-      WakelockPlus.enable();
-      resetControlsTimer();
-      _updateProximitySensor();
-      return;
-    }
-
     _initData();
     if (args.isNotEmpty) {
       ScreenShareForegroundService.lastCallArgs = Map<String, dynamic>.from(args);
@@ -166,7 +215,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     resetControlsTimer();
     _bindServiceCallbacks();
 
-    unawaited(_startGroupCallAfterPermissions());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!isClosed && !_ending) {
+        unawaited(_startGroupCallAfterPermissions());
+      }
+    });
   }
 
   Future<void> _startGroupCallAfterPermissions() async {
@@ -177,11 +230,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       if (callType == "incoming" && callId != null && callId!.isNotEmpty) {
         unawaited(Socket_GroupCallService.instance.rejectGroupCall(callId!, groupId));
       }
-      if (Get.context != null && Navigator.canPop(Get.context!)) {
-        Get.back();
-      } else {
-        Get.offAllNamed(Routes.Home_Screen);
-      }
+      _safeExitOnFailure();
       return;
     }
     if (!perm.video && isVideo) {
@@ -189,11 +238,21 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       isVideoOn.value = false;
       activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isVideoOn.value = false;
       activeParticipants.refresh();
+      participantsUiTick.value++;
+    }
+
+    final self = await _resolveSelfIdentity();
+    if (isClosed || _ending) return;
+    final myUid = self['userId'] ?? '';
+    final myName = self['name'] ?? appL10n.common_you;
+    final myImage = self['image'] ?? '';
+    if (myUid.isNotEmpty &&
+        (Socket_GroupCallService.instance.selfUserId == null ||
+            Socket_GroupCallService.instance.selfUserId!.isEmpty)) {
+      Socket_GroupCallService.instance.init(myUid);
     }
 
     final svc = Socket_GroupCallService.instance;
-    final myName = Global.storageServices.get(PrefConst.userName)?.toString() ?? "User";
-    final myImage = Global.storageServices.get(PrefConst.profileImage)?.toString() ?? "";
 
     if (callType == "direct" && directParticipantIds.isNotEmpty) {
       _playSound();
@@ -203,6 +262,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           isVideo: isVideo,
           callName: groupName,
           onResponse: (success, generatedCallId, generatedGroupId, errorMessage) {
+            if (isClosed || _ending) return;
             if (success) {
               callId = generatedCallId;
               if (generatedGroupId != null && generatedGroupId.isNotEmpty) {
@@ -212,7 +272,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
             } else {
               _stopSound();
               Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
-              Get.back();
+              _safeExitOnFailure();
             }
           },
         ),
@@ -226,13 +286,14 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           callerName: myName,
           callerProfileImage: myImage,
           onResponse: (success, generatedCallId, errorMessage) {
+            if (isClosed || _ending) return;
             if (success) {
               callId = generatedCallId;
               callStatus.value = "Ringing...";
             } else {
               _stopSound();
               Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
-              Get.back();
+              _safeExitOnFailure();
             }
           },
         ),
@@ -242,10 +303,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       if (callId != null && callId!.isNotEmpty) {
         unawaited(
           svc.joinGroupCall(callId!, groupId, (success) {
+            if (isClosed || _ending) return;
             if (!success) {
               _stopSound();
               Utils().fluttertoast(appL10n.call_sessionConnectFailed);
-              Get.back();
+              _safeExitOnFailure();
             } else {
               _syncParticipants();
               if (_initialMuted) {
@@ -258,9 +320,19 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
 
     try {
-      await _setupLocalMedia();
+      await _setupLocalMedia(resolvedUserId: myUid, resolvedName: myName, resolvedImage: myImage);
       await Socket_GroupCallService.instance.onLocalStreamReady();
       _startStatsAndHealthLoop();
+      if (args['fromCallKit'] == true) {
+        final String sid = CallSessionState.sessionId ?? '';
+        final String cid = callId ?? '';
+        if (sid.isNotEmpty || cid.isNotEmpty) {
+          unawaited(
+            CallKitService.releaseAudioOwnership(sid, callId: cid)
+                .catchError((_) => false),
+          );
+        }
+      }
       unawaited(
         CallPlatform.instance.startNativeInterruptionMonitor(
           sessionId: CallSessionState.sessionId ?? callId,
@@ -271,10 +343,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       Utils().fluttertoast(appL10n.call_cameraMicRequired);
       if (callId != null && callId!.isNotEmpty) {
         await endCall(type: 'media_failed');
-      } else if (Get.context != null && Navigator.canPop(Get.context!)) {
-        Get.back();
       } else {
-        Get.offAllNamed(Routes.Home_Screen);
+        _safeExitOnFailure();
       }
     }
 
@@ -531,29 +601,28 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       myName = Global.storageServices.get(PrefConst.userName)?.toString() ?? '';
       myImage = Global.storageServices.get(PrefConst.profileImage)?.toString();
     } catch (_) {}
-    if (myName.trim().isEmpty) myName = appL10n.common_you;
-    if (myUserId.isNotEmpty) {
-      if (!activeParticipants.any((p) => p.isLocal || p.userId == myUserId)) {
-        activeParticipants.add(GroupCallParticipant(
-          userId: myUserId,
-          name: myName,
-          profileImage: (myImage == null || myImage.trim().isEmpty) ? null : myImage,
-          isLocal: true,
-          muted: _initialMuted,
-          videoOn: isVideo,
-          connected: true,
-        ));
-      }
-      if (!allGroupMembers.any((e) => e.userId == myUserId)) {
-        allGroupMembers.add(GroupCallParticipant(
-          userId: myUserId,
-          name: myName,
-          profileImage: (myImage == null || myImage.trim().isEmpty) ? null : myImage,
-          isLocal: true,
-          videoOn: isVideo,
-          connected: true,
-        ));
-      }
+    if (myName.trim().isEmpty || myName == 'null') myName = appL10n.common_you;
+    final String effectiveLocalId = myUserId.isNotEmpty && myUserId != 'null' ? myUserId : 'local';
+    if (!activeParticipants.any((p) => p.isLocal || p.userId == effectiveLocalId)) {
+      activeParticipants.add(GroupCallParticipant(
+        userId: effectiveLocalId,
+        name: myName,
+        profileImage: (myImage == null || myImage.trim().isEmpty) ? null : myImage,
+        isLocal: true,
+        muted: _initialMuted,
+        videoOn: isVideo,
+        connected: true,
+      ));
+    }
+    if (myUserId.isNotEmpty && myUserId != 'null' && !allGroupMembers.any((e) => e.userId == myUserId)) {
+      allGroupMembers.add(GroupCallParticipant(
+        userId: myUserId,
+        name: myName,
+        profileImage: (myImage == null || myImage.trim().isEmpty) ? null : myImage,
+        isLocal: true,
+        videoOn: isVideo,
+        connected: true,
+      ));
     }
     if (totalMemberCount <= 0) totalMemberCount = allGroupMembers.length;
     _refreshNotInCallList();
@@ -572,7 +641,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
   }
 
-  Future<void> _setupLocalMedia() async {
+  Future<void> _setupLocalMedia({
+    String? resolvedUserId,
+    String? resolvedName,
+    String? resolvedImage,
+  }) async {
     await localRenderer.initialize();
     final mediaConstraints = {
       'audio': true,
@@ -618,9 +691,26 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       ScreenShareForegroundService.startCallService(groupName: groupName).catchError((_) {});
     }
 
-    final myUserId = Global.storageServices.get(PrefConst.userId).toString();
-    final myName = Global.storageServices.get(PrefConst.userName) ?? appL10n.common_you;
-    final myImage = Global.storageServices.get(PrefConst.profileImage)?.toString();
+    String rawUid = (resolvedUserId ?? '').trim();
+    if (rawUid.isEmpty) {
+      try {
+        rawUid = Global.storageServices.get(PrefConst.userId)?.toString().trim() ?? '';
+      } catch (_) {}
+    }
+    final String myUserId = (rawUid.isNotEmpty && rawUid != 'null') ? rawUid : 'local';
+    String myName = (resolvedName ?? '').trim();
+    if (myName.isEmpty) {
+      try {
+        myName = Global.storageServices.get(PrefConst.userName)?.toString().trim() ?? '';
+      } catch (_) {}
+    }
+    if (myName.isEmpty || myName == 'null') myName = appL10n.common_you;
+    String? myImage = resolvedImage;
+    if (myImage == null || myImage.isEmpty) {
+      try {
+        myImage = Global.storageServices.get(PrefConst.profileImage)?.toString();
+      } catch (_) {}
+    }
 
     final existingLocal = activeParticipants.firstWhereOrNull((p) => p.isLocal || p.userId == myUserId);
     if (existingLocal != null) {
@@ -629,6 +719,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       existingLocal.isVideoOn.value = isVideo;
       existingLocal.isMuted.value = shouldMute;
       activeParticipants.refresh();
+      participantsUiTick.value++;
     } else {
       activeParticipants.insert(
         0,
@@ -925,18 +1016,27 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     if (p != null) {
       p.isMuted.value = isMuted;
       activeParticipants.refresh();
+      participantsUiTick.value++;
     } else {
       _syncParticipants();
     }
   }
 
   void _onRemoteCallEnded() {
+    if (isExitingRoute || _ending) return;
+    isExitingRoute = true;
     _clearTimers();
     _stopSound();
+    CallSessionState.reset();
     unawaited(audioRouteController.stopCall());
     if (Get.currentRoute == Routes.groupCallingScreen) {
       Get.offAllNamed(Routes.Home_Screen);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.isRegistered<GroupCallingController>()) {
+        Get.delete<GroupCallingController>(force: true);
+      }
+    });
   }
 
   /// Syncs UI participants and safely binds WebRTC Stream track objects.
@@ -1109,6 +1209,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   Future<void> endCall({String type = 'user'}) async {
     if (_ending) return;
     _ending = true;
+    isExitingRoute = true;
     final int totalDuration = callDurationSeconds.value;
     InAppGroupCallOverlayService.instance.hideOverlay();
     _updateProximitySensor(forceDisable: true);
@@ -1139,6 +1240,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
     final String sid = CallSessionState.sessionId ?? '';
     if (sid.isNotEmpty) {
+      CallPlatform.instance.clearCallKitAudioHandover(sid, callId: callId ?? '');
       await CallPlatform.instance
           .dismissCallKit(sid)
           .catchError((_) {});

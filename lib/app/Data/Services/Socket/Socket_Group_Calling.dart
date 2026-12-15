@@ -1171,9 +1171,13 @@ class Socket_GroupCallService {
           0;
 
       if (Platform.isIOS) {
-        final sid = incomingCallId.isNotEmpty
-            ? incomingCallId
-            : (data['sessionId'] ?? DateTime.now().millisecondsSinceEpoch.toString()).toString();
+        final rawSid = (data['sessionId'] ?? data['session_id'] ?? '').toString().trim();
+        final uuidRe = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+        final String sid = uuidRe.hasMatch(rawSid)
+            ? rawSid.toLowerCase()
+            : (incomingCallId.isNotEmpty
+                ? '00000000-0000-4000-8000-${(int.tryParse(incomingCallId)?.toRadixString(16) ?? incomingCallId.hashCode.abs().toRadixString(16)).padLeft(12, '0').substring(0, 12)}'
+                : '00000000-0000-4000-8000-${DateTime.now().millisecondsSinceEpoch.toRadixString(16).padLeft(12, '0').substring(0, 12)}');
         unawaited(
           CallKitService.showIncoming(
             sessionId: sid,
