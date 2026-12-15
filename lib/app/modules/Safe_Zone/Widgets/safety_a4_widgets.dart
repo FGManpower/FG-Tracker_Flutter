@@ -586,3 +586,301 @@ class SafeTargetListSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// Formats a currency code (e.g. 'INR') into its display prefix (e.g. '₹').
+String formatSafeCurrencyPrefix(String currency) {
+  switch (currency.toUpperCase()) {
+    case 'INR':
+      return '₹';
+    case 'USD':
+      return '\$';
+    case 'EUR':
+      return '€';
+    case 'GBP':
+      return '£';
+    default:
+      return '$currency ';
+  }
+}
+
+/// Formats a notification timer interval in minutes for display.
+String formatNotificationTimer(int minutes) {
+  if (minutes <= 0) return '5 min';
+  if (minutes >= 60 && minutes % 60 == 0) {
+    final hrs = minutes ~/ 60;
+    return '$hrs hr';
+  }
+  return '$minutes min';
+}
+
+/// Selectable preset interval card for Step 4 Notification Timer in Safe Zone & Safe Route.
+class SafeNotificationTimerCard extends StatelessWidget {
+  final List<int> options;
+  final int selectedMinutes;
+  final ValueChanged<int> onSelect;
+
+  const SafeNotificationTimerCard({
+    super.key,
+    required this.options,
+    required this.selectedMinutes,
+    required this.onSelect,
+  });
+
+  List<int> get _validOptions {
+    final filtered = options.where((m) => m > 0).toList();
+    return filtered.isEmpty ? const [5, 10, 15, 30, 60, 1440] : filtered;
+  }
+
+  void _openTimerSheet(BuildContext context) {
+    final validOptions = _validOptions;
+    final activeValue = validOptions.contains(selectedMinutes)
+        ? selectedMinutes
+        : validOptions.first;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: SafetyA4Colors.surface,
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: SafetyA4Colors.border,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Row(
+                  children: [
+                    Container(
+                      width: 34.w,
+                      height: 34.w,
+                      decoration: BoxDecoration(
+                        color: SafetyA4Colors.primarySoft,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: const Icon(
+                        Icons.timer_outlined,
+                        color: SafetyA4Colors.primary,
+                        size: 18,
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Notification Timer',
+                            style: TextStyle(
+                              fontFamily: FontFamily.interBold,
+                              fontSize: 15.sp.clamp(14.0, 17.0),
+                              fontWeight: FontWeight.w700,
+                              color: SafetyA4Colors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Select alert repeat interval',
+                            style: TextStyle(
+                              fontFamily: FontFamily.interRegular,
+                              fontSize: 11.5.sp.clamp(11.0, 12.5),
+                              color: SafetyA4Colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 14.h),
+                ...validOptions.map((mins) {
+                  final isSelected = mins == activeValue;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: 8.h),
+                    child: InkWell(
+                      onTap: () {
+                        onSelect(mins);
+                        Navigator.of(sheetCtx).pop();
+                      },
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 12.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? SafetyA4Colors.primarySoft
+                              : SafetyA4Colors.background,
+                          borderRadius: BorderRadius.circular(14.r),
+                          border: Border.all(
+                            color: isSelected
+                                ? SafetyA4Colors.primary
+                                : SafetyA4Colors.border,
+                            width: isSelected ? 1.4 : 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                formatNotificationTimer(mins),
+                                style: TextStyle(
+                                  fontFamily: isSelected
+                                      ? FontFamily.interBold
+                                      : FontFamily.interMedium,
+                                  fontSize: 13.5.sp.clamp(12.5, 15.0),
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? SafetyA4Colors.primary
+                                      : SafetyA4Colors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 22.w,
+                              height: 22.w,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? SafetyA4Colors.primary
+                                    : Colors.transparent,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? SafetyA4Colors.primary
+                                      : SafetyA4Colors.border,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: isSelected
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 14,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final validOptions = _validOptions;
+    final activeValue = validOptions.contains(selectedMinutes)
+        ? selectedMinutes
+        : validOptions.first;
+    final formatted = formatNotificationTimer(activeValue);
+    return InkWell(
+      onTap: () => _openTimerSheet(context),
+      borderRadius: BorderRadius.circular(18.r),
+      child: Container(
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: SafetyA4Colors.surface,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: SafetyA4Colors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36.w,
+              height: 36.w,
+              decoration: BoxDecoration(
+                color: SafetyA4Colors.primarySoft,
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: const Icon(
+                Icons.timer_outlined,
+                color: SafetyA4Colors.primary,
+                size: 19,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Notification Timer',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp.clamp(12.5, 15.0),
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Repeat every $formatted',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interRegular,
+                      fontSize: 11.5.sp.clamp(11.0, 12.5),
+                      color: SafetyA4Colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+              decoration: BoxDecoration(
+                color: SafetyA4Colors.primarySoft,
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(
+                  color: SafetyA4Colors.primary.withValues(alpha: 0.28),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    formatted,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 12.5.sp.clamp(11.5, 13.5),
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.primary,
+                    ),
+                  ),
+                  SizedBox(width: 4.w),
+                  const Icon(
+                    Icons.unfold_more_rounded,
+                    size: 16,
+                    color: SafetyA4Colors.primary,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

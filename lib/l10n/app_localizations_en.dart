@@ -8572,10 +8572,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get support_hintChooseRelated => 'Choose a specific option above…';
 
   @override
-  String get support_hintChooseTopic => 'Choose a feature above to continue…';
+  String get support_hintChooseTopic => 'Choose a feature above…';
 
   @override
-  String get support_hintChooseType => 'Choose an option above to continue…';
+  String get support_hintChooseType => 'Choose an option above…';
 
   @override
   String get support_hintCompleted =>

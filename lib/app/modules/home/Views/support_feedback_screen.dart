@@ -708,9 +708,16 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
               widget.isPopup ? 12.w : 16.w,
               14.h,
             ),
-            itemCount: _messages.length,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _messages.length + (replies.isNotEmpty ? 1 : 0),
             separatorBuilder: (_, __) => SizedBox(height: 10.h),
             itemBuilder: (context, index) {
+              if (index == _messages.length && replies.isNotEmpty) {
+                return _buildCompactQuickReplies(
+                  replies,
+                  stacked: stackedReplies,
+                );
+              }
               final m = _messages[index];
               switch (m.kind) {
                 case _SupportMsgKind.bot:
@@ -731,27 +738,6 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
             },
           ),
         ),
-        if (replies.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              widget.isPopup ? 12.w : 16.w,
-              0,
-              widget.isPopup ? 12.w : 16.w,
-              8.h,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height *
-                    (widget.isPopup ? 0.27 : 0.34),
-              ),
-              child: SingleChildScrollView(
-                child: KycQuickReplyList(
-                  items: replies,
-                  stacked: stackedReplies,
-                ),
-              ),
-            ),
-          ),
         MediaQuery.removePadding(
           context: context,
           removeBottom: widget.isPopup,
@@ -783,6 +769,72 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
       child: Scaffold(
         backgroundColor: KycChatPalette.lavenderBg,
         body: body,
+      ),
+    );
+  }
+
+  Widget _buildCompactQuickReplies(
+    List<KycQuickReplyItem> items, {
+    required bool stacked,
+  }) {
+    Widget buildPill(KycQuickReplyItem item, {required bool fullWidth}) {
+      return SizedBox(
+        width: fullWidth ? double.infinity : null,
+        child: OutlinedButton(
+          onPressed: item.onTap,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: KycChatPalette.primary,
+            side: const BorderSide(
+              color: KycChatPalette.primary,
+              width: 1.25,
+            ),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            minimumSize: Size(0, fullWidth ? 38 : 34),
+            padding: EdgeInsets.symmetric(
+              horizontal: fullWidth ? 14.w : 12.w,
+              vertical: fullWidth ? 9.h : 7.h,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+          ),
+          child: Text(
+            item.label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: (fullWidth ? 12.5 : 12.0).sp.clamp(11.5, 14.0),
+              fontFamily: FontFamily.interSemiBold,
+              fontWeight: FontWeight.w600,
+              height: 1.15,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (stacked) {
+      return Padding(
+        padding: EdgeInsets.only(top: 2.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int i = 0; i < items.length; i++) ...[
+              if (i > 0) SizedBox(height: 6.h),
+              buildPill(items[i], fullWidth: true),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: 2.h),
+      child: Wrap(
+        spacing: 7.w,
+        runSpacing: 7.h,
+        children: items.map((item) => buildPill(item, fullWidth: false)).toList(),
       ),
     );
   }

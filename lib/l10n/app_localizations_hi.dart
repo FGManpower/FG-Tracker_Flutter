@@ -8615,12 +8615,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get support_hintChooseRelated => 'ऊपर से संबंधित विकल्प चुनें…';
 
   @override
-  String get support_hintChooseTopic =>
-      'जारी रखने के लिए ऊपर से कोई फीचर चुनें…';
+  String get support_hintChooseTopic => 'ऊपर से फीचर चुनें…';
 
   @override
-  String get support_hintChooseType =>
-      'जारी रखने के लिए ऊपर से एक विकल्प चुनें…';
+  String get support_hintChooseType => 'ऊपर से विकल्प चुनें…';
 
   @override
   String get support_hintCompleted =>

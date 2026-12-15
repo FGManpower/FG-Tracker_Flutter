@@ -8731,11 +8731,11 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get support_hintChooseTopic =>
-      'தொடர மேலே உள்ள அம்சத்தைத் தேர்ந்தெடுக்கவும்…';
+      'மேலே உள்ள அம்சத்தைத் தேர்ந்தெடுக்கவும்…';
 
   @override
   String get support_hintChooseType =>
-      'தொடர மேலே உள்ள விருப்பத்தைத் தேர்ந்தெடுக்கவும்…';
+      'மேலே உள்ள விருப்பத்தைத் தேர்ந்தெடுக்கவும்…';
 
   @override
   String get support_hintCompleted =>

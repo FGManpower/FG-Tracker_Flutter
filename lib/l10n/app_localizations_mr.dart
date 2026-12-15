@@ -8595,12 +8595,10 @@ class AppLocalizationsMr extends AppLocalizations {
   String get support_hintChooseRelated => 'वरीलपैकी संबंधित पर्याय निवडा…';
 
   @override
-  String get support_hintChooseTopic =>
-      'पुढे जाण्यासाठी वरीलपैकी एक फीचर निवडा…';
+  String get support_hintChooseTopic => 'वरील फीचर निवडा…';
 
   @override
-  String get support_hintChooseType =>
-      'पुढे जाण्यासाठी वरीलपैकी एक पर्याय निवडा…';
+  String get support_hintChooseType => 'वरील पर्याय निवडा…';
 
   @override
   String get support_hintCompleted =>

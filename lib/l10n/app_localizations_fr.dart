@@ -8731,12 +8731,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez une option précise ci-dessus…';
 
   @override
-  String get support_hintChooseTopic =>
-      'Choisissez une fonctionnalité ci-dessus pour continuer…';
+  String get support_hintChooseTopic => 'Choisissez une option ci-dessus…';
 
   @override
-  String get support_hintChooseType =>
-      'Choisissez une option ci-dessus pour continuer…';
+  String get support_hintChooseType => 'Choisissez une option ci-dessus…';
 
   @override
   String get support_hintCompleted =>

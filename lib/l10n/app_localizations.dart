@@ -14611,13 +14611,13 @@ abstract class AppLocalizations {
   /// No description provided for @support_hintChooseTopic.
   ///
   /// In en, this message translates to:
-  /// **'Choose a feature above to continue…'**
+  /// **'Choose a feature above…'**
   String get support_hintChooseTopic;
 
   /// No description provided for @support_hintChooseType.
   ///
   /// In en, this message translates to:
-  /// **'Choose an option above to continue…'**
+  /// **'Choose an option above…'**
   String get support_hintChooseType;
 
   /// No description provided for @support_hintCompleted.

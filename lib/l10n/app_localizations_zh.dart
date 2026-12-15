@@ -8162,10 +8162,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get support_hintChooseRelated => '请在上方选择具体项…';
 
   @override
-  String get support_hintChooseTopic => '请先在上方选择功能…';
+  String get support_hintChooseTopic => '请选择上方功能…';
 
   @override
-  String get support_hintChooseType => '请先在上方选择类型…';
+  String get support_hintChooseType => '请选择上方选项…';
 
   @override
   String get support_hintCompleted => '已准备好发送 — 请在下方选择邮件或 WhatsApp';
@@ -19211,10 +19211,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get support_hintChooseRelated => '請在上方選擇具體項目…';
 
   @override
-  String get support_hintChooseTopic => '請先在上方選擇功能…';
+  String get support_hintChooseTopic => '請選擇上方功能…';
 
   @override
-  String get support_hintChooseType => '請先在上方選擇類型…';
+  String get support_hintChooseType => '請選擇上方選項…';
 
   @override
   String get support_hintCompleted => '已準備好傳送 — 請在下方選擇電子郵件或 WhatsApp';

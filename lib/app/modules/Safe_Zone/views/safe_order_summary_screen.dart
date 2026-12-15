@@ -636,7 +636,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
               ),
               SizedBox(height: 10.h),
               Text(
-                '$cur ${unit.toStringAsFixed(0)} × $_seats = $cur ${(unit * _seats).toStringAsFixed(0)} / ${widget.plan.billingInterval}',
+                '${formatSafeCurrencyPrefix(cur)}${unit.toStringAsFixed(0)} × $_seats = ${formatSafeCurrencyPrefix(cur)}${(unit * _seats).toStringAsFixed(0)} / ${widget.plan.billingInterval}',
                 style: TextStyle(
                   fontSize: 12.sp.clamp(11.0, 13.0),
                   fontFamily: FontFamily.interSemiBold,
@@ -778,7 +778,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                           ),
                           SizedBox(height: 4.h),
                           Text(
-                            '$cur $finalAmt',
+                            '${formatSafeCurrencyPrefix(cur)}$finalAmt',
                             style: TextStyle(
                               fontSize: 24.sp.clamp(22.0, 28.0),
                               fontFamily: FontFamily.interBold,
@@ -901,8 +901,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                   ),
                   if (saved > 0)
                     Text(
-                      context.l10n
-                          .safety_amountSaved('$cur ${saved.toStringAsFixed(2)}'),
+                      context.l10n.safety_amountSaved(
+                          '${formatSafeCurrencyPrefix(cur)}${saved.toStringAsFixed(2)}'),
                       style: TextStyle(
                         fontSize: 11.sp.clamp(10.5, 12.0),
                         fontFamily: FontFamily.interSemiBold,
@@ -1030,7 +1030,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Plan subtotal item'),
-                      Text('INR 199.00'),
+                      Text('₹199.00'),
                     ],
                   ),
                 ),
@@ -1039,7 +1039,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Total Payable'),
-                  Text('INR 199.00'),
+                  Text('₹199.00'),
                 ],
               ),
             ],
@@ -1098,21 +1098,21 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             isSingle
                 ? context.l10n.safety_subtotalSingle
                 : context.l10n.safety_subtotalSeats(s.purchasedSeats),
-            '$cur ${s.subtotal.toStringAsFixed(2)}',
+            '${formatSafeCurrencyPrefix(cur)}${s.subtotal.toStringAsFixed(2)}',
           ),
           if (s.discountAmount > 0)
             row(
               context.l10n.safety_couponLabel(_appliedCoupon ?? '').trim(),
-              '- $cur ${s.discountAmount.toStringAsFixed(2)}',
+              '- ${formatSafeCurrencyPrefix(cur)}${s.discountAmount.toStringAsFixed(2)}',
               valColor: SafetyA4Colors.success,
             ),
           row(
             context.l10n.safety_gstPercent(s.gstPercent.toStringAsFixed(0)),
-            '$cur ${s.gstAmount.toStringAsFixed(2)}',
+            '${formatSafeCurrencyPrefix(cur)}${s.gstAmount.toStringAsFixed(2)}',
           ),
           const Divider(height: 14, color: SafetyA4Colors.divider),
           row(context.l10n.safety_total,
-              '$cur ${s.finalAmount.toStringAsFixed(2)}',
+              '${formatSafeCurrencyPrefix(cur)}${s.finalAmount.toStringAsFixed(2)}',
               bold: true),
         ],
       ),
@@ -1133,7 +1133,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     } else {
       label = _isPaying
           ? context.l10n.safety_openingPayment
-          : context.l10n.safety_payAmount('$cur $finalAmt');
+          : context.l10n
+              .safety_payAmount('${formatSafeCurrencyPrefix(cur)}$finalAmt');
       onPressed =
           (_isLoading || _isPaying || s == null) ? null : _proceedToPayment;
     }

@@ -8676,12 +8676,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get support_hintChooseRelated => 'Escolha uma opção específica acima…';
 
   @override
-  String get support_hintChooseTopic =>
-      'Escolha um recurso acima para continuar…';
+  String get support_hintChooseTopic => 'Escolha uma opção acima…';
 
   @override
-  String get support_hintChooseType =>
-      'Escolha uma opção acima para continuar…';
+  String get support_hintChooseType => 'Escolha uma opção acima…';
 
   @override
   String get support_hintCompleted =>

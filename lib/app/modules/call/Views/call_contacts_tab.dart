@@ -286,7 +286,7 @@ class _CallContactsTabState extends State<CallContactsTab>
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 16.w,
-                8.h,
+                2.h,
                 16.w,
                 isDialOpen ? 390.h : 90.h,
               ),
@@ -295,15 +295,14 @@ class _CallContactsTabState extends State<CallContactsTab>
                   if (!loading)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.only(bottom: 12.h),
+                        padding: EdgeInsets.only(bottom: 6.h),
                         child: _buildCreateCallLinkTile(context),
                       ),
                     ),
                   if (showRegisteredHeader)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding:
-                            EdgeInsets.only(left: 4.w, bottom: 12.h, top: 4.h),
+                        padding: EdgeInsets.only(left: 4.w, bottom: 8.h),
                         child: Text(
                           context.l10n.call_allContacts,
                           style: TextStyle(

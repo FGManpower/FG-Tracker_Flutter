@@ -8621,12 +8621,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get support_hintChooseRelated => 'اوپر سے متعلقہ آپشن منتخب کریں…';
 
   @override
-  String get support_hintChooseTopic =>
-      'جاری رکھنے کے لیے اوپر سے ایک فیچر منتخب کریں…';
+  String get support_hintChooseTopic => 'اوپر سے فیچر منتخب کریں…';
 
   @override
-  String get support_hintChooseType =>
-      'جاری رکھنے کے لیے اوپر سے ایک آپشن منتخب کریں…';
+  String get support_hintChooseType => 'اوپر سے آپشن منتخب کریں…';
 
   @override
   String get support_hintCompleted =>

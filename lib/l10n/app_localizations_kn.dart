@@ -8661,10 +8661,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get support_hintChooseRelated => 'ಮೇಲಿನಿಂದ ಸಂಬಂಧಿತ ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ…';
 
   @override
-  String get support_hintChooseTopic => 'ಮುಂದುವರಿಯಲು ಮೇಲೆ ಫೀಚರ್ ಆಯ್ಕೆಮಾಡಿ…';
+  String get support_hintChooseTopic => 'ಮೇಲಿನ ಫೀಚರ್ ಆಯ್ಕೆಮಾಡಿ…';
 
   @override
-  String get support_hintChooseType => 'ಮುಂದುವರಿಯಲು ಮೇಲೆ ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ…';
+  String get support_hintChooseType => 'ಮೇಲಿನ ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ…';
 
   @override
   String get support_hintCompleted =>

@@ -8722,10 +8722,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get support_hintChooseRelated => 'Wählen Sie oben eine Option aus…';
 
   @override
-  String get support_hintChooseTopic => 'Wählen Sie oben eine Funktion aus…';
+  String get support_hintChooseTopic => 'Funktion oben wählen…';
 
   @override
-  String get support_hintChooseType => 'Wählen Sie oben eine Option aus…';
+  String get support_hintChooseType => 'Option oben wählen…';
 
   @override
   String get support_hintCompleted =>

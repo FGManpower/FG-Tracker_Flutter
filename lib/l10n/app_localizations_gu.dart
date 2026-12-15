@@ -8570,10 +8570,10 @@ class AppLocalizationsGu extends AppLocalizations {
   String get support_hintChooseRelated => 'ઉપરથી સંબંધિત વિકલ્પ પસંદ કરો…';
 
   @override
-  String get support_hintChooseTopic => 'આગળ વધવા માટે ઉપરથી ફીચર પસંદ કરો…';
+  String get support_hintChooseTopic => 'ઉપરથી ફીચર પસંદ કરો…';
 
   @override
-  String get support_hintChooseType => 'આગળ વધવા માટે ઉપરથી વિકલ્પ પસંદ કરો…';
+  String get support_hintChooseType => 'ઉપરથી વિકલ્પ પસંદ કરો…';
 
   @override
   String get support_hintCompleted =>

@@ -8590,10 +8590,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get support_hintChooseRelated => 'اختر خياراً محدداً أعلاه…';
 
   @override
-  String get support_hintChooseTopic => 'اختر ميزة أعلاه للمتابعة…';
+  String get support_hintChooseTopic => 'اختر ميزة أعلاه…';
 
   @override
-  String get support_hintChooseType => 'اختر خياراً أعلاه للمتابعة…';
+  String get support_hintChooseType => 'اختر خياراً أعلاه…';
 
   @override
   String get support_hintCompleted =>

@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_route_controller.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +12,9 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class SafeRouteView extends StatefulWidget {
-  const SafeRouteView({Key? key}) : super(key: key);
+  final SafeRouteModel? editingRoute;
+
+  const SafeRouteView({Key? key, this.editingRoute}) : super(key: key);
 
   @override
   State<SafeRouteView> createState() => _SafeRouteViewState();
@@ -22,6 +25,19 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   int _currentStep = 0;
   bool _isGroup = false;
   bool _isRoutePanelExpanded = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final editing = widget.editingRoute;
+    if (editing != null) {
+      _isGroup = editing.targetType == 'group';
+      _currentStep = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) controller.prefillForEdit(editing);
+      });
+    }
+  }
 
   List<String> _stepTitlesFor(BuildContext context) => [
         context.l10n.safeRoute_stepTarget,
@@ -72,7 +88,10 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   }
 
   Future<void> _activate() async {
-    final ok = await controller.saveAndActivateSafeRoute(isGroup: _isGroup);
+    final ok = await controller.saveAndActivateSafeRoute(
+      isGroup: _isGroup,
+      editingRouteId: widget.editingRoute?.id,
+    );
     if (ok && mounted) {
       final targetLabel = _isGroup
           ? controller.selectedGroup.value
@@ -113,7 +132,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 ),
                 SizedBox(height: 14.h),
                 Text(
-                  sheetCtx.l10n.safeRoute_activatedTitle,
+                  widget.editingRoute != null
+                      ? sheetCtx.l10n.safety_routeUpdatedTitle
+                      : sheetCtx.l10n.safeRoute_activatedTitle,
                   style: TextStyle(
                     fontFamily: FontFamily.interBold,
                     fontSize: 17.sp.clamp(16.0, 19.0),
@@ -164,7 +185,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
           ),
         ),
       );
-      if (mounted) Get.back();
+      if (mounted) Get.back(result: true);
     }
   }
 
@@ -180,7 +201,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
       appBar: SafeAppBar(
-        title: context.l10n.safeRoute_createTitle,
+        title: widget.editingRoute != null
+            ? 'Edit Safe Route'
+            : context.l10n.safeRoute_createTitle,
         subtitle: context.l10n.safeRoute_createSubtitle,
         backgroundColor: SafetyA4Colors.background,
       ),
@@ -633,8 +656,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 ? (isCustom ? 275.h : 230.h)
                 : (isCustom ? 110.h : 75.h);
             return GoogleMap(
-              key: ValueKey(
-                  'route_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}'),
+              key: ValueKey('route_map_$_isGroup'),
               initialCameraPosition:
                   CameraPosition(target: controller.startLatLng, zoom: 12.2),
               padding: EdgeInsets.only(
@@ -1612,8 +1634,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: GoogleMap(
-                      key: ValueKey(
-                          'corridor_map_${controller.routeRevision.value}_${controller.selectedRouteId.value}_$val'),
+                      key: ValueKey('corridor_map_$_isGroup'),
                       initialCameraPosition: CameraPosition(
                           target: controller.startLatLng, zoom: 12.2),
                       onMapCreated: (m) =>
@@ -1817,74 +1838,90 @@ class _SafeRouteViewState extends State<SafeRouteView> {
           modeLabel = context.l10n.safeRoute_modeDriving;
       }
 
-      return Container(
+      final timerText =
+          formatNotificationTimer(controller.notificationTimerMinutes.value);
+
+      return Column(
         key: const ValueKey('route_step_3'),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: SafetyA4Colors.primaryDark,
-          borderRadius: BorderRadius.circular(22.r),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -36,
-              right: -36,
-              child: Container(
-                width: 130,
-                height: 130,
-                decoration: const BoxDecoration(
-                  color: SafetyA4Colors.primary,
-                  shape: BoxShape.circle,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: SafetyA4Colors.primaryDark,
+              borderRadius: BorderRadius.circular(22.r),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -36,
+                  right: -36,
+                  child: Container(
+                    width: 130,
+                    height: 130,
+                    decoration: const BoxDecoration(
+                      color: SafetyA4Colors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
-              ),
+                Padding(
+                  padding: EdgeInsets.all(16.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.safeRoute_livePreviewSummaryCaps,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 11.sp.clamp(10.5, 12.0),
+                          letterSpacing: 0.6,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
+                      _summaryRow(
+                        context.l10n.safeRoute_summaryTarget,
+                        context.l10n.safeRoute_summaryTargetValue(
+                          _isGroup
+                              ? context.l10n.safeRoute_group
+                              : context.l10n.safeRoute_single,
+                          targetLabel,
+                        ),
+                      ),
+                      _summaryRow(
+                        context.l10n.safeRoute_summaryRoute,
+                        '${controller.startLocation.value} → ${controller.destinationLocation.value} (${r.name})',
+                      ),
+                      _summaryRow(
+                        context.l10n.safeRoute_summaryMode,
+                        context.l10n.safeRoute_summaryModeValue(
+                          modeLabel,
+                          r.distanceKm.toString(),
+                          r.etaMin,
+                        ),
+                      ),
+                      _summaryRow(context.l10n.safeRoute_allowedDeviation, dev),
+                      _summaryRow('Notification Timer', timerText),
+                      _summaryRow(
+                        context.l10n.safeRoute_summaryAlertTrigger,
+                        context.l10n.safeRoute_summaryAlertTriggerDesc,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.safeRoute_livePreviewSummaryCaps,
-                    style: TextStyle(
-                      fontFamily: FontFamily.interBold,
-                      fontSize: 11.sp.clamp(10.5, 12.0),
-                      letterSpacing: 0.6,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.78),
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  _summaryRow(
-                    context.l10n.safeRoute_summaryTarget,
-                    context.l10n.safeRoute_summaryTargetValue(
-                      _isGroup
-                          ? context.l10n.safeRoute_group
-                          : context.l10n.safeRoute_single,
-                      targetLabel,
-                    ),
-                  ),
-                  _summaryRow(
-                    context.l10n.safeRoute_summaryRoute,
-                    '${controller.startLocation.value} → ${controller.destinationLocation.value} (${r.name})',
-                  ),
-                  _summaryRow(
-                    context.l10n.safeRoute_summaryMode,
-                    context.l10n.safeRoute_summaryModeValue(
-                      modeLabel,
-                      r.distanceKm.toString(),
-                      r.etaMin,
-                    ),
-                  ),
-                  _summaryRow(context.l10n.safeRoute_allowedDeviation, dev),
-                  _summaryRow(
-                    context.l10n.safeRoute_summaryAlertTrigger,
-                    context.l10n.safeRoute_summaryAlertTriggerDesc,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+          SizedBox(height: 12.h),
+          SafeNotificationTimerCard(
+            options: controller.notificationTimerOptions,
+            selectedMinutes: controller.notificationTimerMinutes.value,
+            onSelect: (mins) =>
+                controller.notificationTimerMinutes.value = mins,
+          ),
+        ],
       );
     });
   }
@@ -1972,7 +2009,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                         : Text(
                             _currentStep < 3
                                 ? context.l10n.common_continue
-                                : context.l10n.safeRoute_createTitle,
+                                : (widget.editingRoute != null
+                                    ? 'Update Safe Route'
+                                    : context.l10n.safeRoute_createTitle),
                             style: TextStyle(
                               fontFamily: FontFamily.interBold,
                               fontSize: 13.5.sp.clamp(12.5, 15.0),

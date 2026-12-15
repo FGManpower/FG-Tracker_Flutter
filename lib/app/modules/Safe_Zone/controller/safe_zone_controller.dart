@@ -69,6 +69,8 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   final RxString startTime = '09:00'.obs;
   final RxString endTime = '18:00'.obs;
   final RxList<int> activeDays = <int>[1, 2, 3, 4, 5].obs;
+  List<int> get notificationTimerOptions => const [5, 10, 15, 30, 60, 1440];
+  final RxInt notificationTimerMinutes = 5.obs;
 
   final RxBool isSaving = false.obs;
   final RxList<SafeZoneModel> savedZones = <SafeZoneModel>[].obs;
@@ -186,11 +188,23 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       availableGroups.assignAll(res.groups);
       availableMembers.assignAll(res.members);
 
-      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
-        selectMember(res.members.first);
+      if (res.members.isNotEmpty) {
+        if (selectedTargetUserId.value == null) {
+          selectMember(res.members.first);
+        } else {
+          final matched = res.members
+              .firstWhereOrNull((m) => m.userId == selectedTargetUserId.value);
+          if (matched != null) selectMember(matched);
+        }
       }
-      if (res.groups.isNotEmpty && selectedGroupId.value == null) {
-        selectGroup(res.groups.first);
+      if (res.groups.isNotEmpty) {
+        if (selectedGroupId.value == null) {
+          selectGroup(res.groups.first);
+        } else {
+          final matched = res.groups
+              .firstWhereOrNull((g) => g.id == selectedGroupId.value);
+          if (matched != null) selectGroup(matched);
+        }
       }
     } catch (e) {
       AppLog.e('loadMonitorTargets error: $e');
@@ -241,9 +255,91 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
   }
 
+  Future<void> prefillForEdit(SafeZoneModel z) async {
+    _hasManualLocation = true;
+    final bool isGrp = z.targetType == 'group';
+    if (tabController.index != (isGrp ? 1 : 0)) {
+      tabController.index = isGrp ? 1 : 0;
+    }
+    if (isGrp) {
+      if (z.groupId != null) {
+        selectedGroupId.value = z.groupId;
+        final matched =
+            availableGroups.firstWhereOrNull((g) => g.id == z.groupId);
+        if (matched != null) {
+          selectGroup(matched);
+        } else if (z.targetName != null && z.targetName!.isNotEmpty) {
+          selectedGroup.value = z.targetName!;
+        }
+      }
+    } else {
+      if (z.targetUserId != null) {
+        selectedTargetUserId.value = z.targetUserId;
+        final matched =
+            availableMembers.firstWhereOrNull((m) => m.userId == z.targetUserId);
+        if (matched != null) {
+          selectMember(matched);
+        } else if (z.targetName != null && z.targetName!.isNotEmpty) {
+          selectedIndividualMember.value = z.targetName!;
+        }
+      }
+    }
+
+    isPolygonMode.value = z.zoneShape == 'polygon';
+    if (isPolygonMode.value && (z.polygonCoords?.isNotEmpty ?? false)) {
+      polygonPoints.assignAll(
+        z.polygonCoords!
+            .map((p) => LatLng(p['lat'] ?? 0.0, p['lng'] ?? 0.0)),
+      );
+      selectedLocation.value = polygonPoints.first;
+    } else if (z.centerLat != null && z.centerLng != null) {
+      polygonPoints.clear();
+      selectedLocation.value = LatLng(z.centerLat!, z.centerLng!);
+    }
+
+    final double targetRadius = (z.radiusMeters ?? 500).toDouble();
+    int bestIdx = 3;
+    double bestDiff = double.infinity;
+    for (int i = 0; i < radiusOptions.length; i++) {
+      final diff = (radiusOptions[i] - targetRadius).abs();
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    individualRadiusIndex.value = bestIdx;
+    groupRadiusIndex.value = bestIdx;
+
+    scheduleEnabled.value = z.scheduleEnabled;
+    if (z.startTime != null && z.startTime!.isNotEmpty) {
+      startTime.value = z.startTime!;
+    }
+    if (z.endTime != null && z.endTime!.isNotEmpty) {
+      endTime.value = z.endTime!;
+    }
+    if (z.activeDays != null && z.activeDays!.isNotEmpty) {
+      activeDays.assignAll(z.activeDays!);
+    }
+
+    updateMapZoom(isGroup: isGrp);
+    try {
+      final addr = await resolveSafeAddressFromLatLng(
+        selectedLocation.value.latitude,
+        selectedLocation.value.longitude,
+      );
+      if (addr.trim().isNotEmpty) {
+        locationName.value = addr;
+        _suppressSearchListener = true;
+        searchController.text = addr;
+        _suppressSearchListener = false;
+      }
+    } catch (_) {}
+  }
+
   Future<bool> saveAndActivateSafeZone({
     required bool isGroup,
     String? customName,
+    int? editingZoneId,
   }) async {
     if (isSaving.value) return false;
     if (isGroup && selectedGroupId.value == null) {
@@ -288,10 +384,22 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
           'endTime': endTime.value,
           'activeDays': activeDays.toList(),
         },
+        'notificationTimerMinutes': notificationTimerMinutes.value,
       };
 
-      final created = await SafeModuleRepo.createSafeZone(payload);
-      savedZones.insert(0, created);
+      if (editingZoneId != null) {
+        final updated =
+            await SafeModuleRepo.updateSafeZone(editingZoneId, payload);
+        final idx = savedZones.indexWhere((z) => z.id == editingZoneId);
+        if (idx >= 0) {
+          savedZones[idx] = updated;
+        } else {
+          savedZones.insert(0, updated);
+        }
+      } else {
+        final created = await SafeModuleRepo.createSafeZone(payload);
+        savedZones.insert(0, created);
+      }
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
@@ -320,7 +428,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   void onClose() {
     tabController.dispose();
     individualMapController?.dispose();
+    individualMapController = null;
     groupMapController?.dispose();
+    groupMapController = null;
     searchController.dispose();
     super.onClose();
   }
@@ -505,12 +615,23 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
   }
 
+  void _safeAnimateCamera(
+    GoogleMapController? mapController,
+    CameraUpdate update,
+  ) {
+    if (isClosed || mapController == null) return;
+    try {
+      mapController.animateCamera(update);
+    } on StateError {
+      // Ignore if the underlying GoogleMap widget was disposed mid-gesture/async.
+    }
+  }
+
   void updateMapZoom({required bool isGroup}) {
     final mapController = isGroup ? groupMapController : individualMapController;
-    if (mapController == null) return;
-
     final radius = radiusFor(isGroup: isGroup);
-    mapController.animateCamera(
+    _safeAnimateCamera(
+      mapController,
       CameraUpdate.newLatLngZoom(
         selectedLocation.value,
         getZoomLevel(radius),
@@ -522,14 +643,40 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     updateMapZoom(isGroup: isGroup);
   }
 
+  /// Moves the Safe Zone circle center, camera, and resolved address to [pt].
+  Future<void> selectMapTapLocation(
+    LatLng pt, {
+    required bool isGroup,
+  }) async {
+    _hasManualLocation = true;
+    selectedLocation.value = pt;
+    final mapController =
+        isGroup ? groupMapController : individualMapController;
+    _safeAnimateCamera(mapController, CameraUpdate.newLatLng(pt));
+    suggestions.clear();
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      final address = await resolveSafeAddressFromLatLng(
+        pt.latitude,
+        pt.longitude,
+      );
+      if (address.trim().isNotEmpty) {
+        locationName.value = address;
+        _suppressSearchListener = true;
+        searchController.text = address;
+        _suppressSearchListener = false;
+      }
+    } catch (_) {}
+  }
+
   void zoomIn({required bool isGroup}) {
     final mapController = isGroup ? groupMapController : individualMapController;
-    mapController?.animateCamera(CameraUpdate.zoomIn());
+    _safeAnimateCamera(mapController, CameraUpdate.zoomIn());
   }
 
   void zoomOut({required bool isGroup}) {
     final mapController = isGroup ? groupMapController : individualMapController;
-    mapController?.animateCamera(CameraUpdate.zoomOut());
+    _safeAnimateCamera(mapController, CameraUpdate.zoomOut());
   }
 
   String formatRadius(double meters) {
