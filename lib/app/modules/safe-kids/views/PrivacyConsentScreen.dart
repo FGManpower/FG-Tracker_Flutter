@@ -16,21 +16,20 @@ class PrivacyConsentScreen extends GetView<ChildController> {
 
   final String groupCode;
 
-  /// Calls your existing JoinGroupController.joinGroup().
+
   final Future<bool> Function(
       BuildContext context,
       String groupCode,
       ) joinGroup;
 
-  /// Your existing registered GetX home route.
+
   final String homeRoute;
 
   final RxBool isAccepted = false.obs;
   final RxBool isJoining = false.obs;
   final RxString flowError = ''.obs;
 
-  // Allows a join retry without restarting DigiLocker.
-  // The backend must still recheck eligibility on every join request.
+
   final RxBool isVerified = false.obs;
 
   static const Color primary = Color(0xFF5141C9);
@@ -98,65 +97,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
     }
   }
 
-  // Widget _buildContinueButton(BuildContext context) {
-  //   return Obx(() {
-  //     final bool busy =
-  //         controller.isLoading.value || isJoining.value;
-  //
-  //     return Column(
-  //       crossAxisAlignment: CrossAxisAlignment.stretch,
-  //       children: [
-  //         if (flowError.value.isNotEmpty) ...[
-  //           Text(
-  //             flowError.value,
-  //             style: TextStyle(
-  //               fontSize: 12.sp,
-  //               color: Colors.red.shade700,
-  //             ),
-  //           ),
-  //           SizedBox(height: 10.h),
-  //         ],
-  //         SizedBox(
-  //           width: double.infinity,
-  //           height: 51.h,
-  //           child: ElevatedButton(
-  //             onPressed: isAccepted.value && !busy
-  //                 ? () => _submitAndContinue(context)
-  //                 : null,
-  //             style: ElevatedButton.styleFrom(
-  //               backgroundColor: primary,
-  //               disabledBackgroundColor: primary.withOpacity(0.35),
-  //               elevation: isAccepted.value && !busy ? 3 : 0,
-  //               shadowColor: primary.withOpacity(0.25),
-  //               shape: RoundedRectangleBorder(
-  //                 borderRadius: BorderRadius.circular(13.r),
-  //               ),
-  //             ),
-  //             child: busy
-  //                 ? SizedBox(
-  //               height: 21.h,
-  //               width: 21.h,
-  //               child: const CircularProgressIndicator(
-  //                 color: Colors.white,
-  //                 strokeWidth: 2.5,
-  //               ),
-  //             )
-  //                 : Text(
-  //               isVerified.value
-  //                   ? 'Retry Joining'
-  //                   : 'Submit & Continue',
-  //               style: TextStyle(
-  //                 fontSize: 15.sp,
-  //                 color: Colors.white,
-  //                 fontWeight: FontWeight.w600,
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       ],
-  //     );
-  //   });
-  // }
+
 
   @override
   Widget build(BuildContext context) {

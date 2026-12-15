@@ -16,7 +16,7 @@ class ChildController extends GetxController {
     final code = groupCode.trim();
 
     if (code.isEmpty) {
-      error.value = 'Group code is required.';
+      error.value = 'Group code is required';
       return null;
     }
 
@@ -49,8 +49,7 @@ class ChildController extends GetxController {
         throw Exception('Invalid DigiLocker authorization URL.');
       }
 
-      // The backend should also validate the provider URL against
-      // Cashfree/DigiLocker's approved domains.
+
       final outcome = await Get.to<ChildVerificationOutcome>(
             () => ChildDigilockerWebViewScreen(
           authorizationUrl: uri.toString(),
