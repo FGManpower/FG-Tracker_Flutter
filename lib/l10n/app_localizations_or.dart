@@ -2235,6 +2235,16 @@ class AppLocalizationsOr extends AppLocalizations {
   String get call_accept => 'ଗ୍ରହଣ କରନ୍ତୁ';
 
   @override
+  String get call_addParticipantSubtitle =>
+      'ଗ୍ରୁପ୍ କଲ୍‌କୁ ଯିବା ପାଇଁ କଣ୍ଟାକ୍ଟ ବାଛନ୍ତୁ';
+
+  @override
+  String get call_addParticipantTitle => 'କଲ୍‌ରେ ଯୋଡ଼ନ୍ତୁ';
+
+  @override
+  String get call_addPerson => 'ବ୍ୟକ୍ତି ଯୋଡ଼ନ୍ତୁ';
+
+  @override
   String get call_allContacts => 'ସମସ୍ତ ସମ୍ପର୍କ';
 
   @override
@@ -2266,6 +2276,9 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_callInformation => 'କଲ୍ ସୂଚନା';
+
+  @override
+  String get call_callLinkReady => 'ଆପଣଙ୍କ କଲ୍ ଲିଙ୍କ୍ ପ୍ରସ୍ତୁତ';
 
   @override
   String get call_callSummary => 'ସାରାଂଶକୁ କଲ୍ କରନ୍ତୁ |';
@@ -2360,6 +2373,16 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_contactsAccessTitle => 'ଯୋଗାଯୋଗ ପ୍ରବେଶକୁ ଅନୁମତି ଦିଅନ୍ତୁ |';
+
+  @override
+  String get call_copyCallLinkAction => 'ଲିଙ୍କ୍ କପି କରନ୍ତୁ';
+
+  @override
+  String get call_createCallLinkSubtitle =>
+      'ଯେକେହି ଏହି କଲ୍‌ରେ ଯୋଗ ଦେବା ପାଇଁ ଏକ ଲିଙ୍କ୍ ସେୟାର କରନ୍ତୁ';
+
+  @override
+  String get call_createCallLinkTitle => 'କଲ୍ ଲିଙ୍କ୍ ତିଆରି କରନ୍ତୁ';
 
   @override
   String get call_decline => 'ଅଗ୍ରାହ୍ୟ କରନ୍ତୁ |';
@@ -2466,6 +2489,13 @@ class AppLocalizationsOr extends AppLocalizations {
   }
 
   @override
+  String get call_e2eeDialogBody =>
+      'ଏହି କଲ୍‌ର ଅଡିଓ ଏବଂ ଭିଡିଓ ଅଂଶଗ୍ରହଣକାରୀଙ୍କ ମଧ୍ୟରେ DTLS-SRTP ଏନକ୍ରିପସନ୍ ଦ୍ୱାରା ସୁରକ୍ଷିତ।';
+
+  @override
+  String get call_e2eeDialogTitle => 'ଏଣ୍ଡ-ଟୁ-ଏଣ୍ଡ ଏନକ୍ରିପ୍ଟେଡ୍';
+
+  @override
   String get call_earpiece => 'କାନଫୁଲ';
 
   @override
@@ -2514,6 +2544,9 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'କଲ୍ ବିଫଳ ହେଲା |';
+
+  @override
+  String get call_feedbackSubmitted => 'ଆପଣଙ୍କ ମତାମତ ପାଇଁ ଧନ୍ୟବାଦ';
 
   @override
   String get call_goodConnection => 'ଭଲ ସଂଯୋଗ';
@@ -2628,6 +2661,11 @@ class AppLocalizationsOr extends AppLocalizations {
   String get call_invite => 'ଆମନ୍ତ୍ରଣ';
 
   @override
+  String call_inviteSelected(int count) {
+    return 'ଯୋଡ଼ନ୍ତୁ ($count)';
+  }
+
+  @override
   String get call_inviteToApp => 'FG ଟ୍ରାକରକୁ ଆମନ୍ତ୍ରଣ କରନ୍ତୁ |';
 
   @override
@@ -2638,6 +2676,9 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_join => 'ଯୋଗ ଦିଅନ୍ତୁ |';
+
+  @override
+  String get call_joinCallLinkAction => 'କଲ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ';
 
   @override
   String get call_joinOnAnswer => 'ତୁମେ ଉତ୍ତର ଦେବା ମାତ୍ରେ ଯୋଗ ଦେବ |';
@@ -2729,6 +2770,9 @@ class AppLocalizationsOr extends AppLocalizations {
   @override
   String get call_noContactsMatch =>
       'କ search ଣସି ସମ୍ପର୍କ ଆପଣଙ୍କ ସନ୍ଧାନ ସହିତ ମେଳ ଖାଉ ନାହିଁ |';
+
+  @override
+  String get call_noContactsToAdd => 'ଯୋଡ଼ିବା ପାଇଁ କୌଣସି କଣ୍ଟାକ୍ଟ ଉପଲବ୍ଧ ନାହିଁ';
 
   @override
   String get call_noGroupsFound => 'କ groups ଣସି ଗୋଷ୍ଠୀ ମିଳିଲା ନାହିଁ |';
@@ -2876,12 +2920,28 @@ class AppLocalizationsOr extends AppLocalizations {
       'ସଂଯୋଗ ଦୁର୍ବଳ ଅଛି। ସ୍ପଷ୍ଟ ଶବ୍ଦ ପାଇଁ ଆପଣଙ୍କ କ୍ୟାମେରା ବନ୍ଦ କରନ୍ତୁ।';
 
   @override
+  String get call_privacyTitle => 'କଲ୍ ଗୋପନୀୟତା';
+
+  @override
+  String get call_protectIpSubtitle =>
+      'ଆପଣଙ୍କ IP ଠିକଣା ଲୁଚାଇବାକୁ FG Tracker ସର୍ଭର ମାଧ୍ୟମରେ କଲ୍ ରିଲେ କରନ୍ତୁ';
+
+  @override
+  String get call_protectIpTitle => 'କଲ୍‌ରେ IP ଠିକଣା ସୁରକ୍ଷିତ ରଖନ୍ତୁ';
+
+  @override
+  String get call_rateCallQuality => 'କଲ୍‌ର ଗୁଣବତ୍ତା କିପରି ଥିଲା?';
+
+  @override
   String get call_recentCalls => 'ସାମ୍ପ୍ରତିକ କଲ୍ |';
 
   @override
   String call_remoteMuted(String name) {
     return '$name ମ୍ୟୁଟ୍ କରିଛନ୍ତି';
   }
+
+  @override
+  String get call_remoteOnHold => 'କଲ୍ ହୋଲ୍ଡରେ ଅଛି';
 
   @override
   String get call_resetZoom => 'ଜୁମ୍ ପୁନ Res ସେଟ୍ କରନ୍ତୁ |';
@@ -2920,6 +2980,9 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_screenVisibleToOther => 'ତୁମର ପରଦା ଅନ୍ୟ ଜଣକୁ ଦୃଶ୍ୟମାନ ହୁଏ |';
+
+  @override
+  String get call_searchContactsHint => 'କଣ୍ଟାକ୍ଟ ଖୋଜନ୍ତୁ';
 
   @override
   String get call_searchHint => 'ସମ୍ପର୍କ କିମ୍ବା ଗୋଷ୍ଠୀ ଖୋଜ |';
@@ -2963,6 +3026,9 @@ class AppLocalizationsOr extends AppLocalizations {
       'କଲ୍ ଅଧିବେଶନ ସହିତ ସଂଯୋଗ କରିବାରେ ବିଫଳ |';
 
   @override
+  String get call_shareCallLinkAction => 'ଲିଙ୍କ୍ ସେୟାର କରନ୍ତୁ';
+
+  @override
   String get call_shareScreen => 'ସ୍କ୍ରିନ୍ ଅଂଶୀଦାର କରନ୍ତୁ |';
 
   @override
@@ -2975,6 +3041,13 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_sharingYourScreen => 'ଆପଣଙ୍କର ସ୍କ୍ରିନ୍ ଅଂଶୀଦାର |';
+
+  @override
+  String get call_silenceUnknownSubtitle =>
+      'ଆପଣଙ୍କ କଣ୍ଟାକ୍ଟ ଏବଂ ଗ୍ରୁପ୍ ବାହାର ଲୋକଙ୍କ ଇନକମିଂ କଲ୍ ମ୍ୟୁଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get call_silenceUnknownTitle => 'ଅଜଣା କଲରଙ୍କୁ ନୀରବ କରନ୍ତୁ';
 
   @override
   String get call_someone => 'କେହି ଜଣେ';
@@ -3129,6 +3202,14 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get call_videoPaused => 'ଭିଡିଓ ବିରତ ଅଛି';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name ଭିଡିଓ କଲ୍‌କୁ ସ୍ୱିଚ୍ କରିବାକୁ ଚାହୁଁଛନ୍ତି';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => 'ସ୍ୱିଚ୍ କରନ୍ତୁ';
 
   @override
   String call_waitingCall(String name) {
@@ -8599,6 +8680,9 @@ class AppLocalizationsOr extends AppLocalizations {
   String get support_headerTitle => 'FG ସପୋର୍ଟ';
 
   @override
+  String get support_hintChooseRelated => 'ଉପରୁ ସମ୍ପର୍କିତ ବିକଳ୍ପ ବାଛନ୍ତୁ…';
+
+  @override
   String get support_hintChooseTopic => 'ଆଗକୁ ବଢ଼ିବାକୁ ଉପରୁ ଏକ ଫିଚର ବାଛନ୍ତୁ…';
 
   @override
@@ -8613,6 +8697,11 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get support_menuTitle => 'ସହାୟତା ଓ ମତାମତ';
+
+  @override
+  String support_selectRelatedPrompt(String topic) {
+    return 'ଏହା $topic ର କେଉଁ ବିଷୟ ସହିତ ଜଡିତ?';
+  }
 
   @override
   String support_selectTypePrompt(Object topic) {
@@ -8630,13 +8719,109 @@ class AppLocalizationsOr extends AppLocalizations {
       'ଆପଣଙ୍କ ବାର୍ତ୍ତା ବଛାଯାଇଥିବା ଆପ୍‌ରେ ପ୍ରସ୍ତୁତ ଅଛି। FG Tracker କୁ ଉନ୍ନତ କରିବାରେ ସାହାଯ୍ୟ କରିଥିବାରୁ ଧନ୍ୟବାଦ!';
 
   @override
+  String get support_skipDetails => 'ଛାଡ଼ି ଆଗକୁ ବଢ଼ନ୍ତୁ';
+
+  @override
   String get support_startOver => 'ନୂଆ ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get support_subAttCamera => 'କ୍ୟାମେରା / ସେଲ୍ଫି ଯାଞ୍ଚ';
+
+  @override
+  String get support_subAttPunch => 'ପଞ୍ଚ-ଇନ୍ / ପଞ୍ଚ-ଆଉଟ୍';
+
+  @override
+  String get support_subAttReport => 'ଲୋକେସନ୍ / ରିପୋର୍ଟ';
+
+  @override
+  String get support_subBannerAnalytics => 'କ୍ଲିକ୍ / ଭ୍ୟୁଜ୍';
+
+  @override
+  String get support_subBannerKyc => 'ବିଜ୍ଞାପନ KYC ଯାଞ୍ଚ';
+
+  @override
+  String get support_subBannerUpload => 'ବ୍ୟାନର ଅପଲୋଡ୍ / ଅନୁମୋଦନ';
+
+  @override
+  String get support_subCallDrop => 'କଲ୍ ଡ୍ରପ୍ / କନେକ୍ସନ୍';
+
+  @override
+  String get support_subCallQuality => 'କଲ୍ ଅଡିଓ / ଭିଡିଓ ଗୁଣବତ୍ତା';
+
+  @override
+  String get support_subCallRinging => 'କଲ୍ ରିଂ / ନୋଟିଫିକେସନ୍';
+
+  @override
+  String get support_subChatDelivery => 'ମେସେଜ୍ ପଠାଇବା / ମିଳିବା';
+
+  @override
+  String get support_subChatGroup => 'ଗ୍ରୁପ୍ ଚାଟ୍ / ଆଡମିନ୍';
+
+  @override
+  String get support_subChatMedia => 'ମିଡିଆ / ଲୋକେସନ୍ ସେୟାର୍';
+
+  @override
+  String get support_subOtherAccount => 'ଆକାଉଣ୍ଟ / ପ୍ରୋଫାଇଲ୍ / ଲଗଇନ୍';
+
+  @override
+  String get support_subOtherCrash => 'ଆପ୍ ସ୍ଲୋ / କ୍ରାସ୍';
+
+  @override
+  String get support_subOtherFeature => 'ନୂଆ ଫିଚର ଅନୁରୋଧ';
+
+  @override
+  String get support_subPayActivation => 'ପ୍ଲାନ୍ ସକ୍ରିୟକରଣ / ନବୀକରଣ';
+
+  @override
+  String get support_subPayCoupon => 'କୁପନ୍ / ମୂଲ୍ୟ ପ୍ରଶ୍ନ';
+
+  @override
+  String get support_subPayFailed => 'ପେମେଣ୍ଟ କଟିଛି / ବିଫଳ';
+
+  @override
+  String get support_subRouteCreate => 'ରୁଟ୍ ତିଆରି / ପଏଣ୍ଟ';
+
+  @override
+  String get support_subRouteDeviation => 'ରୁଟ୍ ପରିବର୍ତ୍ତନ ଆଲର୍ଟ';
+
+  @override
+  String get support_subRouteLive => 'ଲାଇଭ୍ ରୁଟ୍ ଟ୍ରାକିଂ';
+
+  @override
+  String get support_subTrackAccuracy => 'ଭୁଲ୍ ଲୋକେସନ୍ / ମ୍ୟାପ୍';
+
+  @override
+  String get support_subTrackBackground => 'ବ୍ୟାକଗ୍ରାଉଣ୍ଡ / ବ୍ୟାଟେରୀ ସିଙ୍କ୍';
+
+  @override
+  String get support_subTrackUpdate => 'ଲୋକେସନ୍ ଅପଡେଟ୍ ହେଉନାହିଁ';
+
+  @override
+  String get support_subWalkieAudio => 'ଅଡିଓ / ଭଏସ୍ ସମସ୍ୟା';
+
+  @override
+  String get support_subWalkieChannel => 'ଚ୍ୟାନେଲ୍ / ମାଇକ୍ ସମସ୍ୟା';
+
+  @override
+  String get support_subWalkieSeats => 'ସଦସ୍ୟ ସିଟ୍ / ଆବଣ୍ଟନ';
+
+  @override
+  String get support_subZoneAlert => 'ଜୋନ୍ ଆଲର୍ଟ ଆସୁନାହିଁ';
+
+  @override
+  String get support_subZoneMembers => 'ସଦସ୍ୟ ଆବଣ୍ଟନ';
+
+  @override
+  String get support_subZoneSetup => 'ଜୋନ୍ ତିଆରି / ବଦଳ';
 
   @override
   String get support_summaryMessageLabel => 'ବିବରଣୀ';
 
   @override
   String get support_summaryModuleLabel => 'ଫିଚର';
+
+  @override
+  String get support_summaryRelatedLabel => 'ସମ୍ପର୍କିତ';
 
   @override
   String get support_summaryTitle => 'ସପୋର୍ଟ ଅନୁରୋଧ ସାରାଂଶ';
@@ -8651,6 +8836,12 @@ class AppLocalizationsOr extends AppLocalizations {
   String get support_topicBannerAds => 'ବ୍ୟାନର ବିଜ୍ଞାପନ';
 
   @override
+  String get support_topicCalls => 'କଲିଂ';
+
+  @override
+  String get support_topicChat => 'ଚାଟ୍';
+
+  @override
   String get support_topicChatCalls => 'ଚାଟ୍ ଏବଂ କଲ୍';
 
   @override
@@ -8658,6 +8849,9 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get support_topicPlansPayments => 'ପ୍ଲାନ୍ ଏବଂ ପେମେଣ୍ଟ';
+
+  @override
+  String get support_topicSafeRoute => 'ସେଫ୍ ରୁଟ୍';
 
   @override
   String get support_topicSafeZone => 'ସେଫ୍ ଜୋନ୍';
@@ -11577,85 +11771,4 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ଉପଯୋଗକର୍ତ୍ତା |';
-
-  @override
-  String get call_addPerson => 'ବ୍ୟକ୍ତି ଯୋଡ଼ନ୍ତୁ';
-
-  @override
-  String get call_addParticipantTitle => 'କଲ୍‌ରେ ଯୋଡ଼ନ୍ତୁ';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'ଗ୍ରୁପ୍ କଲ୍‌କୁ ଯିବା ପାଇଁ କଣ୍ଟାକ୍ଟ ବାଛନ୍ତୁ';
-
-  @override
-  String get call_noContactsToAdd => 'ଯୋଡ଼ିବା ପାଇଁ କୌଣସି କଣ୍ଟାକ୍ଟ ଉପଲବ୍ଧ ନାହିଁ';
-
-  @override
-  String get call_searchContactsHint => 'କଣ୍ଟାକ୍ଟ ଖୋଜନ୍ତୁ';
-
-  @override
-  String call_inviteSelected(int count) {
-    return 'ଯୋଡ଼ନ୍ତୁ ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return '$name ଭିଡିଓ କଲ୍‌କୁ ସ୍ୱିଚ୍ କରିବାକୁ ଚାହୁଁଛନ୍ତି';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => 'ସ୍ୱିଚ୍ କରନ୍ତୁ';
-
-  @override
-  String get call_createCallLinkTitle => 'କଲ୍ ଲିଙ୍କ୍ ତିଆରି କରନ୍ତୁ';
-
-  @override
-  String get call_createCallLinkSubtitle =>
-      'ଯେକେହି ଏହି କଲ୍‌ରେ ଯୋଗ ଦେବା ପାଇଁ ଏକ ଲିଙ୍କ୍ ସେୟାର କରନ୍ତୁ';
-
-  @override
-  String get call_callLinkReady => 'ଆପଣଙ୍କ କଲ୍ ଲିଙ୍କ୍ ପ୍ରସ୍ତୁତ';
-
-  @override
-  String get call_joinCallLinkAction => 'କଲ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ';
-
-  @override
-  String get call_shareCallLinkAction => 'ଲିଙ୍କ୍ ସେୟାର କରନ୍ତୁ';
-
-  @override
-  String get call_copyCallLinkAction => 'ଲିଙ୍କ୍ କପି କରନ୍ତୁ';
-
-  @override
-  String get call_privacyTitle => 'କଲ୍ ଗୋପନୀୟତା';
-
-  @override
-  String get call_protectIpTitle => 'କଲ୍‌ରେ IP ଠିକଣା ସୁରକ୍ଷିତ ରଖନ୍ତୁ';
-
-  @override
-  String get call_protectIpSubtitle =>
-      'ଆପଣଙ୍କ IP ଠିକଣା ଲୁଚାଇବାକୁ FG Tracker ସର୍ଭର ମାଧ୍ୟମରେ କଲ୍ ରିଲେ କରନ୍ତୁ';
-
-  @override
-  String get call_silenceUnknownTitle => 'ଅଜଣା କଲରଙ୍କୁ ନୀରବ କରନ୍ତୁ';
-
-  @override
-  String get call_silenceUnknownSubtitle =>
-      'ଆପଣଙ୍କ କଣ୍ଟାକ୍ଟ ଏବଂ ଗ୍ରୁପ୍ ବାହାର ଲୋକଙ୍କ ଇନକମିଂ କଲ୍ ମ୍ୟୁଟ୍ କରନ୍ତୁ';
-
-  @override
-  String get call_e2eeDialogTitle => 'ଏଣ୍ଡ-ଟୁ-ଏଣ୍ଡ ଏନକ୍ରିପ୍ଟେଡ୍';
-
-  @override
-  String get call_e2eeDialogBody =>
-      'ଏହି କଲ୍‌ର ଅଡିଓ ଏବଂ ଭିଡିଓ ଅଂଶଗ୍ରହଣକାରୀଙ୍କ ମଧ୍ୟରେ DTLS-SRTP ଏନକ୍ରିପସନ୍ ଦ୍ୱାରା ସୁରକ୍ଷିତ।';
-
-  @override
-  String get call_remoteOnHold => 'କଲ୍ ହୋଲ୍ଡରେ ଅଛି';
-
-  @override
-  String get call_rateCallQuality => 'କଲ୍‌ର ଗୁଣବତ୍ତା କିପରି ଥିଲା?';
-
-  @override
-  String get call_feedbackSubmitted => 'ଆପଣଙ୍କ ମତାମତ ପାଇଁ ଧନ୍ୟବାଦ';
 }

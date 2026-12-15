@@ -51,22 +51,19 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (_isGroup && controller.selectedGroupId.value == null) {
-        SafeFeedbackDialog.showError(
-            context.l10n.safeRoute_selectGroupTitle,
+        SafeFeedbackDialog.showError(context.l10n.safeRoute_selectGroupTitle,
             context.l10n.safeRoute_selectGroupMsg);
         return;
       }
       if (!_isGroup && controller.selectedTargetUserId.value == null) {
-        SafeFeedbackDialog.showError(
-            context.l10n.safeRoute_selectMemberTitle,
+        SafeFeedbackDialog.showError(context.l10n.safeRoute_selectMemberTitle,
             context.l10n.safeRoute_selectMemberMsg);
         return;
       }
     } else if (_currentStep == 1) {
       if (controller.isPolygonMode.value &&
           controller.polygonPoints.length < 3) {
-        SafeFeedbackDialog.showError(
-            context.l10n.safeZone_polygonBoundaryTitle,
+        SafeFeedbackDialog.showError(context.l10n.safeZone_polygonBoundaryTitle,
             context.l10n.safeZone_polygonMinCornersMsg);
         return;
       }
@@ -414,7 +411,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               }
               if (!_isGroup) {
                 if (controller.availableMembers.isEmpty) {
-                  return _emptyTargetCard(context.l10n.safeZone_noMembersRefresh);
+                  return _emptyTargetCard(
+                      context.l10n.safeZone_noMembersRefresh);
                 }
                 return Container(
                   decoration: BoxDecoration(
@@ -522,8 +520,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             return Column(
                               children: [
                                 InkWell(
-                                  onTap: () => controller
-                                      .toggleGroupMember(m.userId),
+                                  onTap: () =>
+                                      controller.toggleGroupMember(m.userId),
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 12.w,
@@ -545,13 +543,12 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                               Text(
                                                 m.name,
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontFamily:
                                                       FontFamily.interBold,
-                                                  fontSize: 13.sp
-                                                      .clamp(12.0, 14.5),
+                                                  fontSize:
+                                                      13.sp.clamp(12.0, 14.5),
                                                   fontWeight: FontWeight.w700,
                                                   color: SafetyA4Colors
                                                       .textPrimary,
@@ -565,13 +562,12 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                         .safety_privateModeMobile(
                                                             m.mobileNo),
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontFamily:
                                                       FontFamily.interRegular,
-                                                  fontSize: 11.sp
-                                                      .clamp(10.0, 12.0),
+                                                  fontSize:
+                                                      11.sp.clamp(10.0, 12.0),
                                                   color: SafetyA4Colors
                                                       .textSecondary,
                                                 ),
@@ -677,7 +673,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         position: points[i],
                         draggable: true,
                         infoWindow: InfoWindow(
-                            title: context.l10n.safeZone_cornerDragTitle(i + 1)),
+                            title:
+                                context.l10n.safeZone_cornerDragTitle(i + 1)),
                         onDragEnd: (newPos) {
                           if (i < controller.polygonPoints.length) {
                             controller.polygonPoints[i] = newPos;
@@ -785,7 +782,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         Expanded(
                           child: Obx(() {
                             final isPoly = controller.isPolygonMode.value;
-                            final radius = controller.radiusFor(isGroup: _isGroup);
+                            final radius =
+                                controller.radiusFor(isGroup: _isGroup);
                             final summary = isPoly
                                 ? context.l10n.safeZone_polygonCornersSummary(
                                     controller.polygonPoints.length)
@@ -906,8 +904,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.96),
                                     borderRadius: BorderRadius.circular(13.r),
-                                    border:
-                                        Border.all(color: SafetyA4Colors.border),
+                                    border: Border.all(
+                                        color: SafetyA4Colors.border),
                                     boxShadow: const [
                                       BoxShadow(
                                         color: Color.fromRGBO(23, 20, 43, 0.08),
@@ -953,7 +951,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                   style: TextStyle(
                                                     fontFamily:
                                                         FontFamily.interBold,
-                                                    fontSize: 11.5.sp
+                                                    fontSize: 11.5
+                                                        .sp
                                                         .clamp(11.0, 13.0),
                                                     fontWeight: FontWeight.w700,
                                                     color: !isPoly
@@ -1009,7 +1008,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                     style: TextStyle(
                                                       fontFamily:
                                                           FontFamily.interBold,
-                                                      fontSize: 11.5.sp
+                                                      fontSize: 11.5
+                                                          .sp
                                                           .clamp(11.0, 13.0),
                                                       fontWeight:
                                                           FontWeight.w700,
@@ -1108,9 +1108,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                   child: TextField(
                                     controller: controller.searchController,
                                     textInputAction: TextInputAction.search,
-                                    onSubmitted: (val) =>
-                                        controller.searchLocation(val,
-                                            isGroup: _isGroup),
+                                    onSubmitted: (val) => controller
+                                        .searchLocation(val, isGroup: _isGroup),
                                     style: TextStyle(
                                       fontFamily: FontFamily.interMedium,
                                       fontSize: 12.5.sp.clamp(11.5, 14.0),
@@ -1126,8 +1125,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                       ),
                                       border: InputBorder.none,
                                       isDense: true,
-                                      contentPadding: EdgeInsets.symmetric(
-                                          vertical: 10.h),
+                                      contentPadding:
+                                          EdgeInsets.symmetric(vertical: 10.h),
                                     ),
                                   ),
                                 ),
@@ -1439,8 +1438,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                 tickMarkRadius: 2,
                               ),
                               activeTickMarkColor: Colors.white,
-                              inactiveTickMarkColor:
-                                  SafetyA4Colors.primary.withValues(alpha: 0.35),
+                              inactiveTickMarkColor: SafetyA4Colors.primary
+                                  .withValues(alpha: 0.35),
                             ),
                             child: Slider(
                               value: (_isGroup
@@ -1578,22 +1577,22 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                 ),
                               ],
                             ),
-                                child: ElevatedButton(
-                                  onPressed: canProceed ? _nextStep : null,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: SafetyA4Colors.primaryDark,
-                                    foregroundColor: Colors.white,
-                                    disabledBackgroundColor:
-                                        const Color(0xFFE2E0EC),
-                                    disabledForegroundColor:
-                                        const Color(0xFF7B778F),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14.r),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    context.l10n.common_continue,
+                            child: ElevatedButton(
+                              onPressed: canProceed ? _nextStep : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: SafetyA4Colors.primaryDark,
+                                foregroundColor: Colors.white,
+                                disabledBackgroundColor:
+                                    const Color(0xFFE2E0EC),
+                                disabledForegroundColor:
+                                    const Color(0xFF7B778F),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
+                                ),
+                              ),
+                              child: Text(
+                                context.l10n.common_continue,
                                 style: TextStyle(
                                   fontFamily: FontFamily.interBold,
                                   fontSize: 13.5.sp.clamp(12.5, 15.0),
@@ -1871,7 +1870,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           ? controller.selectedGroup.value
           : controller.selectedIndividualMember.value;
       final shapeText = controller.isPolygonMode.value
-          ? context.l10n.safeZone_polygonCorners(controller.polygonPoints.length)
+          ? context.l10n
+              .safeZone_polygonCorners(controller.polygonPoints.length)
           : context.l10n.safeZone_circleRadius(
               controller.formatRadius(controller.radiusFor(isGroup: _isGroup)));
       final schedText = controller.scheduleEnabled.value

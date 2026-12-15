@@ -485,8 +485,6 @@ class Sidemenu extends StatelessWidget {
           ),
           SizedBox(height: 14.h),
           _buildLogoutItem(context),
-          SizedBox(height: 8.h),
-          _buildSupportItem(context),
         ],
       ),
     );
@@ -794,129 +792,6 @@ class Sidemenu extends StatelessWidget {
                 Icons.chevron_right_rounded,
                 color: const Color(0xFFDC2626),
                 size: 24.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSupportItem(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF5F3FF), Color(0xFFEDE9FE)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(15.r),
-        border: Border.all(color: const Color(0xFFC4B5FD), width: 1.1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF5D47F1).withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: InkWell(
-        onTap: () {
-          Navigator.pop(context);
-          Get.toNamed(Routes.support);
-        },
-        borderRadius: BorderRadius.circular(15.r),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 9.h, horizontal: 9.w),
-          child: Row(
-            children: [
-              Container(
-                width: 44.w,
-                height: 44.w,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF5D47F1), Color(0xFF755EF7)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-                child: Icon(
-                  Icons.forum_rounded,
-                  color: Colors.white,
-                  size: 21.sp,
-                ),
-              ),
-              SizedBox(width: 14.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            context.l10n.support_menuTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14.5.sp,
-                              fontFamily: FontFamily.interBold,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF312E81),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 6.w),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 6.w,
-                            vertical: 2.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF5D47F1),
-                            borderRadius: BorderRadius.circular(8.r),
-                          ),
-                          child: Text(
-                            'CHAT',
-                            style: TextStyle(
-                              fontSize: 9.sp,
-                              fontFamily: FontFamily.interBold,
-                              letterSpacing: 0.4,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      context.l10n.support_menuSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5.sp,
-                        fontFamily: FontFamily.interMedium,
-                        color: const Color(0xFF5B4DF5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: 6.w),
-              Container(
-                width: 28.w,
-                height: 28.w,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: const Color(0xFF5D47F1),
-                  size: 16.sp,
-                ),
               ),
             ],
           ),

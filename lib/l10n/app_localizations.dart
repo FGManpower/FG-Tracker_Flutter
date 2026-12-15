@@ -3907,6 +3907,24 @@ abstract class AppLocalizations {
   /// **'Accept'**
   String get call_accept;
 
+  /// No description provided for @call_addParticipantSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select contacts to switch into a group call'**
+  String get call_addParticipantSubtitle;
+
+  /// No description provided for @call_addParticipantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to call'**
+  String get call_addParticipantTitle;
+
+  /// No description provided for @call_addPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add person'**
+  String get call_addPerson;
+
   /// No description provided for @call_allContacts.
   ///
   /// In en, this message translates to:
@@ -3972,6 +3990,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call Information'**
   String get call_callInformation;
+
+  /// No description provided for @call_callLinkReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your call link is ready'**
+  String get call_callLinkReady;
 
   /// No description provided for @call_callSummary.
   ///
@@ -4099,6 +4123,24 @@ abstract class AppLocalizations {
   /// **'Allow contacts access'**
   String get call_contactsAccessTitle;
 
+  /// No description provided for @call_copyCallLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get call_copyCallLinkAction;
+
+  /// No description provided for @call_createCallLinkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a link for anyone to join this call'**
+  String get call_createCallLinkSubtitle;
+
+  /// No description provided for @call_createCallLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create call link'**
+  String get call_createCallLinkTitle;
+
   /// Button: decline a call
   ///
   /// In en, this message translates to:
@@ -4219,6 +4261,18 @@ abstract class AppLocalizations {
   /// **'Duration: {duration}'**
   String call_durationValue(String duration);
 
+  /// No description provided for @call_e2eeDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio and video in this call are secured with DTLS-SRTP encryption between participants.'**
+  String get call_e2eeDialogBody;
+
+  /// No description provided for @call_e2eeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encrypted'**
+  String get call_e2eeDialogTitle;
+
   /// Audio output
   ///
   /// In en, this message translates to:
@@ -4314,6 +4368,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call Failed'**
   String get call_failedTitle;
+
+  /// No description provided for @call_feedbackSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback'**
+  String get call_feedbackSubmitted;
 
   /// No description provided for @call_goodConnection.
   ///
@@ -4501,6 +4561,12 @@ abstract class AppLocalizations {
   /// **'Invite'**
   String get call_invite;
 
+  /// No description provided for @call_inviteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ({count})'**
+  String call_inviteSelected(int count);
+
   /// No description provided for @call_inviteToApp.
   ///
   /// In en, this message translates to:
@@ -4524,6 +4590,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join'**
   String get call_join;
+
+  /// No description provided for @call_joinCallLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join call'**
+  String get call_joinCallLinkAction;
 
   /// No description provided for @call_joinOnAnswer.
   ///
@@ -4674,6 +4746,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No contacts match your search'**
   String get call_noContactsMatch;
+
+  /// No description provided for @call_noContactsToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts available to add'**
+  String get call_noContactsToAdd;
 
   /// No description provided for @call_noGroupsFound.
   ///
@@ -4927,6 +5005,30 @@ abstract class AppLocalizations {
   /// **'Poor connection. Turn off your camera for clearer audio.'**
   String get call_poorConnectionTip;
 
+  /// No description provided for @call_privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call privacy'**
+  String get call_privacyTitle;
+
+  /// No description provided for @call_protectIpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay calls through FG Tracker servers to hide your IP address'**
+  String get call_protectIpSubtitle;
+
+  /// No description provided for @call_protectIpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect IP address in calls'**
+  String get call_protectIpTitle;
+
+  /// No description provided for @call_rateCallQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'How was the call quality?'**
+  String get call_rateCallQuality;
+
   /// No description provided for @call_recentCalls.
   ///
   /// In en, this message translates to:
@@ -4938,6 +5040,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} muted'**
   String call_remoteMuted(String name);
+
+  /// No description provided for @call_remoteOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Call on hold'**
+  String get call_remoteOnHold;
 
   /// No description provided for @call_resetZoom.
   ///
@@ -5004,6 +5112,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your screen is visible to the other person'**
   String get call_screenVisibleToOther;
+
+  /// No description provided for @call_searchContactsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search contacts'**
+  String get call_searchContactsHint;
 
   /// No description provided for @call_searchHint.
   ///
@@ -5077,6 +5191,12 @@ abstract class AppLocalizations {
   /// **'Failed to connect to the call session'**
   String get call_sessionConnectFailed;
 
+  /// No description provided for @call_shareCallLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get call_shareCallLinkAction;
+
   /// No description provided for @call_shareScreen.
   ///
   /// In en, this message translates to:
@@ -5100,6 +5220,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sharing your screen'**
   String get call_sharingYourScreen;
+
+  /// No description provided for @call_silenceUnknownSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute incoming calls from people outside your contacts and groups'**
+  String get call_silenceUnknownSubtitle;
+
+  /// No description provided for @call_silenceUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence unknown callers'**
+  String get call_silenceUnknownTitle;
 
   /// Fallback name of an unknown caller in a group call
   ///
@@ -5394,6 +5526,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video paused'**
   String get call_videoPaused;
+
+  /// No description provided for @call_videoUpgradeRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to switch to a video call'**
+  String call_videoUpgradeRequestTitle(String name);
+
+  /// No description provided for @call_videoUpgradeSwitchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get call_videoUpgradeSwitchAction;
 
   /// No description provided for @call_waitingCall.
   ///
@@ -14458,6 +14602,12 @@ abstract class AppLocalizations {
   /// **'FG Support'**
   String get support_headerTitle;
 
+  /// No description provided for @support_hintChooseRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a specific option above…'**
+  String get support_hintChooseRelated;
+
   /// No description provided for @support_hintChooseTopic.
   ///
   /// In en, this message translates to:
@@ -14488,6 +14638,12 @@ abstract class AppLocalizations {
   /// **'Help & Feedback'**
   String get support_menuTitle;
 
+  /// No description provided for @support_selectRelatedPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Which {topic} area is this related to?'**
+  String support_selectRelatedPrompt(String topic);
+
   /// No description provided for @support_selectTypePrompt.
   ///
   /// In en, this message translates to:
@@ -14512,11 +14668,197 @@ abstract class AppLocalizations {
   /// **'Your feedback details are ready in your chosen app. Thank you for helping improve FG Tracker!'**
   String get support_sentConfirmed;
 
+  /// No description provided for @support_skipDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip & Continue'**
+  String get support_skipDetails;
+
   /// No description provided for @support_startOver.
   ///
   /// In en, this message translates to:
   /// **'Start New'**
   String get support_startOver;
+
+  /// No description provided for @support_subAttCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera / Selfie Verification'**
+  String get support_subAttCamera;
+
+  /// No description provided for @support_subAttPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Punch-In / Punch-Out'**
+  String get support_subAttPunch;
+
+  /// No description provided for @support_subAttReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Location / Report History'**
+  String get support_subAttReport;
+
+  /// No description provided for @support_subBannerAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicks / Impressions Analytics'**
+  String get support_subBannerAnalytics;
+
+  /// No description provided for @support_subBannerKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'Advertiser KYC Verification'**
+  String get support_subBannerKyc;
+
+  /// No description provided for @support_subBannerUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad Upload / Approval Status'**
+  String get support_subBannerUpload;
+
+  /// No description provided for @support_subCallDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Call Drop / Connecting'**
+  String get support_subCallDrop;
+
+  /// No description provided for @support_subCallQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio / Video Quality'**
+  String get support_subCallQuality;
+
+  /// No description provided for @support_subCallRinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Call / Ringing'**
+  String get support_subCallRinging;
+
+  /// No description provided for @support_subChatDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Message Send / Delivery'**
+  String get support_subChatDelivery;
+
+  /// No description provided for @support_subChatGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Chat / Admin Controls'**
+  String get support_subChatGroup;
+
+  /// No description provided for @support_subChatMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media / Location Sharing'**
+  String get support_subChatMedia;
+
+  /// No description provided for @support_subOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account / Profile / Login'**
+  String get support_subOtherAccount;
+
+  /// No description provided for @support_subOtherCrash.
+  ///
+  /// In en, this message translates to:
+  /// **'App Slow / Crash'**
+  String get support_subOtherCrash;
+
+  /// No description provided for @support_subOtherFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'New Feature Request'**
+  String get support_subOtherFeature;
+
+  /// No description provided for @support_subPayActivation.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Activation / Renewal'**
+  String get support_subPayActivation;
+
+  /// No description provided for @support_subPayCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon / Pricing Query'**
+  String get support_subPayCoupon;
+
+  /// No description provided for @support_subPayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Deducted / Failed'**
+  String get support_subPayFailed;
+
+  /// No description provided for @support_subRouteCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Route / Waypoints'**
+  String get support_subRouteCreate;
+
+  /// No description provided for @support_subRouteDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'Route Deviation Alerts'**
+  String get support_subRouteDeviation;
+
+  /// No description provided for @support_subRouteLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Route Tracking'**
+  String get support_subRouteLive;
+
+  /// No description provided for @support_subTrackAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong Location / Map Pin'**
+  String get support_subTrackAccuracy;
+
+  /// No description provided for @support_subTrackBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background / Battery Sync'**
+  String get support_subTrackBackground;
+
+  /// No description provided for @support_subTrackUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Not Updating'**
+  String get support_subTrackUpdate;
+
+  /// No description provided for @support_subWalkieAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio / Voice Delay'**
+  String get support_subWalkieAudio;
+
+  /// No description provided for @support_subWalkieChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel / Mic Not Working'**
+  String get support_subWalkieChannel;
+
+  /// No description provided for @support_subWalkieSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Member Seats / Assignment'**
+  String get support_subWalkieSeats;
+
+  /// No description provided for @support_subZoneAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry / Exit Alert Missing'**
+  String get support_subZoneAlert;
+
+  /// No description provided for @support_subZoneMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Member Assignment'**
+  String get support_subZoneMembers;
+
+  /// No description provided for @support_subZoneSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create / Edit Zone Boundary'**
+  String get support_subZoneSetup;
 
   /// No description provided for @support_summaryMessageLabel.
   ///
@@ -14529,6 +14871,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Feature'**
   String get support_summaryModuleLabel;
+
+  /// No description provided for @support_summaryRelatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Related'**
+  String get support_summaryRelatedLabel;
 
   /// No description provided for @support_summaryTitle.
   ///
@@ -14554,6 +14902,18 @@ abstract class AppLocalizations {
   /// **'Banner Ads'**
   String get support_topicBannerAds;
 
+  /// No description provided for @support_topicCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling'**
+  String get support_topicCalls;
+
+  /// No description provided for @support_topicChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get support_topicChat;
+
   /// No description provided for @support_topicChatCalls.
   ///
   /// In en, this message translates to:
@@ -14571,6 +14931,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plans & Payments'**
   String get support_topicPlansPayments;
+
+  /// No description provided for @support_topicSafeRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route'**
+  String get support_topicSafeRoute;
 
   /// No description provided for @support_topicSafeZone.
   ///
@@ -19257,150 +19623,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User'**
   String get widget_userFallback;
-
-  /// No description provided for @call_addPerson.
-  ///
-  /// In en, this message translates to:
-  /// **'Add person'**
-  String get call_addPerson;
-
-  /// No description provided for @call_addParticipantTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to call'**
-  String get call_addParticipantTitle;
-
-  /// No description provided for @call_addParticipantSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Select contacts to switch into a group call'**
-  String get call_addParticipantSubtitle;
-
-  /// No description provided for @call_noContactsToAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'No contacts available to add'**
-  String get call_noContactsToAdd;
-
-  /// No description provided for @call_searchContactsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search contacts'**
-  String get call_searchContactsHint;
-
-  /// No description provided for @call_inviteSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'Add ({count})'**
-  String call_inviteSelected(int count);
-
-  /// No description provided for @call_videoUpgradeRequestTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} wants to switch to a video call'**
-  String call_videoUpgradeRequestTitle(String name);
-
-  /// No description provided for @call_videoUpgradeSwitchAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch'**
-  String get call_videoUpgradeSwitchAction;
-
-  /// No description provided for @call_createCallLinkTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create call link'**
-  String get call_createCallLinkTitle;
-
-  /// No description provided for @call_createCallLinkSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Share a link for anyone to join this call'**
-  String get call_createCallLinkSubtitle;
-
-  /// No description provided for @call_callLinkReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Your call link is ready'**
-  String get call_callLinkReady;
-
-  /// No description provided for @call_joinCallLinkAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Join call'**
-  String get call_joinCallLinkAction;
-
-  /// No description provided for @call_shareCallLinkAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Share link'**
-  String get call_shareCallLinkAction;
-
-  /// No description provided for @call_copyCallLinkAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy link'**
-  String get call_copyCallLinkAction;
-
-  /// No description provided for @call_privacyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Call privacy'**
-  String get call_privacyTitle;
-
-  /// No description provided for @call_protectIpTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Protect IP address in calls'**
-  String get call_protectIpTitle;
-
-  /// No description provided for @call_protectIpSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Relay calls through FG Tracker servers to hide your IP address'**
-  String get call_protectIpSubtitle;
-
-  /// No description provided for @call_silenceUnknownTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Silence unknown callers'**
-  String get call_silenceUnknownTitle;
-
-  /// No description provided for @call_silenceUnknownSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Mute incoming calls from people outside your contacts and groups'**
-  String get call_silenceUnknownSubtitle;
-
-  /// No description provided for @call_e2eeDialogTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'End-to-end encrypted'**
-  String get call_e2eeDialogTitle;
-
-  /// No description provided for @call_e2eeDialogBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio and video in this call are secured with DTLS-SRTP encryption between participants.'**
-  String get call_e2eeDialogBody;
-
-  /// No description provided for @call_remoteOnHold.
-  ///
-  /// In en, this message translates to:
-  /// **'Call on hold'**
-  String get call_remoteOnHold;
-
-  /// No description provided for @call_rateCallQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'How was the call quality?'**
-  String get call_rateCallQuality;
-
-  /// No description provided for @call_feedbackSubmitted.
-  ///
-  /// In en, this message translates to:
-  /// **'Thanks for your feedback'**
-  String get call_feedbackSubmitted;
 }
 
 class _AppLocalizationsDelegate
