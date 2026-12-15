@@ -5,6 +5,8 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -515,6 +517,20 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       ),
       isScrollControlled: true,
     );
+  }
+
+  Future<void> _openZoneEditWizard(SafeZoneModel z) async {
+    final updated = await Get.to(() => SafeZoneView(editingZone: z));
+    if (updated == true && mounted) {
+      await _loadAll();
+    }
+  }
+
+  Future<void> _openRouteEditWizard(SafeRouteModel r) async {
+    final updated = await Get.to(() => SafeRouteView(editingRoute: r));
+    if (updated == true && mounted) {
+      await _loadAll();
+    }
   }
 
   void _openZoneDetailAndEdit(SafeZoneModel z) {
@@ -1892,7 +1908,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           ? () => Get.to(
                                 () => SafeLiveTrackScreen(
                                   zone: z,
-                                  onEditPressed: () => _openZoneDetailAndEdit(z),
+                                  onEditPressed: () => _openZoneEditWizard(z),
                                 ),
                               )
                           : null,
@@ -1979,7 +1995,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                               Row(
                                 children: [
                                   TextButton.icon(
-                                    onPressed: () => _openZoneDetailAndEdit(z),
+                                    onPressed: () => _openZoneEditWizard(z),
                                     icon: Icon(
                                       Icons.edit_outlined,
                                       size: 15.sp,
@@ -2094,7 +2110,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           ? () => Get.to(
                                 () => SafeLiveTrackScreen(
                                   route: r,
-                                  onEditPressed: () => _openRouteDetailAndEdit(r),
+                                  onEditPressed: () => _openRouteEditWizard(r),
                                 ),
                               )
                           : null,
@@ -2229,7 +2245,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                               Row(
                                 children: [
                                   TextButton.icon(
-                                    onPressed: () => _openRouteDetailAndEdit(r),
+                                    onPressed: () => _openRouteEditWizard(r),
                                     icon: Icon(
                                       Icons.edit_outlined,
                                       size: 15.sp,

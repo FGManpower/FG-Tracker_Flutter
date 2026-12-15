@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_zone_controller.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +12,9 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class SafeZoneView extends StatefulWidget {
-  const SafeZoneView({Key? key}) : super(key: key);
+  final SafeZoneModel? editingZone;
+
+  const SafeZoneView({Key? key, this.editingZone}) : super(key: key);
 
   @override
   State<SafeZoneView> createState() => _SafeZoneViewState();
@@ -23,6 +26,20 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   int _currentStep = 0;
   bool _isGroup = false;
   bool _isZonePanelExpanded = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final editing = widget.editingZone;
+    if (editing != null) {
+      _isGroup = editing.targetType == 'group';
+      _zoneNameController.text = editing.name;
+      _currentStep = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) controller.prefillForEdit(editing);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -83,6 +100,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
     final ok = await controller.saveAndActivateSafeZone(
       isGroup: _isGroup,
       customName: _zoneNameController.text.trim(),
+      editingZoneId: widget.editingZone?.id,
     );
     if (ok && mounted) {
       final targetLabel = _isGroup
@@ -125,7 +143,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 ),
                 SizedBox(height: 14.h),
                 Text(
-                  context.l10n.safeZone_activatedTitle,
+                  widget.editingZone != null
+                      ? context.l10n.safeZone_updatedTitle
+                      : context.l10n.safeZone_activatedTitle,
                   style: TextStyle(
                     fontFamily: FontFamily.interBold,
                     fontSize: 17.sp.clamp(16.0, 19.0),
@@ -172,7 +192,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           ),
         ),
       );
-      if (mounted) Get.back();
+      if (mounted) Get.back(result: true);
     }
   }
 
@@ -188,7 +208,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
       appBar: SafeAppBar(
-        title: context.l10n.safeZone_createTitle,
+        title: widget.editingZone != null
+            ? 'Edit Safe Zone'
+            : context.l10n.safeZone_createTitle,
         subtitle: context.l10n.safeZone_subtitle,
         backgroundColor: SafetyA4Colors.background,
       ),
@@ -692,7 +714,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       infoWindow: InfoWindow(
                           title: context.l10n.safeZone_centerDragTitle),
                       onDragEnd: (newPos) {
-                        controller.selectedLocation.value = newPos;
+                        controller.selectMapTapLocation(
+                          newPos,
+                          isGroup: _isGroup,
+                        );
                       },
                       icon: BitmapDescriptor.defaultMarkerWithHue(
                           BitmapDescriptor.hueViolet),
@@ -705,7 +730,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 : (controller.polygonPoints.isNotEmpty ? 120.h : 78.h);
 
             return GoogleMap(
-              key: ValueKey('wizard_zone_${_isGroup}_${isPoly}_$radius'),
+              key: ValueKey('wizard_zone_$_isGroup'),
               initialCameraPosition: CameraPosition(
                 target: pos,
                 zoom: controller.getZoomLevel(radius),
@@ -718,7 +743,12 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               ),
               onMapCreated: (m) =>
                   controller.onMapCreated(m, isGroup: _isGroup),
-              onTap: isPoly ? (pt) => controller.polygonPoints.add(pt) : null,
+              onTap: isPoly
+                  ? (pt) => controller.polygonPoints.add(pt)
+                  : (pt) => controller.selectMapTapLocation(
+                        pt,
+                        isGroup: _isGroup,
+                      ),
               markers: markers,
               polygons: polygons,
               polylines: polylines,
@@ -1931,6 +1961,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                           context.l10n.safeZone_summaryBoundary, shapeText),
                       _summaryRow(
                           context.l10n.safeZone_stepSchedule, schedText),
+                      _summaryRow(
+                          'Notification Timer',
+                          formatNotificationTimer(
+                              controller.notificationTimerMinutes.value)),
                       _summaryRow(context.l10n.safeRoute_summaryAlertTrigger,
                           context.l10n.safeZone_summaryAlertTriggerDesc),
                     ],
@@ -1996,6 +2030,13 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 ),
               ],
             ),
+          ),
+          SizedBox(height: 12.h),
+          SafeNotificationTimerCard(
+            options: controller.notificationTimerOptions,
+            selectedMinutes: controller.notificationTimerMinutes.value,
+            onSelect: (mins) =>
+                controller.notificationTimerMinutes.value = mins,
           ),
         ],
       );
@@ -2085,7 +2126,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         : Text(
                             _currentStep < 3
                                 ? context.l10n.common_continue
-                                : context.l10n.safeZone_createTitle,
+                                : (widget.editingZone != null
+                                    ? 'Update Safe Zone'
+                                    : context.l10n.safeZone_createTitle),
                             style: TextStyle(
                               fontFamily: FontFamily.interBold,
                               fontSize: 13.5.sp.clamp(12.5, 15.0),

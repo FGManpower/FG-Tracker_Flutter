@@ -8658,12 +8658,10 @@ class AppLocalizationsTe extends AppLocalizations {
   String get support_hintChooseRelated => 'పైన ఉన్న సంబంధిత ఎంపికను ఎంచుకోండి…';
 
   @override
-  String get support_hintChooseTopic =>
-      'కొనసాగించడానికి పైన ఉన్న ఫీచర్‌ను ఎంచుకోండి…';
+  String get support_hintChooseTopic => 'పైన ఫీచర్‌ను ఎంచుకోండి…';
 
   @override
-  String get support_hintChooseType =>
-      'కొనసాగించడానికి పైన ఉన్న ఎంపికను ఎంచుకోండి…';
+  String get support_hintChooseType => 'పైన ఎంపికను ఎంచుకోండి…';
 
   @override
   String get support_hintCompleted =>

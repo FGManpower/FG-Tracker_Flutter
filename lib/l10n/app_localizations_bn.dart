@@ -8599,12 +8599,10 @@ class AppLocalizationsBn extends AppLocalizations {
   String get support_hintChooseRelated => 'উপর থেকে সংশ্লিষ্ট বিকল্প বেছে নিন…';
 
   @override
-  String get support_hintChooseTopic =>
-      'এগিয়ে যেতে উপর থেকে একটি ফিচার বেছে নিন…';
+  String get support_hintChooseTopic => 'উপর থেকে ফিচার বেছে নিন…';
 
   @override
-  String get support_hintChooseType =>
-      'এগিয়ে যেতে উপর থেকে একটি বিকল্প বেছে নিন…';
+  String get support_hintChooseType => 'উপর থেকে বিকল্প বেছে নিন…';
 
   @override
   String get support_hintCompleted =>

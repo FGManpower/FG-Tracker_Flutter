@@ -8214,10 +8214,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get support_hintChooseRelated => '上の選択肢から選んでください…';
 
   @override
-  String get support_hintChooseTopic => '続けるには上の機能を選択してください…';
+  String get support_hintChooseTopic => '上の機能を選択…';
 
   @override
-  String get support_hintChooseType => '続けるには上の選択肢を選んでください…';
+  String get support_hintChooseType => '上の選択肢を選んでください…';
 
   @override
   String get support_hintCompleted => '送信準備完了 — 下のメールまたはWhatsAppを選択';

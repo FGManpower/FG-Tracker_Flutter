@@ -8688,12 +8688,10 @@ class AppLocalizationsMl extends AppLocalizations {
       'മുകളിൽ നിന്ന് ബന്ധപ്പെട്ട ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക…';
 
   @override
-  String get support_hintChooseTopic =>
-      'തുടരാൻ മുകളിൽ നിന്ന് ഒരു ഫീച്ചർ തിരഞ്ഞെടുക്കുക…';
+  String get support_hintChooseTopic => 'മുകളിൽ നിന്ന് ഫീച്ചർ തിരഞ്ഞെടുക്കുക…';
 
   @override
-  String get support_hintChooseType =>
-      'തുടരാൻ മുകളിൽ നിന്ന് ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക…';
+  String get support_hintChooseType => 'മുകളിൽ നിന്ന് ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക…';
 
   @override
   String get support_hintCompleted =>

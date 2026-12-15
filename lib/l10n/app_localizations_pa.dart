@@ -8593,10 +8593,10 @@ class AppLocalizationsPa extends AppLocalizations {
   String get support_hintChooseRelated => 'ਉੱਪਰੋਂ ਸਬੰਧਤ ਵਿਕਲਪ ਚੁਣੋ…';
 
   @override
-  String get support_hintChooseTopic => 'ਅੱਗੇ ਵਧਣ ਲਈ ਉੱਪਰੋਂ ਕੋਈ ਫੀਚਰ ਚੁਣੋ…';
+  String get support_hintChooseTopic => 'ਉੱਪਰੋਂ ਫੀਚਰ ਚੁਣੋ…';
 
   @override
-  String get support_hintChooseType => 'ਅੱਗੇ ਵਧਣ ਲਈ ਉੱਪਰੋਂ ਇੱਕ ਵਿਕਲਪ ਚੁਣੋ…';
+  String get support_hintChooseType => 'ਉੱਪਰੋਂ ਵਿਕਲਪ ਚੁਣੋ…';
 
   @override
   String get support_hintCompleted =>

@@ -8683,10 +8683,10 @@ class AppLocalizationsOr extends AppLocalizations {
   String get support_hintChooseRelated => 'ଉପରୁ ସମ୍ପର୍କିତ ବିକଳ୍ପ ବାଛନ୍ତୁ…';
 
   @override
-  String get support_hintChooseTopic => 'ଆଗକୁ ବଢ଼ିବାକୁ ଉପରୁ ଏକ ଫିଚର ବାଛନ୍ତୁ…';
+  String get support_hintChooseTopic => 'ଉପରୁ ଫିଚର ବାଛନ୍ତୁ…';
 
   @override
-  String get support_hintChooseType => 'ଆଗକୁ ବଢ଼ିବାକୁ ଉପରୁ ଏକ ବିକଳ୍ପ ବାଛନ୍ତୁ…';
+  String get support_hintChooseType => 'ଉପରୁ ବିକଳ୍ପ ବାଛନ୍ତୁ…';
 
   @override
   String get support_hintCompleted =>

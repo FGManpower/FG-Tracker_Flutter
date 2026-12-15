@@ -74,6 +74,13 @@ class SafeRouteController extends GetxController
   final RxBool isLoadingTargets = true.obs;
   final RxnString targetsError = RxnString();
 
+  final RxBool scheduleEnabled = false.obs;
+  final RxString startTime = '09:00'.obs;
+  final RxString endTime = '18:00'.obs;
+  final RxList<int> activeDays = <int>[1, 2, 3, 4, 5].obs;
+  List<int> get notificationTimerOptions => const [5, 10, 15, 30, 60, 1440];
+  final RxInt notificationTimerMinutes = 5.obs;
+
   final RxBool isSaving = false.obs;
   final RxList<SafeRouteModel> savedRoutes = <SafeRouteModel>[].obs;
 
@@ -555,11 +562,23 @@ class SafeRouteController extends GetxController
       availableGroups.assignAll(res.groups);
       availableMembers.assignAll(res.members);
 
-      if (res.members.isNotEmpty && selectedTargetUserId.value == null) {
-        selectMember(res.members.first);
+      if (res.members.isNotEmpty) {
+        if (selectedTargetUserId.value == null) {
+          selectMember(res.members.first);
+        } else {
+          final matched = res.members
+              .firstWhereOrNull((m) => m.userId == selectedTargetUserId.value);
+          if (matched != null) selectMember(matched);
+        }
       }
-      if (res.groups.isNotEmpty && selectedGroupId.value == null) {
-        selectGroup(res.groups.first);
+      if (res.groups.isNotEmpty) {
+        if (selectedGroupId.value == null) {
+          selectGroup(res.groups.first);
+        } else {
+          final matched = res.groups
+              .firstWhereOrNull((g) => g.id == selectedGroupId.value);
+          if (matched != null) selectGroup(matched);
+        }
       }
     } catch (e) {
       AppLog.e('loadMonitorTargets error: $e');
@@ -610,7 +629,70 @@ class SafeRouteController extends GetxController
     }
   }
 
-  Future<bool> saveAndActivateSafeRoute({required bool isGroup}) async {
+  Future<void> prefillForEdit(SafeRouteModel r) async {
+    _hasManualStart = true;
+    _didPrefillStart = true;
+    final bool isGrp = r.targetType == 'group';
+    if (tabController.index != (isGrp ? 1 : 0)) {
+      tabController.index = isGrp ? 1 : 0;
+    }
+    if (isGrp) {
+      if (r.groupId != null) {
+        selectedGroupId.value = r.groupId;
+        final matched =
+            availableGroups.firstWhereOrNull((g) => g.id == r.groupId);
+        if (matched != null) {
+          selectGroup(matched);
+        } else if (r.targetName != null && r.targetName!.isNotEmpty) {
+          selectedGroup.value = r.targetName!;
+        }
+      }
+    } else {
+      if (r.targetUserId != null) {
+        selectedTargetUserId.value = r.targetUserId;
+        final matched =
+            availableMembers.firstWhereOrNull((m) => m.userId == r.targetUserId);
+        if (matched != null) {
+          selectMember(matched);
+        } else if (r.targetName != null && r.targetName!.isNotEmpty) {
+          selectedMember.value = r.targetName!;
+        }
+      }
+    }
+
+    startLocation.value =
+        (r.originName?.trim().isNotEmpty ?? false) ? r.originName!.trim() : 'Origin';
+    destinationLocation.value =
+        (r.destinationName?.trim().isNotEmpty ?? false)
+            ? r.destinationName!.trim()
+            : 'Destination';
+    startLatLngRx.value = LatLng(r.originLat, r.originLng);
+    endLatLngRx.value = LatLng(r.destinationLat, r.destinationLng);
+    if (r.routeMode.isNotEmpty) {
+      routeMode.value = r.routeMode;
+    }
+
+    final double targetDev = r.corridorRadiusMeters.toDouble();
+    int bestIdx = 3;
+    double bestDiff = double.infinity;
+    for (int i = 0; i < deviationOptions.length; i++) {
+      final diff = (deviationOptions[i] - targetDev).abs();
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    individualDeviationIndex.value = bestIdx;
+    groupDeviationIndex.value = bestIdx;
+
+    await fetchAlternativeRoutes();
+    fitRouteBounds(isGroup: isGrp);
+  }
+
+  Future<bool> saveAndActivateSafeRoute({
+    required bool isGroup,
+    int? editingRouteId,
+  }) async {
     if (isSaving.value) return false;
     if (isGroup && selectedGroupId.value == null) {
       await SafeFeedbackDialog.showError('Select Group', 'Please select a group you admin before saving.');
@@ -641,10 +723,28 @@ class SafeRouteController extends GetxController
         'durationSeconds': routeOpt.etaMin * 60,
         'corridorRadiusMeters': deviationFor(isGroup: isGroup).round(),
         'routeMode': routeMode.value,
+        'scheduleEnabled': scheduleEnabled.value,
+        if (scheduleEnabled.value) ...{
+          'startTime': startTime.value,
+          'endTime': endTime.value,
+          'activeDays': activeDays.toList(),
+        },
+        'notificationTimerMinutes': notificationTimerMinutes.value,
       };
 
-      final created = await SafeModuleRepo.createSafeRoute(payload);
-      savedRoutes.insert(0, created);
+      if (editingRouteId != null) {
+        final updated =
+            await SafeModuleRepo.updateSafeRoute(editingRouteId, payload);
+        final idx = savedRoutes.indexWhere((r) => r.id == editingRouteId);
+        if (idx >= 0) {
+          savedRoutes[idx] = updated;
+        } else {
+          savedRoutes.insert(0, updated);
+        }
+      } else {
+        final created = await SafeModuleRepo.createSafeRoute(payload);
+        savedRoutes.insert(0, created);
+      }
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
@@ -673,7 +773,9 @@ class SafeRouteController extends GetxController
   void onClose() {
     tabController.dispose();
     individualMapController?.dispose();
+    individualMapController = null;
     groupMapController?.dispose();
+    groupMapController = null;
     searchController.dispose();
     super.onClose();
   }
@@ -749,23 +851,32 @@ class SafeRouteController extends GetxController
     fitRouteBounds(isGroup: isGroup);
   }
 
+  void _safeAnimateCamera(GoogleMapController? map, CameraUpdate update) {
+    if (isClosed || map == null) return;
+    try {
+      map.animateCamera(update);
+    } on StateError {
+      // Ignore if the underlying GoogleMap widget was disposed mid-async call.
+    }
+  }
+
   void zoomIn({required bool isGroup}) {
     final map = isGroup ? groupMapController : individualMapController;
-    map?.animateCamera(CameraUpdate.zoomIn());
+    _safeAnimateCamera(map, CameraUpdate.zoomIn());
   }
 
   void zoomOut({required bool isGroup}) {
     final map = isGroup ? groupMapController : individualMapController;
-    map?.animateCamera(CameraUpdate.zoomOut());
+    _safeAnimateCamera(map, CameraUpdate.zoomOut());
   }
 
   void fitRouteBounds({required bool isGroup}) {
     final map = isGroup ? groupMapController : individualMapController;
-    if (map == null) return;
+    if (isClosed || map == null) return;
 
     final points = polylineFor(selectedRouteId.value);
     if (points.isEmpty) {
-      map.animateCamera(CameraUpdate.newLatLngZoom(startLatLng, 12.5));
+      _safeAnimateCamera(map, CameraUpdate.newLatLngZoom(startLatLng, 12.5));
       return;
     }
 
@@ -781,7 +892,8 @@ class SafeRouteController extends GetxController
       if (p.longitude > maxLng) maxLng = p.longitude;
     }
 
-    map.animateCamera(
+    _safeAnimateCamera(
+      map,
       CameraUpdate.newLatLngBounds(
         LatLngBounds(
           southwest: LatLng(minLat, minLng),
