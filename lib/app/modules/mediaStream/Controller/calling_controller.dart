@@ -121,9 +121,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   final CallStatsReader _statsReader = CallStatsReader();
   Timer? _statsTimer;
 
-  /// Held by CallKit (e.g. a cellular call), BUG-CALL-12.
+  /// Held by CallKit (e.g. a cellular call), manual hold button, waiting call, or OS call interruption.
   final RxBool isOnHold = false.obs;
   bool _audioBeforeHold = true;
+  bool _manualHold = false;
+  bool _waitingCallHold = false;
+  bool _nativeCallHold = false;
+  bool _audioFocusHold = false;
 
   /// iOS: id of this OUTGOING call in CallKit (incoming calls use the
   /// session id).
@@ -1415,11 +1419,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   /// Mute from the iOS lock screen / CallKit / headset (BUG-CALL-12).
   /// Does not echo back to CallKit.
-  void setMutedFromSystem(bool muted) {
-    if (_isMuteSyncing) return;
-    if (isAudioOn == !muted) return;
-    isAudioOn = !muted;
-    final bool enabled = isAudioOn;
+  void _setLocalAudioEnabled(bool enabled) {
     if (localStream != null) {
       for (final t in localStream!.getAudioTracks()) {
         t.enabled = enabled;
@@ -1431,34 +1431,129 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (peer != null) {
       peer!.getSenders().then((senders) {
         for (final sender in senders) {
-          if (sender.track?.kind == 'audio') {
-            sender.track?.enabled = enabled;
+          final track = sender.track;
+          if (track != null && track.kind == 'audio') {
+            track.enabled = enabled;
+            try {
+              Helper.setMicrophoneMute(!enabled, track);
+            } catch (_) {}
           }
         }
       }).catchError((_) {});
     }
+  }
+
+  void _setRemoteAudioEnabled(bool enabled) {
+    _remoteMediaStream?.getAudioTracks().forEach((t) => t.enabled = enabled);
+    remoteRenderer.srcObject?.getAudioTracks().forEach((t) => t.enabled = enabled);
+  }
+
+  void _syncCallKitMuteState(bool muted) {
+    if (defaultTargetPlatform == TargetPlatform.iOS && _callKitId.isNotEmpty) {
+      _isMuteSyncing = true;
+      try {
+        const MethodChannel('com.fgtracker.audio_route')
+            .invokeMethod('setMicrophoneMute', <String, dynamic>{
+          'muted': muted,
+          'callId': _callKitId,
+        });
+      } catch (_) {}
+      Future.delayed(const Duration(milliseconds: 600), () {
+        _isMuteSyncing = false;
+      });
+    }
+    if (_callKitId.isNotEmpty) {
+      unawaited(_platform.syncCallKitMute(_callKitId, muted));
+    }
+  }
+
+  void setMutedFromSystem(bool muted) {
+    if (_isMuteSyncing) return;
+    if (isAudioOn == !muted) return;
+    if (!muted && isOnHold.value) {
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+      _applyHoldState(false, forceUnmuteMic: true, syncCallKit: false);
+      return;
+    }
+    isAudioOn = !muted;
+    final bool enabled = isAudioOn;
+    _setLocalAudioEnabled(enabled);
     _emitMediaState();
     update();
   }
 
   /// Toggles in-app call hold/resume using the same signaling/track path as CallKit.
   void toggleHold() {
-    setOnHoldFromSystem(!isOnHold.value);
+    final bool nextHeld = !isOnHold.value;
+    if (!nextHeld) {
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+    } else {
+      _manualHold = true;
+    }
+    _reconcileHoldState();
   }
 
   /// Hold from CallKit (e.g. a cellular call comes in) and resume.
   void setOnHoldFromSystem(bool held) {
+    _manualHold = held;
+    if (!held) {
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+    }
+    _reconcileHoldState();
+  }
+
+  void setNativeInterruptionHold(bool held) {
+    if (_nativeCallHold == held) return;
+    _nativeCallHold = held;
+    _reconcileHoldState();
+  }
+
+  void setAudioFocusHold(bool held) {
+    if (_audioFocusHold == held) return;
+    _audioFocusHold = held;
+    _reconcileHoldState();
+  }
+
+  void _setWaitingCallHold(bool held) {
+    if (_waitingCallHold == held) return;
+    _waitingCallHold = held;
+    _reconcileHoldState();
+  }
+
+  void _reconcileHoldState() {
+    final bool held =
+        _manualHold || _waitingCallHold || _nativeCallHold || _audioFocusHold;
+    _applyHoldState(held);
+  }
+
+  void _applyHoldState(
+    bool held, {
+    bool forceUnmuteMic = false,
+    bool syncCallKit = true,
+  }) {
     if (isOnHold.value == held) return;
     isOnHold.value = held;
     if (held) {
       _audioBeforeHold = isAudioOn;
       isAudioOn = false;
     } else {
-      isAudioOn = _audioBeforeHold;
+      isAudioOn = forceUnmuteMic ? true : _audioBeforeHold;
     }
-    localStream?.getAudioTracks().forEach((t) => t.enabled = isAudioOn);
+    _setLocalAudioEnabled(isAudioOn);
+    _setRemoteAudioEnabled(!held);
     if (isVideoOn) {
       localStream?.getVideoTracks().forEach((t) => t.enabled = !held);
+    }
+    if (syncCallKit) {
+      _syncCallKitMuteState(!isAudioOn);
     }
     _emitMediaState(videoPaused: held);
     final String to = _peerUserId;
@@ -1635,6 +1730,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _linkMonitor.dispose();
       _endProbe.dispose();
       waitingCall.value = null;
+      _waitingTimer?.cancel();
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+      isOnHold.value = false;
+      unawaited(_platform.stopNativeInterruptionMonitor());
       unawaited(_platform.setAutoPip(false));
       lastEndInfo = _endInfo;
       // Short end tone (busy tone when the other side is busy).
@@ -2394,13 +2496,36 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       "callingStatus": "busy",
     });
     waitingCall.value = w;
-    // Soft in-call waiting tone (WhatsApp parity) so User A is alerted without interrupting audio
+    _setWaitingCallHold(true);
+    // Soft in-call waiting tone (WhatsApp parity) so User A is alerted cleanly
     _platform.playTone(kCallBusyToneAsset);
     _waitingTimer?.cancel();
     _waitingTimer = Timer(kCallRingTimeout, () {
-      if (waitingCall.value?.callId == w.callId) waitingCall.value = null;
+      if (waitingCall.value?.callId == w.callId) {
+        waitingCall.value = null;
+        _setWaitingCallHold(false);
+        update();
+      }
     });
     update();
+  }
+
+  bool _clearWaitingCallIfMatching(dynamic data) {
+    final WaitingCall? w = waitingCall.value;
+    if (w == null || data is! Map) return false;
+    final String incomingCid = (data['callId'] ?? data['call_id'] ?? '').toString().trim();
+    final String incomingSid = (data['sessionId'] ?? data['session_id'] ?? '').toString().trim();
+    final bool matchesCid = incomingCid.isNotEmpty && incomingCid == w.callId;
+    final bool matchesSid = incomingSid.isNotEmpty && w.sessionId != null && incomingSid == w.sessionId;
+    if (!matchesCid && !matchesSid) return false;
+    if (_isForThisCall(data)) return false;
+    waitingCall.value = null;
+    _waitingTimer?.cancel();
+    _setWaitingCallHold(false);
+    final String sid = w.sessionId ?? w.callId;
+    unawaited(_platform.dismissCallKit(sid).catchError((_) {}));
+    update();
+    return true;
   }
 
   /// Waiting call → Decline: the caller gets `reason: busy`.
@@ -2409,6 +2534,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (w == null) return;
     waitingCall.value = null;
     _waitingTimer?.cancel();
+    _setWaitingCallHold(false);
     socket?.emit("rejectCall", <String, dynamic>{
       ...rejectCallPayload(callId: w.callId, callerId: w.callerId),
       "reason": "busy",
@@ -2450,6 +2576,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   /// Remote end. Ignored when it names another call (late / replayed event
   /// from an earlier call after a quick redial or a reconnect).
   Future<void> _onCallEnded(dynamic data) async {
+    if (_clearWaitingCallIfMatching(data)) return;
     if (!_isForThisCall(data)) {
       log("[CALL] callEnded for another call ignored");
       return;
@@ -2476,6 +2603,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   /// Caller cancelled / ring timed out before an answer (backend
   /// `callCancelled`). Ignored once the call is running or for another call.
   Future<void> _onCallCancelled(dynamic data) async {
+    if (_clearWaitingCallIfMatching(data)) return;
     if (!isCallLive || !_isForThisCall(data)) return;
     if (callTimer != null || callDurationSeconds > 0) return;
     await _cleanupCall(notifyRemote: false, navigateBack: true);
@@ -2496,6 +2624,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   Future<void> _onMissedCall(dynamic data) async {
     if (_isCleaningUp) return;
+    if (_clearWaitingCallIfMatching(data)) return;
     // The server now sends missedCall to BOTH sides: ignore other calls.
     if (!_isForThisCall(data)) return;
 
@@ -2631,12 +2760,21 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     final String groupId = rawGroupId.isNotEmpty ? rawGroupId : groupCallId;
     final bool escVideo = data['isVideo'] == true || data['isVideo']?.toString() == 'true';
 
+    final bool wasVideoActive = isVideoCall.value || isVideoOn || escVideo;
+    if (Get.isBottomSheetOpen == true) {
+      try {
+        Get.back();
+      } catch (_) {}
+    }
     // Close the 1-to-1 media cleanly without emitting endCall, then enter group call
     await _finishCall(
       notifyRemote: false,
       navigateBack: false,
       type: 'escalated_to_group',
     );
+    if (wasVideoActive) {
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+    }
     try {
       Get.offNamed(
         Routes.groupCallingScreen,
@@ -3325,6 +3463,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     _handlers.rebind();
     if (isClosed || _callFinished) return;
+    unawaited(_platform.startNativeInterruptionMonitor(sessionId: _callKitId));
     // Handlers registered in onInit may sit on an older socket object.
     _listenForCallEvents();
 
@@ -3708,42 +3847,20 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   }
 
   void toggleMic() {
+    if (isOnHold.value && !isAudioOn) {
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+      _applyHoldState(false, forceUnmuteMic: true);
+      return;
+    }
     isAudioOn = !isAudioOn;
     final bool enabled = isAudioOn;
     update();
-    if (localStream != null) {
-      for (final t in localStream!.getAudioTracks()) {
-        t.enabled = enabled;
-        try {
-          Helper.setMicrophoneMute(!enabled, t);
-        } catch (_) {}
-      }
-    }
-    if (peer != null) {
-      peer!.getSenders().then((senders) {
-        for (final sender in senders) {
-          if (sender.track?.kind == 'audio') {
-            sender.track?.enabled = enabled;
-          }
-        }
-      }).catchError((_) {});
-    }
+    _setLocalAudioEnabled(enabled);
     _emitMediaState();
-    if (defaultTargetPlatform == TargetPlatform.iOS) {
-      _isMuteSyncing = true;
-      try {
-        const MethodChannel('com.fgtracker.audio_route')
-            .invokeMethod('setMicrophoneMute', <String, dynamic>{
-          'muted': !enabled,
-          'callId': _callKitId,
-        });
-      } catch (_) {}
-      Future.delayed(const Duration(milliseconds: 600), () {
-        _isMuteSyncing = false;
-      });
-    }
-    // Keep the iOS lock screen / CallKit mute button in sync.
-    unawaited(_platform.syncCallKitMute(_callKitId, !enabled));
+    _syncCallKitMuteState(!enabled);
   }
 
   void _emitCameraState(bool cameraOn) {
@@ -3910,6 +4027,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     });
     _startQualityMonitor();
     _refreshAutoPip();
+    unawaited(_platform.startNativeInterruptionMonitor(sessionId: _callKitId));
     if (_outgoingCallKitId.isNotEmpty) {
       unawaited(_platform.markCallKitConnected(_outgoingCallKitId));
     }

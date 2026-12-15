@@ -7,7 +7,18 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.telephony.PhoneStateListener;
+import android.telephony.TelephonyCallback;
+import android.telephony.TelephonyManager;
+import androidx.annotation.RequiresApi;
+import androidx.core.content.ContextCompat;
 import android.provider.OpenableColumns;
 import android.util.Rational;
 import android.webkit.MimeTypeMap;
@@ -50,6 +61,20 @@ public class MainActivity extends FlutterActivity {
     private boolean autoPip = false;
     private int aspectW = 9;
     private int aspectH = 16;
+
+    private MethodChannel audioRouteChannel;
+    private boolean callInterruptionMonitoring = false;
+    private boolean telephonyCallActive = false;
+    private boolean audioModeCallActive = false;
+    private boolean lastNativeHoldSent = false;
+    private Handler callMonitorHandler;
+    private Runnable modePollRunnable;
+    private AudioManager audioManagerRef;
+    private Object audioModeListenerObj;
+    private TelephonyManager telephonyManagerRef;
+    private Object telephonyCallbackObj;
+    @SuppressWarnings("deprecation")
+    private PhoneStateListener phoneStateListenerObj;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -149,6 +174,23 @@ public class MainActivity extends FlutterActivity {
             @Override
             public void onCancel(Object arguments) {
                 shareEventSink = null;
+            }
+        });
+
+        audioRouteChannel = new MethodChannel(
+                flutterEngine.getDartExecutor().getBinaryMessenger(), "com.fgtracker.audio_route");
+        audioRouteChannel.setMethodCallHandler((call, result) -> {
+            switch (call.method) {
+                case "startCallInterruptionMonitor":
+                    startCallInterruptionMonitor();
+                    result.success(true);
+                    break;
+                case "stopCallInterruptionMonitor":
+                    stopCallInterruptionMonitor();
+                    result.success(true);
+                    break;
+                default:
+                    result.notImplemented();
             }
         });
     }
@@ -406,8 +448,146 @@ public class MainActivity extends FlutterActivity {
         }
     }
 
+    private void startCallInterruptionMonitor() {
+        if (callInterruptionMonitoring) return;
+        callInterruptionMonitoring = true;
+        telephonyCallActive = false;
+        audioModeCallActive = false;
+        lastNativeHoldSent = false;
+
+        if (callMonitorHandler == null) {
+            callMonitorHandler = new Handler(Looper.getMainLooper());
+        }
+        audioManagerRef = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManagerRef != null) {
+            checkAudioModeState(audioManagerRef.getMode());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                AudioManager.OnModeChangedListener modeListener = mode -> checkAudioModeState(mode);
+                audioModeListenerObj = modeListener;
+                audioManagerRef.addOnModeChangedListener(getMainExecutor(), modeListener);
+            } else {
+                modePollRunnable = new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!callInterruptionMonitoring || audioManagerRef == null) return;
+                        checkAudioModeState(audioManagerRef.getMode());
+                        callMonitorHandler.postDelayed(this, 800);
+                    }
+                };
+                callMonitorHandler.postDelayed(modePollRunnable, 800);
+            }
+        }
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+                == PackageManager.PERMISSION_GRANTED) {
+            registerTelephonyMonitor();
+        }
+    }
+
+    private void checkAudioModeState(int mode) {
+        boolean isSystemCallMode = mode == AudioManager.MODE_IN_CALL
+                || mode == AudioManager.MODE_RINGTONE
+                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && mode == AudioManager.MODE_CALL_SCREENING);
+        if (audioModeCallActive != isSystemCallMode) {
+            audioModeCallActive = isSystemCallMode;
+            dispatchNativeHoldChanged("android_audio_mode");
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void registerTelephonyMonitor() {
+        try {
+            telephonyManagerRef = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (telephonyManagerRef == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                registerTelephonyCallbackApi31();
+            } else {
+                PhoneStateListener listener = new PhoneStateListener() {
+                    @Override
+                    public void onCallStateChanged(int state, String phoneNumber) {
+                        onTelephonyCallState(state);
+                    }
+                };
+                phoneStateListenerObj = listener;
+                telephonyManagerRef.listen(listener, PhoneStateListener.LISTEN_CALL_STATE);
+            }
+        } catch (SecurityException | RuntimeException ignored) {
+        }
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.S)
+    private void registerTelephonyCallbackApi31() {
+        try {
+            TelephonyCallStateListener cb = new TelephonyCallStateListener();
+            telephonyCallbackObj = cb;
+            telephonyManagerRef.registerTelephonyCallback(getMainExecutor(), cb);
+        } catch (SecurityException | RuntimeException ignored) {
+        }
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.S)
+    private final class TelephonyCallStateListener extends TelephonyCallback implements TelephonyCallback.CallStateListener {
+        @Override
+        public void onCallStateChanged(int state) {
+            onTelephonyCallState(state);
+        }
+    }
+
+    private void onTelephonyCallState(int state) {
+        boolean active = state == TelephonyManager.CALL_STATE_RINGING
+                || state == TelephonyManager.CALL_STATE_OFFHOOK;
+        if (telephonyCallActive != active) {
+            telephonyCallActive = active;
+            dispatchNativeHoldChanged("android_telephony");
+        }
+    }
+
+    private void dispatchNativeHoldChanged(String source) {
+        final boolean nextHeld = telephonyCallActive || audioModeCallActive;
+        if (nextHeld == lastNativeHoldSent) return;
+        lastNativeHoldSent = nextHeld;
+        if (audioRouteChannel == null) return;
+        runOnUiThread(() -> {
+            if (audioRouteChannel == null) return;
+            Map<String, Object> args = new HashMap<>();
+            args.put("held", nextHeld);
+            args.put("source", source);
+            audioRouteChannel.invokeMethod("onNativeCallHoldChanged", args);
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void stopCallInterruptionMonitor() {
+        callInterruptionMonitoring = false;
+        if (callMonitorHandler != null && modePollRunnable != null) {
+            callMonitorHandler.removeCallbacks(modePollRunnable);
+            modePollRunnable = null;
+        }
+        if (audioManagerRef != null && audioModeListenerObj != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                audioManagerRef.removeOnModeChangedListener((AudioManager.OnModeChangedListener) audioModeListenerObj);
+            } catch (Exception ignored) {}
+            audioModeListenerObj = null;
+        }
+        if (telephonyManagerRef != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && telephonyCallbackObj != null) {
+                    telephonyManagerRef.unregisterTelephonyCallback((TelephonyCallback) telephonyCallbackObj);
+                } else if (phoneStateListenerObj != null) {
+                    telephonyManagerRef.listen(phoneStateListenerObj, PhoneStateListener.LISTEN_NONE);
+                }
+            } catch (Exception ignored) {}
+        }
+        telephonyCallbackObj = null;
+        phoneStateListenerObj = null;
+        telephonyCallActive = false;
+        audioModeCallActive = false;
+        lastNativeHoldSent = false;
+    }
+
     @Override
     protected void onDestroy() {
+        stopCallInterruptionMonitor();
         shareExecutor.shutdownNow();
         super.onDestroy();
     }

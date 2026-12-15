@@ -29,8 +29,10 @@ class Socket_GroupCallService {
 
   Socket? socket;
   String? _selfUserId;
+  String? _lastAuthToken;
   String? currentCallId;
   String? currentGroupId;
+  final Set<String> _handledIncomingCallIds = <String>{};
 
   MediaStream? localStream;
 
@@ -183,8 +185,22 @@ class Socket_GroupCallService {
     return isMatch;
   }
 
-  void init(String userId) {
-    if (socket != null && socket!.connected && _selfUserId == userId) {
+  void init(String userId, {String? tokenOverride}) {
+    String jwtToken = tokenOverride?.trim() ?? '';
+    if (jwtToken.isEmpty) {
+      try {
+        jwtToken = Global.storageServices
+                .get(PrefConst.STORAGE_USER_TOKEN_KEY)
+                ?.toString()
+                .trim() ??
+            '';
+      } catch (_) {}
+    }
+
+    if (socket != null &&
+        socket!.connected &&
+        _selfUserId == userId &&
+        (jwtToken.isEmpty || _lastAuthToken == jwtToken)) {
       _log('Already initialized and connected for $userId');
       return;
     }
@@ -196,12 +212,10 @@ class Socket_GroupCallService {
     }
 
     _selfUserId = userId;
+    _lastAuthToken = jwtToken;
     _isDisposed = false;
 
     _log('Initializing socket for $userId at ${ConstRes.socketUrl}/groupCall');
-
-    final jwtToken =
-        Global.storageServices.get(PrefConst.STORAGE_USER_TOKEN_KEY)?.toString() ?? '';
 
     socket = io(
       "${ConstRes.socketUrl}/groupCall",
@@ -240,16 +254,37 @@ class Socket_GroupCallService {
   Future<bool> _ensureConnected({int timeoutSeconds = 10}) async {
     if (socket != null && socket!.connected) return true;
 
+    String? prefToken;
     if (_selfUserId == null || _selfUserId!.isEmpty) {
-      final storedId = Global.storageServices.get(PrefConst.userId)?.toString();
-      if (storedId != null && storedId.isNotEmpty) {
-        _selfUserId = storedId;
-      }
+      try {
+        final storedId = Global.storageServices.get(PrefConst.userId)?.toString();
+        if (storedId != null && storedId.isNotEmpty) {
+          _selfUserId = storedId;
+        }
+      } catch (_) {}
+    }
+    if (_selfUserId == null || _selfUserId!.isEmpty) {
+      try {
+        final pref = await SharedPreferences.getInstance();
+        final storedId = pref.getString(PrefConst.userId);
+        if (storedId != null && storedId.isNotEmpty) {
+          _selfUserId = storedId;
+        }
+        prefToken = pref.getString(PrefConst.STORAGE_USER_TOKEN_KEY);
+      } catch (_) {}
+    } else {
+      try {
+        final t = Global.storageServices.get(PrefConst.STORAGE_USER_TOKEN_KEY)?.toString() ?? '';
+        if (t.isEmpty) {
+          final pref = await SharedPreferences.getInstance();
+          prefToken = pref.getString(PrefConst.STORAGE_USER_TOKEN_KEY);
+        }
+      } catch (_) {}
     }
 
     if (_selfUserId != null && _selfUserId!.isNotEmpty) {
       if (socket == null) {
-        init(_selfUserId!);
+        init(_selfUserId!, tokenOverride: prefToken);
       } else if (!socket!.connected) {
         socket!.connect();
       }
@@ -279,11 +314,13 @@ class Socket_GroupCallService {
 
     final events = [
       "group_call_started",
+      "incoming_group_call",
       "group_call_participant_joined",
       "group_call_participant_left",
       "group_call_participant_rejected",
       "group_call_participant_ringing",
       "group_call_participant_mute",
+      "group_call_participant_hold",
       "group_call_camera_changed",
       "group_call_offer",
       "group_call_answer",
@@ -309,66 +346,8 @@ class Socket_GroupCallService {
       LogoutUser().handleForceLogout();
     });
 
-    socket?.on("group_call_started", (raw) {
-      if (raw == null) return;
-      _log("group_call_started received: $raw");
-      try {
-        final data = Map<String, dynamic>.from(raw);
-        if (!GroupCallService.canAllowGroupCallScreen(data)) {
-          _log("group_call_started ignored (group calls disabled)");
-          return;
-        }
-        final callerId = (data['callerId'] ?? data['userId'] ?? '').toString();
-        if (callerId.isNotEmpty && callerId == _selfUserId) return;
-
-        if (CallStateTracker.isIncomingCallScreenOpen) return;
-        if (CallKitService.instance.isCallKitActive) {
-          _log("group_call_started: CallKit is active, suppressing in-app incoming screen");
-          return;
-        }
-        if (Platform.isIOS) {
-          _log("group_call_started on iOS: CallKit handles incoming screen natively");
-          return;
-        }
-        CallingController? live1on1;
-        if (Get.isRegistered<CallingController>()) {
-          try {
-            final c = Get.find<CallingController>();
-            if (!c.isClosed && c.isCallLive) live1on1 = c;
-          } catch (_) {}
-        }
-        if (live1on1 != null) {
-          live1on1.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
-          return;
-        }
-        if (currentCallId != null) {
-          onCallWaitingReceived?.call(Map<String, dynamic>.from(data)..['isGroup'] = true);
-          return;
-        }
-
-        final bool isEscalated = GroupCallService.isEscalatedCallData(data);
-        CallStateTracker.isIncomingCallScreenOpen = true;
-        Get.toNamed(
-          Routes.groupIncomingCallScreen,
-          arguments: {
-            "callId": (data['callId'] ?? data['id'] ?? "").toString(),
-            "groupId": (data['groupId'] ?? "").toString(),
-            "groupName": (data['groupName'] ?? data['group_name'] ?? "Group Call").toString(),
-            "callerId": callerId,
-            "callerName": (data['callerName'] ?? data['name'] ?? "Someone").toString(),
-            "groupProfile": data['callerProfileImage'] ?? data['profileImage'] ?? data['groupProfile'],
-            "callerProfileImage": data['callerProfileImage'] ?? data['profileImage'],
-            "activeMemberCount": 1,
-            "totalMemberCount": data['totalGroupMember'] ?? data['totalMemberCount'] ?? 0,
-            "isVideo": data['isVideo'] == true || data['isVideo'] == 'true',
-            "isEscalated": isEscalated,
-            "callType": isEscalated ? "escalated" : "incoming",
-          },
-        );
-      } catch (e, st) {
-        _log("Error handling group_call_started: $e\n$st");
-      }
-    });
+    socket?.on("group_call_started", handleIncomingGroupCallData);
+    socket?.on("incoming_group_call", handleIncomingGroupCallData);
 
     socket?.on("group_call_participant_joined", (raw) {
       if (raw == null) return;
@@ -449,6 +428,20 @@ class Socket_GroupCallService {
 
       _saveParticipantMeta(userId, isMuted: isMuted);
       onParticipantMuteChanged?.call(userId, isMuted);
+      onParticipantsUpdated?.call();
+    });
+
+    socket?.on("group_call_participant_hold", (raw) {
+      _log("group_call_participant_hold: $raw");
+      if (raw == null) return;
+      final data = Map<String, dynamic>.from(raw);
+      final userId = data['userId']?.toString();
+      if (userId == null) return;
+      final isOnHold = data['isOnHold'] == true || data['held'] == true;
+      _saveParticipantMeta(userId, isMuted: isOnHold ? true : null);
+      if (isOnHold) {
+        onParticipantMuteChanged?.call(userId, true);
+      }
       onParticipantsUpdated?.call();
     });
 
@@ -1124,6 +1117,111 @@ class Socket_GroupCallService {
     return out;
   }
 
+  void handleIncomingGroupCallData(dynamic raw) {
+    if (raw == null) return;
+    _log("incoming group call received: $raw");
+    try {
+      final data = Map<String, dynamic>.from(raw as Map);
+      if (!GroupCallService.canAllowGroupCallScreen(data)) {
+        _log("incoming group call ignored (group calls disabled)");
+        return;
+      }
+      final callerId = (data['callerId'] ?? data['userId'] ?? '').toString();
+      if (callerId.isNotEmpty && callerId == _selfUserId) return;
+
+      final incomingCallId = (data['callId'] ?? data['id'] ?? '').toString().trim();
+      if (incomingCallId.isNotEmpty && incomingCallId == currentCallId) return;
+
+      CallingController? live1on1;
+      if (Get.isRegistered<CallingController>()) {
+        try {
+          final c = Get.find<CallingController>();
+          if (!c.isClosed && c.isCallLive) live1on1 = c;
+        } catch (_) {}
+      }
+      if (live1on1 != null) {
+        live1on1.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
+        return;
+      }
+      if (currentCallId != null) {
+        onCallWaitingReceived?.call(Map<String, dynamic>.from(data)..['isGroup'] = true);
+        return;
+      }
+
+      if (incomingCallId.isNotEmpty && _handledIncomingCallIds.contains(incomingCallId)) {
+        return;
+      }
+      if (CallStateTracker.isIncomingCallScreenOpen || CallKitService.instance.isCallKitActive) {
+        _log("incoming group call suppressed (UI/CallKit already active)");
+        return;
+      }
+      if (incomingCallId.isNotEmpty) {
+        _handledIncomingCallIds.add(incomingCallId);
+        Future.delayed(const Duration(seconds: 60), () {
+          _handledIncomingCallIds.remove(incomingCallId);
+        });
+      }
+
+      final bool isEscalated = GroupCallService.isEscalatedCallData(data);
+      final bool isVideo = data['isVideo'] == true ||
+          data['isVideo']?.toString().toLowerCase() == 'true';
+      final int parsedTotal = int.tryParse(
+            (data['totalGroupMember'] ?? data['totalMemberCount'] ?? '0').toString(),
+          ) ??
+          0;
+
+      if (Platform.isIOS) {
+        final sid = incomingCallId.isNotEmpty
+            ? incomingCallId
+            : (data['sessionId'] ?? DateTime.now().millisecondsSinceEpoch.toString()).toString();
+        unawaited(
+          CallKitService.showIncoming(
+            sessionId: sid,
+            callId: incomingCallId,
+            callerName: (data['groupName'] ?? data['group_name'] ?? data['callerName'] ?? 'Group Call')
+                .toString(),
+            isVideo: isVideo,
+            avatar: (data['callerProfileImage'] ?? data['profileImage'] ?? '').toString(),
+            extra: <String, dynamic>{
+              ...data.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')),
+              'screen_name': 'incomingGroupCall',
+              'screenName': 'incomingGroupCall',
+              'callId': incomingCallId,
+              'groupId': (data['groupId'] ?? '').toString(),
+              'groupName': (data['groupName'] ?? data['group_name'] ?? 'Group Call').toString(),
+              'callerId': callerId,
+              'callerName': (data['callerName'] ?? data['name'] ?? 'Someone').toString(),
+              'isEscalated': isEscalated.toString(),
+            },
+            expiresAt: data['expiresAt'],
+          ),
+        );
+        return;
+      }
+
+      CallStateTracker.isIncomingCallScreenOpen = true;
+      Get.toNamed(
+        Routes.groupIncomingCallScreen,
+        arguments: {
+          "callId": incomingCallId,
+          "groupId": (data['groupId'] ?? "").toString(),
+          "groupName": (data['groupName'] ?? data['group_name'] ?? "Group Call").toString(),
+          "callerId": callerId,
+          "callerName": (data['callerName'] ?? data['name'] ?? "Someone").toString(),
+          "groupProfile": data['callerProfileImage'] ?? data['profileImage'] ?? data['groupProfile'],
+          "callerProfileImage": data['callerProfileImage'] ?? data['profileImage'],
+          "activeMemberCount": 1,
+          "totalMemberCount": parsedTotal,
+          "isVideo": isVideo,
+          "isEscalated": isEscalated,
+          "callType": isEscalated ? "escalated" : "incoming",
+        },
+      );
+    } catch (e, st) {
+      _log("Error handling incoming group call: $e\n$st");
+    }
+  }
+
   void emitMute({required bool isMuted}) {
     if (currentCallId == null || currentGroupId == null) {
       _log(' emitMute skipped: no active call');
@@ -1145,6 +1243,39 @@ class Socket_GroupCallService {
       },
       ack: (r) => _log('group_call_mute ACK: $r'),
     );
+  }
+
+  void emitHold({required bool isOnHold}) {
+    if (currentCallId == null || currentGroupId == null) return;
+    socket?.emit(
+      "group_call_hold",
+      {
+        "callId": int.tryParse(currentCallId!) ?? currentCallId,
+        "groupId": int.tryParse(currentGroupId!) ?? currentGroupId,
+        "isOnHold": isOnHold,
+      },
+    );
+  }
+
+  void setRemoteAudioEnabled(bool enabled) {
+    for (final renderer in remoteRenderers.values) {
+      try {
+        renderer.srcObject?.getAudioTracks().forEach((t) => t.enabled = enabled);
+      } catch (_) {}
+    }
+    for (final pc in _peers.values) {
+      unawaited(
+        pc.getReceivers().then((receivers) {
+          for (final r in receivers) {
+            if (r.track?.kind == 'audio') {
+              try {
+                r.track?.enabled = enabled;
+              } catch (_) {}
+            }
+          }
+        }).catchError((_) {}),
+      );
+    }
   }
 
   void emitCameraChange({required bool isVideoOn}) {

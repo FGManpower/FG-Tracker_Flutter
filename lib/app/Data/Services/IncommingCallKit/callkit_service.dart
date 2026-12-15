@@ -727,6 +727,12 @@ class CallKitService with WidgetsBindingObserver {
           ringtonePath: 'system_ringtone_default',
         ),
       );
+      if (Platform.isIOS) {
+        try {
+          await const MethodChannel('com.fgtracker.audio_route')
+              .invokeMethod<dynamic>('registerOwnCallUuid', <String, dynamic>{'uuid': id});
+        } catch (_) {}
+      }
       await FlutterCallkitIncoming.showCallkitIncoming(params);
     } catch (e, st) {
       _ck('showIncoming ERROR: $e\n$st');
@@ -1015,8 +1021,13 @@ class CallKitService with WidgetsBindingObserver {
             return true;
           }
         }
-        if (screen == 'incomingCall' && instance.isInCall?.call() == true) {
-          instance.onCallWaiting?.call(<String, dynamic>{...d, 'callData': cd});
+        if ((screen == 'incomingCall' || screen == 'incomingGroupCall') &&
+            instance.isInCall?.call() == true) {
+          instance.onCallWaiting?.call(<String, dynamic>{
+            ...d,
+            'screen_name': screen,
+            'callData': cd,
+          });
           return true;
         }
         final incomingId = sessionId.isNotEmpty ? sessionId : callId;
@@ -1622,6 +1633,10 @@ class CallKitService with WidgetsBindingObserver {
     }
     try {
       _registerUuidMapping(uuid: uuid, sessionId: uuid, callId: '');
+      try {
+        await const MethodChannel('com.fgtracker.audio_route')
+            .invokeMethod<dynamic>('registerOwnCallUuid', <String, dynamic>{'uuid': uuid});
+      } catch (_) {}
       await FlutterCallkitIncoming.startCall(
         CallKitParams(
           id: uuid,

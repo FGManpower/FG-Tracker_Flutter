@@ -15,6 +15,7 @@ import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/modules/call/Controller/contact_controller.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:flutter/material.dart' show BuildContext;
+import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_entry.dart';
@@ -90,23 +91,36 @@ void setupCallKitHandlers() {
         unawaited(CallPlatform.instance.markCallKitConnected(uuid).catchError((_) {}));
       }
 
-      Get.offNamed(
-        Routes.groupCallingScreen,
-        arguments: {
-          "groupId": effectiveGroupId,
-          "groupName": effectiveGroupName,
-          "groupProfile": extra['groupProfile'] ?? extra['callerProfileImage'] ?? extra['caller_profile_image'],
-          "callerId": effectiveCallerId,
-          "callerName": effectiveCallerName,
-          "callerProfileImage": extra['callerProfileImage'] ?? extra['caller_profile_image'],
-          "isVideo": isVideo,
-          "callId": effectiveCallId,
-          "callType": isEscalated ? "escalated" : "incoming",
-          "isEscalated": isEscalated,
-          "fromCallKit": true,
-        },
-        preventDuplicates: false,
-      );
+      final String routeNow = Get.currentRoute;
+      final bool replaceRoute = routeNow == Routes.groupIncomingCallScreen ||
+          routeNow == Routes.IncomingCallScreen ||
+          routeNow == Routes.callScreen;
+      final Map<String, dynamic> groupArgs = {
+        "groupId": effectiveGroupId,
+        "groupName": effectiveGroupName,
+        "groupProfile": extra['groupProfile'] ?? extra['callerProfileImage'] ?? extra['caller_profile_image'],
+        "callerId": effectiveCallerId,
+        "callerName": effectiveCallerName,
+        "callerProfileImage": extra['callerProfileImage'] ?? extra['caller_profile_image'],
+        "isVideo": isVideo,
+        "callId": effectiveCallId,
+        "callType": isEscalated ? "escalated" : "incoming",
+        "isEscalated": isEscalated,
+        "fromCallKit": true,
+      };
+      if (replaceRoute) {
+        Get.offNamed(
+          Routes.groupCallingScreen,
+          arguments: groupArgs,
+          preventDuplicates: false,
+        );
+      } else {
+        Get.toNamed(
+          Routes.groupCallingScreen,
+          arguments: groupArgs,
+          preventDuplicates: false,
+        );
+      }
       return;
     }
 
@@ -280,7 +294,7 @@ void setupCallKitHandlers() {
     }
   };
 
-  if (Platform.isIOS) {
+  if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
     const MethodChannel('com.fgtracker.audio_route')
         .setMethodCallHandler((call) async {
       if (call.method == 'onCallKitMuteChanged') {
@@ -299,10 +313,29 @@ void setupCallKitHandlers() {
         } else {
           _liveGroupCall()?.setOnHoldFromSystem(held);
         }
+      } else if (call.method == 'onNativeCallHoldChanged') {
+        final bool held = call.arguments?['held'] == true;
+        final CallingController? live = _liveCall();
+        if (live != null) {
+          live.setNativeInterruptionHold(held);
+        } else {
+          _liveGroupCall()?.setNativeInterruptionHold(held);
+        }
       }
       return null;
     });
   }
+
+  CallAudioRouteController.onSystemInterruptionChanged = (bool interrupted) {
+    if (!kIsWeb && Platform.isAndroid) {
+      final CallingController? live = _liveCall();
+      if (live != null) {
+        live.setAudioFocusHold(interrupted);
+      } else {
+        _liveGroupCall()?.setAudioFocusHold(interrupted);
+      }
+    }
+  };
 
   // Clears stale ringing calls on start / resume. `null` (unknown, offline)
   // never dismisses anything (BUG-CALL-10, BUG-CALL-24).

@@ -1497,8 +1497,17 @@ class firebaseNotificationServices {
             "groupProfile": data['callerProfileImage'] ?? data['groupProfile'] ?? message.data['callerProfileImage'],
             "callerProfileImage": data['callerProfileImage'] ?? message.data['callerProfileImage'],
             "activeMemberCount": 1,
-            "totalMemberCount": data['totalGroupMember'] ?? data['totalMemberCount'] ?? 0,
-            "isVideo": data['isVideo'] == true || data['isVideo'] == 'true' || message.data['isVideo'] == 'true',
+            "totalMemberCount": int.tryParse(
+                  (data['totalGroupMember'] ??
+                          data['totalMemberCount'] ??
+                          message.data['totalGroupMember'] ??
+                          '0')
+                      .toString(),
+                ) ??
+                0,
+            "isVideo": data['isVideo'] == true ||
+                data['isVideo']?.toString().toLowerCase() == 'true' ||
+                message.data['isVideo']?.toString().toLowerCase() == 'true',
             "isEscalated": isEscalated,
             "callType": isEscalated ? "escalated" : "incoming",
           },

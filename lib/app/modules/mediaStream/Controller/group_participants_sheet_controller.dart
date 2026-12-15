@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
+import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
 import 'package:fgtracker/app/Model/group_call_participant.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:get/get.dart';
@@ -17,10 +18,23 @@ class GroupParticipantsSheetController extends GetxController {
   final RxList<GroupCallParticipant> notInCallList =
       <GroupCallParticipant>[].obs;
   final RxSet<String> ringingParticipantUserIds = <String>{}.obs;
+  final RxList<ConnectedMemberCandidate> _connectedFallbacks =
+      <ConnectedMemberCandidate>[].obs;
 
   Worker? _socketWorker;
 
   static final Set<String> _apiLoadedGroupIds = <String>{};
+
+  bool get _shouldLoadConnectedMembers {
+    final gid = callController.groupId.trim();
+    final cid = (callController.callId ?? '').trim();
+    return callController.isDirectGroupCall ||
+        callController.isEscalated ||
+        gid.isEmpty ||
+        gid.startsWith('direct_') ||
+        (cid.isNotEmpty && gid == cid) ||
+        callController.memberData.isEmpty;
+  }
 
   @override
   void onInit() {
@@ -41,26 +55,51 @@ class GroupParticipantsSheetController extends GetxController {
   }
 
   Future<void> bootstrapMembers() async {
-    final groupId = callController.groupId;
+    final groupId = callController.groupId.trim();
+    final cid = (callController.callId ?? '').trim();
+    final bool hasRealGroup = groupId.isNotEmpty &&
+        !callController.isDirectGroupCall &&
+        !callController.isEscalated &&
+        !groupId.startsWith('direct_') &&
+        !(cid.isNotEmpty && groupId == cid);
 
-    if (callController.memberData.isNotEmpty ||
-        _apiLoadedGroupIds.contains(groupId)) {
-      filterParticipants();
-      return;
-    }
-
-    isLoading.value = true;
-    try {
-      final res = await GroupRepo.getMemberData(groupId);
-      if (res.status == true) {
-        callController.memberData.assignAll(res.memberData ?? []);
-        _apiLoadedGroupIds.add(groupId);
+    if (hasRealGroup &&
+        callController.memberData.isEmpty &&
+        !_apiLoadedGroupIds.contains(groupId)) {
+      isLoading.value = true;
+      try {
+        final res = await GroupRepo.getMemberData(groupId);
+        if (res.status == true) {
+          callController.memberData.assignAll(res.memberData ?? []);
+          _apiLoadedGroupIds.add(groupId);
+        }
+      } catch (_) {
+      } finally {
+        isLoading.value = false;
       }
-    } catch (e) {
-    } finally {
-      isLoading.value = false;
-      filterParticipants();
     }
+
+    if (_shouldLoadConnectedMembers) {
+      final cached = ConnectedMembersHelper.getCachedCandidates();
+      if (cached.isNotEmpty) {
+        _connectedFallbacks.assignAll(cached);
+        filterParticipants();
+      }
+      isLoading.value = _connectedFallbacks.isEmpty;
+      try {
+        final result = await ConnectedMembersHelper.fetchConnectedMembers(
+          requestContactPermission: false,
+        );
+        if (result.candidates.isNotEmpty) {
+          _connectedFallbacks.assignAll(result.candidates);
+        }
+      } catch (_) {
+      } finally {
+        isLoading.value = false;
+      }
+    }
+
+    filterParticipants();
   }
 
   void filterParticipants() {
@@ -114,6 +153,23 @@ class GroupParticipantsSheetController extends GetxController {
           ),
         );
       }
+    }
+
+    for (final candidate in _connectedFallbacks) {
+      final uid = candidate.userId.trim();
+      if (uid.isEmpty || !seen.add(uid)) continue;
+      if (activeIds.contains(uid)) continue;
+      final avatar = candidate.avatar.trim();
+      newNotInCall.add(
+        GroupCallParticipant(
+          userId: uid,
+          name: candidate.displayName,
+          profileImage: avatar.isEmpty ? null : avatar,
+          isLocal: false,
+          videoOn: false,
+          connected: false,
+        ),
+      );
     }
 
     for (final live in callController.activeParticipants) {

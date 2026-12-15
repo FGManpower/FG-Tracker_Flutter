@@ -22,6 +22,7 @@ class CallAudioRouteController extends GetxController
   /// are hidden and the call continues (calling P-08).
   static final RxBool bluetoothPermitted = true.obs;
   static final List<MediaStreamTrack> _remoteAudioTracks = <MediaStreamTrack>[];
+  static void Function(bool interrupted)? onSystemInterruptionChanged;
 
   static int _generation = 0;
 
@@ -1211,6 +1212,9 @@ class CallAudioRouteController extends GetxController
       await _interruptionSub?.cancel();
       _interruptionSub = session.interruptionEventStream.listen((event) async {
         _log('interruption begin=${event.begin} type=${event.type}');
+        if (!_isDisposed && (!event.begin || event.type != AudioInterruptionType.duck)) {
+          onSystemInterruptionChanged?.call(event.begin);
+        }
         if (!event.begin && !_isDisposed) {
           await _configureAudioSession(route: currentRoute.value);
           await _ensurePlaybackPath(forceSession: true);

@@ -178,13 +178,13 @@ class _GroupParticipantsSheetView extends StatelessWidget {
                       separatorBuilder: (_, __) => SizedBox(height: 12.h),
                       itemBuilder: (context, index) {
                         final participant = notIn[index];
-                        final imageUrl =
-                            Utility.isNullEmptyOrFalse(participant.profileImage)
-                                ? MyAppTheme.ProfilenotFoundImg
-                                : (participant.profileImage!.startsWith('http')
-                                    ? participant.profileImage!
-                                    : ConstRes.aImageBaseUrl +
-                                        participant.profileImage!);
+                        final rawImg = (participant.profileImage ?? '').trim();
+                        final hasCustomImage = !Utility.isNullEmptyOrFalse(rawImg);
+                        final imageUrl = !hasCustomImage
+                            ? ''
+                            : (rawImg.startsWith('http://') || rawImg.startsWith('https://')
+                                ? rawImg
+                                : ConstRes.aImageBaseUrl + rawImg);
 
                         return Container(
                           key: ValueKey('out_${participant.userId}'),
@@ -202,8 +202,11 @@ class _GroupParticipantsSheetView extends StatelessWidget {
                               CircleAvatar(
                                 radius: 22.r,
                                 backgroundColor: Colors.white12,
-                                backgroundImage: NetworkImage(imageUrl),
-                                onBackgroundImageError: (_, __) {},
+                                backgroundImage: hasCustomImage ? NetworkImage(imageUrl) : null,
+                                onBackgroundImageError: hasCustomImage ? (_, __) {} : null,
+                                child: !hasCustomImage
+                                    ? Icon(Icons.person, color: Colors.white, size: 22.r)
+                                    : null,
                               ),
                               SizedBox(width: 12.w),
                               Expanded(
@@ -329,11 +332,13 @@ class _InCallChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = Utility.isNullEmptyOrFalse(participant.profileImage)
-        ? MyAppTheme.ProfilenotFoundImg
-        : (participant.profileImage!.startsWith('http')
-            ? participant.profileImage!
-            : ConstRes.aImageBaseUrl + participant.profileImage!);
+    final rawImg = (participant.profileImage ?? '').trim();
+    final hasCustomImage = !Utility.isNullEmptyOrFalse(rawImg);
+    final imageUrl = !hasCustomImage
+        ? ''
+        : (rawImg.startsWith('http://') || rawImg.startsWith('https://')
+            ? rawImg
+            : ConstRes.aImageBaseUrl + rawImg);
 
     return Container(
       width: 145.w,
@@ -348,8 +353,11 @@ class _InCallChip extends StatelessWidget {
           CircleAvatar(
             radius: 18.r,
             backgroundColor: Colors.white12,
-            backgroundImage: NetworkImage(imageUrl),
-            onBackgroundImageError: (_, __) {},
+            backgroundImage: hasCustomImage ? NetworkImage(imageUrl) : null,
+            onBackgroundImageError: hasCustomImage ? (_, __) {} : null,
+            child: !hasCustomImage
+                ? Icon(Icons.person, color: Colors.white, size: 18.r)
+                : null,
           ),
           SizedBox(width: 8.w),
           Expanded(

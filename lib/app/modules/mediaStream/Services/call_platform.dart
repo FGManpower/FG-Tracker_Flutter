@@ -12,6 +12,7 @@ import 'package:fgtracker/app/modules/mediaStream/Services/call_foreground_servi
 import 'package:fgtracker/app/modules/mediaStream/Services/call_pip.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:geolocator/geolocator.dart';
@@ -204,6 +205,31 @@ class CallPlatform {
 
   Future<void> syncCallKitMute(String id, bool muted) =>
       CallKitService.syncMute(id, muted);
+
+  static const MethodChannel _audioRouteChannel =
+      MethodChannel('com.fgtracker.audio_route');
+
+  Future<void> startNativeInterruptionMonitor({String? sessionId}) async {
+    if (kIsWeb || !_isMobilePlatform) return;
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS &&
+          sessionId != null &&
+          sessionId.trim().isNotEmpty) {
+        await _audioRouteChannel.invokeMethod<dynamic>(
+          'registerOwnCallUuid',
+          <String, dynamic>{'uuid': sessionId.trim()},
+        );
+      }
+      await _audioRouteChannel.invokeMethod<dynamic>('startCallInterruptionMonitor');
+    } catch (_) {}
+  }
+
+  Future<void> stopNativeInterruptionMonitor() async {
+    if (kIsWeb || !_isMobilePlatform) return;
+    try {
+      await _audioRouteChannel.invokeMethod<dynamic>('stopCallInterruptionMonitor');
+    } catch (_) {}
+  }
 
   Future<void> setAutoPip(bool enabled) => CallPip.setAuto(enabled);
 

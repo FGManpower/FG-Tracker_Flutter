@@ -1816,7 +1816,9 @@ class CallingScreen extends StatelessWidget {
                                               );
                                               return;
                                             }
-                                            if (sheetCtx.mounted) {
+                                            if (sheetCtx.mounted &&
+                                                (ModalRoute.of(sheetCtx)?.isCurrent ?? false) &&
+                                                Navigator.of(sheetCtx).canPop()) {
                                               Navigator.of(sheetCtx).pop();
                                             }
                                           },

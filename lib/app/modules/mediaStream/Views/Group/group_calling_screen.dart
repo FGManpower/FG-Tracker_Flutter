@@ -82,11 +82,17 @@ class GroupCallingScreen extends StatelessWidget {
 
                     // Force rebuild when tracks attach / roster changes
                     final _ = c.participantsUiTick.value;
+                    final participants = c.activeParticipants.toList();
+                    if (participants.isEmpty) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: Color(0xFF7B61FF)),
+                      );
+                    }
 
                     return GroupParticipantGrid(
                       pinnedUserId: c.pinnedUserId.value,
                       onTogglePin: c.togglePinUser,
-                      participants: c.activeParticipants.toList(),
+                      participants: participants,
                       isVideoMode: c.isVideo,
                       screenSharingUserIds: c.screenSharingUsers
                           .map((e) => e.toString().trim())
@@ -215,93 +221,6 @@ class GroupCallingScreen extends StatelessWidget {
                             ),
                           ),
                           child: _buildHeader(context, c),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-                Obx(() {
-                  final c = _controller;
-                  if (c.activeReactions.isEmpty) return const SizedBox.shrink();
-                  return Positioned(
-                    left: 16.w,
-                    bottom: 120.h,
-                    child: IgnorePointer(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: c.activeReactions
-                            .map(
-                              (r) => Container(
-                                margin: EdgeInsets.only(bottom: 6.h),
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 10.w, vertical: 6.h),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.65),
-                                  borderRadius: BorderRadius.circular(18.r),
-                                ),
-                                child: Text(
-                                  '${r['emoji']} ${r['name']}',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.sp,
-                                    fontFamily: FontFamily.interMedium,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                  );
-                }),
-                Obx(() {
-                  final c = _controller;
-                  final w = c.waitingCall.value;
-                  if (w == null) return const SizedBox.shrink();
-                  final callerName =
-                      (w['callerName'] ?? w['groupName'] ?? 'Incoming call').toString();
-                  return Positioned(
-                    top: MediaQuery.of(context).padding.top + 68.h,
-                    left: 16.w,
-                    right: 16.w,
-                    child: Material(
-                      color: const Color(0xFF1F1738),
-                      elevation: 8,
-                      borderRadius: BorderRadius.circular(16.r),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.call_rounded, color: Color(0xFF25D366)),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: Text(
-                                '$callerName is calling...',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.sp,
-                                  fontFamily: FontFamily.interMedium,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: c.declineWaitingCall,
-                              child: const Text('Decline',
-                                  style: TextStyle(color: Colors.redAccent)),
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF25D366),
-                                foregroundColor: Colors.white,
-                                padding: EdgeInsets.symmetric(horizontal: 10.w),
-                              ),
-                              onPressed: c.acceptWaitingCall,
-                              child: const Text('Switch'),
-                            ),
-                          ],
                         ),
                       ),
                     ),

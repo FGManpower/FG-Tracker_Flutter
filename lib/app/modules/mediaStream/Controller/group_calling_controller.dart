@@ -42,10 +42,10 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
   final RxInt participantsUiTick = 0.obs;
 
-  late String groupId;
-  late String groupName;
+  String groupId = '';
+  String groupName = 'Group Call';
   String? groupProfile;
-  late bool isVideo;
+  bool isVideo = false;
   int totalMemberCount = 0;
   String callType = "outgoing";
   bool isEscalated = false;
@@ -56,6 +56,12 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   bool _initialMuted = false;
   bool _ending = false;
   bool _wasMutedBeforeHold = false;
+  bool _manualHold = false;
+  bool _waitingCallHold = false;
+  bool _nativeCallHold = false;
+  bool _audioFocusHold = false;
+  bool _videoOnBeforeHold = false;
+  Timer? _waitingTimer;
 
   RxString callStatus = "Calling...".obs;
   Timer? callTimer;
@@ -171,12 +177,18 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       if (callType == "incoming" && callId != null && callId!.isNotEmpty) {
         unawaited(Socket_GroupCallService.instance.rejectGroupCall(callId!, groupId));
       }
-      Get.back();
+      if (Get.context != null && Navigator.canPop(Get.context!)) {
+        Get.back();
+      } else {
+        Get.offAllNamed(Routes.Home_Screen);
+      }
       return;
     }
     if (!perm.video && isVideo) {
       isVideo = false;
       isVideoOn.value = false;
+      activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isVideoOn.value = false;
+      activeParticipants.refresh();
     }
 
     final svc = Socket_GroupCallService.instance;
@@ -249,9 +261,21 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       await _setupLocalMedia();
       await Socket_GroupCallService.instance.onLocalStreamReady();
       _startStatsAndHealthLoop();
-    } catch (_) {
+      unawaited(
+        CallPlatform.instance.startNativeInterruptionMonitor(
+          sessionId: CallSessionState.sessionId ?? callId,
+        ),
+      );
+    } catch (e) {
+      _log('setupLocalMedia failed: $e');
       Utils().fluttertoast(appL10n.call_cameraMicRequired);
-      Get.back();
+      if (callId != null && callId!.isNotEmpty) {
+        await endCall(type: 'media_failed');
+      } else if (Get.context != null && Navigator.canPop(Get.context!)) {
+        Get.back();
+      } else {
+        Get.offAllNamed(Routes.Home_Screen);
+      }
     }
 
     final gid = groupId.isNotEmpty ? groupId : (args["groupId"]?.toString() ?? "");
@@ -405,20 +429,27 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     resetControlsTimer();
   }
 
+  @visibleForTesting
+  void debugInitData() => _initData();
+
   void _initData() {
     final safeArgs = args;
     groupId = safeArgs["groupId"]?.toString() ?? Socket_GroupCallService.instance.currentGroupId ?? "";
     groupName = safeArgs["groupName"]?.toString() ?? "Group Call";
     groupProfile = safeArgs["groupProfile"]?.toString();
-    isVideo = safeArgs["isVideo"] == true;
-    totalMemberCount = safeArgs["memberCount"] ?? safeArgs["totalMemberCount"] ?? 0;
+    final dynamic rawIsVideo = safeArgs["isVideo"];
+    isVideo = rawIsVideo == true || rawIsVideo?.toString().toLowerCase() == 'true';
+    final dynamic rawTotalCount = safeArgs["memberCount"] ?? safeArgs["totalMemberCount"];
+    totalMemberCount = rawTotalCount is int
+        ? rawTotalCount
+        : (int.tryParse(rawTotalCount?.toString() ?? '') ?? 0);
     callType = safeArgs["callType"]?.toString() ?? "outgoing";
     isEscalated = GroupCallService.isEscalatedCallData(safeArgs);
     _initialMuted = safeArgs["initialMuted"] == true;
     isAudioOn.value = !_initialMuted;
+    isDirectGroupCall = callType == "direct";
     final rawDirectIds = safeArgs["participantIds"];
     if (rawDirectIds is List) {
-      isDirectGroupCall = callType == "direct";
       directParticipantIds = rawDirectIds
           .map((e) => e.toString())
           .where((id) => id.isNotEmpty)
@@ -492,6 +523,38 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
 
     allGroupMembers.assignAll(seeded);
+    String myUserId = '';
+    String myName = '';
+    String? myImage;
+    try {
+      myUserId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+      myName = Global.storageServices.get(PrefConst.userName)?.toString() ?? '';
+      myImage = Global.storageServices.get(PrefConst.profileImage)?.toString();
+    } catch (_) {}
+    if (myName.trim().isEmpty) myName = appL10n.common_you;
+    if (myUserId.isNotEmpty) {
+      if (!activeParticipants.any((p) => p.isLocal || p.userId == myUserId)) {
+        activeParticipants.add(GroupCallParticipant(
+          userId: myUserId,
+          name: myName,
+          profileImage: (myImage == null || myImage.trim().isEmpty) ? null : myImage,
+          isLocal: true,
+          muted: _initialMuted,
+          videoOn: isVideo,
+          connected: true,
+        ));
+      }
+      if (!allGroupMembers.any((e) => e.userId == myUserId)) {
+        allGroupMembers.add(GroupCallParticipant(
+          userId: myUserId,
+          name: myName,
+          profileImage: (myImage == null || myImage.trim().isEmpty) ? null : myImage,
+          isLocal: true,
+          videoOn: isVideo,
+          connected: true,
+        ));
+      }
+    }
     if (totalMemberCount <= 0) totalMemberCount = allGroupMembers.length;
     _refreshNotInCallList();
   }
@@ -522,10 +585,29 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           : false,
     };
 
-    final stream = await webrtc.navigator.mediaDevices.getUserMedia(mediaConstraints);
-    if (_initialMuted) {
+    webrtc.MediaStream stream;
+    try {
+      stream = await webrtc.navigator.mediaDevices.getUserMedia(mediaConstraints);
+    } catch (e) {
+      if (isVideo) {
+        _log('video getUserMedia failed ($e), falling back to audio-only');
+        isVideo = false;
+        isVideoOn.value = false;
+        stream = await webrtc.navigator.mediaDevices.getUserMedia({
+          'audio': true,
+          'video': false,
+        });
+      } else {
+        rethrow;
+      }
+    }
+    final bool shouldMute = _initialMuted || isOnHold.value || !isAudioOn.value;
+    if (shouldMute) {
       for (final t in stream.getAudioTracks()) {
         t.enabled = false;
+        try {
+          webrtc.Helper.setMicrophoneMute(true, t);
+        } catch (_) {}
       }
     }
     localRenderer.srcObject = stream;
@@ -540,17 +622,29 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     final myName = Global.storageServices.get(PrefConst.userName) ?? appL10n.common_you;
     final myImage = Global.storageServices.get(PrefConst.profileImage)?.toString();
 
-    activeParticipants.add(GroupCallParticipant(
-      userId: myUserId,
-      name: myName.toString(),
-      profileImage: myImage,
-      isLocal: true,
-      muted: _initialMuted,
-      videoOn: isVideo,
-      connected: true,
-      renderer: localRenderer,
-      stream: stream,
-    ));
+    final existingLocal = activeParticipants.firstWhereOrNull((p) => p.isLocal || p.userId == myUserId);
+    if (existingLocal != null) {
+      existingLocal.renderer = localRenderer;
+      existingLocal.stream = stream;
+      existingLocal.isVideoOn.value = isVideo;
+      existingLocal.isMuted.value = shouldMute;
+      activeParticipants.refresh();
+    } else {
+      activeParticipants.insert(
+        0,
+        GroupCallParticipant(
+          userId: myUserId,
+          name: myName.toString(),
+          profileImage: myImage,
+          isLocal: true,
+          muted: shouldMute,
+          videoOn: isVideo,
+          connected: true,
+          renderer: localRenderer,
+          stream: stream,
+        ),
+      );
+    }
 
     if (!allGroupMembers.any((e) => e.userId == myUserId)) {
       allGroupMembers.add(GroupCallParticipant(
@@ -919,10 +1013,20 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   }
 
   void toggleMic() {
-    isAudioOn.value = !isAudioOn.value;
-    Socket_GroupCallService.instance.localStream?.getAudioTracks().forEach((t) => t.enabled = isAudioOn.value);
-    activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isMuted.value = !isAudioOn.value;
-    Socket_GroupCallService.instance.emitMute(isMuted: !isAudioOn.value);
+    if (isOnHold.value && !isAudioOn.value) {
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+      _applyHoldState(false, forceUnmuteMic: true);
+      return;
+    }
+    final bool nextAudioOn = !isAudioOn.value;
+    setMutedFromSystem(!nextAudioOn);
+    final String sid = CallSessionState.sessionId ?? '';
+    if (sid.isNotEmpty) {
+      unawaited(CallPlatform.instance.syncCallKitMute(sid, !nextAudioOn).catchError((_) {}));
+    }
   }
 
   Future<void> toggleCamera() async {
@@ -1115,6 +1219,14 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     _endProbe?.stop();
     _endProbe = null;
     callDurationSeconds.value = 0;
+    _waitingTimer?.cancel();
+    _waitingTimer = null;
+    _manualHold = false;
+    _waitingCallHold = false;
+    _nativeCallHold = false;
+    _audioFocusHold = false;
+    isOnHold.value = false;
+    unawaited(CallPlatform.instance.stopNativeInterruptionMonitor());
     _controlsTimer?.cancel();
     _aloneCallTimer?.cancel();
     _aloneCallTimer = null;
@@ -1220,63 +1332,175 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
   void setMutedFromSystem(bool muted) {
     final bool shouldBeOn = !muted;
+    if (shouldBeOn && isOnHold.value) {
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+      _applyHoldState(false, forceUnmuteMic: true);
+      return;
+    }
     if (isAudioOn.value == shouldBeOn) return;
     isAudioOn.value = shouldBeOn;
-    Socket_GroupCallService.instance.localStream
-        ?.getAudioTracks()
-        .forEach((t) => t.enabled = shouldBeOn);
+    final tracks = Socket_GroupCallService.instance.localStream?.getAudioTracks() ?? const [];
+    for (final t in tracks) {
+      t.enabled = shouldBeOn;
+      try {
+        webrtc.Helper.setMicrophoneMute(muted, t);
+      } catch (_) {}
+    }
     activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isMuted.value = muted;
+    activeParticipants.refresh();
     Socket_GroupCallService.instance.emitMute(isMuted: muted);
   }
 
   void setOnHoldFromSystem(bool held) {
+    _manualHold = held;
+    if (!held) {
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+    }
+    _reconcileHoldState();
+  }
+
+  void setNativeInterruptionHold(bool held) {
+    if (_nativeCallHold == held) return;
+    _nativeCallHold = held;
+    _reconcileHoldState();
+  }
+
+  void setAudioFocusHold(bool held) {
+    if (_audioFocusHold == held) return;
+    _audioFocusHold = held;
+    _reconcileHoldState();
+  }
+
+  void _setWaitingCallHold(bool held) {
+    if (_waitingCallHold == held) return;
+    _waitingCallHold = held;
+    _reconcileHoldState();
+  }
+
+  void _reconcileHoldState() {
+    final bool held =
+        _manualHold || _waitingCallHold || _nativeCallHold || _audioFocusHold;
+    _applyHoldState(held);
+  }
+
+  void _applyHoldState(bool held, {bool forceUnmuteMic = false}) {
     if (isOnHold.value == held) return;
     isOnHold.value = held;
     if (held) {
       _wasMutedBeforeHold = !isAudioOn.value;
+      _videoOnBeforeHold = isVideoOn.value;
       if (isAudioOn.value) setMutedFromSystem(true);
+      if (isVideoOn.value) {
+        isVideoOn.value = false;
+        Socket_GroupCallService.instance.localStream
+            ?.getVideoTracks()
+            .forEach((t) => t.enabled = false);
+      }
+      Socket_GroupCallService.instance.setRemoteAudioEnabled(false);
+      Socket_GroupCallService.instance.emitHold(isOnHold: true);
       callStatus.value = "On Hold";
     } else {
-      if (!_wasMutedBeforeHold) setMutedFromSystem(false);
-      callStatus.value = "Connected";
+      if (forceUnmuteMic || !_wasMutedBeforeHold) {
+        isAudioOn.value = true;
+        final tracks = Socket_GroupCallService.instance.localStream?.getAudioTracks() ?? const [];
+        for (final t in tracks) {
+          t.enabled = true;
+          try {
+            webrtc.Helper.setMicrophoneMute(false, t);
+          } catch (_) {}
+        }
+        activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isMuted.value = false;
+        activeParticipants.refresh();
+        Socket_GroupCallService.instance.emitMute(isMuted: false);
+      }
+      if (_videoOnBeforeHold && isVideo) {
+        isVideoOn.value = true;
+        Socket_GroupCallService.instance.localStream
+            ?.getVideoTracks()
+            .forEach((t) => t.enabled = true);
+      }
+      Socket_GroupCallService.instance.setRemoteAudioEnabled(true);
+      Socket_GroupCallService.instance.emitHold(isOnHold: false);
+      callStatus.value = isConnected ? "Connected" : "Calling...";
+    }
+    final String sid = CallSessionState.sessionId ?? '';
+    if (sid.isNotEmpty) {
+      unawaited(CallPlatform.instance.syncCallKitMute(sid, !isAudioOn.value).catchError((_) {}));
     }
   }
 
   Future<void> toggleHold() async {
     final bool nextHeld = !isOnHold.value;
-    setOnHoldFromSystem(nextHeld);
-    final String sid = CallSessionState.sessionId ?? '';
-    if (sid.isNotEmpty) {
-      await CallPlatform.instance
-          .syncCallKitMute(sid, !isAudioOn.value)
-          .catchError((_) {});
+    if (!nextHeld) {
+      _manualHold = false;
+      _waitingCallHold = false;
+      _nativeCallHold = false;
+      _audioFocusHold = false;
+    } else {
+      _manualHold = true;
     }
+    _reconcileHoldState();
   }
 
   void onRemoteEndHint({String? sessionId, String? callId}) {
     if (_ending) return;
+    final w = waitingCall.value;
+    if (w != null && callId != null && (w['callId'] ?? w['call_id'])?.toString() == callId && callId != this.callId) {
+      waitingCall.value = null;
+      _waitingTimer?.cancel();
+      _setWaitingCallHold(false);
+      return;
+    }
     if (callId != null && this.callId != null && callId == this.callId) {
       unawaited(endCall(type: 'remote_hint'));
     }
   }
 
   void showWaitingCall(Map<String, dynamic> data) {
+    final cid = (data['callId'] ?? data['call_id'] ?? '').toString();
+    if (cid.isNotEmpty && (cid == callId || (waitingCall.value?['callId'] ?? waitingCall.value?['call_id'])?.toString() == cid)) {
+      return;
+    }
     waitingCall.value = Map<String, dynamic>.from(data);
+    _setWaitingCallHold(true);
+    try {
+      CallPlatform.instance.playTone(kCallBusyToneAsset);
+    } catch (_) {}
+    _waitingTimer?.cancel();
+    _waitingTimer = Timer(kCallRingTimeout, () {
+      final w = waitingCall.value;
+      if (w != null && (w['callId'] ?? w['call_id'] ?? '').toString() == cid) {
+        waitingCall.value = null;
+        _setWaitingCallHold(false);
+      }
+    });
   }
 
   void declineWaitingCall() {
     final w = waitingCall.value;
     waitingCall.value = null;
+    _waitingTimer?.cancel();
+    _setWaitingCallHold(false);
     if (w == null) return;
     final cid = (w['callId'] ?? w['call_id'] ?? '').toString();
     final gid = (w['groupId'] ?? w['group_id'] ?? '').toString();
+    final sid = (w['sessionId'] ?? w['session_id'] ?? cid).toString();
     if (gid.isNotEmpty && gid != '0' && cid.isNotEmpty) {
       unawaited(Socket_GroupCallService.instance.rejectGroupCall(cid, gid));
     } else if (cid.isNotEmpty) {
       SignallingService.instance.socket?.emit('rejectCall', {
         'callId': cid,
         'callerId': (w['callerId'] ?? w['caller_id'] ?? '').toString(),
+        'reason': 'busy',
       });
+    }
+    if (sid.isNotEmpty) {
+      unawaited(CallPlatform.instance.dismissCallKit(sid).catchError((_) {}));
     }
   }
 

@@ -8,6 +8,7 @@ import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/logoutuser.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
+import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart';
 
@@ -119,6 +120,14 @@ class SignallingService {
 
     s.on('cancelMissedCallTimer', (data) {
       log("Cancel missed call timer received");
+    });
+
+    s.on('group_call_started', (data) {
+      Socket_GroupCallService.instance.handleIncomingGroupCallData(data);
+    });
+
+    s.on('incoming_group_call', (data) {
+      Socket_GroupCallService.instance.handleIncomingGroupCallData(data);
     });
 
     // A `newCall` during a live call is handled by the call screen (waiting

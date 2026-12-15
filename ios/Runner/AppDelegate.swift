@@ -27,7 +27,7 @@ private let candidateTokenPrefKeys = [
 ]
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, PKPushRegistryDelegate, CallkitIncomingAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, PKPushRegistryDelegate, CallkitIncomingAppDelegate, CXCallObserverDelegate {
 
     private var voipRegistry: PKPushRegistry?
     private var audioRouteChannel: FlutterMethodChannel?
@@ -72,6 +72,12 @@ private let candidateTokenPrefKeys = [
     private var pipChannel: FlutterMethodChannel?
     private var isAutoPipEnabled = false
     private var pipControllerObj: AnyObject?
+    private let systemCallObserver = CXCallObserver()
+    private var ownCallUuids = Set<String>()
+    private var interruptionObserverToken: NSObjectProtocol?
+    private var isCallInterruptionMonitoring = false
+    private var lastExternalCallHold = false
+    private var audioSessionInterrupted = false
 
     override func application(
         _ application: UIApplication,
@@ -88,6 +94,7 @@ private let candidateTokenPrefKeys = [
         registry.delegate = self
         registry.desiredPushTypes = [PKPushType.voIP]
         self.voipRegistry = registry
+        systemCallObserver.setDelegate(self, queue: mainQueue)
 
         if #available(iOS 10.0, *) {
             UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
@@ -124,6 +131,10 @@ private let candidateTokenPrefKeys = [
         setupAudioRouteChannelIfNeeded()
         setupPipChannelIfNeeded()
         stopIosPipIfActive()
+        if isCallInterruptionMonitoring && !hasActiveExternalSystemCall() && audioSessionInterrupted {
+            audioSessionInterrupted = false
+            evaluateNativeCallInterruption(source: "ios_did_become_active")
+        }
         setupShareIntakeChannelsIfNeeded()
         deliverAppGroupShareIfPresent(ignoreAge: pendingShareFromLaunchUrl)
         pendingShareFromLaunchUrl = false
@@ -335,6 +346,22 @@ private let candidateTokenPrefKeys = [
                 let muted = (args?["muted"] as? Bool) ?? false
                 let callIdStr = (args?["callId"] as? String) ?? ""
                 self.setMicrophoneMuteOnCallKit(muted: muted, callId: callIdStr)
+                result(true)
+            case "startCallInterruptionMonitor":
+                self.startCallInterruptionMonitor()
+                result(true)
+            case "stopCallInterruptionMonitor":
+                self.stopCallInterruptionMonitor()
+                result(nil)
+            case "registerOwnCallUuid":
+                let args = call.arguments as? [String: Any]
+                let uuid = (args?["uuid"] as? String) ?? ""
+                self.registerOwnCallUuid(uuid)
+                result(true)
+            case "clearOwnCallUuid":
+                let args = call.arguments as? [String: Any]
+                let uuid = (args?["uuid"] as? String) ?? ""
+                self.clearOwnCallUuid(uuid)
                 result(true)
             default:
                 result(FlutterMethodNotImplemented)
@@ -1180,6 +1207,8 @@ private let candidateTokenPrefKeys = [
                     native.invalidate()
                     self.nativeCallKitProvider = nil
                 }
+                self.registerOwnCallUuid(id)
+                self.registerOwnCallUuid(data.uuid)
                 plugin.showCallkitIncoming(
                     data,
                     fromPushKit: true
@@ -1206,6 +1235,8 @@ private let candidateTokenPrefKeys = [
 
     func onAccept(_ call: Call, _ action: CXAnswerCallAction) {
         print("[AppDelegate] onAccept")
+        registerOwnCallUuid(call.uuid.uuidString)
+        registerOwnCallUuid(call.data.uuid)
         let isVideo = call.data.type == 1
         currentCallIsVideo = isVideo
         configureDefaultWebRTCAudio(isVideo: isVideo)
@@ -1234,6 +1265,8 @@ private let candidateTokenPrefKeys = [
     }
 
     func onDecline(_ call: Call, _ action: CXEndCallAction) {
+        registerOwnCallUuid(call.uuid.uuidString)
+        registerOwnCallUuid(call.data.uuid)
         audioGeneration += 1
         releaseCallKitManualAudio()
 
@@ -1261,6 +1294,7 @@ private let candidateTokenPrefKeys = [
 
     func onEnd(_ call: Call, _ action: CXEndCallAction) {
         print("[AppDelegate] onEnd")
+        registerOwnCallUuid(call.uuid.uuidString)
         var bgTask: UIBackgroundTaskIdentifier = .invalid
         bgTask = UIApplication.shared.beginBackgroundTask(withName: "CallEndCleanup") {
             if bgTask != .invalid {
@@ -1281,6 +1315,7 @@ private let candidateTokenPrefKeys = [
 
     func onTimeOut(_ call: Call) {
         print("[AppDelegate] onTimeOut")
+        registerOwnCallUuid(call.uuid.uuidString)
         audioGeneration += 1
         releaseCallKitManualAudio()
     }
@@ -1599,6 +1634,99 @@ private let candidateTokenPrefKeys = [
         }
         deferredRouteCheck?.cancel()
         deferredRouteCheck = nil
+    }
+
+    private func registerOwnCallUuid(_ uuid: String) {
+        let normalized = uuid.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        ownCallUuids.insert(normalized)
+    }
+
+    private func clearOwnCallUuid(_ uuid: String) {
+        let normalized = uuid.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        ownCallUuids.remove(normalized)
+    }
+
+    private func hasActiveExternalSystemCall() -> Bool {
+        return systemCallObserver.calls.contains { call in
+            !call.hasEnded && !ownCallUuids.contains(call.uuid.uuidString.lowercased())
+        }
+    }
+
+    private func startCallInterruptionMonitor() {
+        isCallInterruptionMonitoring = true
+        lastExternalCallHold = false
+        audioSessionInterrupted = false
+        if let token = interruptionObserverToken {
+            NotificationCenter.default.removeObserver(token)
+            interruptionObserverToken = nil
+        }
+        interruptionObserverToken = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            self?.handleAudioSessionInterruption(notification)
+        }
+        evaluateNativeCallInterruption(source: "ios_monitor_start")
+    }
+
+    private func stopCallInterruptionMonitor() {
+        isCallInterruptionMonitoring = false
+        audioSessionInterrupted = false
+        lastExternalCallHold = false
+        if let token = interruptionObserverToken {
+            NotificationCenter.default.removeObserver(token)
+            interruptionObserverToken = nil
+        }
+    }
+
+    private func handleAudioSessionInterruption(_ notification: Notification) {
+        guard isCallInterruptionMonitoring else { return }
+        guard let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: rawType) else {
+            return
+        }
+        switch type {
+        case .began:
+            let ownActiveCount = systemCallObserver.calls.filter {
+                !$0.hasEnded && ownCallUuids.contains($0.uuid.uuidString.lowercased())
+            }.count
+            if ownActiveCount < 2 || hasActiveExternalSystemCall() {
+                audioSessionInterrupted = true
+                evaluateNativeCallInterruption(source: "ios_audio_interruption_began")
+            }
+        case .ended:
+            audioSessionInterrupted = false
+            evaluateNativeCallInterruption(source: "ios_audio_interruption_ended")
+        @unknown default:
+            break
+        }
+    }
+
+    private func evaluateNativeCallInterruption(source: String) {
+        guard isCallInterruptionMonitoring else { return }
+        let shouldHold = hasActiveExternalSystemCall() || audioSessionInterrupted
+        guard shouldHold != lastExternalCallHold else { return }
+        lastExternalCallHold = shouldHold
+        audioRouteChannel?.invokeMethod(
+            "onNativeCallHoldChanged",
+            arguments: ["held": shouldHold, "source": source]
+        )
+    }
+
+    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
+        let callUuid = call.uuid.uuidString.lowercased()
+        let isOwn = ownCallUuids.contains(callUuid)
+        print("[AppDelegate] CXCallObserver callChanged uuid=\(callUuid) isOutgoing=\(call.isOutgoing) hasConnected=\(call.hasConnected) hasEnded=\(call.hasEnded) isOnHold=\(call.isOnHold) isOwn=\(isOwn)")
+        if call.hasEnded && !isOwn && !hasActiveExternalSystemCall() {
+            audioSessionInterrupted = false
+        }
+        evaluateNativeCallInterruption(source: "ios_cx_call_observer")
+        if call.hasEnded {
+            ownCallUuids.remove(callUuid)
+        }
     }
 
     private func pushAudioState() {
@@ -2255,6 +2383,7 @@ private let candidateTokenPrefKeys = [
         completion: @escaping () -> Void
     ) {
         let provider = getNativeCallKitProvider(isVideo: isVideo)
+        registerOwnCallUuid(id)
         guard let uuid = UUID(uuidString: id) else {
             print("[AppDelegate][VoIP] Invalid UUID for native CallKit: \(id)")
             completion()
@@ -2519,6 +2648,7 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
+        registerOwnCallUuid(action.callUUID.uuidString)
         let handle = action.handle.value
         let isVideo = action.isVideo
         print("[AppDelegate] native CXProvider perform CXStartCallAction uuid=\(action.callUUID.uuidString) handle=\(handle) isVideo=\(isVideo)")
@@ -2530,6 +2660,7 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        registerOwnCallUuid(action.callUUID.uuidString)
         print("[AppDelegate] native CXProvider perform CXAnswerCallAction")
         configureDefaultWebRTCAudio(isVideo: currentCallIsVideo)
         audioGeneration += 1

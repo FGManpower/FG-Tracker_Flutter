@@ -28,21 +28,23 @@ class GroupIncomingCallController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    final safeArgs = args is Map ? Map<String, dynamic>.from(args as Map) : const <String, dynamic>{};
 
-    groupId = args["groupId"]?.toString() ?? "";
-    groupName = args["groupName"]?.toString() ?? "Unknown Group";
+    groupId = safeArgs["groupId"]?.toString() ?? "";
+    groupName = safeArgs["groupName"]?.toString() ?? "Unknown Group";
     callerName =
-        (args["callerName"] ?? args["name"] ?? appL10n.call_unknownUser).toString();
-    groupProfile = args["groupProfile"]?.toString();
+        (safeArgs["callerName"] ?? safeArgs["name"] ?? appL10n.call_unknownUser).toString();
+    groupProfile = safeArgs["groupProfile"]?.toString();
     callerProfileImage =
-        (args["callerProfileImage"] ?? args["profileImage"] ?? groupProfile)
+        (safeArgs["callerProfileImage"] ?? safeArgs["profileImage"] ?? groupProfile)
             ?.toString();
-    activeMemberCount = args["activeMemberCount"] ?? 1;
-    totalMemberCount = args["totalMemberCount"] ?? 0;
-    isVideo = args["isVideo"] == true;
-    callId = args["callId"]?.toString();
-    callerId = args["callerId"]?.toString();
-    isEscalated = GroupCallService.isEscalatedCallData(args);
+    activeMemberCount = int.tryParse((safeArgs["activeMemberCount"] ?? '1').toString()) ?? 1;
+    totalMemberCount = int.tryParse((safeArgs["totalMemberCount"] ?? '0').toString()) ?? 0;
+    final dynamic rawIsVideo = safeArgs["isVideo"];
+    isVideo = rawIsVideo == true || rawIsVideo?.toString().toLowerCase() == 'true';
+    callId = safeArgs["callId"]?.toString();
+    callerId = safeArgs["callerId"]?.toString();
+    isEscalated = GroupCallService.isEscalatedCallData(safeArgs);
     if (callerId != null && callerId!.isNotEmpty) {
       Socket_GroupCallService.instance.participantMeta[callerId!] = {
         "name": callerName,
