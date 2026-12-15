@@ -511,7 +511,7 @@ public class MainActivity extends FlutterActivity {
                 phoneStateListenerObj = listener;
                 telephonyManagerRef.listen(listener, PhoneStateListener.LISTEN_CALL_STATE);
             }
-        } catch (SecurityException | RuntimeException ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 
@@ -521,7 +521,7 @@ public class MainActivity extends FlutterActivity {
             TelephonyCallStateListener cb = new TelephonyCallStateListener();
             telephonyCallbackObj = cb;
             telephonyManagerRef.registerTelephonyCallback(getMainExecutor(), cb);
-        } catch (SecurityException | RuntimeException ignored) {
+        } catch (RuntimeException ignored) {
         }
     }
 
