@@ -25,12 +25,14 @@ class SafeOrderSummaryScreen extends StatefulWidget {
   final SafePlanModel plan;
   final int initialSeats;
   final int? groupId;
+  final bool skipSeatsStep;
 
   const SafeOrderSummaryScreen({
     super.key,
     required this.plan,
     this.initialSeats = 1,
     this.groupId,
+    this.skipSeatsStep = false,
   });
 
   @override
@@ -62,7 +64,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         ? 1
         : widget.initialSeats
             .clamp(widget.plan.minMembers, widget.plan.maxMembers ?? 100);
-    _checkoutStep = _isGroup ? 0 : 1;
+    _checkoutStep = (_isGroup && !widget.skipSeatsStep) ? 0 : 1;
     _razorpay = createPlatformRazorpayGateway();
     _razorpay.init(
       onSuccess: _onPaymentSuccess,

@@ -2261,6 +2261,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get call_accept => 'ஏற்கவும்';
 
   @override
+  String get call_addParticipantSubtitle =>
+      'குழு அழைப்பிற்கு மாற தொடர்புகளைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get call_addParticipantTitle => 'அழைப்பில் சேர்க்கவும்';
+
+  @override
+  String get call_addPerson => 'நபரைச் சேர்க்கவும்';
+
+  @override
   String get call_allContacts => 'அனைத்து தொடர்புகள்';
 
   @override
@@ -2292,6 +2302,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_callInformation => 'அழைப்பு தகவல்';
+
+  @override
+  String get call_callLinkReady => 'உங்கள் அழைப்பு இணைப்பு தயார்';
 
   @override
   String get call_callSummary => 'அழைப்பு சுருக்கம்';
@@ -2386,6 +2399,16 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_contactsAccessTitle => 'தொடர்புகளுக்கு அனுமதி வழங்குக';
+
+  @override
+  String get call_copyCallLinkAction => 'இணைப்பை நகலெடு';
+
+  @override
+  String get call_createCallLinkSubtitle =>
+      'இந்த அழைப்பில் யாரும் இணைய இணைப்பைப் பகிரவும்';
+
+  @override
+  String get call_createCallLinkTitle => 'அழைப்பு இணைப்பை உருவாக்கு';
 
   @override
   String get call_decline => 'நிராகரி';
@@ -2491,6 +2514,13 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String get call_e2eeDialogBody =>
+      'இந்த அழைப்பின் ஆடியோ மற்றும் வீடியோ பங்கேற்பாளர்களிடையே DTLS-SRTP குறியாக்கத்தால் பாதுகாக்கப்படுகிறது.';
+
+  @override
+  String get call_e2eeDialogTitle => 'முனை-முதல்-முனை குறியாக்கம்';
+
+  @override
   String get call_earpiece => 'இயர்பீஸ்';
 
   @override
@@ -2539,6 +2569,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'அழைப்பு தோல்வியடைந்தது';
+
+  @override
+  String get call_feedbackSubmitted => 'உங்கள் கருத்துக்கு நன்றி';
 
   @override
   String get call_goodConnection => 'நல்ல இணைப்பு';
@@ -2653,6 +2686,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get call_invite => 'அழை';
 
   @override
+  String call_inviteSelected(int count) {
+    return 'சேர்க்கவும் ($count)';
+  }
+
+  @override
   String get call_inviteToApp => 'FG Tracker-க்கு அழைக்கவும்';
 
   @override
@@ -2663,6 +2701,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_join => 'இணை';
+
+  @override
+  String get call_joinCallLinkAction => 'அழைப்பில் சேர்';
 
   @override
   String get call_joinOnAnswer => 'பதிலளித்தவுடன் நீங்கள் இணைவீர்கள்';
@@ -2753,6 +2794,9 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get call_noContactsMatch =>
       'உங்கள் தேடலுக்குப் பொருந்தும் தொடர்புகள் இல்லை';
+
+  @override
+  String get call_noContactsToAdd => 'சேர்க்க தொடர்புகள் எதுவும் இல்லை';
 
   @override
   String get call_noGroupsFound => 'குழுக்கள் எதுவும் கிடைக்கவில்லை';
@@ -2898,12 +2942,28 @@ class AppLocalizationsTa extends AppLocalizations {
       'இணைப்பு பலவீனமாக உள்ளது. தெளிவான ஒலிக்கு உங்கள் கேமராவை அணைக்கவும்.';
 
   @override
+  String get call_privacyTitle => 'அழைப்பு தனியுரிமை';
+
+  @override
+  String get call_protectIpSubtitle =>
+      'உங்கள் IP முகவரியை மறைக்க FG Tracker சேவையகங்கள் வழியாக அழைப்புகளை அனுப்பவும்';
+
+  @override
+  String get call_protectIpTitle => 'அழைப்புகளில் IP முகவரியைப் பாதுகாக்கவும்';
+
+  @override
+  String get call_rateCallQuality => 'அழைப்புத் தரம் எப்படி இருந்தது?';
+
+  @override
   String get call_recentCalls => 'சமீபத்திய அழைப்புகள்';
 
   @override
   String call_remoteMuted(String name) {
     return '$name மியூட் செய்தார்';
   }
+
+  @override
+  String get call_remoteOnHold => 'அழைப்பு நிறுத்தி வைக்கப்பட்டுள்ளது';
 
   @override
   String get call_resetZoom => 'பெரிதாக்கலை மீட்டமை';
@@ -2942,6 +3002,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_screenVisibleToOther => 'உங்கள் திரை மற்றவருக்குத் தெரிகிறது';
+
+  @override
+  String get call_searchContactsHint => 'தொடர்புகளைத் தேடுங்கள்';
 
   @override
   String get call_searchHint => 'தொடர்புகள் அல்லது குழுக்களைத் தேடுக';
@@ -2985,6 +3048,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get call_sessionConnectFailed => 'அழைப்புடன் இணைக்க முடியவில்லை';
 
   @override
+  String get call_shareCallLinkAction => 'இணைப்பைப் பகிர்';
+
+  @override
   String get call_shareScreen => 'திரையைப் பகிர்';
 
   @override
@@ -2997,6 +3063,13 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_sharingYourScreen => 'உங்கள் திரை பகிரப்படுகிறது';
+
+  @override
+  String get call_silenceUnknownSubtitle =>
+      'உங்கள் தொடர்புகள் மற்றும் குழுக்களுக்கு வெளியே உள்ளவர்களின் உள்வரும் அழைப்புகளை முடக்கவும்';
+
+  @override
+  String get call_silenceUnknownTitle => 'அறியாத அழைப்பாளர்களை அமைதியாக்கு';
 
   @override
   String get call_someone => 'ஒருவர்';
@@ -3151,6 +3224,14 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get call_videoPaused => 'வீடியோ இடைநிறுத்தப்பட்டது';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name வீடியோ அழைப்பிற்கு மாற விரும்புகிறார்';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => 'மாறுக';
 
   @override
   String call_waitingCall(String name) {
@@ -8645,6 +8726,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get support_headerTitle => 'FG ஆதரவு';
 
   @override
+  String get support_hintChooseRelated =>
+      'மேலே உள்ள தொடர்புடைய விருப்பத்தைத் தேர்ந்தெடுக்கவும்…';
+
+  @override
   String get support_hintChooseTopic =>
       'தொடர மேலே உள்ள அம்சத்தைத் தேர்ந்தெடுக்கவும்…';
 
@@ -8664,6 +8749,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get support_menuTitle => 'உதவி & கருத்து';
 
   @override
+  String support_selectRelatedPrompt(String topic) {
+    return 'இது $topic-ன் எந்தப் பகுதியுடன் தொடர்புடையது?';
+  }
+
+  @override
   String support_selectTypePrompt(Object topic) {
     return 'புரிந்தது — $topic. உங்களுக்கு எந்த வகையான உதவி அல்லது கருத்து தேவை?';
   }
@@ -8679,13 +8769,110 @@ class AppLocalizationsTa extends AppLocalizations {
       'தேர்ந்தெடுத்த செயலியில் உங்கள் தகவல் தயாராக உள்ளது. FG Tracker-ஐ மேம்படுத்த உதவியதற்கு நன்றி!';
 
   @override
+  String get support_skipDetails => 'தவிர்த்து தொடரவும்';
+
+  @override
   String get support_startOver => 'புதிதாக தொடங்கு';
+
+  @override
+  String get support_subAttCamera => 'கேமரா / செல்ஃபி சரிபார்ப்பு';
+
+  @override
+  String get support_subAttPunch => 'பஞ்ச்-இன் / பஞ்ச்-அவுட்';
+
+  @override
+  String get support_subAttReport => 'இருப்பிடம் / அறிக்கை';
+
+  @override
+  String get support_subBannerAnalytics => 'கிளிக்குகள் / பார்வைகள்';
+
+  @override
+  String get support_subBannerKyc => 'விளம்பரதாரர் KYC சரிபார்ப்பு';
+
+  @override
+  String get support_subBannerUpload => 'பேனர் பதிவேற்றம் / ஒப்புதல்';
+
+  @override
+  String get support_subCallDrop => 'அழைப்பு துண்டிப்பு / இணைப்பு';
+
+  @override
+  String get support_subCallQuality => 'அழைப்பு ஆடியோ / வீடியோ தரம்';
+
+  @override
+  String get support_subCallRinging => 'அழைப்பு ஒலி / அறிவிப்பு';
+
+  @override
+  String get support_subChatDelivery => 'செய்தி அனுப்புதல் / பெறுதல்';
+
+  @override
+  String get support_subChatGroup => 'குழு அரட்டை / நிர்வாகி';
+
+  @override
+  String get support_subChatMedia => 'ஊடகம் / இருப்பிடப் பகிர்வு';
+
+  @override
+  String get support_subOtherAccount => 'கணக்கு / சுயவிவரம் / உள்நுழைவு';
+
+  @override
+  String get support_subOtherCrash => 'செயலி மெதுவாகுதல் / செயலிழப்பு';
+
+  @override
+  String get support_subOtherFeature => 'புதிய அம்சக் கோரிக்கை';
+
+  @override
+  String get support_subPayActivation =>
+      'திட்டம் செயல்படுத்தல் / புதுப்பித்தல்';
+
+  @override
+  String get support_subPayCoupon => 'கூப்பன் / விலை கேள்வி';
+
+  @override
+  String get support_subPayFailed => 'கட்டணம் கழிப்பு / தோல்வி';
+
+  @override
+  String get support_subRouteCreate => 'பாதை உருவாக்கம் / புள்ளிகள்';
+
+  @override
+  String get support_subRouteDeviation => 'பாதை விலகல் எச்சரிக்கை';
+
+  @override
+  String get support_subRouteLive => 'நேரடி பாதை கண்காணிப்பு';
+
+  @override
+  String get support_subTrackAccuracy => 'தவறான இருப்பிடம் / வரைபடம்';
+
+  @override
+  String get support_subTrackBackground => 'பின்னணி / பேட்டரி ஒத்திசைவு';
+
+  @override
+  String get support_subTrackUpdate => 'இருப்பிடம் புதுப்பிக்கப்படவில்லை';
+
+  @override
+  String get support_subWalkieAudio => 'ஆடியோ / குரல் தாமதம்';
+
+  @override
+  String get support_subWalkieChannel => 'சேனல் / மைக் சிக்கல்';
+
+  @override
+  String get support_subWalkieSeats => 'உறுப்பினர் இடங்கள் / ஒதுக்கீடு';
+
+  @override
+  String get support_subZoneAlert => 'மண்டல எச்சரிக்கை வரவில்லை';
+
+  @override
+  String get support_subZoneMembers => 'உறுப்பினர் ஒதுக்கீடு';
+
+  @override
+  String get support_subZoneSetup => 'மண்டலம் உருவாக்க / திருத்த';
 
   @override
   String get support_summaryMessageLabel => 'விவரம்';
 
   @override
   String get support_summaryModuleLabel => 'அம்சம்';
+
+  @override
+  String get support_summaryRelatedLabel => 'தொடர்புடையது';
 
   @override
   String get support_summaryTitle => 'ஆதரவு கோரிக்கை சுருக்கம்';
@@ -8700,6 +8887,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get support_topicBannerAds => 'பேனர் விளம்பரங்கள்';
 
   @override
+  String get support_topicCalls => 'அழைப்பு';
+
+  @override
+  String get support_topicChat => 'அரட்டை';
+
+  @override
   String get support_topicChatCalls => 'அரட்டை & அழைப்புகள்';
 
   @override
@@ -8707,6 +8900,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get support_topicPlansPayments => 'திட்டங்கள் & கட்டணம்';
+
+  @override
+  String get support_topicSafeRoute => 'பாதுகாப்பு வழி';
 
   @override
   String get support_topicSafeZone => 'பாதுகாப்பு மண்டலம்';
@@ -11644,85 +11840,4 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'பயனர்';
-
-  @override
-  String get call_addPerson => 'நபரைச் சேர்க்கவும்';
-
-  @override
-  String get call_addParticipantTitle => 'அழைப்பில் சேர்க்கவும்';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'குழு அழைப்பிற்கு மாற தொடர்புகளைத் தேர்ந்தெடுக்கவும்';
-
-  @override
-  String get call_noContactsToAdd => 'சேர்க்க தொடர்புகள் எதுவும் இல்லை';
-
-  @override
-  String get call_searchContactsHint => 'தொடர்புகளைத் தேடுங்கள்';
-
-  @override
-  String call_inviteSelected(int count) {
-    return 'சேர்க்கவும் ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return '$name வீடியோ அழைப்பிற்கு மாற விரும்புகிறார்';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => 'மாறுக';
-
-  @override
-  String get call_createCallLinkTitle => 'அழைப்பு இணைப்பை உருவாக்கு';
-
-  @override
-  String get call_createCallLinkSubtitle =>
-      'இந்த அழைப்பில் யாரும் இணைய இணைப்பைப் பகிரவும்';
-
-  @override
-  String get call_callLinkReady => 'உங்கள் அழைப்பு இணைப்பு தயார்';
-
-  @override
-  String get call_joinCallLinkAction => 'அழைப்பில் சேர்';
-
-  @override
-  String get call_shareCallLinkAction => 'இணைப்பைப் பகிர்';
-
-  @override
-  String get call_copyCallLinkAction => 'இணைப்பை நகலெடு';
-
-  @override
-  String get call_privacyTitle => 'அழைப்பு தனியுரிமை';
-
-  @override
-  String get call_protectIpTitle => 'அழைப்புகளில் IP முகவரியைப் பாதுகாக்கவும்';
-
-  @override
-  String get call_protectIpSubtitle =>
-      'உங்கள் IP முகவரியை மறைக்க FG Tracker சேவையகங்கள் வழியாக அழைப்புகளை அனுப்பவும்';
-
-  @override
-  String get call_silenceUnknownTitle => 'அறியாத அழைப்பாளர்களை அமைதியாக்கு';
-
-  @override
-  String get call_silenceUnknownSubtitle =>
-      'உங்கள் தொடர்புகள் மற்றும் குழுக்களுக்கு வெளியே உள்ளவர்களின் உள்வரும் அழைப்புகளை முடக்கவும்';
-
-  @override
-  String get call_e2eeDialogTitle => 'முனை-முதல்-முனை குறியாக்கம்';
-
-  @override
-  String get call_e2eeDialogBody =>
-      'இந்த அழைப்பின் ஆடியோ மற்றும் வீடியோ பங்கேற்பாளர்களிடையே DTLS-SRTP குறியாக்கத்தால் பாதுகாக்கப்படுகிறது.';
-
-  @override
-  String get call_remoteOnHold => 'அழைப்பு நிறுத்தி வைக்கப்பட்டுள்ளது';
-
-  @override
-  String get call_rateCallQuality => 'அழைப்புத் தரம் எப்படி இருந்தது?';
-
-  @override
-  String get call_feedbackSubmitted => 'உங்கள் கருத்துக்கு நன்றி';
 }

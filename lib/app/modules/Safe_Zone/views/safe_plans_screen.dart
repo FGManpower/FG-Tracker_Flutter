@@ -12,6 +12,21 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+String _formatCurrencyPrefix(String currency) {
+  switch (currency.toUpperCase()) {
+    case 'INR':
+      return '₹';
+    case 'USD':
+      return '\$';
+    case 'EUR':
+      return '€';
+    case 'GBP':
+      return '£';
+    default:
+      return '$currency ';
+  }
+}
+
 class SafePlansScreen extends StatefulWidget {
   final String initialFeatureType; // 'safe_zone' | 'safe_route'
   final bool showContinueToDashboard;
@@ -28,8 +43,7 @@ class SafePlansScreen extends StatefulWidget {
 
 class _SafePlansScreenState extends State<SafePlansScreen> {
   late String _featureType;
-  String _planType = 'all'; // 'all' | 'single' | 'group'
-  int _seats = 2;
+  final int _seats = 5;
   bool _isLoading = true;
   bool _isStartingTrial = false;
   List<SafePlanModel> _plans = [];
@@ -50,10 +64,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     });
     try {
       final results = await Future.wait([
-        SafeModuleRepo.getPlans(
-          featureType: _featureType,
-          planType: _planType == 'all' ? null : _planType,
-        ),
+        SafeModuleRepo.getPlans(featureType: _featureType),
         SafeModuleRepo.getMySubscriptions().catchError(
           (_) => (owned: <SafeSubscriptionModel>[], trials: <dynamic>[]),
         ),
@@ -83,26 +94,34 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       await SafeModuleRepo.startTrial(featureType: _featureType);
       await _loadPlans();
       await SafeFeedbackDialog.showSuccess(
-          context.l10n.safety_trialStartedTitle,
-          context.l10n.safety_trialStartedMsg(_featureType == 'safe_route'
+        context.l10n.safety_trialStartedTitle,
+        context.l10n.safety_trialStartedMsg(
+          _featureType == 'safe_route'
               ? context.l10n.safeRoute_title
-              : context.l10n.safeZone_title));
+              : context.l10n.safeZone_title,
+        ),
+      );
       if (Get.isRegistered<SafetyDashboardController>()) {
         Get.find<SafetyDashboardController>().loadDashboardData();
       }
     } catch (e) {
       await SafeFeedbackDialog.showError(
-          context.l10n.safety_freeTrialTitle, e);
+        context.l10n.safety_freeTrialTitle,
+        e,
+      );
     } finally {
       if (mounted) setState(() => _isStartingTrial = false);
     }
   }
 
-  Future<void> _openOrderSummary(SafePlanModel plan) async {
-    final result = await Get.to(
-      () => SafeOrderSummaryScreen(
-        plan: plan,
-        initialSeats: plan.planType == 'single' ? 1 : _seats,
+  Future<void> _openPlanDetails(SafePlanModel plan) async {
+    final result = await Get.to<bool>(
+      () => _SafePlanDetailScreen(
+        initialPlan: plan,
+        allFeaturePlans: _plans,
+        initialSeats: plan.planType == 'single'
+            ? 1
+            : _seats.clamp(plan.minMembers, plan.maxMembers ?? 50),
       ),
     );
     if (result == true && mounted) {
@@ -110,99 +129,339 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     }
   }
 
-  Future<void> _openPlanDetails(SafePlanModel plan) async {
-    final buy = await Get.to<bool>(
-      () => _SafePlanDetailScreen(plan: plan),
+  void _showHelpSheet() {
+    final isRoute = _featureType == 'safe_route';
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isRoute ? 'About Safe Route Plans' : 'About Safe Zone Plans',
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: SafetyA4Colors.textPrimary,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                isRoute
+                    ? 'Monitor trips in real time and receive instant alerts if someone deviates from their planned safe route. Choose Single for 1 person or Group to protect your family or team.'
+                    : 'Set custom circular or polygon safe zones and get instant entry/exit alerts. Choose Single for 1 person or Group to protect multiple members under one plan.',
+                style: TextStyle(
+                  fontFamily: FontFamily.interRegular,
+                  fontSize: 13.sp,
+                  color: SafetyA4Colors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+              SizedBox(height: 16.h),
+              SizedBox(
+                width: double.infinity,
+                height: 44.h,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafetyA4Colors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: const Text('Got it'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    if (buy == true && mounted) {
-      await _openOrderSummary(plan);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final singlePlan =
-        _plans.where((p) => p.planType == 'single').firstOrNull;
-    final groupPlan = _plans.where((p) => p.planType == 'group').firstOrNull;
-    final showCompare =
-        _planType == 'all' && singlePlan != null && groupPlan != null;
+    final singlePlans =
+        _plans.where((p) => p.planType == 'single').toList();
+    final groupPlans =
+        _plans.where((p) => p.planType == 'group').toList();
+    final primarySingle = singlePlans.firstOrNull;
+    final primaryGroup = groupPlans.firstOrNull;
+
+    final displayPlans = <SafePlanModel>[
+      if (primarySingle != null) primarySingle,
+      if (primaryGroup != null) primaryGroup,
+    ];
 
     return Scaffold(
-      backgroundColor: SafetyA4Colors.background,
-      appBar: SafeAppBar(
-        title: context.l10n.safety_plansTitle,
-        subtitle: context.l10n.safety_plansSubtitle,
-        backgroundColor: SafetyA4Colors.background,
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-              child: Column(
-                children: [
-                  if (!_isLoading && _error == null) ...[
-                    _buildTrialBanner(),
-                    SizedBox(height: 10.h),
-                  ],
-                  _buildFeatureToggle(),
-                  SizedBox(height: 10.h),
-                  _buildPlanTypeToggle(),
-                  if (_planType == 'group') ...[
-                    SizedBox(height: 10.h),
-                    _buildSeatSelector(),
-                  ],
-                ],
+      backgroundColor: SafetyA4Colors.primary,
+      body: Column(
+        children: [
+          _buildPurpleHeader(context),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: SafetyA4Colors.background,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
               ),
-            ),
-            Expanded(
               child: _isLoading
                   ? _buildPlansSkeleton()
                   : _error != null
                       ? Center(
                           child: Padding(
                             padding: EdgeInsets.all(20.w),
-                            child: Text(
-                              _error!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.red.shade700,
-                                fontSize: 13.sp,
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _error!,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: SafetyA4Colors.danger,
+                                    fontSize: 13.sp,
+                                  ),
+                                ),
+                                SizedBox(height: 10.h),
+                                TextButton(
+                                  onPressed: _loadPlans,
+                                  child: const Text('Retry'),
+                                ),
+                              ],
                             ),
                           ),
                         )
-                      : _plans.isEmpty
+                      : displayPlans.isEmpty
                           ? Center(
                               child: Text(
-                                context.l10n.safety_noPlansAvailable,
+                                'No plans available for this selection.',
                                 style: TextStyle(
-                                  color: Colors.grey.shade600,
+                                  color: SafetyA4Colors.textSecondary,
                                   fontSize: 13.sp,
                                 ),
                               ),
                             )
-                          : ListView(
-                              physics: const BouncingScrollPhysics(),
-                              padding:
-                                  EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
-                              children: [
-                                if (showCompare) ...[
-                                  _buildCompareCard(singlePlan, groupPlan),
+                          : RefreshIndicator(
+                              color: SafetyA4Colors.primary,
+                              onRefresh: _loadPlans,
+                              child: ListView(
+                                physics: const AlwaysScrollableScrollPhysics(
+                                  parent: BouncingScrollPhysics(),
+                                ),
+                                padding:
+                                    EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+                                children: [
+                                  _buildTrialBanner(),
                                   SizedBox(height: 12.h),
+                                  Text(
+                                    'CHOOSE A PLAN',
+                                    style: TextStyle(
+                                      fontFamily: FontFamily.interBold,
+                                      fontSize: 11.sp.clamp(10.5, 12.0),
+                                      letterSpacing: 0.6,
+                                      fontWeight: FontWeight.w700,
+                                      color: SafetyA4Colors.textSecondary,
+                                    ),
+                                  ),
+                                  SizedBox(height: 10.h),
+                                  ...displayPlans.asMap().entries.map((entry) {
+                                    final isLast =
+                                        entry.key == displayPlans.length - 1;
+                                    return Padding(
+                                      padding: EdgeInsets.only(
+                                          bottom: isLast ? 0 : 12.h),
+                                      child: _buildPlanCard(entry.value),
+                                    );
+                                  }),
                                 ],
-                                ..._plans.asMap().entries.map((entry) {
-                                  final isLast =
-                                      entry.key == _plans.length - 1;
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                        bottom: isLast ? 0 : 12.h),
-                                    child: _buildPlanCard(entry.value),
-                                  );
-                                }),
-                              ],
+                              ),
                             ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPurpleHeader(BuildContext context) {
+    final isRoute = _featureType == 'safe_route';
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+            child: Row(
+              children: [
+                _headerGlassButton(
+                  icon: Icons.arrow_back_rounded,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    'Plans',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                _headerGlassButton(
+                  icon: Icons.help_outline_rounded,
+                  onTap: _showHelpSheet,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 16.h),
+            child: Row(
+              children: [
+                Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(13.r),
+                  ),
+                  child: Icon(
+                    isRoute ? Icons.alt_route_rounded : Icons.shield_rounded,
+                    color: Colors.white,
+                    size: 23.sp,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isRoute
+                            ? context.l10n.safeRoute_title
+                            : context.l10n.safeZone_title,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        isRoute
+                            ? 'Alert when someone goes off the route'
+                            : 'Get alerts when someone leaves a zone',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interRegular,
+                          fontSize: 12.sp,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // 2 Tabs: Safe Zone | Safe Route
+          Row(
+            children: [
+              _headerTab(
+                label: context.l10n.safeZone_title,
+                selected: _featureType == 'safe_zone',
+                onTap: () {
+                  if (_featureType != 'safe_zone') {
+                    setState(() => _featureType = 'safe_zone');
+                    _loadPlans();
+                  }
+                },
+              ),
+              _headerTab(
+                label: context.l10n.safeRoute_title,
+                selected: _featureType == 'safe_route',
+                onTap: () {
+                  if (_featureType != 'safe_route') {
+                    setState(() => _featureType = 'safe_route');
+                    _loadPlans();
+                  }
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerGlassButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(11.r),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11.r),
+        child: SizedBox(
+          width: 36.w,
+          height: 36.w,
+          child: Icon(icon, color: Colors.white, size: 19.sp),
+        ),
+      ),
+    );
+  }
+
+  Widget _headerTab({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 10.h),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily:
+                      selected ? FontFamily.interBold : FontFamily.interMedium,
+                  fontSize: 13.5.sp,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.70),
+                ),
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 3.h,
+              margin: EdgeInsets.symmetric(horizontal: 20.w),
+              decoration: BoxDecoration(
+                color: selected ? Colors.white : Colors.transparent,
+                borderRadius: BorderRadius.circular(3.r),
+              ),
             ),
           ],
         ),
@@ -214,36 +473,34 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final placeholderSingle = SafePlanModel(
       id: 0,
       name: 'Safe Zone Single Plan',
-      description: 'Real-time boundary alerts and live tracking protection.',
+      description: 'Just for 1 person',
       featureType: _featureType,
       planType: 'single',
-      billingInterval: 'monthly',
+      billingInterval: 'month',
       durationMonths: 1,
-      pricePerMember: 199,
+      pricePerMember: 99,
       currency: 'INR',
       minMembers: 1,
       features: const [
-        'Unlimited safe zones & instant alerts',
-        'Live location tracking & history',
-        '24/7 priority safety notifications',
+        'Circle & polygon zones',
+        'Exit / entry alerts',
       ],
     );
     final placeholderGroup = SafePlanModel(
       id: 1,
       name: 'Safe Zone Group Plan',
-      description: 'Protect your entire family or team with shared alerts.',
+      description: 'Family, staff, team • 2–50',
       featureType: _featureType,
       planType: 'group',
-      billingInterval: 'monthly',
+      billingInterval: 'month',
       durationMonths: 1,
-      pricePerMember: 149,
+      pricePerMember: 79,
       currency: 'INR',
       minMembers: 2,
-      maxMembers: 10,
+      maxMembers: 50,
       features: const [
-        'Group monitoring & member management',
-        'Instant zone entry & exit notifications',
-        'Shared live safety dashboard',
+        'Admin live view',
+        'Instant group alerts',
       ],
     );
 
@@ -251,404 +508,11 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       enabled: true,
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
         children: [
           _buildPlanCard(placeholderSingle),
           SizedBox(height: 12.h),
           _buildPlanCard(placeholderGroup),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureToggle() {
-    return Container(
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: SafeColors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _segmentPill(
-              label: context.l10n.safeZone_title,
-              icon: Icons.shield_outlined,
-              selected: _featureType == 'safe_zone',
-              onTap: () {
-                if (_featureType != 'safe_zone') {
-                  setState(() => _featureType = 'safe_zone');
-                  _loadPlans();
-                }
-              },
-            ),
-          ),
-          SizedBox(width: 4.w),
-          Expanded(
-            child: _segmentPill(
-              label: context.l10n.safeRoute_title,
-              icon: Icons.alt_route_rounded,
-              selected: _featureType == 'safe_route',
-              onTap: () {
-                if (_featureType != 'safe_route') {
-                  setState(() => _featureType = 'safe_route');
-                  _loadPlans();
-                }
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _segmentPill({
-    required String label,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(vertical: 9.h),
-        decoration: BoxDecoration(
-          color: selected ? SafeColors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 15.sp,
-              color: selected ? Colors.white : const Color(0xFF5E5A73),
-            ),
-            SizedBox(width: 6.w),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : const Color(0xFF17142B),
-                fontFamily: FontFamily.interSemiBold,
-                fontWeight: FontWeight.w600,
-                fontSize: 12.5.sp,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlanTypeToggle() {
-    return Row(
-      children: [
-        Expanded(
-          child: _filterChip(
-            label: context.l10n.safety_compareAll,
-            selected: _planType == 'all',
-            onTap: () {
-              if (_planType != 'all') {
-                setState(() => _planType = 'all');
-                _loadPlans();
-              }
-            },
-          ),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          child: _filterChip(
-            label: context.l10n.safeRoute_singleUser,
-            selected: _planType == 'single',
-            onTap: () {
-              if (_planType != 'single') {
-                setState(() => _planType = 'single');
-                _loadPlans();
-              }
-            },
-          ),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          child: _filterChip(
-            label: context.l10n.safety_groupPlan,
-            selected: _planType == 'group',
-            onTap: () {
-              if (_planType != 'group') {
-                setState(() => _planType = 'group');
-                _loadPlans();
-              }
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _filterChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 8.h),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFEFEAFD) : Colors.white,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(
-            color: selected ? SafeColors.primary : SafeColors.border,
-          ),
-        ),
-        child: Center(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: selected ? SafeColors.primary : const Color(0xFF5E5A73),
-              fontFamily: FontFamily.interSemiBold,
-              fontWeight: FontWeight.w600,
-              fontSize: 11.5.sp,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCompareCard(SafePlanModel single, SafePlanModel group) {
-    final isRoute = _featureType == 'safe_route';
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: const Color(0xFFE7E2F4)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF17142B).withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _compareRow(
-            label: context.l10n.safety_compareFeature,
-            singleVal: context.l10n.safeRoute_single,
-            groupVal: context.l10n.safeRoute_group,
-            isHeader: true,
-          ),
-          const Divider(height: 14, color: Color(0xFFF1EFF7)),
-          _compareRow(
-            label: context.l10n.safety_compareMembers,
-            singleVal: '${single.minMembers}',
-            groupVal: '${group.minMembers}+',
-          ),
-          const Divider(height: 14, color: Color(0xFFF1EFF7)),
-          _compareRow(
-            label: isRoute
-                ? context.l10n.safety_compareSafeRoutes
-                : context.l10n.safety_compareSafeZones,
-            singleVal: context.l10n.safety_comparePersonal,
-            groupVal: context.l10n.safety_compareGroupWide,
-          ),
-          const Divider(height: 14, color: Color(0xFFF1EFF7)),
-          _compareRow(
-            label: isRoute
-                ? context.l10n.safety_compareDeviationAlerts
-                : context.l10n.safety_compareEntryExitAlerts,
-            singleCheck: true,
-            groupCheck: true,
-          ),
-          const Divider(height: 14, color: Color(0xFFF1EFF7)),
-          _compareRow(
-            label: context.l10n.safety_compareAdminLiveView,
-            singleCheck: false,
-            groupCheck: true,
-          ),
-          const Divider(height: 14, color: Color(0xFFF1EFF7)),
-          _compareRow(
-            label:
-                context.l10n.safety_comparePriceInterval(single.billingInterval),
-            singleVal:
-                '${single.currency} ${single.pricePerMember.toStringAsFixed(0)}',
-            groupVal: context.l10n.safety_perSeatPrice(
-                '${group.currency} ${group.pricePerMember.toStringAsFixed(0)}'),
-            boldValues: true,
-          ),
-          SizedBox(height: 14.h),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openPlanDetails(single),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF17142B),
-                    side: const BorderSide(color: Color(0xFFE7E2F4)),
-                    minimumSize: Size(0, 44.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.safety_getSingle,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _openPlanDetails(group),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: SafeColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    minimumSize: Size(0, 44.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.safety_getGroup,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _compareRow({
-    required String label,
-    String? singleVal,
-    String? groupVal,
-    bool? singleCheck,
-    bool? groupCheck,
-    bool isHeader = false,
-    bool boldValues = false,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 5,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontFamily:
-                  isHeader ? FontFamily.interSemiBold : FontFamily.interRegular,
-              fontWeight: isHeader ? FontWeight.w600 : FontWeight.w500,
-              color:
-                  isHeader ? const Color(0xFF5E5A73) : const Color(0xFF17142B),
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: Center(
-            child: singleCheck != null
-                ? Icon(
-                    singleCheck ? Icons.check_rounded : Icons.remove_rounded,
-                    size: 16.sp,
-                    color: singleCheck
-                        ? const Color(0xFF17142B)
-                        : Colors.grey.shade400,
-                  )
-                : Text(
-                    singleVal ?? '',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: boldValues || isHeader
-                          ? FontFamily.interBold
-                          : FontFamily.interSemiBold,
-                      fontWeight:
-                          boldValues || isHeader ? FontWeight.w700 : FontWeight.w600,
-                      color: isHeader
-                          ? const Color(0xFF5E5A73)
-                          : const Color(0xFF17142B),
-                    ),
-                  ),
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: Center(
-            child: groupCheck != null
-                ? Icon(
-                    groupCheck ? Icons.check_rounded : Icons.remove_rounded,
-                    size: 16.sp,
-                    color: groupCheck
-                        ? SafeColors.primary
-                        : Colors.grey.shade400,
-                  )
-                : Text(
-                    groupVal ?? '',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                      color: isHeader || boldValues
-                          ? SafeColors.primary
-                          : const Color(0xFF17142B),
-                    ),
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSeatSelector() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: SafeColors.border),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            context.l10n.safety_groupMembersSeats,
-            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600),
-          ),
-          Row(
-            children: [
-              IconButton(
-                onPressed: _seats > 2 ? () => setState(() => _seats--) : null,
-                icon: const Icon(Icons.remove_circle_outline),
-              ),
-              Text(
-                '$_seats',
-                style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.bold),
-              ),
-              IconButton(
-                onPressed: () => setState(() => _seats++),
-                icon: const Icon(Icons.add_circle_outline),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -673,7 +537,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         padding: EdgeInsets.all(12.w),
         decoration: BoxDecoration(
           color: isActive ? const Color(0xFFDCFCE7) : Colors.grey.shade200,
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(14.r),
         ),
         child: Row(
           children: [
@@ -724,505 +588,1385 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       );
     }
 
-    return Center(
-      child: TextButton.icon(
-        onPressed: _isStartingTrial ? null : _startFreeTrial,
-        icon: const Icon(Icons.verified_outlined, size: 16),
-        label: Text(
-          _isStartingTrial
-              ? context.l10n.safety_activatingTrial
-              : context.l10n.safety_sevenDayFreeTrialCta,
-          style: TextStyle(
-            fontSize: 12.5.sp,
-            fontFamily: FontFamily.interSemiBold,
-            fontWeight: FontWeight.w600,
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: SafetyA4Colors.primarySoft,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: SafetyA4Colors.plansBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.verified_outlined,
+            size: 18.sp,
+            color: SafetyA4Colors.primary,
           ),
-        ),
-        style: TextButton.styleFrom(
-          foregroundColor: SafeColors.primary,
-          minimumSize: const Size(44, 40),
-        ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              context.l10n.safety_sevenDayFreeTrialCta,
+              style: TextStyle(
+                fontFamily: FontFamily.interSemiBold,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                color: SafetyA4Colors.primaryDark,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _isStartingTrial ? null : _startFreeTrial,
+            style: TextButton.styleFrom(
+              backgroundColor: SafetyA4Colors.primary,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+            ),
+            child: Text(
+              _isStartingTrial ? '...' : 'Start',
+              style: TextStyle(
+                fontFamily: FontFamily.interBold,
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildPlanCard(SafePlanModel plan) {
-    final seats = plan.planType == 'single' ? 1 : _seats;
-    final total = (plan.pricePerMember * seats).toStringAsFixed(2);
     final isGroup = plan.planType == 'group';
+    final prefix = _formatCurrencyPrefix(plan.currency);
+    final priceText = '$prefix${plan.pricePerMember.toStringAsFixed(0)}';
+    final periodText =
+        isGroup ? '/member/${plan.billingInterval}' : '/${plan.billingInterval}';
+    final defaultFeatures = _featureType == 'safe_route'
+        ? (isGroup
+            ? const ['Admin live view', 'Off-route group alerts']
+            : const ['Start → destination route', 'Off-route alerts'])
+        : (isGroup
+            ? const ['Admin live view', 'Group zone alerts']
+            : const ['Circle & polygon zones', 'Exit / entry alerts']);
+    final bullets =
+        plan.features.isNotEmpty ? plan.features.take(3).toList() : defaultFeatures;
 
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(
-          color: isGroup
-              ? SafeColors.primary.withValues(alpha: 0.28)
-              : SafeColors.border,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF17142B).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openPlanDetails(plan),
+        borderRadius: BorderRadius.circular(20.r),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20.r),
+                border: Border.all(
                   color: isGroup
-                      ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFEDE9FE),
-                  borderRadius: BorderRadius.circular(20.r),
+                      ? SafetyA4Colors.primary.withValues(alpha: 0.45)
+                      : SafetyA4Colors.border,
+                  width: isGroup ? 1.5 : 1,
                 ),
-                child: Text(
-                  isGroup
-                      ? context.l10n.safety_groupPlanCaps
-                      : context.l10n.safety_singleUserCaps,
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.bold,
-                    color: isGroup
-                        ? const Color(0xFF0F7B4A)
-                        : SafeColors.primary,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF17142B).withValues(alpha: 0.05),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
-                ),
+                ],
               ),
-              const Spacer(),
-              Text(
-                '${plan.currency} $total',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontFamily: FontFamily.interBold,
-                  fontWeight: FontWeight.w800,
-                  color: SafeColors.primary,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            plan.name,
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontFamily: FontFamily.interBold,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF17142B),
-            ),
-          ),
-          if (plan.description != null) ...[
-            SizedBox(height: 4.h),
-            Text(
-              plan.description!,
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF5E5A73)),
-            ),
-          ],
-          if (plan.features.isNotEmpty) ...[
-            SizedBox(height: 10.h),
-            Wrap(
-              spacing: 6.w,
-              runSpacing: 6.h,
-              children: plan.features
-                  .take(3)
-                  .map(
-                    (f) => Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: SafeColors.bg,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Text(
-                        f,
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          fontFamily: FontFamily.interMedium,
-                          color: const Color(0xFF17142B),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 38.w,
+                        height: 38.w,
+                        decoration: BoxDecoration(
+                          color: SafetyA4Colors.primarySoft,
+                          borderRadius: BorderRadius.circular(11.r),
+                        ),
+                        child: Icon(
+                          isGroup
+                              ? Icons.groups_rounded
+                              : Icons.person_rounded,
+                          color: SafetyA4Colors.primary,
+                          size: 20.sp,
                         ),
                       ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isGroup ? 'Group' : 'Single',
+                              style: TextStyle(
+                                fontFamily: FontFamily.interBold,
+                                fontSize: 15.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: SafetyA4Colors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              isGroup
+                                  ? 'Family, staff, team • ${plan.minMembers}–${plan.maxMembers ?? 50}'
+                                  : 'Just for 1 person',
+                              style: TextStyle(
+                                fontFamily: FontFamily.interRegular,
+                                fontSize: 11.5.sp,
+                                color: SafetyA4Colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        priceText,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 22.sp,
+                          fontWeight: FontWeight.w800,
+                          color: SafetyA4Colors.primary,
+                        ),
+                      ),
+                      SizedBox(width: 3.w),
+                      Text(
+                        periodText,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interMedium,
+                          fontSize: 12.sp,
+                          color: SafetyA4Colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10.h),
+                  ...bullets.map(
+                    (f) => Padding(
+                      padding: EdgeInsets.only(bottom: 5.h),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.check_rounded,
+                            size: 15.sp,
+                            color: SafetyA4Colors.success,
+                          ),
+                          SizedBox(width: 6.w),
+                          Expanded(
+                            child: Text(
+                              f,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interMedium,
+                                fontSize: 12.sp,
+                                color: SafetyA4Colors.textBody,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  )
-                  .toList(),
+                  ),
+                  SizedBox(height: 10.h),
+                  Row(
+                    children: [
+                      Text(
+                        'View plan',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: SafetyA4Colors.textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        width: 32.w,
+                        height: 32.w,
+                        decoration: const BoxDecoration(
+                          color: SafetyA4Colors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 16.sp,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ],
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openPlanDetails(plan),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: SafeColors.primary,
-                    side: const BorderSide(color: Color(0xFFE7E2F4)),
-                    minimumSize: Size(0, 42.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
+            if (isGroup)
+              Positioned(
+                top: -10.h,
+                right: 16.w,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B),
+                    borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    context.l10n.safety_viewDetails,
+                    'Best for teams',
                     style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interSemiBold,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _openOrderSummary(plan),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: SafeColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    minimumSize: Size(0, 42.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.safety_selectPlan,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
                       fontFamily: FontFamily.interBold,
+                      fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
+                      color: Colors.white,
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Screen 2 (UI-only detail tabs): Features | How it works | FAQ.
+/// Full-Screen Plan Detail: Purple hero + Members/Pick-from-chats (for Group) + Pick Duration + Continue.
 class _SafePlanDetailScreen extends StatefulWidget {
-  final SafePlanModel plan;
+  final SafePlanModel initialPlan;
+  final List<SafePlanModel> allFeaturePlans;
+  final int initialSeats;
 
-  const _SafePlanDetailScreen({required this.plan});
+  const _SafePlanDetailScreen({
+    required this.initialPlan,
+    required this.allFeaturePlans,
+    required this.initialSeats,
+  });
 
   @override
   State<_SafePlanDetailScreen> createState() => _SafePlanDetailScreenState();
 }
 
 class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
-  int _tabIndex = 0; // 0: Features, 1: How it works, 2: FAQ
+  late SafePlanModel _selectedPlan;
+  late int _seats;
+  List<SafeTargetMemberModel> _pickedMembers = [];
+  int? _pickedGroupId;
+
+  List<SafePlanModel> get _durationOptions {
+    final matching = widget.allFeaturePlans
+        .where((p) => p.planType == widget.initialPlan.planType)
+        .toList();
+    if (matching.isEmpty) return [widget.initialPlan];
+    matching.sort((a, b) => a.durationMonths.compareTo(b.durationMonths));
+    return matching;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPlan = widget.initialPlan;
+    _seats = widget.initialSeats;
+  }
+
+  Future<void> _openPickMembers() async {
+    final res = await Get.to<
+        ({List<SafeTargetMemberModel> members, int? groupId})>(
+      () => _SafePickMembersScreen(
+        initialSelectedIds: _pickedMembers.map((m) => m.userId).toSet(),
+        seats: _seats,
+      ),
+    );
+    if (res != null && mounted) {
+      setState(() {
+        _pickedMembers = res.members;
+        _pickedGroupId = res.groupId;
+        if (_pickedMembers.isNotEmpty) {
+          final maxSeats = _selectedPlan.maxMembers ?? 50;
+          _seats = _pickedMembers.length
+              .clamp(_selectedPlan.minMembers, maxSeats);
+        }
+      });
+    }
+  }
+
+  Future<void> _continueToPay() async {
+    final result = await Get.to<bool>(
+      () => SafeOrderSummaryScreen(
+        plan: _selectedPlan,
+        initialSeats: _selectedPlan.planType == 'single' ? 1 : _seats,
+        groupId: _pickedGroupId,
+        skipSeatsStep: true,
+      ),
+    );
+    if (result == true && mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  String _durationLabel(SafePlanModel p) {
+    if (p.durationMonths == 1) return 'Monthly';
+    if (p.durationMonths == 3) return 'Quarterly';
+    if (p.durationMonths == 6) return 'Half-Yearly';
+    if (p.durationMonths >= 12) return 'Yearly';
+    return '${p.durationMonths} Months';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.plan;
+    final p = _selectedPlan;
     final isRoute = p.featureType == 'safe_route';
     final isGroup = p.planType == 'group';
+    final prefix = _formatCurrencyPrefix(p.currency);
+    final effectiveSeats = isGroup ? _seats : 1;
+    final total = p.pricePerMember * effectiveSeats;
+    final durations = _durationOptions;
+    final monthlyBaseline = durations.first.pricePerMember;
 
     return Scaffold(
-      backgroundColor: SafeColors.bg,
-      appBar: SafeAppBar(
-        title: p.name,
-        subtitle:
-            '${isGroup ? context.l10n.safety_perSeatPrice('${p.currency} ${p.pricePerMember.toStringAsFixed(0)}') : '${p.currency} ${p.pricePerMember.toStringAsFixed(0)}'}/${p.billingInterval}',
-        onBack: () => Navigator.of(context).pop(false),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-              child: Row(
+      backgroundColor: SafetyA4Colors.primary,
+      body: Column(
+        children: [
+          // Purple Hero Header
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 18.h),
+              child: Column(
                 children: [
-                  _tabChip(context.l10n.safety_tabFeatures, 0),
-                  SizedBox(width: 8.w),
-                  _tabChip(context.l10n.safety_tabHowItWorks, 1),
-                  SizedBox(width: 8.w),
-                  _tabChip(context.l10n.safety_tabFaq, 2),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(16.w),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF6B4DFF), Color(0xFF5338EE)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18.r),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44.w,
-                          height: 44.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          child: Icon(
-                            isRoute
-                                ? Icons.alt_route_rounded
-                                : Icons.shield_outlined,
-                            color: Colors.white,
-                            size: 22.sp,
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                p.name,
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontFamily: FontFamily.interBold,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              if (p.description != null &&
-                                  p.description!.isNotEmpty) ...[
-                                SizedBox(height: 3.h),
-                                Text(
-                                  p.description!,
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 14.h),
-                  if (_tabIndex == 0) _buildFeaturesCard(p),
-                  if (_tabIndex == 1) _buildHowItWorksCard(isRoute),
-                  if (_tabIndex == 2) _buildFaqCard(isGroup),
-                ],
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE7E2F4))),
-              ),
-              child: Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+                  Row(
                     children: [
-                      Text(
-                        '${p.currency} ${p.pricePerMember.toStringAsFixed(0)}',
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontFamily: FontFamily.interBold,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF17142B),
+                      _glassCircleBtn(
+                        icon: Icons.close_rounded,
+                        onTap: () => Navigator.of(context).pop(false),
+                      ),
+                      Expanded(
+                        child: Text(
+                          isRoute
+                              ? context.l10n.safeRoute_title
+                              : context.l10n.safeZone_title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
-                      Text(
-                        isGroup
-                            ? context.l10n.safety_perSeatPlusGst
-                            : context.l10n.safety_plusGst,
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          color: const Color(0xFF5E5A73),
+                      _glassCircleBtn(
+                        icon: Icons.help_outline_rounded,
+                        onTap: () => SafeFeedbackDialog.showSuccess(
+                          p.name,
+                          p.description ??
+                              (isGroup
+                                  ? 'Protect your group members under one unified plan.'
+                                  : 'Real-time safety alerts and tracking for 1 person.'),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(width: 14.w),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48.h.clamp(46.0, 52.0),
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: SafeColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24.r),
-                          ),
+                  SizedBox(height: 14.h),
+                  Container(
+                    width: 52.w,
+                    height: 52.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: Icon(
+                      isRoute
+                          ? Icons.alt_route_rounded
+                          : Icons.shield_rounded,
+                      color: Colors.white,
+                      size: 26.sp,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  Text(
+                    '${isRoute ? 'Safe Route' : 'Safe Zone'} · ${isGroup ? 'Group' : 'Single'}',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    isGroup
+                        ? 'One plan, everyone protected'
+                        : (isRoute
+                            ? 'Alert when someone goes off the route'
+                            : 'Get alerts when someone leaves a zone'),
+                    style: TextStyle(
+                      fontFamily: FontFamily.interRegular,
+                      fontSize: 12.sp,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        '$prefix${total.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 30.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
                         ),
-                        child: Text(
-                          context.l10n.safety_buyNow,
-                          style: TextStyle(
-                            fontSize: 14.5.sp,
-                            fontFamily: FontFamily.interBold,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      ),
+                      Text(
+                        '/${p.billingInterval}',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interMedium,
+                          fontSize: 13.sp,
+                          color: Colors.white.withValues(alpha: 0.85),
                         ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 6.h),
+                  Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20.r),
+                    ),
+                    child: Text(
+                      isGroup
+                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats'
+                          : '1 person · cancel anytime',
+                      style: TextStyle(
+                        fontFamily: FontFamily.interSemiBold,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _tabChip(String label, int idx) {
-    final active = _tabIndex == idx;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _tabIndex = idx),
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 9.h),
-          decoration: BoxDecoration(
-            color: active ? const Color(0xFFEFEAFD) : Colors.white,
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(
-              color: active ? SafeColors.primary : const Color(0xFFE7E2F4),
-            ),
           ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontFamily: FontFamily.interSemiBold,
-                fontWeight: FontWeight.w600,
-                color: active ? SafeColors.primary : const Color(0xFF5E5A73),
+
+          // White Rounded Sheet
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: SafetyA4Colors.background,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
+              ),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
+                      children: [
+                        if (isGroup) ...[
+                          _buildMembersCard(p),
+                          SizedBox(height: 14.h),
+                        ] else ...[
+                          _buildFeaturesChecklistCard(p, isRoute),
+                          SizedBox(height: 14.h),
+                        ],
+                        Text(
+                          'PICK DURATION',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 11.sp.clamp(10.5, 12.0),
+                            letterSpacing: 0.5,
+                            fontWeight: FontWeight.w700,
+                            color: SafetyA4Colors.textSecondary,
+                          ),
+                        ),
+                        SizedBox(height: 8.h),
+                        Row(
+                          children: durations.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final dPlan = entry.value;
+                            final selected = dPlan.id == _selectedPlan.id;
+                            final isPopular = durations.length > 1 &&
+                                idx == durations.length - 1;
+                            final expectedTotal =
+                                monthlyBaseline * dPlan.durationMonths;
+                            final savePct = expectedTotal > 0 &&
+                                    dPlan.pricePerMember < expectedTotal
+                                ? (((expectedTotal - dPlan.pricePerMember) /
+                                            expectedTotal) *
+                                        100)
+                                    .round()
+                                : 0;
+
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: idx < durations.length - 1 ? 8.w : 0,
+                                ),
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _selectedPlan = dPlan),
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 180),
+                                        width: double.infinity,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10.w,
+                                          vertical: 12.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? SafetyA4Colors.primary
+                                              : Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(14.r),
+                                          border: Border.all(
+                                            color: selected
+                                                ? SafetyA4Colors.primary
+                                                : SafetyA4Colors.border,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              _durationLabel(dPlan),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    FontFamily.interMedium,
+                                                fontSize: 11.sp,
+                                                color: selected
+                                                    ? Colors.white
+                                                        .withValues(alpha: 0.85)
+                                                    : SafetyA4Colors
+                                                        .textSecondary,
+                                              ),
+                                            ),
+                                            SizedBox(height: 4.h),
+                                            Text(
+                                              '$prefix${dPlan.pricePerMember.toStringAsFixed(0)}',
+                                              style: TextStyle(
+                                                fontFamily: FontFamily.interBold,
+                                                fontSize: 16.sp,
+                                                fontWeight: FontWeight.w800,
+                                                color: selected
+                                                    ? Colors.white
+                                                    : SafetyA4Colors.textPrimary,
+                                              ),
+                                            ),
+                                            SizedBox(height: 2.h),
+                                            Text(
+                                              savePct > 0
+                                                  ? 'Save $savePct%'
+                                                  : (isGroup
+                                                      ? 'per member'
+                                                      : 'for 1 person'),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    FontFamily.interSemiBold,
+                                                fontSize: 10.sp,
+                                                color: selected
+                                                    ? Colors.white
+                                                        .withValues(alpha: 0.85)
+                                                    : (savePct > 0
+                                                        ? SafetyA4Colors.success
+                                                        : SafetyA4Colors
+                                                            .textSecondary),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (isPopular)
+                                        Positioned(
+                                          top: -9.h,
+                                          right: 8.w,
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 7.w,
+                                              vertical: 2.h,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF59E0B),
+                                              borderRadius:
+                                                  BorderRadius.circular(10.r),
+                                            ),
+                                            child: Text(
+                                              'Popular',
+                                              style: TextStyle(
+                                                fontFamily: FontFamily.interBold,
+                                                fontSize: 9.sp,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Sticky Bottom CTA Bar
+                  Container(
+                    padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        top: BorderSide(color: SafetyA4Colors.border),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '$prefix${total.toStringAsFixed(0)}',
+                                  style: TextStyle(
+                                    fontFamily: FontFamily.interBold,
+                                    fontSize: 19.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: SafetyA4Colors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  isGroup
+                                      ? '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}'
+                                      : 'Single · ${_durationLabel(p)}',
+                                  style: TextStyle(
+                                    fontFamily: FontFamily.interMedium,
+                                    fontSize: 11.sp,
+                                    color: SafetyA4Colors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: _continueToPay,
+                            icon: const SizedBox.shrink(),
+                            label: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Continue',
+                                  style: TextStyle(
+                                    fontFamily: FontFamily.interBold,
+                                    fontSize: 13.5.sp,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(width: 6.w),
+                                Icon(Icons.arrow_forward_rounded, size: 17.sp),
+                              ],
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: SafetyA4Colors.primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 22.w,
+                                vertical: 13.h,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14.r),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _glassCircleBtn({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(11.r),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11.r),
+        child: SizedBox(
+          width: 36.w,
+          height: 36.w,
+          child: Icon(icon, color: Colors.white, size: 19.sp),
         ),
       ),
     );
   }
 
-  Widget _buildFeaturesCard(SafePlanModel p) {
-    final list = p.features.isNotEmpty
-        ? p.features
-        : [
-            context.l10n.safety_defaultFeatureMonitoring,
-            context.l10n.safety_defaultFeatureAlerts,
-          ];
+  Widget _buildMembersCard(SafePlanModel p) {
+    final maxSeats = p.maxMembers ?? 50;
+    final avatarColors = [
+      SafetyA4Colors.primary,
+      SafetyA4Colors.success,
+      const Color(0xFFF59E0B),
+      SafetyA4Colors.danger,
+      SafetyA4Colors.routeBlue,
+    ];
+    final displayCount = _pickedMembers.isNotEmpty
+        ? _pickedMembers.length.clamp(1, 5)
+        : _seats.clamp(1, 5);
+
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE7E2F4)),
+        border: Border.all(color: SafetyA4Colors.border),
       ),
       child: Column(
-        children: list
-            .map(
-              (f) => Padding(
-                padding: EdgeInsets.symmetric(vertical: 6.h),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 22.w,
-                      height: 22.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE3F4EB),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 14.sp,
-                        color: const Color(0xFF0F7B4A),
-                      ),
+        children: [
+          Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Members',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.textPrimary,
                     ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Text(
-                        f,
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontFamily: FontFamily.interMedium,
-                          color: const Color(0xFF17142B),
-                        ),
-                      ),
+                  ),
+                  SizedBox(height: 6.h),
+                  SizedBox(
+                    height: 26.w,
+                    width: (displayCount * 18.0 + 12).w,
+                    child: Stack(
+                      children: List.generate(displayCount, (i) {
+                        final label = _pickedMembers.isNotEmpty &&
+                                i < _pickedMembers.length
+                            ? _pickedMembers[i].name.trim().isNotEmpty
+                                ? _pickedMembers[i].name.trim()[0].toUpperCase()
+                                : 'M'
+                            : '${i + 1}';
+                        return Positioned(
+                          left: (i * 18).w,
+                          child: Container(
+                            width: 26.w,
+                            height: 26.w,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: avatarColors[i % avatarColors.length],
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white, width: 1.5),
+                            ),
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interBold,
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            )
-            .toList(),
+              const Spacer(),
+              Row(
+                children: [
+                  _stepperBtn(
+                    icon: Icons.remove_rounded,
+                    enabled: _seats > p.minMembers,
+                    onTap: () => setState(() => _seats--),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w),
+                    child: Text(
+                      '$_seats',
+                      style: TextStyle(
+                        fontFamily: FontFamily.interBold,
+                        fontSize: 17.sp,
+                        fontWeight: FontWeight.w800,
+                        color: SafetyA4Colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  _stepperBtn(
+                    icon: Icons.add_rounded,
+                    enabled: _seats < maxSeats,
+                    onTap: () => setState(() => _seats++),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Divider(height: 18, color: SafetyA4Colors.divider),
+          InkWell(
+            onTap: _openPickMembers,
+            borderRadius: BorderRadius.circular(10.r),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.h),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.group_add_outlined,
+                    size: 16.sp,
+                    color: SafetyA4Colors.primary,
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    _pickedMembers.isNotEmpty
+                        ? '${_pickedMembers.length} members picked · Edit'
+                        : '+ Pick members from chats',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildHowItWorksCard(bool isRoute) {
-    final steps = isRoute
-        ? [
-            context.l10n.safety_howRoute1,
-            context.l10n.safety_howRoute2,
-            context.l10n.safety_howRoute3,
-          ]
-        : [
-            context.l10n.safety_howZone1,
-            context.l10n.safety_howRoute2,
-            context.l10n.safety_howZone3,
-          ];
-    return _infoListCard(steps);
+  Widget _stepperBtn({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: enabled ? SafetyA4Colors.primarySoft : SafetyA4Colors.background,
+      borderRadius: BorderRadius.circular(10.r),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(10.r),
+        child: SizedBox(
+          width: 32.w,
+          height: 32.w,
+          child: Icon(
+            icon,
+            size: 18.sp,
+            color: enabled
+                ? SafetyA4Colors.primaryDark
+                : SafetyA4Colors.chevronMuted,
+          ),
+        ),
+      ),
+    );
   }
 
-  Widget _buildFaqCard(bool isGroup) {
-    final faqs = [
-      if (isGroup)
-        context.l10n.safety_faqGroupSeats
-      else
-        context.l10n.safety_faqSinglePlan,
-      context.l10n.safety_faqTaxes,
-    ];
-    return _infoListCard(faqs);
-  }
+  Widget _buildFeaturesChecklistCard(SafePlanModel p, bool isRoute) {
+    final items = p.features.isNotEmpty
+        ? p.features
+        : (isRoute
+            ? const [
+                'Start → destination route',
+                'Off-route alerts',
+                'Live trip view',
+              ]
+            : const [
+                'Circle & polygon zones',
+                'Exit / entry alerts',
+                'Schedules',
+              ]);
 
-  Widget _infoListCard(List<String> items) {
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE7E2F4)),
+        border: Border.all(color: SafetyA4Colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: items
-            .map(
-              (text) => Padding(
-                padding: EdgeInsets.symmetric(vertical: 6.h),
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    height: 1.4,
-                    fontFamily: FontFamily.interRegular,
-                    color: const Color(0xFF17142B),
+        children: items.map((f) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 5.h),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 16.sp,
+                  color: SafetyA4Colors.success,
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    f,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interMedium,
+                      fontSize: 12.5.sp,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
                   ),
                 ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+/// Pick members from groups screen matching the middle 3 mockups.
+class _SafePickMembersScreen extends StatefulWidget {
+  final Set<int> initialSelectedIds;
+  final int seats;
+
+  const _SafePickMembersScreen({
+    required this.initialSelectedIds,
+    required this.seats,
+  });
+
+  @override
+  State<_SafePickMembersScreen> createState() => _SafePickMembersScreenState();
+}
+
+class _SafePickMembersScreenState extends State<_SafePickMembersScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  bool _loading = true;
+  String? _error;
+  List<SafeTargetGroupModel> _groups = [];
+  List<SafeTargetMemberModel> _members = [];
+  late Set<int> _selectedIds;
+  final Set<int> _expandedGroupIds = {};
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIds = Set<int>.from(widget.initialSelectedIds);
+    _loadTargets();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadTargets() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await SafeModuleRepo.getMonitorTargets();
+      if (!mounted) return;
+      setState(() {
+        _groups = res.groups;
+        _members = res.members;
+        if (_groups.isNotEmpty) {
+          _expandedGroupIds.add(_groups.first.id);
+        }
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  List<SafeTargetMemberModel> _membersInGroup(int groupId) {
+    final q = _query.trim().toLowerCase();
+    return _members.where((m) {
+      final inGroup = m.groupId == groupId || m.groupIds.contains(groupId);
+      if (!inGroup) return false;
+      if (q.isEmpty) return true;
+      return m.name.toLowerCase().contains(q) ||
+          m.mobileNo.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedMembers =
+        _members.where((m) => _selectedIds.contains(m.userId)).toList();
+    final filteredGroups = _groups.where((g) {
+      final q = _query.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return g.groupName.toLowerCase().contains(q) ||
+          _membersInGroup(g.id).isNotEmpty;
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: SafetyA4Colors.background,
+      appBar: SafeAppBar(
+        title: 'Pick members',
+        subtitle: '${_selectedIds.length} of ${widget.seats} seats',
+        backgroundColor: SafetyA4Colors.background,
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: 'Search group or member',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: SafetyA4Colors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: SafetyA4Colors.border),
+                ),
               ),
-            )
-            .toList(),
+            ),
+          ),
+          if (selectedMembers.isNotEmpty)
+            SizedBox(
+              height: 40.h,
+              child: ListView.separated(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                scrollDirection: Axis.horizontal,
+                itemCount: selectedMembers.length,
+                separatorBuilder: (_, __) => SizedBox(width: 6.w),
+                itemBuilder: (_, i) {
+                  final m = selectedMembers[i];
+                  return InputChip(
+                    backgroundColor: SafetyA4Colors.primarySoft,
+                    side: const BorderSide(color: SafetyA4Colors.plansBorder),
+                    label: Text(
+                      m.name,
+                      style: TextStyle(
+                        fontFamily: FontFamily.interSemiBold,
+                        fontSize: 11.5.sp,
+                        color: SafetyA4Colors.primaryDark,
+                      ),
+                    ),
+                    onDeleted: () =>
+                        setState(() => _selectedIds.remove(m.userId)),
+                  );
+                },
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 6.h),
+            child: Text(
+              'YOUR GROUPS',
+              style: TextStyle(
+                fontFamily: FontFamily.interBold,
+                fontSize: 11.sp,
+                letterSpacing: 0.5,
+                color: SafetyA4Colors.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    child: const SafeTargetListSkeleton(),
+                  )
+                : _error != null
+                    ? Center(child: Text(_error!))
+                    : filteredGroups.isEmpty
+                        ? const Center(child: Text('No groups found.'))
+                        : ListView.separated(
+                            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
+                            itemCount: filteredGroups.length,
+                            separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                            itemBuilder: (_, idx) {
+                              final g = filteredGroups[idx];
+                              final groupMembers = _membersInGroup(g.id);
+                              final expanded =
+                                  _expandedGroupIds.contains(g.id);
+                              final selectedInGroup = groupMembers
+                                  .where((m) => _selectedIds.contains(m.userId))
+                                  .length;
+                              final allSelected = groupMembers.isNotEmpty &&
+                                  selectedInGroup == groupMembers.length;
+
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16.r),
+                                  border: Border.all(
+                                    color: selectedInGroup > 0
+                                        ? SafetyA4Colors.primary
+                                        : SafetyA4Colors.border,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    InkWell(
+                                      onTap: () => setState(() {
+                                        if (expanded) {
+                                          _expandedGroupIds.remove(g.id);
+                                        } else {
+                                          _expandedGroupIds.add(g.id);
+                                        }
+                                      }),
+                                      borderRadius: BorderRadius.circular(16.r),
+                                      child: Padding(
+                                        padding: EdgeInsets.all(12.w),
+                                        child: Row(
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 18,
+                                              backgroundColor:
+                                                  SafetyA4Colors.primarySoft,
+                                              child: Text(
+                                                g.groupName.isNotEmpty
+                                                    ? g.groupName[0]
+                                                        .toUpperCase()
+                                                    : 'G',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: SafetyA4Colors.primary,
+                                                ),
+                                              ),
+                                            ),
+                                            SizedBox(width: 10.w),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    g.groupName,
+                                                    style: TextStyle(
+                                                      fontFamily:
+                                                          FontFamily.interBold,
+                                                      fontSize: 13.5.sp,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: SafetyA4Colors
+                                                          .textPrimary,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    selectedInGroup > 0
+                                                        ? '${groupMembers.length} members · $selectedInGroup selected'
+                                                        : '${groupMembers.length} members',
+                                                    style: TextStyle(
+                                                      fontFamily: FontFamily
+                                                          .interRegular,
+                                                      fontSize: 11.5.sp,
+                                                      color: SafetyA4Colors
+                                                          .textSecondary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Icon(
+                                              expanded
+                                                  ? Icons
+                                                      .keyboard_arrow_up_rounded
+                                                  : Icons
+                                                      .keyboard_arrow_down_rounded,
+                                              color:
+                                                  SafetyA4Colors.textSecondary,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    if (expanded && groupMembers.isNotEmpty) ...[
+                                      const Divider(
+                                        height: 1,
+                                        color: SafetyA4Colors.divider,
+                                      ),
+                                      CheckboxListTile(
+                                        dense: true,
+                                        value: allSelected,
+                                        activeColor: SafetyA4Colors.primary,
+                                        title: Text(
+                                          'Select all ${groupMembers.length}',
+                                          style: TextStyle(
+                                            fontFamily: FontFamily.interBold,
+                                            fontSize: 12.sp,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        onChanged: (val) {
+                                          setState(() {
+                                            if (val == true) {
+                                              for (final m in groupMembers) {
+                                                _selectedIds.add(m.userId);
+                                              }
+                                            } else {
+                                              for (final m in groupMembers) {
+                                                _selectedIds.remove(m.userId);
+                                              }
+                                            }
+                                          });
+                                        },
+                                      ),
+                                      ...groupMembers.map((m) {
+                                        final checked =
+                                            _selectedIds.contains(m.userId);
+                                        return CheckboxListTile(
+                                          dense: true,
+                                          value: checked,
+                                          activeColor: SafetyA4Colors.primary,
+                                          secondary: CircleAvatar(
+                                            radius: 15,
+                                            backgroundColor:
+                                                SafetyA4Colors.primarySoft,
+                                            child: Text(
+                                              m.name.isNotEmpty
+                                                  ? m.name[0].toUpperCase()
+                                                  : 'M',
+                                              style: TextStyle(
+                                                fontSize: 11.sp,
+                                                fontWeight: FontWeight.w700,
+                                                color: SafetyA4Colors.primary,
+                                              ),
+                                            ),
+                                          ),
+                                          title: Text(
+                                            m.name,
+                                            style: TextStyle(
+                                              fontFamily:
+                                                  FontFamily.interSemiBold,
+                                              fontSize: 12.5.sp,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          subtitle: Text(
+                                            m.locationSharing
+                                                ? 'On FG Tracker'
+                                                : 'Private mode',
+                                            style: TextStyle(fontSize: 11.sp),
+                                          ),
+                                          onChanged: (val) {
+                                            setState(() {
+                                              if (val == true) {
+                                                _selectedIds.add(m.userId);
+                                              } else {
+                                                _selectedIds.remove(m.userId);
+                                              }
+                                            });
+                                          },
+                                        );
+                                      }),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+          child: SizedBox(
+            height: 48.h,
+            child: ElevatedButton(
+              onPressed: _selectedIds.isEmpty
+                  ? null
+                  : () {
+                      final picked = _members
+                          .where((m) => _selectedIds.contains(m.userId))
+                          .toList();
+                      final firstGroup = picked.isNotEmpty
+                          ? (picked.first.groupId != 0
+                              ? picked.first.groupId
+                              : (picked.first.groupIds.isNotEmpty
+                                  ? picked.first.groupIds.first
+                                  : null))
+                          : null;
+                      Navigator.of(context).pop((
+                        members: picked,
+                        groupId: firstGroup,
+                      ));
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SafetyA4Colors.primaryDark,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: const Color(0xFFE2E0EC),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+              ),
+              child: Text(
+                _selectedIds.isEmpty
+                    ? 'Select members'
+                    : 'Done · ${_selectedIds.length} selected',
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

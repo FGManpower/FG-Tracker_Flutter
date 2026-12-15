@@ -2129,6 +2129,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_accept => '接听';
 
   @override
+  String get call_addParticipantSubtitle => '选择联系人以切换为群组通话';
+
+  @override
+  String get call_addParticipantTitle => '添加到通话';
+
+  @override
+  String get call_addPerson => '添加成员';
+
+  @override
   String get call_allContacts => '所有联系人';
 
   @override
@@ -2160,6 +2169,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_callInformation => '通话信息';
+
+  @override
+  String get call_callLinkReady => '您的通话链接已就绪';
 
   @override
   String get call_callSummary => '通话摘要';
@@ -2249,6 +2261,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_contactsAccessTitle => '允许访问通讯录';
+
+  @override
+  String get call_copyCallLinkAction => '复制链接';
+
+  @override
+  String get call_createCallLinkSubtitle => '分享链接以便任何人加入此通话';
+
+  @override
+  String get call_createCallLinkTitle => '创建通话链接';
 
   @override
   String get call_decline => '拒绝';
@@ -2351,6 +2372,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get call_e2eeDialogBody => '此通话中的音频和视频在参与者之间通过 DTLS-SRTP 加密保护。';
+
+  @override
+  String get call_e2eeDialogTitle => '端到端加密';
+
+  @override
   String get call_earpiece => '听筒';
 
   @override
@@ -2399,6 +2426,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_failedTitle => '通话失败';
+
+  @override
+  String get call_feedbackSubmitted => '感谢您的反馈';
 
   @override
   String get call_goodConnection => '连接良好';
@@ -2512,6 +2542,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_invite => '邀请';
 
   @override
+  String call_inviteSelected(int count) {
+    return '添加 ($count)';
+  }
+
+  @override
   String get call_inviteToApp => '邀请加入 FG Tracker';
 
   @override
@@ -2522,6 +2557,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_join => '加入';
+
+  @override
+  String get call_joinCallLinkAction => '加入通话';
 
   @override
   String get call_joinOnAnswer => '接听后立即加入';
@@ -2611,6 +2649,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_noContactsMatch => '没有匹配的联系人';
+
+  @override
+  String get call_noContactsToAdd => '没有可添加的联系人';
 
   @override
   String get call_noGroupsFound => '未找到群组';
@@ -2747,12 +2788,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_poorConnectionTip => '网络连接较差。关闭摄像头可让声音更清晰。';
 
   @override
+  String get call_privacyTitle => '通话隐私';
+
+  @override
+  String get call_protectIpSubtitle => '通过 FG Tracker 服务器中继通话以隐藏您的 IP 地址';
+
+  @override
+  String get call_protectIpTitle => '在通话中保护 IP 地址';
+
+  @override
+  String get call_rateCallQuality => '通话质量如何？';
+
+  @override
   String get call_recentCalls => '最近通话';
 
   @override
   String call_remoteMuted(String name) {
     return '$name 已静音';
   }
+
+  @override
+  String get call_remoteOnHold => '通话保持中';
 
   @override
   String get call_resetZoom => '重置缩放';
@@ -2788,6 +2844,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_screenVisibleToOther => '对方可以看到您的屏幕';
+
+  @override
+  String get call_searchContactsHint => '搜索联系人';
 
   @override
   String get call_searchHint => '搜索联系人或群组';
@@ -2830,6 +2889,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get call_sessionConnectFailed => '连接通话会话失败';
 
   @override
+  String get call_shareCallLinkAction => '分享链接';
+
+  @override
   String get call_shareScreen => '共享屏幕';
 
   @override
@@ -2842,6 +2904,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_sharingYourScreen => '正在共享您的屏幕';
+
+  @override
+  String get call_silenceUnknownSubtitle => '将联系人和群组之外的来电静音';
+
+  @override
+  String get call_silenceUnknownTitle => '静音未知来电';
 
   @override
   String get call_someone => '某人';
@@ -2993,6 +3061,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get call_videoPaused => '视频已暂停';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name 想要切换到视频通话';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => '切换';
 
   @override
   String call_waitingCall(String name) {
@@ -8083,6 +8159,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get support_headerTitle => 'FG 支持';
 
   @override
+  String get support_hintChooseRelated => '请在上方选择具体项…';
+
+  @override
   String get support_hintChooseTopic => '请先在上方选择功能…';
 
   @override
@@ -8096,6 +8175,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get support_menuTitle => '帮助与反馈';
+
+  @override
+  String support_selectRelatedPrompt(String topic) {
+    return '这与「$topic」的哪一项有关？';
+  }
 
   @override
   String support_selectTypePrompt(Object topic) {
@@ -8112,13 +8196,109 @@ class AppLocalizationsZh extends AppLocalizations {
   String get support_sentConfirmed => '反馈内容已在您选择的应用中准备好，感谢您帮助改进 FG Tracker！';
 
   @override
+  String get support_skipDetails => '跳过并继续';
+
+  @override
   String get support_startOver => '重新开始';
+
+  @override
+  String get support_subAttCamera => '相机/自拍验证';
+
+  @override
+  String get support_subAttPunch => '打卡签到/签退';
+
+  @override
+  String get support_subAttReport => '位置/考勤报表';
+
+  @override
+  String get support_subBannerAnalytics => '点击量/曝光统计';
+
+  @override
+  String get support_subBannerKyc => '广告主KYC验证';
+
+  @override
+  String get support_subBannerUpload => '广告上传/审核状态';
+
+  @override
+  String get support_subCallDrop => '通话中断/连接问题';
+
+  @override
+  String get support_subCallQuality => '通话音视频质量';
+
+  @override
+  String get support_subCallRinging => '来电响铃/通知';
+
+  @override
+  String get support_subChatDelivery => '消息发送/接收';
+
+  @override
+  String get support_subChatGroup => '群聊/管理员设置';
+
+  @override
+  String get support_subChatMedia => '媒体/位置分享';
+
+  @override
+  String get support_subOtherAccount => '账号/资料/登录';
+
+  @override
+  String get support_subOtherCrash => '应用卡顿/闪退';
+
+  @override
+  String get support_subOtherFeature => '新功能建议';
+
+  @override
+  String get support_subPayActivation => '套餐激活/续费';
+
+  @override
+  String get support_subPayCoupon => '优惠券/价格咨询';
+
+  @override
+  String get support_subPayFailed => '扣款/支付失败';
+
+  @override
+  String get support_subRouteCreate => '创建路线/途经点';
+
+  @override
+  String get support_subRouteDeviation => '偏离路线提醒';
+
+  @override
+  String get support_subRouteLive => '实时路线追踪';
+
+  @override
+  String get support_subTrackAccuracy => '定位不准/地图显示';
+
+  @override
+  String get support_subTrackBackground => '后台/电量同步';
+
+  @override
+  String get support_subTrackUpdate => '位置未更新';
+
+  @override
+  String get support_subWalkieAudio => '音频/语音延迟';
+
+  @override
+  String get support_subWalkieChannel => '频道/麦克风问题';
+
+  @override
+  String get support_subWalkieSeats => '成员席位/分配';
+
+  @override
+  String get support_subZoneAlert => '进出区域提醒异常';
+
+  @override
+  String get support_subZoneMembers => '成员分配';
+
+  @override
+  String get support_subZoneSetup => '创建/编辑安全区';
 
   @override
   String get support_summaryMessageLabel => '详情';
 
   @override
   String get support_summaryModuleLabel => '功能模块';
+
+  @override
+  String get support_summaryRelatedLabel => '相关项';
 
   @override
   String get support_summaryTitle => '支持请求摘要';
@@ -8133,6 +8313,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get support_topicBannerAds => '横幅广告';
 
   @override
+  String get support_topicCalls => '通话';
+
+  @override
+  String get support_topicChat => '聊天';
+
+  @override
   String get support_topicChatCalls => '聊天与通话';
 
   @override
@@ -8140,6 +8326,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get support_topicPlansPayments => '套餐与付款';
+
+  @override
+  String get support_topicSafeRoute => '安全路线';
 
   @override
   String get support_topicSafeZone => '安全区域';
@@ -10798,82 +10987,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widget_userFallback => '用户';
-
-  @override
-  String get call_addPerson => '添加成员';
-
-  @override
-  String get call_addParticipantTitle => '添加到通话';
-
-  @override
-  String get call_addParticipantSubtitle => '选择联系人以切换为群组通话';
-
-  @override
-  String get call_noContactsToAdd => '没有可添加的联系人';
-
-  @override
-  String get call_searchContactsHint => '搜索联系人';
-
-  @override
-  String call_inviteSelected(int count) {
-    return '添加 ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return '$name 想要切换到视频通话';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => '切换';
-
-  @override
-  String get call_createCallLinkTitle => '创建通话链接';
-
-  @override
-  String get call_createCallLinkSubtitle => '分享链接以便任何人加入此通话';
-
-  @override
-  String get call_callLinkReady => '您的通话链接已就绪';
-
-  @override
-  String get call_joinCallLinkAction => '加入通话';
-
-  @override
-  String get call_shareCallLinkAction => '分享链接';
-
-  @override
-  String get call_copyCallLinkAction => '复制链接';
-
-  @override
-  String get call_privacyTitle => '通话隐私';
-
-  @override
-  String get call_protectIpTitle => '在通话中保护 IP 地址';
-
-  @override
-  String get call_protectIpSubtitle => '通过 FG Tracker 服务器中继通话以隐藏您的 IP 地址';
-
-  @override
-  String get call_silenceUnknownTitle => '静音未知来电';
-
-  @override
-  String get call_silenceUnknownSubtitle => '将联系人和群组之外的来电静音';
-
-  @override
-  String get call_e2eeDialogTitle => '端到端加密';
-
-  @override
-  String get call_e2eeDialogBody => '此通话中的音频和视频在参与者之间通过 DTLS-SRTP 加密保护。';
-
-  @override
-  String get call_remoteOnHold => '通话保持中';
-
-  @override
-  String get call_rateCallQuality => '通话质量如何？';
-
-  @override
-  String get call_feedbackSubmitted => '感谢您的反馈';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -13000,6 +13113,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_accept => '接受';
 
   @override
+  String get call_addParticipantSubtitle => '選擇聯絡人以切換為群組通話';
+
+  @override
+  String get call_addParticipantTitle => '新增至通話';
+
+  @override
+  String get call_addPerson => '新增成員';
+
+  @override
   String get call_allContacts => '所有聯絡人';
 
   @override
@@ -13031,6 +13153,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_callInformation => '通話訊息';
+
+  @override
+  String get call_callLinkReady => '您的通話連結已就緒';
 
   @override
   String get call_callSummary => '通話摘要';
@@ -13120,6 +13245,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_contactsAccessTitle => '允許聯絡人訪問';
+
+  @override
+  String get call_copyCallLinkAction => '複製連結';
+
+  @override
+  String get call_createCallLinkSubtitle => '分享連結讓任何人加入此通話';
+
+  @override
+  String get call_createCallLinkTitle => '建立通話連結';
 
   @override
   String get call_decline => '衰退';
@@ -13222,6 +13356,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get call_e2eeDialogBody => '此通話中的音訊與視訊在參與者之間透過 DTLS-SRTP 加密保護。';
+
+  @override
+  String get call_e2eeDialogTitle => '端對端加密';
+
+  @override
   String get call_earpiece => '聽筒';
 
   @override
@@ -13270,6 +13410,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_failedTitle => '呼叫失敗';
+
+  @override
+  String get call_feedbackSubmitted => '感謝您的意見回饋';
 
   @override
   String get call_goodConnection => '連線良好';
@@ -13383,6 +13526,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_invite => '邀請';
 
   @override
+  String call_inviteSelected(int count) {
+    return '新增 ($count)';
+  }
+
+  @override
   String get call_inviteToApp => '邀請加入 FG Tracker';
 
   @override
@@ -13393,6 +13541,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_join => '加入';
+
+  @override
+  String get call_joinCallLinkAction => '加入通話';
 
   @override
   String get call_joinOnAnswer => '回復後即可加入';
@@ -13482,6 +13633,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_noContactsMatch => '沒有符合您搜尋條件的聯絡人';
+
+  @override
+  String get call_noContactsToAdd => '沒有可新增的聯絡人';
 
   @override
   String get call_noGroupsFound => '未找到群組';
@@ -13618,12 +13772,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_poorConnectionTip => '網路連線不佳。關閉相機可讓聲音更清楚。';
 
   @override
+  String get call_privacyTitle => '通話隱私';
+
+  @override
+  String get call_protectIpSubtitle => '透過 FG Tracker 伺服器中繼通話以隱藏您的 IP 位址';
+
+  @override
+  String get call_protectIpTitle => '在通話中保護 IP 位址';
+
+  @override
+  String get call_rateCallQuality => '通話品質如何？';
+
+  @override
   String get call_recentCalls => '最近通話';
 
   @override
   String call_remoteMuted(String name) {
     return '$name 已靜音';
   }
+
+  @override
+  String get call_remoteOnHold => '通話保留中';
 
   @override
   String get call_resetZoom => '重設變焦';
@@ -13659,6 +13828,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_screenVisibleToOther => '其他人可以看到您的螢幕';
+
+  @override
+  String get call_searchContactsHint => '搜尋聯絡人';
 
   @override
   String get call_searchHint => '搜尋聯絡人或群組';
@@ -13701,6 +13873,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get call_sessionConnectFailed => '無法連線至通話工作階段';
 
   @override
+  String get call_shareCallLinkAction => '分享連結';
+
+  @override
   String get call_shareScreen => '共享螢幕';
 
   @override
@@ -13713,6 +13888,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_sharingYourScreen => '分享您的螢幕';
+
+  @override
+  String get call_silenceUnknownSubtitle => '將聯絡人和群組之外的來電靜音';
+
+  @override
+  String get call_silenceUnknownTitle => '將未知來電靜音';
 
   @override
   String get call_someone => '有人';
@@ -13864,6 +14045,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get call_videoPaused => '視訊已暫停';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name 想要切換至視訊通話';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => '切換';
 
   @override
   String call_waitingCall(String name) {
@@ -19019,6 +19208,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get support_headerTitle => 'FG 支援';
 
   @override
+  String get support_hintChooseRelated => '請在上方選擇具體項目…';
+
+  @override
   String get support_hintChooseTopic => '請先在上方選擇功能…';
 
   @override
@@ -19032,6 +19224,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get support_menuTitle => '協助與回饋';
+
+  @override
+  String support_selectRelatedPrompt(String topic) {
+    return '這與「$topic」的哪一項有關？';
+  }
 
   @override
   String support_selectTypePrompt(Object topic) {
@@ -19048,13 +19245,109 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get support_sentConfirmed => '回饋內容已在您選擇的應用程式中準備就緒，感謝您協助改進 FG Tracker！';
 
   @override
+  String get support_skipDetails => '略過並繼續';
+
+  @override
   String get support_startOver => '重新開始';
+
+  @override
+  String get support_subAttCamera => '相機/自拍驗證';
+
+  @override
+  String get support_subAttPunch => '打卡簽到/簽退';
+
+  @override
+  String get support_subAttReport => '位置/考勤報表';
+
+  @override
+  String get support_subBannerAnalytics => '點擊/曝光統計';
+
+  @override
+  String get support_subBannerKyc => '廣告主KYC驗證';
+
+  @override
+  String get support_subBannerUpload => '廣告上傳/審核狀態';
+
+  @override
+  String get support_subCallDrop => '通話中斷/連線問題';
+
+  @override
+  String get support_subCallQuality => '通話音視訊品質';
+
+  @override
+  String get support_subCallRinging => '來電鈴聲/通知';
+
+  @override
+  String get support_subChatDelivery => '訊息傳送/接收';
+
+  @override
+  String get support_subChatGroup => '群聊/管理員設定';
+
+  @override
+  String get support_subChatMedia => '媒體/位置分享';
+
+  @override
+  String get support_subOtherAccount => '帳號/個人資料/登入';
+
+  @override
+  String get support_subOtherCrash => '應用程式卡頓/閃退';
+
+  @override
+  String get support_subOtherFeature => '新功能建議';
+
+  @override
+  String get support_subPayActivation => '方案啟用/續訂';
+
+  @override
+  String get support_subPayCoupon => '優惠券/價格詢問';
+
+  @override
+  String get support_subPayFailed => '扣款/付款失敗';
+
+  @override
+  String get support_subRouteCreate => '建立路線/途經點';
+
+  @override
+  String get support_subRouteDeviation => '偏離路線提醒';
+
+  @override
+  String get support_subRouteLive => '即時路線追蹤';
+
+  @override
+  String get support_subTrackAccuracy => '定位不準/地圖顯示';
+
+  @override
+  String get support_subTrackBackground => '背景/電量同步';
+
+  @override
+  String get support_subTrackUpdate => '位置未更新';
+
+  @override
+  String get support_subWalkieAudio => '音訊/語音延遲';
+
+  @override
+  String get support_subWalkieChannel => '頻道/麥克風問題';
+
+  @override
+  String get support_subWalkieSeats => '成員席位/指派';
+
+  @override
+  String get support_subZoneAlert => '進出區域提醒異常';
+
+  @override
+  String get support_subZoneMembers => '成員指派';
+
+  @override
+  String get support_subZoneSetup => '建立/編輯安全區';
 
   @override
   String get support_summaryMessageLabel => '詳情';
 
   @override
   String get support_summaryModuleLabel => '功能模組';
+
+  @override
+  String get support_summaryRelatedLabel => '相關項目';
 
   @override
   String get support_summaryTitle => '支援請求摘要';
@@ -19069,6 +19362,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get support_topicBannerAds => '橫幅廣告';
 
   @override
+  String get support_topicCalls => '通話';
+
+  @override
+  String get support_topicChat => '聊天';
+
+  @override
   String get support_topicChatCalls => '聊天與通話';
 
   @override
@@ -19076,6 +19375,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get support_topicPlansPayments => '方案與付款';
+
+  @override
+  String get support_topicSafeRoute => '安全路線';
 
   @override
   String get support_topicSafeZone => '安全區域';
@@ -21825,80 +22127,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widget_userFallback => '使用者';
-
-  @override
-  String get call_addPerson => '新增成員';
-
-  @override
-  String get call_addParticipantTitle => '新增至通話';
-
-  @override
-  String get call_addParticipantSubtitle => '選擇聯絡人以切換為群組通話';
-
-  @override
-  String get call_noContactsToAdd => '沒有可新增的聯絡人';
-
-  @override
-  String get call_searchContactsHint => '搜尋聯絡人';
-
-  @override
-  String call_inviteSelected(int count) {
-    return '新增 ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return '$name 想要切換至視訊通話';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => '切換';
-
-  @override
-  String get call_createCallLinkTitle => '建立通話連結';
-
-  @override
-  String get call_createCallLinkSubtitle => '分享連結讓任何人加入此通話';
-
-  @override
-  String get call_callLinkReady => '您的通話連結已就緒';
-
-  @override
-  String get call_joinCallLinkAction => '加入通話';
-
-  @override
-  String get call_shareCallLinkAction => '分享連結';
-
-  @override
-  String get call_copyCallLinkAction => '複製連結';
-
-  @override
-  String get call_privacyTitle => '通話隱私';
-
-  @override
-  String get call_protectIpTitle => '在通話中保護 IP 位址';
-
-  @override
-  String get call_protectIpSubtitle => '透過 FG Tracker 伺服器中繼通話以隱藏您的 IP 位址';
-
-  @override
-  String get call_silenceUnknownTitle => '將未知來電靜音';
-
-  @override
-  String get call_silenceUnknownSubtitle => '將聯絡人和群組之外的來電靜音';
-
-  @override
-  String get call_e2eeDialogTitle => '端對端加密';
-
-  @override
-  String get call_e2eeDialogBody => '此通話中的音訊與視訊在參與者之間透過 DTLS-SRTP 加密保護。';
-
-  @override
-  String get call_remoteOnHold => '通話保留中';
-
-  @override
-  String get call_rateCallQuality => '通話品質如何？';
-
-  @override
-  String get call_feedbackSubmitted => '感謝您的意見回饋';
 }

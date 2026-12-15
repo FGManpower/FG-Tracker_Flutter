@@ -2208,6 +2208,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get call_accept => 'Accept';
 
   @override
+  String get call_addParticipantSubtitle =>
+      'Select contacts to switch into a group call';
+
+  @override
+  String get call_addParticipantTitle => 'Add to call';
+
+  @override
+  String get call_addPerson => 'Add person';
+
+  @override
   String get call_allContacts => 'All Contacts';
 
   @override
@@ -2239,6 +2249,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_callInformation => 'Call Information';
+
+  @override
+  String get call_callLinkReady => 'Your call link is ready';
 
   @override
   String get call_callSummary => 'Call Summary';
@@ -2332,6 +2345,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_contactsAccessTitle => 'Allow contacts access';
+
+  @override
+  String get call_copyCallLinkAction => 'Copy link';
+
+  @override
+  String get call_createCallLinkSubtitle =>
+      'Share a link for anyone to join this call';
+
+  @override
+  String get call_createCallLinkTitle => 'Create call link';
 
   @override
   String get call_decline => 'Decline';
@@ -2437,6 +2460,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get call_e2eeDialogBody =>
+      'Audio and video in this call are secured with DTLS-SRTP encryption between participants.';
+
+  @override
+  String get call_e2eeDialogTitle => 'End-to-end encrypted';
+
+  @override
   String get call_earpiece => 'Earpiece';
 
   @override
@@ -2485,6 +2515,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'Call Failed';
+
+  @override
+  String get call_feedbackSubmitted => 'Thanks for your feedback';
 
   @override
   String get call_goodConnection => 'Good connection';
@@ -2599,6 +2632,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get call_invite => 'Invite';
 
   @override
+  String call_inviteSelected(int count) {
+    return 'Add ($count)';
+  }
+
+  @override
   String get call_inviteToApp => 'Invite to FG Tracker';
 
   @override
@@ -2609,6 +2647,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_join => 'Join';
+
+  @override
+  String get call_joinCallLinkAction => 'Join call';
 
   @override
   String get call_joinOnAnswer => 'You will join as soon as you answer';
@@ -2698,6 +2739,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_noContactsMatch => 'No contacts match your search';
+
+  @override
+  String get call_noContactsToAdd => 'No contacts available to add';
 
   @override
   String get call_noGroupsFound => 'No groups found';
@@ -2843,12 +2887,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Poor connection. Turn off your camera for clearer audio.';
 
   @override
+  String get call_privacyTitle => 'Call privacy';
+
+  @override
+  String get call_protectIpSubtitle =>
+      'Relay calls through FG Tracker servers to hide your IP address';
+
+  @override
+  String get call_protectIpTitle => 'Protect IP address in calls';
+
+  @override
+  String get call_rateCallQuality => 'How was the call quality?';
+
+  @override
   String get call_recentCalls => 'Recent Calls';
 
   @override
   String call_remoteMuted(String name) {
     return '$name muted';
   }
+
+  @override
+  String get call_remoteOnHold => 'Call on hold';
 
   @override
   String get call_resetZoom => 'Reset zoom';
@@ -2887,6 +2947,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get call_screenVisibleToOther =>
       'Your screen is visible to the other person';
+
+  @override
+  String get call_searchContactsHint => 'Search contacts';
 
   @override
   String get call_searchHint => 'Search contacts or groups';
@@ -2930,6 +2993,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Failed to connect to the call session';
 
   @override
+  String get call_shareCallLinkAction => 'Share link';
+
+  @override
   String get call_shareScreen => 'Share screen';
 
   @override
@@ -2942,6 +3008,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_sharingYourScreen => 'Sharing your screen';
+
+  @override
+  String get call_silenceUnknownSubtitle =>
+      'Mute incoming calls from people outside your contacts and groups';
+
+  @override
+  String get call_silenceUnknownTitle => 'Silence unknown callers';
 
   @override
   String get call_someone => 'Someone';
@@ -3095,6 +3168,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get call_videoPaused => 'Video paused';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$name wants to switch to a video call';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => 'Switch';
 
   @override
   String call_waitingCall(String name) {
@@ -8488,6 +8569,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get support_headerTitle => 'FG Support';
 
   @override
+  String get support_hintChooseRelated => 'Choose a specific option above…';
+
+  @override
   String get support_hintChooseTopic => 'Choose a feature above to continue…';
 
   @override
@@ -8502,6 +8586,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get support_menuTitle => 'Help & Feedback';
+
+  @override
+  String support_selectRelatedPrompt(String topic) {
+    return 'Which $topic area is this related to?';
+  }
 
   @override
   String support_selectTypePrompt(Object topic) {
@@ -8519,13 +8608,109 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your feedback details are ready in your chosen app. Thank you for helping improve FG Tracker!';
 
   @override
+  String get support_skipDetails => 'Skip & Continue';
+
+  @override
   String get support_startOver => 'Start New';
+
+  @override
+  String get support_subAttCamera => 'Camera / Selfie Verification';
+
+  @override
+  String get support_subAttPunch => 'Punch-In / Punch-Out';
+
+  @override
+  String get support_subAttReport => 'Location / Report History';
+
+  @override
+  String get support_subBannerAnalytics => 'Clicks / Impressions Analytics';
+
+  @override
+  String get support_subBannerKyc => 'Advertiser KYC Verification';
+
+  @override
+  String get support_subBannerUpload => 'Ad Upload / Approval Status';
+
+  @override
+  String get support_subCallDrop => 'Call Drop / Connecting';
+
+  @override
+  String get support_subCallQuality => 'Audio / Video Quality';
+
+  @override
+  String get support_subCallRinging => 'Incoming Call / Ringing';
+
+  @override
+  String get support_subChatDelivery => 'Message Send / Delivery';
+
+  @override
+  String get support_subChatGroup => 'Group Chat / Admin Controls';
+
+  @override
+  String get support_subChatMedia => 'Media / Location Sharing';
+
+  @override
+  String get support_subOtherAccount => 'Account / Profile / Login';
+
+  @override
+  String get support_subOtherCrash => 'App Slow / Crash';
+
+  @override
+  String get support_subOtherFeature => 'New Feature Request';
+
+  @override
+  String get support_subPayActivation => 'Plan Activation / Renewal';
+
+  @override
+  String get support_subPayCoupon => 'Coupon / Pricing Query';
+
+  @override
+  String get support_subPayFailed => 'Payment Deducted / Failed';
+
+  @override
+  String get support_subRouteCreate => 'Create Route / Waypoints';
+
+  @override
+  String get support_subRouteDeviation => 'Route Deviation Alerts';
+
+  @override
+  String get support_subRouteLive => 'Live Route Tracking';
+
+  @override
+  String get support_subTrackAccuracy => 'Wrong Location / Map Pin';
+
+  @override
+  String get support_subTrackBackground => 'Background / Battery Sync';
+
+  @override
+  String get support_subTrackUpdate => 'Location Not Updating';
+
+  @override
+  String get support_subWalkieAudio => 'Audio / Voice Delay';
+
+  @override
+  String get support_subWalkieChannel => 'Channel / Mic Not Working';
+
+  @override
+  String get support_subWalkieSeats => 'Member Seats / Assignment';
+
+  @override
+  String get support_subZoneAlert => 'Entry / Exit Alert Missing';
+
+  @override
+  String get support_subZoneMembers => 'Member Assignment';
+
+  @override
+  String get support_subZoneSetup => 'Create / Edit Zone Boundary';
 
   @override
   String get support_summaryMessageLabel => 'Details';
 
   @override
   String get support_summaryModuleLabel => 'Feature';
+
+  @override
+  String get support_summaryRelatedLabel => 'Related';
 
   @override
   String get support_summaryTitle => 'Support Request Summary';
@@ -8540,6 +8725,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get support_topicBannerAds => 'Banner Ads';
 
   @override
+  String get support_topicCalls => 'Calling';
+
+  @override
+  String get support_topicChat => 'Chat';
+
+  @override
   String get support_topicChatCalls => 'Chat & Calls';
 
   @override
@@ -8547,6 +8738,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get support_topicPlansPayments => 'Plans & Payments';
+
+  @override
+  String get support_topicSafeRoute => 'Safe Route';
 
   @override
   String get support_topicSafeZone => 'Safe Zone';
@@ -11426,85 +11620,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'User';
-
-  @override
-  String get call_addPerson => 'Add person';
-
-  @override
-  String get call_addParticipantTitle => 'Add to call';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'Select contacts to switch into a group call';
-
-  @override
-  String get call_noContactsToAdd => 'No contacts available to add';
-
-  @override
-  String get call_searchContactsHint => 'Search contacts';
-
-  @override
-  String call_inviteSelected(int count) {
-    return 'Add ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return '$name wants to switch to a video call';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => 'Switch';
-
-  @override
-  String get call_createCallLinkTitle => 'Create call link';
-
-  @override
-  String get call_createCallLinkSubtitle =>
-      'Share a link for anyone to join this call';
-
-  @override
-  String get call_callLinkReady => 'Your call link is ready';
-
-  @override
-  String get call_joinCallLinkAction => 'Join call';
-
-  @override
-  String get call_shareCallLinkAction => 'Share link';
-
-  @override
-  String get call_copyCallLinkAction => 'Copy link';
-
-  @override
-  String get call_privacyTitle => 'Call privacy';
-
-  @override
-  String get call_protectIpTitle => 'Protect IP address in calls';
-
-  @override
-  String get call_protectIpSubtitle =>
-      'Relay calls through FG Tracker servers to hide your IP address';
-
-  @override
-  String get call_silenceUnknownTitle => 'Silence unknown callers';
-
-  @override
-  String get call_silenceUnknownSubtitle =>
-      'Mute incoming calls from people outside your contacts and groups';
-
-  @override
-  String get call_e2eeDialogTitle => 'End-to-end encrypted';
-
-  @override
-  String get call_e2eeDialogBody =>
-      'Audio and video in this call are secured with DTLS-SRTP encryption between participants.';
-
-  @override
-  String get call_remoteOnHold => 'Call on hold';
-
-  @override
-  String get call_rateCallQuality => 'How was the call quality?';
-
-  @override
-  String get call_feedbackSubmitted => 'Thanks for your feedback';
 }

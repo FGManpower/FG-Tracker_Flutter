@@ -23,11 +23,14 @@ import 'package:fgtracker/app/modules/home/Views/LiveStatus/StatsGrid.dart';
 import 'package:fgtracker/app/modules/home/Views/bottom_actions_bar.dart';
 import 'package:fgtracker/app/modules/home/Views/quick_actions_section.dart';
 import 'package:fgtracker/app/modules/home/Views/sidemenu.dart';
+import 'package:fgtracker/app/modules/home/Views/support_feedback_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/widgets/Appbar.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -54,6 +57,10 @@ class _HomeScreenState extends State<HomeScreen>
   firebaseNotificationServices();
 
   bool _isPermissionCheckRunning = false;
+  final ValueNotifier<Offset?> _supportCircleOffset =
+      ValueNotifier<Offset?>(null);
+  final ValueNotifier<bool> _supportCirclePressed =
+      ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -132,6 +139,8 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     LocalBannerService.pickInProgress.removeListener(_onBannerPickChanged);
+    _supportCircleOffset.dispose();
+    _supportCirclePressed.dispose();
     super.dispose();
   }
 
@@ -162,33 +171,109 @@ class _HomeScreenState extends State<HomeScreen>
               },
               messgae: controller.InitializeResponeMessage.value,
             )
-                : RefreshIndicator(
-              onRefresh: () async {
-                controller.init();
-                SocketDashboardService.instance.requestGroupCount();
-                SocketService.instance.requestGroupCount();
-                SocketService.instance.requestNotificationMarkers();
-              },
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                child: ListView(
-                  padding: EdgeInsets.only(bottom: 8.h),
+                : LayoutBuilder(
+              builder: (context, constraints) {
+                const double circleSize = 58.0;
+                const double edgePadding = 12.0;
+                final double maxLeft =
+                    (constraints.maxWidth - circleSize - edgePadding)
+                        .clamp(edgePadding, double.infinity);
+                final double maxTop =
+                    (constraints.maxHeight - circleSize - edgePadding)
+                        .clamp(edgePadding, double.infinity);
+
+                return Stack(
                   children: [
-                    BannerUi(),
-                    const StatsGrid(),
-                    SizedBox(height: 10.h),
-                    _UpgradeToPremiumCard(
-                      onReturned: () {
-                        if (!mounted) return;
-                        controller.init();
-                      },
+                    RepaintBoundary(
+                      child: RefreshIndicator(
+                        onRefresh: () async {
+                          controller.init();
+                          SocketDashboardService.instance.requestGroupCount();
+                          SocketService.instance.requestGroupCount();
+                          SocketService.instance.requestNotificationMarkers();
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          child: ListView(
+                            padding: EdgeInsets.only(bottom: 8.h),
+                            children: [
+                              BannerUi(),
+                              const StatsGrid(),
+                              SizedBox(height: 10.h),
+                              _UpgradeToPremiumCard(
+                                onReturned: () {
+                                  if (!mounted) return;
+                                  controller.init();
+                                },
+                              ),
+                              SizedBox(height: 12.h),
+                              QuickActionsSection(),
+                              SizedBox(height: 4.h),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 12.h),
-                    QuickActionsSection(),
-                    SizedBox(height: 4.h),
+                    ValueListenableBuilder<Offset?>(
+                      valueListenable: _supportCircleOffset,
+                      builder: (context, pos, child) {
+                        final double currentLeft =
+                            (pos?.dx ?? maxLeft).clamp(edgePadding, maxLeft);
+                        final double currentTop =
+                            (pos?.dy ?? maxTop).clamp(edgePadding, maxTop);
+
+                        return Positioned(
+                          left: currentLeft,
+                          top: currentTop,
+                          child: GestureDetector(
+                            key: const Key('home_support_floating_button'),
+                            behavior: HitTestBehavior.opaque,
+                            dragStartBehavior: DragStartBehavior.down,
+                            onPanDown: (_) =>
+                                _supportCirclePressed.value = true,
+                            onPanStart: (_) =>
+                                _supportCirclePressed.value = true,
+                            onPanUpdate: (details) {
+                              final current = _supportCircleOffset.value ??
+                                  Offset(maxLeft, maxTop);
+                              _supportCircleOffset.value = Offset(
+                                (current.dx + details.delta.dx)
+                                    .clamp(edgePadding, maxLeft),
+                                (current.dy + details.delta.dy)
+                                    .clamp(edgePadding, maxTop),
+                              );
+                            },
+                            onPanEnd: (_) =>
+                                _supportCirclePressed.value = false,
+                            onPanCancel: () =>
+                                _supportCirclePressed.value = false,
+                            onTap: () {
+                              _supportCirclePressed.value = false;
+                              HapticFeedback.lightImpact();
+                              showSupportPopup(context);
+                            },
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _supportCirclePressed,
+                              builder: (_, pressed, innerChild) {
+                                return AnimatedScale(
+                                  scale: pressed ? 0.92 : 1.0,
+                                  duration: const Duration(milliseconds: 90),
+                                  curve: Curves.easeOut,
+                                  child: innerChild,
+                                );
+                              },
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: RepaintBoundary(
+                        child: _buildFloatingSupportCircle(context),
+                      ),
+                    ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
             bottomNavigationBar: hasInitError
                 ? null
@@ -198,6 +283,67 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildFloatingSupportCircle(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: context.l10n.support_menuTitle,
+      child: Tooltip(
+        message: context.l10n.support_menuTitle,
+        child: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF5D47F1).withValues(alpha: 0.18),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF312E81), Color(0xFF5B45F8)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  border: Border.all(color: Colors.white, width: 2.4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF312E81).withValues(alpha: 0.36),
+                      blurRadius: 16,
+                      spreadRadius: 1,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.support_agent_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Container(
+                  width: 13,
+                  height: 13,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF22C55E),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

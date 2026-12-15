@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 enum _SupportStep {
   chooseTopic,
   chooseType,
+  chooseSubOption,
   enterDetails,
   done,
 }
@@ -52,9 +53,87 @@ class _SupportChatMsg {
   });
 }
 
+/// Opens the Support & Feedback chat flow inside a dismissible overlay popup.
+/// Tapping anywhere outside the popup closes it immediately.
+Future<void> showSupportPopup(BuildContext context) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: 0.42),
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (dialogCtx, _, __) {
+      final size = MediaQuery.sizeOf(dialogCtx);
+      final viewInsetsBottom = MediaQuery.viewInsetsOf(dialogCtx).bottom;
+      final double availableH =
+          (size.height - viewInsetsBottom - 40).clamp(280.0, size.height * 0.78);
+      final double popupW = (size.width * 0.92).clamp(280.0, 460.0);
+
+      return AnimatedPadding(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.only(bottom: viewInsetsBottom),
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 16.h),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: popupW,
+                    maxHeight: availableH,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24.r),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.24),
+                        blurRadius: 30,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(23.r),
+                    child: Material(
+                      color: KycChatPalette.lavenderBg,
+                      child: const SupportFeedbackScreen(isPopup: true),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (_, animation, __, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeIn,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.93, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 /// Interactive chat-style Support & Feedback flow matching Banner's KYC chat UI.
 class SupportFeedbackScreen extends StatefulWidget {
-  const SupportFeedbackScreen({super.key});
+  final bool isPopup;
+
+  const SupportFeedbackScreen({super.key, this.isPopup = false});
 
   @override
   State<SupportFeedbackScreen> createState() => _SupportFeedbackScreenState();
@@ -69,7 +148,9 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     _SupportOption(id: 'Attendance', label: (l) => l.support_topicAttendance),
     _SupportOption(id: 'Live Tracking', label: (l) => l.support_topicTracking),
     _SupportOption(id: 'Safe Zone', label: (l) => l.support_topicSafeZone),
-    _SupportOption(id: 'Chat & Calls', label: (l) => l.support_topicChatCalls),
+    _SupportOption(id: 'Safe Route', label: (l) => l.support_topicSafeRoute),
+    _SupportOption(id: 'Chat', label: (l) => l.support_topicChat),
+    _SupportOption(id: 'Calling', label: (l) => l.support_topicCalls),
     _SupportOption(
       id: 'Plans & Payments',
       label: (l) => l.support_topicPlansPayments,
@@ -94,6 +175,159 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     _SupportOption(id: 'Other Query', label: (l) => l.support_typeOther),
   ];
 
+  static final Map<String, List<_SupportOption>> _subOptionsByTopic = {
+    'Walkie-Talkie': [
+      _SupportOption(
+        id: 'Audio / Voice Delay',
+        label: (l) => l.support_subWalkieAudio,
+      ),
+      _SupportOption(
+        id: 'Channel / Mic Not Working',
+        label: (l) => l.support_subWalkieChannel,
+      ),
+      _SupportOption(
+        id: 'Member Seats / Assignment',
+        label: (l) => l.support_subWalkieSeats,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Attendance': [
+      _SupportOption(
+        id: 'Punch-In / Punch-Out',
+        label: (l) => l.support_subAttPunch,
+      ),
+      _SupportOption(
+        id: 'Camera / Selfie Verification',
+        label: (l) => l.support_subAttCamera,
+      ),
+      _SupportOption(
+        id: 'Location / Report History',
+        label: (l) => l.support_subAttReport,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Live Tracking': [
+      _SupportOption(
+        id: 'Location Not Updating',
+        label: (l) => l.support_subTrackUpdate,
+      ),
+      _SupportOption(
+        id: 'Wrong Location / Map Pin',
+        label: (l) => l.support_subTrackAccuracy,
+      ),
+      _SupportOption(
+        id: 'Background / Battery Sync',
+        label: (l) => l.support_subTrackBackground,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Safe Zone': [
+      _SupportOption(
+        id: 'Entry / Exit Alert Missing',
+        label: (l) => l.support_subZoneAlert,
+      ),
+      _SupportOption(
+        id: 'Create / Edit Zone Boundary',
+        label: (l) => l.support_subZoneSetup,
+      ),
+      _SupportOption(
+        id: 'Member Assignment',
+        label: (l) => l.support_subZoneMembers,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Safe Route': [
+      _SupportOption(
+        id: 'Route Deviation Alerts',
+        label: (l) => l.support_subRouteDeviation,
+      ),
+      _SupportOption(
+        id: 'Create Route / Waypoints',
+        label: (l) => l.support_subRouteCreate,
+      ),
+      _SupportOption(
+        id: 'Live Route Tracking',
+        label: (l) => l.support_subRouteLive,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Chat': [
+      _SupportOption(
+        id: 'Message Send / Delivery',
+        label: (l) => l.support_subChatDelivery,
+      ),
+      _SupportOption(
+        id: 'Media / Location Sharing',
+        label: (l) => l.support_subChatMedia,
+      ),
+      _SupportOption(
+        id: 'Group Chat / Admin Controls',
+        label: (l) => l.support_subChatGroup,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Calling': [
+      _SupportOption(
+        id: 'Incoming Call / Ringing',
+        label: (l) => l.support_subCallRinging,
+      ),
+      _SupportOption(
+        id: 'Audio / Video Quality',
+        label: (l) => l.support_subCallQuality,
+      ),
+      _SupportOption(
+        id: 'Call Drop / Connecting',
+        label: (l) => l.support_subCallDrop,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Plans & Payments': [
+      _SupportOption(
+        id: 'Payment Deducted / Failed',
+        label: (l) => l.support_subPayFailed,
+      ),
+      _SupportOption(
+        id: 'Plan Activation / Renewal',
+        label: (l) => l.support_subPayActivation,
+      ),
+      _SupportOption(
+        id: 'Coupon / Pricing Query',
+        label: (l) => l.support_subPayCoupon,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Banner Ads': [
+      _SupportOption(
+        id: 'Ad Upload / Approval Status',
+        label: (l) => l.support_subBannerUpload,
+      ),
+      _SupportOption(
+        id: 'Clicks / Impressions Analytics',
+        label: (l) => l.support_subBannerAnalytics,
+      ),
+      _SupportOption(
+        id: 'Advertiser KYC Verification',
+        label: (l) => l.support_subBannerKyc,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+    'Other': [
+      _SupportOption(
+        id: 'App Slow / Crash',
+        label: (l) => l.support_subOtherCrash,
+      ),
+      _SupportOption(
+        id: 'Account / Profile / Login',
+        label: (l) => l.support_subOtherAccount,
+      ),
+      _SupportOption(
+        id: 'New Feature Request',
+        label: (l) => l.support_subOtherFeature,
+      ),
+      _SupportOption(id: 'Other', label: (l) => l.support_topicOther),
+    ],
+  };
+
   final TextEditingController _composerCtrl = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
   final ScrollController _scrollCtrl = ScrollController();
@@ -102,6 +336,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
   _SupportStep _step = _SupportStep.chooseTopic;
   _SupportOption? _selectedTopic;
   _SupportOption? _selectedType;
+  _SupportOption? _selectedSubOption;
   String _detailsText = '';
   bool _hasSentConfirmation = false;
 
@@ -128,6 +363,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     _step = _SupportStep.chooseTopic;
     _selectedTopic = null;
     _selectedType = null;
+    _selectedSubOption = null;
     _detailsText = '';
     _hasSentConfirmation = false;
     _composerCtrl.clear();
@@ -186,6 +422,24 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
       _addMsg(
         _SupportChatMsg(
           kind: _SupportMsgKind.bot,
+          text: l10n.support_selectRelatedPrompt(topicLabel),
+        ),
+      );
+      _step = _SupportStep.chooseSubOption;
+    });
+  }
+
+  void _onSubOptionSelected(_SupportOption subOption) {
+    final l10n = context.l10n;
+    final topicLabel = _selectedTopic?.label(l10n) ?? l10n.support_topicOther;
+    final typeLabel = _selectedType?.label(l10n) ?? l10n.support_typeOther;
+    final subLabel = subOption.label(l10n);
+    setState(() {
+      _selectedSubOption = subOption;
+      _addMsg(_SupportChatMsg(kind: _SupportMsgKind.user, text: subLabel));
+      _addMsg(
+        _SupportChatMsg(
+          kind: _SupportMsgKind.bot,
           text: l10n.support_describePrompt(typeLabel, topicLabel),
         ),
       );
@@ -193,6 +447,17 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _composerFocus.requestFocus();
+    });
+  }
+
+  void _onSkipDetails() {
+    if (_step != _SupportStep.enterDetails) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _detailsText = '';
+      _composerCtrl.clear();
+      _addMsg(const _SupportChatMsg(kind: _SupportMsgKind.statusCard));
+      _step = _SupportStep.done;
     });
   }
 
@@ -235,6 +500,9 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     final topicLocal = _selectedTopic?.label(l10n) ?? l10n.support_topicOther;
     final typeId = _selectedType?.id ?? 'Other Query';
     final typeLocal = _selectedType?.label(l10n) ?? l10n.support_typeOther;
+    final subId = _selectedSubOption?.id ?? 'Other';
+    final subLocal =
+        _selectedSubOption?.label(l10n) ?? l10n.support_topicOther;
 
     String? userName;
     String? userPhone;
@@ -254,21 +522,24 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
       'FG Tracker Support Request',
       'Feature: $topicId ($topicLocal)',
       'Category: $typeId ($typeLocal)',
+      'Related To: $subId ($subLocal)',
       'App Version: v${ConstRes.appVersion}',
       if (userName != null && userName.isNotEmpty) 'User: $userName',
       if (userPhone != null && userPhone.isNotEmpty) 'Phone: $userPhone',
       if (userId != null && userId.isNotEmpty) 'User ID: $userId',
-      '',
-      'Details:',
-      _detailsText,
+      if (_detailsText.isNotEmpty) ...[
+        '',
+        'Details:',
+        _detailsText,
+      ],
     ];
     return lines.join('\n');
   }
 
   Future<void> _sendViaEmail() async {
     final topicId = _selectedTopic?.id ?? 'Support';
-    final typeId = _selectedType?.id ?? 'Feedback';
-    final subject = '[FG Tracker Support] $topicId - $typeId';
+    final subId = _selectedSubOption?.id ?? _selectedType?.id ?? 'Feedback';
+    final subject = '[FG Tracker Support] $topicId - $subId';
     final body = _buildFormattedBody();
     final uri = Uri(
       scheme: 'mailto',
@@ -360,6 +631,28 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
           )
           .toList();
     }
+    if (_step == _SupportStep.chooseSubOption) {
+      final list = _subOptionsByTopic[_selectedTopic?.id] ??
+          _subOptionsByTopic['Other']!;
+      return list
+          .map(
+            (opt) => KycQuickReplyItem(
+              label: opt.label(l10n),
+              onTap: () => _onSubOptionSelected(opt),
+            ),
+          )
+          .toList();
+    }
+    if (_step == _SupportStep.enterDetails &&
+        _selectedSubOption != null &&
+        _selectedSubOption!.id != 'Other') {
+      return [
+        KycQuickReplyItem(
+          label: l10n.support_skipDetails,
+          onTap: _onSkipDetails,
+        ),
+      ];
+    }
     if (_step == _SupportStep.done) {
       return [
         KycQuickReplyItem(
@@ -377,6 +670,8 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
         return l10n.support_hintChooseTopic;
       case _SupportStep.chooseType:
         return l10n.support_hintChooseType;
+      case _SupportStep.chooseSubOption:
+        return l10n.support_hintChooseRelated;
       case _SupportStep.enterDetails:
         return l10n.support_composerHint;
       case _SupportStep.done:
@@ -388,10 +683,96 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final replies = _quickReplies(l10n);
-    final bool stackedReplies = _step == _SupportStep.chooseType;
+    final bool stackedReplies =
+        _step == _SupportStep.chooseType || _step == _SupportStep.chooseSubOption;
     final bool composerEnabled = _step == _SupportStep.enterDetails;
     final bool canSend =
         composerEnabled && _composerCtrl.text.trim().isNotEmpty;
+
+    final Widget body = Column(
+      children: [
+        if (widget.isPopup)
+          _buildPopupHeader(context, l10n)
+        else
+          KycChatHeader(
+            onBack: () => Navigator.of(context).maybePop(),
+            title: l10n.support_headerTitle,
+            subtitle: l10n.support_headerSubtitle,
+          ),
+        Expanded(
+          child: ListView.separated(
+            controller: _scrollCtrl,
+            padding: EdgeInsets.fromLTRB(
+              widget.isPopup ? 12.w : 16.w,
+              12.h,
+              widget.isPopup ? 12.w : 16.w,
+              14.h,
+            ),
+            itemCount: _messages.length,
+            separatorBuilder: (_, __) => SizedBox(height: 10.h),
+            itemBuilder: (context, index) {
+              final m = _messages[index];
+              switch (m.kind) {
+                case _SupportMsgKind.bot:
+                  return KycBotBubble(text: m.text);
+                case _SupportMsgKind.user:
+                  return KycUserBubble(
+                    text: m.text,
+                    onChangeType: m.canChangeType ? _resetChat : null,
+                  );
+                case _SupportMsgKind.error:
+                  return KycErrorBotBubble(
+                    title: m.title ?? context.l10n.common_error,
+                    message: m.text,
+                  );
+                case _SupportMsgKind.statusCard:
+                  return _buildSummaryCard(l10n);
+              }
+            },
+          ),
+        ),
+        if (replies.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              widget.isPopup ? 12.w : 16.w,
+              0,
+              widget.isPopup ? 12.w : 16.w,
+              8.h,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height *
+                    (widget.isPopup ? 0.27 : 0.34),
+              ),
+              child: SingleChildScrollView(
+                child: KycQuickReplyList(
+                  items: replies,
+                  stacked: stackedReplies,
+                ),
+              ),
+            ),
+          ),
+        MediaQuery.removePadding(
+          context: context,
+          removeBottom: widget.isPopup,
+          child: KycChatComposer(
+            controller: _composerCtrl,
+            focusNode: _composerFocus,
+            hintText: _composerHint(l10n),
+            enabled: composerEnabled,
+            isAttachMode: false,
+            canSend: canSend,
+            keyboardType: TextInputType.text,
+            textCapitalization: TextCapitalization.sentences,
+            onSendOrAttach: _onSendPressed,
+          ),
+        ),
+      ],
+    );
+
+    if (widget.isPopup) {
+      return body;
+    }
 
     return PopScope(
       canPop: false,
@@ -401,68 +782,108 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
       },
       child: Scaffold(
         backgroundColor: KycChatPalette.lavenderBg,
-        body: Column(
-          children: [
-            KycChatHeader(
-              onBack: () => Navigator.of(context).maybePop(),
-              title: l10n.support_headerTitle,
-              subtitle: l10n.support_headerSubtitle,
+        body: body,
+      ),
+    );
+  }
+
+  Widget _buildPopupHeader(BuildContext context, AppLocalizations l10n) {
+    return Container(
+      decoration: const BoxDecoration(gradient: KycChatPalette.headerGradient),
+      padding: EdgeInsets.symmetric(
+        horizontal: 14.w.clamp(12.0, 18.0),
+        vertical: 12.h.clamp(10.0, 14.0),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36.w.clamp(32.0, 40.0),
+            height: 36.w.clamp(32.0, 40.0),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
             ),
-            Expanded(
-              child: ListView.separated(
-                controller: _scrollCtrl,
-                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
-                itemCount: _messages.length,
-                separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                itemBuilder: (context, index) {
-                  final m = _messages[index];
-                  switch (m.kind) {
-                    case _SupportMsgKind.bot:
-                      return KycBotBubble(text: m.text);
-                    case _SupportMsgKind.user:
-                      return KycUserBubble(
-                        text: m.text,
-                        onChangeType: m.canChangeType ? _resetChat : null,
-                      );
-                    case _SupportMsgKind.error:
-                      return KycErrorBotBubble(
-                        title: m.title ?? context.l10n.common_error,
-                        message: m.text,
-                      );
-                    case _SupportMsgKind.statusCard:
-                      return _buildSummaryCard(l10n);
-                  }
-                },
+            alignment: Alignment.center,
+            child: Text(
+              'FG',
+              style: TextStyle(
+                fontSize: 12.5.sp.clamp(11.5, 14.5),
+                fontFamily: FontFamily.interBold,
+                fontWeight: FontWeight.w800,
+                color: KycChatPalette.primary,
               ),
             ),
-            if (replies.isNotEmpty)
-              Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.34,
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.support_headerTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5.sp.clamp(14.5, 17.5),
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
-                  child: SingleChildScrollView(
-                    child: KycQuickReplyList(
-                      items: replies,
-                      stacked: stackedReplies,
-                    ),
+                ),
+                SizedBox(height: 1.h),
+                Text(
+                  l10n.support_headerSubtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.sp.clamp(10.0, 12.5),
+                    fontFamily: FontFamily.interRegular,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 8.w),
+          if (_step != _SupportStep.chooseTopic) ...[
+            Material(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: _resetChat,
+                customBorder: const CircleBorder(),
+                child: const SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Icon(
+                    Icons.refresh_rounded,
+                    color: Colors.white,
+                    size: 19,
                   ),
                 ),
               ),
-            KycChatComposer(
-              controller: _composerCtrl,
-              focusNode: _composerFocus,
-              hintText: _composerHint(l10n),
-              enabled: composerEnabled,
-              isAttachMode: false,
-              canSend: canSend,
-              keyboardType: TextInputType.text,
-              textCapitalization: TextCapitalization.sentences,
-              onSendOrAttach: _onSendPressed,
             ),
+            SizedBox(width: 6.w),
           ],
-        ),
+          Material(
+            color: Colors.white.withValues(alpha: 0.18),
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: () => Navigator.of(context).maybePop(),
+              customBorder: const CircleBorder(),
+              child: const SizedBox(
+                width: 36,
+                height: 36,
+                child: Icon(
+                  Icons.close_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -471,6 +892,8 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     final maxW = MediaQuery.sizeOf(context).width * 0.84;
     final topicLabel = _selectedTopic?.label(l10n) ?? l10n.support_topicOther;
     final typeLabel = _selectedType?.label(l10n) ?? l10n.support_typeOther;
+    final subLabel =
+        _selectedSubOption?.label(l10n) ?? l10n.support_topicOther;
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -521,7 +944,11 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
               SizedBox(height: 4.h),
               _summaryRow(l10n.support_summaryTypeLabel, typeLabel),
               SizedBox(height: 4.h),
-              _summaryRow(l10n.support_summaryMessageLabel, _detailsText),
+              _summaryRow(l10n.support_summaryRelatedLabel, subLabel),
+              if (_detailsText.isNotEmpty) ...[
+                SizedBox(height: 4.h),
+                _summaryRow(l10n.support_summaryMessageLabel, _detailsText),
+              ],
               SizedBox(height: 12.h),
               Row(
                 children: [

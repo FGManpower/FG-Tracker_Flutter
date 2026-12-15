@@ -2210,6 +2210,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_accept => 'قبول';
 
   @override
+  String get call_addParticipantSubtitle =>
+      'اختر جهات اتصال للتحويل إلى مكالمة جماعية';
+
+  @override
+  String get call_addParticipantTitle => 'إضافة إلى المكالمة';
+
+  @override
+  String get call_addPerson => 'إضافة شخص';
+
+  @override
   String get call_allContacts => 'جميع جهات الاتصال';
 
   @override
@@ -2241,6 +2251,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_callInformation => 'معلومات المكالمة';
+
+  @override
+  String get call_callLinkReady => 'رابط المكالمة جاهز';
 
   @override
   String get call_callSummary => 'ملخص المكالمة';
@@ -2335,6 +2348,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_contactsAccessTitle => 'السماح بالوصول إلى جهات الاتصال';
+
+  @override
+  String get call_copyCallLinkAction => 'نسخ الرابط';
+
+  @override
+  String get call_createCallLinkSubtitle =>
+      'شارك رابطاً ليتمكن أي شخص من الانضمام إلى هذه المكالمة';
+
+  @override
+  String get call_createCallLinkTitle => 'إنشاء رابط مكالمة';
 
   @override
   String get call_decline => 'رفض';
@@ -2439,6 +2462,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get call_e2eeDialogBody =>
+      'الصوت والفيديو في هذه المكالمة مؤمّنان بتشفير DTLS-SRTP بين المشاركين.';
+
+  @override
+  String get call_e2eeDialogTitle => 'مشفّر من طرف إلى طرف';
+
+  @override
   String get call_earpiece => 'سماعة الأذن';
 
   @override
@@ -2487,6 +2517,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_failedTitle => 'فشلت المكالمة';
+
+  @override
+  String get call_feedbackSubmitted => 'شكراً لملاحظاتك';
 
   @override
   String get call_goodConnection => 'اتصال جيد';
@@ -2601,6 +2634,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_invite => 'دعوة';
 
   @override
+  String call_inviteSelected(int count) {
+    return 'إضافة ($count)';
+  }
+
+  @override
   String get call_inviteToApp => 'دعوة إلى FG Tracker';
 
   @override
@@ -2611,6 +2649,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_join => 'انضمام';
+
+  @override
+  String get call_joinCallLinkAction => 'انضمام للمكالمة';
 
   @override
   String get call_joinOnAnswer => 'ستنضم بمجرد الرد';
@@ -2700,6 +2741,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_noContactsMatch => 'لا توجد جهات اتصال مطابقة لبحثك';
+
+  @override
+  String get call_noContactsToAdd => 'لا توجد جهات اتصال متاحة للإضافة';
 
   @override
   String get call_noGroupsFound => 'لم يتم العثور على مجموعات';
@@ -2844,12 +2888,28 @@ class AppLocalizationsAr extends AppLocalizations {
       'الاتصال ضعيف. أوقف الكاميرا للحصول على صوت أوضح.';
 
   @override
+  String get call_privacyTitle => 'خصوصية المكالمات';
+
+  @override
+  String get call_protectIpSubtitle =>
+      'توجيه المكالمات عبر خوادم FG Tracker لإخفاء عنوان IP الخاص بك';
+
+  @override
+  String get call_protectIpTitle => 'حماية عنوان IP في المكالمات';
+
+  @override
+  String get call_rateCallQuality => 'كيف كانت جودة المكالمة؟';
+
+  @override
   String get call_recentCalls => 'المكالمات الأخيرة';
 
   @override
   String call_remoteMuted(String name) {
     return 'كتم $name الصوت';
   }
+
+  @override
+  String get call_remoteOnHold => 'المكالمة قيد الانتظار';
 
   @override
   String get call_resetZoom => 'إعادة ضبط التكبير';
@@ -2886,6 +2946,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_screenVisibleToOther => 'شاشتك مرئية للطرف الآخر';
+
+  @override
+  String get call_searchContactsHint => 'البحث في جهات الاتصال';
 
   @override
   String get call_searchHint => 'البحث في جهات الاتصال أو المجموعات';
@@ -2928,6 +2991,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get call_sessionConnectFailed => 'فشل الاتصال بجلسة المكالمة';
 
   @override
+  String get call_shareCallLinkAction => 'مشاركة الرابط';
+
+  @override
   String get call_shareScreen => 'مشاركة الشاشة';
 
   @override
@@ -2940,6 +3006,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_sharingYourScreen => 'مشاركة شاشتك';
+
+  @override
+  String get call_silenceUnknownSubtitle =>
+      'كتم المكالمات الواردة من أشخاص خارج جهات اتصالك ومجموعاتك';
+
+  @override
+  String get call_silenceUnknownTitle => 'كتم المتصلين غير المعروفين';
 
   @override
   String get call_someone => 'شخص ما';
@@ -3093,6 +3166,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get call_videoPaused => 'الفيديو متوقف مؤقتًا';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return 'يرغب $name في التبديل إلى مكالمة فيديو';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => 'تبديل';
 
   @override
   String call_waitingCall(String name) {
@@ -8506,6 +8587,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get support_headerTitle => 'دعم FG';
 
   @override
+  String get support_hintChooseRelated => 'اختر خياراً محدداً أعلاه…';
+
+  @override
   String get support_hintChooseTopic => 'اختر ميزة أعلاه للمتابعة…';
 
   @override
@@ -8520,6 +8604,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get support_menuTitle => 'المساعدة والملاحظات';
+
+  @override
+  String support_selectRelatedPrompt(String topic) {
+    return 'بأي جزء من $topic يتعلق هذا الأمر؟';
+  }
 
   @override
   String support_selectTypePrompt(Object topic) {
@@ -8537,13 +8626,109 @@ class AppLocalizationsAr extends AppLocalizations {
       'تفاصيل رسالتك جاهزة في التطبيق المختار. شكراً لمساعدتك في تحسين FG Tracker!';
 
   @override
+  String get support_skipDetails => 'تخطي والمتابعة';
+
+  @override
   String get support_startOver => 'بدء جديد';
+
+  @override
+  String get support_subAttCamera => 'الكاميرا / التحقق بالسيلفي';
+
+  @override
+  String get support_subAttPunch => 'تسجيل الدخول / الخروج';
+
+  @override
+  String get support_subAttReport => 'الموقع / سجل التقارير';
+
+  @override
+  String get support_subBannerAnalytics => 'النقرات / المشاهدات';
+
+  @override
+  String get support_subBannerKyc => 'التحقق من الهوية KYC';
+
+  @override
+  String get support_subBannerUpload => 'رفع الإعلان / الموافقة';
+
+  @override
+  String get support_subCallDrop => 'انقطاع المكالمة / الاتصال';
+
+  @override
+  String get support_subCallQuality => 'جودة الصوت / الفيديو';
+
+  @override
+  String get support_subCallRinging => 'رنين المكالمة / الإشعارات';
+
+  @override
+  String get support_subChatDelivery => 'إرسال / استلام الرسائل';
+
+  @override
+  String get support_subChatGroup => 'دردشة المجموعة / المشرف';
+
+  @override
+  String get support_subChatMedia => 'الوسائط / مشاركة الموقع';
+
+  @override
+  String get support_subOtherAccount => 'الحساب / الملف الشخصي / الدخول';
+
+  @override
+  String get support_subOtherCrash => 'بطء التطبيق / تعطل';
+
+  @override
+  String get support_subOtherFeature => 'طلب ميزة جديدة';
+
+  @override
+  String get support_subPayActivation => 'تفعيل / تجديد الخطة';
+
+  @override
+  String get support_subPayCoupon => 'القسيمة / الأسعار';
+
+  @override
+  String get support_subPayFailed => 'خصم المبلغ / فشل الدفع';
+
+  @override
+  String get support_subRouteCreate => 'إنشاء المسار / نقاط التوقف';
+
+  @override
+  String get support_subRouteDeviation => 'تنبيهات انحراف المسار';
+
+  @override
+  String get support_subRouteLive => 'تتبع المسار المباشر';
+
+  @override
+  String get support_subTrackAccuracy => 'موقع غير دقيق / الخريطة';
+
+  @override
+  String get support_subTrackBackground => 'التشغيل بالخلفية / البطارية';
+
+  @override
+  String get support_subTrackUpdate => 'الموقع لا يتحدث';
+
+  @override
+  String get support_subWalkieAudio => 'تأخر الصوت / الميكروفون';
+
+  @override
+  String get support_subWalkieChannel => 'القناة / الميكروفون';
+
+  @override
+  String get support_subWalkieSeats => 'مقاعد الأعضاء / التعيين';
+
+  @override
+  String get support_subZoneAlert => 'تنبيه دخول / خروج المنطقة';
+
+  @override
+  String get support_subZoneMembers => 'تعيين الأعضاء';
+
+  @override
+  String get support_subZoneSetup => 'إنشاء / تعديل المنطقة';
 
   @override
   String get support_summaryMessageLabel => 'التفاصيل';
 
   @override
   String get support_summaryModuleLabel => 'الميزة';
+
+  @override
+  String get support_summaryRelatedLabel => 'المتعلق بـ';
 
   @override
   String get support_summaryTitle => 'ملخص طلب الدعم';
@@ -8558,6 +8743,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get support_topicBannerAds => 'إعلانات البانر';
 
   @override
+  String get support_topicCalls => 'المكالمات';
+
+  @override
+  String get support_topicChat => 'الدردشة';
+
+  @override
   String get support_topicChatCalls => 'الدردشة والمكالمات';
 
   @override
@@ -8565,6 +8756,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get support_topicPlansPayments => 'الخطط والمدفوعات';
+
+  @override
+  String get support_topicSafeRoute => 'المسار الآمن';
 
   @override
   String get support_topicSafeZone => 'المنطقة الآمنة';
@@ -11467,85 +11661,4 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'مستخدم';
-
-  @override
-  String get call_addPerson => 'إضافة شخص';
-
-  @override
-  String get call_addParticipantTitle => 'إضافة إلى المكالمة';
-
-  @override
-  String get call_addParticipantSubtitle =>
-      'اختر جهات اتصال للتحويل إلى مكالمة جماعية';
-
-  @override
-  String get call_noContactsToAdd => 'لا توجد جهات اتصال متاحة للإضافة';
-
-  @override
-  String get call_searchContactsHint => 'البحث في جهات الاتصال';
-
-  @override
-  String call_inviteSelected(int count) {
-    return 'إضافة ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return 'يرغب $name في التبديل إلى مكالمة فيديو';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => 'تبديل';
-
-  @override
-  String get call_createCallLinkTitle => 'إنشاء رابط مكالمة';
-
-  @override
-  String get call_createCallLinkSubtitle =>
-      'شارك رابطاً ليتمكن أي شخص من الانضمام إلى هذه المكالمة';
-
-  @override
-  String get call_callLinkReady => 'رابط المكالمة جاهز';
-
-  @override
-  String get call_joinCallLinkAction => 'انضمام للمكالمة';
-
-  @override
-  String get call_shareCallLinkAction => 'مشاركة الرابط';
-
-  @override
-  String get call_copyCallLinkAction => 'نسخ الرابط';
-
-  @override
-  String get call_privacyTitle => 'خصوصية المكالمات';
-
-  @override
-  String get call_protectIpTitle => 'حماية عنوان IP في المكالمات';
-
-  @override
-  String get call_protectIpSubtitle =>
-      'توجيه المكالمات عبر خوادم FG Tracker لإخفاء عنوان IP الخاص بك';
-
-  @override
-  String get call_silenceUnknownTitle => 'كتم المتصلين غير المعروفين';
-
-  @override
-  String get call_silenceUnknownSubtitle =>
-      'كتم المكالمات الواردة من أشخاص خارج جهات اتصالك ومجموعاتك';
-
-  @override
-  String get call_e2eeDialogTitle => 'مشفّر من طرف إلى طرف';
-
-  @override
-  String get call_e2eeDialogBody =>
-      'الصوت والفيديو في هذه المكالمة مؤمّنان بتشفير DTLS-SRTP بين المشاركين.';
-
-  @override
-  String get call_remoteOnHold => 'المكالمة قيد الانتظار';
-
-  @override
-  String get call_rateCallQuality => 'كيف كانت جودة المكالمة؟';
-
-  @override
-  String get call_feedbackSubmitted => 'شكراً لملاحظاتك';
 }

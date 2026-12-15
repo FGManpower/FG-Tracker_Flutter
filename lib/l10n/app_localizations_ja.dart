@@ -2139,6 +2139,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_accept => '応答';
 
   @override
+  String get call_addParticipantSubtitle => 'グループ通話に切り替える連絡先を選択';
+
+  @override
+  String get call_addParticipantTitle => '通話に追加';
+
+  @override
+  String get call_addPerson => 'ユーザーを追加';
+
+  @override
   String get call_allContacts => 'すべての連絡先';
 
   @override
@@ -2170,6 +2179,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_callInformation => '通話情報';
+
+  @override
+  String get call_callLinkReady => '通話リンクの準備ができました';
 
   @override
   String get call_callSummary => '通話概要';
@@ -2259,6 +2271,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_contactsAccessTitle => '連絡先へのアクセスを許可';
+
+  @override
+  String get call_copyCallLinkAction => 'リンクをコピー';
+
+  @override
+  String get call_createCallLinkSubtitle => '誰でもこの通話に参加できるリンクを共有';
+
+  @override
+  String get call_createCallLinkTitle => '通話リンクを作成';
 
   @override
   String get call_decline => '拒否';
@@ -2361,6 +2382,12 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get call_e2eeDialogBody => 'この通話の音声と映像は参加者間でDTLS-SRTP暗号化により保護されています。';
+
+  @override
+  String get call_e2eeDialogTitle => 'エンドツーエンド暗号化';
+
+  @override
   String get call_earpiece => 'イヤピース';
 
   @override
@@ -2409,6 +2436,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_failedTitle => '通話失敗';
+
+  @override
+  String get call_feedbackSubmitted => 'フィードバックありがとうございます';
 
   @override
   String get call_goodConnection => '接続は良好です';
@@ -2522,6 +2552,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_invite => '招待';
 
   @override
+  String call_inviteSelected(int count) {
+    return '追加 ($count)';
+  }
+
+  @override
   String get call_inviteToApp => 'FG Trackerに招待';
 
   @override
@@ -2532,6 +2567,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_join => '参加';
+
+  @override
+  String get call_joinCallLinkAction => '通話に参加';
 
   @override
   String get call_joinOnAnswer => '応答するとすぐに参加します';
@@ -2621,6 +2659,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_noContactsMatch => '検索に一致する連絡先がありません';
+
+  @override
+  String get call_noContactsToAdd => '追加できる連絡先がありません';
 
   @override
   String get call_noGroupsFound => 'グループが見つかりません';
@@ -2758,12 +2799,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_poorConnectionTip => '接続が不安定です。音声をクリアにするにはカメラをオフにしてください。';
 
   @override
+  String get call_privacyTitle => '通話プライバシー';
+
+  @override
+  String get call_protectIpSubtitle => 'FG Trackerサーバー経由で通話を中継し、IPアドレスを隠します';
+
+  @override
+  String get call_protectIpTitle => '通話でIPアドレスを保護';
+
+  @override
+  String get call_rateCallQuality => '通話品質はいかがでしたか？';
+
+  @override
   String get call_recentCalls => '最近の通話';
 
   @override
   String call_remoteMuted(String name) {
     return '$name がミュートしました';
   }
+
+  @override
+  String get call_remoteOnHold => '通話保留中';
 
   @override
   String get call_resetZoom => 'ズームをリセット';
@@ -2799,6 +2855,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_screenVisibleToOther => '相手に画面が表示されています';
+
+  @override
+  String get call_searchContactsHint => '連絡先を検索';
 
   @override
   String get call_searchHint => '連絡先またはグループを検索';
@@ -2841,6 +2900,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get call_sessionConnectFailed => '通話セッションへの接続に失敗しました';
 
   @override
+  String get call_shareCallLinkAction => 'リンクを共有';
+
+  @override
   String get call_shareScreen => '画面共有';
 
   @override
@@ -2853,6 +2915,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_sharingYourScreen => '画面を共有中';
+
+  @override
+  String get call_silenceUnknownSubtitle => '連絡先やグループ以外からの着信をミュートします';
+
+  @override
+  String get call_silenceUnknownTitle => '不明な発信者を消音';
 
   @override
   String get call_someone => '誰か';
@@ -3005,6 +3073,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get call_videoPaused => 'ビデオ一時停止中';
+
+  @override
+  String call_videoUpgradeRequestTitle(String name) {
+    return '$nameさんがビデオ通話への切り替えを希望しています';
+  }
+
+  @override
+  String get call_videoUpgradeSwitchAction => '切り替え';
 
   @override
   String call_waitingCall(String name) {
@@ -8135,6 +8211,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get support_headerTitle => 'FGサポート';
 
   @override
+  String get support_hintChooseRelated => '上の選択肢から選んでください…';
+
+  @override
   String get support_hintChooseTopic => '続けるには上の機能を選択してください…';
 
   @override
@@ -8148,6 +8227,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get support_menuTitle => 'ヘルプ＆ご意見';
+
+  @override
+  String support_selectRelatedPrompt(String topic) {
+    return '$topicのどの内容に関連していますか？';
+  }
 
   @override
   String support_selectTypePrompt(Object topic) {
@@ -8165,13 +8249,109 @@ class AppLocalizationsJa extends AppLocalizations {
       '選択したアプリに入力済みで準備が整いました。フィードバックありがとうございます！';
 
   @override
+  String get support_skipDetails => 'スキップして次へ';
+
+  @override
   String get support_startOver => '最初からやり直す';
+
+  @override
+  String get support_subAttCamera => 'カメラ・顔認証';
+
+  @override
+  String get support_subAttPunch => '出退勤打刻';
+
+  @override
+  String get support_subAttReport => '位置情報・履歴レポート';
+
+  @override
+  String get support_subBannerAnalytics => 'クリック・表示回数';
+
+  @override
+  String get support_subBannerKyc => '広告主KYC確認';
+
+  @override
+  String get support_subBannerUpload => '広告入稿・審査状況';
+
+  @override
+  String get support_subCallDrop => '通話切断・接続エラー';
+
+  @override
+  String get support_subCallQuality => '音声・映像品質';
+
+  @override
+  String get support_subCallRinging => '着信・通知の問題';
+
+  @override
+  String get support_subChatDelivery => 'メッセージ送受信';
+
+  @override
+  String get support_subChatGroup => 'グループチャット・管理';
+
+  @override
+  String get support_subChatMedia => 'メディア・位置共有';
+
+  @override
+  String get support_subOtherAccount => 'アカウント・プロフィール';
+
+  @override
+  String get support_subOtherCrash => 'アプリの動作・クラッシュ';
+
+  @override
+  String get support_subOtherFeature => '新機能のリクエスト';
+
+  @override
+  String get support_subPayActivation => 'プラン有効化・更新';
+
+  @override
+  String get support_subPayCoupon => 'クーポン・料金について';
+
+  @override
+  String get support_subPayFailed => '決済エラー・引き落とし';
+
+  @override
+  String get support_subRouteCreate => 'ルート・経由地作成';
+
+  @override
+  String get support_subRouteDeviation => 'ルート逸脱アラート';
+
+  @override
+  String get support_subRouteLive => 'ライブルート追跡';
+
+  @override
+  String get support_subTrackAccuracy => '位置のズレ・地図表示';
+
+  @override
+  String get support_subTrackBackground => 'バックグラウンド・電池同期';
+
+  @override
+  String get support_subTrackUpdate => '位置情報が更新されない';
+
+  @override
+  String get support_subWalkieAudio => '音声・遅延の問題';
+
+  @override
+  String get support_subWalkieChannel => 'チャンネル・マイク不具合';
+
+  @override
+  String get support_subWalkieSeats => 'メンバー枠・割り当て';
+
+  @override
+  String get support_subZoneAlert => 'エリア通知が届かない';
+
+  @override
+  String get support_subZoneMembers => 'メンバー設定';
+
+  @override
+  String get support_subZoneSetup => 'ゾーンの作成・編集';
 
   @override
   String get support_summaryMessageLabel => '詳細';
 
   @override
   String get support_summaryModuleLabel => '機能';
+
+  @override
+  String get support_summaryRelatedLabel => '関連項目';
 
   @override
   String get support_summaryTitle => 'サポート内容の確認';
@@ -8186,6 +8366,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get support_topicBannerAds => 'バナー広告';
 
   @override
+  String get support_topicCalls => '通話';
+
+  @override
+  String get support_topicChat => 'チャット';
+
+  @override
   String get support_topicChatCalls => 'チャット＆通話';
 
   @override
@@ -8193,6 +8379,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get support_topicPlansPayments => 'プランとお支払い';
+
+  @override
+  String get support_topicSafeRoute => 'セーフルート';
 
   @override
   String get support_topicSafeZone => 'セーフゾーン';
@@ -10881,80 +11070,4 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ユーザー';
-
-  @override
-  String get call_addPerson => 'ユーザーを追加';
-
-  @override
-  String get call_addParticipantTitle => '通話に追加';
-
-  @override
-  String get call_addParticipantSubtitle => 'グループ通話に切り替える連絡先を選択';
-
-  @override
-  String get call_noContactsToAdd => '追加できる連絡先がありません';
-
-  @override
-  String get call_searchContactsHint => '連絡先を検索';
-
-  @override
-  String call_inviteSelected(int count) {
-    return '追加 ($count)';
-  }
-
-  @override
-  String call_videoUpgradeRequestTitle(String name) {
-    return '$nameさんがビデオ通話への切り替えを希望しています';
-  }
-
-  @override
-  String get call_videoUpgradeSwitchAction => '切り替え';
-
-  @override
-  String get call_createCallLinkTitle => '通話リンクを作成';
-
-  @override
-  String get call_createCallLinkSubtitle => '誰でもこの通話に参加できるリンクを共有';
-
-  @override
-  String get call_callLinkReady => '通話リンクの準備ができました';
-
-  @override
-  String get call_joinCallLinkAction => '通話に参加';
-
-  @override
-  String get call_shareCallLinkAction => 'リンクを共有';
-
-  @override
-  String get call_copyCallLinkAction => 'リンクをコピー';
-
-  @override
-  String get call_privacyTitle => '通話プライバシー';
-
-  @override
-  String get call_protectIpTitle => '通話でIPアドレスを保護';
-
-  @override
-  String get call_protectIpSubtitle => 'FG Trackerサーバー経由で通話を中継し、IPアドレスを隠します';
-
-  @override
-  String get call_silenceUnknownTitle => '不明な発信者を消音';
-
-  @override
-  String get call_silenceUnknownSubtitle => '連絡先やグループ以外からの着信をミュートします';
-
-  @override
-  String get call_e2eeDialogTitle => 'エンドツーエンド暗号化';
-
-  @override
-  String get call_e2eeDialogBody => 'この通話の音声と映像は参加者間でDTLS-SRTP暗号化により保護されています。';
-
-  @override
-  String get call_remoteOnHold => '通話保留中';
-
-  @override
-  String get call_rateCallQuality => '通話品質はいかがでしたか？';
-
-  @override
-  String get call_feedbackSubmitted => 'フィードバックありがとうございます';
 }
