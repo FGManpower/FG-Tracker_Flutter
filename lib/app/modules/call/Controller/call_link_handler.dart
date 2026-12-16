@@ -74,7 +74,7 @@ class CallLinkHandler {
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF1E1F2B),
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -99,7 +99,7 @@ class CallLinkHandler {
                     Text(
                       appL10n.call_createCallLinkTitle,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: const Color(0xFF111827),
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w600,
                       ),
@@ -107,10 +107,28 @@ class CallLinkHandler {
                     SizedBox(height: 6.h),
                     Text(
                       appL10n.call_createCallLinkSubtitle,
-                      style: TextStyle(color: Colors.white60, fontSize: 13.sp),
+                      style: TextStyle(
+                        color: const Color(0xFF6B7280),
+                        fontSize: 13.sp,
+                      ),
                     ),
                     SizedBox(height: 14.h),
                     SegmentedButton<bool>(
+                      style: ButtonStyle(
+                        backgroundColor: WidgetStateProperty.resolveWith<Color>(
+                          (states) => states.contains(WidgetState.selected)
+                              ? const Color(0xFFEDE9FE)
+                              : Colors.white,
+                        ),
+                        foregroundColor: WidgetStateProperty.resolveWith<Color>(
+                          (states) => states.contains(WidgetState.selected)
+                              ? const Color(0xFF4818F0)
+                              : const Color(0xFF374151),
+                        ),
+                        side: const WidgetStatePropertyAll<BorderSide>(
+                          BorderSide(color: Color(0xFFE5E7EB)),
+                        ),
+                      ),
                       segments: const [
                         ButtonSegment<bool>(
                           value: false,
@@ -140,19 +158,20 @@ class CallLinkHandler {
                     else if (errorMsg != null)
                       Text(
                         errorMsg!,
-                        style: const TextStyle(color: Colors.redAccent),
+                        style: TextStyle(color: Colors.red.shade600),
                       )
                     else if (url != null) ...[
                       Container(
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
-                          color: Colors.white10,
+                          color: const Color(0xFFF3F4F6),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
                         ),
                         child: SelectableText(
                           url,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Color(0xFF1F2937),
                             fontSize: 13,
                           ),
                         ),
@@ -162,6 +181,12 @@ class CallLinkHandler {
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF4818F0),
+                                side: const BorderSide(
+                                  color: Color(0xFFD1D5DB),
+                                ),
+                              ),
                               onPressed: () {
                                 Clipboard.setData(ClipboardData(text: url));
                                 Utils().fluttertoast('Call link copied');
@@ -189,6 +214,9 @@ class CallLinkHandler {
                         children: [
                           Expanded(
                             child: TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF4818F0),
+                              ),
                               onPressed: () {
                                 final tok = linkToken!;
                                 Navigator.of(sheetCtx).pop();
@@ -215,9 +243,9 @@ class CallLinkHandler {
                                   );
                                 }
                               },
-                              child: const Text(
+                              child: Text(
                                 'Deactivate',
-                                style: TextStyle(color: Colors.redAccent),
+                                style: TextStyle(color: Colors.red.shade600),
                               ),
                             ),
                           ),
