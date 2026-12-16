@@ -148,6 +148,7 @@ class SafeZoneModel {
   final String? endTime;
   final List<int>? activeDays;
   final String timezone;
+  final int notificationTimerMinutes;
   final bool isActive;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
@@ -176,6 +177,7 @@ class SafeZoneModel {
     this.endTime,
     this.activeDays,
     this.timezone = 'Asia/Kolkata',
+    this.notificationTimerMinutes = 5,
     this.isActive = true,
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
@@ -218,6 +220,7 @@ class SafeZoneModel {
       endTime: json['endTime']?.toString(),
       activeDays: days,
       timezone: (json['timezone'] ?? 'Asia/Kolkata').toString(),
+      notificationTimerMinutes: (json['notificationTimerMinutes'] as num?)?.toInt() ?? 5,
       isActive: json['isActive'] != false,
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
@@ -245,6 +248,11 @@ class SafeRouteModel {
   final String? encodedPolyline;
   final int corridorRadiusMeters;
   final String routeMode;
+  final bool scheduleEnabled;
+  final String? startTime;
+  final String? endTime;
+  final List<int>? activeDays;
+  final int notificationTimerMinutes;
   final String status;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
@@ -272,6 +280,11 @@ class SafeRouteModel {
     this.encodedPolyline,
     this.corridorRadiusMeters = 150,
     this.routeMode = 'driving',
+    this.scheduleEnabled = false,
+    this.startTime,
+    this.endTime,
+    this.activeDays,
+    this.notificationTimerMinutes = 5,
     this.status = 'active',
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
@@ -281,6 +294,10 @@ class SafeRouteModel {
   });
 
   factory SafeRouteModel.fromJson(Map<String, dynamic> json) {
+    List<int>? days;
+    if (json['activeDays'] is List) {
+      days = (json['activeDays'] as List).map((e) => int.tryParse(e.toString()) ?? 0).toList();
+    }
     return SafeRouteModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       adminUserId: (json['adminUserId'] as num?)?.toInt() ?? 0,
@@ -298,6 +315,11 @@ class SafeRouteModel {
       encodedPolyline: json['encodedPolyline']?.toString(),
       corridorRadiusMeters: (json['corridorRadiusMeters'] as num?)?.toInt() ?? 150,
       routeMode: (json['routeMode'] ?? 'driving').toString(),
+      scheduleEnabled: json['scheduleEnabled'] == true,
+      startTime: json['startTime']?.toString(),
+      endTime: json['endTime']?.toString(),
+      activeDays: days,
+      notificationTimerMinutes: (json['notificationTimerMinutes'] as num?)?.toInt() ?? 5,
       status: (json['status'] ?? 'active').toString(),
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),

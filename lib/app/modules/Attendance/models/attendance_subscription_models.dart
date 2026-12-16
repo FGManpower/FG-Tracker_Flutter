@@ -6,6 +6,7 @@ class AttendancePlanModel {
   final String? description;
   final String billingInterval;
   final int durationMonths;
+  final int? durationDays;
   final double pricePerMember;
   final bool safeZoneAddonEnabled;
   final double safeZoneAddonPrice;
@@ -19,6 +20,7 @@ class AttendancePlanModel {
     this.description,
     required this.billingInterval,
     required this.durationMonths,
+    this.durationDays,
     required this.pricePerMember,
     this.safeZoneAddonEnabled = false,
     this.safeZoneAddonPrice = 0,
@@ -34,6 +36,7 @@ class AttendancePlanModel {
       description: json['description']?.toString(),
       billingInterval: (json['billingInterval'] ?? 'monthly').toString(),
       durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 1,
+      durationDays: (json['durationDays'] as num?)?.toInt(),
       pricePerMember: double.tryParse('${json['pricePerMember'] ?? 0}') ?? 0.0,
       safeZoneAddonEnabled: json['safeZoneAddonEnabled'] == true,
       safeZoneAddonPrice:
@@ -42,6 +45,14 @@ class AttendancePlanModel {
       minMembers: (json['minMembers'] as num?)?.toInt() ?? 1,
       maxMembers: (json['maxMembers'] as num?)?.toInt(),
     );
+  }
+
+  String get durationFullLabel {
+    if (billingInterval == 'days' && (durationDays ?? 0) > 0) {
+      final d = durationDays!;
+      return '$d ${d == 1 ? 'day' : 'days'}';
+    }
+    return '$durationMonths ${durationMonths == 1 ? 'month' : 'months'}';
   }
 }
 

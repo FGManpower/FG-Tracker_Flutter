@@ -800,10 +800,13 @@ class _AttendanceSubscriptionSheetState
                           ),
                         ),
                         Text(
-                          context.l10n.att_billingIntervalDuration(
-                            plan.billingInterval.toUpperCase(),
-                            plan.durationMonths,
-                          ),
+                          plan.billingInterval == 'days' &&
+                                  (plan.durationDays ?? 0) > 0
+                              ? '${plan.billingInterval.toUpperCase()} (${plan.durationFullLabel})'
+                              : context.l10n.att_billingIntervalDuration(
+                                  plan.billingInterval.toUpperCase(),
+                                  plan.durationMonths,
+                                ),
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 12.sp,

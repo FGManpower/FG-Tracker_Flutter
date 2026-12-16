@@ -183,7 +183,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
-                    '${plan.billingInterval.toUpperCase()} (${plan.durationMonths} months) • $purchasedSeats member seats',
+                    '${plan.billingInterval.toUpperCase()} (${plan.durationFullLabel}) • $purchasedSeats member seats',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 11.5.sp,
@@ -252,7 +252,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'Restrict attendance marking to a radius (+${formatAttendanceCurrency(plan.safeZoneAddonPrice, curr)})',
+                                'Restrict attendance marking to a radius (+${formatAttendanceCurrency(plan.safeZoneAddonPrice, curr)}/member)',
                                 style: TextStyle(
                                   fontSize: 10.5.sp,
                                   color: AttendanceV2Theme.textSecondary,
@@ -274,7 +274,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                 ],
                 if (pricing.safeZoneAddonAmount > 0)
                   _row(
-                    'Safe Zone Add-On',
+                    'Safe Zone Add-On ($purchasedSeats × ${formatAttendanceCurrency(plan.safeZoneAddonPrice, curr)})',
                     formatAttendanceCurrency(pricing.safeZoneAddonAmount, curr),
                   ),
                 if (pricing.discountAmount > 0)
