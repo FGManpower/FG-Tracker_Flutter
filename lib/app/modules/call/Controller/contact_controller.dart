@@ -3,7 +3,6 @@ import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_controller.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -81,8 +80,20 @@ class ContactController extends GetxController {
 
   Future<bool> requestContactPermission() async {
     try {
-      final bool granted =
-          await FlutterContacts.requestPermission(readonly: true);
+      PermissionStatus status = await Permission.contacts.status.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
+      if (!status.isGranted &&
+          !status.isLimited &&
+          !status.isPermanentlyDenied &&
+          !status.isRestricted) {
+        status = await Permission.contacts.request().timeout(
+              const Duration(seconds: 30),
+              onTimeout: () => PermissionStatus.denied,
+            );
+      }
+      final bool granted = status.isGranted || status.isLimited;
       isContactPermissionGranted.value = granted;
       permissionChecked.value = true;
       if (granted) {
@@ -98,12 +109,23 @@ class ContactController extends GetxController {
   Future<void> checkContactPermission({bool prompt = true}) async {
     bool granted = false;
     try {
-      final PermissionStatus status = await Permission.contacts.status;
+      PermissionStatus status = await Permission.contacts.status.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
       granted = status.isGranted || status.isLimited;
 
-      if (!granted && prompt && !_permissionPrompted) {
+      if (!granted &&
+          prompt &&
+          !_permissionPrompted &&
+          !status.isPermanentlyDenied &&
+          !status.isRestricted) {
         _permissionPrompted = true;
-        granted = await FlutterContacts.requestPermission(readonly: true);
+        status = await Permission.contacts.request().timeout(
+              const Duration(seconds: 30),
+              onTimeout: () => PermissionStatus.denied,
+            );
+        granted = status.isGranted || status.isLimited;
       }
     } catch (_) {}
 

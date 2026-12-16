@@ -37,6 +37,7 @@ import 'package:fgtracker/app/Model/group_profile_details_model.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
 
 class GroupProfileScreen extends StatefulWidget {
@@ -925,7 +926,7 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        return _AddGroupMemberSheet(
+        return GroupAddMemberSheet(
           groupId: gId.toString(),
           groupName: data.group?.groupName ?? "Group",
           existingMemberIds: existingMemberIds,
@@ -1376,80 +1377,187 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
   }
 }
 
-class _AddGroupMemberSheet extends StatefulWidget {
+class GroupAddMemberSheet extends StatefulWidget {
   final String groupId;
   final String groupName;
   final Set<String?> existingMemberIds;
   final String myUserId;
   final VoidCallback onMemberAdded;
+  final List<ConnectedMemberCandidate>? initialCandidatesOverride;
+  final Future<ConnectedMembersResult> Function({
+    bool requestContactPermission,
+    bool forceRefreshContacts,
+  })? loadMembers;
+  final Future<({bool granted, bool openedSettings})> Function()?
+      enableContactsPermission;
+  final Future<bool> Function()? checkContactsPermission;
 
-  const _AddGroupMemberSheet({
+  const GroupAddMemberSheet({
+    super.key,
     required this.groupId,
     required this.groupName,
     required this.existingMemberIds,
     required this.myUserId,
     required this.onMemberAdded,
+    this.initialCandidatesOverride,
+    this.loadMembers,
+    this.enableContactsPermission,
+    this.checkContactsPermission,
   });
 
   @override
-  State<_AddGroupMemberSheet> createState() => _AddGroupMemberSheetState();
+  State<GroupAddMemberSheet> createState() => _GroupAddMemberSheetState();
 }
 
-class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
+class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
+    with WidgetsBindingObserver {
   final TextEditingController _searchCtrl = TextEditingController();
-  final GroupController _groupCtrl = Get.find<GroupController>();
+  late final GroupController _groupCtrl = Get.isRegistered<GroupController>()
+      ? Get.find<GroupController>()
+      : Get.put(GroupController());
 
   bool _loading = true;
+  bool _refreshing = false;
+  bool _waitingForSettings = false;
   String? _error;
   bool _contactPermissionGranted = false;
+  int _fetchSeq = 0;
   List<ConnectedMemberCandidate> _allCandidates = [];
   List<ConnectedMemberCandidate> _filteredCandidates = [];
+
+  Set<String> get _excludedIds =>
+      widget.existingMemberIds.whereType<String>().toSet();
 
   @override
   void initState() {
     super.initState();
-    _fetchUsers();
+    WidgetsBinding.instance.addObserver(this);
+    final List<ConnectedMemberCandidate> initial =
+        widget.initialCandidatesOverride ??
+            ConnectedMembersHelper.getCachedCandidates(
+              myUserId: widget.myUserId,
+              excludeUserIds: _excludedIds,
+            );
+    if (initial.isNotEmpty) {
+      _allCandidates = List<ConnectedMemberCandidate>.from(initial);
+      _filteredCandidates = _filterList(initial, _searchCtrl.text);
+      _loading = false;
+      _refreshing = true;
+    }
+    _fetchUsers(requestContactPermission: true);
   }
 
-  Future<void> _fetchUsers() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (_waitingForSettings || !_contactPermissionGranted) {
+      _recheckPermissionOnResume();
+    }
+  }
+
+  Future<void> _recheckPermissionOnResume() async {
+    final bool wasWaiting = _waitingForSettings;
+    _waitingForSettings = false;
+    final bool hasAccess =
+        await (widget.checkContactsPermission ??
+                ConnectedMembersHelper.hasContactsPermission)()
+            .catchError((_) => false);
+    if (!mounted) return;
+    if (hasAccess || wasWaiting) {
+      if (hasAccess) {
+        ContactService.clearCache();
+      }
+      await _fetchUsers(
+        requestContactPermission: false,
+        forceRefreshContacts: hasAccess,
+      );
+    }
+  }
+
+  Future<void> _onEnableContactsPressed() async {
+    final outcome =
+        await (widget.enableContactsPermission ??
+            ConnectedMembersHelper.requestOrOpenContactsSettings)();
+    if (!mounted) return;
+    if (outcome.granted) {
+      _waitingForSettings = false;
+      ContactService.clearCache();
+      await _fetchUsers(
+        requestContactPermission: false,
+        forceRefreshContacts: true,
+      );
+    } else if (outcome.openedSettings) {
+      _waitingForSettings = true;
+    }
+  }
+
+  List<ConnectedMemberCandidate> _filterList(
+    List<ConnectedMemberCandidate> source,
+    String query,
+  ) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return List<ConnectedMemberCandidate>.from(source);
+    return source.where((c) {
+      final name = (c.user.name ?? "").toLowerCase();
+      final phone = (c.user.mobileNo ?? "").toLowerCase();
+      return name.contains(q) || phone.contains(q);
+    }).toList();
+  }
+
+  Future<void> _fetchUsers({
+    bool requestContactPermission = true,
+    bool forceRefreshContacts = false,
+  }) async {
+    final int seq = ++_fetchSeq;
     setState(() {
-      _loading = true;
+      if (_allCandidates.isEmpty) {
+        _loading = true;
+      } else {
+        _refreshing = true;
+      }
       _error = null;
     });
 
     try {
-      final result = await ConnectedMembersHelper.fetchConnectedMembers(
-        myUserId: widget.myUserId,
-        excludeUserIds: widget.existingMemberIds.whereType<String>().toSet(),
-      );
-      if (!mounted) return;
+      final result = await (widget.loadMembers != null
+          ? widget.loadMembers!(
+              requestContactPermission: requestContactPermission,
+              forceRefreshContacts: forceRefreshContacts,
+            )
+          : ConnectedMembersHelper.fetchConnectedMembers(
+              myUserId: widget.myUserId,
+              excludeUserIds: _excludedIds,
+              requestContactPermission: requestContactPermission,
+              forceRefreshContacts: forceRefreshContacts,
+            ));
+      if (!mounted || seq != _fetchSeq) return;
       setState(() {
         _contactPermissionGranted = result.contactPermissionGranted;
-        _allCandidates = result.candidates;
-        _filteredCandidates = result.candidates;
+        _allCandidates = List<ConnectedMemberCandidate>.from(result.candidates);
+        _filteredCandidates = _filterList(_allCandidates, _searchCtrl.text);
         _loading = false;
+        _refreshing = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || seq != _fetchSeq) return;
       setState(() {
-        _error = e.toString();
+        _error = _allCandidates.isEmpty ? e.toString() : null;
         _loading = false;
+        _refreshing = false;
       });
     }
   }
 
   void _onSearch(String query) {
-    final q = query.trim().toLowerCase();
     setState(() {
-      if (q.isEmpty) {
-        _filteredCandidates = _allCandidates;
-      } else {
-        _filteredCandidates = _allCandidates.where((c) {
-          final name = (c.user.name ?? "").toLowerCase();
-          final phone = (c.user.mobileNo ?? "").toLowerCase();
-          return name.contains(q) || phone.contains(q);
-        }).toList();
-      }
+      _filteredCandidates = _filterList(_allCandidates, query);
     });
   }
 
@@ -1510,8 +1618,17 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
             },
           ),
           Divider(height: 12.h, color: Colors.grey.shade200),
+          if (_refreshing && !_loading)
+            LinearProgressIndicator(
+              minHeight: 2.h,
+              color: purple,
+              backgroundColor: Colors.grey.shade200,
+            ),
           if (!_contactPermissionGranted && !_loading && _error == null)
-            ConnectedMemberPermissionBanner(accentColor: purple),
+            ConnectedMemberPermissionBanner(
+              accentColor: purple,
+              onEnablePressed: _onEnableContactsPressed,
+            ),
           // List
           Expanded(
             child: _loading

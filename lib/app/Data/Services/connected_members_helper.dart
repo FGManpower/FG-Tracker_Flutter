@@ -12,7 +12,7 @@ import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:fgtracker/app/modules/call/Controller/contact_controller.dart';
 import 'package:fgtracker/l10n/l10n.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -87,14 +87,28 @@ class ConnectedMemberCandidate {
   }
 }
 
+enum ContactsPermissionOutcome {
+  granted,
+  limited,
+  denied,
+  permanentlyDenied,
+  restricted,
+}
+
 class ConnectedMembersResult {
   final List<ConnectedMemberCandidate> candidates;
   final bool contactPermissionGranted;
+  final ContactsPermissionOutcome permissionOutcome;
 
   const ConnectedMembersResult({
     required this.candidates,
     required this.contactPermissionGranted,
+    this.permissionOutcome = ContactsPermissionOutcome.denied,
   });
+
+  bool get isPermanentlyDenied =>
+      permissionOutcome == ContactsPermissionOutcome.permanentlyDenied ||
+      permissionOutcome == ContactsPermissionOutcome.restricted;
 }
 
 /// Shared source of truth for loading and merging all connected members
@@ -321,40 +335,143 @@ class ConnectedMembersHelper {
     );
   }
 
-  static Future<({List<String> keys, bool permissionGranted})>
-      _defaultLoadDeviceContacts({
+  static ContactsPermissionOutcome _mapPermissionOutcome(
+    PermissionStatus status,
+  ) {
+    if (status.isGranted) return ContactsPermissionOutcome.granted;
+    if (status.isLimited || status.isProvisional) {
+      return ContactsPermissionOutcome.limited;
+    }
+    if (status.isRestricted) return ContactsPermissionOutcome.restricted;
+    if (status.isPermanentlyDenied) {
+      return ContactsPermissionOutcome.permanentlyDenied;
+    }
+    return ContactsPermissionOutcome.denied;
+  }
+
+  /// Resolves OS contacts permission safely across Android & iOS and reads
+  /// phone numbers without ever chaining a second permission plugin request or
+  /// blocking indefinitely on ContentResolver / plugin callbacks.
+  @visibleForTesting
+  static Future<
+      ({
+        List<String> keys,
+        bool permissionGranted,
+        ContactsPermissionOutcome outcome,
+      })> loadDeviceContactsWithPermission({
     required bool requestContactPermission,
     required bool forceRefreshContacts,
+    Future<PermissionStatus> Function()? checkStatus,
+    Future<PermissionStatus> Function()? requestStatus,
+    Future<List<String>> Function({bool force})? readMobileNumbers,
+    Duration statusTimeout = const Duration(seconds: 2),
+    Duration requestTimeout = const Duration(seconds: 30),
+    Duration readTimeout = const Duration(seconds: 8),
   }) async {
-    bool granted = false;
     try {
-      PermissionStatus status = await Permission.contacts.status;
-      if (!status.isGranted && !status.isLimited && requestContactPermission) {
-        status = await Permission.contacts.request();
+      PermissionStatus status =
+          await (checkStatus ?? () => Permission.contacts.status)().timeout(
+        statusTimeout,
+        onTimeout: () => PermissionStatus.denied,
+      );
+
+      final bool promptable =
+          status.isDenied && !status.isPermanentlyDenied && !status.isRestricted;
+      if (!status.isGranted &&
+          !status.isLimited &&
+          requestContactPermission &&
+          promptable) {
+        status =
+            await (requestStatus ?? () => Permission.contacts.request())()
+                .timeout(
+          requestTimeout,
+          onTimeout: () => PermissionStatus.denied,
+        );
       }
 
+      final ContactsPermissionOutcome outcome = _mapPermissionOutcome(status);
       if (status.isGranted || status.isLimited) {
-        granted = true;
-        final keys = await ContactService()
-            .getMobileNumbers(force: forceRefreshContacts);
-        return (keys: keys, permissionGranted: true);
+        final List<String> keys = await (readMobileNumbers ??
+                ({bool force = false}) => ContactService().getMobileNumbers(
+                      force: force,
+                      skipPermissionRequest: true,
+                      timeout: readTimeout,
+                    ))(force: forceRefreshContacts)
+            .timeout(readTimeout, onTimeout: () => const <String>[])
+            .catchError((_) => const <String>[]);
+        return (
+          keys: keys,
+          permissionGranted: true,
+          outcome: outcome,
+        );
       }
 
-      if (requestContactPermission) {
-        final bool fcGranted =
-            await FlutterContacts.requestPermission(readonly: true);
-        if (fcGranted) {
-          granted = true;
-          final keys = await ContactService()
-          
-              .getMobileNumbers(force: forceRefreshContacts);
-          return (keys: keys, permissionGranted: true);
-        }
-      }
+      return (
+        keys: const <String>[],
+        permissionGranted: false,
+        outcome: outcome,
+      );
     } catch (e) {
       log('ConnectedMembersHelper contact permission error: $e');
+      return (
+        keys: const <String>[],
+        permissionGranted: false,
+        outcome: ContactsPermissionOutcome.denied,
+      );
     }
-    return (keys: const <String>[], permissionGranted: granted);
+  }
+
+  /// Returns true when OS contacts access is currently granted (Full or iOS Limited).
+  static Future<bool> hasContactsPermission({
+    Future<PermissionStatus> Function()? checkStatus,
+  }) async {
+    try {
+      final status =
+          await (checkStatus ?? () => Permission.contacts.status)().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
+      return status.isGranted || status.isLimited;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Handles all Android & iOS permission states cleanly:
+  /// - Already granted / iOS limited -> returns `(granted: true, openedSettings: false)`.
+  /// - Promptable (`isDenied`) -> triggers single OS request; opens settings if still denied.
+  /// - Permanently denied / restricted -> opens OS App Settings directly.
+  static Future<({bool granted, bool openedSettings})>
+      requestOrOpenContactsSettings({
+    Future<PermissionStatus> Function()? checkStatus,
+    Future<PermissionStatus> Function()? requestStatus,
+    Future<bool> Function()? openSettings,
+  }) async {
+    try {
+      PermissionStatus status =
+          await (checkStatus ?? () => Permission.contacts.status)().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
+      if (status.isGranted || status.isLimited) {
+        return (granted: true, openedSettings: false);
+      }
+      if (status.isDenied &&
+          !status.isPermanentlyDenied &&
+          !status.isRestricted) {
+        status =
+            await (requestStatus ?? () => Permission.contacts.request())()
+                .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () => PermissionStatus.denied,
+        );
+        if (status.isGranted || status.isLimited) {
+          return (granted: true, openedSettings: false);
+        }
+      }
+    } catch (_) {}
+    final bool opened = await (openSettings ?? openAppSettings)();
+    return (granted: false, openedSettings: opened);
   }
 
   /// Fetches saved phonebook contacts + common group members concurrently,
@@ -364,6 +481,8 @@ class ConnectedMembersHelper {
     Set<String> excludeUserIds = const <String>{},
     bool requestContactPermission = true,
     bool forceRefreshContacts = false,
+    Duration sourceTimeout = const Duration(seconds: 12),
+    Duration diskTimeout = const Duration(seconds: 3),
     Future<({List<String> keys, bool permissionGranted})> Function()?
         loadDeviceContacts,
     Future<GroupMemberModel> Function()? loadAllGroupMembers,
@@ -376,12 +495,24 @@ class ConnectedMembersHelper {
     Object? firstRemoteError;
     int remoteFailures = 0;
 
-    Future<({List<String> keys, bool permissionGranted})> safeContacts() async {
+    Future<
+        ({
+          List<String> keys,
+          bool permissionGranted,
+          ContactsPermissionOutcome outcome,
+        })> safeContacts() async {
       try {
         if (loadDeviceContacts != null) {
-          return await loadDeviceContacts();
+          final custom = await loadDeviceContacts().timeout(sourceTimeout);
+          return (
+            keys: custom.keys,
+            permissionGranted: custom.permissionGranted,
+            outcome: custom.permissionGranted
+                ? ContactsPermissionOutcome.granted
+                : ContactsPermissionOutcome.denied,
+          );
         }
-        return await _defaultLoadDeviceContacts(
+        return await loadDeviceContactsWithPermission(
           requestContactPermission: requestContactPermission,
           forceRefreshContacts: forceRefreshContacts,
         );
@@ -390,6 +521,9 @@ class ConnectedMembersHelper {
         return (
           keys: const <String>[],
           permissionGranted: _lastContactPermissionGranted,
+          outcome: _lastContactPermissionGranted
+              ? ContactsPermissionOutcome.granted
+              : ContactsPermissionOutcome.denied,
         );
       }
     }
@@ -397,7 +531,8 @@ class ConnectedMembersHelper {
     Future<GroupMemberModel> safeAllGroupMembers() async {
       try {
         return await (loadAllGroupMembers ??
-            () => TrackRepo.getGroupMember(filter: 'all', limit: 200))();
+                () => TrackRepo.getGroupMember(filter: 'all', limit: 200))()
+            .timeout(sourceTimeout);
       } catch (e) {
         remoteFailures++;
         firstRemoteError ??= e;
@@ -407,7 +542,8 @@ class ConnectedMembersHelper {
 
     Future<List<int>> safeCoGroupMemberIds() async {
       try {
-        return await (loadCoGroupMemberIds ?? GroupRepo.getCoGroupMemberIds)();
+        return await (loadCoGroupMemberIds ?? GroupRepo.getCoGroupMemberIds)()
+            .timeout(sourceTimeout);
       } catch (e) {
         remoteFailures++;
         firstRemoteError ??= e;
@@ -417,7 +553,8 @@ class ConnectedMembersHelper {
 
     Future<UserProfileListRes> safeAllUsers() async {
       try {
-        return await (loadAllUsers ?? GroupRepo.getAllUserData)();
+        return await (loadAllUsers ?? GroupRepo.getAllUserData)()
+            .timeout(sourceTimeout);
       } catch (e) {
         remoteFailures++;
         firstRemoteError ??= e;
@@ -428,12 +565,12 @@ class ConnectedMembersHelper {
     Future<List<UserListData>> safeDiskCachedContacts() async {
       try {
         if (loadDiskCachedContacts != null) {
-          return await loadDiskCachedContacts();
+          return await loadDiskCachedContacts().timeout(diskTimeout);
         }
         return await AppCache.readAs(
           AppCache.fgContacts,
           (m) => UserListData.fromJson(m),
-        );
+        ).timeout(diskTimeout);
       } catch (_) {
         return const <UserListData>[];
       }
@@ -490,6 +627,7 @@ class ConnectedMembersHelper {
         excludeUserIds: excludeUserIds,
       ),
       contactPermissionGranted: contactResult.permissionGranted,
+      permissionOutcome: contactResult.outcome,
     );
   }
 }

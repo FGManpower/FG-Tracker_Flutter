@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
 import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
 import 'package:flutter/material.dart';
@@ -50,41 +51,92 @@ class _DirectGroupCallSheet extends StatefulWidget {
   State<_DirectGroupCallSheet> createState() => _DirectGroupCallSheetState();
 }
 
-class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet> {
+class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
+    with WidgetsBindingObserver {
   late List<ConnectedMemberCandidate> _candidates;
   final Set<String> _selectedIds = <String>{};
   bool _loading = false;
+  bool _contactPermissionGranted = true;
+  bool _waitingForSettings = false;
+  int _loadSeq = 0;
   String _query = '';
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _candidates = List<ConnectedMemberCandidate>.from(widget.initialCandidates);
     _load();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (_waitingForSettings || !_contactPermissionGranted) {
+      _recheckOnResume();
+    }
+  }
+
+  Future<void> _recheckOnResume() async {
+    final bool wasWaiting = _waitingForSettings;
+    _waitingForSettings = false;
+    final bool hasAccess =
+        await ConnectedMembersHelper.hasContactsPermission();
+    if (!mounted) return;
+    if (hasAccess || wasWaiting) {
+      if (hasAccess) ContactService.clearCache();
+      await _load(
+        requestContactPermission: false,
+        forceRefreshContacts: hasAccess,
+      );
+    }
+  }
+
+  Future<void> _onEnableContacts() async {
+    final outcome =
+        await ConnectedMembersHelper.requestOrOpenContactsSettings();
+    if (!mounted) return;
+    if (outcome.granted) {
+      _waitingForSettings = false;
+      ContactService.clearCache();
+      await _load(
+        requestContactPermission: false,
+        forceRefreshContacts: true,
+      );
+    } else if (outcome.openedSettings) {
+      _waitingForSettings = true;
+    }
+  }
+
+  Future<void> _load({
+    bool requestContactPermission = true,
+    bool forceRefreshContacts = false,
+  }) async {
+    final int seq = ++_loadSeq;
     if (_candidates.isEmpty) setState(() => _loading = true);
     try {
       final res = await ConnectedMembersHelper.fetchConnectedMembers(
         myUserId: widget.myUserId,
         excludeUserIds: {if (widget.myUserId.isNotEmpty) widget.myUserId},
-        requestContactPermission: true,
+        requestContactPermission: requestContactPermission,
+        forceRefreshContacts: forceRefreshContacts,
       );
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
+        _contactPermissionGranted = res.contactPermissionGranted;
         _candidates = res.candidates;
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _loadSeq) setState(() => _loading = false);
     }
   }
 
@@ -157,6 +209,10 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet> {
               ),
             ),
           ),
+          if (!_contactPermissionGranted && !_loading)
+            ConnectedMemberPermissionBanner(
+              onEnablePressed: _onEnableContacts,
+            ),
           Expanded(
             child: _loading && filtered.isEmpty
                 ? const Center(child: CircularProgressIndicator())

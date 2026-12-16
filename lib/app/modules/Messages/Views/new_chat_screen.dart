@@ -7,7 +7,6 @@ import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -152,17 +151,24 @@ class _NewChatScreenState extends State<NewChatScreen>
 
   Future<void> _initPermission() async {
     try {
-      final PermissionStatus status = await Permission.contacts.status;
+      PermissionStatus status = await Permission.contacts.status.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
       if (status.isGranted || status.isLimited) {
         _applyGranted();
         return;
       }
 
-      final bool granted =
-          await FlutterContacts.requestPermission(readonly: true);
-      if (granted) {
-        _applyGranted();
-        return;
+      if (!status.isPermanentlyDenied && !status.isRestricted) {
+        status = await Permission.contacts.request().timeout(
+              const Duration(seconds: 30),
+              onTimeout: () => PermissionStatus.denied,
+            );
+        if (status.isGranted || status.isLimited) {
+          _applyGranted();
+          return;
+        }
       }
     } catch (e) {
       log("PERMISSION INIT ERROR => $e");
@@ -183,10 +189,25 @@ class _NewChatScreenState extends State<NewChatScreen>
   }
 
   Future<void> _onAllowAccessTap() async {
-    final PermissionStatus status = await Permission.contacts.status;
+    PermissionStatus status = await Permission.contacts.status.timeout(
+      const Duration(seconds: 2),
+      onTimeout: () => PermissionStatus.denied,
+    );
     if (status.isGranted || status.isLimited) {
       _applyGranted();
       return;
+    }
+    if (status.isDenied &&
+        !status.isPermanentlyDenied &&
+        !status.isRestricted) {
+      status = await Permission.contacts.request().timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => PermissionStatus.denied,
+          );
+      if (status.isGranted || status.isLimited) {
+        _applyGranted();
+        return;
+      }
     }
     _waitingForSettings = true;
     await openAppSettings();

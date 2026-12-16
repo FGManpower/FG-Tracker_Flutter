@@ -5,7 +5,6 @@ import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// Shared styling constants for FG Tracker connected-member picker sheets
@@ -188,9 +187,15 @@ class ConnectedMemberPermissionBanner extends StatelessWidget {
   const ConnectedMemberPermissionBanner({
     super.key,
     this.accentColor = ConnectedMemberPickerStyles.primaryPurple,
+    this.onEnablePressed,
   });
 
   final Color accentColor;
+  final Future<void> Function()? onEnablePressed;
+
+  Future<void> _defaultEnableFlow() async {
+    await ConnectedMembersHelper.requestOrOpenContactsSettings();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -221,8 +226,13 @@ class ConnectedMemberPermissionBanner extends StatelessWidget {
             ),
           ),
           GestureDetector(
+            key: const ValueKey('connected_member_enable_contacts'),
             onTap: () async {
-              await openAppSettings();
+              if (onEnablePressed != null) {
+                await onEnablePressed!();
+              } else {
+                await _defaultEnableFlow();
+              }
             },
             child: Padding(
               padding: EdgeInsets.only(left: 6.w),

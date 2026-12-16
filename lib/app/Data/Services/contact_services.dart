@@ -12,6 +12,7 @@ class ContactService {
   static DateTime? _lastFetchTime;
   static DateTime? _lastServerSyncTime;
   static bool _isSyncing = false;
+  static Future<List<Contact>>? _inFlightGetContacts;
   static const Duration _cacheDuration = Duration(minutes: 2);
   static const Duration _serverSyncThrottle = Duration(minutes: 3);
 
@@ -21,22 +22,80 @@ class ContactService {
     _lastFetchTime = null;
     _lastServerSyncTime = null;
     _isSyncing = false;
+    _inFlightGetContacts = null;
   }
 
-  Future<List<Contact>> getContacts({bool force = false}) async {
-    if (!force && _cachedContacts != null && _lastFetchTime != null) {
-      if (DateTime.now().difference(_lastFetchTime!) < _cacheDuration) {
+  static Future<bool> _hasContactReadAccess() async {
+    try {
+      final status = await Permission.contacts.status.timeout(
+        const Duration(seconds: 2),
+      );
+      return status.isGranted || status.isLimited;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<Contact>> getContacts({
+    bool force = false,
+    bool skipPermissionRequest = false,
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    if (!force &&
+        _cachedContacts != null &&
+        _cachedContacts!.isNotEmpty &&
+        _lastFetchTime != null &&
+        DateTime.now().difference(_lastFetchTime!) < _cacheDuration) {
+      if (await _hasContactReadAccess()) {
         return _cachedContacts!;
       }
+      _cachedContacts = null;
     }
 
-    try {
-      final bool granted =
-          await FlutterContacts.requestPermission(readonly: true);
+    final existing = _inFlightGetContacts;
+    if (existing != null && !force) {
+      return existing;
+    }
 
-      if (!granted) {
-        log("Contact permission denied");
-        return _cachedContacts ?? [];
+    final future = _loadContactsInternal(
+      skipPermissionRequest: skipPermissionRequest,
+      timeout: timeout,
+    );
+    _inFlightGetContacts = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightGetContacts, future)) {
+        _inFlightGetContacts = null;
+      }
+    }
+  }
+
+  Future<List<Contact>> _loadContactsInternal({
+    required bool skipPermissionRequest,
+    required Duration timeout,
+  }) async {
+    try {
+      PermissionStatus status = await Permission.contacts.status.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
+
+      if (!status.isGranted &&
+          !status.isLimited &&
+          !skipPermissionRequest &&
+          !status.isPermanentlyDenied &&
+          !status.isRestricted) {
+        status = await Permission.contacts.request().timeout(
+              const Duration(seconds: 30),
+              onTimeout: () => PermissionStatus.denied,
+            );
+      }
+
+      if (!status.isGranted && !status.isLimited) {
+        log("Contact permission denied (${status.name})");
+        _cachedContacts = null;
+        return const [];
       }
 
       // Optimization: withThumbnail: false avoids transferring megabytes of
@@ -44,7 +103,7 @@ class ContactService {
       final List<Contact> contacts = await FlutterContacts.getContacts(
         withProperties: true,
         withThumbnail: false,
-      );
+      ).timeout(timeout);
 
       final filtered = contacts.where((contact) {
         return contact.phones.isNotEmpty;
@@ -57,7 +116,7 @@ class ContactService {
       return filtered;
     } catch (e) {
       log("Contact Fetch Error: $e");
-      return _cachedContacts ?? [];
+      return _cachedContacts ?? const [];
     }
   }
 
@@ -86,17 +145,27 @@ class ContactService {
     try {
       List<Contact>? sourceContacts = contacts;
       if (sourceContacts == null) {
-        bool hasPermission = await Permission.contacts.isGranted;
-        if (!hasPermission && requestPermissionIfNeeded) {
-          hasPermission = await FlutterContacts.requestPermission(readonly: true);
+        PermissionStatus status = await Permission.contacts.status.timeout(
+          const Duration(seconds: 2),
+          onTimeout: () => PermissionStatus.denied,
+        );
+        if (!status.isGranted &&
+            !status.isLimited &&
+            requestPermissionIfNeeded &&
+            !status.isPermanentlyDenied &&
+            !status.isRestricted) {
+          status = await Permission.contacts.request().timeout(
+                const Duration(seconds: 30),
+                onTimeout: () => PermissionStatus.denied,
+              );
         }
-        if (!hasPermission) {
+        if (!status.isGranted && !status.isLimited) {
           return const [];
         }
         sourceContacts = await FlutterContacts.getContacts(
           withProperties: true,
           withThumbnail: false,
-        );
+        ).timeout(const Duration(seconds: 8));
         sourceContacts = sourceContacts.where((c) => c.phones.isNotEmpty).toList();
         _cachedContacts = sourceContacts;
         _lastFetchTime = DateTime.now();
@@ -168,9 +237,17 @@ class ContactService {
     }
   }
 
-  Future<List<String>> getMobileNumbers({bool force = false}) async {
+  Future<List<String>> getMobileNumbers({
+    bool force = false,
+    bool skipPermissionRequest = false,
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
     try {
-      final List<Contact> contacts = await getContacts(force: force);
+      final List<Contact> contacts = await getContacts(
+        force: force,
+        skipPermissionRequest: skipPermissionRequest,
+        timeout: timeout,
+      );
 
       final Set<String> numbers = {};
 
