@@ -26,7 +26,9 @@ class BannerPlansScreen extends StatefulWidget {
 
 class _BannerPlansScreenState extends State<BannerPlansScreen> {
   bool _loading = true;
+  bool _loadingPlans = false;
   String? _error;
+  String? _selectedTargetScope; // null = choose Global / State / City / Pincode first
   List<BannerPlanModel> _plans = [];
   BannerPlanModel? _selectedPlan;
   BannerKycStatusResponse? _kycStatus;
@@ -35,37 +37,25 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   @override
   void initState() {
     super.initState();
-    _loadPlans();
+    _loadInitial();
   }
 
-  Future<void> _loadPlans() async {
+  Future<void> _loadInitial() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final kyc = await BannerRepo.getKycStatus();
-      if (!kyc.isVerified && widget.renewBanner == null) {
-        if (mounted) {
-          setState(() {
-            _kycStatus = kyc;
-            _plans = [];
-            _loading = false;
-          });
-        }
-        return;
-      }
-
-      final plans = await BannerRepo.getPlans(
-        advertiserType: kyc.profile?.advertiserType,
-      );
       if (mounted) {
         setState(() {
           _kycStatus = kyc;
-          _plans = plans;
-          if (plans.isNotEmpty) _selectedPlan = plans.first;
           _loading = false;
         });
+      }
+      if (_selectedTargetScope != null &&
+          (kyc.isVerified || widget.renewBanner != null)) {
+        await _loadPlansForScope(_selectedTargetScope!);
       }
     } catch (e) {
       if (mounted) {
@@ -74,6 +64,44 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           _loading = false;
         });
       }
+    }
+  }
+
+  Future<void> _loadPlansForScope(String scope) async {
+    setState(() {
+      _selectedTargetScope = scope;
+      _loadingPlans = true;
+      _error = null;
+      _plans = [];
+      _selectedPlan = null;
+    });
+    try {
+      final plans = await BannerRepo.getPlans(
+        advertiserType: _kycStatus?.profile?.advertiserType,
+        targetScope: scope,
+      );
+      if (mounted) {
+        setState(() {
+          _plans = plans;
+          if (plans.isNotEmpty) _selectedPlan = plans.first;
+          _loadingPlans = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loadingPlans = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadPlans() async {
+    if (_selectedTargetScope == null) {
+      await _loadInitial();
+    } else {
+      await _loadPlansForScope(_selectedTargetScope!);
     }
   }
 
@@ -120,6 +148,14 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (_selectedTargetScope != null) {
+          setState(() {
+            _selectedTargetScope = null;
+            _plans = [];
+            _selectedPlan = null;
+          });
+          return;
+        }
         Get.back();
       },
       child: Scaffold(
@@ -138,7 +174,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
-                  child: _loading
+                  child: (_loading || _loadingPlans)
                       ? _buildSkeleton()
                       : _error != null
                           ? _buildStatusView(
@@ -151,56 +187,71 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                                   !_kycStatus!.isVerified &&
                                   widget.renewBanner == null)
                               ? _buildUnverifiedView()
-                              : _plans.isEmpty
-                                  ? _buildStatusView(
-                                      icon: Icons.campaign_outlined,
-                                      message:
-                                          context.l10n.banner_noPlansAvailable,
-                                      buttonLabel: context.l10n.track_refresh,
-                                      onPressed: _loadPlans,
-                                    )
-                                  : RefreshIndicator(
-                                      color: AppColors.primaryDarkblue,
-                                      onRefresh: _loadPlans,
-                                      child: ListView(
-                                        physics:
-                                            const AlwaysScrollableScrollPhysics(
-                                          parent: BouncingScrollPhysics(),
-                                        ),
-                                        padding: EdgeInsets.fromLTRB(
-                                            16.w, 10.h, 16.w, 12.h),
-                                        children: [
-                                          _buildInfoRow(),
-                                          SizedBox(height: 10.h),
-                                          ..._plans.asMap().entries.map((e) {
-                                            final isLast =
-                                                e.key == _plans.length - 1;
-                                            return Column(
-                                              children: [
-                                                _buildPlanCard(e.value),
-                                                if (!isLast)
-                                                  SizedBox(height: 10.h),
-                                              ],
-                                            );
-                                          }),
-                                          SizedBox(height: 8.h),
-                                          Text(
-                                            context.l10n.banner_pricesExcludeGst(
-                                              _selectedPlan?.pricing.gstPercent
-                                                      .toStringAsFixed(0) ??
-                                                  '18',
+                              : _selectedTargetScope == null
+                                  ? _buildScopeSelectorView()
+                                  : _plans.isEmpty
+                                      ? ListView(
+                                          padding: EdgeInsets.fromLTRB(
+                                              16.w, 10.h, 16.w, 12.h),
+                                          children: [
+                                            _buildSelectedScopeBanner(),
+                                            SizedBox(height: 36.h),
+                                            _buildStatusView(
+                                              icon: Icons.campaign_outlined,
+                                              message: context
+                                                  .l10n.banner_noPlansAvailable,
+                                              buttonLabel:
+                                                  context.l10n.track_refresh,
+                                              onPressed: _loadPlans,
                                             ),
-                                            style: TextStyle(
-                                              fontSize: 12.sp,
-                                              fontFamily:
-                                                  FontFamily.interRegular,
-                                              color: AppColors
-                                                  .primarySecondaryElementText,
+                                          ],
+                                        )
+                                      : RefreshIndicator(
+                                          color: AppColors.primaryDarkblue,
+                                          onRefresh: _loadPlans,
+                                          child: ListView(
+                                            physics:
+                                                const AlwaysScrollableScrollPhysics(
+                                              parent: BouncingScrollPhysics(),
                                             ),
+                                            padding: EdgeInsets.fromLTRB(
+                                                16.w, 10.h, 16.w, 12.h),
+                                            children: [
+                                              _buildSelectedScopeBanner(),
+                                              SizedBox(height: 10.h),
+                                              _buildInfoRow(),
+                                              SizedBox(height: 10.h),
+                                              ..._plans.asMap().entries.map((e) {
+                                                final isLast =
+                                                    e.key == _plans.length - 1;
+                                                return Column(
+                                                  children: [
+                                                    _buildPlanCard(e.value),
+                                                    if (!isLast)
+                                                      SizedBox(height: 10.h),
+                                                  ],
+                                                );
+                                              }),
+                                              SizedBox(height: 8.h),
+                                              Text(
+                                                context.l10n
+                                                    .banner_pricesExcludeGst(
+                                                  _selectedPlan
+                                                          ?.pricing.gstPercent
+                                                          .toStringAsFixed(0) ??
+                                                      '18',
+                                                ),
+                                                style: TextStyle(
+                                                  fontSize: 12.sp,
+                                                  fontFamily:
+                                                      FontFamily.interRegular,
+                                                  color: AppColors
+                                                      .primarySecondaryElementText,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                                    ),
+                                        ),
                 ),
               ),
             ),
@@ -231,7 +282,11 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                 !_kycStatus!.isVerified &&
                 widget.renewBanner == null)
               _buildVerifyBottomBar()
-            else if (!_loading && _error == null && _plans.isNotEmpty)
+            else if (!_loading &&
+                !_loadingPlans &&
+                _error == null &&
+                _selectedTargetScope != null &&
+                _plans.isNotEmpty)
               _buildStickyBottomBar(),
           ],
         ),
@@ -255,7 +310,17 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       toolbarHeight: 64.h.clamp(58.0, 72.0),
       automaticallyImplyLeading: false,
       leadingWidth: AppBarStyle.leadingWidth,
-      leading: AppBarStyle.leading(onTap: () => Get.back()),
+      leading: AppBarStyle.leading(onTap: () {
+        if (_selectedTargetScope != null) {
+          setState(() {
+            _selectedTargetScope = null;
+            _plans = [];
+            _selectedPlan = null;
+          });
+          return;
+        }
+        Get.back();
+      }),
       titleSpacing: 4.w,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,6 +452,199 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                 fontFamily: FontFamily.interSemiBold,
                 fontWeight: FontWeight.w600,
                 color: AppColors.authTextNavy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _scopeTitle(String scope) {
+    switch (scope) {
+      case 'state':
+        return 'State-Wise';
+      case 'city':
+        return 'City-Wise';
+      case 'pincode':
+        return 'Pincode-Wise';
+      default:
+        return 'Global';
+    }
+  }
+
+  String _scopeSubtitle(String scope) {
+    switch (scope) {
+      case 'state':
+        return 'Slides 6–8 • Target users across selected state(s)';
+      case 'city':
+        return 'Slides 9–11 • Target users in selected city/cities';
+      case 'pincode':
+        return 'Slides 12–14 • Hyper-local targeting by pincode(s)';
+      default:
+        return 'Slides 1–5 • Shown to all users worldwide';
+    }
+  }
+
+  IconData _scopeIcon(String scope) {
+    switch (scope) {
+      case 'state':
+        return Icons.map_outlined;
+      case 'city':
+        return Icons.location_city_rounded;
+      case 'pincode':
+        return Icons.pin_drop_outlined;
+      default:
+        return Icons.public_rounded;
+    }
+  }
+
+  Widget _buildScopeSelectorView() {
+    const scopes = ['all', 'state', 'city', 'pincode'];
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
+      children: [
+        Text(
+          'Where do you want to show your ad?',
+          style: TextStyle(
+            fontSize: 16.sp,
+            fontFamily: FontFamily.interBold,
+            fontWeight: FontWeight.w700,
+            color: AppColors.authTextNavy,
+          ),
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          'Choose a target reach first to view its Day & Month-wise plans.',
+          style: TextStyle(
+            fontSize: 12.5.sp,
+            fontFamily: FontFamily.interRegular,
+            color: AppColors.primarySecondaryElementText,
+          ),
+        ),
+        SizedBox(height: 14.h),
+        ...scopes.map((scope) {
+          return Padding(
+            padding: EdgeInsets.only(bottom: 10.h),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14.r),
+              onTap: () => _loadPlansForScope(scope),
+              child: Container(
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: AppColors.textbordercolor),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44.w,
+                      height: 44.w,
+                      decoration: BoxDecoration(
+                        color:
+                            ToggleThemeData.darkPurple.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        _scopeIcon(scope),
+                        color: ToggleThemeData.darkPurple,
+                        size: 22.sp,
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _scopeTitle(scope),
+                            style: TextStyle(
+                              fontSize: 14.5.sp,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.authTextNavy,
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            _scopeSubtitle(scope),
+                            style: TextStyle(
+                              fontSize: 11.5.sp,
+                              fontFamily: FontFamily.interRegular,
+                              color: AppColors.primarySecondaryElementText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 16.sp,
+                      color: AppColors.primarySecondaryElementText,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildSelectedScopeBanner() {
+    final scope = _selectedTargetScope ?? 'all';
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: ToggleThemeData.darkPurple.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: ToggleThemeData.darkPurple.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(_scopeIcon(scope), color: ToggleThemeData.darkPurple, size: 20.sp),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_scopeTitle(scope)} Plans',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.authTextNavy,
+                  ),
+                ),
+                Text(
+                  _scopeSubtitle(scope),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    color: AppColors.primarySecondaryElementText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(() {
+              _selectedTargetScope = null;
+              _plans = [];
+              _selectedPlan = null;
+            }),
+            child: Text(
+              'Change',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontFamily: FontFamily.interBold,
+                fontWeight: FontWeight.w700,
+                color: ToggleThemeData.darkPurple,
               ),
             ),
           ),
