@@ -56,7 +56,8 @@ class QuickActionsSection extends StatelessWidget {
 
       Get.to(
             () => SafeKidsWelcomeScreen(
-          isParent: isParent,
+          isParent: isParent
+              ,
         ),
       );
     } catch (e) {
