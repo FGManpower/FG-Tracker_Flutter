@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../controller/local_surrounding_audio_controller.dart';
-import 'parent_dashboard_widgets.dart';
+import '../../controller/local_surrounding_audio_controller.dart';
+import '../../widgets/parent_dashboard_widgets.dart';
 
 class KsSurroundingAudioTab extends StatelessWidget {
   const KsSurroundingAudioTab({super.key});

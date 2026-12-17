@@ -1,4 +1,4 @@
-import 'package:fgtracker/app/modules/safe-kids/views/PrivacyConsentScreen.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/Child/PrivacyConsentScreen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'dart:io';

@@ -1,5 +1,5 @@
 import 'package:fgtracker/app/Data/Repositories/child_repo.dart';
-import 'package:fgtracker/app/modules/safe-kids/views/child_digilocker_webview_screen.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/Child/child_digilocker_webview_screen.dart';
 import 'package:get/get.dart';
 
 class ChildController extends GetxController {

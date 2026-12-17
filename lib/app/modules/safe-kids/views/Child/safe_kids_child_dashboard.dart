@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../controller/safe_kids_child_dashboard_controller.dart';
+import '../../controller/safe_kids_child_dashboard_controller.dart';
 
 class SafeKidsChildDashboard extends StatelessWidget {
   SafeKidsChildDashboard({super.key});

@@ -1,5 +1,5 @@
 import 'package:fgtracker/app/modules/safe-kids/controller/child_controller.dart';
-import 'package:fgtracker/app/modules/safe-kids/views/verification_success_screen.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/Child/verification_success_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';

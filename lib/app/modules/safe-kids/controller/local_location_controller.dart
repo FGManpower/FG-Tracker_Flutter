@@ -75,7 +75,7 @@ class LocalLocationController extends GetxController {
         );
 
         for (final location in locations) {
-          if (location.userId.toString() != dashboard.selectedChild.userId) {
+          if (location.userId.toString() != dashboard.selectedChild!.userId) {
             continue;
           }
 
@@ -108,7 +108,7 @@ class LocalLocationController extends GetxController {
           final index = dashboard.selectedChildIndex.value;
 
           if (index >= 0 && index < dashboard.children.length) {
-            dashboard.children[index] = dashboard.selectedChild.copyWith(
+            dashboard.children[index] = dashboard.selectedChild!.copyWith(
               name: location.fullName,
               isOnline: location.isOnline,
               batteryPercent: battery,
@@ -273,7 +273,7 @@ class LocalLocationController extends GetxController {
     return {
       Marker(
         markerId: MarkerId(
-          'child-${dashboard.selectedChild.userId}',
+          'child-${dashboard.selectedChild?.userId}',
         ),
         position: position,
         icon: childMarkerIcon.value ??
@@ -281,7 +281,7 @@ class LocalLocationController extends GetxController {
               BitmapDescriptor.hueViolet,
             ),
         infoWindow: InfoWindow(
-          title: dashboard.selectedChild.name,
+          title: dashboard.selectedChild?.name,
           snippet: currentAddress.value,
         ),
       ),

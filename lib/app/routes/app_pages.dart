@@ -1,6 +1,6 @@
 import 'package:fgtracker/app/modules/Application/splashscreen.dart';
 import 'package:fgtracker/app/modules/safe-kids/Bindings/child_binding.dart';
-import 'package:fgtracker/app/modules/safe-kids/views/PrivacyConsentScreen.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/Child/PrivacyConsentScreen.dart';
 import 'package:fgtracker/features/language/language_controller.dart';
 import 'package:fgtracker/features/language/language_screen.dart';
 import 'package:fgtracker/app/modules/Group/Bindings/Member_binding.dart';
@@ -62,8 +62,8 @@ import '../modules/OtpCharges/Views/otp_charges_view.dart';
 import '../modules/PackagePricing/Binding/package_pricing_binding.dart';
 import '../modules/PackagePricing/Views/package_list_view.dart';
 import '../modules/safe-kids/binding/parent_dashboard_binding.dart';
-import '../modules/safe-kids/views/SafeKidBindingScreen.dart';
-import '../modules/safe-kids/views/parent_dashboard_screen.dart';
+import '../modules/safe-kids/views/Parent/SafeKidBindingScreen.dart';
+import '../modules/safe-kids/views/Parent/parent_dashboard.dart';
 import '../modules/sos/SosBinding.dart';
 import '../modules/sos/sos_screen.dart';
 

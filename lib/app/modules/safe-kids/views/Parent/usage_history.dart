@@ -1,8 +1,9 @@
 import 'dart:math' as math;
+import 'package:fgtracker/app/modules/safe-kids/controller/parent_dashboard_controller.dart';
+import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../controller/parent_dashboard_controller.dart';
-import 'parent_dashboard_widgets.dart';
+
 class KsUsageHistoryTab extends StatelessWidget {
   const KsUsageHistoryTab({super.key});
 

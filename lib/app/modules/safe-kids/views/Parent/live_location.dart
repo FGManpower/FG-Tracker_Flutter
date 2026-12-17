@@ -1,9 +1,10 @@
+import 'package:fgtracker/app/modules/safe-kids/controller/local_location_controller.dart';
+import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../controller/local_location_controller.dart';
-import 'parent_dashboard_widgets.dart';
+
 
 class KsLiveLocationTab extends StatelessWidget {
   const KsLiveLocationTab({super.key});

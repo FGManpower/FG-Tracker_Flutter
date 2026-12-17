@@ -1,6 +1,6 @@
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/modules/safe-kids/controller/child_controller.dart';
-import 'package:fgtracker/app/modules/safe-kids/views/PrivacyConsentScreen.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/Child/PrivacyConsentScreen.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';

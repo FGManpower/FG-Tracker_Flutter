@@ -12,7 +12,7 @@ import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 
-import 'PrivacyConsentScreen.dart';
+import '../Child/PrivacyConsentScreen.dart';
 
 class SafeKidBindingScreen extends StatefulWidget {
   const SafeKidBindingScreen({super.key});

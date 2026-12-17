@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide navigator;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
-import '../controller/local_camera_controller.dart';
-import 'parent_dashboard_widgets.dart';
+import '../../controller/local_camera_controller.dart';
+import '../../widgets/parent_dashboard_widgets.dart';
 
 class KsLiveCameraTab extends StatefulWidget {
   const KsLiveCameraTab({super.key});
