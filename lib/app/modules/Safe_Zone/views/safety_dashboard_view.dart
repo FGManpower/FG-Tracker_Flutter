@@ -49,6 +49,7 @@ class SafetyDashboardView extends StatelessWidget {
                           delayMs: 60,
                           child: _buildPlansBanner(context),
                         ),
+                        Obx(() => _buildActivePlansSection(context, controller)),
                         SizedBox(height: 12.h),
                         SafetyStaggerReveal(
                           delayMs: 180,
@@ -288,6 +289,159 @@ class SafetyDashboardView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildActivePlansSection(
+    BuildContext context,
+    SafetyDashboardController controller,
+  ) {
+    final activeSubs = controller.subscriptions.where((s) => s.isActive).toList();
+    final activeTrials = controller.trials.where((t) {
+      if (t is! Map || t['status']?.toString() != 'active') return false;
+      final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
+      return exp == null || exp.isAfter(DateTime.now());
+    }).toList();
+
+    if (activeSubs.isEmpty && activeTrials.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: 10.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'YOUR ACTIVE PLANS',
+            style: TextStyle(
+              fontFamily: FontFamily.interBold,
+              fontSize: 10.5.sp.clamp(10.0, 11.5),
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.48,
+              color: SafetyA4Colors.textSecondary,
+            ),
+          ),
+          SizedBox(height: 6.h),
+          ...activeSubs.map((sub) {
+            final isZone = sub.featureType == 'safe_zone';
+            final title = sub.planName ??
+                '${isZone ? 'Safe Zone' : 'Safe Route'} (${sub.planType.toUpperCase()})';
+            final usageText = sub.quotaSummary ??
+                (sub.planType == 'single'
+                    ? 'Covers 1 User • ${sub.activeMonitorsCount} active'
+                    : '${sub.seatsUsed}/${sub.purchasedSeats} Seats Used • ${sub.activeMonitorsCount} active');
+            return Container(
+              margin: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: SafetyA4Colors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(8.r),
+                    decoration: BoxDecoration(
+                      color: isZone
+                          ? SafetyA4Colors.primarySoft
+                          : const Color(0xFFE0F2FE),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Icon(
+                      isZone ? Icons.shield_outlined : Icons.alt_route_rounded,
+                      color: isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue,
+                      size: 18.r,
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interBold,
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(6.r),
+                              ),
+                              child: Text(
+                                '${sub.daysRemaining}d left',
+                                style: TextStyle(
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          usageText,
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: SafetyA4Colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          ...activeTrials.map((t) {
+            final feat = t['featureType']?.toString() == 'safe_route' ? 'Safe Route' : 'Safe Zone';
+            final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
+            final daysLeft = exp != null ? exp.difference(DateTime.now()).inDays.clamp(0, 7) : 7;
+            return Container(
+              margin: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: SafetyA4Colors.primary.withOpacity(0.35)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.card_giftcard_rounded, color: SafetyA4Colors.primary, size: 20.r),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      '$feat 7-Day Free Trial (Max 2 monitors, 2 members)',
+                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    '${daysLeft}d left',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.bold,
+                      color: SafetyA4Colors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

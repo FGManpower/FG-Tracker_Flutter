@@ -99,6 +99,12 @@ class SafeSubscriptionModel {
   final String status;
   final DateTime? startsAt;
   final DateTime? expiresAt;
+  final String? planName;
+  final int activeMonitorsCount;
+  final int seatsUsed;
+  final int seatsRemaining;
+  final int daysRemaining;
+  final String? quotaSummary;
 
   SafeSubscriptionModel({
     required this.id,
@@ -110,22 +116,37 @@ class SafeSubscriptionModel {
     required this.status,
     this.startsAt,
     this.expiresAt,
+    this.planName,
+    this.activeMonitorsCount = 0,
+    this.seatsUsed = 0,
+    this.seatsRemaining = 0,
+    this.daysRemaining = 0,
+    this.quotaSummary,
   });
 
   bool get isActive =>
       status == 'active' && expiresAt != null && expiresAt!.isAfter(DateTime.now());
 
   factory SafeSubscriptionModel.fromJson(Map<String, dynamic> json) {
+    final planMap = json['plan'] is Map ? Map<String, dynamic>.from(json['plan'] as Map) : null;
+    final purchased = (json['purchasedSeats'] as num?)?.toInt() ?? 1;
+    final used = (json['seatsUsed'] as num?)?.toInt() ?? 0;
     return SafeSubscriptionModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       planId: (json['planId'] as num?)?.toInt() ?? 0,
       featureType: (json['featureType'] ?? 'safe_zone').toString(),
       planType: (json['planType'] ?? 'single').toString(),
       groupId: (json['groupId'] as num?)?.toInt(),
-      purchasedSeats: (json['purchasedSeats'] as num?)?.toInt() ?? 1,
+      purchasedSeats: purchased,
       status: (json['status'] ?? 'pending').toString(),
       startsAt: json['startsAt'] != null ? DateTime.tryParse(json['startsAt'].toString()) : null,
       expiresAt: json['expiresAt'] != null ? DateTime.tryParse(json['expiresAt'].toString()) : null,
+      planName: (json['planName'] ?? planMap?['name'])?.toString(),
+      activeMonitorsCount: (json['activeMonitorsCount'] as num?)?.toInt() ?? 0,
+      seatsUsed: used,
+      seatsRemaining: (json['seatsRemaining'] as num?)?.toInt() ?? (purchased - used).clamp(0, purchased),
+      daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
+      quotaSummary: json['quotaSummary']?.toString(),
     );
   }
 }

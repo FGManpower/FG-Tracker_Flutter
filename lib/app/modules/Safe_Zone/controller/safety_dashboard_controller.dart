@@ -37,6 +37,7 @@ class SafetyDashboardController extends GetxController {
   final RxList<SafeZoneModel> activeZones = <SafeZoneModel>[].obs;
   final RxList<SafeRouteModel> activeRoutes = <SafeRouteModel>[].obs;
   final RxList<SafeSubscriptionModel> subscriptions = <SafeSubscriptionModel>[].obs;
+  final RxList<dynamic> trials = <dynamic>[].obs;
 
   @override
   void onInit() {
@@ -64,6 +65,7 @@ class SafetyDashboardController extends GetxController {
       activeZones.assignAll(zones.where((z) => z.isActive));
       activeRoutes.assignAll(routes.where((r) => r.status == 'active'));
       subscriptions.assignAll(subs.owned);
+      trials.assignAll(subs.trials);
 
       safeNowCount.value = activeZones.length + activeRoutes.length;
       alertsCount.value = alerts.where((a) => !a.isRead).length;
