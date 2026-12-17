@@ -59,6 +59,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   final RxList<SafeTargetMemberModel> availableMembers = <SafeTargetMemberModel>[].obs;
   final RxList<SafeTargetGroupModel> availableGroups = <SafeTargetGroupModel>[].obs;
+  final RxnInt maxGroupSeats = RxnInt();
   final RxList<int> selectedGroupMemberIds = <int>[].obs;
   final RxBool isLoadingTargets = true.obs;
   final RxnString targetsError = RxnString();
@@ -184,7 +185,27 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     try {
       isLoadingTargets.value = true;
       targetsError.value = null;
-      final res = await SafeModuleRepo.getMonitorTargets();
+      final results = await Future.wait([
+        SafeModuleRepo.getMonitorTargets(),
+        SafeModuleRepo.getMySubscriptions().catchError(
+          (_) => (owned: <SafeSubscriptionModel>[], trials: <dynamic>[]),
+        ),
+      ]);
+      final res = results[0] as ({List<SafeTargetGroupModel> groups, List<SafeTargetMemberModel> members});
+      final subs = results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
+      final activeGroupSub = subs.owned.firstWhereOrNull(
+        (s) => s.featureType == 'safe_zone' && s.planType == 'group' && s.isActive,
+      );
+      if (activeGroupSub != null) {
+        maxGroupSeats.value = activeGroupSub.purchasedSeats;
+      } else {
+        final hasTrial = subs.trials.any((t) {
+          if (t is! Map || t['featureType']?.toString() != 'safe_zone' || t['status']?.toString() != 'active') return false;
+          final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
+          return exp == null || exp.isAfter(DateTime.now());
+        });
+        maxGroupSeats.value = hasTrial ? 2 : null;
+      }
       availableGroups.assignAll(res.groups);
       availableMembers.assignAll(res.members);
 
@@ -235,13 +256,24 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         .where((m) => m.groupId == group.id || m.groupIds.contains(group.id))
         .map((m) => m.userId)
         .toList();
-    selectedGroupMemberIds.assignAll(memberIds);
+    final cap = maxGroupSeats.value;
+    selectedGroupMemberIds.assignAll(
+      (cap != null && cap > 0 && memberIds.length > cap) ? memberIds.take(cap).toList() : memberIds,
+    );
   }
 
   void toggleGroupMember(int userId) {
     if (selectedGroupMemberIds.contains(userId)) {
       selectedGroupMemberIds.remove(userId);
     } else {
+      final cap = maxGroupSeats.value;
+      if (cap != null && cap > 0 && selectedGroupMemberIds.length >= cap) {
+        SafeFeedbackDialog.showError(
+          'Seat Limit Reached',
+          'Your current plan allows monitoring up to $cap member(s). Please deselect a member or upgrade your seats.',
+        );
+        return;
+      }
       selectedGroupMemberIds.add(userId);
     }
   }
