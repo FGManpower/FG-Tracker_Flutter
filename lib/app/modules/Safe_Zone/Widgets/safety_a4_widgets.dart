@@ -628,7 +628,7 @@ class SafeNotificationTimerCard extends StatelessWidget {
 
   List<int> get _validOptions {
     final filtered = options.where((m) => m > 0).toList();
-    return filtered.isEmpty ? const [5, 10, 15, 30, 60, 1440] : filtered;
+    return filtered.isEmpty ? const [5, 10, 15, 30, 60] : filtered;
   }
 
   void _openTimerSheet(BuildContext context) {

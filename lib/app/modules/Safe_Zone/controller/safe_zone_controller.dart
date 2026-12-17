@@ -65,11 +65,11 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
   final RxBool isPolygonMode = false.obs;
   final RxList<LatLng> polygonPoints = <LatLng>[].obs;
-  final RxBool scheduleEnabled = false.obs;
+  final RxBool scheduleEnabled = true.obs;
   final RxString startTime = '09:00'.obs;
   final RxString endTime = '18:00'.obs;
   final RxList<int> activeDays = <int>[1, 2, 3, 4, 5].obs;
-  List<int> get notificationTimerOptions => const [5, 10, 15, 30, 60, 1440];
+  List<int> get notificationTimerOptions => const [5, 10, 15, 30, 60];
   final RxInt notificationTimerMinutes = 5.obs;
 
   final RxBool isSaving = false.obs;

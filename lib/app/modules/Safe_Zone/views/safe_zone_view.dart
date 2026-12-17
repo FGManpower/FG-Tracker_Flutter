@@ -1682,7 +1682,6 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             border: Border.all(color: SafetyA4Colors.border),
           ),
           child: Obx(() {
-            final enabled = controller.scheduleEnabled.value;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1716,9 +1715,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             ),
                           ),
                           Text(
-                            enabled
-                                ? context.l10n.safeZone_activeDuringHours
-                                : context.l10n.safeZone_activeAlways247,
+                            context.l10n.safeZone_activeDuringHours,
                             style: TextStyle(
                               fontFamily: FontFamily.interRegular,
                               fontSize: 11.5.sp.clamp(11.0, 12.5),
@@ -1728,15 +1725,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                         ],
                       ),
                     ),
-                    Switch.adaptive(
-                      value: enabled,
-                      activeTrackColor: SafetyA4Colors.primary,
-                      onChanged: (v) => controller.scheduleEnabled.value = v,
-                    ),
                   ],
                 ),
-                if (enabled) ...[
-                  SizedBox(height: 14.h),
+                SizedBox(height: 14.h),
                   Row(
                     children: [
                       Expanded(
@@ -1815,7 +1806,6 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       );
                     }),
                   ),
-                ],
               ],
             );
           }),
@@ -1904,9 +1894,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               .safeZone_polygonCorners(controller.polygonPoints.length)
           : context.l10n.safeZone_circleRadius(
               controller.formatRadius(controller.radiusFor(isGroup: _isGroup)));
-      final schedText = controller.scheduleEnabled.value
-          ? '${controller.startTime.value} – ${controller.endTime.value}'
-          : context.l10n.safeZone_alwaysActive247;
+      final schedText =
+          '${controller.startTime.value} – ${controller.endTime.value}';
 
       return Column(
         key: const ValueKey('step_3'),

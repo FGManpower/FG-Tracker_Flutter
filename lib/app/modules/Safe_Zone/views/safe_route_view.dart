@@ -1915,6 +1915,128 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             ),
           ),
           SizedBox(height: 12.h),
+          Container(
+            padding: EdgeInsets.all(14.w),
+            decoration: BoxDecoration(
+              color: SafetyA4Colors.surface,
+              borderRadius: BorderRadius.circular(18.r),
+              border: Border.all(color: SafetyA4Colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34.w,
+                      height: 34.w,
+                      decoration: BoxDecoration(
+                        color: SafetyA4Colors.primarySoft,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: const Icon(
+                        Icons.schedule_rounded,
+                        color: SafetyA4Colors.primary,
+                        size: 18,
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Route Start & Active Time',
+                            style: TextStyle(
+                              fontFamily: FontFamily.interBold,
+                              fontSize: 13.5.sp.clamp(12.5, 15.0),
+                              fontWeight: FontWeight.w700,
+                              color: SafetyA4Colors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Creator gets notified when route starts at this time',
+                            style: TextStyle(
+                              fontFamily: FontFamily.interRegular,
+                              fontSize: 11.5.sp.clamp(11.0, 12.5),
+                              color: SafetyA4Colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: const TimeOfDay(hour: 9, minute: 0),
+                          );
+                          if (picked != null) {
+                            controller.startTime.value =
+                                '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                          }
+                        },
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                          decoration: BoxDecoration(
+                            color: SafetyA4Colors.background,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: SafetyA4Colors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Start Time', style: TextStyle(fontSize: 10.5.sp, color: SafetyA4Colors.textSecondary)),
+                              SizedBox(height: 2.h),
+                              Text(controller.startTime.value, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: const TimeOfDay(hour: 18, minute: 0),
+                          );
+                          if (picked != null) {
+                            controller.endTime.value =
+                                '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                          }
+                        },
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                          decoration: BoxDecoration(
+                            color: SafetyA4Colors.background,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: SafetyA4Colors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('End Time', style: TextStyle(fontSize: 10.5.sp, color: SafetyA4Colors.textSecondary)),
+                              SizedBox(height: 2.h),
+                              Text(controller.endTime.value, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12.h),
           SafeNotificationTimerCard(
             options: controller.notificationTimerOptions,
             selectedMinutes: controller.notificationTimerMinutes.value,
