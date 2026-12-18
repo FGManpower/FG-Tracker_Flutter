@@ -1,5 +1,7 @@
 import 'package:fgtracker/app/Data/Repositories/child_repo.dart';
 import 'package:fgtracker/app/modules/safe-kids/views/Child/child_digilocker_webview_screen.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 class ChildController extends GetxController {
@@ -11,7 +13,12 @@ class ChildController extends GetxController {
   Future<ChildVerificationOutcome?> verifyAge({
     required String groupCode,
   }) async {
-    if (isLoading.value) return null;
+    if (isLoading.value) {
+      if (kDebugMode) {
+        debugPrint('[ChildVerification] Request already running');
+      }
+      return null;
+    }
 
     final code = groupCode.trim();
 
@@ -24,6 +31,10 @@ class ChildController extends GetxController {
     isLoading.value = true;
 
     try {
+      if (kDebugMode) {
+        debugPrint('[ChildVerification] Starting verification');
+      }
+
       final response = await ChildRepo.initiateAgeVerification(
         groupCode: code,
       );
@@ -32,9 +43,18 @@ class ChildController extends GetxController {
 
       final data = response.data;
 
-      if (!response.success ||
-          data == null ||
-          data.sessionId.isEmpty) {
+      if (kDebugMode) {
+        debugPrint(
+          '[ChildVerification] Initiate response: '
+          'success=${response.success}, '
+          'hasData=${data != null}, '
+          'hasSession=${data?.sessionId.isNotEmpty == true}, '
+          'hasAuthorizationUrl='
+          '${data?.authorizationUrl?.isNotEmpty == true}',
+        );
+      }
+
+      if (!response.success || data == null || data.sessionId.isEmpty) {
         throw Exception(
           response.message ?? 'Could not start verification.',
         );
@@ -49,22 +69,33 @@ class ChildController extends GetxController {
         throw Exception('Invalid DigiLocker authorization URL.');
       }
 
+      if (kDebugMode) {
+        debugPrint('[ChildVerification] Opening WebView');
+      }
 
       final outcome = await Get.to<ChildVerificationOutcome>(
-            () => ChildDigilockerWebViewScreen(
+        () => ChildDigilockerWebViewScreen(
           authorizationUrl: uri.toString(),
           sessionId: data.sessionId,
+          groupCode: groupCode,
         ),
       );
 
       if (_closed) return null;
+
+      if (kDebugMode) {
+        debugPrint(
+          '[ChildVerification] WebView outcome: '
+          '${outcome?.name ?? 'cancelled'}',
+        );
+      }
 
       switch (outcome) {
         case ChildVerificationOutcome.eligible:
           return outcome;
 
         case ChildVerificationOutcome.ineligible:
-          error.value = 'Only verified children under 18 are eligible.';
+          error.value = 'The age eligibility requirement was not met.';
           return outcome;
 
         case ChildVerificationOutcome.failed:
@@ -77,9 +108,17 @@ class ChildController extends GetxController {
           return outcome;
       }
     } catch (e) {
+      if (kDebugMode) {
+        debugPrint(
+          '[ChildVerification] Initiation error type: '
+          '${e.runtimeType}',
+        );
+      }
+
       if (!_closed) {
         error.value = e.toString().replaceFirst('Exception: ', '');
       }
+
       return null;
     } finally {
       if (!_closed) {

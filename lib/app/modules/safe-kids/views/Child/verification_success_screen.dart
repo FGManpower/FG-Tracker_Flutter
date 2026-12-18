@@ -1,6 +1,7 @@
 
 import 'dart:async';
 
+import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -8,10 +9,10 @@ import 'package:get/get.dart';
 class VerificationSuccessScreen extends StatefulWidget {
   const VerificationSuccessScreen({
     super.key,
-    required this.homeRoute,
+
   });
 
-  final String homeRoute;
+
 
   @override
   State<VerificationSuccessScreen> createState() =>
@@ -33,7 +34,7 @@ class _VerificationSuccessScreenState
 
     _timer = Timer(const Duration(seconds: 4), () {
       if (!mounted) return;
-      Get.offAllNamed(widget.homeRoute);
+      Get.offAllNamed(Routes.Home_Screen);
     });
   }
 

@@ -1,10 +1,8 @@
 import 'package:fgtracker/app/modules/safe-kids/controller/child_controller.dart';
-import 'package:fgtracker/app/modules/safe-kids/views/Child/verification_success_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
-import 'child_digilocker_webview_screen.dart';
 
 class PrivacyConsentScreen extends GetView<ChildController> {
   PrivacyConsentScreen({
@@ -16,12 +14,10 @@ class PrivacyConsentScreen extends GetView<ChildController> {
 
   final String groupCode;
 
-
   final Future<bool> Function(
-      BuildContext context,
-      String groupCode,
-      ) joinGroup;
-
+    BuildContext context,
+    String groupCode,
+  ) joinGroup;
 
   final String homeRoute;
 
@@ -29,75 +25,12 @@ class PrivacyConsentScreen extends GetView<ChildController> {
   final RxBool isJoining = false.obs;
   final RxString flowError = ''.obs;
 
-
   final RxBool isVerified = false.obs;
 
   static const Color primary = Color(0xFF5141C9);
   static const Color background = Color(0xFFF7F6FC);
   static const Color textPrimary = Color(0xFF25243A);
   static const Color textSecondary = Color(0xFF77758A);
-
-  Future<void> _submitAndContinue(BuildContext context) async {
-    if (!isAccepted.value ||
-        isJoining.value ||
-        controller.isLoading.value) {
-      return;
-    }
-
-    flowError.value = '';
-
-    try {
-      // Step 1: Verify Aadhaar and age.
-      if (!isVerified.value) {
-        final outcome = await controller.verifyAge(
-          groupCode: groupCode,
-        );
-
-        if (!context.mounted) return;
-
-        if (outcome != ChildVerificationOutcome.eligible) {
-          flowError.value = controller.error.value.isNotEmpty
-              ? controller.error.value
-              : 'Verification was not completed.';
-          return;
-        }
-
-        isVerified.value = true;
-      }
-
-      if (!context.mounted) return;
-
-      // Step 2: Join the group only after eligible verification.
-      isJoining.value = true;
-
-      final bool joined = await joinGroup(
-        context,
-        groupCode,
-      );
-
-      if (!context.mounted) return;
-
-      if (!joined) {
-        flowError.value = 'Could not join the group. Please try again.';
-        return;
-      }
-
-      // Step 3: Only show success after joinGroup confirms success.
-      Get.off(
-            () => VerificationSuccessScreen(
-          homeRoute: homeRoute,
-        ),
-      );
-    } catch (_) {
-      if (context.mounted) {
-        flowError.value = 'Something went wrong. Please try again.';
-      }
-    } finally {
-      isJoining.value = false;
-    }
-  }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +140,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
         SizedBox(height: 8.h),
         Text(
           'Before you join, learn how age verification '
-              'and Safe Kids features work.',
+          'and Safe Kids features work.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.sp,
@@ -235,8 +168,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
           _InfoRow(
             icon: Icons.groups_rounded,
             title: 'Your group',
-            description:
-            'Your group code is used to connect this verification '
+            description: 'Your group code is used to connect this verification '
                 'to the group you want to join.',
             iconColor: const Color(0xFF6552C9),
             iconBackground: const Color(0xFFF0EDFF),
@@ -245,8 +177,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
           _InfoRow(
             icon: Icons.badge_outlined,
             title: 'Aadhaar through DigiLocker',
-            description:
-            'You will be taken to DigiLocker to complete Aadhaar '
+            description: 'You will be taken to DigiLocker to complete Aadhaar '
                 'verification with the verification provider.',
             iconColor: const Color(0xFF3C83C7),
             iconBackground: const Color(0xFFEAF4FF),
@@ -255,8 +186,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
           _InfoRow(
             icon: Icons.cake_outlined,
             title: 'Age eligibility',
-            description:
-            'Your verified date of birth is used to check whether '
+            description: 'Your verified date of birth is used to check whether '
                 'you are under 18.',
             iconColor: const Color(0xFF239B8A),
             iconBackground: const Color(0xFFE8F8F4),
@@ -297,7 +227,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
             icon: Icons.mic_none_rounded,
             title: 'Microphone',
             description:
-            'Microphone access when a supported feature is enabled.',
+                'Microphone access when a supported feature is enabled.',
             color: const Color(0xFF239B8A),
           ),
           SizedBox(height: 13.h),
@@ -351,8 +281,8 @@ class PrivacyConsentScreen extends GetView<ChildController> {
           Expanded(
             child: Text(
               'Please review the Privacy Policy and Safety Terms to '
-                  'understand how information is used and shared before '
-                  'you continue.',
+              'understand how information is used and shared before '
+              'you continue.',
               style: TextStyle(
                 fontSize: 11.sp,
                 color: textPrimary,
@@ -367,7 +297,7 @@ class PrivacyConsentScreen extends GetView<ChildController> {
 
   Widget _buildConsentSection() {
     return Obx(
-          () => InkWell(
+      () => InkWell(
         onTap: controller.isLoading.value
             ? null
             : () => isAccepted.value = !isAccepted.value,
@@ -389,8 +319,8 @@ class PrivacyConsentScreen extends GetView<ChildController> {
                   onChanged: controller.isLoading.value
                       ? null
                       : (value) {
-                    isAccepted.value = value ?? false;
-                  },
+                          isAccepted.value = value ?? false;
+                        },
                 ),
               ),
               SizedBox(width: 11.w),
@@ -470,31 +400,31 @@ class PrivacyConsentScreen extends GetView<ChildController> {
               ),
               child: loading
                   ? SizedBox(
-                height: 20.h,
-                width: 20.h,
-                child: const CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.5,
-                ),
-              )
+                      height: 20.h,
+                      width: 20.h,
+                      child: const CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.5,
+                      ),
+                    )
                   : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Accept & Continue',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Accept & Continue',
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 19.sp,
+                        ),
+                      ],
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 19.sp,
-                  ),
-                ],
-              ),
             ),
           ),
         ],
