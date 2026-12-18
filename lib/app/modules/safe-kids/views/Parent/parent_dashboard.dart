@@ -2,6 +2,7 @@ import 'package:fgtracker/app/modules/safe-kids/views/Parent/surrounding_audio.d
 import 'package:fgtracker/app/modules/safe-kids/views/Parent/usage_history.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import '../../controller/parent_dashbaord_tab_controller.dart';
 import '../../controller/parent_dashboard_controller.dart';
 import '../../widgets/parent_dashbaord_skeleton.dart';
@@ -28,36 +29,37 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
     return Scaffold(
       backgroundColor: KsColors.background,
       body: Obx(() {
-        if (controller.isLoadingMembers.value && controller.children.isEmpty) {
-          return const KsDashboardSkeleton();
-        }
+
 
         return SafeArea(
           bottom: false,
-          child: Column(
-            children: [
-              _buildHeader(),
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: _buildTabCard(tabController),
-              ),
-              Expanded(
-                child: controller.selectedChild == null
-                    ? SingleChildScrollView(
-                        padding: const EdgeInsets.all(hPad),
-                        child: _buildEmptyState(),
-                      )
-                    : TabBarView(
-                        controller: tabController.tabController,
-                        children: [
-                          _tabScroll(context, const KsLiveLocationTab()),
-                          _tabScroll(context, const KsLiveCameraTab()),
-                          _tabScroll(context, const KsSurroundingAudioTab()),
-                          _tabScroll(context, const KsUsageHistoryTab()),
-                        ],
-                      ),
-              ),
-            ],
+          child: Skeletonizer(
+            enabled: controller.isLoadingMembers.value && controller.children.isEmpty?true:false,
+            child: Column(
+              children: [
+                _buildHeader(),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: _buildTabCard(tabController),
+                ),
+                Expanded(
+                  child: controller.selectedChild == null
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.all(hPad),
+                          child: _buildEmptyState(),
+                        )
+                      : TabBarView(
+                          controller: tabController.tabController,
+                          children: [
+                            _tabScroll(context, const KsLiveLocationTab()),
+                            _tabScroll(context, const KsLiveCameraTab()),
+                            _tabScroll(context, const KsSurroundingAudioTab()),
+                            _tabScroll(context, const KsUsageHistoryTab()),
+                          ],
+                        ),
+                ),
+              ],
+            ),
           ),
         );
       }),

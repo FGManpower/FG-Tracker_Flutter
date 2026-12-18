@@ -15,14 +15,11 @@ class LocalSurroundingAudioController extends GetxController {
 
   Timer? _durationTimer;
   Timer? _waveformTimer;
-
   final math.Random _random = math.Random();
 
   @override
   void onInit() {
     super.onInit();
-
-    // Initial idle waveform
     waveform.assignAll(
       List.generate(36, (_) => 0.08),
     );

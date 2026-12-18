@@ -60,26 +60,26 @@ class QuickActionsSection extends StatelessWidget {
           return;
         }
 
-        // Get.toNamed(
-        //   Routes.parentMonitoringDashboard,
-        //   arguments: {
-        //     'groupId': groupId,
-        //     'groupName': groupName,
-        //   },
-        // );
-        // return;
+        Get.toNamed(
+          Routes.parentMonitoringDashboard,
+          arguments: {
+            'groupId': groupId,
+            'groupName': groupName,
+          },
+        );
+        return;
       }
 
-      final bool isParent = allGroups.any(
-            (group) => group.isCreator == true,
-      );
-
-      Get.to(
-            () => SafeKidsWelcomeScreen(
-          isParent: isParent
-              ,
-        ),
-      );
+      // final bool isParent = allGroups.any(
+      //       (group) => group.isCreator == true,
+      // );
+      //
+      // Get.to(
+      //       () => SafeKidsWelcomeScreen(
+      //     isParent: isParent
+      //         ,
+      //   ),
+      // );
     } catch (e) {
       debugPrint('Safe Kids navigation error: $e');
     }

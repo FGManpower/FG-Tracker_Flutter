@@ -14,11 +14,14 @@ enum ChildVerificationOutcome {
 class ChildDigilockerWebViewScreen extends StatefulWidget {
   final String authorizationUrl;
   final String sessionId;
+  final String callbackUrlPrefix;
 
   const ChildDigilockerWebViewScreen({
     super.key,
     required this.authorizationUrl,
     required this.sessionId,
+    this.callbackUrlPrefix =
+        'https://fgtracker.fgmanpower.co.in/digilocker-callback',
   });
 
   @override
@@ -27,8 +30,7 @@ class ChildDigilockerWebViewScreen extends StatefulWidget {
 }
 
 class _ChildDigilockerWebViewScreenState
-    extends State<ChildDigilockerWebViewScreen>
-    with WidgetsBindingObserver {
+    extends State<ChildDigilockerWebViewScreen> with WidgetsBindingObserver {
   late final WebViewController _webController;
 
   Timer? _timer;
@@ -58,10 +60,8 @@ class _ChildDigilockerWebViewScreenState
               _progress = progress;
             });
           },
-
           onNavigationRequest: (request) {
             final uri = Uri.tryParse(request.url);
-
             if (uri == null ||
                 uri.scheme != 'https' ||
                 uri.host.isEmpty ||
@@ -69,14 +69,12 @@ class _ChildDigilockerWebViewScreenState
               return NavigationDecision.prevent;
             }
 
-            // Reaching a callback URL does not mean verification
-            // succeeded. The backend status is authoritative.
-            //
-            // Add a navigation hostname allowlist based on the
-            // provider's documented domains before production.
+            if (_isCallbackUrl(request.url)) {
+              unawaited(_verifyAndClose());
+              return NavigationDecision.prevent;
+            }
             return NavigationDecision.navigate;
           },
-
           onWebResourceError: (error) {
             if (!mounted || error.isForMainFrame != true) {
               return;
@@ -84,7 +82,7 @@ class _ChildDigilockerWebViewScreenState
 
             setState(() {
               _statusMessage =
-              'Could not load the page. Check your connection.';
+                  'Could not load the page. Check your connection.';
             });
           },
         ),
@@ -94,6 +92,19 @@ class _ChildDigilockerWebViewScreenState
       );
 
     _startPolling();
+  }
+
+  bool _isCallbackUrl(String url) {
+    final uri = Uri.tryParse(url);
+    final callback = Uri.tryParse(widget.callbackUrlPrefix);
+
+    if (uri == null || callback == null) return false;
+
+    return uri.scheme == 'https' &&
+        callback.scheme == 'https' &&
+        uri.host.toLowerCase() == callback.host.toLowerCase() &&
+        uri.port == callback.port &&
+        uri.path == callback.path;
   }
 
   void _startPolling() {
@@ -111,8 +122,22 @@ class _ChildDigilockerWebViewScreenState
 
     _timer = Timer.periodic(
       const Duration(seconds: 3),
-          (_) => _checkStatus(),
+      (_) => _checkStatus(),
     );
+  }
+
+  Future<void> _verifyAndClose() async {
+    if (_finished || !mounted) return;
+
+    // Restart polling if it timed out earlier.
+    if (_timer == null) _startPolling();
+
+    await _checkStatus();
+    if (_finished || !mounted) return;
+
+    // The provider may need a moment to finalize the document.
+    await Future.delayed(const Duration(milliseconds: 1500));
+    await _checkStatus();
   }
 
   @override
@@ -123,21 +148,16 @@ class _ChildDigilockerWebViewScreenState
   }
 
   Future<void> _checkStatus() async {
-    if (!mounted ||
-        _finished ||
-        _checking ||
-        _timer == null) {
+    if (!mounted || _finished || _checking || _timer == null) {
       return;
     }
 
-    if (_deadline != null &&
-        DateTime.now().isAfter(_deadline!)) {
+    if (_deadline != null && DateTime.now().isAfter(_deadline!)) {
       _timer?.cancel();
       _timer = null;
 
       setState(() {
-        _statusMessage =
-        'Status check timed out. You can check again.';
+        _statusMessage = 'Status check timed out. You can check again.';
       });
 
       return;
@@ -146,8 +166,7 @@ class _ChildDigilockerWebViewScreenState
     _checking = true;
 
     try {
-      final response =
-      await ChildRepo.getAgeVerificationStatus(
+      final response = await ChildRepo.getAgeVerificationStatus(
         widget.sessionId,
       );
 
@@ -157,8 +176,7 @@ class _ChildDigilockerWebViewScreenState
 
       if (!response.success || data == null) {
         setState(() {
-          _statusMessage =
-              response.message ?? 'Unable to check status.';
+          _statusMessage = response.message ?? 'Unable to check status.';
         });
         return;
       }
@@ -167,19 +185,16 @@ class _ChildDigilockerWebViewScreenState
       final category = data.ageCategory?.toUpperCase();
 
       if (status == 'VERIFIED') {
-        if (data.isEligible == true &&
-            category == 'ELIGIBLE') {
+        if (data.isEligible == true && category == 'ELIGIBLE') {
           _finish(ChildVerificationOutcome.eligible);
-        } else if (data.isEligible == false &&
-            category == 'NOT_ELIGIBLE') {
+        } else if (data.isEligible == false && category == 'NOT_ELIGIBLE') {
           _finish(ChildVerificationOutcome.ineligible);
         } else {
           _timer?.cancel();
           _timer = null;
 
           setState(() {
-            _statusMessage =
-            'Age eligibility was not confirmed by the server.';
+            _statusMessage = 'Age eligibility was not confirmed by the server.';
           });
         }
       } else if (status == 'FAILED' || status == 'EXPIRED') {
@@ -199,8 +214,7 @@ class _ChildDigilockerWebViewScreenState
     } catch (_) {
       if (mounted && !_finished) {
         setState(() {
-          _statusMessage =
-          'Unable to check status. Retrying…';
+          _statusMessage = 'Unable to check status. Retrying…';
         });
       }
     } finally {
@@ -236,11 +250,11 @@ class _ChildDigilockerWebViewScreenState
         title: const Text('DigiLocker Verification'),
         bottom: _progress < 100
             ? PreferredSize(
-          preferredSize: const Size.fromHeight(3),
-          child: LinearProgressIndicator(
-            value: _progress / 100,
-          ),
-        )
+                preferredSize: const Size.fromHeight(3),
+                child: LinearProgressIndicator(
+                  value: _progress / 100,
+                ),
+              )
             : null,
       ),
       body: Column(

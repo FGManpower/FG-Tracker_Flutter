@@ -22,15 +22,15 @@ class ConstRes {
   static const String _awsDeepLinkUrl = 'https://fgtracker.fgmanpower.co.in';
 
   // Local Server (Testing / Staging - HTTP & WS)
-  // static const String _vpsServerUrl = 'http://192.168.1.41:4000/';
-  // static const String _vpsSocketUrl = 'http://192.168.1.41:4000';
-  // static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
+  static const String _vpsServerUrl = 'http://172.20.10.3:4000/';
+  static const String _vpsSocketUrl = 'http://172.20.10.3:4000';
+  static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
 
 
   // Hostinger VPS Server (Testing / Staging - HTTP & WS)
-  static const String _vpsServerUrl = 'http://fgtracker.in:3000/';
-  static const String _vpsSocketUrl = 'http://fgtracker.in:3000';
-  static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
+  // static const String _vpsServerUrl = 'http://fgtracker.in:3000/';
+  // static const String _vpsSocketUrl = 'http://fgtracker.in:3000';
+  // static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
 
 
   ///------------------------ Active Backend URLs & Keys ------------------------///
