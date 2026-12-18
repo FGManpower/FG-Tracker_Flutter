@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/GetMessageRepo.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
@@ -10,65 +11,49 @@ class ParentDashboardController extends GetxController {
   late final String groupId;
   late final String groupName;
 
+  // Kept for compatibility with any existing dashboard consumers.
   final RxInt selectedMonitoringTab = 0.obs;
   final RxInt usageRange = 0.obs;
   final RxInt selectedChildIndex = 0.obs;
-
   final RxBool isAudioLive = false.obs;
   final RxDouble parentVolume = 0.75.obs;
   final RxBool isLoading = false.obs;
 
-  // Members returned from the API.
   final RxList<LocationData> groupMembers = <LocationData>[].obs;
-
-  // Members displayed in the dashboard selector.
   final RxList<DashboardChild> children = <DashboardChild>[].obs;
-
   final RxBool isLoadingMembers = false.obs;
   final RxString membersError = ''.obs;
+  final RxBool isNetworkOrServerError = false.obs;
 
-  // Prevent an older response from overwriting a newer refresh.
   int _membersRequestId = 0;
 
   @override
   void onInit() {
     super.onInit();
-
     final args = Get.arguments;
     final arguments = args is Map ? args : null;
 
     groupId = arguments?['groupId']?.toString() ?? '';
-
     groupName = arguments?['groupName']?.toString() ??
         'Family - KidSafe Group';
 
     if (groupId.isNotEmpty) {
       getGroupMembers();
+    } else {
+      membersError.value = 'Invalid group ID.';
     }
   }
 
-  @override
-  void onReady() {
-    super.onReady();
-
-  }
-
-  /// Null when no selectable group member exists.
   DashboardChild? get selectedChild {
     if (children.isEmpty) return null;
-
     final index = selectedChildIndex.value;
-
-    if (index < 0 || index >= children.length) {
-      return children.first;
-    }
-
+    if (index < 0 || index >= children.length) return children.first;
     return children[index];
   }
 
   void selectChild(int index) {
     if (index < 0 || index >= children.length) return;
-
+    // Intentionally do not reset the monitoring tab on child change.
     selectedChildIndex.value = index;
   }
 
@@ -76,16 +61,11 @@ class ParentDashboardController extends GetxController {
     selectedMonitoringTab.value = index;
   }
 
-  void changeUsageRange(int index) {
-    usageRange.value = index;
-  }
-
-  void toggleAudioSession() {
-    isAudioLive.value = !isAudioLive.value;
-  }
+  void changeUsageRange(int index) => usageRange.value = index;
+  void toggleAudioSession() => isAudioLive.toggle();
 
   void setParentVolume(double value) {
-    parentVolume.value = value.clamp(0.0, 1.0);
+    parentVolume.value = value.clamp(0.0, 1.0).toDouble();
   }
 
   void addChild() {
@@ -98,32 +78,31 @@ class ParentDashboardController extends GetxController {
 
   Future<void> getGroupMembers() async {
     final parsedGroupId = int.tryParse(groupId);
-
     if (parsedGroupId == null || parsedGroupId <= 0) {
       membersError.value = 'Invalid group ID.';
+      isNetworkOrServerError.value = false;
       return;
     }
 
     final currentUserId = Global.storageServices
         .get(PrefConst.userId)
         ?.toString();
-
     if (currentUserId == null || currentUserId.isEmpty) {
       membersError.value = 'Unable to identify the signed-in user.';
+      isNetworkOrServerError.value = false;
       return;
     }
 
     final requestId = ++_membersRequestId;
     final selectedUserId = selectedChild?.userId;
-
     isLoadingMembers.value = true;
     membersError.value = '';
+    isNetworkOrServerError.value = false;
 
     try {
       final result = await MessageRepo.getGroupMembers(
         groupId: parsedGroupId,
       );
-
       if (isClosed || requestId != _membersRequestId) return;
 
       if (result.status != true) {
@@ -136,19 +115,13 @@ class ParentDashboardController extends GetxController {
 
       final seenUserIds = <String>{};
       final updatedChildren = <DashboardChild>[];
-
       for (final member in members) {
         final userId = member.userId?.toString().trim() ?? '';
-
-        // Exclude invalid IDs, the signed-in user and duplicates.
         if (userId.isEmpty ||
             userId == currentUserId ||
             !seenUserIds.add(userId)) {
           continue;
         }
-
-        // TODO: When the API returns a reliable child flag or role,
-        // filter here. A non-admin group member is not necessarily a child.
 
         updatedChildren.add(
           DashboardChild(
@@ -161,31 +134,26 @@ class ParentDashboardController extends GetxController {
       }
 
       children.assignAll(updatedChildren);
-
       if (updatedChildren.isEmpty) {
         selectedChildIndex.value = 0;
         return;
       }
 
-      // Keep the same selection after refresh when possible.
       final previousIndex = updatedChildren.indexWhere(
             (child) => child.userId == selectedUserId,
       );
-
-      selectedChildIndex.value =
-      previousIndex >= 0 ? previousIndex : 0;
+      selectedChildIndex.value = previousIndex >= 0 ? previousIndex : 0;
     } catch (e, stackTrace) {
       if (isClosed || requestId != _membersRequestId) return;
+      log('Unable to fetch group members', error: e, stackTrace: stackTrace);
 
-      // Avoid logging location or personal data.
-      log(
-        'Unable to fetch group members',
-        error: e,
-        stackTrace: stackTrace,
-      );
-
-      membersError.value =
-      'Unable to load group members. Please try again.';
+      if (e is HttpGetException) {
+        membersError.value = e.message;
+        isNetworkOrServerError.value = e.isNetworkOrServer;
+      } else {
+        membersError.value =
+        'Unable to load group members. Please try again.';
+      }
     } finally {
       if (!isClosed && requestId == _membersRequestId) {
         isLoadingMembers.value = false;
@@ -201,9 +169,7 @@ class ParentDashboardController extends GetxController {
   bool _parseBool(dynamic value) {
     if (value is bool) return value;
     if (value is num) return value == 1;
-
     final text = value?.toString().trim().toLowerCase();
-
     return text == 'true' || text == '1';
   }
 
@@ -211,11 +177,7 @@ class ParentDashboardController extends GetxController {
     final parsed = value is num
         ? value.toInt()
         : int.tryParse(value?.toString() ?? '');
-
-    if (parsed == null || parsed < 0 || parsed > 100) {
-      return null;
-    }
-
+    if (parsed == null || parsed < 0 || parsed > 100) return null;
     return parsed;
   }
 

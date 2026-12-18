@@ -46,8 +46,28 @@ class QuickActionsSection extends StatelessWidget {
           .toList();
 
       if (safeKidsGroups.isNotEmpty) {
-        Get.toNamed(Routes.parentMonitoringDashboard);
-        return;
+        final safeKidsGroup = safeKidsGroups.first;
+
+        final groupId = safeKidsGroup.id?.toString() ?? '';
+        final groupName = safeKidsGroup.groupName?.toString() ?? 'Family - KidSafe Group';
+
+        if (groupId.isEmpty) {
+          Get.snackbar(
+            'Error',
+            'Safe Kids group ID is missing.',
+            snackPosition: SnackPosition.BOTTOM,
+          );
+          return;
+        }
+
+        // Get.toNamed(
+        //   Routes.parentMonitoringDashboard,
+        //   arguments: {
+        //     'groupId': groupId,
+        //     'groupName': groupName,
+        //   },
+        // );
+        // return;
       }
 
       final bool isParent = allGroups.any(
