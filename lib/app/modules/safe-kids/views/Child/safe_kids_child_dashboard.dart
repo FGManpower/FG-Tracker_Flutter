@@ -1,21 +1,21 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
 import '../../controller/safe_kids_child_dashboard_controller.dart';
 
 class SafeKidsChildDashboard extends StatelessWidget {
   SafeKidsChildDashboard({super.key});
 
   final SafeKidsChildDashboardController controller =
-  Get.isRegistered<SafeKidsChildDashboardController>()
-      ? Get.find<SafeKidsChildDashboardController>()
-      : Get.put(SafeKidsChildDashboardController());
+      Get.isRegistered<SafeKidsChildDashboardController>()
+          ? Get.find<SafeKidsChildDashboardController>()
+          : Get.put(SafeKidsChildDashboardController());
 
   static const Color primary = Color(0xFF7770D9);
+  static const Color accent = Color(0xFF5141C9);
   static const Color dark = Color(0xFF25263A);
   static const Color muted = Color(0xFF85869A);
   static const Color background = Color(0xFFF7F7FB);
+  static const Color border = Color(0xFFEDEDF4);
 
   final String childImage =
       'https://images.unsplash.com/photo-1749234771276-ad74b0add9d1'
@@ -26,88 +26,107 @@ class SafeKidsChildDashboard extends StatelessWidget {
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: background,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 54,
-        leadingWidth: 60,
-        leading: IconButton(
-          onPressed: () => Get.back(),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: dark,
-            size: 19,
+        toolbarHeight: 58,
+        leadingWidth: 62,
+        centerTitle: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: GestureDetector(
+              onTap: () => Get.back(),
+              child: Container(
+                height: 34,
+                width: 34,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: border),
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: dark,
+                  size: 15,
+                ),
+              ),
+            ),
           ),
         ),
-        title: const SizedBox.shrink(),
+        title: const Text(
+          'Child Dashboard',
+          style: TextStyle(
+            color: dark,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 13, 16, 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildProfileCard(),
-              const SizedBox(height: 14),
-              _buildSafetyBanner(),
-              const SizedBox(height: 23),
-              _buildSectionHeader(),
-              const SizedBox(height: 12),
-
-              Obx(
-                    () => _buildMonitoringTile(
-                  icon: Icons.camera_alt_rounded,
-                  title: 'Automatic Camera',
-                  subtitle: 'Parent view available',
-                  value: controller.automaticCamera.value,
-                  onChanged: controller.toggleAutomaticCamera,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildProfileCard(),
+                    const SizedBox(height: 14),
+                    _buildSafetyBanner(),
+                    const SizedBox(height: 22),
+                    _buildSectionHeader(),
+                    const SizedBox(height: 10),
+                    _buildMonitoringCard(),
+                    const SizedBox(height: 16),
+                    _buildLiveIndicators(),
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-
-              Obx(
-                    () => _buildMonitoringTile(
-                  icon: Icons.bar_chart_rounded,
-                  title: 'Dashboard Activity',
-                  subtitle: 'App usage monitored',
-                  value: controller.dashboardActivity.value,
-                  onChanged: controller.toggleDashboardActivity,
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildSOSButton(context),
+                  const SizedBox(height: 10),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 11,
+                        color: muted,
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'Last synced just now • Encrypted connection',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-
-              Obx(
-                    () => _buildMonitoringTile(
-                  icon: Icons.volume_up_rounded,
-                  title: 'Surrounding Sound',
-                  subtitle: 'Audio view available',
-                  value: controller.surroundingSound.value,
-                  onChanged: controller.toggleSurroundingSound,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-              _buildLiveIndicators(),
-              const SizedBox(height: 55),
-              _buildSOSButton(context),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // Profile Card
   Widget _buildProfileCard() {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: const Color(0xFFEDEDF4),
-        ),
+        border: Border.all(color: border),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF28264B).withOpacity(0.035),
@@ -157,21 +176,18 @@ class SafeKidsChildDashboard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFF35B77A),
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white,
-                      width: 2,
-                    ),
+                    border: Border.all(color: Colors.white, width: 2),
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Aarav Sharma',
                   style: TextStyle(
                     color: dark,
@@ -180,8 +196,8 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 3),
-                Text(
+                const SizedBox(height: 2),
+                const Text(
                   'Age 13 years',
                   style: TextStyle(
                     color: muted,
@@ -189,61 +205,63 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                SizedBox(height: 5),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.link_rounded,
-                      size: 13,
-                      color: Color(0xFF36A875),
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      'Connected to Parent',
-                      style: TextStyle(
-                        fontSize: 11,
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5F7EE),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_rounded,
+                        size: 12,
                         color: Color(0xFF36A875),
-                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 4),
+                      Text(
+                        'Connected to Parent',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Color(0xFF36A875),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           const Icon(
-            Icons.verified_user_rounded,
-            size: 21,
-            color: primary,
+            Icons.verified_user_outlined,
+            size: 22,
+            color: accent,
           ),
         ],
       ),
     );
   }
 
-  // Safety Banner
   Widget _buildSafetyBanner() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFFFFF5E4),
-            Color(0xFFFFEFCF),
-          ],
+          colors: [Color(0xFFFFF5E4), Color(0xFFFFEFCF)],
         ),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: const Color(0xFFFFE6BB),
-        ),
+        border: Border.all(color: const Color(0xFFFFE6BB)),
       ),
       child: const Row(
         children: [
           Icon(
-            Icons.shield_rounded,
+            Icons.shield_outlined,
             color: Color(0xFFBA852F),
             size: 23,
           ),
@@ -262,7 +280,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Your safety settings are enabled',
+                  'Your safety settings are enabled and syncing',
                   style: TextStyle(
                     color: Color(0xFF9A7C4C),
                     fontSize: 11,
@@ -272,8 +290,8 @@ class SafeKidsChildDashboard extends StatelessWidget {
             ),
           ),
           Icon(
-            Icons.check_circle_rounded,
-            color: Color(0xFFB78A35),
+            Icons.check_rounded,
+            color: Color(0xFFC9A66A),
             size: 20,
           ),
         ],
@@ -281,60 +299,98 @@ class SafeKidsChildDashboard extends StatelessWidget {
     );
   }
 
-  // Section Header
   Widget _buildSectionHeader() {
-    return const Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Monitoring Controls',
-            style: TextStyle(
-              color: dark,
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
-          ),
+    return const Padding(
+      padding: EdgeInsets.only(left: 2),
+      child: Text(
+        'MONITORING CONTROLS',
+        style: TextStyle(
+          color: muted,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.9,
         ),
-
-      ],
+      ),
     );
   }
 
-  // Monitoring Card
-  Widget _buildMonitoringTile({
+  Widget _buildMonitoringCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF28264B).withOpacity(0.035),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Obx(
+            () => _buildMonitoringRow(
+              icon: Icons.camera_alt_outlined,
+              title: 'Automatic Camera',
+              subtitle: 'Parent view available',
+              value: controller.automaticCamera.value,
+              onChanged: controller.toggleAutomaticCamera,
+            ),
+          ),
+          _rowDivider(),
+          Obx(
+            () => _buildMonitoringRow(
+              icon: Icons.bar_chart_rounded,
+              title: 'Dashboard Activity',
+              subtitle: 'App usage monitored',
+              value: controller.dashboardActivity.value,
+              onChanged: controller.toggleDashboardActivity,
+            ),
+          ),
+          _rowDivider(),
+          Obx(
+            () => _buildMonitoringRow(
+              icon: Icons.volume_up_outlined,
+              title: 'Surrounding Sound',
+              subtitle: 'Audio view available',
+              value: controller.surroundingSound.value,
+              onChanged: controller.toggleSurroundingSound,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rowDivider() {
+    return const Divider(
+      height: 1,
+      thickness: 1,
+      color: Color(0xFFF0F0F6),
+    );
+  }
+
+  Widget _buildMonitoringRow({
     required IconData icon,
     required String title,
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 10,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: const Color(0xFFEDEDF4),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       child: Row(
         children: [
           Container(
-            height: 39,
-            width: 39,
+            height: 38,
+            width: 38,
             decoration: BoxDecoration(
-              color: primary.withOpacity(0.09),
-              borderRadius: BorderRadius.circular(12),
+              color: accent.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              icon,
-              color: primary,
-              size: 21,
-            ),
+            child: Icon(icon, color: accent, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -349,7 +405,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: const TextStyle(
@@ -364,7 +420,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             activeColor: Colors.white,
-            activeTrackColor: primary,
+            activeTrackColor: accent,
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: const Color(0xFFD8D9E2),
           ),
@@ -373,26 +429,24 @@ class SafeKidsChildDashboard extends StatelessWidget {
     );
   }
 
-  // Live Indicators
   Widget _buildLiveIndicators() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFEEF0F8),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFFE5E7F0),
-        ),
+        border: Border.all(color: const Color(0xFFE5E7F0)),
       ),
       child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.sensors_rounded,
-            color: Color(0xFF7784A0),
-            size: 22,
+          Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.sensors_rounded,
+              color: Color(0xFF7784A0),
+              size: 20,
+            ),
           ),
           SizedBox(width: 11),
           Expanded(
@@ -409,26 +463,31 @@ class SafeKidsChildDashboard extends StatelessWidget {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Parent view is active when indicators show',
+                  'Parent view is active whenever system indicators '
+                  'show at the top of your screen',
                   style: TextStyle(
                     color: Color(0xFF7B8296),
                     fontSize: 11,
+                    height: 1.4,
                   ),
                 ),
               ],
             ),
           ),
-          Icon(
-            Icons.info_outline_rounded,
-            color: Color(0xFF8992A7),
-            size: 18,
+          SizedBox(width: 8),
+          Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.info_outline_rounded,
+              color: Color(0xFF8992A7),
+              size: 18,
+            ),
           ),
         ],
       ),
     );
   }
 
-  // SOS Button
   Widget _buildSOSButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
@@ -444,7 +503,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
           );
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFD95353),
+          backgroundColor: const Color(0xFFE04848),
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -455,8 +514,8 @@ class SafeKidsChildDashboard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.notifications_active_rounded,
-              size: 19,
+              Icons.notifications_none_rounded,
+              size: 20,
             ),
             SizedBox(width: 9),
             Text(
