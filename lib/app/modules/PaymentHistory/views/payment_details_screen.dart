@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:fgtracker/app/Data/Repositories/payment_history_repo.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/widgets/payment_history_widgets.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 
-class PaymentDetailsScreen extends StatelessWidget {
+class PaymentDetailsScreen extends StatefulWidget {
   final PaymentHistoryItem item;
 
   const PaymentDetailsScreen({
@@ -14,10 +15,34 @@ class PaymentDetailsScreen extends StatelessWidget {
     required this.item,
   });
 
+  @override
+  State<PaymentDetailsScreen> createState() => _PaymentDetailsScreenState();
+}
+
+class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
+  bool _isDownloadingPdf = false;
+
+  PaymentHistoryItem get item => widget.item;
+
   String get _appBarSubtitle {
     final dateStr =
         item.date != null ? DateFormat('dd MMM').format(item.date!) : '—';
     return '${item.planType.label} · $dateStr';
+  }
+
+  Future<void> _downloadInvoice() async {
+    if (_isDownloadingPdf) return;
+    setState(() => _isDownloadingPdf = true);
+    try {
+      await PaymentHistoryRepo.downloadInvoicePdf(item.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not download invoice PDF')),
+      );
+    } finally {
+      if (mounted) setState(() => _isDownloadingPdf = false);
+    }
   }
 
   void _shareReceipt() {
@@ -203,10 +228,51 @@ class PaymentDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                PaymentGradientButton(
-                  label: 'Share',
-                  icon: Icons.share_rounded,
-                  onPressed: _shareReceipt,
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isDownloadingPdf ? null : _downloadInvoice,
+                        icon: _isDownloadingPdf
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: PaymentHistoryColors.primary,
+                                ),
+                              )
+                            : const Icon(Icons.download_rounded, size: 18),
+                        label: Text(
+                          _isDownloadingPdf ? 'Downloading...' : 'Invoice PDF',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontFamily: FontFamily.interSemiBold,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: PaymentHistoryColors.primary,
+                          side: const BorderSide(
+                            color: PaymentHistoryColors.border,
+                          ),
+                          backgroundColor: PaymentHistoryColors.surface,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(23),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: PaymentGradientButton(
+                        label: 'Share',
+                        icon: Icons.share_rounded,
+                        onPressed: _shareReceipt,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 TextButton(

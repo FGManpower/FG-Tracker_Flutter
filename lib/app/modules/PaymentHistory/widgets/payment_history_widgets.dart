@@ -339,6 +339,7 @@ class PaymentFloatingPill extends StatelessWidget {
   final VoidCallback onFilterTap;
   final VoidCallback onSortTap;
   final VoidCallback onClearTap;
+  final VoidCallback? onPdfTap;
 
   const PaymentFloatingPill({
     super.key,
@@ -347,6 +348,7 @@ class PaymentFloatingPill extends StatelessWidget {
     required this.onFilterTap,
     required this.onSortTap,
     required this.onClearTap,
+    this.onPdfTap,
   });
 
   @override
@@ -389,10 +391,25 @@ class PaymentFloatingPill extends StatelessWidget {
             icon: Icons.swap_vert_rounded,
             label: sortOption.pillLabel,
             onTap: onSortTap,
-            borderRadius: isFiltered
+            borderRadius: (isFiltered || onPdfTap != null)
                 ? BorderRadius.zero
                 : const BorderRadius.horizontal(right: Radius.circular(22)),
           ),
+          if (!isFiltered && onPdfTap != null) ...[
+            Container(
+              width: 1,
+              height: 20,
+              color: Colors.white.withValues(alpha: 0.2),
+            ),
+            _PillSegment(
+              icon: Icons.download_rounded,
+              label: 'PDF',
+              onTap: onPdfTap!,
+              borderRadius: const BorderRadius.horizontal(
+                right: Radius.circular(22),
+              ),
+            ),
+          ],
           if (isFiltered) ...[
             Container(
               width: 1,
@@ -1265,12 +1282,14 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
   final PaymentHistoryItem item;
   final VoidCallback onFullDetails;
   final VoidCallback onContactSupport;
+  final VoidCallback? onInvoiceTap;
 
   const PaymentQuickPreviewSheet({
     super.key,
     required this.item,
     required this.onFullDetails,
     required this.onContactSupport,
+    this.onInvoiceTap,
   });
 
   @override
@@ -1437,6 +1456,47 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
                   ),
                 ],
               )
+            else if (onInvoiceTap != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onInvoiceTap!();
+                      },
+                      icon: const Icon(Icons.download_rounded, size: 17),
+                      label: const Text(
+                        'Invoice',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontFamily: FontFamily.interSemiBold,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PaymentHistoryColors.primary,
+                        side: const BorderSide(
+                            color: PaymentHistoryColors.border),
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PaymentGradientButton(
+                      label: 'Full details',
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onFullDetails();
+                      },
+                    ),
+                  ),
+                ],
+              )
             else
               PaymentGradientButton(
                 label: 'Full details',
@@ -1444,6 +1504,139 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
                   Navigator.pop(context);
                   onFullDetails();
                 },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Screen 8: PDF export bottom sheet.
+class PaymentPdfExportSheet extends StatefulWidget {
+  final Future<void> Function(String type) onDownload;
+
+  const PaymentPdfExportSheet({
+    super.key,
+    required this.onDownload,
+  });
+
+  @override
+  State<PaymentPdfExportSheet> createState() => _PaymentPdfExportSheetState();
+}
+
+class _PaymentPdfExportSheetState extends State<PaymentPdfExportSheet> {
+  String _selectedType = 'statement';
+  bool _isDownloading = false;
+
+  Future<void> _handleDownload() async {
+    if (_isDownloading) return;
+    setState(() => _isDownloading = true);
+    try {
+      await widget.onDownload(_selectedType);
+      if (mounted) Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _isDownloading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PaymentSheetShell(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Download PDF',
+              style: TextStyle(
+                fontSize: 17,
+                fontFamily: FontFamily.interBold,
+                fontWeight: FontWeight.w700,
+                color: PaymentHistoryColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 3),
+            const Text(
+              'Uses your current filter',
+              style: TextStyle(
+                fontSize: 12,
+                fontFamily: FontFamily.interRegular,
+                color: PaymentHistoryColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            _buildOption(
+              type: 'statement',
+              title: 'Statement',
+              subtitle: 'All listed payments in one PDF',
+            ),
+            const Divider(height: 1, color: PaymentHistoryColors.divider),
+            _buildOption(
+              type: 'invoices',
+              title: 'All invoices',
+              subtitle: 'Individual receipts combined in one PDF',
+            ),
+            const SizedBox(height: 16),
+            PaymentGradientButton(
+              label: _isDownloading ? 'Generating PDF...' : 'Download',
+              icon: _isDownloading ? null : Icons.download_rounded,
+              onPressed: _isDownloading ? null : _handleDownload,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOption({
+    required String type,
+    required String title,
+    required String subtitle,
+  }) {
+    final selected = _selectedType == type;
+    return InkWell(
+      onTap: _isDownloading ? null : () => setState(() => _selectedType = type),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: selected
+                          ? FontFamily.interSemiBold
+                          : FontFamily.interMedium,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected
+                          ? PaymentHistoryColors.primary
+                          : PaymentHistoryColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontFamily: FontFamily.interRegular,
+                      color: PaymentHistoryColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              const Icon(
+                Icons.check_rounded,
+                size: 18,
+                color: PaymentHistoryColors.primary,
               ),
           ],
         ),

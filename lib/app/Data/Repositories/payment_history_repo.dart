@@ -1,0 +1,193 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item.dart';
+import 'package:fgtracker/app/modules/PaymentHistory/widgets/payment_history_widgets.dart';
+import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
+import 'package:path_provider/path_provider.dart';
+
+class PaymentHistoryRepo {
+  static String _moduleKey(PaymentPlanType type) {
+    switch (type) {
+      case PaymentPlanType.banner:
+        return 'banner';
+      case PaymentPlanType.attendance:
+        return 'attendance';
+      case PaymentPlanType.walkieTalkie:
+        return 'walkie_talkie';
+      case PaymentPlanType.safeZone:
+        return 'safe_zone';
+      case PaymentPlanType.safeRoute:
+        return 'safe_route';
+    }
+  }
+
+  static String _sortKey(PaymentSortOption sort) {
+    switch (sort) {
+      case PaymentSortOption.newestFirst:
+        return 'newest';
+      case PaymentSortOption.oldestFirst:
+        return 'oldest';
+      case PaymentSortOption.amountHighToLow:
+        return 'amount_high';
+      case PaymentSortOption.amountLowToHigh:
+        return 'amount_low';
+    }
+  }
+
+  static String? _datePresetKey(PaymentDatePreset? preset) {
+    if (preset == null) return null;
+    switch (preset) {
+      case PaymentDatePreset.last7Days:
+        return 'last_7_days';
+      case PaymentDatePreset.last30Days:
+        return 'last_30_days';
+      case PaymentDatePreset.last3Months:
+        return 'last_3_months';
+      case PaymentDatePreset.thisYear:
+        return 'this_year';
+      case PaymentDatePreset.customRange:
+        return 'custom';
+    }
+  }
+
+  static Map<String, dynamic> buildFilterQuery({
+    PaymentFilterState? filter,
+    String? searchQuery,
+    PaymentSortOption sort = PaymentSortOption.newestFirst,
+  }) {
+    final query = <String, dynamic>{
+      'sort': _sortKey(sort),
+    };
+
+    if (filter != null) {
+      if (filter.selectedPlans.isNotEmpty) {
+        query['plan'] = filter.selectedPlans.map(_moduleKey).join(',');
+      }
+      if (filter.status != null) {
+        query['status'] = filter.status!.name;
+      }
+      final presetKey = _datePresetKey(filter.datePreset);
+      if (presetKey != null) {
+        query['datePreset'] = presetKey;
+      }
+      if (filter.datePreset == PaymentDatePreset.customRange) {
+        if (filter.customStart != null) {
+          query['from'] = DateFormat('yyyy-MM-dd').format(filter.customStart!);
+        }
+        if (filter.customEnd != null) {
+          query['to'] = DateFormat('yyyy-MM-dd').format(filter.customEnd!);
+        }
+      }
+    }
+
+    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+      query['search'] = searchQuery.trim();
+    }
+
+    return query;
+  }
+
+  static Future<({List<PaymentHistoryItem> items, bool pdfSupported})>
+      getPaymentHistory({
+    PaymentFilterState? filter,
+    String? searchQuery,
+    PaymentSortOption sort = PaymentSortOption.newestFirst,
+  }) async {
+    final query = buildFilterQuery(
+      filter: filter,
+      searchQuery: searchQuery,
+      sort: sort,
+    );
+    final response = await HttpUtil().get('/payments/history', data: query);
+    final data = (response['data'] as Map?) ?? const {};
+    final rawList = (data['transactions'] as List?) ?? const [];
+    final pdfSupported = data['pdfSupported'] != false;
+
+    final items = rawList
+        .whereType<Map>()
+        .map((m) => PaymentHistoryItem.fromApiJson(Map<String, dynamic>.from(m)))
+        .toList();
+
+    return (items: items, pdfSupported: pdfSupported);
+  }
+
+  static Future<PaymentHistoryItem> getPaymentDetail(String id) async {
+    final response = await HttpUtil().get('/payments/history/$id');
+    final data = (response['data'] as Map?) ?? const {};
+    final paymentMap = (data['payment'] as Map?) ?? const {};
+    return PaymentHistoryItem.fromApiJson(Map<String, dynamic>.from(paymentMap));
+  }
+
+  static Future<String> downloadInvoicePdf(String id) async {
+    final http = HttpUtil();
+    final token = Global.storageServices.getaccesstoken() ?? '';
+    final response = await http.api.sendRequest.get<List<int>>(
+      'payments/history/$id/invoice',
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: {
+          'authorization': 'Bearer $token',
+          'accept': 'application/pdf',
+        },
+      ),
+    );
+
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw Exception('Empty PDF received from server');
+    }
+
+    final dir = await getTemporaryDirectory();
+    final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final file = File('${dir.path}/invoice_$safeId.pdf');
+    await file.writeAsBytes(bytes, flush: true);
+    await OpenFile.open(file.path);
+    return file.path;
+  }
+
+  static Future<String> exportPdf({
+    required String type, // 'statement' or 'invoices'
+    PaymentFilterState? filter,
+    String? searchQuery,
+    PaymentSortOption sort = PaymentSortOption.newestFirst,
+  }) async {
+    final http = HttpUtil();
+    final token = Global.storageServices.getaccesstoken() ?? '';
+    final query = buildFilterQuery(
+      filter: filter,
+      searchQuery: searchQuery,
+      sort: sort,
+    );
+    query['type'] = type;
+
+    final response = await http.api.sendRequest.get<List<int>>(
+      'payments/history/export/pdf',
+      queryParameters: query,
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: {
+          'authorization': 'Bearer $token',
+          'accept': 'application/pdf',
+        },
+      ),
+    );
+
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw Exception('Empty PDF received from server');
+    }
+
+    final dir = await getTemporaryDirectory();
+    final prefix = type == 'invoices' ? 'fg_invoices' : 'fg_statement';
+    final file = File(
+      '${dir.path}/${prefix}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+    );
+    await file.writeAsBytes(bytes, flush: true);
+    await OpenFile.open(file.path);
+    return file.path;
+  }
+}

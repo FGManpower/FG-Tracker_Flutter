@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
-import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
-import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
-import 'package:fgtracker/app/Data/Repositories/walkie_talkie_trial_details_repository.dart';
-import 'package:fgtracker/app/Model/paid_banner_models.dart';
-import 'package:fgtracker/app/Model/walkie_talkie_trial_details_model.dart';
-import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/app/Data/Repositories/payment_history_repo.dart';
+import 'package:fgtracker/app/Data/Services/Socket/payment_socket_service.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/views/payment_details_screen.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/widgets/payment_history_widgets.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 
@@ -24,6 +19,7 @@ class PaymentHistoryScreen extends StatefulWidget {
 class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   bool _isLoading = true;
   bool _isSearching = false;
+  bool _pdfSupported = true;
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
 
@@ -31,14 +27,46 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   PaymentFilterState _filter = const PaymentFilterState();
   PaymentSortOption _sortOption = PaymentSortOption.newestFirst;
 
+  PaymentSocketService? _paymentSocket;
+  Worker? _socketWorker;
+
   @override
   void initState() {
     super.initState();
+    _initRealtimeSocket();
     _loadPayments();
+  }
+
+  void _initRealtimeSocket() {
+    _paymentSocket = Get.isRegistered<PaymentSocketService>()
+        ? Get.find<PaymentSocketService>()
+        : Get.put(PaymentSocketService());
+    _paymentSocket!.connect();
+    _socketWorker = ever<Map<String, dynamic>?>(
+      _paymentSocket!.onPaymentEvent,
+      (event) {
+        if (!mounted || event == null) return;
+        final rawPayment = event['payment'];
+        if (rawPayment is Map) {
+          final updatedItem = PaymentHistoryItem.fromApiJson(
+            Map<String, dynamic>.from(rawPayment),
+          );
+          setState(() {
+            final idx = _allItems.indexWhere((e) => e.id == updatedItem.id);
+            if (idx >= 0) {
+              _allItems[idx] = updatedItem;
+            } else {
+              _allItems = [updatedItem, ..._allItems];
+            }
+          });
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
+    _socketWorker?.dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -49,51 +77,11 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     setState(() => _isLoading = _allItems.isEmpty);
 
     try {
-      final results = await Future.wait([
-        BannerRepo.getMyBanners()
-            .catchError((_) => <UserBannerAdModel>[]),
-        AttendanceSubscriptionRepo.getMyPlan()
-            .catchError((_) => AttendanceMyPlanModel(
-                  myAssignedPlans: const [],
-                  myOwnedSubscriptions: const [],
-                )),
-        const WalkieTalkieTrialRepo()
-            .getWalkieOverview()
-            .catchError((_) => const WalkieTalkieTrialDetailsModel()),
-        SafeModuleRepo.getMySubscriptions()
-            .catchError((_) => (owned: <SafeSubscriptionModel>[], trials: const [])),
-      ]);
-
-      final banners = results[0] as List<UserBannerAdModel>;
-      final attendance = results[1] as AttendanceMyPlanModel;
-      final walkie = results[2] as WalkieTalkieTrialDetailsModel;
-      final safe = results[3]
-          as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
-
-      final items = <PaymentHistoryItem>[
-        ...banners.map(PaymentHistoryItem.fromBanner),
-        ...attendance.myOwnedSubscriptions
-            .map(PaymentHistoryItem.fromAttendance),
-      ];
-
-      final walkieSubs = walkie.data?.subscriptions;
-      if (walkieSubs != null) {
-        final indiv = walkieSubs.individual.currentSubscription;
-        if (indiv != null) {
-          items.add(PaymentHistoryItem.fromWalkieIndividual(indiv));
-        }
-        for (final team in walkieSubs.team.subscriptions) {
-          items.add(PaymentHistoryItem.fromWalkieTeam(team));
-        }
-      }
-
-      for (final s in safe.owned) {
-        items.add(PaymentHistoryItem.fromSafeSubscription(s));
-      }
-
+      final result = await PaymentHistoryRepo.getPaymentHistory();
       if (!mounted) return;
       setState(() {
-        _allItems = items;
+        _allItems = result.items;
+        _pdfSupported = result.pdfSupported;
         _isLoading = false;
       });
     } catch (_) {
@@ -180,6 +168,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.45),
       builder: (_) => PaymentQuickPreviewSheet(
         item: item,
+        onInvoiceTap: _pdfSupported ? () => _downloadSingleInvoice(item) : null,
         onFullDetails: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -188,6 +177,42 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           );
         },
         onContactSupport: () => showContactUsBottomSheet(context),
+      ),
+    );
+  }
+
+  Future<void> _downloadSingleInvoice(PaymentHistoryItem item) async {
+    try {
+      await PaymentHistoryRepo.downloadInvoicePdf(item.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not download invoice PDF')),
+      );
+    }
+  }
+
+  void _openPdfExportSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (_) => PaymentPdfExportSheet(
+        onDownload: (type) async {
+          try {
+            await PaymentHistoryRepo.exportPdf(
+              type: type,
+              filter: _filter,
+              searchQuery: _searchCtrl.text,
+              sort: _sortOption,
+            );
+          } catch (_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not generate PDF')),
+            );
+          }
+        },
       ),
     );
   }
@@ -254,6 +279,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                     onFilterTap: _openFilterSheet,
                     onSortTap: _openSortSheet,
                     onClearTap: _clearAllFilters,
+                    onPdfTap: _pdfSupported ? _openPdfExportSheet : null,
                   ),
                 ),
               ),

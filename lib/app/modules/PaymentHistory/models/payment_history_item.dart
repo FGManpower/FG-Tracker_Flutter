@@ -537,4 +537,185 @@ class PaymentHistoryItem {
       ],
     );
   }
+
+  factory PaymentHistoryItem.fromApiJson(Map<String, dynamic> json) {
+    final module = (json['module'] ?? '').toString().toLowerCase();
+    final PaymentPlanType planType;
+    switch (module) {
+      case 'banner':
+        planType = PaymentPlanType.banner;
+        break;
+      case 'attendance':
+        planType = PaymentPlanType.attendance;
+        break;
+      case 'walkie_talkie':
+        planType = PaymentPlanType.walkieTalkie;
+        break;
+      case 'safe_route':
+        planType = PaymentPlanType.safeRoute;
+        break;
+      case 'safe_zone':
+      default:
+        planType = PaymentPlanType.safeZone;
+        break;
+    }
+
+    final statusStr = (json['status'] ?? 'pending').toString().toLowerCase();
+    final PaymentStatus status;
+    switch (statusStr) {
+      case 'paid':
+      case 'captured':
+      case 'success':
+        status = PaymentStatus.paid;
+        break;
+      case 'failed':
+        status = PaymentStatus.failed;
+        break;
+      case 'refunded':
+        status = PaymentStatus.refunded;
+        break;
+      default:
+        status = PaymentStatus.pending;
+        break;
+    }
+
+    final currency = (json['currency'] ?? 'INR').toString().toUpperCase();
+    final amount = _toDouble(json['amount']);
+    final planPrice = _toDouble(json['planPrice']);
+    final discountAmount = _toDouble(json['discountAmount']) ?? 0;
+    final gstPercent = _toDouble(json['gstPercent']) ?? 0;
+    final gstAmount = _toDouble(json['gstAmount']) ?? 0;
+    final couponCode = json['couponCode']?.toString();
+    final paidVia = json['paidVia']?.toString() ?? 'Razorpay';
+    final paymentId = json['paymentId']?.toString() ?? json['orderId']?.toString();
+    final date = _parseDate(json['transactionAt'] ?? json['paidAt'] ?? json['createdAt']);
+    final details = (json['details'] is Map)
+        ? Map<String, dynamic>.from(json['details'] as Map)
+        : <String, dynamic>{};
+
+    final title = (json['title'] ?? planType.label).toString();
+    final planDisplayName = (json['planName'] ?? title).toString();
+
+    final previewFields = <PaymentDetailField>[];
+    final detailFields = <PaymentDetailField>[
+      PaymentDetailField(label: 'Plan', value: '${planType.label} · $planDisplayName'),
+    ];
+
+    if (planType == PaymentPlanType.banner) {
+      final slotLabel = details['slotLabel']?.toString() ??
+          (details['slotNumber'] != null ? 'Slot ${details['slotNumber']}' : '—');
+      final runs = details['runs']?.toString() ?? '—';
+      final couponText = (couponCode != null && couponCode.isNotEmpty)
+          ? (discountAmount > 0
+              ? '$couponCode (-${formatAmount(discountAmount, currency)})'
+              : couponCode)
+          : '—';
+
+      previewFields.addAll([
+        PaymentDetailField(label: 'Slot', value: slotLabel),
+        PaymentDetailField(label: 'Runs', value: runs),
+        PaymentDetailField(
+          label: 'Coupon',
+          value: couponText,
+          isDiscount: discountAmount > 0,
+        ),
+        PaymentDetailField(label: 'Paid via', value: paidVia),
+      ]);
+
+      detailFields.addAll([
+        PaymentDetailField(label: 'Slot', value: slotLabel),
+        PaymentDetailField(label: 'Runs', value: runs),
+      ]);
+    } else {
+      final seatsLabel = details['seatsLabel']?.toString() ??
+          (details['seats'] != null ? '${details['seats']} seats' : '—');
+      final validity = details['validity']?.toString() ?? '—';
+      final groupName = details['groupName']?.toString();
+
+      previewFields.addAll([
+        PaymentDetailField(label: 'Seats', value: seatsLabel),
+        PaymentDetailField(label: 'Valid', value: validity),
+        if (groupName != null && groupName.isNotEmpty)
+          PaymentDetailField(label: 'Group', value: groupName)
+        else if (couponCode != null && couponCode.isNotEmpty)
+          PaymentDetailField(
+            label: 'Coupon',
+            value: discountAmount > 0
+                ? '$couponCode (-${formatAmount(discountAmount, currency)})'
+                : couponCode,
+            isDiscount: discountAmount > 0,
+          )
+        else
+          PaymentDetailField(
+            label: 'Plan',
+            value: planDisplayName,
+          ),
+        PaymentDetailField(label: 'Paid via', value: paidVia),
+      ]);
+
+      detailFields.addAll([
+        PaymentDetailField(label: 'Seats', value: seatsLabel),
+        PaymentDetailField(label: 'Valid', value: validity),
+        if (groupName != null && groupName.isNotEmpty)
+          PaymentDetailField(label: 'Group', value: groupName),
+      ]);
+    }
+
+    detailFields.add(
+      PaymentDetailField(
+        label: 'Plan price',
+        value: formatAmount(planPrice ?? amount, currency),
+      ),
+    );
+    if (discountAmount > 0) {
+      final suffix = (couponCode != null && couponCode.isNotEmpty) ? ' ($couponCode)' : '';
+      detailFields.add(
+        PaymentDetailField(
+          label: 'Coupon$suffix',
+          value: '-${formatAmount(discountAmount, currency)}',
+          isDiscount: true,
+        ),
+      );
+    }
+    detailFields.addAll([
+      PaymentDetailField(
+        label: 'GST (${gstPercent.toStringAsFixed(0)}%)',
+        value: formatAmount(gstAmount, currency),
+      ),
+      PaymentDetailField(label: 'Paid via', value: paidVia),
+      PaymentDetailField(label: 'Payment ID', value: paymentId ?? '—'),
+    ]);
+
+    final subtitleMeta = planType == PaymentPlanType.banner
+        ? paidVia
+        : (details['seatsLabel']?.toString() ?? paidVia);
+
+    return PaymentHistoryItem(
+      id: (json['id'] ?? '').toString(),
+      planType: planType,
+      title: title,
+      planDisplayName: planDisplayName,
+      date: date,
+      amount: amount,
+      currency: currency,
+      status: status,
+      paidVia: paidVia,
+      paymentId: paymentId,
+      subtitleMeta: subtitleMeta,
+      previewFields: previewFields,
+      detailFields: detailFields,
+    );
+  }
+
+  static double? _toDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
+  }
+
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    return DateTime.tryParse(value.toString())?.toLocal();
+  }
 }
