@@ -63,7 +63,8 @@ class SafeRouteController extends GetxController
   final RxString selectedMember = "Select Member".obs;
   final RxString memberPhone = "".obs;
   final RxnInt selectedTargetUserId = RxnInt();
-  final RxString startLocation = "Chembur, Mumbai".obs;
+  final RxString startLocation = "".obs;
+  final RxBool hasStart = false.obs;
   final RxString destinationLocation = "".obs;
   final RxBool hasDestination = false.obs;
   final RxBool isPickingOnMap = false.obs;
@@ -183,7 +184,7 @@ class SafeRouteController extends GetxController
   void onInit() {
     super.onInit();
     tabController = TabController(length: 2, vsync: this);
-    searchController.text = "Chembur, Mumbai";
+    searchController.text = "";
 
     tabController.addListener(() {
       if (!tabController.indexIsChanging) {
@@ -194,7 +195,6 @@ class SafeRouteController extends GetxController
     loadSavedRoutes();
     loadMonitorTargets();
     fetchAlternativeRoutes();
-    prefillCurrentStartLocation();
   }
 
   Future<void> prefillCurrentStartLocation({bool isGroup = false}) async {
@@ -458,6 +458,51 @@ class SafeRouteController extends GetxController
     }
   }
 
+  Future<Map<String, dynamic>?> resolvePlaceCandidate(
+    Map<String, dynamic> item,
+  ) async {
+    double lat = (item['lat'] as num?)?.toDouble() ?? 0.0;
+    double lng = (item['lng'] as num?)?.toDouble() ?? 0.0;
+    String title = (item['title'] ?? item['name'] ?? '').toString().trim();
+    String address = (item['subtitle'] ?? item['name'] ?? '').toString().trim();
+
+    final placeId = item['placeId']?.toString();
+    if ((lat == 0.0 && lng == 0.0) && placeId != null && placeId.isNotEmpty) {
+      try {
+        final resp = await _dio.get(
+          'https://maps.googleapis.com/maps/api/place/details/json',
+          queryParameters: {
+            'place_id': placeId,
+            'fields': 'geometry,name,formatted_address',
+            'key': _googlePlacesApiKey,
+          },
+        );
+        final result = resp.data?['result'];
+        final loc = result?['geometry']?['location'];
+        if (loc is Map && loc['lat'] != null && loc['lng'] != null) {
+          lat = (loc['lat'] as num).toDouble();
+          lng = (loc['lng'] as num).toDouble();
+        }
+        final formatted = (result?['formatted_address'] ?? '').toString().trim();
+        final placeName = (result?['name'] ?? '').toString().trim();
+        if (title.isEmpty && placeName.isNotEmpty) title = placeName;
+        if (formatted.isNotEmpty) address = formatted;
+      } catch (e) {
+        AppLog.e('Place details error: $e');
+      }
+    }
+
+    if (lat == 0.0 && lng == 0.0) return null;
+    if (title.isEmpty) title = address;
+    if (address.isEmpty) address = title;
+    return {
+      'name': title,
+      'address': address,
+      'lat': lat,
+      'lng': lng,
+    };
+  }
+
   Future<void> resolveAndSetPlace(
     Map<String, dynamic> item, {
     required bool isStart,
@@ -520,6 +565,7 @@ class SafeRouteController extends GetxController
 
   Future<void> setStartPlace(String name, double lat, double lng) async {
     _hasManualStart = true;
+    hasStart.value = true;
     startLocation.value = name.split(',').take(2).join(', ').trim();
     startLatLngRx.value = LatLng(lat, lng);
     if (hasDestination.value) {
@@ -537,6 +583,8 @@ class SafeRouteController extends GetxController
   }
 
   void resetForNewRoute() {
+    hasStart.value = false;
+    startLocation.value = '';
     hasDestination.value = false;
     destinationLocation.value = '';
     customWaypoints.clear();
@@ -546,6 +594,7 @@ class SafeRouteController extends GetxController
 
   void applyEditingRoute(SafeRouteModel r) {
     _hasManualStart = true;
+    hasStart.value = true;
     final isGroup = r.targetType == 'group';
     if (isGroup && r.groupId != null) {
       selectedGroupId.value = r.groupId;
@@ -594,6 +643,45 @@ class SafeRouteController extends GetxController
     }
     notificationTimerMinutes.value = r.notificationTimerMinutes;
     fetchAlternativeRoutes();
+  }
+
+  Future<Map<String, dynamic>?> resolveCurrentLocationCandidate() async {
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        await SafeFeedbackDialog.showError(
+          'Location Permission',
+          'Please allow location access to use your current location.',
+        );
+        return null;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      final addr =
+          await resolveSafeAddressFromLatLng(pos.latitude, pos.longitude);
+      final parts = addr
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      final shortName = parts.isNotEmpty ? parts.first : 'Current Location';
+      return {
+        'name': shortName,
+        'address': addr,
+        'lat': pos.latitude,
+        'lng': pos.longitude,
+      };
+    } catch (e) {
+      await SafeFeedbackDialog.showError('Location Error', e);
+      return null;
+    }
   }
 
   Future<void> useCurrentLocation({required bool isStart}) async {
@@ -1219,12 +1307,13 @@ class SafeRouteController extends GetxController
 
   Set<Marker> get routeMarkers {
     final markers = <Marker>{
-      Marker(
-        markerId: const MarkerId('start'),
-        position: startLatLng,
-        infoWindow: InfoWindow(title: appL10n.safeRoute_start),
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-      ),
+      if (hasStart.value)
+        Marker(
+          markerId: const MarkerId('start'),
+          position: startLatLng,
+          infoWindow: InfoWindow(title: appL10n.safeRoute_start),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        ),
       if (hasDestination.value)
         Marker(
           markerId: const MarkerId('end'),
@@ -1249,7 +1338,7 @@ class SafeRouteController extends GetxController
   }
 
   Set<Polyline> get currentPolylines {
-    if (!hasDestination.value) return {};
+    if (!hasStart.value || !hasDestination.value) return {};
     final id = selectedRouteId.value;
     return {
       Polyline(
@@ -1262,7 +1351,7 @@ class SafeRouteController extends GetxController
   }
 
   Set<Polyline> corridorPolylinesFor(double deviationMeters) {
-    if (!hasDestination.value) return {};
+    if (!hasStart.value || !hasDestination.value) return {};
     final id = selectedRouteId.value;
     final pts = polylineFor(id);
     // Visual corridor halo width scaled cleanly between 18 and 44 px

@@ -45,8 +45,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
     if (editing != null) {
       _isGroup = editing.targetType == 'group';
       _zoneNameController.text = editing.name;
-      _currentStep = 0;
-      _targetSubStep = 1;
+      _currentStep = 1;
       _locationPicked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) controller.prefillForEdit(editing);
@@ -77,6 +76,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
       return;
     }
     if (_currentStep == 1) {
+      if (widget.editingZone != null) {
+        Navigator.of(context).pop();
+        return;
+      }
       setState(() {
         _currentStep = 0;
         _targetSubStep = 1;
@@ -334,7 +337,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           if (_currentStep == 1 &&
               !controller.isPolygonMode.value &&
               _locationPicked) {
-            controller.updateCenterFromCamera(controller.selectedLocation.value);
+            controller
+                .updateCenterFromCamera(controller.selectedLocation.value);
           }
         },
         onTap: (pt) {
@@ -636,14 +640,18 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                           : ListView.separated(
                               shrinkWrap: true,
                               itemCount: groups.length,
-                              separatorBuilder: (_, __) => SizedBox(height: 8.h),
+                              separatorBuilder: (_, __) =>
+                                  SizedBox(height: 8.h),
                               itemBuilder: (_, i) {
                                 final g = groups[i];
                                 final selected = selectedGroupId == g.id;
                                 final count = controller.groupMemberCount(g.id);
-                                final displayName = g.groupName.trim().isNotEmpty
+                                final displayName = g.groupName
+                                        .trim()
+                                        .isNotEmpty
                                     ? g.groupName.trim()
-                                    : (selectedGroupName.trim().isNotEmpty && selected
+                                    : (selectedGroupName.trim().isNotEmpty &&
+                                            selected
                                         ? selectedGroupName.trim()
                                         : 'Group #${g.id}');
 
@@ -691,9 +699,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                       fontFamily:
                                                           FontFamily.interBold,
                                                       fontSize: 13.sp.clamp(
-                                                        12.0,
-                                                        14.5,
-                                                      ),
+                                                            12.0,
+                                                            14.5,
+                                                          ),
                                                       fontWeight:
                                                           FontWeight.w700,
                                                       color: SafetyA4Colors
@@ -721,9 +729,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                       fontFamily:
                                                           FontFamily.interBold,
                                                       fontSize: 11.sp.clamp(
-                                                        10.0,
-                                                        12.0,
-                                                      ),
+                                                            10.0,
+                                                            12.0,
+                                                          ),
                                                       color: SafetyA4Colors
                                                           .primaryDark,
                                                       fontWeight:
@@ -779,9 +787,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                         fontFamily: FontFamily
                                                             .interMedium,
                                                         fontSize: 13.sp.clamp(
-                                                          12.0,
-                                                          14.0,
-                                                        ),
+                                                              12.0,
+                                                              14.0,
+                                                            ),
                                                         fontWeight:
                                                             FontWeight.w600,
                                                         color: SafetyA4Colors
@@ -913,10 +921,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             ),
             SizedBox(height: 14.h),
             _primaryButton(
-              label: hasSelection ? 'Continue · $selectedName' : 'Select a person',
-              onPressed: hasSelection
-                  ? () => setState(() => _currentStep = 1)
-                  : null,
+              label:
+                  hasSelection ? 'Continue · $selectedName' : 'Select a person',
+              onPressed:
+                  hasSelection ? () => setState(() => _currentStep = 1) : null,
             ),
           ],
         );
@@ -1120,11 +1128,21 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: const [
-                  Text('50 m', style: TextStyle(fontSize: 10, color: SafetyA4Colors.textSecondary)),
-                  Text('250 m', style: TextStyle(fontSize: 10, color: SafetyA4Colors.textSecondary)),
-                  Text('500 m', style: TextStyle(fontSize: 10, color: SafetyA4Colors.textSecondary)),
-                  Text('1 km', style: TextStyle(fontSize: 10, color: SafetyA4Colors.textSecondary)),
-                  Text('5 km', style: TextStyle(fontSize: 10, color: SafetyA4Colors.textSecondary)),
+                  Text('50 m',
+                      style: TextStyle(
+                          fontSize: 10, color: SafetyA4Colors.textSecondary)),
+                  Text('250 m',
+                      style: TextStyle(
+                          fontSize: 10, color: SafetyA4Colors.textSecondary)),
+                  Text('500 m',
+                      style: TextStyle(
+                          fontSize: 10, color: SafetyA4Colors.textSecondary)),
+                  Text('1 km',
+                      style: TextStyle(
+                          fontSize: 10, color: SafetyA4Colors.textSecondary)),
+                  Text('5 km',
+                      style: TextStyle(
+                          fontSize: 10, color: SafetyA4Colors.textSecondary)),
                 ],
               ),
             ] else ...[
@@ -1173,142 +1191,179 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           maxChildSize: 0.94,
           expand: false,
           builder: (_, scrollCtrl) {
-            return Container(
-              decoration: BoxDecoration(
-                color: SafetyA4Colors.surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-              ),
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: SafetyA4Colors.dragHandle,
-                        borderRadius: BorderRadius.circular(2.r),
+            return Material(
+              color: SafetyA4Colors.surface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: SafetyA4Colors.dragHandle,
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: 12.h),
-                  TextField(
-                    controller: controller.searchController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (val) => controller.fetchAutocompleteSuggestions(
-                      val,
-                      force: true,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search building, society, landmark, area...',
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: SafetyA4Colors.primary,
+                    SizedBox(height: 12.h),
+                    TextField(
+                      controller: controller.searchController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (val) =>
+                          controller.fetchAutocompleteSuggestions(
+                        val,
+                        force: true,
                       ),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: () {
-                          if (controller.searchController.text.isEmpty) {
-                            Navigator.of(ctx).pop();
-                          } else {
-                            controller.clearSearch();
-                          }
-                        },
-                      ),
-                      filled: true,
-                      fillColor: SafetyA4Colors.listTileBg,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 14.w,
-                        vertical: 12.h,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14.r),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 10.h),
-                  ListTile(
-                    contentPadding: EdgeInsets.symmetric(horizontal: 6.w),
-                    leading: Container(
-                      width: 36.w,
-                      height: 36.w,
-                      decoration: const BoxDecoration(
-                        color: SafetyA4Colors.primarySoft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.my_location_rounded,
-                        size: 18.sp,
-                        color: SafetyA4Colors.primary,
+                      decoration: InputDecoration(
+                        hintText: 'Search building, society, landmark, area...',
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: SafetyA4Colors.primary,
+                        ),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            if (controller.searchController.text.isEmpty) {
+                              Navigator.of(ctx).pop();
+                            } else {
+                              controller.clearSearch();
+                            }
+                          },
+                        ),
+                        filled: true,
+                        fillColor: SafetyA4Colors.listTileBg,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 12.h,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
-                    title: Text(
-                      'Use current location',
-                      style: TextStyle(
-                        fontFamily: FontFamily.interBold,
-                        fontSize: 13.5.sp.clamp(12.5, 15.0),
-                        fontWeight: FontWeight.w700,
-                        color: SafetyA4Colors.textPrimary,
+                    SizedBox(height: 10.h),
+                    ListTile(
+                      contentPadding: EdgeInsets.symmetric(horizontal: 6.w),
+                      leading: Container(
+                        width: 36.w,
+                        height: 36.w,
+                        decoration: const BoxDecoration(
+                          color: SafetyA4Colors.primarySoft,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.my_location_rounded,
+                          size: 18.sp,
+                          color: SafetyA4Colors.primary,
+                        ),
                       ),
-                    ),
-                    subtitle: Text(
-                      'Live GPS',
-                      style: TextStyle(
-                        fontFamily: FontFamily.interRegular,
-                        fontSize: 11.5.sp.clamp(10.5, 12.5),
-                        color: SafetyA4Colors.textSecondary,
+                      title: Text(
+                        'Use current location',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 13.5.sp.clamp(12.5, 15.0),
+                          fontWeight: FontWeight.w700,
+                          color: SafetyA4Colors.textPrimary,
+                        ),
                       ),
+                      subtitle: Text(
+                        'Live GPS',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interRegular,
+                          fontSize: 11.5.sp.clamp(10.5, 12.5),
+                          color: SafetyA4Colors.textSecondary,
+                        ),
+                      ),
+                      onTap: () async {
+                        Navigator.of(ctx).pop();
+                        await controller.useCurrentLocation(isGroup: _isGroup);
+                        if (mounted) setState(() => _locationPicked = true);
+                      },
                     ),
-                    onTap: () async {
-                      Navigator.of(ctx).pop();
-                      await controller.useCurrentLocation(isGroup: _isGroup);
-                      if (mounted) setState(() => _locationPicked = true);
-                    },
-                  ),
-                  const Divider(height: 1, color: SafetyA4Colors.divider),
-                  Expanded(
-                    child: Obx(() {
-                      if (controller.isSearching.value) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      final list = controller.suggestions;
-                      final recents = controller.recentPlaces;
+                    const Divider(height: 1, color: SafetyA4Colors.divider),
+                    Expanded(
+                      child: Obx(() {
+                        if (controller.isSearching.value) {
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        }
+                        final list = controller.suggestions;
+                        final recents = controller.recentPlaces;
 
-                      if (controller.searchQuery.value.trim().length < 2) {
-                        if (recents.isEmpty) {
-                          return _emptyInline(
-                            'Type a building, society, landmark, or area',
+                        if (controller.searchQuery.value.trim().length < 2) {
+                          if (recents.isEmpty) {
+                            return _emptyInline(
+                              'Type a building, society, landmark, or area',
+                            );
+                          }
+                          return ListView.separated(
+                            controller: scrollCtrl,
+                            itemCount: recents.length + 1,
+                            separatorBuilder: (_, __) => const Divider(
+                              height: 1,
+                              color: SafetyA4Colors.divider,
+                            ),
+                            itemBuilder: (_, idx) {
+                              if (idx == 0) {
+                                return Padding(
+                                  padding:
+                                      EdgeInsets.only(top: 10.h, bottom: 4.h),
+                                  child: Text(
+                                    'RECENT',
+                                    style: TextStyle(
+                                      fontFamily: FontFamily.interBold,
+                                      fontSize: 11.sp,
+                                      color: SafetyA4Colors.textSecondary,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                );
+                              }
+                              final item = recents[idx - 1];
+                              return _placeResultTile(
+                                item: item,
+                                isRecent: true,
+                                onTap: () async {
+                                  Navigator.of(ctx).pop();
+                                  _suppressNextCameraIdle = true;
+                                  await controller.selectSuggestion(
+                                    item,
+                                    isGroup: _isGroup,
+                                  );
+                                  if (mounted) {
+                                    setState(() => _locationPicked = true);
+                                  }
+                                },
+                              );
+                            },
                           );
                         }
+
+                        if (list.isEmpty) {
+                          return _emptyInline(
+                            'No places found. Try a nearby landmark or area.',
+                          );
+                        }
+
                         return ListView.separated(
                           controller: scrollCtrl,
-                          itemCount: recents.length + 1,
+                          itemCount: list.length,
                           separatorBuilder: (_, __) => const Divider(
                             height: 1,
                             color: SafetyA4Colors.divider,
                           ),
                           itemBuilder: (_, idx) {
-                            if (idx == 0) {
-                              return Padding(
-                                padding: EdgeInsets.only(top: 10.h, bottom: 4.h),
-                                child: Text(
-                                  'RECENT',
-                                  style: TextStyle(
-                                    fontFamily: FontFamily.interBold,
-                                    fontSize: 11.sp,
-                                    color: SafetyA4Colors.textSecondary,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              );
-                            }
-                            final item = recents[idx - 1];
+                            final item = list[idx];
                             return _placeResultTile(
                               item: item,
-                              isRecent: true,
+                              isRecent: false,
                               onTap: () async {
                                 Navigator.of(ctx).pop();
                                 _suppressNextCameraIdle = true;
@@ -1323,43 +1378,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                             );
                           },
                         );
-                      }
-
-                      if (list.isEmpty) {
-                        return _emptyInline(
-                          'No places found. Try a nearby landmark or area.',
-                        );
-                      }
-
-                      return ListView.separated(
-                        controller: scrollCtrl,
-                        itemCount: list.length,
-                        separatorBuilder: (_, __) => const Divider(
-                          height: 1,
-                          color: SafetyA4Colors.divider,
-                        ),
-                        itemBuilder: (_, idx) {
-                          final item = list[idx];
-                          return _placeResultTile(
-                            item: item,
-                            isRecent: false,
-                            onTap: () async {
-                              Navigator.of(ctx).pop();
-                              _suppressNextCameraIdle = true;
-                              await controller.selectSuggestion(
-                                item,
-                                isGroup: _isGroup,
-                              );
-                              if (mounted) {
-                                setState(() => _locationPicked = true);
-                              }
-                            },
-                          );
-                        },
-                      );
-                    }),
-                  ),
-                ],
+                      }),
+                    ),
+                  ],
+                ),
               ),
             );
           },
@@ -1454,7 +1476,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                           ),
                         ),
                         Text(
-                          'Off = zone active 24/7',
+                          'Zone active 24/7',
                           style: TextStyle(
                             fontFamily: FontFamily.interRegular,
                             fontSize: 11.5.sp.clamp(10.5, 12.5),
@@ -1464,11 +1486,11 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       ],
                     ),
                   ),
-                  Switch(
-                    value: enabled,
-                    activeThumbColor: SafetyA4Colors.primary,
-                    onChanged: (v) => controller.scheduleEnabled.value = v,
-                  ),
+                  // Switch(
+                  //   value: enabled,
+                  //   activeThumbColor: SafetyA4Colors.primary,
+                  //   onChanged: (v) => controller.scheduleEnabled.value = v,
+                  // ),
                 ],
               ),
             ),
@@ -1679,7 +1701,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                       )
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) controller.notificationTimerMinutes.value = v;
+                    if (v != null)
+                      controller.notificationTimerMinutes.value = v;
                   },
                 ),
               ],
@@ -2148,7 +2171,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 8.h),
           decoration: BoxDecoration(
-            color: active ? SafetyA4Colors.primarySoft : SafetyA4Colors.listTileBg,
+            color:
+                active ? SafetyA4Colors.primarySoft : SafetyA4Colors.listTileBg,
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
               color: active ? SafetyA4Colors.primary : Colors.transparent,
@@ -2296,7 +2320,10 @@ class _SafeZoneViewState extends State<SafeZoneView> {
       6: 'Sat',
       7: 'Sun',
     };
-    return days.map((d) => names[d] ?? '').where((s) => s.isNotEmpty).join(', ');
+    return days
+        .map((d) => names[d] ?? '')
+        .where((s) => s.isNotEmpty)
+        .join(', ');
   }
 
   List<LatLng> _calculateCirclePoints(LatLng center, double radiusMeters) {

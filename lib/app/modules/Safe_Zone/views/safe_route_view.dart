@@ -28,9 +28,22 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   // 0: Who is this route for? (Single user / Group cards)
   // 1: Choose a group (with inline members) OR Choose a person
   int _step1Stage = 0;
+
+  // Step 2 sub-stages:
+  // 0: Set the route (Start & End location selection)
+  // 1: Pick a route (Travel mode & route alternatives)
+  int _step2Stage = 0;
   bool _isGroup = false;
   bool _routeSuccess = false;
   MapType _mapType = MapType.normal;
+  LatLng? _pendingMapPin;
+  bool _pendingPinIsStart = false;
+  bool _isCameraMoving = false;
+  bool _hasPannedOnMap = false;
+  LatLng? _cameraCenter;
+  String _cameraPreviewAddress = '';
+  bool _resolvingCameraAddress = false;
+  Timer? _cameraGeocodeDebounce;
 
   final TextEditingController _groupSearchCtrl = TextEditingController();
   final TextEditingController _memberSearchCtrl = TextEditingController();
@@ -43,12 +56,15 @@ class _SafeRouteViewState extends State<SafeRouteView> {
     final r = widget.editingRoute;
     if (r != null) {
       _isGroup = r.targetType == 'group';
+      _currentStep = 1;
+      _step2Stage = 1;
       controller.applyEditingRoute(r);
     }
   }
 
   @override
   void dispose() {
+    _cameraGeocodeDebounce?.cancel();
     _groupSearchCtrl.dispose();
     _memberSearchCtrl.dispose();
     super.dispose();
@@ -56,19 +72,266 @@ class _SafeRouteViewState extends State<SafeRouteView> {
 
   void _handleBack() {
     if (_routeSuccess) {
-      Get.back();
+      Navigator.of(context).pop(widget.editingRoute != null);
+      return;
+    }
+    if (controller.isPickingOnMap.value) {
+      controller.isPickingOnMap.value = false;
       return;
     }
     if (_currentStep == 0) {
       if (_step1Stage > 0) {
         setState(() => _step1Stage--);
       } else {
-        Get.back();
+        Navigator.of(context).pop();
       }
       return;
     }
+    if (_currentStep == 1) {
+      if (_step2Stage > 0) {
+        setState(() => _step2Stage = 0);
+        return;
+      }
+      if (widget.editingRoute != null) {
+        Navigator.of(context).pop();
+        return;
+      }
+    }
     setState(() => _currentStep--);
     if (_currentStep == 1) {
+      controller.fitRouteBounds(isGroup: _isGroup);
+    }
+  }
+
+  Future<bool> _showLocationConfirmationSheet({
+    required bool isStart,
+    required String locationName,
+    required String fullAddress,
+  }) async {
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetCtx) => Container(
+        padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 20.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.dragHandle,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Row(
+                children: [
+                  Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: (isStart
+                              ? SafetyA4Colors.success
+                              : SafetyA4Colors.danger)
+                          .withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Icon(
+                      Icons.location_on_rounded,
+                      color: isStart
+                          ? SafetyA4Colors.success
+                          : SafetyA4Colors.danger,
+                      size: 22.sp,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isStart
+                              ? 'Confirm Start Location'
+                              : 'Confirm End Location',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            color: SafetyA4Colors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          'Please verify this location before saving',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interRegular,
+                            fontSize: 12.sp,
+                            color: SafetyA4Colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14.h),
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: SafetyA4Colors.background,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: SafetyA4Colors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      locationName,
+                      style: TextStyle(
+                        fontFamily: FontFamily.interBold,
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: SafetyA4Colors.textPrimary,
+                      ),
+                    ),
+                    if (fullAddress.trim().isNotEmpty &&
+                        fullAddress.trim() != locationName.trim()) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        fullAddress,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interRegular,
+                          fontSize: 12.5.sp,
+                          color: SafetyA4Colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48.h,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(sheetCtx).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SafetyA4Colors.textPrimary,
+                          side: const BorderSide(color: SafetyA4Colors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14.r),
+                          ),
+                        ),
+                        child: Text(
+                          'Change Location',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48.h,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(sheetCtx).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: SafetyA4Colors.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14.r),
+                          ),
+                        ),
+                        child: Text(
+                          'Confirm Location',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return result == true;
+  }
+
+  Future<void> _confirmMapLocationSelection(
+    LatLng latLng, {
+    required bool isStart,
+  }) async {
+    setState(() {
+      _pendingMapPin = latLng;
+      _pendingPinIsStart = isStart;
+    });
+
+    final resolvedAddress = await resolveSafeAddressFromLatLng(
+      latLng.latitude,
+      latLng.longitude,
+    );
+    if (!mounted) return;
+
+    final parts = resolvedAddress
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final locationName = parts.isNotEmpty ? parts.first : resolvedAddress;
+
+    final confirmed = await _showLocationConfirmationSheet(
+      isStart: isStart,
+      locationName: locationName,
+      fullAddress: resolvedAddress,
+    );
+
+    if (!mounted) return;
+    setState(() => _pendingMapPin = null);
+
+    if (confirmed) {
+      controller.isPickingOnMap.value = false;
+      setState(() {
+        _hasPannedOnMap = false;
+        _cameraPreviewAddress = '';
+      });
+      if (isStart) {
+        await controller.setStartPlace(
+          resolvedAddress,
+          latLng.latitude,
+          latLng.longitude,
+        );
+      } else {
+        await controller.setDestinationPlace(
+          resolvedAddress,
+          latLng.latitude,
+          latLng.longitude,
+        );
+      }
       controller.fitRouteBounds(isGroup: _isGroup);
     }
   }
@@ -111,6 +374,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       },
       child: Scaffold(
         backgroundColor: SafetyA4Colors.background,
+        resizeToAvoidBottomInset: true,
         body: Stack(
           children: [
             // Persistent Full-Screen Map
@@ -127,70 +391,142 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 final polylines = isCorridorStep
                     ? controller.corridorPolylinesFor(devMeters)
                     : controller.currentPolylines;
+                final markers = Set<Marker>.from(controller.routeMarkers);
+                if (_pendingMapPin != null) {
+                  markers.add(
+                    Marker(
+                      markerId: const MarkerId('pending_map_pin'),
+                      position: _pendingMapPin!,
+                      icon: BitmapDescriptor.defaultMarkerWithHue(
+                        _pendingPinIsStart
+                            ? BitmapDescriptor.hueGreen
+                            : BitmapDescriptor.hueRed,
+                      ),
+                    ),
+                  );
+                }
 
-                return GoogleMap(
-                  key: ValueKey(
-                      'map_first_${controller.routeRevision.value}_${controller.selectedRouteId.value}_${isCorridorStep ? devMeters : 0}'),
-                  mapType: _mapType,
-                  initialCameraPosition: CameraPosition(
-                      target: controller.startLatLng, zoom: 13.8),
-                  padding: EdgeInsets.only(
-                    top: 76.h,
-                    bottom: _sheetBottomPadding(),
-                    left: 12.w,
-                    right: 12.w,
+                final showCenterPin = controller.isPickingOnMap.value ||
+                    (_currentStep == 1 &&
+                        _step2Stage == 0 &&
+                        (!controller.hasStart.value ||
+                            !controller.hasDestination.value));
+
+                return SizedBox.expand(
+                  child: GoogleMap(
+                    key: ValueKey('map_first_route_$_isGroup'),
+                    mapType: _mapType,
+                    initialCameraPosition: CameraPosition(
+                        target: controller.startLatLng, zoom: 13.8),
+                    padding: EdgeInsets.only(
+                      top: 76.h,
+                      bottom: _sheetBottomPadding(),
+                      left: 12.w,
+                      right: 12.w,
+                    ),
+                    onMapCreated: (m) =>
+                        controller.onMapCreated(m, isGroup: _isGroup),
+                    onCameraMoveStarted: () {
+                      if (showCenterPin && !_isCameraMoving) {
+                        setState(() => _isCameraMoving = true);
+                      }
+                    },
+                    onCameraMove: (camPos) {
+                      if (showCenterPin) {
+                        _cameraCenter = camPos.target;
+                        if (!_hasPannedOnMap) {
+                          _hasPannedOnMap = true;
+                        }
+                      }
+                    },
+                    onCameraIdle: () {
+                      if (_isCameraMoving) {
+                        setState(() => _isCameraMoving = false);
+                      }
+                      if (showCenterPin &&
+                          _hasPannedOnMap &&
+                          _cameraCenter != null) {
+                        final target = _cameraCenter!;
+                        _cameraGeocodeDebounce?.cancel();
+                        _cameraGeocodeDebounce =
+                            Timer(const Duration(milliseconds: 350), () async {
+                          if (!mounted) return;
+                          setState(() => _resolvingCameraAddress = true);
+                          final addr = await resolveSafeAddressFromLatLng(
+                            target.latitude,
+                            target.longitude,
+                          );
+                          if (!mounted) return;
+                          setState(() {
+                            _cameraPreviewAddress = addr;
+                            _resolvingCameraAddress = false;
+                          });
+                        });
+                      }
+                    },
+                    onTap: (latLng) {
+                      if (isPickingPin) {
+                        _confirmMapLocationSelection(
+                          latLng,
+                          isStart: !controller.pickingEndOnMap.value,
+                        );
+                        return;
+                      }
+                      if (_currentStep == 1 &&
+                          _step2Stage == 0 &&
+                          (!controller.hasStart.value ||
+                              !controller.hasDestination.value)) {
+                        _confirmMapLocationSelection(
+                          latLng,
+                          isStart: !controller.hasStart.value,
+                        );
+                        return;
+                      }
+                      if (isCustom) {
+                        controller.addCustomWaypoint(latLng);
+                      }
+                    },
+                    markers: markers,
+                    polylines: polylines,
+                    zoomControlsEnabled: false,
+                    zoomGesturesEnabled: true,
+                    scrollGesturesEnabled: true,
+                    rotateGesturesEnabled: true,
+                    tiltGesturesEnabled: true,
+                    myLocationEnabled: false,
+                    myLocationButtonEnabled: false,
+                    mapToolbarEnabled: false,
+                    compassEnabled: true,
                   ),
-                  onMapCreated: (m) =>
-                      controller.onMapCreated(m, isGroup: _isGroup),
-                  onTap: (latLng) {
-                    if (isPickingPin) {
-                      controller.setPointFromMapTap(
-                        latLng,
-                        isStart: !controller.pickingEndOnMap.value,
-                        isGroup: _isGroup,
-                      );
-                      return;
-                    }
-                    if (_currentStep == 1 && !controller.hasDestination.value) {
-                      controller.setPointFromMapTap(
-                        latLng,
-                        isStart: false,
-                        isGroup: _isGroup,
-                      );
-                      return;
-                    }
-                    if (isCustom) {
-                      controller.addCustomWaypoint(latLng);
-                    }
-                  },
-                  markers: controller.routeMarkers,
-                  polylines: polylines,
-                  zoomControlsEnabled: false,
-                  zoomGesturesEnabled: true,
-                  scrollGesturesEnabled: true,
-                  rotateGesturesEnabled: true,
-                  tiltGesturesEnabled: true,
-                  myLocationEnabled: true,
-                  myLocationButtonEnabled: false,
-                  mapToolbarEnabled: false,
-                  compassEnabled: true,
                 );
+              }),
+            ),
+
+            // Fixed Rapido/SafeZone-style Center Pin while moving map to pick location
+            Positioned.fill(
+              child: Obx(() {
+                final showPin = controller.isPickingOnMap.value ||
+                    (_currentStep == 1 &&
+                        _step2Stage == 0 &&
+                        (!controller.hasStart.value ||
+                            !controller.hasDestination.value));
+                if (!showPin) return const SizedBox.shrink();
+                final isStartPin = controller.isPickingOnMap.value
+                    ? !controller.pickingEndOnMap.value
+                    : !controller.hasStart.value;
+                return _buildRapidoCenterPin(isStart: isStartPin);
               }),
             ),
 
             // Floating Top Pill: Back + Create Safe Route · Step X/4
             Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              top: MediaQuery.of(context).padding.top + 10.h,
+              left: 14.w,
+              right: 14.w,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                       Row(
                         children: [
                           Material(
@@ -301,8 +637,6 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                       }),
                     ],
                   ),
-                ),
-              ),
             ),
 
             // Floating Right Map Controls (available on ALL steps)
@@ -310,6 +644,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
               right: 12.w,
               bottom: _sheetBottomPadding() + 12.h,
               child: Container(
+                width: 40,
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.96),
                   borderRadius: BorderRadius.circular(14.r),
@@ -373,13 +708,78 @@ class _SafeRouteViewState extends State<SafeRouteView> {
             ),
 
             // Bottom Sheet Content for Current Step
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
+            Align(
+              alignment: Alignment.bottomCenter,
               child: _buildBottomSheetContainer(),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Rapido/SafeZone-style fixed center pin that lifts while panning and settles on idle.
+  Widget _buildRapidoCenterPin({required bool isStart}) {
+    final pinColor = isStart ? SafetyA4Colors.success : SafetyA4Colors.danger;
+    return IgnorePointer(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: _sheetBottomPadding() - 40.h),
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            transform: Matrix4.translationValues(
+              0,
+              _isCameraMoving ? -10.h : 0,
+              0,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 30.w,
+                  height: 30.w,
+                  decoration: BoxDecoration(
+                    color: pinColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: pinColor.withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 8.w,
+                      height: 8.w,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 3.w,
+                  height: 10.h,
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.textPrimary,
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+                Container(
+                  width: _isCameraMoving ? 8.w : 12.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -391,7 +791,9 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       case 0:
         return _step1Stage == 0 ? 250.h : 390.h;
       case 1:
-        return controller.hasDestination.value ? 265.h : 230.h;
+        return (_step2Stage == 1 && controller.hasDestination.value)
+            ? 265.h
+            : 230.h;
       case 2:
         return 190.h;
       case 3:
@@ -1059,12 +1461,10 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   // STEP 2/4: Rapido-Style Pickup/Drop ("Set the route") + Route Options
   // ---------------------------------------------------------------------------
   Widget _buildStep2Sheet() {
-    return Obx(() {
-      if (!controller.hasDestination.value) {
-        return _buildSetTheRouteSheet();
-      }
-      return _buildPickARouteSheet();
-    });
+    if (_step2Stage == 0) {
+      return _buildSetTheRouteSheet();
+    }
+    return _buildPickARouteSheet();
   }
 
   Widget _buildSetTheRouteSheet() {
@@ -1099,19 +1499,28 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: Text(
-                    controller.startLocation.value.isEmpty
-                        ? 'Select start location'
-                        : controller.startLocation.value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: FontFamily.interBold,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: SafetyA4Colors.textPrimary,
-                    ),
-                  ),
+                  child: Obx(() {
+                    final hasStart = controller.hasStart.value &&
+                        controller.startLocation.value.isNotEmpty;
+                    return Text(
+                      hasStart
+                          ? controller.startLocation.value
+                          : 'Select start location',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: hasStart
+                            ? FontFamily.interBold
+                            : FontFamily.interMedium,
+                        fontSize: 13.5.sp,
+                        fontWeight:
+                            hasStart ? FontWeight.w700 : FontWeight.w500,
+                        color: hasStart
+                            ? SafetyA4Colors.textPrimary
+                            : SafetyA4Colors.textSecondary,
+                      ),
+                    );
+                  }),
                 ),
                 Text(
                   'Start',
@@ -1149,14 +1558,27 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: Text(
-                    'Where should it end?',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interMedium,
-                      fontSize: 13.5.sp,
-                      color: SafetyA4Colors.textSecondary,
-                    ),
-                  ),
+                  child: Obx(() {
+                    final hasDest = controller.hasDestination.value &&
+                        controller.destinationLocation.value.isNotEmpty;
+                    return Text(
+                      hasDest
+                          ? controller.destinationLocation.value
+                          : 'Where should it end?',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: hasDest
+                            ? FontFamily.interBold
+                            : FontFamily.interMedium,
+                        fontSize: 13.5.sp,
+                        fontWeight: hasDest ? FontWeight.w700 : FontWeight.w500,
+                        color: hasDest
+                            ? SafetyA4Colors.textPrimary
+                            : SafetyA4Colors.textSecondary,
+                      ),
+                    );
+                  }),
                 ),
                 Icon(
                   Icons.search_rounded,
@@ -1169,26 +1591,71 @@ class _SafeRouteViewState extends State<SafeRouteView> {
         ),
         SizedBox(height: 6.h),
         Text(
-          'Or tap the map to drop the end pin',
+          _hasPannedOnMap && _cameraCenter != null
+              ? (_resolvingCameraAddress
+                  ? 'Resolving pinned location...'
+                  : 'Pinned: ${_cameraPreviewAddress.isNotEmpty ? _cameraPreviewAddress : "Selected point"}')
+              : 'Move the map or tap to drop the end pin',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontFamily: FontFamily.interRegular,
-            fontSize: 11.sp,
-            color: SafetyA4Colors.textSecondary,
+            fontFamily: _hasPannedOnMap
+                ? FontFamily.interSemiBold
+                : FontFamily.interRegular,
+            fontSize: 11.5.sp,
+            color: _hasPannedOnMap
+                ? SafetyA4Colors.primary
+                : SafetyA4Colors.textSecondary,
           ),
         ),
         SizedBox(height: 12.h),
-        _primarySheetBtn(
-          label: 'Add end location',
-          onTap: () => _openRapidoSearchSheet(isStart: false),
-        ),
+        Obx(() {
+          final isPicking = controller.isPickingOnMap.value;
+          final pickingStart = isPicking
+              ? !controller.pickingEndOnMap.value
+              : !controller.hasStart.value;
+          final hasStart = controller.hasStart.value;
+          final hasDest = controller.hasDestination.value;
+          final String label;
+          if ((isPicking || _hasPannedOnMap) && _cameraCenter != null) {
+            label = pickingStart
+                ? 'Confirm Start Location'
+                : 'Confirm End Location';
+          } else if (!hasStart) {
+            label = 'Select start location';
+          } else if (!hasDest) {
+            label = 'Add end location';
+          } else {
+            label = 'Continue';
+          }
+          return _primarySheetBtn(
+            label: label,
+            onTap: () {
+              if ((isPicking || _hasPannedOnMap) && _cameraCenter != null) {
+                _confirmMapLocationSelection(
+                  _cameraCenter!,
+                  isStart: pickingStart,
+                );
+              } else if (!hasStart) {
+                _openRapidoSearchSheet(isStart: true);
+              } else if (!hasDest) {
+                _openRapidoSearchSheet(isStart: false);
+              } else {
+                setState(() => _step2Stage = 1);
+                controller.fitRouteBounds(isGroup: _isGroup);
+              }
+            },
+          );
+        }),
       ],
     );
   }
 
   Widget _buildPickARouteSheet() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return Obx(
+      () => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         Row(
           children: [
             Text(
@@ -1373,6 +1840,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
           },
         ),
       ],
+      ),
     );
   }
 
@@ -1667,6 +2135,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   _routeSuccess = false;
                   _currentStep = 0;
                   _step1Stage = 0;
+                  _step2Stage = 0;
                 });
               },
               style: OutlinedButton.styleFrom(
@@ -1720,308 +2189,355 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       });
     }
 
-    Get.bottomSheet(
-      Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.86,
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
         ),
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: SafetyA4Colors.dragHandle,
-                  borderRadius: BorderRadius.circular(4.r),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetCtx).size.height * 0.86,
+          ),
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.dragHandle,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
                 ),
-              ),
-              SizedBox(height: 12.h),
-              // Unified Rapido-style Pickup & Drop card
-              Container(
-                padding: EdgeInsets.all(10.w),
-                decoration: BoxDecoration(
-                  color: SafetyA4Colors.background,
-                  borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: SafetyA4Colors.border),
-                ),
-                child: Row(
-                  children: [
-                    Column(
-                      children: [
-                        Container(
-                          width: 10.w,
-                          height: 10.w,
-                          decoration: const BoxDecoration(
-                            color: SafetyA4Colors.success,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        Container(
-                          width: 2,
-                          height: 26.h,
-                          margin: EdgeInsets.symmetric(vertical: 2.h),
-                          color: SafetyA4Colors.border,
-                        ),
-                        Container(
-                          width: 10.w,
-                          height: 10.w,
-                          decoration: const BoxDecoration(
-                            color: SafetyA4Colors.danger,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Column(
+                SizedBox(height: 12.h),
+                // Unified Rapido-style Pickup & Drop card
+                Container(
+                  padding: EdgeInsets.all(10.w),
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.background,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: SafetyA4Colors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Column(
                         children: [
-                          TextField(
-                            controller: startCtrl,
-                            focusNode: startFocus,
-                            autofocus: isStart,
-                            onTap: () {
-                              activeIsStart.value = true;
-                              results.clear();
-                            },
-                            onChanged: (v) {
-                              activeIsStart.value = true;
-                              triggerSearch(v);
-                            },
-                            style: TextStyle(
-                              fontFamily: FontFamily.interSemiBold,
-                              fontSize: 13.sp,
-                              color: SafetyA4Colors.textPrimary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Pickup / Start location',
-                              isDense: true,
-                              border: InputBorder.none,
-                              contentPadding:
-                                  EdgeInsets.symmetric(vertical: 6.h),
-                              suffixIcon: IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 16),
-                                onPressed: () {
-                                  startCtrl.clear();
-                                  activeIsStart.value = true;
-                                  results.clear();
-                                  startFocus.requestFocus();
-                                },
-                              ),
+                          Container(
+                            width: 10.w,
+                            height: 10.w,
+                            decoration: const BoxDecoration(
+                              color: SafetyA4Colors.success,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          const Divider(
-                              height: 6, color: SafetyA4Colors.divider),
-                          TextField(
-                            controller: endCtrl,
-                            focusNode: endFocus,
-                            autofocus: !isStart,
-                            onTap: () {
-                              activeIsStart.value = false;
-                              results.clear();
-                            },
-                            onChanged: (v) {
-                              activeIsStart.value = false;
-                              triggerSearch(v);
-                            },
-                            style: TextStyle(
-                              fontFamily: FontFamily.interSemiBold,
-                              fontSize: 13.sp,
-                              color: SafetyA4Colors.textPrimary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText:
-                                  'Drop / End (building, landmark, area...)',
-                              isDense: true,
-                              border: InputBorder.none,
-                              contentPadding:
-                                  EdgeInsets.symmetric(vertical: 6.h),
-                              suffixIcon: IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 16),
-                                onPressed: () {
-                                  endCtrl.clear();
-                                  activeIsStart.value = false;
-                                  results.clear();
-                                  endFocus.requestFocus();
-                                },
-                              ),
+                          Container(
+                            width: 2,
+                            height: 26.h,
+                            margin: EdgeInsets.symmetric(vertical: 2.h),
+                            color: SafetyA4Colors.border,
+                          ),
+                          Container(
+                            width: 10.w,
+                            height: 10.w,
+                            decoration: const BoxDecoration(
+                              color: SafetyA4Colors.danger,
+                              shape: BoxShape.circle,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Swap Start & End',
-                      onPressed: () {
-                        final tmp = startCtrl.text;
-                        startCtrl.text = endCtrl.text;
-                        endCtrl.text = tmp;
-                        controller.swapLocations();
-                      },
-                      icon: const Icon(
-                        Icons.swap_vert_rounded,
-                        color: SafetyA4Colors.primary,
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            TextField(
+                              controller: startCtrl,
+                              focusNode: startFocus,
+                              autofocus: isStart,
+                              onTap: () {
+                                activeIsStart.value = true;
+                                results.clear();
+                              },
+                              onChanged: (v) {
+                                activeIsStart.value = true;
+                                triggerSearch(v);
+                              },
+                              style: TextStyle(
+                                fontFamily: FontFamily.interSemiBold,
+                                fontSize: 13.sp,
+                                color: SafetyA4Colors.textPrimary,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Pickup / Start location',
+                                isDense: true,
+                                border: InputBorder.none,
+                                contentPadding:
+                                    EdgeInsets.symmetric(vertical: 6.h),
+                                suffixIcon: IconButton(
+                                  icon:
+                                      const Icon(Icons.close_rounded, size: 16),
+                                  onPressed: () {
+                                    startCtrl.clear();
+                                    activeIsStart.value = true;
+                                    results.clear();
+                                    startFocus.requestFocus();
+                                  },
+                                ),
+                              ),
+                            ),
+                            const Divider(
+                                height: 6, color: SafetyA4Colors.divider),
+                            TextField(
+                              controller: endCtrl,
+                              focusNode: endFocus,
+                              autofocus: !isStart,
+                              onTap: () {
+                                activeIsStart.value = false;
+                                results.clear();
+                              },
+                              onChanged: (v) {
+                                activeIsStart.value = false;
+                                triggerSearch(v);
+                              },
+                              style: TextStyle(
+                                fontFamily: FontFamily.interSemiBold,
+                                fontSize: 13.sp,
+                                color: SafetyA4Colors.textPrimary,
+                              ),
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Drop / End (building, landmark, area...)',
+                                isDense: true,
+                                border: InputBorder.none,
+                                contentPadding:
+                                    EdgeInsets.symmetric(vertical: 6.h),
+                                suffixIcon: IconButton(
+                                  icon:
+                                      const Icon(Icons.close_rounded, size: 16),
+                                  onPressed: () {
+                                    endCtrl.clear();
+                                    activeIsStart.value = false;
+                                    results.clear();
+                                    endFocus.requestFocus();
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Swap Start & End',
+                        onPressed: () {
+                          final tmp = startCtrl.text;
+                          startCtrl.text = endCtrl.text;
+                          endCtrl.text = tmp;
+                          controller.swapLocations();
+                        },
+                        icon: const Icon(
+                          Icons.swap_vert_rounded,
+                          color: SafetyA4Colors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(height: 8.h),
-              Obx(() {
-                final editingStart = activeIsStart.value;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      dense: true,
-                      leading: Container(
-                        width: 34.w,
-                        height: 34.w,
-                        decoration: BoxDecoration(
-                          color: SafetyA4Colors.primarySoft,
-                          borderRadius: BorderRadius.circular(10.r),
+                SizedBox(height: 8.h),
+                Obx(() {
+                  final editingStart = activeIsStart.value;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (editingStart)
+                        ListTile(
+                          dense: true,
+                          leading: Container(
+                            width: 34.w,
+                            height: 34.w,
+                            decoration: BoxDecoration(
+                              color: SafetyA4Colors.primarySoft,
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                            child: const Icon(
+                              Icons.my_location_rounded,
+                              size: 18,
+                              color: SafetyA4Colors.primary,
+                            ),
+                          ),
+                          title: const Text(
+                            'Use current location',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: const Text('Live GPS'),
+                          onTap: () async {
+                            debounceTimer?.cancel();
+                            searching.value = true;
+                            final candidate = await controller
+                                .resolveCurrentLocationCandidate();
+                            searching.value = false;
+                            if (candidate == null || !mounted) return;
+                            final confirmed =
+                                await _showLocationConfirmationSheet(
+                              isStart: true,
+                              locationName: candidate['name'].toString(),
+                              fullAddress: candidate['address'].toString(),
+                            );
+                            if (!confirmed || !mounted) return;
+                            await controller.setStartPlace(
+                              candidate['address'].toString(),
+                              (candidate['lat'] as num).toDouble(),
+                              (candidate['lng'] as num).toDouble(),
+                            );
+                            if (sheetCtx.mounted) {
+                              Navigator.of(sheetCtx).pop();
+                            }
+                            controller.fitRouteBounds(isGroup: _isGroup);
+                          },
                         ),
-                        child: const Icon(
-                          Icons.my_location_rounded,
-                          size: 18,
-                          color: SafetyA4Colors.primary,
-                        ),
-                      ),
-                      title: Text(
-                        editingStart
-                            ? 'Use current location for Start'
-                            : 'Use current location for End',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text('Live GPS'),
-                      onTap: () async {
-                        debounceTimer?.cancel();
-                        Get.back();
-                        await controller.useCurrentLocation(
-                            isStart: editingStart);
-                        controller.fitRouteBounds(isGroup: _isGroup);
-                      },
-                    ),
-                    ListTile(
-                      dense: true,
-                      leading: Container(
-                        width: 34.w,
-                        height: 34.w,
-                        decoration: BoxDecoration(
-                          color: SafetyA4Colors.primarySoft,
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                        child: const Icon(
-                          Icons.add_location_alt_outlined,
-                          size: 18,
-                          color: SafetyA4Colors.primary,
-                        ),
-                      ),
-                      title: Text(
-                        editingStart ? 'Pick Start on map' : 'Pick End on map',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text('Drop a pin'),
-                      onTap: () {
-                        debounceTimer?.cancel();
-                        Get.back();
-                        controller.pickingEndOnMap.value = !editingStart;
-                        controller.isPickingOnMap.value = true;
-                      },
-                    ),
-                  ],
-                );
-              }),
-              const Divider(height: 1, color: SafetyA4Colors.divider),
-              Obx(() {
-                if (searching.value) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(
-                      color: SafetyA4Colors.primary,
-                    ),
-                  );
-                }
-                if (results.isEmpty) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: Text(
-                      'Search building name, apartment, landmark, area, city, or pincode',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: SafetyA4Colors.textSecondary,
-                      ),
-                    ),
-                  );
-                }
-                return Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: results.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, color: SafetyA4Colors.divider),
-                    itemBuilder: (_, idx) {
-                      final item = results[idx];
-                      return ListTile(
+                      ListTile(
                         dense: true,
-                        leading: const Icon(
-                          Icons.location_on_outlined,
-                          color: SafetyA4Colors.primary,
+                        leading: Container(
+                          width: 34.w,
+                          height: 34.w,
+                          decoration: BoxDecoration(
+                            color: SafetyA4Colors.primarySoft,
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          child: const Icon(
+                            Icons.add_location_alt_outlined,
+                            size: 18,
+                            color: SafetyA4Colors.primary,
+                          ),
                         ),
                         title: Text(
-                          (item['title'] ?? item['name'] ?? '').toString(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          editingStart ? 'Select on map' : 'Select on map',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          (item['subtitle'] ?? '').toString(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5.sp,
-                            color: SafetyA4Colors.textSecondary,
-                          ),
+                          editingStart
+                              ? 'Move map or tap to drop Start pin'
+                              : 'Move map or tap to drop End pin',
                         ),
-                        onTap: () async {
+                        onTap: () {
                           debounceTimer?.cancel();
-                          final editingStart = activeIsStart.value;
-                          await controller.resolveAndSetPlace(
-                            item,
-                            isStart: editingStart,
-                          );
-                          if (editingStart) {
-                            startCtrl.text = controller.startLocation.value;
-                            if (!controller.hasDestination.value) {
-                              activeIsStart.value = false;
-                              results.clear();
-                              endFocus.requestFocus();
-                              return;
-                            }
+                          if (sheetCtx.mounted) {
+                            Navigator.of(sheetCtx).pop();
                           }
-                          Get.back();
-                          controller.fitRouteBounds(isGroup: _isGroup);
+                          controller.pickingEndOnMap.value = !editingStart;
+                          controller.isPickingOnMap.value = true;
                         },
-                      );
-                    },
-                  ),
-                );
-              }),
-            ],
+                      ),
+                    ],
+                  );
+                }),
+                const Divider(height: 1, color: SafetyA4Colors.divider),
+                Obx(() {
+                  if (searching.value) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(
+                        color: SafetyA4Colors.primary,
+                      ),
+                    );
+                  }
+                  if (results.isEmpty) {
+                    return Padding(
+                      padding: EdgeInsets.all(16.w),
+                      child: Text(
+                        'Search building name, apartment, landmark, area, city, or pincode',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: SafetyA4Colors.textSecondary,
+                        ),
+                      ),
+                    );
+                  }
+                  return Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: results.length,
+                      separatorBuilder: (_, __) => const Divider(
+                          height: 1, color: SafetyA4Colors.divider),
+                      itemBuilder: (_, idx) {
+                        final item = results[idx];
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(
+                            Icons.location_on_outlined,
+                            color: SafetyA4Colors.primary,
+                          ),
+                          title: Text(
+                            (item['title'] ?? item['name'] ?? '').toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            (item['subtitle'] ?? '').toString(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5.sp,
+                              color: SafetyA4Colors.textSecondary,
+                            ),
+                          ),
+                          onTap: () async {
+                            debounceTimer?.cancel();
+                            final editingStart = activeIsStart.value;
+                            searching.value = true;
+                            final candidate =
+                                await controller.resolvePlaceCandidate(item);
+                            searching.value = false;
+                            if (candidate == null || !mounted) return;
+                            final confirmed =
+                                await _showLocationConfirmationSheet(
+                              isStart: editingStart,
+                              locationName: candidate['name'].toString(),
+                              fullAddress: candidate['address'].toString(),
+                            );
+                            if (!confirmed || !mounted) return;
+                            if (editingStart) {
+                              await controller.setStartPlace(
+                                candidate['address'].toString(),
+                                (candidate['lat'] as num).toDouble(),
+                                (candidate['lng'] as num).toDouble(),
+                              );
+                            } else {
+                              await controller.setDestinationPlace(
+                                candidate['address'].toString(),
+                                (candidate['lat'] as num).toDouble(),
+                                (candidate['lng'] as num).toDouble(),
+                              );
+                            }
+                            if (sheetCtx.mounted) {
+                              Navigator.of(sheetCtx).pop();
+                            }
+                            controller.fitRouteBounds(isGroup: _isGroup);
+                          },
+                        );
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       ),
-      isScrollControlled: true,
-    );
+    ).whenComplete(() {
+      debounceTimer?.cancel();
+    });
   }
 
   // ---------------------------------------------------------------------------
