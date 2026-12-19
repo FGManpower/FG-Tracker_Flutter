@@ -80,19 +80,45 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     }
   }
 
+  String _effectivePlanScope(BannerPlanModel plan) {
+    final raw = plan.targetScope.trim().toLowerCase();
+    if (raw == 'state' || raw == 'city' || raw == 'pincode') {
+      return raw;
+    }
+    if (plan.slotNumber != null) {
+      final s = plan.slotNumber!;
+      if (s <= 5) return 'all';
+      if (s <= 8) return 'state';
+      if (s <= 11) return 'city';
+      return 'pincode';
+    }
+    return raw.isEmpty ? 'all' : raw;
+  }
+
   Future<void> _loadPlansForScope(String scope) async {
+    final target = scope.trim().toLowerCase();
     setState(() {
-      _selectedTargetScope = scope;
+      _selectedTargetScope = target;
       _loadingPlans = true;
       _error = null;
       _plans = [];
       _selectedPlan = null;
     });
     try {
-      final plans = await BannerRepo.getPlans(
+      final rawPlans = await BannerRepo.getPlans(
         advertiserType: _kycStatus?.profile?.advertiserType,
-        targetScope: scope,
+        targetScope: target,
       );
+      final seenIds = <int>{};
+      final plans = rawPlans.where((p) {
+        if (!seenIds.add(p.id)) return false;
+        return _effectivePlanScope(p) == target;
+      }).toList()
+        ..sort((a, b) {
+          final priceCmp = a.pricing.baseAmount.compareTo(b.pricing.baseAmount);
+          if (priceCmp != 0) return priceCmp;
+          return a.durationDays.compareTo(b.durationDays);
+        });
       if (mounted) {
         _planPageCtrl?.dispose();
         final initialRawPage =

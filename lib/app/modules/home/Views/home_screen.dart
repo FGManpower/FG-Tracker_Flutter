@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show lerpDouble;
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
@@ -57,10 +58,6 @@ class _HomeScreenState extends State<HomeScreen>
   firebaseNotificationServices();
 
   bool _isPermissionCheckRunning = false;
-  final ValueNotifier<Offset?> _supportCircleOffset =
-      ValueNotifier<Offset?>(null);
-  final ValueNotifier<bool> _supportCirclePressed =
-      ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -139,8 +136,6 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     LocalBannerService.pickInProgress.removeListener(_onBannerPickChanged);
-    _supportCircleOffset.dispose();
-    _supportCirclePressed.dispose();
     super.dispose();
   }
 
@@ -173,16 +168,8 @@ class _HomeScreenState extends State<HomeScreen>
             )
                 : LayoutBuilder(
               builder: (context, constraints) {
-                const double circleSize = 58.0;
-                const double edgePadding = 12.0;
-                final double maxLeft =
-                    (constraints.maxWidth - circleSize - edgePadding)
-                        .clamp(edgePadding, double.infinity);
-                final double maxTop =
-                    (constraints.maxHeight - circleSize - edgePadding)
-                        .clamp(edgePadding, double.infinity);
-
                 return Stack(
+                  clipBehavior: Clip.hardEdge,
                   children: [
                     RepaintBoundary(
                       child: RefreshIndicator(
@@ -214,62 +201,10 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                     ),
-                    ValueListenableBuilder<Offset?>(
-                      valueListenable: _supportCircleOffset,
-                      builder: (context, pos, child) {
-                        final double currentLeft =
-                            (pos?.dx ?? maxLeft).clamp(edgePadding, maxLeft);
-                        final double currentTop =
-                            (pos?.dy ?? maxTop).clamp(edgePadding, maxTop);
-
-                        return Positioned(
-                          left: currentLeft,
-                          top: currentTop,
-                          child: GestureDetector(
-                            key: const Key('home_support_floating_button'),
-                            behavior: HitTestBehavior.opaque,
-                            dragStartBehavior: DragStartBehavior.down,
-                            onPanDown: (_) =>
-                                _supportCirclePressed.value = true,
-                            onPanStart: (_) =>
-                                _supportCirclePressed.value = true,
-                            onPanUpdate: (details) {
-                              final current = _supportCircleOffset.value ??
-                                  Offset(maxLeft, maxTop);
-                              _supportCircleOffset.value = Offset(
-                                (current.dx + details.delta.dx)
-                                    .clamp(edgePadding, maxLeft),
-                                (current.dy + details.delta.dy)
-                                    .clamp(edgePadding, maxTop),
-                              );
-                            },
-                            onPanEnd: (_) =>
-                                _supportCirclePressed.value = false,
-                            onPanCancel: () =>
-                                _supportCirclePressed.value = false,
-                            onTap: () {
-                              _supportCirclePressed.value = false;
-                              HapticFeedback.lightImpact();
-                              showSupportPopup(context);
-                            },
-                            child: ValueListenableBuilder<bool>(
-                              valueListenable: _supportCirclePressed,
-                              builder: (_, pressed, innerChild) {
-                                return AnimatedScale(
-                                  scale: pressed ? 0.92 : 1.0,
-                                  duration: const Duration(milliseconds: 90),
-                                  curve: Curves.easeOut,
-                                  child: innerChild,
-                                );
-                              },
-                              child: child,
-                            ),
-                          ),
-                        );
-                      },
-                      child: RepaintBoundary(
-                        child: _buildFloatingSupportCircle(context),
-                      ),
+                    _SupportFloatingButton(
+                      maxWidth: constraints.maxWidth,
+                      maxHeight: constraints.maxHeight,
+                      onOpenSupport: () => showSupportPopup(context),
                     ),
                   ],
                 );
@@ -286,65 +221,403 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
   }
+}
 
-  Widget _buildFloatingSupportCircle(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: context.l10n.support_menuTitle,
-      child: Tooltip(
-        message: context.l10n.support_menuTitle,
-        child: Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0xFF5D47F1).withValues(alpha: 0.18),
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF312E81), Color(0xFF5B45F8)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  border: Border.all(color: Colors.white, width: 2.4),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF312E81).withValues(alpha: 0.36),
-                      blurRadius: 16,
-                      spreadRadius: 1,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.support_agent_rounded,
-                  color: Colors.white,
-                  size: 26,
-                ),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  width: 13,
-                  height: 13,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF22C55E),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+class _SupportFloatingButton extends StatefulWidget {
+  final double maxWidth;
+  final double maxHeight;
+  final Future<void> Function() onOpenSupport;
+
+  const _SupportFloatingButton({
+    required this.maxWidth,
+    required this.maxHeight,
+    required this.onOpenSupport,
+  });
+
+  @override
+  State<_SupportFloatingButton> createState() => _SupportFloatingButtonState();
+}
+
+class _SupportFloatingButtonState extends State<_SupportFloatingButton>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  static const double _circleSize = 58.0;
+  static const double _edgePadding = 12.0;
+  static const double _hiddenFraction = 0.67;
+  static const double _edgePushThreshold = 8.0;
+  static const double _edgeFlickVelocity = 240.0;
+
+  late final AnimationController _hideController;
+  late final Animation<double> _hideCurve;
+
+  late final ValueNotifier<Offset> _expandedOffset;
+  final ValueNotifier<double?> _dragRawDx = ValueNotifier<double?>(null);
+
+  Timer? _autoHideTimer;
+
+  bool _isHidden = false;
+  bool _dockedOnLeft = false;
+  bool _isDragging = false;
+  bool _isSupportOpen = false;
+  bool _userKeptOut = false;
+  bool _wasInBackground = false;
+  double? _dragStartDx;
+
+  double get _maxLeft => (widget.maxWidth - _circleSize - _edgePadding)
+      .clamp(_edgePadding, double.infinity);
+
+  double get _maxTop => (widget.maxHeight - _circleSize - _edgePadding)
+      .clamp(_edgePadding, double.infinity);
+
+  double get _leftHiddenX => -(_circleSize * _hiddenFraction);
+
+  double get _rightHiddenX =>
+      widget.maxWidth - (_circleSize * (1.0 - _hiddenFraction));
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    _hideController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    _hideCurve = CurvedAnimation(
+      parent: _hideController,
+      curve: Curves.easeOut,
+      reverseCurve: Curves.easeOut,
+    );
+
+    _expandedOffset = ValueNotifier<Offset>(Offset(_maxLeft, _maxTop));
+    _startAutoHideTimer();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _wasInBackground = true;
+      return;
+    }
+
+    if (state == AppLifecycleState.resumed && _wasInBackground) {
+      _wasInBackground = false;
+      if (!mounted ||
+          LocalBannerService.pickInProgress.value ||
+          _isSupportOpen ||
+          _isDragging) {
+        return;
+      }
+      _autoHideTimer?.cancel();
+      _userKeptOut = false;
+      _isHidden = false;
+      _hideController.reverse();
+      _startAutoHideTimer();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _SupportFloatingButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.maxWidth != widget.maxWidth ||
+        oldWidget.maxHeight != widget.maxHeight) {
+      final current = _expandedOffset.value;
+      _expandedOffset.value = Offset(
+        current.dx.clamp(_edgePadding, _maxLeft),
+        current.dy.clamp(_edgePadding, _maxTop),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoHideTimer?.cancel();
+    _hideController.dispose();
+    _expandedOffset.dispose();
+    _dragRawDx.dispose();
+    super.dispose();
+  }
+
+  void _startAutoHideTimer() {
+    _autoHideTimer?.cancel();
+    if (_userKeptOut || _isSupportOpen || _isDragging) return;
+    _autoHideTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || _userKeptOut || _isSupportOpen || _isDragging) return;
+      _enterHiddenState();
+    });
+  }
+
+  void _enterHiddenState({bool? dockedOnLeft, double initialProgress = 0.0}) {
+    final expanded = _expandedOffset.value;
+    _dockedOnLeft = dockedOnLeft ??
+        ((expanded.dx + _circleSize / 2) < (widget.maxWidth / 2));
+    if (dockedOnLeft != null) {
+      _expandedOffset.value = Offset(
+        dockedOnLeft ? _edgePadding : _maxLeft,
+        expanded.dy,
+      );
+    }
+    _userKeptOut = false;
+    _isHidden = true;
+    if (initialProgress > 0.0) {
+      _hideController.value = initialProgress.clamp(0.0, 1.0);
+    }
+    _hideController.forward();
+  }
+
+  double _manualHideProgressForX(double rawDx) {
+    if (rawDx < _edgePadding) {
+      final double span = (_edgePadding - _leftHiddenX).clamp(1.0, double.infinity);
+      return ((_edgePadding - rawDx) / span).clamp(0.0, 1.0);
+    }
+    if (rawDx > _maxLeft) {
+      final double span = (_rightHiddenX - _maxLeft).clamp(1.0, double.infinity);
+      return ((rawDx - _maxLeft) / span).clamp(0.0, 1.0);
+    }
+    return 0.0;
+  }
+
+  double _currentRenderedLeft(double expandedLeft) {
+    final double hiddenLeft = _dockedOnLeft ? _leftHiddenX : _rightHiddenX;
+    return lerpDouble(expandedLeft, hiddenLeft, _hideCurve.value)!;
+  }
+
+  void _handlePanStart() {
+    _isDragging = true;
+    _autoHideTimer?.cancel();
+
+    if (_isHidden) {
+      final double currentVisibleX =
+          _currentRenderedLeft(_expandedOffset.value.dx)
+              .clamp(_edgePadding, _maxLeft);
+      _expandedOffset.value = Offset(currentVisibleX, _expandedOffset.value.dy);
+      _isHidden = false;
+      _userKeptOut = true;
+      _hideController.reverse();
+    }
+
+    _dragStartDx = _expandedOffset.value.dx;
+    _dragRawDx.value = _expandedOffset.value.dx;
+  }
+
+  void _handlePanEnd(DragEndDetails details) {
+    final double rawDx = _dragRawDx.value ?? _expandedOffset.value.dx;
+    final double startDx = _dragStartDx ?? rawDx;
+    final double vx = details.velocity.pixelsPerSecond.dx;
+
+    _isDragging = false;
+    _dragRawDx.value = null;
+    _dragStartDx = null;
+
+    if (!_isSupportOpen) {
+      final bool pushLeft = rawDx <= _edgePadding - _edgePushThreshold;
+      final bool flickLeft = startDx <= _edgePadding + 36.0 &&
+          rawDx <= _edgePadding + 48.0 &&
+          vx < -_edgeFlickVelocity;
+      if (pushLeft || flickLeft) {
+        _enterHiddenState(
+          dockedOnLeft: true,
+          initialProgress: _manualHideProgressForX(rawDx),
+        );
+        return;
+      }
+
+      final bool pushRight = rawDx >= _maxLeft + _edgePushThreshold;
+      final bool flickRight = startDx >= _maxLeft - 36.0 &&
+          rawDx >= _maxLeft - 48.0 &&
+          vx > _edgeFlickVelocity;
+      if (pushRight || flickRight) {
+        _enterHiddenState(
+          dockedOnLeft: false,
+          initialProgress: _manualHideProgressForX(rawDx),
+        );
+        return;
+      }
+    }
+
+    final current = _expandedOffset.value;
+    _dockedOnLeft = (current.dx + _circleSize / 2) < (widget.maxWidth / 2);
+    _userKeptOut = true;
+  }
+
+  void _handlePanCancel() {
+    if (!_isDragging) return;
+    _isDragging = false;
+    _dragRawDx.value = null;
+    _dragStartDx = null;
+    final current = _expandedOffset.value;
+    _dockedOnLeft = (current.dx + _circleSize / 2) < (widget.maxWidth / 2);
+    if (!_userKeptOut && !_isSupportOpen) {
+      _startAutoHideTimer();
+    }
+  }
+
+  Future<void> _handleTap() async {
+    HapticFeedback.lightImpact();
+
+    // Hidden greyish tap: bring it out and leave it under user control.
+    if (_isHidden) {
+      _autoHideTimer?.cancel();
+      _isHidden = false;
+      _userKeptOut = true;
+      _hideController.reverse();
+      return;
+    }
+
+    // Expanded tap: keep open until user closes Support himself.
+    _autoHideTimer?.cancel();
+    _isSupportOpen = true;
+    try {
+      await widget.onOpenSupport();
+    } finally {
+      if (mounted) {
+        _isSupportOpen = false;
+        _isHidden = false;
+        _hideController.value = 0.0;
+        if (!_userKeptOut) {
+          _startAutoHideTimer();
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String semanticLabel = context.l10n.support_menuTitle;
+
+    return AnimatedBuilder(
+      animation: Listenable.merge(
+        [_hideController, _expandedOffset, _dragRawDx],
       ),
+      builder: (context, _) {
+        final Offset expanded = _expandedOffset.value;
+        final double? rawDragDx = _isDragging ? _dragRawDx.value : null;
+        final double manualHideT =
+            rawDragDx != null ? _manualHideProgressForX(rawDragDx) : 0.0;
+        final double renderedLeft = (rawDragDx != null &&
+                (rawDragDx < _edgePadding || rawDragDx > _maxLeft))
+            ? rawDragDx
+            : _currentRenderedLeft(expanded.dx);
+        final double renderedTop = expanded.dy.clamp(_edgePadding, _maxTop);
+        final double hideT =
+            _hideCurve.value > manualHideT ? _hideCurve.value : manualHideT;
+
+        final double opacity = lerpDouble(1.0, 0.62, hideT)!;
+        final Color topColor = Color.lerp(
+          const Color(0xFF312E81),
+          const Color(0xFF94A3B8),
+          hideT,
+        )!;
+        final Color bottomColor = Color.lerp(
+          const Color(0xFF5B45F8),
+          const Color(0xFF64748B),
+          hideT,
+        )!;
+        final double haloAlpha = lerpDouble(0.18, 0.0, hideT)!;
+        final double shadowAlpha = lerpDouble(0.36, 0.10, hideT)!;
+        final double dotScale = (1.0 - hideT * 1.4).clamp(0.0, 1.0);
+
+        return Positioned(
+          left: renderedLeft,
+          top: renderedTop,
+          child: RepaintBoundary(
+            child: GestureDetector(
+              key: const Key('home_support_floating_button'),
+              behavior: HitTestBehavior.opaque,
+              dragStartBehavior: DragStartBehavior.down,
+              onPanStart: (_) => _handlePanStart(),
+              onPanUpdate: (details) {
+                final cur = _expandedOffset.value;
+                final double nextRawDx =
+                    ((_dragRawDx.value ?? cur.dx) + details.delta.dx)
+                        .clamp(_leftHiddenX, _rightHiddenX);
+                _dragRawDx.value = nextRawDx;
+                _expandedOffset.value = Offset(
+                  nextRawDx.clamp(_edgePadding, _maxLeft),
+                  (cur.dy + details.delta.dy).clamp(_edgePadding, _maxTop),
+                );
+              },
+              onPanEnd: _handlePanEnd,
+              onPanCancel: _handlePanCancel,
+              onTap: _handleTap,
+              child: Opacity(
+                opacity: opacity.clamp(0.0, 1.0),
+                child: Semantics(
+                  button: true,
+                  label: semanticLabel,
+                  child: Tooltip(
+                    message: semanticLabel,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF5D47F1)
+                            .withValues(alpha: haloAlpha),
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [topColor, bottomColor],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              border: Border.all(
+                                color: Colors.white
+                                    .withValues(alpha: lerpDouble(1.0, 0.78, hideT)!),
+                                width: 2.4,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: topColor.withValues(alpha: shadowAlpha),
+                                  blurRadius: lerpDouble(16.0, 8.0, hideT)!,
+                                  spreadRadius: lerpDouble(1.0, 0.0, hideT)!,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.support_agent_rounded,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
+                          if (dotScale > 0.05)
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: Transform.scale(
+                                scale: dotScale,
+                                child: Container(
+                                  width: 13,
+                                  height: 13,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF22C55E),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

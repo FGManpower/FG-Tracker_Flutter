@@ -11,6 +11,7 @@ class Auth_Binding extends Bindings {
   void dependencies() {
     Get.lazyPut<Login_Controller>(
       () => Login_Controller(),
+      fenix: true,
     );
   }
 }

@@ -36,8 +36,14 @@ class LogoutUser {
   }
 
   Future<void> logout() async {
-    await clearSessionAndSockets();
-    Get.offAllNamed(Routes.Login);
+    if (_isLoggingOut) return;
+    _isLoggingOut = true;
+    try {
+      await clearSessionAndSockets();
+      Get.offAllNamed(Routes.Login);
+    } finally {
+      _isLoggingOut = false;
+    }
   }
 
   Future<void> handleForceLogout({String? message}) async {
