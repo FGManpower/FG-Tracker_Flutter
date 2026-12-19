@@ -7,6 +7,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
@@ -83,6 +84,11 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
   /// Chat / Audio call / Video call / Info (call history profile).
   void _handleCall(Map<String, String> callItem, [String? explicitType]) {
     if (controller.isSelectionMode.value) return;
+    final String linkToken = (callItem['linkToken'] ?? '').trim();
+    if ((callItem['recordCallType'] ?? '') == 'link' && linkToken.isNotEmpty) {
+      CallLinkHandler.openCallLink(linkToken);
+      return;
+    }
     final String callType = (explicitType ??
             callItem['callType'] ??
             callItem['type'] ??
@@ -92,6 +98,22 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
     final bool isVideo = callType == "video";
 
     if (isGroup) {
+      final String gid = (callItem['groupId'] ?? '').trim();
+      if (gid.startsWith('direct_') || gid.isEmpty) {
+        final String cid = callItem['callerId'] ?? '';
+        if (cid.isNotEmpty &&
+            cid != Global.storageServices.get(PrefConst.userId)?.toString()) {
+          CallService().startOutGoingCall(
+            context,
+            callerId: Global.storageServices.get(PrefConst.userId).toString(),
+            remoteUserId: cid,
+            is_video: isVideo,
+            callerName: callItem['name'] ?? context.l10n.call_user,
+            callerProfile: callItem['avatar'] ?? 'User',
+          );
+          return;
+        }
+      }
       _startGroupCall(callItem, isVideo);
     } else {
       final remoteId = callItem['callerId']?.toString() ?? '';
@@ -905,7 +927,11 @@ class _RecentCallTile extends StatelessWidget {
                   SizedBox(width: 4.w),
                   Expanded(
                     child: Text(
-                      recentCallTypeLabel(context.l10n, call),
+                      () {
+                        final base = recentCallTypeLabel(context.l10n, call);
+                        final dur = (call['duration'] ?? '').trim();
+                        return dur.isNotEmpty ? '$base · $dur' : base;
+                      }(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

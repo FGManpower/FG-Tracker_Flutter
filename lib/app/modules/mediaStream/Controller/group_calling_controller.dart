@@ -6,9 +6,11 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
+import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/modules/mediaStream/Services/call_quality.dart';
 import 'package:fgtracker/app/Data/Services/screen_share_service.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
@@ -53,9 +55,18 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   String callType = "outgoing";
   bool isEscalated = false;
   bool isDirectGroupCall = false;
+  bool isCallLink = false;
+  String linkToken = '';
   List<String> directParticipantIds = <String>[];
   String? callId;
   String? callerId;
+  final CallQualityEvaluator _quality = CallQualityEvaluator(
+    maxRttMs: 500,
+    maxLossPercent: 10,
+    maxJitterMs: 80,
+    samplesToFlip: 2,
+    suggestCameraOffAfter: 4,
+  );
   bool _initialMuted = false;
   bool _ending = false;
   bool get isEnding => _ending;
@@ -298,6 +309,23 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           },
         ),
       );
+    } else if (isCallLink && linkToken.isNotEmpty) {
+      callStatus.value = "Connecting...";
+      unawaited(
+        svc.joinCallLink(linkToken, (success) {
+          if (isClosed || _ending) return;
+          if (!success) {
+            _stopSound();
+            Utils().fluttertoast(appL10n.call_sessionConnectFailed);
+            _safeExitOnFailure();
+          } else {
+            _syncParticipants();
+            if (_initialMuted) {
+              svc.emitMute(isMuted: true);
+            }
+          }
+        }),
+      );
     } else {
       callStatus.value = isEscalated ? "Calling..." : "Connecting...";
       if (callId != null && callId!.isNotEmpty) {
@@ -515,6 +543,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         : (int.tryParse(rawTotalCount?.toString() ?? '') ?? 0);
     callType = safeArgs["callType"]?.toString() ?? "outgoing";
     isEscalated = GroupCallService.isEscalatedCallData(safeArgs);
+    linkToken = (safeArgs["linkToken"] ?? safeArgs["link_token"] ?? "").toString().trim();
+    isCallLink = safeArgs["isCallLink"] == true ||
+        safeArgs["is_call_link"] == true ||
+        callType == "link" ||
+        linkToken.isNotEmpty;
     _initialMuted = safeArgs["initialMuted"] == true;
     isAudioOn.value = !_initialMuted;
     isDirectGroupCall = callType == "direct";
@@ -1076,6 +1109,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         existing.isMuted.value = muted;
         existing.isVideoOn.value = remoteCamState;
         existing.isConnected.value = true;
+        existing.isOnHold.value = svc.remoteHeldUsers.contains(userId);
 
         remoteList.add(existing);
       } else {
@@ -1087,6 +1121,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
             isLocal: false,
             videoOn: remoteCamState,
             connected: true,
+            onHold: svc.remoteHeldUsers.contains(userId),
             renderer: renderer,
             stream: renderer?.srcObject,
           )..isMuted.value = muted,
@@ -1224,7 +1259,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     final bool hasOtherActiveParticipants =
         activeParticipants.where((p) => p.userId != myId).isNotEmpty;
 
-    if (!isEscalated && callType == "outgoing" && !hasOtherActiveParticipants) {
+    if (isCallLink) {
+      Socket_GroupCallService.instance.leaveCallLink();
+    } else if (!isEscalated && callType == "outgoing" && !hasOtherActiveParticipants) {
       Socket_GroupCallService.instance.endGroupCall();
     } else if ((isEscalated || isDirectGroupCall) && callerId == myId && !hasOtherActiveParticipants) {
       Socket_GroupCallService.instance.endGroupCall();
@@ -1493,6 +1530,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   void _applyHoldState(bool held, {bool forceUnmuteMic = false}) {
     if (isOnHold.value == held) return;
     isOnHold.value = held;
+    activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isOnHold.value = held;
     if (held) {
       _wasMutedBeforeHold = !isAudioOn.value;
       _videoOnBeforeHold = isVideoOn.value;
@@ -1502,6 +1540,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         Socket_GroupCallService.instance.localStream
             ?.getVideoTracks()
             .forEach((t) => t.enabled = false);
+        activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isVideoOn.value = false;
+        Socket_GroupCallService.instance.emitCameraChange(isVideoOn: false);
       }
       Socket_GroupCallService.instance.setRemoteAudioEnabled(false);
       Socket_GroupCallService.instance.emitHold(isOnHold: true);
@@ -1525,6 +1565,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         Socket_GroupCallService.instance.localStream
             ?.getVideoTracks()
             .forEach((t) => t.enabled = true);
+        activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isVideoOn.value = true;
+        Socket_GroupCallService.instance.emitCameraChange(isVideoOn: true);
       }
       Socket_GroupCallService.instance.setRemoteAudioEnabled(true);
       Socket_GroupCallService.instance.emitHold(isOnHold: false);
@@ -1676,7 +1718,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       final stats = await Socket_GroupCallService.instance.collectPeerStats();
       String loudestUid = '';
       double loudestLevel = 0.02; // ~ -34 dBFS threshold for active speech
-      bool anyPoor = false;
+      double worstRtt = 0.0;
+      double worstLoss = 0.0;
 
       stats.forEach((uid, metrics) {
         final double level = (metrics['audioLevel'] as num?)?.toDouble() ?? 0.0;
@@ -1692,12 +1735,16 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           loudestLevel = level;
           loudestUid = uid;
         }
-        if (loss >= 8.0 || rtt >= 450.0) {
-          anyPoor = true;
-        }
+        if (loss > worstLoss) worstLoss = loss;
+        if (rtt > worstRtt) worstRtt = rtt;
       });
       activeSpeakerId.value = loudestUid;
-      isPoorConnection.value = anyPoor;
+      if (_quality.add(CallQualitySample(
+        rttMs: worstRtt > 0 ? worstRtt : null,
+        lossPercent: worstLoss > 0 ? worstLoss : null,
+      ))) {
+        isPoorConnection.value = _quality.isPoor;
+      }
 
       // Start end-probe automatically if link looks down / socket disconnected
       final sock = Socket_GroupCallService.instance.socket;

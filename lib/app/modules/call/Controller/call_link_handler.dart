@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -12,7 +13,8 @@ import 'package:share_plus/share_plus.dart';
 class CallLinkHandler {
   CallLinkHandler._();
 
-  static const String _publicLinkPrefix = 'https://fgtracker.in/call/';
+  static String get _publicLinkPrefix =>
+      '${ConstRes.DeepLink_Url.replaceFirst(RegExp(r'/+$'), '')}/call/';
 
   static String buildShareUrl(String linkToken) {
     final clean = linkToken.trim();
@@ -339,7 +341,12 @@ class CallLinkHandler {
   }
 
   static Future<void> joinCallLink(String linkToken) async {
-    final resp = await CallRepo.joinCallLink(linkToken);
+    final cleanToken = linkToken.trim();
+    if (cleanToken.isEmpty) {
+      Utils().fluttertoast('Invalid call link');
+      return;
+    }
+    final resp = await CallRepo.joinCallLink(cleanToken);
     if (resp['status'] != true || resp['data'] is! Map) {
       Utils().fluttertoast(
         resp['message']?.toString() ?? 'Could not join call link',
@@ -351,12 +358,13 @@ class CallLinkHandler {
       Routes.groupCallingScreen,
       arguments: <String, dynamic>{
         'callId': data['callId']?.toString() ?? '',
-        'groupId': data['callId']?.toString() ?? '',
+        'groupId': 'link_$cleanToken',
+        'linkToken': data['linkToken']?.toString() ?? cleanToken,
         'groupName':
             (data['caller'] is Map ? data['caller']['name'] : null)?.toString() ??
                 'Call Link',
         'isVideo': data['isVideo'] == true,
-        'callType': 'outgoing',
+        'callType': 'link',
         'isCallLink': true,
         'livekitRoom': data['livekitRoom'],
         'livekitWsUrl': data['livekitWsUrl'],

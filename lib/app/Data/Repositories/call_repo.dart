@@ -438,4 +438,17 @@ class CallRepo {
       return <String, dynamic>{'status': false, 'message': e.toString()};
     }
   }
+
+  static Future<Map<String, dynamic>> startScheduledCall(dynamic scheduleId) async {
+    try {
+      final response = await HttpUtil().Authpost(
+        Urls.startScheduledCall(scheduleId),
+        data: <String, dynamic>{},
+      );
+      if (response is Map) return Map<String, dynamic>.from(response);
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
 }

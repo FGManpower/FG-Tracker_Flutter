@@ -130,6 +130,8 @@ void setupCallKitHandlers() {
     // Accept on the system UI while already in a call (iOS "End & Accept",
     // Android second full-screen call): end the current call first, then
     // join the new one (BUG-CALL-05). Before, the accept was ignored.
+    CallSessionState.isCallActive = true;
+    CallSessionState.launchedFromCall = true;
     final CallingController? live = _liveCall();
     if (live != null) {
       if (live.callId?.toString() == callId) return; // same call
@@ -198,6 +200,12 @@ void setupCallKitHandlers() {
       if (effectiveCallId.isNotEmpty && effectiveGroupId.isNotEmpty) {
         await Socket_GroupCallService.instance
             .rejectGroupCall(effectiveCallId, effectiveGroupId);
+      } else if (effectiveCallId.isNotEmpty) {
+        await rejectCallViaRest(
+          effectiveCallId,
+          callerId: (extra['callerId'] ?? extra['caller_id'] ?? '').toString(),
+          uuid: uuid,
+        );
       }
       return;
     }

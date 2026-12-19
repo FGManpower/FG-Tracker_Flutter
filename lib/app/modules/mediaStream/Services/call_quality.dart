@@ -74,9 +74,9 @@ class CallStatsReader {
 /// voice on a weak network).
 class CallQualityEvaluator {
   CallQualityEvaluator({
-    this.maxRttMs = 400,
-    this.maxLossPercent = 8,
-    this.maxJitterMs = 60,
+    this.maxRttMs = 500,
+    this.maxLossPercent = 10,
+    this.maxJitterMs = 80,
     this.samplesToFlip = 2,
     this.suggestCameraOffAfter = 4,
   });

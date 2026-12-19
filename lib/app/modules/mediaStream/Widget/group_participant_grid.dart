@@ -357,12 +357,37 @@ class GroupParticipantGrid extends StatelessWidget {
                 right: 12.w,
                 bottom: isPinned ? 52.h : 12.h,
                 child: Obx(() {
+                  final bool held = participant.isOnHold.value;
                   final bool muted = participant.isMuted.value;
                   final bool raised = participant.handRaised.value;
-                  if (!muted && !raised) return const SizedBox.shrink();
+                  if (!held && !muted && !raised) return const SizedBox.shrink();
                   return Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (held)
+                        Container(
+                          margin: EdgeInsets.only(right: (raised || muted) ? 6.w : 0),
+                          padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade700.withOpacity(0.92),
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.pause_rounded, color: Colors.white, size: 12.sp),
+                              SizedBox(width: 2.w),
+                              Text(
+                                'On Hold',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (raised)
                         Container(
                           margin: EdgeInsets.only(right: muted ? 6.w : 0),

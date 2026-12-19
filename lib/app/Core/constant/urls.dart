@@ -186,4 +186,6 @@ class Urls {
   static const String scheduledCalls = '${ConstRes.aBaseUrl}calls/scheduled';
   static String cancelScheduledCall(dynamic scheduleId) =>
       '${ConstRes.aBaseUrl}calls/scheduled/$scheduleId';
+  static String startScheduledCall(dynamic scheduleId) =>
+      '${ConstRes.aBaseUrl}calls/scheduled/$scheduleId/start';
 }

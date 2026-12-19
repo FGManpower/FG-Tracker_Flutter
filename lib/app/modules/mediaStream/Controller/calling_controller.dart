@@ -272,19 +272,67 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return <String, dynamic>{
         'facingMode': facing,
-        'width': 1280,
-        'height': 720,
-        'frameRate': 30,
+        'width': 640,
+        'height': 480,
+        'frameRate': 24,
       };
     }
 
     return <String, dynamic>{
       'facingMode': facing,
-      'width': <String, dynamic>{'ideal': 1280, 'max': 1280},
-      'height': <String, dynamic>{'ideal': 720, 'max': 720},
-      'frameRate': <String, dynamic>{'min': 24, 'ideal': 30, 'max': 30},
+      'width': <String, dynamic>{'ideal': 640, 'max': 960},
+      'height': <String, dynamic>{'ideal': 480, 'max': 540},
+      'frameRate': <String, dynamic>{'min': 15, 'ideal': 24, 'max': 24},
     };
   }
+
+  /// Shapes Opus audio for mobile networks (24 kbps DTX + in-band FEC) so
+  /// 1-to-1 calls stay crystal clear on 3G/4G without burning data.
+  String _optimizeOpusAudioSdp(String sdp, {int maxAvgBitrate = 24000}) {
+    if (sdp.isEmpty || !sdp.contains('m=audio')) return sdp;
+    final String lineSep = sdp.contains('\r\n') ? '\r\n' : '\n';
+    final List<String> lines = sdp.split(lineSep);
+    String? opusPt;
+    for (final String line in lines) {
+      final RegExpMatch? m = RegExp(
+        r'^a=rtpmap:(\d+)\s+opus/48000',
+        caseSensitive: false,
+      ).firstMatch(line);
+      if (m != null) {
+        opusPt = m.group(1);
+        break;
+      }
+    }
+    if (opusPt == null) return sdp;
+    final String fmtpPrefix = 'a=fmtp:$opusPt ';
+    bool updated = false;
+    for (int i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith(fmtpPrefix)) {
+        String params = lines[i].substring(fmtpPrefix.length).trim();
+        if (!params.contains('usedtx=')) params = '$params;usedtx=1';
+        if (!params.contains('useinbandfec=')) params = '$params;useinbandfec=1';
+        if (!params.contains('maxaveragebitrate=')) {
+          params = '$params;maxaveragebitrate=$maxAvgBitrate';
+        }
+        lines[i] = '$fmtpPrefix$params';
+        updated = true;
+        break;
+      }
+    }
+    if (!updated) {
+      final int rtpmapIdx =
+          lines.indexWhere((l) => l.startsWith('a=rtpmap:$opusPt '));
+      if (rtpmapIdx >= 0) {
+        lines.insert(
+          rtpmapIdx + 1,
+          'a=fmtp:$opusPt minptime=20;useinbandfec=1;usedtx=1;maxaveragebitrate=$maxAvgBitrate',
+        );
+      }
+    }
+    return lines.join(lineSep);
+  }
+
+  String _optimizeCallSdp(String sdp) => _optimizeOpusAudioSdp(_preferH264InSdp(sdp));
 
   String _preferH264InSdp(String sdp) {
     if (sdp.isEmpty || !sdp.contains('m=video')) return sdp;
@@ -454,10 +502,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   RTCSessionDescription _prepareRemote(String? sdp, String? type) {
     final String raw = _stripCamTag(sdp ?? '');
-    return RTCSessionDescription(_preferH264InSdp(raw), type);
+    return RTCSessionDescription(_optimizeCallSdp(raw), type);
   }
 
-  Future<void> _tuneLocalVideoSender({double? scaleDown, int? maxBitrate}) async {
+  Future<void> _tuneLocalVideoSender({
+    double? scaleDown,
+    int? maxBitrate,
+    int? maxFramerate,
+  }) async {
     if (isScreenSharing.value && defaultTargetPlatform == TargetPlatform.iOS) {
       log("[SHARE] local sender tune skipped: iOS screen share running");
       return;
@@ -472,8 +524,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (encodings != null && encodings.isNotEmpty) {
         for (final RTCRtpEncoding enc in encodings) {
           enc.active = true;
-          enc.maxBitrate = maxBitrate ?? 1800000;
-          enc.maxFramerate = 30;
+          enc.maxBitrate = maxBitrate ?? 650000;
+          enc.maxFramerate = maxFramerate ?? 24;
           if (scaleDown != null && scaleDown > 0) {
             enc.scaleResolutionDownBy = scaleDown;
           }
@@ -482,6 +534,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       await sender.setParameters(params);
       log(
         "[CAM] tune sender scaleDown=${scaleDown ?? 'keep'} "
+        "bitrate=${maxBitrate ?? 650000} fps=${maxFramerate ?? 24} "
         "enc=${encodings?.length ?? 0}",
       );
     } catch (e) {
@@ -647,7 +700,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         'offerToReceiveVideo': true,
       });
       final RTCSessionDescription desc = RTCSessionDescription(
-        _withCamTag(_preferH264InSdp(rawOffer.sdp ?? ''), isVideoOn),
+        _withCamTag(_optimizeCallSdp(rawOffer.sdp ?? ''), isVideoOn),
         rawOffer.type,
       );
       await pc.setLocalDescription(desc);
@@ -1591,8 +1644,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (kDebugMode) log("[CALL] quality poor=${_quality.isPoor} $sample");
       if (isVideoOn && !isScreenSharing.value) {
         unawaited(_quality.isPoor
-            ? _tuneLocalVideoSender(scaleDown: 2.0, maxBitrate: 400000)
-            : _tuneLocalVideoSender(scaleDown: 1.0));
+            ? _tuneLocalVideoSender(
+                scaleDown: 2.0,
+                maxBitrate: 180000,
+                maxFramerate: 15,
+              )
+            : _tuneLocalVideoSender(
+                scaleDown: 1.0,
+                maxBitrate: 650000,
+                maxFramerate: 24,
+              ));
       }
       update();
     }
@@ -2435,7 +2496,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
 
       final RTCSessionDescription answer = RTCSessionDescription(
-        _withCamTag(_preferH264InSdp(rawAnswer.sdp ?? ''), isVideoOn),
+        _withCamTag(_optimizeCallSdp(rawAnswer.sdp ?? ''), isVideoOn),
         rawAnswer.type,
       );
       await pc.setLocalDescription(answer);
@@ -2951,7 +3012,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           'offerToReceiveVideo': true,
         });
         final RTCSessionDescription answer = RTCSessionDescription(
-          _withCamTag(_preferH264InSdp(rawAnswer.sdp ?? ''), isVideoOn),
+          _withCamTag(_optimizeCallSdp(rawAnswer.sdp ?? ''), isVideoOn),
           rawAnswer.type,
         );
         await pc.setLocalDescription(answer);
@@ -3675,7 +3736,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         'offerToReceiveVideo': true,
       });
       final RTCSessionDescription answer = RTCSessionDescription(
-        _withCamTag(_preferH264InSdp(rawAnswer.sdp ?? ''), isVideoOn),
+        _withCamTag(_optimizeCallSdp(rawAnswer.sdp ?? ''), isVideoOn),
         rawAnswer.type,
       );
       await pc.setLocalDescription(answer);
@@ -3783,7 +3844,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         return;
       }
       final RTCSessionDescription sdpOffer = RTCSessionDescription(
-        _withCamTag(_preferH264InSdp(rawOffer.sdp ?? ''), isVideoOn),
+        _withCamTag(_optimizeCallSdp(rawOffer.sdp ?? ''), isVideoOn),
         rawOffer.type,
       );
       await pc.setLocalDescription(sdpOffer);
@@ -4658,13 +4719,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (encodings != null && encodings.isNotEmpty) {
         for (final RTCRtpEncoding enc in encodings) {
           enc.active = true;
-          enc.maxBitrate = 2500000;
+          enc.maxBitrate = 1000000;
           enc.maxFramerate = 15;
           enc.scaleResolutionDownBy = 1.0;
         }
       }
       await sender.setParameters(params);
-      log("[SHARE] screen sender tuned bitrate=2.5M fps=15");
+      log("[SHARE] screen sender tuned bitrate=1.0M fps=15");
     } catch (e) {
       log("[SHARE] screen sender tune error: $e");
     }

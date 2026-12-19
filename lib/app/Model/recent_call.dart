@@ -176,6 +176,9 @@ class CallingDetail {
   String? week;
   String? displayTime;
   String? duration;
+  String? formattedDuration;
+  String? callType;
+  String? linkToken;
   String? section;
   String? groupId;
   String? groupName;
@@ -200,6 +203,9 @@ class CallingDetail {
     this.week,
     this.displayTime,
     this.duration,
+    this.formattedDuration,
+    this.callType,
+    this.linkToken,
     this.section,
     this.groupId,
     this.groupName,
@@ -386,6 +392,10 @@ class CallingDetail {
     duration = json['duration']?.toString() ??
         json['call_duration']?.toString() ??
         json['callDuration']?.toString();
+    formattedDuration = json['formattedDuration']?.toString() ??
+        json['formatted_duration']?.toString();
+    callType = json['callType']?.toString() ?? json['call_type']?.toString();
+    linkToken = json['linkToken']?.toString() ?? json['link_token']?.toString();
     section = json['section']?.toString() ??
         json['group_section']?.toString() ??
         json['category']?.toString();
@@ -407,6 +417,9 @@ class CallingDetail {
     data['week'] = week;
     data['display_time'] = displayTime;
     data['duration'] = duration;
+    data['formattedDuration'] = formattedDuration;
+    data['callType'] = callType;
+    data['linkToken'] = linkToken;
     data['section'] = section;
     data['groupId'] = groupId;
     data['groupName'] = groupName;

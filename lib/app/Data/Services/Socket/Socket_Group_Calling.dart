@@ -32,6 +32,7 @@ class Socket_GroupCallService {
   String? _lastAuthToken;
   String? currentCallId;
   String? currentGroupId;
+  String? currentLinkToken;
   final Set<String> _handledIncomingCallIds = <String>{};
 
   MediaStream? localStream;
@@ -74,10 +75,15 @@ class Socket_GroupCallService {
   Function(Map<String, dynamic> data)? onCallWaitingReceived;
 
   final Map<String, bool> remoteHandRaised = {};
+  final Set<String> remoteHeldUsers = <String>{};
   final StreamController<Map<String, dynamic>> _activeStatusController =
       StreamController<Map<String, dynamic>>.broadcast();
   Stream<Map<String, dynamic>> get activeStatusStream =>
       _activeStatusController.stream;
+  final StreamController<Map<String, dynamic>> _scheduledCallController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get scheduledCallStream =>
+      _scheduledCallController.stream;
 
   bool _listenersBound = false;
   bool _isDisposed = false;
@@ -335,10 +341,30 @@ class Socket_GroupCallService {
       "group_call_reaction",
       "group_call_hand_raise",
       "group_call_mute_all",
+      "scheduled_call_created",
+      "scheduled_call_cancelled",
+      "scheduled_call_started",
+      "scheduled_call_reminder",
       "force_logout",
     ];
     for (final e in events) {
       socket?.off(e);
+    }
+
+    for (final ev in const [
+      'scheduled_call_created',
+      'scheduled_call_cancelled',
+      'scheduled_call_started',
+      'scheduled_call_reminder',
+    ]) {
+      socket?.on(ev, (raw) {
+        if (raw is Map) {
+          _scheduledCallController.add({
+            ...Map<String, dynamic>.from(raw),
+            '_event': ev,
+          });
+        }
+      });
     }
 
     socket?.on("force_logout", (data) {
@@ -365,6 +391,14 @@ class Socket_GroupCallService {
         profileImage: profileImage,
         isMuted: data['isMuted'] == true,
       );
+      if (data.containsKey('isVideoOn')) {
+        remoteCameraStates[joinedUserId] = data['isVideoOn'] == true;
+      }
+      if (data['isOnHold'] == true) {
+        remoteHeldUsers.add(joinedUserId);
+      } else {
+        remoteHeldUsers.remove(joinedUserId);
+      }
 
       participantStatus[joinedUserId] = 'accepted';
       _addRemoteUser(joinedUserId);
@@ -438,6 +472,11 @@ class Socket_GroupCallService {
       final userId = data['userId']?.toString();
       if (userId == null) return;
       final isOnHold = data['isOnHold'] == true || data['held'] == true;
+      if (isOnHold) {
+        remoteHeldUsers.add(userId);
+      } else {
+        remoteHeldUsers.remove(userId);
+      }
       _saveParticipantMeta(userId, isMuted: isOnHold ? true : null);
       if (isOnHold) {
         onParticipantMuteChanged?.call(userId, true);
@@ -654,6 +693,14 @@ class Socket_GroupCallService {
           profileImage: profileImage,
           isMuted: isMuted,
         );
+        if (p.containsKey('isVideoOn')) {
+          remoteCameraStates[uid] = p['isVideoOn'] == true;
+        }
+        if (p['isOnHold'] == true) {
+          remoteHeldUsers.add(uid);
+        } else {
+          remoteHeldUsers.remove(uid);
+        }
 
         parsed.add({
           'userId': uid,
@@ -796,6 +843,73 @@ class Socket_GroupCallService {
     }
   }
 
+  static String optimizeOpusSdp(String sdp, {int maxAvgBitrate = 24000}) {
+    if (sdp.isEmpty || !sdp.contains('m=audio')) return sdp;
+    final String sep = sdp.contains('\r\n') ? '\r\n' : '\n';
+    final List<String> lines = sdp.split(sep);
+    String? opusPt;
+    for (final line in lines) {
+      final m = RegExp(r'^a=rtpmap:(\d+)\s+opus/48000', caseSensitive: false).firstMatch(line);
+      if (m != null) {
+        opusPt = m.group(1);
+        break;
+      }
+    }
+    if (opusPt == null) return sdp;
+    final fmtpPrefix = 'a=fmtp:$opusPt ';
+    bool updated = false;
+    for (int i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith(fmtpPrefix)) {
+        var params = lines[i].substring(fmtpPrefix.length).trim();
+        if (!params.contains('usedtx=')) params = '$params;usedtx=1';
+        if (!params.contains('useinbandfec=')) params = '$params;useinbandfec=1';
+        if (!params.contains('maxaveragebitrate=')) {
+          params = '$params;maxaveragebitrate=$maxAvgBitrate';
+        }
+        lines[i] = '$fmtpPrefix$params';
+        updated = true;
+        break;
+      }
+    }
+    if (!updated) {
+      final rtpmapIdx = lines.indexWhere((l) => l.startsWith('a=rtpmap:$opusPt '));
+      if (rtpmapIdx >= 0) {
+        lines.insert(
+          rtpmapIdx + 1,
+          'a=fmtp:$opusPt minptime=20;useinbandfec=1;usedtx=1;maxaveragebitrate=$maxAvgBitrate',
+        );
+      }
+    }
+    return lines.join(sep);
+  }
+
+  Future<void> _tunePeerVideoSender(RTCPeerConnection pc, {bool isScreenShare = false}) async {
+    try {
+      final int peerCount = _peers.length;
+      final int targetBitrate = isScreenShare
+          ? 900000
+          : (peerCount >= 4 ? 220000 : (peerCount >= 2 ? 320000 : 500000));
+      final int targetFps = isScreenShare ? 15 : 20;
+      final senders = await pc.getSenders();
+      for (final s in senders) {
+        if (s.track?.kind != 'video') continue;
+        final params = s.parameters;
+        params.degradationPreference = isScreenShare
+            ? RTCDegradationPreference.MAINTAIN_RESOLUTION
+            : RTCDegradationPreference.MAINTAIN_FRAMERATE;
+        final encs = params.encodings;
+        if (encs != null && encs.isNotEmpty) {
+          for (final enc in encs) {
+            enc.active = true;
+            enc.maxBitrate = targetBitrate;
+            enc.maxFramerate = targetFps;
+          }
+          await s.setParameters(params);
+        }
+      }
+    } catch (_) {}
+  }
+
   Future<void> _renegotiateIfNeeded(String remoteId) async {
     final pc = _peers[remoteId];
     if (pc == null || currentCallId == null) return;
@@ -807,10 +921,14 @@ class Socket_GroupCallService {
       return;
     }
 
-    final offer = await pc.createOffer({
+    final rawOffer = await pc.createOffer({
       'offerToReceiveAudio': true,
       'offerToReceiveVideo': true,
     });
+    final offer = RTCSessionDescription(
+      optimizeOpusSdp(rawOffer.sdp ?? ''),
+      rawOffer.type,
+    );
     await pc.setLocalDescription(offer);
 
     socket?.emit("group_call_offer", {
@@ -917,6 +1035,10 @@ class Socket_GroupCallService {
             remoteCameraStates[uid] = isOn;
           });
         }
+        final heldUsersRaw = (response['heldUsers'] as List?) ?? [];
+        for (final hUid in heldUsersRaw) {
+          remoteHeldUsers.add(hUid.toString());
+        }
         final handRaisedUsers = (response['handRaisedUsers'] as List?) ?? [];
         for (final hUid in handRaisedUsers) {
           remoteHandRaised[hUid.toString()] = true;
@@ -957,6 +1079,101 @@ class Socket_GroupCallService {
                   await _createOfferTo(uid);
                 } catch (e) {
                   _log('join ACK offer error $uid: $e');
+                }
+              }
+            } else {
+              _pendingOfferUserIds.add(uid);
+            }
+          }
+        }
+
+        onParticipantsUpdated?.call();
+        onComplete(true);
+      },
+    );
+  }
+
+  Future<void> joinCallLink(
+    String linkToken,
+    Function(bool success) onComplete,
+  ) async {
+    final cleanToken = linkToken.trim();
+    _log('emit join_call_link token=$cleanToken');
+    currentLinkToken = cleanToken;
+
+    final connected = await _ensureConnected(timeoutSeconds: 8);
+    if (!connected) {
+      Utils().fluttertoast(appL10n.call_cannotReachCallServer);
+      onComplete(false);
+      return;
+    }
+
+    socket?.emitWithAck(
+      'join_call_link',
+      {'linkToken': cleanToken},
+      ack: (response) async {
+        _log('join_call_link ACK: $response');
+        if (response is! Map || response['success'] != true) {
+          onComplete(false);
+          return;
+        }
+
+        currentCallId = response['callId']?.toString() ?? currentCallId;
+        currentGroupId = 'link_$cleanToken';
+
+        final mutedUsers = (response['mutedUsers'] as List?) ?? [];
+        for (final mUid in mutedUsers) {
+          _saveParticipantMeta(mUid.toString(), isMuted: true);
+        }
+        final heldUsersRaw = (response['heldUsers'] as List?) ?? [];
+        for (final hUid in heldUsersRaw) {
+          remoteHeldUsers.add(hUid.toString());
+        }
+        final cameraStatesRaw = response['cameraStates'];
+        if (cameraStatesRaw is Map) {
+          cameraStatesRaw.forEach((k, v) {
+            final uid = k.toString();
+            final isOn = v is Map ? (v['isVideoOn'] == true) : (v == true);
+            remoteCameraStates[uid] = isOn;
+          });
+        }
+        final handRaisedUsers = (response['handRaisedUsers'] as List?) ?? [];
+        for (final hUid in handRaisedUsers) {
+          remoteHandRaised[hUid.toString()] = true;
+        }
+        final screenShareRaw = response['screenShare'];
+        if (screenShareRaw is Map && screenShareRaw['active'] == true) {
+          final sharer = screenShareRaw['userId']?.toString();
+          if (sharer != null && sharer.isNotEmpty && sharer != _selfUserId) {
+            remoteCameraStates[sharer] = true;
+            onScreenShareStarted?.call(sharer);
+          }
+        }
+
+        final participants = (response['existingParticipants'] as List?) ?? [];
+        for (final p in participants) {
+          if (p is! Map) continue;
+          final uid = p['userId']?.toString();
+          if (uid == null || uid == _selfUserId) continue;
+
+          _saveParticipantMeta(
+            uid,
+            name: (p['name'] ?? p['userName'])?.toString(),
+            profileImage: (p['profileImage'] ?? p['userProfileImage'])?.toString(),
+            isMuted: p['isMuted'] == true,
+          );
+          final st = (p['status'] ?? 'accepted').toString();
+          participantStatus[uid] = st;
+
+          if (_isInCallStatus(uid, st)) {
+            _addRemoteUser(uid);
+            onParticipantJoined?.call(uid);
+            if (localStream != null) {
+              if (_shouldCreateOfferTo(uid) && !_peers.containsKey(uid)) {
+                try {
+                  await _createOfferTo(uid);
+                } catch (e) {
+                  _log('join_call_link ACK offer error $uid: $e');
                 }
               }
             } else {
@@ -1351,13 +1568,13 @@ class Socket_GroupCallService {
 
         if (videoSender != null) {
           await videoSender.replaceTrack(newTrack);
+          unawaited(_tunePeerVideoSender(pc));
           _log(' track replaced for peer ${entry.key}');
         } else if (localStream != null) {
           await pc.addTrack(newTrack, localStream!);
+          unawaited(_tunePeerVideoSender(pc));
           _log('➕ video track added for peer ${entry.key}');
-          if (_shouldCreateOfferTo(entry.key)) {
-            await _renegotiateIfNeeded(entry.key);
-          }
+          await _renegotiateIfNeeded(entry.key);
         }
       } catch (e) {
         _log(' replaceVideoTrack error for ${entry.key}: $e');
@@ -1455,7 +1672,10 @@ class Socket_GroupCallService {
       }
 
       if (event.track.kind == 'video') {
-        remoteCameraStates[remoteId] = true;
+        if (!remoteCameraStates.containsKey(remoteId) &&
+            event.track.muted != true) {
+          remoteCameraStates[remoteId] = true;
+        }
 
         event.track.onEnded = () {
           remoteCameraStates[remoteId] = false;
@@ -1463,11 +1683,17 @@ class Socket_GroupCallService {
           onParticipantsUpdated?.call();
         };
 
+        event.track.onMute = () {
+          onParticipantsUpdated?.call();
+        };
+
         // Some devices fire unmute when first frame is ready
         event.track.onUnMute = () {
-          remoteCameraStates[remoteId] = true;
-          onParticipantCameraChanged?.call(remoteId, true);
-          onParticipantsUpdated?.call();
+          if (event.track.enabled) {
+            remoteCameraStates[remoteId] = true;
+            onParticipantCameraChanged?.call(remoteId, true);
+            onParticipantsUpdated?.call();
+          }
         };
       } else if (event.track.kind == 'audio') {
         onRemoteAudioTrackReceived?.call(event.track);
@@ -1492,8 +1718,13 @@ class Socket_GroupCallService {
         _startPeerDisconnectWatchdog(remoteId);
         _log("PC failed $remoteId — ice restart");
         try {
-          if (_shouldCreateOfferTo(remoteId)) {
-            final offer = await pc.createOffer({'iceRestart': true});
+          if (_shouldCreateOfferTo(remoteId) ||
+              pc.signalingState == RTCSignalingState.RTCSignalingStateStable) {
+            final rawOffer = await pc.createOffer({'iceRestart': true});
+            final offer = RTCSessionDescription(
+              optimizeOpusSdp(rawOffer.sdp ?? ''),
+              rawOffer.type,
+            );
             await pc.setLocalDescription(offer);
             socket?.emit("group_call_offer", {
               "callId": int.tryParse(currentCallId!) ?? currentCallId,
@@ -1534,11 +1765,16 @@ class Socket_GroupCallService {
     _log("Creating offer -> $remoteId");
     final pc = await _createPeerConnection(remoteId);
 
-    final offer = await pc.createOffer({
+    final rawOffer = await pc.createOffer({
       'offerToReceiveAudio': true,
       'offerToReceiveVideo': true,
     });
+    final offer = RTCSessionDescription(
+      optimizeOpusSdp(rawOffer.sdp ?? ''),
+      rawOffer.type,
+    );
     await pc.setLocalDescription(offer);
+    unawaited(_tunePeerVideoSender(pc));
     if (currentCallId == null) return;
 
     socket?.emit("group_call_offer", {
@@ -1581,11 +1817,16 @@ class Socket_GroupCallService {
           RTCSessionDescription(description['sdp'], description['type']),
         );
         await _flushPendingIce(remoteUserId);
-        final answer = await pc2.createAnswer({
+        final rawAnswer = await pc2.createAnswer({
           'offerToReceiveAudio': true,
           'offerToReceiveVideo': true,
         });
+        final answer = RTCSessionDescription(
+          optimizeOpusSdp(rawAnswer.sdp ?? ''),
+          rawAnswer.type,
+        );
         await pc2.setLocalDescription(answer);
+        unawaited(_tunePeerVideoSender(pc2));
         socket?.emit("group_call_answer", {
           "callId": data['callId'],
           "targetUserId": remoteUserId,
@@ -1605,11 +1846,16 @@ class Socket_GroupCallService {
       await _ensureLocalTracksOnPeer(remoteUserId, pc);
     }
 
-    final answer = await pc.createAnswer({
+    final rawAnswer = await pc.createAnswer({
       'offerToReceiveAudio': true,
       'offerToReceiveVideo': true,
     });
+    final answer = RTCSessionDescription(
+      optimizeOpusSdp(rawAnswer.sdp ?? ''),
+      rawAnswer.type,
+    );
     await pc.setLocalDescription(answer);
+    unawaited(_tunePeerVideoSender(pc));
 
     socket?.emit("group_call_answer", {
       "callId": data['callId'],
@@ -1709,10 +1955,10 @@ class Socket_GroupCallService {
     remoteUsers.clear();
     remoteCameraStates.clear();
     remoteHandRaised.clear();
+    remoteHeldUsers.clear();
     participantStatus.clear();
     participantMeta.clear();
     totalParticipants = 0;
-
 
     final ls = localStream;
     localStream = null;
@@ -1721,12 +1967,26 @@ class Socket_GroupCallService {
 
     currentCallId = null;
     currentGroupId = null;
+    currentLinkToken = null;
 
     _log('endCallLocalCleanup done (localStream stopped)');
 
     if (navigate && Get.currentRoute == Routes.groupCallingScreen) {
       Get.offAllNamed(Routes.Home_Screen);
     }
+  }
+
+  void leaveCallLink() {
+    final token = currentLinkToken;
+    _log('emit leave_call_link token=$token');
+    if (token != null && token.isNotEmpty) {
+      socket?.emitWithAck(
+        'leave_call_link',
+        {'linkToken': token},
+        ack: (r) => _log('leave_call_link ACK: $r'),
+      );
+    }
+    unawaited(endCallLocalCleanup(navigate: false));
   }
 
   void leaveGroupCall() {
@@ -1818,8 +2078,8 @@ class Socket_GroupCallService {
 
   void _startPeerDisconnectWatchdog(String remoteId) {
     if (_peerDisconnectWatchdogs.containsKey(remoteId)) return;
-    _log("Starting 10s disconnect watchdog for peer $remoteId");
-    _peerDisconnectWatchdogs[remoteId] = Timer(const Duration(seconds: 10), () async {
+    _log("Starting 25s disconnect watchdog for peer $remoteId");
+    _peerDisconnectWatchdogs[remoteId] = Timer(const Duration(seconds: 25), () async {
       _peerDisconnectWatchdogs.remove(remoteId);
       final pc = _peers[remoteId];
       if (pc != null &&

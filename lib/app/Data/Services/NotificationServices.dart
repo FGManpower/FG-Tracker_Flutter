@@ -41,6 +41,7 @@ import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Services/active_chat_tracker.dart';
 import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
 @pragma('vm:entry-point')
@@ -1515,6 +1516,18 @@ class firebaseNotificationServices {
         flutterLocalNotificationsPlugin.cancelAll();
       } else if (message.data['screen_name'] == "missedCall") {
         Get.toNamed(Routes.notificationScreen);
+      } else if (message.data['screen_name'] == "scheduledCallReminder") {
+        final ctx = Get.context ?? context;
+        final gid = (message.data['groupId'] ?? '').toString();
+        final gName = (message.data['groupName'] ?? '').toString();
+        Future.delayed(const Duration(milliseconds: 250), () {
+          final targetCtx = ContextUtility.navigatorkey.currentState?.context ?? ctx;
+          showScheduleCallSheet(
+            targetCtx,
+            groupId: gid.isNotEmpty ? gid : null,
+            groupName: gName.isNotEmpty ? gName : null,
+          );
+        });
       } else if (message.data['screen_name'] == "group_walkie" ||
           message.data['screenName'] == "group_walkie" ||
           message.data['screen_name'] == "groupWalkie" ||

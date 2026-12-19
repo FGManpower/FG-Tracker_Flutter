@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
+import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
 import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
@@ -327,6 +330,9 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
   bool _submitting = false;
   bool _loadingList = true;
   List<Map<String, dynamic>> _items = <Map<String, dynamic>>[];
+  final Set<String> _selectedParticipantIds = <String>{};
+  List<ConnectedMemberCandidate> _candidates = <ConnectedMemberCandidate>[];
+  StreamSubscription<Map<String, dynamic>>? _schedSub;
 
   @override
   void initState() {
@@ -335,12 +341,195 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
       _titleCtrl.text = '${widget.groupName} Sync';
     }
     _fetchList();
+    if (widget.groupId == null || widget.groupId!.isEmpty) {
+      _loadCandidates();
+    }
+    _schedSub = Socket_GroupCallService.instance.scheduledCallStream.listen((_) {
+      if (mounted) _fetchList();
+    });
   }
 
   @override
   void dispose() {
+    _schedSub?.cancel();
     _titleCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCandidates() async {
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    final cached = ConnectedMembersHelper.getCachedCandidates(
+      myUserId: myId,
+      excludeUserIds: {if (myId.isNotEmpty) myId},
+    );
+    if (mounted) setState(() => _candidates = cached);
+    final res = await ConnectedMembersHelper.fetchConnectedMembers(
+      myUserId: myId,
+      excludeUserIds: {if (myId.isNotEmpty) myId},
+      requestContactPermission: false,
+    );
+    if (mounted && res.candidates.isNotEmpty) {
+      setState(() => _candidates = res.candidates);
+    }
+  }
+
+  Future<void> _pickParticipants() async {
+    if (_candidates.isEmpty) {
+      await _loadCandidates();
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (pickerCtx) {
+        String q = '';
+        return StatefulBuilder(
+          builder: (ctx, setPickerState) {
+            final filtered = q.trim().isEmpty
+                ? _candidates
+                : _candidates.where((c) =>
+                    c.displayName.toLowerCase().contains(q.toLowerCase()) ||
+                    c.phone.toLowerCase().contains(q.toLowerCase())).toList();
+            return KeyboardAwareModalSheet(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+              child: Column(
+                children: [
+                  ConnectedMemberPickerHeader(
+                    title: 'Select Participants',
+                    subtitle: '${_selectedParticipantIds.length} selected',
+                    onClose: () => Navigator.of(pickerCtx).pop(),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+                    child: TextField(
+                      onChanged: (v) => setPickerState(() => q = v),
+                      decoration: InputDecoration(
+                        hintText: 'Search contacts or group members',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        filled: true,
+                        fillColor: const Color(0xFFF3F4F8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No contacts or group members available',
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: EdgeInsets.symmetric(horizontal: 12.w),
+                            itemCount: filtered.length,
+                            itemBuilder: (_, idx) {
+                              final c = filtered[idx];
+                              final sel = _selectedParticipantIds.contains(c.userId);
+                              return ConnectedMemberRowTile(
+                                candidate: c,
+                                onTap: () {
+                                  setPickerState(() {
+                                    if (sel) {
+                                      _selectedParticipantIds.remove(c.userId);
+                                    } else {
+                                      _selectedParticipantIds.add(c.userId);
+                                    }
+                                  });
+                                  if (mounted) setState(() {});
+                                },
+                                trailing: Checkbox(
+                                  value: sel,
+                                  activeColor: ConnectedMemberPickerStyles.primaryPurple,
+                                  onChanged: (_) {
+                                    setPickerState(() {
+                                      if (sel) {
+                                        _selectedParticipantIds.remove(c.userId);
+                                      } else {
+                                        _selectedParticipantIds.add(c.userId);
+                                      }
+                                    });
+                                    if (mounted) setState(() {});
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: EdgeInsets.all(14.w),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ConnectedMemberPickerStyles.primaryPurple,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                          ),
+                          onPressed: () => Navigator.of(pickerCtx).pop(),
+                          child: const Text('Done'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _startOrJoinScheduledCall(Map<String, dynamic> item) async {
+    final parentCtx = context;
+    final resp = await CallRepo.startScheduledCall(item['id']);
+    final started = (resp['status'] == true && resp['data'] is Map)
+        ? Map<String, dynamic>.from(resp['data'] as Map)
+        : item;
+    if (mounted) Navigator.of(context).pop();
+
+    final String? gId = started['groupId']?.toString();
+    final String? tok = started['linkToken']?.toString();
+    final bool isVid = started['isVideo'] == true;
+    if (gId != null && gId.isNotEmpty && gId != 'null') {
+      await GroupCallService.instance.startGroupCall(
+        parentCtx,
+        groupId: gId,
+        groupName: (started['groupName'] ?? started['title'] ?? 'Scheduled Call').toString(),
+        isVideo: isVid,
+      );
+      return;
+    }
+    if (tok != null && tok.isNotEmpty && tok != 'null') {
+      await CallLinkHandler.joinCallLink(tok);
+      return;
+    }
+    final rawIds = (started['participantIds'] as List?) ?? const [];
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    final otherIds = rawIds
+        .map((e) => e.toString())
+        .where((id) => id.isNotEmpty && id != myId)
+        .toList();
+    if (otherIds.isNotEmpty) {
+      await GroupCallService.instance.startDirectGroupCall(
+        parentCtx,
+        participantIds: otherIds,
+        isVideo: isVid,
+        callName: started['title']?.toString(),
+      );
+    } else {
+      Utils().fluttertoast('No call link or participants configured for this call');
+    }
   }
 
   Future<void> _fetchList() async {
@@ -382,12 +571,16 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
       title: title,
       isVideo: _isVideo,
       scheduledAt: _scheduledAt,
+      participantIds: _selectedParticipantIds.isEmpty
+          ? null
+          : _selectedParticipantIds.toList(),
     );
     if (!mounted) return;
     setState(() => _submitting = false);
     if (resp['status'] == true) {
       Utils().fluttertoast('Call scheduled');
       _titleCtrl.clear();
+      _selectedParticipantIds.clear();
       await _fetchList();
     } else {
       Utils().fluttertoast(resp['message']?.toString() ?? 'Could not schedule call');
@@ -425,6 +618,43 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
               ),
             ),
             SizedBox(height: 10.h),
+            if (widget.groupId == null || widget.groupId!.isEmpty) ...[
+              InkWell(
+                onTap: _pickParticipants,
+                borderRadius: BorderRadius.circular(12.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F8),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.group_add_rounded,
+                        size: 18.sp,
+                        color: ConnectedMemberPickerStyles.primaryPurple,
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          _selectedParticipantIds.isEmpty
+                              ? 'Invite participants (optional · or share link)'
+                              : '${_selectedParticipantIds.length} participant(s) invited',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: const Color(0xFF1E1B4B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 10.h),
+            ],
             Row(
               children: [
                 Expanded(
@@ -513,8 +743,22 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               subtitle: Text(whenStr),
-                              trailing: canCancel
-                                  ? IconButton(
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TextButton(
+                                    onPressed: () => _startOrJoinScheduledCall(item),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: ConnectedMemberPickerStyles.primaryPurple,
+                                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                                    ),
+                                    child: Text(
+                                      canCancel ? 'Start' : 'Join',
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                  if (canCancel)
+                                    IconButton(
                                       icon: const Icon(Icons.delete_outline,
                                           color: Colors.redAccent),
                                       onPressed: () async {
@@ -522,8 +766,9 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                                             item['id']);
                                         await _fetchList();
                                       },
-                                    )
-                                  : null,
+                                    ),
+                                ],
+                              ),
                             );
                           },
                         ),

@@ -729,30 +729,40 @@ class CallController extends GetxController {
     }
 
     final String targetGroupId =
-    (call.groupId ?? contact?.groupId ?? '').trim();
+        (call.groupId ?? contact?.groupId ?? '').trim();
+    final String callTypeStr = (call.callType ?? '').trim().toLowerCase();
+    final bool isDirectOrEscalatedGroup =
+        targetGroupId.startsWith('direct_') ||
+        (call.isGroup == true && targetGroupId.isEmpty);
 
     final bool isExplicitPrivate = call.isGroup == false ||
+        callTypeStr == 'private' ||
         (call.type ?? '').toLowerCase() == 'private' ||
-        (entry.call.type ?? '').toLowerCase() == 'private' ||
-        targetGroupId.isEmpty ||
-        targetGroupId == "0";
+        (!isDirectOrEscalatedGroup &&
+            call.isGroup != true &&
+            (targetGroupId.isEmpty || targetGroupId == '0'));
 
     GroupsResData? matchedGroup;
-    if (!isExplicitPrivate && targetGroupId.isNotEmpty && targetGroupId != "0") {
+    if (!isExplicitPrivate &&
+        targetGroupId.isNotEmpty &&
+        targetGroupId != '0' &&
+        !targetGroupId.startsWith('direct_')) {
       final int? gId = int.tryParse(targetGroupId);
       matchedGroup = _groupController.groupData.firstWhereOrNull(
-            (g) =>
-        (g.id != null && g.id == gId) || g.id?.toString() == targetGroupId,
+        (g) =>
+            (g.id != null && g.id == gId) || g.id?.toString() == targetGroupId,
       );
     }
 
     final bool isGroupCall = !isExplicitPrivate &&
-        matchedGroup != null &&
-        (call.isGroup == true ||
+        (matchedGroup != null ||
+            call.isGroup == true ||
             contact?.isGroup == true ||
+            targetGroupId.startsWith('direct_') ||
+            callTypeStr == 'group' ||
             (call.groupName != null && call.groupName!.trim().isNotEmpty) ||
-            (contact?.groupName != null && contact!.groupName!.trim().isNotEmpty) ||
-            (call.type ?? '').toLowerCase().contains('group'));
+            (contact?.groupName != null &&
+                contact!.groupName!.trim().isNotEmpty));
 
     String resolvedGroupId = '';
     String memberCount = '0';
@@ -846,6 +856,8 @@ class CallController extends GetxController {
       'time': _composeTimeLabel(entry),
       'avatar': avatar,
       'callType': (call.type ?? '').trim(),
+      'recordCallType': callTypeStr,
+      'linkToken': (call.linkToken ?? '').trim(),
       'callerId': callerId,
       'mobileNo': mobileNo,
       'section': (call.section ?? entry.section).trim(),
@@ -861,8 +873,30 @@ class CallController extends GetxController {
       'apiWeek': (call.week ?? '').trim(),
       'displayTime': (call.displayTime ?? '').trim(),
       'calledAt': (call.calledAt ?? '').trim(),
-      'duration': (call.duration ?? '').trim(),
+      'duration': _resolveDurationLabel(call),
+      'rawDuration': (call.duration ?? '').trim(),
     };
+  }
+
+  String _resolveDurationLabel(CallingDetail call) {
+    final String formatted = (call.formattedDuration ?? '').trim();
+    if (formatted.isNotEmpty &&
+        formatted != '0' &&
+        formatted != '0s' &&
+        formatted != '00:00') {
+      return formatted;
+    }
+    final String raw = (call.duration ?? '').trim();
+    if (raw.isEmpty || raw == '0' || raw == '00:00' || raw == '0s') return '';
+    final int? sec = int.tryParse(raw);
+    if (sec == null) return raw;
+    if (sec <= 0) return '';
+    final int mins = sec ~/ 60;
+    final int rem = sec % 60;
+    if (mins > 0) {
+      return '${mins.toString().padLeft(2, '0')}:${rem.toString().padLeft(2, '0')}';
+    }
+    return '${sec}s';
   }
 
   String _composeTypeLabel(CallingDetail call, {bool isGroup = false}) {

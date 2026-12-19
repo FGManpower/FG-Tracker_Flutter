@@ -589,7 +589,19 @@ class CallKitService with WidgetsBindingObserver {
     if (Platform.isIOS) {
       unawaited(syncVoipToken(force: true));
     }
-    final p = pendingAccept;
+    var p = pendingAccept;
+    if (p == null && Platform.isIOS) {
+      try {
+        final dynamic nativeRaw =
+            await const MethodChannel('com.fgtracker.audio_route')
+                .invokeMethod<dynamic>('consumePendingNativeAccept');
+        if (nativeRaw is Map && nativeRaw.isNotEmpty) {
+          p = Map<String, dynamic>.from(nativeRaw);
+        }
+      } catch (e) {
+        _ck('consumePendingNativeAccept error: $e');
+      }
+    }
     if (p != null && onAcceptCall != null) {
       pendingAccept = null;
       final callId = p['callId']?.toString() ?? '';

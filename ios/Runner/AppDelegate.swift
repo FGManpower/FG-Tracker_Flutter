@@ -59,6 +59,9 @@ private let candidateTokenPrefKeys = [
     private var callApiBaseUrls: [String: String] = [:]
     private var callActionTokens: [String: String] = [:]
     private var pendingRecentsCallback: [String: Any]?
+    private var nativePendingIncomingExtras: [String: [String: Any]] = [:]
+    private var nativeAcceptedPendingCall: [String: Any]?
+    private let nativePendingAcceptDefaultsKey = "pending_native_callkit_accept"
     private var deferredRouteCheck: DispatchWorkItem?
     private var nativeCallKitProvider: CXProvider?
     private var shareIntakeChannel: FlutterMethodChannel?
@@ -363,6 +366,8 @@ private let candidateTokenPrefKeys = [
                 let uuid = (args?["uuid"] as? String) ?? ""
                 self.clearOwnCallUuid(uuid)
                 result(true)
+            case "consumePendingNativeAccept":
+                result(self.consumePendingNativeAccept())
             default:
                 result(FlutterMethodNotImplemented)
             }
@@ -2375,6 +2380,39 @@ private let candidateTokenPrefKeys = [
         return provider
     }
 
+    private func saveNativeIncomingExtra(id: String, callerName: String, isVideo: Bool, extra: [String: Any]) {
+        var stored = extra
+        stored["uuid"] = id
+        stored["sessionId"] = Self.stringValue(extra["sessionId"]) ?? Self.stringValue(extra["session_id"]) ?? id
+        stored["callId"] = Self.stringValue(extra["callId"]) ?? Self.stringValue(extra["call_id"]) ?? id
+        stored["callerName"] = callerName
+        stored["isVideo"] = isVideo
+        nativePendingIncomingExtras[id.uppercased()] = stored
+    }
+
+    private func consumePendingNativeAccept() -> [String: Any]? {
+        var payload = nativeAcceptedPendingCall
+        nativeAcceptedPendingCall = nil
+        if let raw = UserDefaults.standard.string(forKey: nativePendingAcceptDefaultsKey),
+           !raw.isEmpty {
+            UserDefaults.standard.removeObject(forKey: nativePendingAcceptDefaultsKey)
+            UserDefaults.standard.synchronize()
+            if payload == nil,
+               let data = raw.data(using: .utf8),
+               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                payload = dict
+            }
+        }
+        guard let resultPayload = payload else { return nil }
+        if let acceptedAt = resultPayload["acceptedAtMs"] as? Double {
+            let nowMs = Date().timeIntervalSince1970 * 1000.0
+            if (nowMs - acceptedAt) > 45_000 {
+                return nil
+            }
+        }
+        return resultPayload
+    }
+
     private func showNativeCallKitIncoming(
         id: String,
         callerName: String,
@@ -2383,6 +2421,7 @@ private let candidateTokenPrefKeys = [
         extra: [String: Any],
         completion: @escaping () -> Void
     ) {
+        saveNativeIncomingExtra(id: id, callerName: callerName, isVideo: isVideo, extra: extra)
         let provider = getNativeCallKitProvider(isVideo: isVideo)
         registerOwnCallUuid(id)
         guard let uuid = UUID(uuidString: id) else {
@@ -2661,8 +2700,25 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
-        registerOwnCallUuid(action.callUUID.uuidString)
-        print("[AppDelegate] native CXProvider perform CXAnswerCallAction")
+        let uuidStr = action.callUUID.uuidString
+        registerOwnCallUuid(uuidStr)
+        print("[AppDelegate] native CXProvider perform CXAnswerCallAction uuid=\(uuidStr)")
+        var acceptPayload = nativePendingIncomingExtras.removeValue(forKey: uuidStr.uppercased()) ?? [:]
+        if acceptPayload.isEmpty {
+            acceptPayload = [
+                "uuid": uuidStr,
+                "sessionId": uuidStr,
+                "callId": uuidStr,
+                "isVideo": currentCallIsVideo
+            ]
+        }
+        acceptPayload["acceptedAtMs"] = Date().timeIntervalSince1970 * 1000.0
+        nativeAcceptedPendingCall = acceptPayload
+        if let jsonData = try? JSONSerialization.data(withJSONObject: sanitizedExtra(acceptPayload)),
+           let jsonStr = String(data: jsonData, encoding: .utf8) {
+            UserDefaults.standard.set(jsonStr, forKey: nativePendingAcceptDefaultsKey)
+            UserDefaults.standard.synchronize()
+        }
         configureDefaultWebRTCAudio(isVideo: currentCallIsVideo)
         audioGeneration += 1
         RTCAudioSession.sharedInstance().useManualAudio = true
@@ -2670,12 +2726,22 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
-        print("[AppDelegate] native CXProvider perform CXEndCallAction")
+        let uuidStr = action.callUUID.uuidString
+        print("[AppDelegate] native CXProvider perform CXEndCallAction uuid=\(uuidStr)")
         audioGeneration += 1
         releaseCallKitManualAudio()
-        let callId = action.callUUID.uuidString
-        let userId = Self.readUserId()
-        rejectCallViaApi(callId: callId, groupId: nil, callerId: nil, userId: userId)
+        let extra = nativePendingIncomingExtras.removeValue(forKey: uuidStr.uppercased()) ?? [:]
+        if let pending = nativeAcceptedPendingCall,
+           Self.stringValue(pending["uuid"])?.caseInsensitiveCompare(uuidStr) == .orderedSame {
+            nativeAcceptedPendingCall = nil
+            UserDefaults.standard.removeObject(forKey: nativePendingAcceptDefaultsKey)
+            UserDefaults.standard.synchronize()
+        }
+        let callId = Self.stringValue(extra["callId"]) ?? Self.stringValue(extra["call_id"]) ?? uuidStr
+        let groupId = Self.stringValue(extra["groupId"]) ?? Self.stringValue(extra["group_id"])
+        let callerId = Self.stringValue(extra["callerId"]) ?? Self.stringValue(extra["caller_id"])
+        let userId = Self.stringValue(extra["userId"]) ?? Self.readUserId()
+        rejectCallViaApi(callId: callId, groupId: groupId, callerId: callerId, userId: userId)
         action.fulfill()
     }
 
