@@ -1,17 +1,19 @@
-import 'dart:developer';
-
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
-import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/GetMessageRepo.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
+import 'package:fgtracker/app/routes/app_pages.dart';
+import '../../../routes/app_pages.dart';
+
 
 class ParentDashboardController extends GetxController {
-  late final String groupId;
-  late final String groupName;
+  RxBool memberDataLoading = false.obs;
+  var groupMembers = <LocationData>[].obs;
+  var children = <DashboardChild>[].obs;
+  var responseError = "".obs;
 
-  // Kept for compatibility with any existing dashboard consumers.
   final RxInt selectedMonitoringTab = 0.obs;
   final RxInt usageRange = 0.obs;
   final RxInt selectedChildIndex = 0.obs;
@@ -19,29 +21,19 @@ class ParentDashboardController extends GetxController {
   final RxDouble parentVolume = 0.75.obs;
   final RxBool isLoading = false.obs;
 
-  final RxList<LocationData> groupMembers = <LocationData>[].obs;
-  final RxList<DashboardChild> children = <DashboardChild>[].obs;
-  final RxBool isLoadingMembers = false.obs;
-  final RxString membersError = ''.obs;
-  final RxBool isNetworkOrServerError = false.obs;
+  Map<String, dynamic>? arguments = Get.arguments;
 
-  int _membersRequestId = 0;
+  String get groupId => arguments?['groupId']?.toString() ?? '';
+
+  String get groupName =>
+      arguments?['groupName']?.toString() ?? 'Family - KidSafe Group';
+
+  String get groupCode => arguments?['groupCode']?.toString() ?? '';
 
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments;
-    final arguments = args is Map ? args : null;
-
-    groupId = arguments?['groupId']?.toString() ?? '';
-    groupName = arguments?['groupName']?.toString() ??
-        'Family - KidSafe Group';
-
-    if (groupId.isNotEmpty) {
-      getGroupMembers();
-    } else {
-      membersError.value = 'Invalid group ID.';
-    }
+    getGroupMembers(arguments?['groupId']);
   }
 
   DashboardChild? get selectedChild {
@@ -53,7 +45,6 @@ class ParentDashboardController extends GetxController {
 
   void selectChild(int index) {
     if (index < 0 || index >= children.length) return;
-    // Intentionally do not reset the monitoring tab on child change.
     selectedChildIndex.value = index;
   }
 
@@ -69,95 +60,81 @@ class ParentDashboardController extends GetxController {
   }
 
   void addChild() {
-    Get.snackbar(
-      'Add Child',
-      'Child invitation flow will open here.',
-      snackPosition: SnackPosition.BOTTOM,
+    debugPrint('AddChild → groupId:[$groupId] groupCode:[$groupCode]');
+
+    Get.toNamed(
+      Routes.safeKidBindingScreen,
+      arguments: {
+        "groupId": groupId,
+        "groupName": groupName,
+        "groupCode": groupCode,
+      },
     );
   }
 
-  Future<void> getGroupMembers() async {
-    final parsedGroupId = int.tryParse(groupId);
-    if (parsedGroupId == null || parsedGroupId <= 0) {
-      membersError.value = 'Invalid group ID.';
-      isNetworkOrServerError.value = false;
-      return;
-    }
 
-    final currentUserId = Global.storageServices
-        .get(PrefConst.userId)
-        ?.toString();
-    if (currentUserId == null || currentUserId.isEmpty) {
-      membersError.value = 'Unable to identify the signed-in user.';
-      isNetworkOrServerError.value = false;
-      return;
-    }
-
-    final requestId = ++_membersRequestId;
-    final selectedUserId = selectedChild?.userId;
-    isLoadingMembers.value = true;
-    membersError.value = '';
-    isNetworkOrServerError.value = false;
-
+  Future<void> getGroupMembers(dynamic groupId) async {
     try {
+      memberDataLoading.value = true;
+
+      final parsedGroupId = int.tryParse(groupId?.toString() ?? '');
+      if (parsedGroupId == null || parsedGroupId <= 0) {
+        responseError.value = 'Invalid group ID.';
+        return;
+      }
+
       final result = await MessageRepo.getGroupMembers(
         groupId: parsedGroupId,
       );
-      if (isClosed || requestId != _membersRequestId) return;
 
-      if (result.status != true) {
-        membersError.value = 'Unable to load group members.';
-        return;
-      }
+      if (result.status == true) {
+        String myUserId =
+        Global.storageServices.get(PrefConst.userId).toString();
 
-      final members = result.locations ?? <LocationData>[];
-      groupMembers.assignAll(members);
+        final members = result.locations ?? <LocationData>[];
+        groupMembers.assignAll(members);
 
-      final seenUserIds = <String>{};
-      final updatedChildren = <DashboardChild>[];
-      for (final member in members) {
-        final userId = member.userId?.toString().trim() ?? '';
-        if (userId.isEmpty ||
-            userId == currentUserId ||
-            !seenUserIds.add(userId)) {
-          continue;
+        final selectedUserId = selectedChild?.userId;
+        final seenUserIds = <String>{};
+        final updatedChildren = <DashboardChild>[];
+
+        for (final member in members) {
+          final userId = member.userId?.toString().trim() ?? '';
+          if (userId.isEmpty ||
+              userId == myUserId ||
+              !seenUserIds.add(userId)) {
+            continue;
+          }
+
+          updatedChildren.add(
+            DashboardChild(
+              userId: userId,
+              name: _displayName(member.name),
+              isOnline: _parseBool(member.isOnline),
+              batteryPercent: _parseBattery(member.battery),
+            ),
+          );
         }
 
-        updatedChildren.add(
-          DashboardChild(
-            userId: userId,
-            name: _displayName(member.name),
-            isOnline: _parseBool(member.isOnline),
-            batteryPercent: _parseBattery(member.battery),
-          ),
-        );
-      }
+        children.assignAll(updatedChildren);
 
-      children.assignAll(updatedChildren);
-      if (updatedChildren.isEmpty) {
-        selectedChildIndex.value = 0;
-        return;
-      }
+        if (updatedChildren.isEmpty) {
+          selectedChildIndex.value = 0;
+        } else {
+          final previousIndex = updatedChildren.indexWhere(
+                (child) => child.userId == selectedUserId,
+          );
+          selectedChildIndex.value = previousIndex >= 0 ? previousIndex : 0;
+        }
 
-      final previousIndex = updatedChildren.indexWhere(
-            (child) => child.userId == selectedUserId,
-      );
-      selectedChildIndex.value = previousIndex >= 0 ? previousIndex : 0;
-    } catch (e, stackTrace) {
-      if (isClosed || requestId != _membersRequestId) return;
-      log('Unable to fetch group members', error: e, stackTrace: stackTrace);
-
-      if (e is HttpGetException) {
-        membersError.value = e.message;
-        isNetworkOrServerError.value = e.isNetworkOrServer;
+        responseError.value = "";
       } else {
-        membersError.value =
-        'Unable to load group members. Please try again.';
+        responseError.value = result.message.toString();
       }
+    } catch (e) {
+      responseError.value = e.toString();
     } finally {
-      if (!isClosed && requestId == _membersRequestId) {
-        isLoadingMembers.value = false;
-      }
+      memberDataLoading.value = false;
     }
   }
 
@@ -174,17 +151,10 @@ class ParentDashboardController extends GetxController {
   }
 
   int? _parseBattery(dynamic value) {
-    final parsed = value is num
-        ? value.toInt()
-        : int.tryParse(value?.toString() ?? '');
+    final parsed =
+    value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
     if (parsed == null || parsed < 0 || parsed > 100) return null;
     return parsed;
-  }
-
-  @override
-  void onClose() {
-    _membersRequestId++;
-    super.onClose();
   }
 }
 

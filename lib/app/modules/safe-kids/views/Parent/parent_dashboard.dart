@@ -1,3 +1,5 @@
+import 'package:fgtracker/app/global_widget/common_widget.dart';
+import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/app/modules/safe-kids/views/Parent/surrounding_audio.dart';
 import 'package:fgtracker/app/modules/safe-kids/views/Parent/usage_history.dart';
 import 'package:flutter/material.dart';
@@ -5,7 +7,6 @@ import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import '../../controller/parent_dashbaord_tab_controller.dart';
 import '../../controller/parent_dashboard_controller.dart';
-import '../../widgets/parent_dashbaord_skeleton.dart';
 import '../../widgets/parent_dashboard_widgets.dart';
 import 'live_camera.dart';
 import 'live_location.dart';
@@ -26,15 +27,15 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
   Widget build(BuildContext context) {
     final tabController = Get.find<ParentDashboardTabController>();
 
-    return Scaffold(
-      backgroundColor: KsColors.background,
-      body: Obx(() {
-
-
-        return SafeArea(
+    return Obx(
+      () => Scaffold(
+        backgroundColor: KsColors.background,
+        body: SafeArea(
           bottom: false,
           child: Skeletonizer(
-            enabled: controller.isLoadingMembers.value && controller.children.isEmpty?true:false,
+            enabled: controller.memberDataLoading.value &&
+                controller.children.isEmpty &&
+                controller.responseError.value.isEmpty,
             child: Column(
               children: [
                 _buildHeader(),
@@ -43,26 +44,30 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
                   child: _buildTabCard(tabController),
                 ),
                 Expanded(
-                  child: controller.selectedChild == null
-                      ? SingleChildScrollView(
-                          padding: const EdgeInsets.all(hPad),
-                          child: _buildEmptyState(),
-                        )
-                      : TabBarView(
-                          controller: tabController.tabController,
-                          children: [
-                            _tabScroll(context, const KsLiveLocationTab()),
-                            _tabScroll(context, const KsLiveCameraTab()),
-                            _tabScroll(context, const KsSurroundingAudioTab()),
-                            _tabScroll(context, const KsUsageHistoryTab()),
-                          ],
-                        ),
+                  child: controller.children.isEmpty
+                      ? _buildErrorOrEmptyState()
+                      : _buildTabView(context, tabController),
                 ),
               ],
             ),
           ),
-        );
-      }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabView(
+    BuildContext context,
+    ParentDashboardTabController tabController,
+  ) {
+    return TabBarView(
+      controller: tabController.tabController,
+      children: [
+        _tabScroll(context, const KsLiveLocationTab()),
+        _tabScroll(context, const KsLiveCameraTab()),
+        _tabScroll(context, const KsSurroundingAudioTab()),
+        _tabScroll(context, const KsUsageHistoryTab()),
+      ],
     );
   }
 
@@ -78,36 +83,17 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
     );
   }
 
-  Widget _buildEmptyState() {
-    final hasError = controller.membersError.value.isNotEmpty;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              hasError ? Icons.cloud_off_outlined : Icons.group_outlined,
-              size: 42,
-              color: KsColors.muted,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              hasError
-                  ? controller.membersError.value
-                  : 'No other group members found.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: KsColors.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: controller.getGroupMembers,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
+  Widget _buildErrorOrEmptyState() {
+    if (controller.responseError.value.isNotEmpty) {
+      return LostinternetConnection(
+        retry: () =>
+            controller.getGroupMembers(controller.arguments?['groupId']),
+        messgae: controller.responseError.value,
+      );
+    }
+    return DataEmpty(
+      imgname: Assets.images.notFount.path,
+      type: "png",
     );
   }
 
@@ -178,89 +164,88 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
   }
 
   Widget _buildSelectedChild() {
-    return Obx(() {
-      final child = controller.selectedChild;
-      if (child == null) {
-        return TextButton.icon(
-          onPressed: controller.getGroupMembers,
-          icon: const Icon(Icons.refresh_rounded, size: 16),
-          label: Text(
-            controller.membersError.value.isNotEmpty
-                ? 'Retry members'
-                : 'No members',
-            style: const TextStyle(fontSize: 11),
-          ),
-        );
-      }
-
-      final battery =
-          child.batteryPercent == null ? 'N/A' : '${child.batteryPercent}%';
-      return GestureDetector(
-        onTap: _showChildSwitcher,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-          decoration: BoxDecoration(
-            gradient: KsColors.primaryGradient,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: KsColors.primary.withOpacity(0.24),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                height: 26,
-                width: 26,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.22),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withOpacity(0.5)),
-                ),
-                child: const Icon(Icons.child_care_rounded,
-                    color: Colors.white, size: 15),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(child.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.1)),
-                    const SizedBox(height: 1),
-                    Text(
-                        '${child.isOnline ? 'Online' : 'Offline'} • $battery battery',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Color(0xFFE3DBFF),
-                            fontSize: 8.2,
-                            fontWeight: FontWeight.w600,
-                            height: 1.1)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down_rounded,
-                  color: Colors.white, size: 16),
-            ],
-          ),
+    final child = controller.selectedChild;
+    if (child == null) {
+      return TextButton.icon(
+        onPressed: () =>
+            controller.getGroupMembers(controller.arguments?['groupId']),
+        icon: const Icon(Icons.refresh_rounded, size: 16),
+        label: Text(
+          controller.responseError.value.isNotEmpty
+              ? 'Retry members'
+              : 'No members',
+          style: const TextStyle(fontSize: 11),
         ),
       );
-    });
+    }
+
+    final battery =
+        child.batteryPercent == null ? 'N/A' : '${child.batteryPercent}%';
+    return GestureDetector(
+      onTap: _showChildSwitcher,
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+        decoration: BoxDecoration(
+          gradient: KsColors.primaryGradient,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: KsColors.primary.withOpacity(0.24),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 26,
+              width: 26,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.22),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(0.5)),
+              ),
+              child: const Icon(Icons.child_care_rounded,
+                  color: Colors.white, size: 15),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(child.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1)),
+                  const SizedBox(height: 1),
+                  Text(
+                      '${child.isOnline ? 'Online' : 'Offline'} • $battery battery',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Color(0xFFE3DBFF),
+                          fontSize: 8.2,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.keyboard_arrow_down_rounded,
+                color: Colors.white, size: 16),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildAddChildButton() {
@@ -318,7 +303,8 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
                             fontWeight: FontWeight.w800,
                             color: KsColors.dark))),
                 IconButton(
-                    onPressed: controller.getGroupMembers,
+                    onPressed: () => controller
+                        .getGroupMembers(controller.arguments?['groupId']),
                     icon: const Icon(Icons.refresh_rounded)),
               ],
             ),
@@ -328,8 +314,8 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
                   return Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      controller.membersError.value.isNotEmpty
-                          ? controller.membersError.value
+                      controller.responseError.value.isNotEmpty
+                          ? controller.responseError.value
                           : 'No other group members found.',
                       textAlign: TextAlign.center,
                     ),

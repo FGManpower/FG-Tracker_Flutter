@@ -1,6 +1,5 @@
 import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/Track/Views/Tracking_screen.dart';
-import 'package:fgtracker/app/modules/call/Views/call_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -9,15 +8,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../Group/controller/Group_Controller.dart';
 import '../../Messages/Views/chatlist_screen.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
-// import 'package:fgtracker/features/safety/coming_soon/safety_coming_soon_map_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
+
+import '../../safe-kids/views/Child/safe_kids_child_dashboard.dart';
 import '../../safe-kids/views/safe_kids_welcome_screen.dart';
 
 class QuickActionsSection extends StatelessWidget {
@@ -41,15 +40,29 @@ class QuickActionsSection extends StatelessWidget {
 
       final allGroups = groupController.groupData.toList();
 
-      final safeKidsGroups = allGroups
-          .where((group) => group.isSafeKid == true)
+      final kidGroups = allGroups
+          .where((group) =>
+          (group.groupCode ?? '').toUpperCase().startsWith('KID-'))
           .toList();
 
-      if (safeKidsGroups.isNotEmpty) {
-        final safeKidsGroup = safeKidsGroups.first;
+      if (kidGroups.isEmpty) {
+        Get.to(
+              () => SafeKidsWelcomeScreen(
+            isParent: allGroups.any((group) => group.isCreator == true),
+          ),
+        );
+        return;
+      }
+      final creatorGroups =
+      kidGroups.where((group) => group.isCreator == true).toList();
 
-        final groupId = safeKidsGroup.id?.toString() ?? '';
-        final groupName = safeKidsGroup.groupName?.toString() ?? 'Family - KidSafe Group';
+      if (creatorGroups.isNotEmpty) {
+        final creatorGroup = creatorGroups.first;
+
+        final groupId = creatorGroup.id?.toString() ?? '';
+        final groupName =
+            creatorGroup.groupName?.toString() ?? 'Family - KidSafe Group';
+        final groupCode = creatorGroup.groupCode?.toString() ?? '';
 
         if (groupId.isEmpty) {
           Get.snackbar(
@@ -65,26 +78,17 @@ class QuickActionsSection extends StatelessWidget {
           arguments: {
             'groupId': groupId,
             'groupName': groupName,
+            'groupCode': groupCode,
           },
         );
         return;
       }
 
-      // final bool isParent = allGroups.any(
-      //       (group) => group.isCreator == true,
-      // );
-      //
-      // Get.to(
-      //       () => SafeKidsWelcomeScreen(
-      //     isParent: isParent
-      //         ,
-      //   ),
-      // );
+      Get.to(() => SafeKidsChildDashboard());
     } catch (e) {
       debugPrint('Safe Kids navigation error: $e');
     }
   }
-
   @override
   Widget build(BuildContext context) {
     return Container(

@@ -1055,11 +1055,13 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
                 color: const Color(0xff7952B7),
                 background: const Color(0xffF2EAFE),
                 onTap: () {
+                  debugPrint('DashboardNav → id:[${data.id}] code:[${data.groupCode}]');
                   Get.toNamed(
                     Routes.parentMonitoringDashboard,
                     arguments: {
                       'groupId': data.id.toString(),
                       'groupName': data.groupName ?? 'KidSafe Group',
+                      'groupCode': data.groupCode ?? "",
                     },
                   );
                 },

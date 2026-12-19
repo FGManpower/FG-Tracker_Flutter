@@ -246,6 +246,9 @@ class $AssetsImagesGen {
   /// File path: assets/images/app_icon.png
   AssetGenImage get img => const AssetGenImage('assets/images/app_icon.png');
 
+  /// File path: assets/images/unverified child.png
+  AssetGenImage get unverifiedchild => const AssetGenImage('assets/images/unverifiedchild.png');
+
   /// File path: assets/images/introduction1.png
   AssetGenImage get introduction1 =>
       const AssetGenImage('assets/images/introduction1.png');

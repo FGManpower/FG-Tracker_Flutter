@@ -13,18 +13,6 @@ class KsLiveLocationTab extends StatelessWidget {
         ? Get.find<LocalLocationController>()
         : Get.put(LocalLocationController());
 
-    const historyPoints = <_LocationPoint>[
-      _LocationPoint(
-          time: '10:25 AM',
-          address: 'Linking Road, Bandra West, Mumbai',
-          isCurrent: true),
-      _LocationPoint(
-          time: '10:20 AM', address: 'Turner Road, Bandra West, Mumbai'),
-      _LocationPoint(
-          time: '10:15 AM', address: 'Hill Road, Bandra West, Mumbai'),
-      _LocationPoint(time: '10:10 AM', address: 'Bandra Station West, Mumbai'),
-    ];
-
     return Column(
       children: [
         Container(
@@ -158,68 +146,78 @@ class KsLiveLocationTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Column(
-                children: List.generate(historyPoints.length, (i) {
-                  final point = historyPoints[i];
-                  final isLast = i == historyPoints.length - 1;
-                  return IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Column(
-                          children: [
-                            Container(
-                                margin: const EdgeInsets.only(top: 3),
-                                height: 7,
-                                width: 7,
-                                decoration: const BoxDecoration(
-                                    color: KsColors.primary,
-                                    shape: BoxShape.circle)),
-                            if (!isLast)
-                              Expanded(
-                                  child: Container(
-                                      width: 1.2,
-                                      margin: const EdgeInsets.symmetric(
-                                          vertical: 3),
-                                      color: KsColors.border)),
-                          ],
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(bottom: isLast ? 0 : 15),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                    width: 56,
-                                    child: Text(point.time,
-                                        style: const TextStyle(
-                                            color: KsColors.dark,
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700))),
-                                const Text('— ',
-                                    style: TextStyle(
-                                        color: KsColors.faint, fontSize: 10.5)),
-                                const Icon(Icons.location_on_outlined,
-                                    size: 12, color: KsColors.primary),
-                                const SizedBox(width: 3),
+              Obx(() {
+                final historyPoints = <_LocationPoint>[
+                  _LocationPoint(
+                    time: TimeOfDay.now().format(context),
+                    address: controller.currentAddress.value,
+                    isCurrent: controller.childPosition.value != null,
+                  ),
+                ];
+                return Column(
+                  children: List.generate(historyPoints.length, (i) {
+                    final point = historyPoints[i];
+                    final isLast = i == historyPoints.length - 1;
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Column(
+                            children: [
+                              Container(
+                                  margin: const EdgeInsets.only(top: 3),
+                                  height: 7,
+                                  width: 7,
+                                  decoration: const BoxDecoration(
+                                      color: KsColors.primary,
+                                      shape: BoxShape.circle)),
+                              if (!isLast)
                                 Expanded(
-                                    child: Text(
-                                        '${point.address}${point.isCurrent ? ' (Current)' : ''}',
-                                        style: const TextStyle(
-                                            color: KsColors.body,
-                                            fontSize: 10.5,
-                                            height: 1.4))),
-                              ],
+                                    child: Container(
+                                        width: 1.2,
+                                        margin: const EdgeInsets.symmetric(
+                                            vertical: 3),
+                                        color: KsColors.border)),
+                            ],
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(bottom: isLast ? 0 : 15),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                      width: 56,
+                                      child: Text(point.time,
+                                          style: const TextStyle(
+                                              color: KsColors.dark,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700))),
+                                  const Text('— ',
+                                      style: TextStyle(
+                                          color: KsColors.faint,
+                                          fontSize: 10.5)),
+                                  const Icon(Icons.location_on_outlined,
+                                      size: 12, color: KsColors.primary),
+                                  const SizedBox(width: 3),
+                                  Expanded(
+                                      child: Text(
+                                          '${point.address}${point.isCurrent ? ' (Current)' : ''}',
+                                          style: const TextStyle(
+                                              color: KsColors.body,
+                                              fontSize: 10.5,
+                                              height: 1.4))),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ),
+                        ],
+                      ),
+                    );
+                  }),
+                );
+              }),
               const SizedBox(height: 15),
               const Divider(height: 1, color: KsColors.border),
               const SizedBox(height: 10),

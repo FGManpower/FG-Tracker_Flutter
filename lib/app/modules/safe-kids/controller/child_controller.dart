@@ -4,6 +4,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
+import 'ChildDigilockerWebViewController.dart';
+
 class ChildController extends GetxController {
   final isLoading = false.obs;
   final error = ''.obs;

@@ -127,8 +127,11 @@ class GroupsResData {
         json['image']?.toString() ??
         json['profile']?.toString();
 
-    groupCode = json['groupCode']?.toString();
-
+    groupCode = json['groupCode']?.toString() ??
+        json['group_code']?.toString() ??
+        json['code']?.toString() ??
+        json['teamCode']?.toString() ??
+        json['team_code']?.toString();
     isActive = GroupRes._parseBool(
       json['isActive'] ??
           json['is_active'] ??
