@@ -52,6 +52,7 @@ abstract class Routes {
   static const shorebirdUpdate = _Paths.shorebirdUpdate;
   static const settings = _Paths.settings;
   static const support = _Paths.support;
+  static const paymentHistory = _Paths.paymentHistory;
 }
 
 abstract class _Paths {
@@ -106,4 +107,5 @@ abstract class _Paths {
   static const shorebirdUpdate = '/shorebird-update';
   static const settings = '/settings';
   static const support = '/support';
+  static const paymentHistory = '/payment-history';
 }

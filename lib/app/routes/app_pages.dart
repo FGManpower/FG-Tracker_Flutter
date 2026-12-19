@@ -62,6 +62,7 @@ import '../modules/PackagePricing/Binding/package_pricing_binding.dart';
 import '../modules/PackagePricing/Views/package_list_view.dart';
 import '../modules/sos/SosBinding.dart';
 import '../modules/sos/sos_screen.dart';
+import '../modules/PaymentHistory/views/payment_history_screen.dart';
 
 import '../modules/mediaStream/Views/incoming_call_screen.dart';
 part 'app_routes.dart';
@@ -396,6 +397,12 @@ class AppPages {
     GetPage(
       name: Routes.support,
       page: () => const SupportFeedbackScreen(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 400),
+    ),
+    GetPage(
+      name: Routes.paymentHistory,
+      page: () => const PaymentHistoryScreen(),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 400),
     ),

@@ -451,6 +451,17 @@ class Sidemenu extends StatelessWidget {
             },
           ),
           _buildDivider(),
+          // Payment History
+          _buildDrawerItem(
+            icon: Icons.receipt_long_rounded,
+            title: "Payment history",
+            subtitle: "All plans & transactions",
+            onTap: () {
+              Navigator.pop(context);
+              Get.toNamed(Routes.paymentHistory);
+            },
+          ),
+          _buildDivider(),
           // Contact Us
           _buildDrawerItem(
             icon: Icons.headset_mic_rounded,
