@@ -170,6 +170,8 @@ class TrackingScreen extends StatelessWidget {
                       ),
                     },
                     onMapCreated: controller.onMapCreated,
+                    onCameraMoveStarted: controller.onCameraMoveStarted,
+                    onCameraIdle: controller.onCameraIdle,
                     onTap: (latLng) {
                       if (controller.isSearchDropdownOpen.value) {
                         controller.isSearchDropdownOpen.value = false;
@@ -1103,7 +1105,7 @@ class TrackingScreen extends StatelessWidget {
         SizedBox(height: 10.h),
         _mapActionButton(
           icon: Icons.my_location_rounded,
-          onTap: () => controller.recenterMap(zoom: 16.0),
+          onTap: () => controller.recenterMap(zoom: 16.0, userInitiated: true),
         ),
         SizedBox(height: 10.h),
         Obx(

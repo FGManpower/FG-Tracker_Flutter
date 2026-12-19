@@ -7,14 +7,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// Reusable step indicator for the Paid Banner flow.
 ///
 /// Steps:
-/// 1. Plan Select
-/// 2. Slot Select
-/// 3. Banner Upload + Form
+/// 1. Target Area
+/// 2. Plan Select
+/// 3. Slot Select
+/// 4. Banner Upload + Form
 class BannerStepIndicator extends StatelessWidget {
-  /// Active step index: 1, 2, or 3.
+  /// Active step index: 1, 2, 3, or 4.
   final int currentStep;
 
-  /// If true, renew flow omits creative upload (Plan -> Slot).
+  /// If true, renew flow omits creative upload (Area -> Plan -> Slot).
   final bool isRenew;
 
   const BannerStepIndicator({
@@ -27,13 +28,15 @@ class BannerStepIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<(int, String)> steps = isRenew
         ? [
-            (1, context.l10n.banner_stepPlan),
-            (2, context.l10n.banner_stepSlot),
+            (1, 'Area'),
+            (2, context.l10n.banner_stepPlan),
+            (3, context.l10n.banner_stepSlot),
           ]
         : [
-            (1, context.l10n.banner_stepPlan),
-            (2, context.l10n.banner_stepSlot),
-            (3, context.l10n.banner_stepBanner),
+            (1, 'Area'),
+            (2, context.l10n.banner_stepPlan),
+            (3, context.l10n.banner_stepSlot),
+            (4, context.l10n.banner_stepBanner),
           ];
 
     return SingleChildScrollView(

@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
@@ -11,12 +16,14 @@ import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_cont
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+
 class PlaceSuggestion {
   final String title;
   final String subtitle;
   final String description;
   final double latitude;
   final double longitude;
+  final String? placeId;
 
   PlaceSuggestion({
     required this.title,
@@ -24,7 +31,26 @@ class PlaceSuggestion {
     required this.description,
     required this.latitude,
     required this.longitude,
+    this.placeId,
   });
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'subtitle': subtitle,
+        'description': description,
+        'latitude': latitude,
+        'longitude': longitude,
+        if (placeId != null) 'placeId': placeId,
+      };
+
+  factory PlaceSuggestion.fromJson(Map<String, dynamic> json) => PlaceSuggestion(
+        title: (json['title'] ?? '').toString(),
+        subtitle: (json['subtitle'] ?? '').toString(),
+        description: (json['description'] ?? json['title'] ?? '').toString(),
+        latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
+        longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+        placeId: json['placeId']?.toString(),
+      );
 }
 
 class SafeZoneController extends GetxController with GetSingleTickerProviderStateMixin {
@@ -37,7 +63,14 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   final RxString searchQuery = ''.obs;
 
   final RxList<PlaceSuggestion> suggestions = <PlaceSuggestion>[].obs;
+  final RxList<PlaceSuggestion> recentPlaces = <PlaceSuggestion>[].obs;
   final RxBool isSearching = false.obs;
+  final RxBool isResolvingPinAddress = false.obs;
+  String _placesSessionToken = '';
+
+  final RxString groupSearchQuery = ''.obs;
+  final RxString memberSearchQuery = ''.obs;
+  static const String _recentPlacesKey = 'safe_zone_recent_places_v1';
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -114,7 +147,50 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
 
     loadSavedZones();
     loadMonitorTargets();
+    _loadRecentPlaces();
     prefillCurrentLocation();
+  }
+
+  String _ensureSessionToken() {
+    if (_placesSessionToken.isEmpty) {
+      final r = math.Random();
+      _placesSessionToken =
+          '${DateTime.now().millisecondsSinceEpoch}_${r.nextInt(999999)}';
+    }
+    return _placesSessionToken;
+  }
+
+  Future<void> _loadRecentPlaces() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_recentPlacesKey);
+      if (raw == null || raw.isEmpty) return;
+      final list = jsonDecode(raw) as List?;
+      if (list == null) return;
+      recentPlaces.assignAll(
+        list
+            .whereType<Map>()
+            .map((e) => PlaceSuggestion.fromJson(Map<String, dynamic>.from(e)))
+            .where((p) => p.title.isNotEmpty),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _saveRecentPlace(PlaceSuggestion place) async {
+    try {
+      final updated = [
+        place,
+        ...recentPlaces.where((p) =>
+            p.title.toLowerCase() != place.title.toLowerCase() ||
+            p.subtitle.toLowerCase() != place.subtitle.toLowerCase()),
+      ].take(5).toList();
+      recentPlaces.assignAll(updated);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _recentPlacesKey,
+        jsonEncode(updated.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {}
   }
 
   Future<void> prefillCurrentLocation({bool isGroup = false}) {
@@ -249,6 +325,91 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         .toList();
   }
 
+  int groupMemberCount(int groupId) => availableMembers
+      .where((m) => m.groupId == groupId || m.groupIds.contains(groupId))
+      .length;
+
+  List<SafeTargetGroupModel> get filteredGroups {
+    final q = groupSearchQuery.value.trim().toLowerCase();
+    if (q.isEmpty) return availableGroups;
+    return availableGroups
+        .where((g) => g.groupName.toLowerCase().contains(q))
+        .toList();
+  }
+
+  List<SafeTargetMemberModel> get filteredIndividualMembers {
+    final q = memberSearchQuery.value.trim().toLowerCase();
+    if (q.isEmpty) return availableMembers;
+    return availableMembers
+        .where((m) =>
+            m.name.toLowerCase().contains(q) ||
+            m.mobileNo.toLowerCase().contains(q))
+        .toList();
+  }
+
+  List<SafeTargetMemberModel> get filteredGroupMembers {
+    final members = membersForSelectedGroup;
+    final q = memberSearchQuery.value.trim().toLowerCase();
+    if (q.isEmpty) return members;
+    return members
+        .where((m) =>
+            m.name.toLowerCase().contains(q) ||
+            m.mobileNo.toLowerCase().contains(q))
+        .toList();
+  }
+
+  bool get isAllGroupMembersSelected {
+    final members = membersForSelectedGroup;
+    if (members.isEmpty) return false;
+    final cap = maxGroupSeats.value;
+    final targetCount = (cap != null && cap > 0 && members.length > cap)
+        ? cap
+        : members.length;
+    return selectedGroupMemberIds.length >= targetCount &&
+        selectedGroupMemberIds.isNotEmpty;
+  }
+
+  void toggleSelectAllGroupMembers() {
+    final members = membersForSelectedGroup;
+    if (members.isEmpty) return;
+    if (isAllGroupMembersSelected) {
+      selectedGroupMemberIds.clear();
+      return;
+    }
+    final allIds = members.map((m) => m.userId).toList();
+    final cap = maxGroupSeats.value;
+    if (cap != null && cap > 0 && allIds.length > cap) {
+      selectedGroupMemberIds.assignAll(allIds.take(cap).toList());
+      SafeFeedbackDialog.showError(
+        'Seat Limit Reached',
+        'Selected first $cap member(s) based on your current seat limit.',
+      );
+    } else {
+      selectedGroupMemberIds.assignAll(allIds);
+    }
+  }
+
+  void clearTargetSearch() {
+    groupSearchQuery.value = '';
+    memberSearchQuery.value = '';
+  }
+
+  void resetForNewZone() {
+    _hasManualLocation = false;
+    isPolygonMode.value = false;
+    polygonPoints.clear();
+    scheduleEnabled.value = true;
+    startTime.value = '09:00';
+    endTime.value = '18:00';
+    activeDays.assignAll([1, 2, 3, 4, 5]);
+    notificationTimerMinutes.value = 5;
+    individualRadiusIndex.value = 3;
+    groupRadiusIndex.value = 3;
+    clearTargetSearch();
+    suggestions.clear();
+    prefillCurrentLocation();
+  }
+
   void selectGroup(SafeTargetGroupModel group) {
     selectedGroupId.value = group.id;
     selectedGroup.value = group.groupName;
@@ -351,6 +512,9 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
     if (z.activeDays != null && z.activeDays!.isNotEmpty) {
       activeDays.assignAll(z.activeDays!);
+    }
+    if (notificationTimerOptions.contains(z.notificationTimerMinutes)) {
+      notificationTimerMinutes.value = z.notificationTimerMinutes;
     }
 
     updateMapZoom(isGroup: isGrp);
@@ -489,22 +653,83 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
       isSearching.value = true;
       List<PlaceSuggestion> parsed = [];
 
-      // 1. Primary: Backend proxy (Photon + Nominatim, immune to mobile IP blocks)
-      try {
-        final backendList = await SafeModuleRepo.searchPlaces(trimmed);
-        parsed = backendList
-            .map((item) => PlaceSuggestion(
-                  title: (item['title'] ?? '').toString(),
-                  subtitle: (item['subtitle'] ?? '').toString(),
-                  description: (item['description'] ?? item['title'] ?? '').toString(),
-                  latitude: (item['lat'] as num?)?.toDouble() ?? 0.0,
-                  longitude: (item['lng'] as num?)?.toDouble() ?? 0.0,
-                ))
-            .where((s) => s.latitude != 0.0 || s.longitude != 0.0)
-            .toList();
-      } catch (_) {}
+      // 1. Primary: Google Places API (New) Autocomplete (buildings, societies, offices, landmarks, areas, pincodes)
+      final apiKey = ConstRes.gMapApiKey.trim();
+      if (apiKey.isNotEmpty) {
+        try {
+          final center = selectedLocation.value;
+          final token = _ensureSessionToken();
+          final gRes = await _dio.post(
+            'https://places.googleapis.com/v1/places:autocomplete',
+            options: Options(
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Goog-Api-Key': apiKey,
+              },
+            ),
+            data: {
+              'input': trimmed,
+              'sessionToken': token,
+              'locationBias': {
+                'circle': {
+                  'center': {
+                    'latitude': center.latitude,
+                    'longitude': center.longitude,
+                  },
+                  'radius': 50000.0,
+                },
+              },
+            },
+          );
+          final data = gRes.data;
+          if (data is Map && data['suggestions'] is List) {
+            final preds = data['suggestions'] as List;
+            parsed = preds
+                .whereType<Map>()
+                .map((s) => s['placePrediction'])
+                .whereType<Map>()
+                .take(8)
+                .map((p) {
+              final fmt = p['structuredFormat'] as Map?;
+              final mainText =
+                  (fmt?['mainText']?['text'] ?? '').toString().trim();
+              final secText =
+                  (fmt?['secondaryText']?['text'] ?? '').toString().trim();
+              final fullText = (p['text']?['text'] ?? '').toString().trim();
+              final placeId = p['placeId']?.toString();
+              return PlaceSuggestion(
+                title: mainText.isNotEmpty ? mainText : fullText,
+                subtitle: secText,
+                description: fullText.isNotEmpty ? fullText : mainText,
+                latitude: 0.0,
+                longitude: 0.0,
+                placeId: placeId,
+              );
+            }).where((s) => s.title.isNotEmpty && (s.placeId?.isNotEmpty ?? false)).toList();
+          }
+        } catch (e) {
+          AppLog.d('Google Places API (New) fallback: $e');
+        }
+      }
 
-      // 2. Direct fallback: Photon
+      // 2. Fallback: Backend proxy (Photon + Nominatim, immune to mobile IP blocks)
+      if (parsed.isEmpty) {
+        try {
+          final backendList = await SafeModuleRepo.searchPlaces(trimmed);
+          parsed = backendList
+              .map((item) => PlaceSuggestion(
+                    title: (item['title'] ?? '').toString(),
+                    subtitle: (item['subtitle'] ?? '').toString(),
+                    description: (item['description'] ?? item['title'] ?? '').toString(),
+                    latitude: (item['lat'] as num?)?.toDouble() ?? 0.0,
+                    longitude: (item['lng'] as num?)?.toDouble() ?? 0.0,
+                  ))
+              .where((s) => s.latitude != 0.0 || s.longitude != 0.0)
+              .toList();
+        } catch (_) {}
+      }
+
+      // 3. Direct fallback: Photon
       if (parsed.isEmpty) {
         try {
           final photonRes = await _dio.get(
@@ -549,6 +774,42 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         } catch (_) {}
       }
 
+      // 4. Direct fallback: Nominatim (indexes buildings, residential complexes, and POIs)
+      if (parsed.isEmpty) {
+        try {
+          final nomRes = await _dio.get(
+            'https://nominatim.openstreetmap.org/search',
+            queryParameters: {
+              'q': trimmed,
+              'format': 'jsonv2',
+              'addressdetails': 1,
+              'namedetails': 1,
+              'limit': 8,
+            },
+          );
+          if (nomRes.data is List) {
+            parsed = (nomRes.data as List).whereType<Map>().map((item) {
+              final lat = double.tryParse((item['lat'] ?? '').toString()) ?? 0.0;
+              final lng = double.tryParse((item['lon'] ?? '').toString()) ?? 0.0;
+              final displayName = (item['display_name'] ?? '').toString().trim();
+              final itemName = (item['name'] ?? '').toString().trim();
+              final parts = displayName.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+              final title = itemName.isNotEmpty
+                  ? itemName
+                  : (parts.isNotEmpty ? parts.first : displayName);
+              final subtitle = parts.length > 1 ? parts.skip(1).take(3).join(', ') : '';
+              return PlaceSuggestion(
+                title: title,
+                subtitle: subtitle,
+                description: displayName.isNotEmpty ? displayName : title,
+                latitude: lat,
+                longitude: lng,
+              );
+            }).where((s) => s.latitude != 0.0 || s.longitude != 0.0).toList();
+          }
+        } catch (_) {}
+      }
+
       suggestions.value = parsed;
     } catch (e) {
       AppLog.d("Error fetching suggestions: $e");
@@ -557,20 +818,76 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     }
   }
 
-  void selectSuggestion(PlaceSuggestion suggestion, {bool? isGroup}) {
+  Future<void> selectSuggestion(PlaceSuggestion suggestion, {bool? isGroup}) async {
     _hasManualLocation = true;
     final targetIsGroup = isGroup ?? isGroupTab;
-    selectedLocation.value = LatLng(suggestion.latitude, suggestion.longitude);
 
-    final List<String> parts = suggestion.description.split(',');
-    if (parts.length > 1) {
-      final cleanText = "${parts[0].trim()}, ${parts[1].trim()}";
-      locationName.value = cleanText;
-      searchController.text = cleanText;
-    } else {
-      locationName.value = suggestion.description;
-      searchController.text = suggestion.description;
+    double lat = suggestion.latitude;
+    double lng = suggestion.longitude;
+    String resolvedTitle = suggestion.title;
+    String resolvedDesc = suggestion.description;
+
+    // Resolve exact lat/lng for Google Places API (New) items
+    if (suggestion.placeId != null &&
+        suggestion.placeId!.isNotEmpty &&
+        (lat == 0.0 && lng == 0.0)) {
+      final apiKey = ConstRes.gMapApiKey.trim();
+      if (apiKey.isNotEmpty) {
+        try {
+          isResolvingPinAddress.value = true;
+          final token = _ensureSessionToken();
+          final res = await _dio.get(
+            'https://places.googleapis.com/v1/places/${suggestion.placeId}',
+            options: Options(
+              headers: {
+                'X-Goog-Api-Key': apiKey,
+                'X-Goog-FieldMask': 'id,displayName,formattedAddress,location',
+              },
+            ),
+            queryParameters: {'sessionToken': token},
+          );
+          _placesSessionToken = '';
+          final result = res.data is Map ? res.data as Map : null;
+          final loc = result?['location'] as Map?;
+          if (loc != null) {
+            lat = (loc['latitude'] as num?)?.toDouble() ?? lat;
+            lng = (loc['longitude'] as num?)?.toDouble() ?? lng;
+          }
+          final name = result?['displayName']?['text']?.toString().trim();
+          if (name != null && name.isNotEmpty) {
+            resolvedTitle = name;
+          }
+        } catch (e) {
+          AppLog.d('Place details (New) error: $e');
+        } finally {
+          isResolvingPinAddress.value = false;
+        }
+      }
     }
+
+    if (lat == 0.0 && lng == 0.0) return;
+
+    selectedLocation.value = LatLng(lat, lng);
+
+    final List<String> parts = resolvedDesc.split(',');
+    final cleanText = parts.length > 1
+        ? "${parts[0].trim()}, ${parts[1].trim()}"
+        : resolvedTitle;
+    locationName.value = cleanText;
+    _suppressSearchListener = true;
+    searchController.text = cleanText;
+    _suppressSearchListener = false;
+
+    await _saveRecentPlace(
+      PlaceSuggestion(
+        title: resolvedTitle,
+        subtitle: suggestion.subtitle,
+        description: resolvedDesc,
+        latitude: lat,
+        longitude: lng,
+        placeId: suggestion.placeId,
+      ),
+    );
 
     suggestions.clear();
     updateMapZoom(isGroup: targetIsGroup);
@@ -699,6 +1016,28 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
         _suppressSearchListener = false;
       }
     } catch (_) {}
+  }
+
+  /// Updates the circle center from a Rapido-style map pan (`onCameraIdle`) and resolves its address.
+  Future<void> updateCenterFromCamera(LatLng center) async {
+    _hasManualLocation = true;
+    selectedLocation.value = center;
+    try {
+      isResolvingPinAddress.value = true;
+      final address = await resolveSafeAddressFromLatLng(
+        center.latitude,
+        center.longitude,
+      );
+      if (address.trim().isNotEmpty) {
+        locationName.value = address;
+        _suppressSearchListener = true;
+        searchController.text = address;
+        _suppressSearchListener = false;
+      }
+    } catch (_) {
+    } finally {
+      isResolvingPinAddress.value = false;
+    }
   }
 
   void zoomIn({required bool isGroup}) {

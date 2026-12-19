@@ -124,6 +124,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       DateUtils.dateOnly(DateTime.now()).obs;
 
   final RxBool _isScheduleMode = false.obs;
+  final RxBool _isCustomPreset = false.obs;
   final Rx<DateTime> _startDate =
       DateUtils.dateOnly(DateTime.now()).obs;
   final Rx<DateTime> _endDate =
@@ -204,6 +205,72 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
     } else {
       _selectedOptionIndex.value = index;
     }
+  }
+
+  void _resetForm() {
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+
+    _questionController.text = 'Will you be available today?';
+    _questionError.value = null;
+    _optionsError.value = null;
+
+    for (final option in _options) {
+      option.controller.removeListener(_onOptionChanged);
+      option.controller.dispose();
+    }
+    final defaults = [
+      AttendanceOptionItem(index: 1, text: 'Present'),
+      AttendanceOptionItem(index: 2, text: 'Absent'),
+    ];
+    for (final option in defaults) {
+      option.controller.addListener(_onOptionChanged);
+    }
+    _options.assignAll(defaults);
+    _selectedOptionIndex.value = 0;
+
+    _isScheduleMode.value = false;
+    _isCustomPreset.value = false;
+    _startDate.value = today;
+    _endDate.value = today.add(const Duration(days: 6));
+    _startTime.value = TimeOfDay(hour: now.hour, minute: now.minute);
+    final oneHourLater = now.add(const Duration(hours: 1));
+    _endTime.value = oneHourLater.day == now.day
+        ? TimeOfDay(hour: oneHourLater.hour, minute: oneHourLater.minute)
+        : const TimeOfDay(hour: 23, minute: 59);
+    _activeDays.assignAll(const [0, 1, 2, 3, 4, 5, 6]);
+
+    _safeZoneEnabled.value = false;
+    _allowVoteChange.value = true;
+  }
+
+  String _formatOpenDuration() {
+    final startMin = _startTime.value.hour * 60 + _startTime.value.minute;
+    final endMin = _endTime.value.hour * 60 + _endTime.value.minute;
+    final diff = endMin - startMin;
+    if (diff <= 0) return 'Invalid time range';
+    final hours = diff ~/ 60;
+    final mins = diff % 60;
+    if (hours > 0 && mins > 0) {
+      return 'Open for $hours ${hours == 1 ? 'hr' : 'hrs'} $mins min';
+    }
+    if (hours > 0) {
+      return 'Open for $hours ${hours == 1 ? 'hour' : 'hours'}';
+    }
+    return 'Open for $mins min';
+  }
+
+  String _bottomSummaryText(BuildContext context) {
+    final timeRange =
+        '${_startTime.value.format(context)} – ${_endTime.value.format(context)}';
+    final count = _options.length;
+    final optLabel = '$count ${count == 1 ? 'option' : 'options'}';
+    if (!_isScheduleMode.value) {
+      return 'Today · $timeRange · $optLabel';
+    }
+    final dateRange =
+        '${DateFormat('dd MMM').format(_startDate.value)} – ${DateFormat('dd MMM').format(_endDate.value)}';
+    return '$dateRange · $timeRange · $optLabel';
   }
 
   void _onOptionChanged() {
@@ -706,6 +773,33 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
                       Semantics(
                         button: true,
+                        label: 'Reset attendance form',
+                        child: Tooltip(
+                          message: 'Reset',
+                          child: InkWell(
+                            onTap: _resetForm,
+                            borderRadius: BorderRadius.circular(
+                              AttendanceTokens.radiusPill,
+                            ),
+                            child: Container(
+                              width: 38.w,
+                              height: 38.w,
+                              decoration: const BoxDecoration(
+                                color: AttendanceTokens.primarySoft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.replay_rounded,
+                                color: AttendanceTokens.primary,
+                                size: 18.sp,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Semantics(
+                        button: true,
                         label: 'Close attendance sheet',
                         child: Tooltip(
                           message: 'Close',
@@ -715,8 +809,8 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                               AttendanceTokens.radiusPill,
                             ),
                             child: Container(
-                              width: 40.w,
-                              height: 40.w,
+                              width: 38.w,
+                              height: 38.w,
                               decoration: const BoxDecoration(
                                 color: AttendanceTokens.background,
                                 shape: BoxShape.circle,
@@ -724,7 +818,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                               child: Icon(
                                 Icons.close_rounded,
                                 color: AttendanceTokens.textPrimary,
-                                size: 20.sp,
+                                size: 19.sp,
                               ),
                             ),
                           ),
@@ -930,20 +1024,22 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
           Flexible(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(
+              padding: EdgeInsets.fromLTRB(
                 AttendanceTokens.screenPadding,
+                16.h,
+                AttendanceTokens.screenPadding,
+                20.h,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildQuestionSection(),
                   SizedBox(height: AttendanceTokens.cardGap),
-                  _buildPollSection(),
-                  SizedBox(height: AttendanceTokens.cardGap),
                   _buildScheduleSection(),
                   SizedBox(height: AttendanceTokens.cardGap),
+                  _buildPollSection(),
+                  SizedBox(height: AttendanceTokens.cardGap),
                   _buildSettingsCard(),
-                  SizedBox(height: 8.h),
                 ],
               ),
             ),
@@ -966,52 +1062,115 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                   AttendanceTokens.screenPadding,
                   12.h,
                   AttendanceTokens.screenPadding,
-                  14.h,
+                  16.h,
                 ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 52.h,
-                  child: Obx(
-                        () => ElevatedButton(
-                      onPressed: _isSubmitting.value ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AttendanceTokens.primary,
-                        disabledBackgroundColor: AttendanceTokens.primary
-                            .withValues(alpha: 0.6),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            AttendanceTokens.radiusButton,
-                          ),
-                        ),
-                      ),
-                      child: _isSubmitting.value
-                          ? SizedBox(
-                        width: 22.w,
-                        height: 22.w,
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: AttendanceTokens.surface,
-                        ),
-                      )
-                          : Text(
-                        _isScheduleMode.value
-                            ? 'Create schedule'
-                            : appL10n.attendance_createTitle,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Obx(
+                      () => Text(
+                        _bottomSummaryText(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AttendanceTokens.textStyle(
-                          size: 16,
-                          weight: FontWeight.w700,
-                          color: AttendanceTokens.surface,
+                          size: 11.5,
+                          weight: FontWeight.w500,
+                          color: AttendanceTokens.textSecondary,
                         ),
                       ),
                     ),
-                  ),
+                    SizedBox(height: 10.h),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52.h,
+                      child: Obx(
+                        () => ElevatedButton(
+                          onPressed: _isSubmitting.value ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AttendanceTokens.primary,
+                            disabledBackgroundColor:
+                                AttendanceTokens.primary.withValues(alpha: 0.6),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AttendanceTokens.radiusButton,
+                              ),
+                            ),
+                          ),
+                          child: _isSubmitting.value
+                              ? SizedBox(
+                                  width: 22.w,
+                                  height: 22.w,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AttendanceTokens.surface,
+                                  ),
+                                )
+                              : Text(
+                                  _isScheduleMode.value
+                                      ? 'Create schedule'
+                                      : appL10n.attendance_createTitle,
+                                  style: AttendanceTokens.textStyle(
+                                    size: 16,
+                                    weight: FontWeight.w700,
+                                    color: AttendanceTokens.surface,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _sectionHeader({
+    required int step,
+    required String title,
+    Widget? trailing,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 22.w,
+          height: 22.w,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AttendanceTokens.primary,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            '$step',
+            style: AttendanceTokens.textStyle(
+              size: 11.5,
+              weight: FontWeight.w700,
+              color: AttendanceTokens.surface,
+            ),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AttendanceTokens.textStyle(
+              size: 14.5,
+              weight: FontWeight.w700,
+              color: AttendanceTokens.textPrimary,
+            ),
+          ),
+        ),
+        if (trailing != null) ...[
+          SizedBox(width: 8.w),
+          trailing,
+        ],
+      ],
     );
   }
 
@@ -1040,33 +1199,23 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  appL10n.attendance_questionLabel,
-                  style: AttendanceTokens.textStyle(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: AttendanceTokens.textSecondary,
-                  ),
+          _sectionHeader(
+            step: 1,
+            title: appL10n.attendance_questionLabel,
+            trailing: Obx(
+              () => Text(
+                '${_questionLength.value}/$_maxQuestionLength',
+                style: AttendanceTokens.textStyle(
+                  size: 11,
+                  weight: FontWeight.w500,
+                  color: _questionLength.value >= _maxQuestionLength
+                      ? AttendanceTokens.danger
+                      : AttendanceTokens.textSecondary,
                 ),
               ),
-              Obx(
-                    () => Text(
-                  '${_questionLength.value}/$_maxQuestionLength',
-                  style: AttendanceTokens.textStyle(
-                    size: 11,
-                    weight: FontWeight.w500,
-                    color: _questionLength.value >= _maxQuestionLength
-                        ? AttendanceTokens.danger
-                        : AttendanceTokens.textSecondary,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-          SizedBox(height: 6.h),
+          SizedBox(height: 12.h),
           Obx(
                 () {
               final hasError = _questionError.value != null;
@@ -1197,29 +1346,19 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Answer options',
-                  style: AttendanceTokens.textStyle(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: AttendanceTokens.textPrimary,
-                  ),
-                ),
+          _sectionHeader(
+            step: 3,
+            title: 'Answer options',
+            trailing: Text(
+              'Tap "Selfie" to require a photo',
+              style: AttendanceTokens.textStyle(
+                size: 11,
+                weight: FontWeight.w500,
+                color: AttendanceTokens.textSecondary,
               ),
-              Text(
-                'Tap dot for selfie check',
-                style: AttendanceTokens.textStyle(
-                  size: 11.5,
-                  weight: FontWeight.w500,
-                  color: AttendanceTokens.textSecondary,
-                ),
-              ),
-            ],
+            ),
           ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 12.h),
           Obx(
                 () => Column(
               children: _options.asMap().entries.map((entry) {
@@ -1262,7 +1401,7 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                     : AttendanceTokens.primary);
 
                 return Container(
-                  margin: EdgeInsets.only(bottom: 8.h),
+                  margin: EdgeInsets.only(bottom: 10.h),
                   constraints: BoxConstraints(minHeight: 48.h),
                   padding: EdgeInsets.symmetric(
                     horizontal: 12.w,
@@ -1280,6 +1419,13 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                   ),
                   child: Row(
                     children: [
+                      Icon(
+                        Icons.drag_indicator_rounded,
+                        size: 16.sp,
+                        color: AttendanceTokens.textSecondary
+                            .withValues(alpha: 0.45),
+                      ),
+                      SizedBox(width: 4.w),
                       Semantics(
                         button: true,
                         selected: isSelected,
@@ -1325,42 +1471,55 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                           ),
                         ),
                       ),
-                      if (isSelected) ...[
-                        GestureDetector(
-                          onTap: () => _toggleOption(index),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 4.h,
+                      GestureDetector(
+                        onTap: () => _toggleOption(index),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 4.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AttendanceTokens.surface,
+                            borderRadius: BorderRadius.circular(
+                              AttendanceTokens.radiusPill,
                             ),
-                            decoration: BoxDecoration(
-                              color: AttendanceTokens.successSoft,
-                              borderRadius: BorderRadius.circular(
-                                AttendanceTokens.radiusPill,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.photo_camera_outlined,
-                                  size: 12.sp,
-                                  color: AttendanceTokens.successText,
-                                ),
-                                SizedBox(width: 4.w),
-                                Text(
-                                  'Selfie',
-                                  style: AttendanceTokens.textStyle(
-                                    size: 11,
-                                    weight: FontWeight.w600,
-                                    color: AttendanceTokens.successText,
-                                  ),
-                                ),
-                              ],
+                            border: Border.all(
+                              color: isSelected
+                                  ? AttendanceTokens.success
+                                      .withValues(alpha: 0.35)
+                                  : AttendanceTokens.border,
+                              width: 1,
                             ),
                           ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6.w,
+                                height: 6.w,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isSelected
+                                      ? AttendanceTokens.success
+                                      : AttendanceTokens.textSecondary
+                                          .withValues(alpha: 0.5),
+                                ),
+                              ),
+                              SizedBox(width: 4.w),
+                              Text(
+                                isSelected ? 'Selfie on' : 'Selfie off',
+                                style: AttendanceTokens.textStyle(
+                                  size: 10.5,
+                                  weight: FontWeight.w600,
+                                  color: isSelected
+                                      ? AttendanceTokens.successText
+                                      : AttendanceTokens.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                       if (_options.length > 2) ...[
                         SizedBox(width: 6.w),
                         Semantics(
@@ -1467,9 +1626,11 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
 
         final int selectedPreset = !isSchedule
             ? 0
-            : (_endDate.value.difference(_startDate.value).inDays >= 28
-            ? 2
-            : 1);
+            : _isCustomPreset.value
+                ? 3
+                : (_endDate.value.difference(_startDate.value).inDays >= 28
+                    ? 2
+                    : 1);
 
         const days = [
           MapEntry(1, ('M', 'Monday')),
@@ -1485,40 +1646,43 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Schedule',
-                style: AttendanceTokens.textStyle(
-                  size: 14,
-                  weight: FontWeight.w700,
-                  color: AttendanceTokens.textPrimary,
-                ),
+              _sectionHeader(
+                step: 2,
+                title: 'Schedule',
               ),
-              SizedBox(height: 10.h),
+              SizedBox(height: 12.h),
               SegmentedPill(
-                labels: const ['Today', '7 days', '1 month'],
+                labels: const ['Today', '7 days', '1 month', 'Custom'],
                 selectedIndex: selectedPreset,
+                selectedTextColor: AttendanceTokens.primary,
                 onSelected: (index) {
                   if (index == 0) {
                     _isScheduleMode.value = false;
+                    _isCustomPreset.value = false;
                   } else if (index == 1) {
                     _isScheduleMode.value = true;
+                    _isCustomPreset.value = false;
                     _startDate.value = today;
                     _endDate.value =
                         today.add(const Duration(days: 6));
-                  } else {
+                  } else if (index == 2) {
                     _isScheduleMode.value = true;
+                    _isCustomPreset.value = false;
                     _startDate.value = today;
                     _endDate.value =
                         today.add(const Duration(days: 29));
+                  } else {
+                    _isScheduleMode.value = true;
+                    _isCustomPreset.value = true;
                   }
                 },
               ),
-              SizedBox(height: 12.h),
+              SizedBox(height: 14.h),
               Row(
                 children: [
                   Expanded(
                     child: PickerTile(
-                      label: 'Start time',
+                      label: 'Start',
                       value: _startTime.value.format(context),
                       onTap: () async {
                         final picked = await showTimePicker(
@@ -1532,10 +1696,17 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                       },
                     ),
                   ),
-                  SizedBox(width: 10.w),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16.sp,
+                      color: AttendanceTokens.textSecondary,
+                    ),
+                  ),
                   Expanded(
                     child: PickerTile(
-                      label: 'End time',
+                      label: 'End',
                       value: _endTime.value.format(context),
                       onTap: () async {
                         final picked = await showTimePicker(
@@ -1547,6 +1718,25 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
                           _endTime.value = picked;
                         }
                       },
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 12.h),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 14.sp,
+                    color: AttendanceTokens.primary,
+                  ),
+                  SizedBox(width: 5.w),
+                  Text(
+                    _formatOpenDuration(),
+                    style: AttendanceTokens.textStyle(
+                      size: 11.5,
+                      weight: FontWeight.w600,
+                      color: AttendanceTokens.primary,
                     ),
                   ),
                 ],
@@ -1787,6 +1977,11 @@ class _AttendanceSheetState extends State<AttendanceSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _sectionHeader(
+            step: 4,
+            title: 'Settings',
+          ),
+          SizedBox(height: 12.h),
           Obx(
                 () {
               final enabled = _safeZoneEnabled.value;

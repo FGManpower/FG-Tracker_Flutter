@@ -86,6 +86,11 @@ class TrackController extends GetxController {
   final RxSet<Marker> markers = <Marker>{}.obs;
   final RxSet<Circle> circles = <Circle>{}.obs;
   final RxSet<Polyline> polylines = <Polyline>{}.obs;
+  final RxString focusedMemberId = "".obs;
+  bool _hasUserInteractedWithMap = false;
+  bool _hasDoneInitialCameraCenter = false;
+  bool _isProgrammaticCameraMove = false;
+  bool _isFetchingInitialLocation = false;
   final Map<String, BitmapDescriptor> _markerIconCache = {};
   final Map<String, String> _addressCache = {};
   final Map<String, GeocodedAddressResult> _detailedAddressCache = {};
@@ -1333,11 +1338,15 @@ class TrackController extends GetxController {
         groupModeUsers.assignAll(groupUsers);
         await _resolveGroupMembersAddresses();
         await updateMapMarkersAndCircle();
-        fitAllMembers();
-        // Secondary fit to ensure Google Map camera catches up after rendering markers
-        Future.delayed(const Duration(milliseconds: 350), () {
+        if (focusedMemberId.value.isEmpty && !_hasUserInteractedWithMap) {
           fitAllMembers();
-        });
+          // Secondary fit to ensure Google Map camera catches up after rendering markers
+          Future.delayed(const Duration(milliseconds: 350), () {
+            if (focusedMemberId.value.isEmpty && !_hasUserInteractedWithMap) {
+              fitAllMembers();
+            }
+          });
+        }
       }
     } catch (e) {
       AppLog.d("Error in fetchGroupLocationData: $e");
@@ -1681,57 +1690,66 @@ class TrackController extends GetxController {
       );
     }
 
-    // Keep user's own location centered right in front of them
-    if (mapController != null) {
+    // Only center on user's own location once on initial load if user hasn't focused a member or moved the map
+    if (mapController != null &&
+        !_hasDoneInitialCameraCenter &&
+        focusedMemberId.value.isEmpty &&
+        !_hasUserInteractedWithMap) {
+      _hasDoneInitialCameraCenter = true;
       recenterMap(zoom: 16.0);
     }
 
     _refreshMembersAndMap();
 
-    // If first time valid coordinates are set, request live members from users-within-radius API
-    if (firstValidCoords) {
+    // If first time valid coordinates are set (and not already inside initial fetch), request live members
+    if (firstValidCoords && !_isFetchingInitialLocation) {
       getUsersWithinRadius();
     }
   }
 
   Future<void> getCurrentLocationAndFetchUsers() async {
-    // 1. Fast check from LocationService
-    final loc = LocationService.instance.currentPosition;
-    if (loc != null && loc.latitude != null && loc.longitude != null) {
-      _updateUserLocation(loc.latitude!, loc.longitude!);
-    } else {
-      // 2. Fast check: last known position from GPS cache
+    _isFetchingInitialLocation = true;
+    try {
+      // 1. Fast check from LocationService
+      final loc = LocationService.instance.currentPosition;
+      if (loc != null && loc.latitude != null && loc.longitude != null) {
+        _updateUserLocation(loc.latitude!, loc.longitude!);
+      } else {
+        // 2. Fast check: last known position from GPS cache
+        try {
+          final lastPos = await Geolocator.getLastKnownPosition();
+          if (lastPos != null &&
+              (currentLat.value == 0.0 || currentLong.value == 0.0)) {
+            _updateUserLocation(lastPos.latitude, lastPos.longitude);
+          }
+        } catch (_) {}
+      }
+
+      // 3. Request high accuracy fresh position
       try {
-        final lastPos = await Geolocator.getLastKnownPosition();
-        if (lastPos != null &&
-            (currentLat.value == 0.0 || currentLong.value == 0.0)) {
-          _updateUserLocation(lastPos.latitude, lastPos.longitude);
+        bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (serviceEnabled) {
+          LocationPermission permission = await Geolocator.checkPermission();
+          if (permission == LocationPermission.denied) {
+            permission = await Geolocator.requestPermission();
+          }
+          if (permission == LocationPermission.always ||
+              permission == LocationPermission.whileInUse) {
+            Position pos = await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+              ),
+            );
+            _updateUserLocation(pos.latitude, pos.longitude);
+          }
         }
       } catch (_) {}
+
+      // 4. Fetch users within radius API strictly
+      await getUsersWithinRadius();
+    } finally {
+      _isFetchingInitialLocation = false;
     }
-
-    // 3. Request high accuracy fresh position
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (serviceEnabled) {
-        LocationPermission permission = await Geolocator.checkPermission();
-        if (permission == LocationPermission.denied) {
-          permission = await Geolocator.requestPermission();
-        }
-        if (permission == LocationPermission.always ||
-            permission == LocationPermission.whileInUse) {
-          Position pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.high,
-            ),
-          );
-          _updateUserLocation(pos.latitude, pos.longitude);
-        }
-      }
-    } catch (_) {}
-
-    // 4. Fetch users within radius API strictly
-    await getUsersWithinRadius();
   }
 
   void _startPositionListening() {
@@ -1931,11 +1949,16 @@ class TrackController extends GetxController {
         }
       }
       _refreshMembersAndMap();
-      if (!isGroupMode.value) {
-        final double radiusKm = double.tryParse(selectedRadius.value) ?? 1.0;
-        _zoomForRadius(radiusKm);
-      } else {
-        fitAllMembers();
+      if (!_hasDoneInitialCameraCenter &&
+          focusedMemberId.value.isEmpty &&
+          !_hasUserInteractedWithMap) {
+        _hasDoneInitialCameraCenter = true;
+        if (!isGroupMode.value) {
+          final double radiusKm = double.tryParse(selectedRadius.value) ?? 1.0;
+          _zoomForRadius(radiusKm);
+        } else {
+          fitAllMembers();
+        }
       }
     } on SocketException {
       responseError.value =
@@ -2269,6 +2292,8 @@ class TrackController extends GetxController {
     }
 
     for (var cluster in coordClusters) {
+      cluster.sort((a, b) =>
+          (a.userId?.toString() ?? '').compareTo(b.userId?.toString() ?? ''));
       final int clusterSize = cluster.length;
 
       for (int i = 0; i < clusterSize; i++) {
@@ -2359,7 +2384,10 @@ class TrackController extends GetxController {
             position: LatLng(markerLat, markerLng),
             icon: customIcon,
             onTap: () {
-              mapController?.animateCamera(
+              focusedMemberId.value = u.userId?.toString() ?? "";
+              _hasUserInteractedWithMap = true;
+              _hasDoneInitialCameraCenter = true;
+              _animateCameraProgrammatically(
                 CameraUpdate.newCameraPosition(
                   CameraPosition(
                     target: LatLng(u.latitude!, u.longitude!),
@@ -2378,10 +2406,33 @@ class TrackController extends GetxController {
     markers.value = newMarkers;
   }
 
+  void _animateCameraProgrammatically(CameraUpdate update) {
+    if (mapController == null) return;
+    _isProgrammaticCameraMove = true;
+    mapController?.animateCamera(update);
+  }
+
+  void onCameraMoveStarted() {
+    if (!_isProgrammaticCameraMove) {
+      _hasUserInteractedWithMap = true;
+    }
+  }
+
+  void onCameraIdle() {
+    _isProgrammaticCameraMove = false;
+  }
+
   void onMapCreated(GoogleMapController controller) {
     mapController = controller;
-    final double radiusKm = double.tryParse(selectedRadius.value) ?? 1.0;
-    _zoomForRadius(radiusKm);
+    if (focusedMemberId.value.isNotEmpty) {
+      zoomToMember(focusedMemberId.value);
+      return;
+    }
+    if (!_hasDoneInitialCameraCenter && !_hasUserInteractedWithMap) {
+      _hasDoneInitialCameraCenter = true;
+      final double radiusKm = double.tryParse(selectedRadius.value) ?? 1.0;
+      _zoomForRadius(radiusKm);
+    }
   }
 
   String formatRadius(String radiusKmStr) {
@@ -2417,7 +2468,7 @@ class TrackController extends GetxController {
     final double lat = currentLat.value != 0.0 ? currentLat.value : 19.0760;
     final double lng = currentLong.value != 0.0 ? currentLong.value : 72.8777;
 
-    mapController?.animateCamera(
+    _animateCameraProgrammatically(
       CameraUpdate.newCameraPosition(
         CameraPosition(
           target: LatLng(lat, lng),
@@ -2453,7 +2504,7 @@ class TrackController extends GetxController {
     }
 
     if (points.length == 1) {
-      mapController?.animateCamera(
+      _animateCameraProgrammatically(
         CameraUpdate.newCameraPosition(
           CameraPosition(
             target: points.first,
@@ -2486,7 +2537,7 @@ class TrackController extends GetxController {
     }
 
     try {
-      mapController?.animateCamera(
+      _animateCameraProgrammatically(
         CameraUpdate.newLatLngBounds(
           LatLngBounds(
             southwest: LatLng(minLat, minLng),
@@ -2501,19 +2552,24 @@ class TrackController extends GetxController {
   }
 
   void zoomIn() {
-    mapController?.animateCamera(CameraUpdate.zoomIn());
+    _animateCameraProgrammatically(CameraUpdate.zoomIn());
   }
 
   void zoomOut() {
-    mapController?.animateCamera(CameraUpdate.zoomOut());
+    _animateCameraProgrammatically(CameraUpdate.zoomOut());
   }
 
-  void recenterMap({double? zoom}) {
+  void recenterMap({double? zoom, bool userInitiated = false}) {
+    if (userInitiated) {
+      focusedMemberId.value = "";
+      _hasUserInteractedWithMap = false;
+      _hasDoneInitialCameraCenter = true;
+    }
     final double lat = currentLat.value != 0.0 ? currentLat.value : 19.0760;
     final double lng = currentLong.value != 0.0 ? currentLong.value : 72.8777;
     final double radiusKm = double.tryParse(selectedRadius.value) ?? 1.0;
     final double targetZoom = zoom ?? calculateZoomForRadius(radiusKm);
-    mapController?.animateCamera(
+    _animateCameraProgrammatically(
       CameraUpdate.newCameraPosition(
         CameraPosition(
           target: LatLng(lat, lng),
@@ -2763,7 +2819,13 @@ class TrackController extends GetxController {
       return;
     }
 
-    mapController?.animateCamera(
+    if (uidStr.isNotEmpty) {
+      focusedMemberId.value = uidStr;
+    }
+    _hasUserInteractedWithMap = true;
+    _hasDoneInitialCameraCenter = true;
+
+    _animateCameraProgrammatically(
       CameraUpdate.newCameraPosition(
         CameraPosition(
           target: targetLatLng,

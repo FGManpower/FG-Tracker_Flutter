@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -62,7 +64,11 @@ class SafeRouteController extends GetxController
   final RxString memberPhone = "".obs;
   final RxnInt selectedTargetUserId = RxnInt();
   final RxString startLocation = "Chembur, Mumbai".obs;
-  final RxString destinationLocation = "Ghatkopar, Mumbai".obs;
+  final RxString destinationLocation = "".obs;
+  final RxBool hasDestination = false.obs;
+  final RxBool isPickingOnMap = false.obs;
+  final RxBool pickingEndOnMap = true.obs;
+  static String get _googlePlacesApiKey => ConstRes.gMapApiKey;
 
   final RxString selectedGroup = "Select Group".obs;
   final RxnInt selectedGroupId = RxnInt();
@@ -238,7 +244,107 @@ class SafeRouteController extends GetxController
     final trimmed = query.trim();
     if (trimmed.length < 2) return [];
     try {
-      // 1. Primary: Backend proxy (Photon + Nominatim)
+      // 1. Primary: Google Places Autocomplete (buildings, landmarks, apartments, areas, pincodes)
+      try {
+        final gpRes = await _dio.get(
+          'https://maps.googleapis.com/maps/api/place/autocomplete/json',
+          queryParameters: {
+            'input': trimmed,
+            'key': _googlePlacesApiKey,
+            'location': '${startLatLng.latitude},${startLatLng.longitude}',
+            'radius': 50000,
+          },
+        );
+        final gpData = gpRes.data;
+        if (gpData is Map && gpData['status'] == 'OK') {
+          final preds = (gpData['predictions'] as List?) ?? const [];
+          final parsed = <Map<String, dynamic>>[];
+          for (final p in preds.take(8)) {
+            if (p is! Map) continue;
+            final sf = p['structured_formatting'] as Map?;
+            final mainText =
+                (sf?['main_text'] ?? p['description'] ?? '').toString().trim();
+            final secondaryText =
+                (sf?['secondary_text'] ?? '').toString().trim();
+            final placeId = p['place_id']?.toString();
+            if (mainText.isEmpty || placeId == null) continue;
+            parsed.add({
+              'title': mainText,
+              'subtitle': secondaryText,
+              'name': (p['description'] ?? mainText).toString(),
+              'placeId': placeId,
+              'lat': 0.0,
+              'lng': 0.0,
+            });
+          }
+          if (parsed.isNotEmpty) return parsed;
+        } else if (gpData is Map && gpData['status'] != 'ZERO_RESULTS') {
+          AppLog.d(
+              'Google Places Autocomplete status=${gpData['status']} msg=${gpData['error_message']}');
+        }
+      } catch (e) {
+        AppLog.d('Google Places Autocomplete error: $e');
+      }
+
+      // 2. Secondary: Google Places Text Search (great for specific building/society/POI queries)
+      try {
+        final tsRes = await _dio.get(
+          'https://maps.googleapis.com/maps/api/place/textsearch/json',
+          queryParameters: {
+            'query': trimmed,
+            'key': _googlePlacesApiKey,
+            'location': '${startLatLng.latitude},${startLatLng.longitude}',
+            'radius': 50000,
+          },
+        );
+        final tsData = tsRes.data;
+        if (tsData is Map && tsData['status'] == 'OK') {
+          final resultsList = (tsData['results'] as List?) ?? const [];
+          final parsed = <Map<String, dynamic>>[];
+          for (final r in resultsList.take(8)) {
+            if (r is! Map) continue;
+            final loc = r['geometry']?['location'];
+            if (loc is! Map) continue;
+            final lat = (loc['lat'] as num?)?.toDouble() ?? 0.0;
+            final lng = (loc['lng'] as num?)?.toDouble() ?? 0.0;
+            if (lat == 0.0 && lng == 0.0) continue;
+            final name = (r['name'] ?? '').toString().trim();
+            final addr = (r['formatted_address'] ?? '').toString().trim();
+            if (name.isEmpty && addr.isEmpty) continue;
+            parsed.add({
+              'title': name.isNotEmpty ? name : addr,
+              'subtitle': addr,
+              'name': name.isNotEmpty ? '$name, $addr' : addr,
+              'lat': lat,
+              'lng': lng,
+            });
+          }
+          if (parsed.isNotEmpty) return parsed;
+        }
+      } catch (_) {}
+
+      // 3. Native Geocoder (building/address lookup via device platform geocoder)
+      try {
+        final locs = await locationFromAddress(trimmed)
+            .timeout(const Duration(seconds: 4));
+        if (locs.isNotEmpty) {
+          final parsed = <Map<String, dynamic>>[];
+          for (final loc in locs.take(5)) {
+            final addr =
+                await resolveSafeAddressFromLatLng(loc.latitude, loc.longitude);
+            parsed.add({
+              'title': trimmed,
+              'subtitle': addr,
+              'name': addr == 'Current Location' ? trimmed : '$trimmed, $addr',
+              'lat': loc.latitude,
+              'lng': loc.longitude,
+            });
+          }
+          if (parsed.isNotEmpty) return parsed;
+        }
+      } catch (_) {}
+
+      // 4. Secondary: Backend proxy (Photon + Nominatim)
       try {
         final backendList = await SafeModuleRepo.searchPlaces(trimmed);
         if (backendList.isNotEmpty) {
@@ -352,17 +458,142 @@ class SafeRouteController extends GetxController
     }
   }
 
+  Future<void> resolveAndSetPlace(
+    Map<String, dynamic> item, {
+    required bool isStart,
+  }) async {
+    double lat = (item['lat'] as num?)?.toDouble() ?? 0.0;
+    double lng = (item['lng'] as num?)?.toDouble() ?? 0.0;
+    String displayName = (item['title'] ?? item['name'] ?? '').toString().trim();
+    if (displayName.isEmpty) {
+      displayName = (item['name'] ?? '').toString().trim();
+    }
+
+    final placeId = item['placeId']?.toString();
+    if ((lat == 0.0 && lng == 0.0) && placeId != null && placeId.isNotEmpty) {
+      try {
+        final resp = await _dio.get(
+          'https://maps.googleapis.com/maps/api/place/details/json',
+          queryParameters: {
+            'place_id': placeId,
+            'fields': 'geometry,name,formatted_address',
+            'key': _googlePlacesApiKey,
+          },
+        );
+        final result = resp.data?['result'];
+        final loc = result?['geometry']?['location'];
+        if (loc is Map && loc['lat'] != null && loc['lng'] != null) {
+          lat = (loc['lat'] as num).toDouble();
+          lng = (loc['lng'] as num).toDouble();
+        }
+      } catch (e) {
+        AppLog.e('Place details error: $e');
+      }
+    }
+
+    if (lat == 0.0 && lng == 0.0) return;
+
+    if (isStart) {
+      await setStartPlace(displayName, lat, lng);
+    } else {
+      await setDestinationPlace(displayName, lat, lng);
+    }
+  }
+
+  Future<void> setPointFromMapTap(
+    LatLng point, {
+    required bool isStart,
+    bool isGroup = false,
+  }) async {
+    isPickingOnMap.value = false;
+    final addr = await resolveSafeAddressFromLatLng(
+      point.latitude,
+      point.longitude,
+    );
+    if (isStart) {
+      await setStartPlace(addr, point.latitude, point.longitude);
+    } else {
+      await setDestinationPlace(addr, point.latitude, point.longitude);
+    }
+    fitRouteBounds(isGroup: isGroup);
+  }
+
   Future<void> setStartPlace(String name, double lat, double lng) async {
     _hasManualStart = true;
     startLocation.value = name.split(',').take(2).join(', ').trim();
     startLatLngRx.value = LatLng(lat, lng);
-    await fetchAlternativeRoutes();
+    if (hasDestination.value) {
+      await fetchAlternativeRoutes();
+    } else {
+      routeRevision.value++;
+    }
   }
 
   Future<void> setDestinationPlace(String name, double lat, double lng) async {
+    hasDestination.value = true;
     destinationLocation.value = name.split(',').take(2).join(', ').trim();
     endLatLngRx.value = LatLng(lat, lng);
     await fetchAlternativeRoutes();
+  }
+
+  void resetForNewRoute() {
+    hasDestination.value = false;
+    destinationLocation.value = '';
+    customWaypoints.clear();
+    isPickingOnMap.value = false;
+    routeRevision.value++;
+  }
+
+  void applyEditingRoute(SafeRouteModel r) {
+    _hasManualStart = true;
+    final isGroup = r.targetType == 'group';
+    if (isGroup && r.groupId != null) {
+      selectedGroupId.value = r.groupId;
+      final matchedGroup =
+          availableGroups.firstWhereOrNull((g) => g.id == r.groupId);
+      if (matchedGroup != null) {
+        selectGroup(matchedGroup);
+      }
+    } else if (!isGroup && r.targetUserId != null) {
+      selectedTargetUserId.value = r.targetUserId;
+      final matchedMember =
+          availableMembers.firstWhereOrNull((m) => m.userId == r.targetUserId);
+      if (matchedMember != null) {
+        selectMember(matchedMember);
+      }
+    }
+
+    startLatLngRx.value = LatLng(r.originLat, r.originLng);
+    startLocation.value =
+        (r.originName ?? '').isNotEmpty ? r.originName! : 'Start Location';
+    endLatLngRx.value = LatLng(r.destinationLat, r.destinationLng);
+    destinationLocation.value = (r.destinationName ?? '').isNotEmpty
+        ? r.destinationName!
+        : 'Destination';
+    hasDestination.value = true;
+    if (r.routeMode.isNotEmpty) {
+      routeMode.value = r.routeMode;
+    }
+
+    final devIdx = deviationOptions
+        .indexWhere((d) => d.toInt() >= r.corridorRadiusMeters);
+    final resolvedIdx =
+        devIdx >= 0 ? devIdx : deviationOptions.length - 1;
+    if (isGroup) {
+      groupDeviationIndex.value = resolvedIdx;
+    } else {
+      individualDeviationIndex.value = resolvedIdx;
+    }
+
+    scheduleEnabled.value = r.scheduleEnabled;
+    if ((r.startTime ?? '').isNotEmpty) {
+      startTime.value = r.startTime!;
+    }
+    if ((r.endTime ?? '').isNotEmpty) {
+      endTime.value = r.endTime!;
+    }
+    notificationTimerMinutes.value = r.notificationTimerMinutes;
+    fetchAlternativeRoutes();
   }
 
   Future<void> useCurrentLocation({required bool isStart}) async {
@@ -906,6 +1137,11 @@ class SafeRouteController extends GetxController
     final map = isGroup ? groupMapController : individualMapController;
     if (isClosed || map == null) return;
 
+    if (!hasDestination.value) {
+      _safeAnimateCamera(map, CameraUpdate.newLatLngZoom(startLatLng, 14.2));
+      return;
+    }
+
     final points = polylineFor(selectedRouteId.value);
     if (points.isEmpty) {
       _safeAnimateCamera(map, CameraUpdate.newLatLngZoom(startLatLng, 12.5));
@@ -989,12 +1225,13 @@ class SafeRouteController extends GetxController
         infoWindow: InfoWindow(title: appL10n.safeRoute_start),
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
       ),
-      Marker(
-        markerId: const MarkerId('end'),
-        position: endLatLng,
-        infoWindow: InfoWindow(title: appL10n.safeRoute_end),
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-      ),
+      if (hasDestination.value)
+        Marker(
+          markerId: const MarkerId('end'),
+          position: endLatLng,
+          infoWindow: InfoWindow(title: appL10n.safeRoute_end),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        ),
     };
     if (routeMode.value == 'custom') {
       for (int i = 0; i < customWaypoints.length; i++) {
@@ -1012,12 +1249,35 @@ class SafeRouteController extends GetxController
   }
 
   Set<Polyline> get currentPolylines {
+    if (!hasDestination.value) return {};
     final id = selectedRouteId.value;
     return {
       Polyline(
         polylineId: PolylineId(id),
         points: polylineFor(id),
-        color: const Color(0xFF5A3EFE),
+        color: const Color(0xFF4F2BFF),
+        width: 5,
+      ),
+    };
+  }
+
+  Set<Polyline> corridorPolylinesFor(double deviationMeters) {
+    if (!hasDestination.value) return {};
+    final id = selectedRouteId.value;
+    final pts = polylineFor(id);
+    // Visual corridor halo width scaled cleanly between 18 and 44 px
+    final haloWidth = (18 + (deviationMeters / 5000) * 26).round().clamp(18, 44);
+    return {
+      Polyline(
+        polylineId: PolylineId('${id}_corridor'),
+        points: pts,
+        color: const Color(0xFF4F2BFF).withValues(alpha: 0.22),
+        width: haloWidth,
+      ),
+      Polyline(
+        polylineId: PolylineId(id),
+        points: pts,
+        color: const Color(0xFF4F2BFF),
         width: 5,
       ),
     };

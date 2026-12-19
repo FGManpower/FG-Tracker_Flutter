@@ -926,7 +926,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         Container(
           color: AppColors.primarySecondaryBackground,
           padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
-          child: BannerStepIndicator(currentStep: 2, isRenew: _isRenew),
+          child: BannerStepIndicator(currentStep: 3, isRenew: _isRenew),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -1658,7 +1658,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         Container(
           color: AppColors.primarySecondaryBackground,
           padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
-          child: BannerStepIndicator(currentStep: 3, isRenew: _isRenew),
+          child: BannerStepIndicator(currentStep: 4, isRenew: _isRenew),
         ),
         Expanded(
           child: SingleChildScrollView(

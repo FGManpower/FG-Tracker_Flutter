@@ -28,16 +28,29 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   bool _loading = true;
   bool _loadingPlans = false;
   String? _error;
-  String? _selectedTargetScope; // null = choose Global / State / City / Pincode first
+  String?
+      _selectedTargetScope; // null = choose Global / State / City / Pincode first
   List<BannerPlanModel> _plans = [];
   BannerPlanModel? _selectedPlan;
   BannerKycStatusResponse? _kycStatus;
   bool _showVerifiedToast = false;
 
+  String _pendingScope = 'city';
+  PageController? _planPageCtrl;
+  int _planPageIndex = 0;
+  int _planCurrentPage = 0;
+  static const int _kLoopMultiplier = 1000;
+
   @override
   void initState() {
     super.initState();
     _loadInitial();
+  }
+
+  @override
+  void dispose() {
+    _planPageCtrl?.dispose();
+    super.dispose();
   }
 
   Future<void> _loadInitial() async {
@@ -81,8 +94,17 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
         targetScope: scope,
       );
       if (mounted) {
+        _planPageCtrl?.dispose();
+        final initialRawPage =
+            plans.length > 1 ? plans.length * _kLoopMultiplier : 0;
+        _planPageCtrl = PageController(
+          viewportFraction: 0.78,
+          initialPage: initialRawPage,
+        );
         setState(() {
           _plans = plans;
+          _planCurrentPage = initialRawPage;
+          _planPageIndex = 0;
           if (plans.isNotEmpty) _selectedPlan = plans.first;
           _loadingPlans = false;
         });
@@ -159,138 +181,100 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
         Get.back();
       },
       child: Scaffold(
-      backgroundColor: AppColors.primarySecondaryBackground,
-      appBar: _buildAppBar(isRenew),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Container(
-              color: AppColors.primarySecondaryBackground,
-              padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
-              child: BannerStepIndicator(currentStep: 1, isRenew: isRenew),
-            ),
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: (_loading || _loadingPlans)
-                      ? _buildSkeleton()
-                      : _error != null
-                          ? _buildStatusView(
-                              icon: Icons.error_outline_rounded,
-                              message: _error!,
-                              buttonLabel: context.l10n.common_retry,
-                              onPressed: _loadPlans,
-                            )
-                          : (_kycStatus != null &&
-                                  !_kycStatus!.isVerified &&
-                                  widget.renewBanner == null)
-                              ? _buildUnverifiedView()
-                              : _selectedTargetScope == null
-                                  ? _buildScopeSelectorView()
-                                  : _plans.isEmpty
-                                      ? ListView(
-                                          padding: EdgeInsets.fromLTRB(
-                                              16.w, 10.h, 16.w, 12.h),
-                                          children: [
-                                            _buildSelectedScopeBanner(),
-                                            SizedBox(height: 36.h),
-                                            _buildStatusView(
-                                              icon: Icons.campaign_outlined,
-                                              message: context
-                                                  .l10n.banner_noPlansAvailable,
-                                              buttonLabel:
-                                                  context.l10n.track_refresh,
-                                              onPressed: _loadPlans,
-                                            ),
-                                          ],
-                                        )
-                                      : RefreshIndicator(
-                                          color: AppColors.primaryDarkblue,
-                                          onRefresh: _loadPlans,
-                                          child: ListView(
-                                            physics:
-                                                const AlwaysScrollableScrollPhysics(
-                                              parent: BouncingScrollPhysics(),
-                                            ),
+        backgroundColor: AppColors.primarySecondaryBackground,
+        appBar: _buildAppBar(isRenew),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Container(
+                color: AppColors.primarySecondaryBackground,
+                padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+                child: BannerStepIndicator(
+                  currentStep: _selectedTargetScope == null ? 1 : 2,
+                  isRenew: isRenew,
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: (_loading || _loadingPlans)
+                        ? _buildSkeleton()
+                        : _error != null
+                            ? _buildStatusView(
+                                icon: Icons.error_outline_rounded,
+                                message: _error!,
+                                buttonLabel: context.l10n.common_retry,
+                                onPressed: _loadPlans,
+                              )
+                            : (_kycStatus != null &&
+                                    !_kycStatus!.isVerified &&
+                                    widget.renewBanner == null)
+                                ? _buildUnverifiedView()
+                                : _selectedTargetScope == null
+                                    ? _buildScopeSelectorView()
+                                    : _plans.isEmpty
+                                        ? ListView(
                                             padding: EdgeInsets.fromLTRB(
                                                 16.w, 10.h, 16.w, 12.h),
                                             children: [
                                               _buildSelectedScopeBanner(),
-                                              SizedBox(height: 10.h),
-                                              _buildInfoRow(),
-                                              SizedBox(height: 10.h),
-                                              ..._plans.asMap().entries.map((e) {
-                                                final isLast =
-                                                    e.key == _plans.length - 1;
-                                                return Column(
-                                                  children: [
-                                                    _buildPlanCard(e.value),
-                                                    if (!isLast)
-                                                      SizedBox(height: 10.h),
-                                                  ],
-                                                );
-                                              }),
-                                              SizedBox(height: 8.h),
-                                              Text(
-                                                context.l10n
-                                                    .banner_pricesExcludeGst(
-                                                  _selectedPlan
-                                                          ?.pricing.gstPercent
-                                                          .toStringAsFixed(0) ??
-                                                      '18',
-                                                ),
-                                                style: TextStyle(
-                                                  fontSize: 12.sp,
-                                                  fontFamily:
-                                                      FontFamily.interRegular,
-                                                  color: AppColors
-                                                      .primarySecondaryElementText,
-                                                ),
+                                              SizedBox(height: 36.h),
+                                              _buildStatusView(
+                                                icon: Icons.campaign_outlined,
+                                                message: context.l10n
+                                                    .banner_noPlansAvailable,
+                                                buttonLabel:
+                                                    context.l10n.track_refresh,
+                                                onPressed: _loadPlans,
                                               ),
                                             ],
+                                          )
+                                        : RefreshIndicator(
+                                            color: AppColors.primaryDarkblue,
+                                            onRefresh: _loadPlans,
+                                            child: _buildPlansSwipeView(),
                                           ),
-                                        ),
+                  ),
                 ),
               ),
-            ),
-            if (_showVerifiedToast)
-              Padding(
-                padding: EdgeInsets.only(bottom: 8.h),
-                child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                  decoration: BoxDecoration(
-                    color: KycChatPalette.darkInk,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Text(
-                    context.l10n.banner_verifiedViaChat,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interSemiBold,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+              if (_showVerifiedToast)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: KycChatPalette.darkInk,
+                      borderRadius: BorderRadius.circular(20.r),
+                    ),
+                    child: Text(
+                      context.l10n.banner_verifiedViaChat,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            if (!_loading &&
-                _error == null &&
-                _kycStatus != null &&
-                !_kycStatus!.isVerified &&
-                widget.renewBanner == null)
-              _buildVerifyBottomBar()
-            else if (!_loading &&
-                !_loadingPlans &&
-                _error == null &&
-                _selectedTargetScope != null &&
-                _plans.isNotEmpty)
-              _buildStickyBottomBar(),
-          ],
+              if (!_loading &&
+                  _error == null &&
+                  _kycStatus != null &&
+                  !_kycStatus!.isVerified &&
+                  widget.renewBanner == null)
+                _buildVerifyBottomBar()
+              else if (!_loading &&
+                  !_loadingPlans &&
+                  _error == null &&
+                  _selectedTargetScope != null &&
+                  _plans.isNotEmpty)
+                _buildStickyBottomBar(),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -413,52 +397,6 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       ],
     );
   }
-  Widget _buildInfoRow() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            KycChatPalette.selectedPlanBg,
-            AppColors.authIconBgCircle.withValues(alpha: 0.65),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primaryDarkblue.withValues(alpha: 0.16),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 28.w,
-            height: 28.w,
-            decoration: BoxDecoration(
-              color: AppColors.primaryDarkblue.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 15.sp,
-              color: AppColors.primaryDarkblue,
-            ),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Text(
-              context.l10n.banner_longerPlansSaveMore,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontFamily: FontFamily.interSemiBold,
-                fontWeight: FontWeight.w600,
-                color: AppColors.authTextNavy,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   String _scopeTitle(String scope) {
     switch (scope) {
@@ -499,98 +437,889 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     }
   }
 
-  Widget _buildScopeSelectorView() {
-    const scopes = ['all', 'state', 'city', 'pincode'];
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
-      children: [
-        Text(
-          'Where do you want to show your ad?',
-          style: TextStyle(
-            fontSize: 16.sp,
-            fontFamily: FontFamily.interBold,
-            fontWeight: FontWeight.w700,
-            color: AppColors.authTextNavy,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          'Choose a target reach first to view its Day & Month-wise plans.',
-          style: TextStyle(
-            fontSize: 12.5.sp,
-            fontFamily: FontFamily.interRegular,
-            color: AppColors.primarySecondaryElementText,
-          ),
-        ),
-        SizedBox(height: 14.h),
-        ...scopes.map((scope) {
-          return Padding(
-            padding: EdgeInsets.only(bottom: 10.h),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14.r),
-              onTap: () => _loadPlansForScope(scope),
-              child: Container(
-                padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: AppColors.textbordercolor),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44.w,
-                      height: 44.w,
-                      decoration: BoxDecoration(
-                        color:
-                            ToggleThemeData.darkPurple.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Icon(
-                        _scopeIcon(scope),
-                        color: ToggleThemeData.darkPurple,
-                        size: 22.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _scopeTitle(scope),
-                            style: TextStyle(
-                              fontSize: 14.5.sp,
-                              fontFamily: FontFamily.interBold,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.authTextNavy,
-                            ),
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            _scopeSubtitle(scope),
-                            style: TextStyle(
-                              fontSize: 11.5.sp,
-                              fontFamily: FontFamily.interRegular,
-                              color: AppColors.primarySecondaryElementText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 16.sp,
-                      color: AppColors.primarySecondaryElementText,
-                    ),
-                  ],
+  String _scopeSlidesPill(String scope) {
+    switch (scope) {
+      case 'city':
+        return 'Slides 9–11';
+      case 'state':
+        return 'Slides 6–8';
+      case 'pincode':
+        return 'Slides 12–14';
+      default:
+        return 'Slides 1–5';
+    }
+  }
+
+  Widget _buildSwipeDots({
+    required int count,
+    required int activeIndex,
+    required Color activeColor,
+    required ValueChanged<int> onDotTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(count, (i) {
+          final isActive = i == activeIndex;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onDotTap(i),
+            child: SizedBox(
+              width: isActive ? 36 : 28,
+              height: 28,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  curve: const Cubic(0.2, 0.8, 0.2, 1),
+                  width: isActive ? 24 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: isActive ? activeColor : const Color(0xFFD6D2E6),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
             ),
           );
         }),
+      ),
+    );
+  }
+
+  String _scopeGridTitle(String scope) {
+    switch (scope) {
+      case 'state':
+        return 'State';
+      case 'city':
+        return 'City';
+      case 'pincode':
+        return 'Pincode';
+      default:
+        return 'Global';
+    }
+  }
+
+  String _scopeGridSubtitle(String scope) {
+    switch (scope) {
+      case 'state':
+        return 'Users in one state';
+      case 'city':
+        return 'Users in one city';
+      case 'pincode':
+        return 'Users in one area';
+      default:
+        return 'All app users';
+    }
+  }
+
+  String _scopeShortPrice(String scope) {
+    switch (scope) {
+      case 'state':
+        return '₹1,499';
+      case 'city':
+        return '₹799';
+      case 'pincode':
+        return '₹399';
+      default:
+        return '₹2,999';
+    }
+  }
+
+  ({Color accent, Color iconBg, Color cardBg, Color pillBg}) _scopeGridColors(
+      String scope) {
+    switch (scope) {
+      case 'state':
+        return (
+          accent: const Color(0xFF0E7490),
+          iconBg: const Color(0xFFE0F2FE),
+          cardBg: const Color(0xFFF0F9FF),
+          pillBg: const Color(0xFFE0F2FE),
+        );
+      case 'city':
+        return (
+          accent: const Color(0xFFB43C0A),
+          iconBg: const Color(0xFFB43C0A),
+          cardBg: const Color(0xFFFDF3EE),
+          pillBg: const Color(0xFFFBE6DA),
+        );
+      case 'pincode':
+        return (
+          accent: const Color(0xFFBE185D),
+          iconBg: const Color(0xFFFCE7F3),
+          cardBg: const Color(0xFFFDF2F8),
+          pillBg: const Color(0xFFFCE7F3),
+        );
+      default:
+        return (
+          accent: const Color(0xFF5338EE),
+          iconBg: const Color(0xFFEDE9FE),
+          cardBg: const Color(0xFFF5F3FF),
+          pillBg: const Color(0xFFEDE9FE),
+        );
+    }
+  }
+
+  Widget _buildScopeSelectorView() {
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+            children: [
+              Text(
+                'Choose target area',
+                style: TextStyle(
+                  fontSize: 17.sp,
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.authTextNavy,
+                ),
+              ),
+              SizedBox(height: 3.h),
+              Text(
+                'Pick who sees your banner. Smaller area = lower price.',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontFamily: FontFamily.interRegular,
+                  color: AppColors.primarySecondaryElementText,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _buildScopeGridCard('all')),
+                    SizedBox(width: 10.w),
+                    Expanded(child: _buildScopeGridCard('state')),
+                  ],
+                ),
+              ),
+              SizedBox(height: 10.h),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _buildScopeGridCard('city')),
+                    SizedBox(width: 10.w),
+                    Expanded(child: _buildScopeGridCard('pincode')),
+                  ],
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF7DC),
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: const Color(0xFFF6E39C)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.lightbulb_outline_rounded,
+                      size: 16.sp,
+                      color: const Color(0xFFB45309),
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        'Global shows to everyone. State, City and Pincode show only to users in that place.',
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          height: 1.35,
+                          fontFamily: FontFamily.interMedium,
+                          color: const Color(0xFF78350F),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.primaryBackground,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.authTextNavy.withValues(alpha: 0.08),
+                blurRadius: 14,
+                offset: const Offset(0, -4),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${_scopeGridTitle(_pendingScope)} · from',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            fontFamily: FontFamily.interMedium,
+                            color: AppColors.primarySecondaryElementText,
+                          ),
+                        ),
+                        SizedBox(height: 1.h),
+                        Text(
+                          '${_scopeShortPrice(_pendingScope)}+',
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontFamily: FontFamily.interBold,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.authTextNavy,
+                          ),
+                        ),
+                        Text(
+                          'incl. 18% GST',
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            fontFamily: FontFamily.interRegular,
+                            color: AppColors.primarySecondaryElementText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ToggleThemeData.darkPurple,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: EdgeInsets.symmetric(horizontal: 24.w),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24.r),
+                        ),
+                      ),
+                      onPressed: () => _loadPlansForScope(_pendingScope),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Next',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(width: 6.w),
+                          const Icon(Icons.arrow_forward_rounded, size: 17),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildScopeGridCard(String scope) {
+    final isSelected = _pendingScope == scope;
+    final palette = _scopeGridColors(scope);
+    final bool solidIconBox = isSelected || scope == 'city';
+
+    return GestureDetector(
+      onTap: () => setState(() => _pendingScope = scope),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.all(13.w),
+        decoration: BoxDecoration(
+          color: isSelected ? palette.cardBg : AppColors.white,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(
+            color: isSelected ? palette.accent : AppColors.textbordercolor,
+            width: isSelected ? 1.8 : 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? palette.accent.withValues(alpha: 0.12)
+                  : AppColors.authTextNavy.withValues(alpha: 0.03),
+              blurRadius: isSelected ? 12 : 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38.w,
+                  height: 38.w,
+                  decoration: BoxDecoration(
+                    color: solidIconBox ? palette.accent : palette.iconBg,
+                    borderRadius: BorderRadius.circular(11.r),
+                  ),
+                  child: Icon(
+                    _scopeIcon(scope),
+                    size: 20.sp,
+                    color: solidIconBox ? Colors.white : palette.accent,
+                  ),
+                ),
+                const Spacer(),
+                if (isSelected)
+                  Container(
+                    width: 22.w,
+                    height: 22.w,
+                    decoration: BoxDecoration(
+                      color: palette.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 14.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              _scopeGridTitle(scope),
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontFamily: FontFamily.interBold,
+                fontWeight: FontWeight.w700,
+                color: AppColors.authTextNavy,
+              ),
+            ),
+            SizedBox(height: 2.h),
+            Text(
+              _scopeGridSubtitle(scope),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontFamily: FontFamily.interRegular,
+                color: AppColors.primarySecondaryElementText,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+              decoration: BoxDecoration(
+                color: palette.pillBg,
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Text(
+                _scopeSlidesPill(scope),
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  fontFamily: FontFamily.interBold,
+                  fontWeight: FontWeight.w700,
+                  color: palette.accent,
+                ),
+              ),
+            ),
+            SizedBox(height: 10.h),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'from ',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: AppColors.primarySecondaryElementText,
+                      ),
+                    ),
+                    TextSpan(
+                      text: _scopeShortPrice(scope),
+                      style: TextStyle(
+                        fontSize: 15.5.sp,
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.authTextNavy,
+                      ),
+                    ),
+                    TextSpan(
+                      text: '/7 days',
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: AppColors.primarySecondaryElementText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const List<({Color main, Color dark})> _planCardPalettes = [
+    (main: Color(0xFF4F2BFF), dark: Color(0xFF2E1A9E)),
+    (main: Color(0xFF1D6FE0), dark: Color(0xFF14529E)),
+    (main: Color(0xFF12805C), dark: Color(0xFF0B5A40)),
+    (main: Color(0xFFC2410C), dark: Color(0xFF8A2D08)),
+    (main: Color(0xFFBE185D), dark: Color(0xFF831843)),
+  ];
+
+  ({Color main, Color dark}) _planPalette(int index) =>
+      _planCardPalettes[index % _planCardPalettes.length];
+
+  Widget _buildPlansSwipeView() {
+    final lowestPerDay = _plans.isNotEmpty
+        ? _plans
+            .map((pl) => pl.pricing.baseAmount / pl.durationDays)
+            .reduce((a, b) => a < b ? a : b)
+        : double.infinity;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 460;
+        final double targetViewport = isWide ? 0.58 : 0.72;
+        if (_planPageCtrl == null ||
+            (_planPageCtrl!.viewportFraction - targetViewport).abs() > 0.01) {
+          _planPageCtrl?.dispose();
+          final initialRaw = _plans.length > 1
+              ? _plans.length * _kLoopMultiplier + _planPageIndex
+              : 0;
+          _planCurrentPage = initialRaw;
+          _planPageCtrl = PageController(
+            viewportFraction: targetViewport,
+            initialPage: initialRaw,
+          );
+        }
+        final pageCtrl = _planPageCtrl!;
+        final safeIndex = _planPageIndex.clamp(0, _plans.length - 1);
+        final double availableCardHeight =
+            (constraints.maxHeight * 0.48).clamp(220.0, 275.0);
+
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: EdgeInsets.only(top: 4.h, bottom: 10.h),
+          child: ConstrainedBox(
+            constraints:
+                BoxConstraints(minHeight: constraints.maxHeight - 14.h),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: availableCardHeight + 16,
+                  child: ClipRect(
+                    child: PageView.builder(
+                      controller: pageCtrl,
+                      clipBehavior: Clip.none,
+                      itemCount: _plans.length > 1 ? null : _plans.length,
+                      onPageChanged: (rawIndex) {
+                        final idx = rawIndex % _plans.length;
+                        setState(() {
+                          _planCurrentPage = rawIndex;
+                          _planPageIndex = idx;
+                          _selectedPlan = _plans[idx];
+                        });
+                      },
+                      itemBuilder: (_, rawIndex) {
+                        final index = rawIndex % _plans.length;
+                        final plan = _plans[index];
+                        final cardTheme = _planPalette(index);
+                        final isActive = rawIndex == _planCurrentPage;
+                        final perDay =
+                            plan.pricing.baseAmount / plan.durationDays;
+                        final isBestValue =
+                            (perDay - lowestPerDay).abs() < 0.01;
+                        return AnimatedBuilder(
+                          animation: pageCtrl,
+                          builder: (context, child) {
+                            double page = _planCurrentPage.toDouble();
+                            if (pageCtrl.hasClients &&
+                                pageCtrl.position.haveDimensions) {
+                              page = pageCtrl.page ?? page;
+                            }
+                            final distance =
+                                (page - rawIndex).abs().clamp(0.0, 1.0);
+                            final progress =
+                                Curves.easeOut.transform(1.0 - distance);
+                            final scale = 0.90 + (0.10 * progress);
+                            final opacity = 0.55 + (0.45 * progress);
+                            return Transform.scale(
+                              scale: scale,
+                              alignment: Alignment.center,
+                              child: Opacity(opacity: opacity, child: child),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(7, 2, 7, 14),
+                            child: _buildSwipePlanCard(
+                              plan: plan,
+                              theme: cardTheme,
+                              isActive: isActive,
+                              isBestValue: isBestValue,
+                              onTap: () {
+                                setState(() {
+                                  _planCurrentPage = rawIndex;
+                                  _planPageIndex = index;
+                                  _selectedPlan = plan;
+                                });
+                                if (!isActive && pageCtrl.hasClients) {
+                                  pageCtrl.animateToPage(
+                                    rawIndex,
+                                    duration: const Duration(milliseconds: 550),
+                                    curve: const Cubic(0.2, 0.8, 0.2, 1),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                _buildSwipeDots(
+                  count: _plans.length,
+                  activeIndex: safeIndex,
+                  activeColor: _planPalette(safeIndex).main,
+                  onDotTap: (i) {
+                    final targetRaw = _plans.length > 1
+                        ? _planCurrentPage -
+                            (_planCurrentPage % _plans.length) +
+                            i
+                        : i;
+                    setState(() {
+                      _planCurrentPage = targetRaw;
+                      _planPageIndex = i;
+                      _selectedPlan = _plans[i];
+                    });
+                    if (pageCtrl.hasClients) {
+                      pageCtrl.animateToPage(
+                        targetRaw,
+                        duration: const Duration(milliseconds: 420),
+                        curve: const Cubic(0.2, 0.8, 0.2, 1),
+                      );
+                    }
+                  },
+                ),
+                SizedBox(height: 10.h),
+                if (_plans.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 18.w),
+                    child: _buildPlanPointsSection(
+                      _plans[safeIndex],
+                      _planPalette(safeIndex).main,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPlanPointsSection(BannerPlanModel plan, Color accentColor) {
+    final p = plan.pricing;
+    final scope = plan.targetScope;
+    final String slidePoint;
+    if (plan.slotNumber != null) {
+      final s = plan.slotNumber!;
+      final tierLabel = s <= 5
+          ? context.l10n.banner_scopeGlobal
+          : (s <= 8
+              ? context.l10n.banner_scopeStateWise
+              : (s <= 11
+                  ? context.l10n.banner_scopeCityWise
+                  : context.l10n.banner_scopePincodeWise));
+      slidePoint = context.l10n.banner_slideWithTier(s, tierLabel);
+    } else {
+      slidePoint = '${_scopeTitle(scope)} • ${_scopeSlidesPill(scope)}';
+    }
+
+    final String reachPoint = scope == 'all'
+        ? 'Shown to all app users worldwide'
+        : 'Target up to ${plan.maxLocations} ${scope == 'state' ? (plan.maxLocations == 1 ? 'state' : 'states') : (scope == 'city' ? (plan.maxLocations == 1 ? 'city' : 'cities') : (plan.maxLocations == 1 ? 'pincode' : 'pincodes'))}';
+
+    final points = <String>[
+      '$slidePoint • $reachPoint',
+      p.gstPercent > 0
+          ? 'Total ${p.formatAmount(p.totalAmount)} (incl. ${p.gstPercent.toStringAsFixed(0)}% GST)'
+          : context.l10n.banner_pricesExcludeGst(
+              p.gstPercent.toStringAsFixed(0),
+            ),
+      '${plan.durationDays} Days live home-screen banner display',
+      if (plan.description != null && plan.description!.trim().isNotEmpty)
+        plan.description!.trim(),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          context.l10n.pkg_whatYouGet,
+          style: TextStyle(
+            fontSize: 11.sp.clamp(10.5, 12.0),
+            letterSpacing: 0.48,
+            fontFamily: FontFamily.interBold,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF5E5A73),
+          ),
+        ),
+        SizedBox(height: 6.h),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOut,
+          child: Column(
+            key: ValueKey(plan.id),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: points.asMap().entries.map((entry) {
+              final isLast = entry.key == points.length - 1;
+              return Padding(
+                padding: EdgeInsets.only(bottom: isLast ? 0 : 5.h),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 11.w,
+                    vertical: 7.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 22.w.clamp(20.0, 24.0),
+                        height: 22.w.clamp(20.0, 24.0),
+                        decoration: BoxDecoration(
+                          color: accentColor,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 13.sp.clamp(12.0, 15.0),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Text(
+                          entry.value,
+                          style: TextStyle(
+                            fontSize: 12.5.sp.clamp(11.5, 14.0),
+                            fontFamily: FontFamily.interSemiBold,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF17142B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSwipePlanCard({
+    required BannerPlanModel plan,
+    required ({Color main, Color dark}) theme,
+    required bool isActive,
+    required bool isBestValue,
+    required VoidCallback onTap,
+  }) {
+    final isSelected = _selectedPlan?.id == plan.id;
+    final p = plan.pricing;
+    final perDay = p.baseAmount / plan.durationDays;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 500),
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+      decoration: BoxDecoration(
+        color: theme.dark,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: isActive
+            ? const [
+                BoxShadow(
+                  color: Color.fromRGBO(23, 20, 43, 0.22),
+                  blurRadius: 40,
+                  offset: Offset(0, 18),
+                ),
+              ]
+            : const [],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(28),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -50,
+                right: -50,
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    color: theme.main,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 5.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${plan.durationDays} ${context.l10n.banner_daysUpper}',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              letterSpacing: 0.6,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        if (isBestValue) ...[
+                          SizedBox(width: 6.w),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 4.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: KycChatPalette.successBg,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 11,
+                                  color: KycChatPalette.successText,
+                                ),
+                                SizedBox(width: 2.w),
+                                Text(
+                                  context.l10n.banner_bestValue,
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    fontFamily: FontFamily.interBold,
+                                    fontWeight: FontWeight.w700,
+                                    color: KycChatPalette.successText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const Spacer(),
+                        if (isSelected)
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: 18,
+                              color: theme.dark,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      plan.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.sp.clamp(15.0, 18.0).toDouble(),
+                        fontFamily: FontFamily.interBold,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.90),
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            p.formatAmount(p.baseAmount),
+                            style: const TextStyle(
+                              fontSize: 44,
+                              height: 1.05,
+                              fontFamily: FontFamily.interBold,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            context.l10n.banner_perDayPrice(
+                              p.formatAmount(perDay),
+                            ),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontFamily: FontFamily.interMedium,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -607,7 +1336,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       ),
       child: Row(
         children: [
-          Icon(_scopeIcon(scope), color: ToggleThemeData.darkPurple, size: 20.sp),
+          Icon(_scopeIcon(scope),
+              color: ToggleThemeData.darkPurple, size: 20.sp),
           SizedBox(width: 10.w),
           Expanded(
             child: Column(
@@ -649,237 +1379,6 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildPlanCard(BannerPlanModel plan) {
-    final isSelected = _selectedPlan?.id == plan.id;
-    final p = plan.pricing;
-    final perDay = p.baseAmount / plan.durationDays;
-    String slideText;
-    IconData scopeIcon;
-    if (plan.slotNumber != null) {
-      final s = plan.slotNumber!;
-      final tierLabel = s <= 5
-          ? context.l10n.banner_scopeGlobal
-          : (s <= 8
-              ? context.l10n.banner_scopeStateWise
-              : (s <= 11
-                  ? context.l10n.banner_scopeCityWise
-                  : context.l10n.banner_scopePincodeWise));
-      slideText = context.l10n.banner_slideWithTier(s, tierLabel);
-      scopeIcon = s <= 5 ? Icons.public_rounded : Icons.location_on_outlined;
-    } else {
-      switch (plan.targetScope) {
-        case 'state':
-          slideText = context.l10n.banner_stateWiseSlides;
-          scopeIcon = Icons.location_on_outlined;
-          break;
-        case 'city':
-          slideText = context.l10n.banner_cityWiseSlides;
-          scopeIcon = Icons.location_city_rounded;
-          break;
-        case 'pincode':
-          slideText = context.l10n.banner_pincodeWiseSlides;
-          scopeIcon = Icons.pin_drop_outlined;
-          break;
-        default:
-          slideText = context.l10n.banner_globalSlides;
-          scopeIcon = Icons.public_rounded;
-      }
-    }
-
-    // "Best value" = lowest per-day cost among all plans
-    final lowestPerDay = _plans.isNotEmpty
-        ? _plans
-            .map((pl) => pl.pricing.baseAmount / pl.durationDays)
-            .reduce((a, b) => a < b ? a : b)
-        : double.infinity;
-    final isBestValue = (perDay - lowestPerDay).abs() < 0.01;
-
-    return GestureDetector(
-      onTap: () => setState(() => _selectedPlan = plan),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? KycChatPalette.selectedPlanBg
-              : AppColors.primaryBackground,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color:
-                isSelected ? KycChatPalette.primary : AppColors.textbordercolor,
-            width: isSelected ? 1.8 : 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? AppColors.primaryDarkblue.withValues(alpha: 0.14)
-                  : AppColors.authTextNavy.withValues(alpha: 0.04),
-              blurRadius: isSelected ? 14 : 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Duration badge
-            Container(
-              width: 46.w.clamp(42.0, 52.0),
-              height: 46.w.clamp(42.0, 52.0),
-              decoration: BoxDecoration(
-                gradient: isSelected ? KycChatPalette.primaryGradient : null,
-                color: isSelected ? null : KycChatPalette.lavenderBg,
-                borderRadius: BorderRadius.circular(12.r),
-                border: isSelected
-                    ? null
-                    : Border.all(color: KycChatPalette.cardBorder),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${plan.durationDays}',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      height: 1.05,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w800,
-                      color: isSelected ? Colors.white : AppColors.authTextNavy,
-                    ),
-                  ),
-                  Text(
-                    context.l10n.banner_daysUpper,
-                    style: TextStyle(
-                      fontSize: 8.5.sp,
-                      letterSpacing: 0.5,
-                      fontFamily: FontFamily.interBold,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? Colors.white.withValues(alpha: 0.85)
-                          : KycChatPalette.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: 12.w),
-            // Plan info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 6.w,
-                    runSpacing: 4.h,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        plan.name,
-                        style: TextStyle(
-                          fontSize: 14.5.sp,
-                          fontFamily: FontFamily.interBold,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.authTextNavy,
-                        ),
-                      ),
-                      if (isBestValue)
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 7.w, vertical: 2.5.h),
-                          decoration: BoxDecoration(
-                            color: KycChatPalette.successBg,
-                            borderRadius: BorderRadius.circular(20.r),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 11,
-                                color: KycChatPalette.successText,
-                              ),
-                              SizedBox(width: 2.w),
-                              Text(
-                                context.l10n.banner_bestValue,
-                                style: TextStyle(
-                                  fontSize: 10.sp,
-                                  fontFamily: FontFamily.interSemiBold,
-                                  fontWeight: FontWeight.w700,
-                                  color: KycChatPalette.successText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 5.h),
-                  Row(
-                    children: [
-                      Icon(
-                        scopeIcon,
-                        size: 13.sp,
-                        color: AppColors.primaryDarkblue,
-                      ),
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text(
-                          slideText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5.sp,
-                            fontFamily: FontFamily.interMedium,
-                            color: KycChatPalette.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: 8.w),
-            // Price block
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  p.formatAmount(p.baseAmount),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontFamily: FontFamily.interBold,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.authTextNavy,
-                  ),
-                ),
-                SizedBox(height: 3.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.white.withValues(alpha: 0.8)
-                        : KycChatPalette.lavenderBg,
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  child: Text(
-                    context.l10n.banner_perDayPrice(p.formatAmount(perDay)),
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontFamily: FontFamily.interSemiBold,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryDarkblue,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -928,7 +1427,8 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                     ),
                     if (p != null && p.gstPercent > 0)
                       Text(
-                        context.l10n.banner_inclGst(p.formatAmount(p.gstAmount)),
+                        context.l10n
+                            .banner_inclGst(p.formatAmount(p.gstAmount)),
                         style: TextStyle(
                           fontSize: 10.5.sp,
                           fontFamily: FontFamily.interRegular,

@@ -473,7 +473,12 @@ class SafeTargetGroupModel {
     final imgStr = rawImg?.toString().trim();
     return SafeTargetGroupModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      groupName: (json['groupName'] ?? '').toString(),
+      groupName: (json['groupName'] ??
+              json['group_name'] ??
+              json['GroupName'] ??
+              json['name'] ??
+              '')
+          .toString(),
       groupProfile: (imgStr == null || imgStr.isEmpty || imgStr == 'null')
           ? null
           : imgStr,
