@@ -712,10 +712,4 @@ class PaymentHistoryItem {
     if (value is num) return value.toDouble();
     return double.tryParse(value.toString());
   }
-
-  static DateTime? _parseDate(dynamic value) {
-    if (value == null) return null;
-    if (value is DateTime) return value;
-    return DateTime.tryParse(value.toString())?.toLocal();
-  }
 }
