@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/auth/Controller/account_deletion_controller.dart';
 import 'package:fgtracker/app/modules/auth/Controller/logout_controller.dart';
+import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/features/language/language_settings.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -17,6 +18,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    CallDataSettings.load();
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: trackerAppBar(
@@ -67,6 +69,64 @@ class SettingsScreen extends StatelessWidget {
               subtitle: context.l10n.appUpdate_updateAvailable,
               onTap: () => Get.toNamed(Routes.shorebirdUpdate),
             ),
+            _buildDivider(),
+
+            // Call Data Quality (Low-speed / Data Saver by default)
+            Obx(
+              () => Padding(
+                padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44.w,
+                      height: 44.w,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3EEFD),
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                      child: Icon(
+                        Icons.network_check_rounded,
+                        color: const Color(0xFF7B61FF),
+                        size: 22.sp,
+                      ),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "High-Quality Calls",
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontFamily: FontFamily.interSemiBold,
+                              color: const Color(0xFF1E1A2E),
+                            ),
+                          ),
+                          SizedBox(height: 3.h),
+                          Text(
+                            CallDataSettings.highQualityCalls.value
+                                ? "HD audio & video enabled (uses more mobile data)"
+                                : "Data Saver on by default for low-speed internet",
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontFamily: FontFamily.interRegular,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: CallDataSettings.highQualityCalls.value,
+                      activeColor: const Color(0xFF7B61FF),
+                      onChanged: (val) => CallDataSettings.setHighQuality(val),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             _buildDivider(),
 
             // Share App

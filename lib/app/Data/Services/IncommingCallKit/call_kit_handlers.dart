@@ -171,6 +171,10 @@ void setupCallKitHandlers() {
         extra['sdpOffer'] ??
         extra['offer'];
 
+    if (uuid != null && uuid.isNotEmpty) {
+      unawaited(CallPlatform.instance.markCallKitConnected(uuid).catchError((_) {}));
+    }
+
     final args = incomingCallArgs(
       callerId: resolvedCallerId,
       callId: callId,

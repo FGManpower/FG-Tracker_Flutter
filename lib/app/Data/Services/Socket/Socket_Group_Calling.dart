@@ -8,6 +8,7 @@ import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_privacy_helper.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
+import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/turn_credentials.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
@@ -843,7 +844,8 @@ class Socket_GroupCallService {
     }
   }
 
-  static String optimizeOpusSdp(String sdp, {int maxAvgBitrate = 24000}) {
+  static String optimizeOpusSdp(String sdp, {int? maxAvgBitrate}) {
+    final int effectiveBitrate = maxAvgBitrate ?? CallDataSettings.groupAudioBitrate;
     if (sdp.isEmpty || !sdp.contains('m=audio')) return sdp;
     final String sep = sdp.contains('\r\n') ? '\r\n' : '\n';
     final List<String> lines = sdp.split(sep);
@@ -864,7 +866,7 @@ class Socket_GroupCallService {
         if (!params.contains('usedtx=')) params = '$params;usedtx=1';
         if (!params.contains('useinbandfec=')) params = '$params;useinbandfec=1';
         if (!params.contains('maxaveragebitrate=')) {
-          params = '$params;maxaveragebitrate=$maxAvgBitrate';
+          params = '$params;maxaveragebitrate=$effectiveBitrate';
         }
         lines[i] = '$fmtpPrefix$params';
         updated = true;
@@ -876,7 +878,7 @@ class Socket_GroupCallService {
       if (rtpmapIdx >= 0) {
         lines.insert(
           rtpmapIdx + 1,
-          'a=fmtp:$opusPt minptime=20;useinbandfec=1;usedtx=1;maxaveragebitrate=$maxAvgBitrate',
+          'a=fmtp:$opusPt minptime=20;useinbandfec=1;usedtx=1;maxaveragebitrate=$effectiveBitrate',
         );
       }
     }
@@ -887,9 +889,9 @@ class Socket_GroupCallService {
     try {
       final int peerCount = _peers.length;
       final int targetBitrate = isScreenShare
-          ? 900000
-          : (peerCount >= 4 ? 220000 : (peerCount >= 2 ? 320000 : 500000));
-      final int targetFps = isScreenShare ? 15 : 20;
+          ? 700000
+          : CallDataSettings.groupVideoMaxBitrate(peerCount);
+      final int targetFps = isScreenShare ? 15 : CallDataSettings.groupVideoMaxFps;
       final senders = await pc.getSenders();
       for (final s in senders) {
         if (s.track?.kind != 'video') continue;
@@ -1368,8 +1370,11 @@ class Socket_GroupCallService {
       if (incomingCallId.isNotEmpty && _handledIncomingCallIds.contains(incomingCallId)) {
         return;
       }
-      if (CallStateTracker.isIncomingCallScreenOpen || CallKitService.instance.isCallKitActive) {
-        _log("incoming group call suppressed (UI/CallKit already active)");
+      final rawSid = (data['sessionId'] ?? data['session_id'] ?? '').toString().trim();
+      if (CallStateTracker.isIncomingCallScreenOpen ||
+          CallKitService.instance.isCallKitActive ||
+          CallKitService.hasShownCall(sessionId: rawSid, callId: incomingCallId)) {
+        _log("incoming group call suppressed (UI/CallKit already active for callId=$incomingCallId)");
         return;
       }
       if (incomingCallId.isNotEmpty) {
@@ -1388,7 +1393,6 @@ class Socket_GroupCallService {
           0;
 
       if (Platform.isIOS) {
-        final rawSid = (data['sessionId'] ?? data['session_id'] ?? '').toString().trim();
         final uuidRe = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
         final String sid = uuidRe.hasMatch(rawSid)
             ? rawSid.toLowerCase()
@@ -1989,12 +1993,12 @@ class Socket_GroupCallService {
     unawaited(endCallLocalCleanup(navigate: false));
   }
 
-  void leaveGroupCall() {
+  void leaveGroupCall({String? callId, String? groupId}) {
     // 1. Save IDs before cleanup destroys them!
-    final id = currentCallId;
-    final gid = currentGroupId;
+    final id = (callId != null && callId.isNotEmpty) ? callId : currentCallId;
+    final gid = (groupId != null && groupId.isNotEmpty) ? groupId : currentGroupId;
 
-    _log('emit leave_group_call');
+    _log('emit leave_group_call id=$id gid=$gid');
 
     // 2. Emit to server
     if (id != null && gid != null) {
@@ -2012,12 +2016,12 @@ class Socket_GroupCallService {
     unawaited(endCallLocalCleanup(navigate: false));
   }
 
-  void endGroupCall() {
+  void endGroupCall({String? callId, String? groupId}) {
     // 1. Save IDs before cleanup destroys them!
-    final id = currentCallId;
-    final gid = currentGroupId;
+    final id = (callId != null && callId.isNotEmpty) ? callId : currentCallId;
+    final gid = (groupId != null && groupId.isNotEmpty) ? groupId : currentGroupId;
 
-    _log('emit end_group_call');
+    _log('emit end_group_call id=$id gid=$gid');
 
     // 2. Emit to server
     if (id != null && gid != null) {

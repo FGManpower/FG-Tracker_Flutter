@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_quality.dart';
 import 'package:fgtracker/app/Data/Services/screen_share_service.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
@@ -679,14 +680,20 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     String? resolvedName,
     String? resolvedImage,
   }) async {
+    await CallDataSettings.load();
     await localRenderer.initialize();
     final mediaConstraints = {
-      'audio': true,
+      'audio': {
+        'echoCancellation': true,
+        'noiseSuppression': true,
+        'autoGainControl': true,
+      },
       'video': isVideo
           ? {
         'facingMode': isFrontCamera.value ? 'user' : 'environment',
-        'width': {'ideal': 640},
-        'height': {'ideal': 480}
+        'width': {'ideal': CallDataSettings.groupVideoWidth},
+        'height': {'ideal': CallDataSettings.groupVideoHeight},
+        'frameRate': {'ideal': CallDataSettings.groupVideoMaxFps, 'max': CallDataSettings.groupVideoMaxFps},
       }
           : false,
     };
@@ -886,6 +893,12 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     GroupParticipantsSheet.show(this).whenComplete(onSheetClosed);
   }
 
+  bool get hasPersistentGroupChat =>
+      !isEscalated &&
+      !isDirectGroupCall &&
+      !isCallLink &&
+      (int.tryParse(groupId) ?? 0) > 0;
+
   void openMoreSheet() {
     onSheetOpened();
     GroupCallMoreSheet.show(
@@ -894,10 +907,12 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         Get.back();
         toggleScreenShare();
       },
-      onSendMessage: () {
-        Get.back();
-        _openGroupChat();
-      },
+      onSendMessage: hasPersistentGroupChat
+          ? () {
+              Get.back();
+              _openGroupChat();
+            }
+          : null,
       onAddParticipants: () {
         Get.back();
         openParticipantsSheet();
@@ -1262,11 +1277,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     if (isCallLink) {
       Socket_GroupCallService.instance.leaveCallLink();
     } else if (!isEscalated && callType == "outgoing" && !hasOtherActiveParticipants) {
-      Socket_GroupCallService.instance.endGroupCall();
+      Socket_GroupCallService.instance.endGroupCall(callId: callId, groupId: groupId);
     } else if ((isEscalated || isDirectGroupCall) && callerId == myId && !hasOtherActiveParticipants) {
-      Socket_GroupCallService.instance.endGroupCall();
+      Socket_GroupCallService.instance.endGroupCall(callId: callId, groupId: groupId);
     } else {
-      Socket_GroupCallService.instance.leaveGroupCall();
+      Socket_GroupCallService.instance.leaveGroupCall(callId: callId, groupId: groupId);
     }
 
     if (Platform.isAndroid) {

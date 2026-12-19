@@ -10,7 +10,7 @@ class GroupCallMoreSheet {
   static Future<void> show({
     required RxBool isScreenSharing,
     required VoidCallback onShareScreen,
-    required VoidCallback onSendMessage,
+    VoidCallback? onSendMessage,
     VoidCallback? onAddParticipants,
     RxBool? isOnHold,
     VoidCallback? onToggleHold,
@@ -174,10 +174,9 @@ class GroupCallMoreSheet {
                       ),
                     ],
 
-                    Divider(color: Colors.white10, height: 1.h),
-
                     // Add Participants
                     if (onAddParticipants != null) ...[
+                      Divider(color: Colors.white10, height: 1.h),
                       _buildTile(
                         icon: Icons.person_add_alt_1_rounded,
                         iconColor: const Color(0xFF7B61FF),
@@ -185,17 +184,19 @@ class GroupCallMoreSheet {
                         subtitle: "Invite other group members to this call",
                         onTap: onAddParticipants,
                       ),
-                      Divider(color: Colors.white10, height: 1.h),
                     ],
 
-                    // In-Call Group Chat
-                    _buildTile(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      iconColor: Colors.white,
-                      title: "Message group",
-                      subtitle: "Open group chat without leaving the call",
-                      onTap: onSendMessage,
-                    ),
+                    // In-Call Group Chat (only for persistent groups, never escalated/direct/link calls)
+                    if (onSendMessage != null) ...[
+                      Divider(color: Colors.white10, height: 1.h),
+                      _buildTile(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        iconColor: Colors.white,
+                        title: "Message group",
+                        subtitle: "Open group chat without leaving the call",
+                        onTap: onSendMessage,
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -1465,6 +1465,12 @@ class firebaseNotificationServices {
         final Map<dynamic, dynamic> data = (rawCallData is String)
             ? (jsonDecode(rawCallData) as Map<dynamic, dynamic>)
             : (rawCallData is Map ? rawCallData : message.data);
+        final String notifCallId = (data['callId'] ?? data['call_id'] ?? message.data['callId'] ?? '').toString().trim();
+        final String notifSid = (data['sessionId'] ?? data['session_id'] ?? message.data['sessionId'] ?? '').toString().trim();
+        if (CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId)) {
+          AppLog.d("⏭️ Suppressed duplicate groupIncomingCall notification (already shown)");
+          return;
+        }
 
         // If user is already in 1:1 call, show cross-mode waiting call banner
         if (Get.isRegistered<CallingController>()) {

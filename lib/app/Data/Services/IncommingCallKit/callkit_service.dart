@@ -70,9 +70,30 @@ class CallKitService with WidgetsBindingObserver {
 
   static final Map<String, DateTime> _shown = {};
 
+  static final Map<String, DateTime> _shownByCallId = {};
+
   static final Map<String, String> _uuidByKey = {};
 
   static String mappedUuid(String key) => _uuidByKey[key] ?? '';
+
+  static bool hasShownCall({String sessionId = '', String callId = ''}) {
+    final sid = sessionId.trim();
+    final cid = callId.trim();
+    if (sid.isNotEmpty) {
+      if (_showing.contains(sid)) return true;
+      final last = _shown[sid];
+      if (last != null && DateTime.now().difference(last).inSeconds < 60) {
+        return true;
+      }
+    }
+    if (cid.isNotEmpty) {
+      final lastByCid = _shownByCallId[cid];
+      if (lastByCid != null && DateTime.now().difference(lastByCid).inSeconds < 60) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   // ───────────────────────────────────────────────────────────────────────────
   // NEW: audio ownership handover (Android Telecom / ConnectionService)
@@ -660,20 +681,32 @@ class CallKitService with WidgetsBindingObserver {
     }
 
     final last = _shown[id];
+    final lastByCallId = callId.isNotEmpty ? _shownByCallId[callId] : null;
     if (_showing.contains(id) ||
-        (last != null && DateTime.now().difference(last).inSeconds < 60)) {
-      _ck('showIncoming SKIPPED duplicate sessionId=$id');
+        (last != null && DateTime.now().difference(last).inSeconds < 60) ||
+        (lastByCallId != null && DateTime.now().difference(lastByCallId).inSeconds < 60)) {
+      _ck('showIncoming SKIPPED duplicate sessionId=$id callId=$callId');
       return;
     }
     _showing.add(id);
     _shown[id] = DateTime.now();
+    if (callId.isNotEmpty) {
+      _shownByCallId[callId] = DateTime.now();
+    }
     _registerUuidMapping(uuid: id, sessionId: id, callId: callId);
 
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active is List &&
-          active.any((c) => _field(c, 'id')?.toString() == id)) {
-        _ck('showIncoming SKIPPED already active sessionId=$id');
+          active.any((c) {
+            final activeId = _field(c, 'id')?.toString();
+            if (activeId == id) return true;
+            if (callId.isEmpty) return false;
+            final cExtra = _asMap(_field(c, 'extra'));
+            final activeCid = (cExtra['callId'] ?? cExtra['call_id'] ?? '').toString();
+            return activeCid == callId;
+          })) {
+        _ck('showIncoming SKIPPED already active sessionId=$id callId=$callId');
         return;
       }
       _ck("CallkitAvataravatar:${avatar}");

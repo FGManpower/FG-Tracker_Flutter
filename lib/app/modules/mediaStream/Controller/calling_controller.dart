@@ -24,6 +24,7 @@ import '../../../Data/Services/Socket/Socket_SignallingService.dart';
 import '../Widget/audio_route_sheet.dart';
 import '../../call/Controller/call_controller.dart';
 import '../Services/call_connection_monitor.dart';
+import '../Services/call_data_settings.dart';
 import '../Services/call_end_probe.dart';
 import '../Services/call_events.dart';
 import '../Services/call_entry.dart';
@@ -268,27 +269,31 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   Map<String, dynamic> _videoCaptureConstraints() {
     final String facing = isFrontCamera ? 'user' : 'environment';
+    final int targetW = CallDataSettings.oneToOneVideoWidth;
+    final int targetH = CallDataSettings.oneToOneVideoHeight;
+    final int targetFps = CallDataSettings.oneToOneVideoMaxFps;
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return <String, dynamic>{
         'facingMode': facing,
-        'width': 640,
-        'height': 480,
-        'frameRate': 24,
+        'width': targetW,
+        'height': targetH,
+        'frameRate': targetFps,
       };
     }
 
     return <String, dynamic>{
       'facingMode': facing,
-      'width': <String, dynamic>{'ideal': 640, 'max': 960},
-      'height': <String, dynamic>{'ideal': 480, 'max': 540},
-      'frameRate': <String, dynamic>{'min': 15, 'ideal': 24, 'max': 24},
+      'width': <String, dynamic>{'ideal': targetW, 'max': targetW},
+      'height': <String, dynamic>{'ideal': targetH, 'max': targetH},
+      'frameRate': <String, dynamic>{'min': 10, 'ideal': targetFps, 'max': targetFps},
     };
   }
 
-  /// Shapes Opus audio for mobile networks (24 kbps DTX + in-band FEC) so
-  /// 1-to-1 calls stay crystal clear on 3G/4G without burning data.
-  String _optimizeOpusAudioSdp(String sdp, {int maxAvgBitrate = 24000}) {
+  /// Shapes Opus audio for mobile networks (DTX + in-band FEC) so
+  /// 1-to-1 calls stay crystal clear on low-speed mobile networks without burning data.
+  String _optimizeOpusAudioSdp(String sdp, {int? maxAvgBitrate}) {
+    final int effectiveBitrate = maxAvgBitrate ?? CallDataSettings.oneToOneAudioBitrate;
     if (sdp.isEmpty || !sdp.contains('m=audio')) return sdp;
     final String lineSep = sdp.contains('\r\n') ? '\r\n' : '\n';
     final List<String> lines = sdp.split(lineSep);
@@ -312,7 +317,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         if (!params.contains('usedtx=')) params = '$params;usedtx=1';
         if (!params.contains('useinbandfec=')) params = '$params;useinbandfec=1';
         if (!params.contains('maxaveragebitrate=')) {
-          params = '$params;maxaveragebitrate=$maxAvgBitrate';
+          params = '$params;maxaveragebitrate=$effectiveBitrate';
         }
         lines[i] = '$fmtpPrefix$params';
         updated = true;
@@ -325,7 +330,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (rtpmapIdx >= 0) {
         lines.insert(
           rtpmapIdx + 1,
-          'a=fmtp:$opusPt minptime=20;useinbandfec=1;usedtx=1;maxaveragebitrate=$maxAvgBitrate',
+          'a=fmtp:$opusPt minptime=20;useinbandfec=1;usedtx=1;maxaveragebitrate=$effectiveBitrate',
         );
       }
     }
@@ -520,12 +525,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       final RTCRtpParameters params = sender.parameters;
       params.degradationPreference =
           RTCDegradationPreference.MAINTAIN_FRAMERATE;
+      final int effectiveBitrate =
+          maxBitrate ?? CallDataSettings.oneToOneVideoMaxBitrate;
+      final int effectiveFps =
+          maxFramerate ?? CallDataSettings.oneToOneVideoMaxFps;
       final List<RTCRtpEncoding>? encodings = params.encodings;
       if (encodings != null && encodings.isNotEmpty) {
         for (final RTCRtpEncoding enc in encodings) {
           enc.active = true;
-          enc.maxBitrate = maxBitrate ?? 650000;
-          enc.maxFramerate = maxFramerate ?? 24;
+          enc.maxBitrate = effectiveBitrate;
+          enc.maxFramerate = effectiveFps;
           if (scaleDown != null && scaleDown > 0) {
             enc.scaleResolutionDownBy = scaleDown;
           }
@@ -534,7 +543,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       await sender.setParameters(params);
       log(
         "[CAM] tune sender scaleDown=${scaleDown ?? 'keep'} "
-        "bitrate=${maxBitrate ?? 650000} fps=${maxFramerate ?? 24} "
+        "bitrate=$effectiveBitrate fps=$effectiveFps "
         "enc=${encodings?.length ?? 0}",
       );
     } catch (e) {
@@ -1440,11 +1449,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         remoteMicMuted.value = newMute;
       }
     }
-    if (s.containsKey("videoPaused")) {
-      remoteVideoPaused.value = flag(s["videoPaused"]);
-    }
     if (s.containsKey("onHold") || s.containsKey("held")) {
       isRemoteOnHold.value = flag(s["onHold"] ?? s["held"]);
+      if (isRemoteOnHold.value) {
+        remoteVideoPaused.value = false;
+      }
     }
     if (s.containsKey("cameraOn") || s.containsKey("cameraState") || s.containsKey("videoOn") || s.containsKey("isVideoOn")) {
       final bool camOn = flag(s["cameraOn"] ?? s["cameraState"] ?? s["videoOn"] ?? s["isVideoOn"]);
@@ -1460,10 +1469,17 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           _startFirstFrameWatchdog();
           _watchRemoteVideo("mediaStateCamOn");
         }
-      } else if (isVideoOn) {
-        isLocalVideoMain = true;
+      } else {
+        remoteVideoPaused.value = false;
+        if (isVideoOn) {
+          isLocalVideoMain = true;
+        }
       }
       _syncVideoState();
+    }
+    if (s.containsKey("videoPaused")) {
+      remoteVideoPaused.value =
+          isVideoCall.value && isRemoteVideoOn && !isRemoteOnHold.value && flag(s["videoPaused"]);
     }
     update();
   }
@@ -1608,7 +1624,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (syncCallKit) {
       _syncCallKitMuteState(!isAudioOn);
     }
-    _emitMediaState(videoPaused: held);
+    _emitMediaState(videoPaused: held && isVideoCall.value && isVideoOn);
     final String to = _peerUserId;
     if (to.isNotEmpty && callId != null && (_everConnected || callTimer != null)) {
       socket?.emit(held ? "holdCall" : "resumeCall", <String, dynamic>{
@@ -1646,13 +1662,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         unawaited(_quality.isPoor
             ? _tuneLocalVideoSender(
                 scaleDown: 2.0,
-                maxBitrate: 180000,
-                maxFramerate: 15,
+                maxBitrate: CallDataSettings.oneToOneVideoPoorBitrate,
+                maxFramerate: 12,
               )
             : _tuneLocalVideoSender(
                 scaleDown: 1.0,
-                maxBitrate: 650000,
-                maxFramerate: 24,
+                maxBitrate: CallDataSettings.oneToOneVideoMaxBitrate,
+                maxFramerate: CallDataSettings.oneToOneVideoMaxFps,
               ));
       }
       update();
@@ -1884,14 +1900,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _ensureAudioTracksActive();
       unawaited(_restoreVideoAfterForeground());
-      if (isVideoOn) _emitMediaState();
+      if (isCallLive) _emitMediaState(videoPaused: false);
       // A hang-up while we were in the background may have been missed.
       if (callTimer != null) {
         unawaited(verifyCallStillActive(reason: 'appResumed'));
       }
     } else if (state == AppLifecycleState.paused) {
       _keepTracksAliveInBackground();
-      if (!isVideoOn) _emitMediaState(videoPaused: true);
+      if (isVideoCall.value && isVideoOn) _emitMediaState(videoPaused: true);
     }
   }
 
@@ -2132,23 +2148,6 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       return;
     }
 
-    // WhatsApp-style video upgrade consent when moving from an active audio call:
-    // ask the callee first before pushing live video (bypassed once consent granted or if already video).
-    if (!bypassConsent &&
-        !isVideoCall.value &&
-        !isVideoOn &&
-        !_videoUpgradeConsentGranted &&
-        (socket?.connected == true || !_platform.mediaEnabled)) {
-      if (isWaitingVideoUpgradeConsent.value) return;
-      isWaitingVideoUpgradeConsent.value = true;
-      _emitUpgradeIntent();
-      _videoConsentTimeoutTimer?.cancel();
-      _videoConsentTimeoutTimer = Timer(const Duration(seconds: 25), () {
-        if (!isClosed) isWaitingVideoUpgradeConsent.value = false;
-      });
-      update();
-      return;
-    }
     _emitUpgradeIntent();
 
     try {
@@ -2254,22 +2253,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         // ICE restart: same offer/answer, but no video-upgrade side effects.
         final bool iceRestart = data is Map && data["iceRestart"] == true;
 
-        // If peer jumped straight to video SDP offer while we haven't consented yet,
-        // hold the offer behind the Accept/Decline banner first.
-        if (sdp != null &&
-            !iceRestart &&
-            !isVideoCall.value &&
-            !isVideoOn &&
-            !_videoUpgradeConsentGranted) {
-          _deferredVideoOffer = Map<String, dynamic>.from(data as Map);
-          hasPendingVideoUpgradeRequest.value = true;
-          videoUpgradeRequesterName.value =
-              args["callerName"]?.toString().trim().isNotEmpty == true
-                  ? args["callerName"].toString().trim()
-                  : appL10n.call_someone;
-          update();
-          return;
-        }
+        // Immediately switch to video mode without confirmation; remote camera stays OFF by default.
         await _processIncomingUpgradeToVideo(pc, data);
       } catch (e) {
         log("upgradeToVideo handler error: $e");
@@ -3529,6 +3513,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   bool get debugEndProbeRunning => _endProbe.isRunning;
 
   Future<void> _setupPeer() async {
+    await CallDataSettings.load();
     await resetPeer();
 
     // Use the CURRENT socket and wait until it is connected (BUG-CALL-02).
@@ -3662,16 +3647,34 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     // unawaited(startCallForegroundService());
 
-    localStream = await navigator.mediaDevices.getUserMedia({
-      'audio': {
-        'echoCancellation': true,
-        'noiseSuppression': true,
-        'autoGainControl': true,
-      },
-      'video': is_video == true && !_cameraBlocked
-          ? _videoCaptureConstraints()
-          : false,
-    });
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        'audio': {
+          'echoCancellation': true,
+          'noiseSuppression': true,
+          'autoGainControl': true,
+        },
+        'video': is_video == true && !_cameraBlocked
+            ? _videoCaptureConstraints()
+            : false,
+      });
+    } catch (e) {
+      if (is_video == true && !_cameraBlocked) {
+        log("[Call] Video getUserMedia failed ($e); falling back to audio-only");
+        isVideoOn = false;
+        isLocalVideoMain = false;
+        localStream = await navigator.mediaDevices.getUserMedia({
+          'audio': {
+            'echoCancellation': true,
+            'noiseSuppression': true,
+            'autoGainControl': true,
+          },
+          'video': false,
+        });
+      } else {
+        rethrow;
+      }
+    }
     if (isClosed || _callFinished || _isCleaningUp) {
       stopSound();
       return;
@@ -3719,7 +3722,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (offer != null) {
       pc.onIceCandidate = (c) {
         if (c.candidate == null) return;
-        socket!.emit("IceCandidate", {
+        socket?.emit("IceCandidate", {
           "remoteUserId": callerId,
           "iceCandidate": {
             "id": c.sdpMid,
@@ -3743,7 +3746,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       log("[SDP] initial answer ${_sdpInfo(answer.sdp)}");
 
       _callAnnounced = true;
-      socket!.emit("answerCall", {
+      socket?.emit("answerCall", {
         "callId": callId,
         "callerId": callerId,
         "sdpAnswer": answer.toMap(),
