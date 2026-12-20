@@ -3,10 +3,11 @@ import 'dart:developer';
 
 import 'package:app_links/app_links.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
-import 'package:fgtracker/app/Core/values/pref_const.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+
+import '../constant/pref_res.dart';
 
 final _appLinks = AppLinks();
 

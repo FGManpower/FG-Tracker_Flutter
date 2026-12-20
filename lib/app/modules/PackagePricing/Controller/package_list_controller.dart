@@ -9,6 +9,7 @@ import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
