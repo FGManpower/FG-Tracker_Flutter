@@ -4,7 +4,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 class ConstRes {
   ///------------------------ App Version ------------------------///
   static const String appVersion = '2.0.9';
-  static const int appBuildNumber = 376;
+  static const int appBuildNumber = 378;
 
   ///------------------------ Environment Switch ------------------------///
   /// Set [isProduction] = true to connect to AWS Cloud Production (Mumbai ap-south-1).
@@ -48,7 +48,8 @@ class ConstRes {
   static BaseOptions networkOptions = BaseOptions(
     baseUrl: aBaseUrl,
     connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 20),
+    sendTimeout: const Duration(seconds: 20),
   );
 
   final Dio _dio = Dio();
@@ -56,7 +57,8 @@ class ConstRes {
     BaseOptions options = BaseOptions(
       baseUrl: aBaseUrl,
       connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+      sendTimeout: const Duration(seconds: 20),
       // Declares support for attendance polls; without it the backend sends
       // attendance messages as plain text.
       headers: {"x-attendance-supported": "1"},

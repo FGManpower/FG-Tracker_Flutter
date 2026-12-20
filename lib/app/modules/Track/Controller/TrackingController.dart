@@ -34,7 +34,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import '../../../Model/MemberDataRes.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
-class TrackController extends GetxController {
+class TrackController extends GetxController with WidgetsBindingObserver {
   RxString selectedRadius = '1'.obs;
   TextEditingController customRadiusController = TextEditingController();
   TextEditingController searchController = TextEditingController();
@@ -105,6 +105,7 @@ class TrackController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
 
     isLoading.value = true;
     // 0. Ensure lists start clean so only /users-within-radius API populates live tracking
@@ -135,10 +136,28 @@ class TrackController extends GetxController {
     _startPositionListening();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_positionStreamSubscription == null) {
+        _startPositionListening();
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _positionStreamSubscription?.cancel();
+      _positionStreamSubscription = null;
+    }
+  }
+
   Future<bool> checkInternetConnection() async {
+    if (SocketService.instance.isSocketConnected) {
+      isOffline.value = false;
+      return true;
+    }
     try {
-      final result = await InternetAddress.lookup('google.com')
-          .timeout(const Duration(milliseconds: 2500));
+      final host = Uri.parse(ConstRes.aBaseUrl).host;
+      final result = await InternetAddress.lookup(host)
+          .timeout(const Duration(milliseconds: 3000));
       if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
         isOffline.value = false;
         if (responseError.value.toLowerCase().contains('internet') ||
@@ -1756,8 +1775,8 @@ class TrackController extends GetxController {
     _positionStreamSubscription?.cancel();
     _positionStreamSubscription = Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 15,
+        accuracy: LocationAccuracy.medium,
+        distanceFilter: 25,
       ),
     ).listen((position) {
       _updateUserLocation(position.latitude, position.longitude);
@@ -3033,6 +3052,7 @@ class TrackController extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _socketLiveLocationSubscription?.cancel();
     _trackLiveSocketSubscription?.cancel();
     _userStatusSocketSubscription?.cancel();

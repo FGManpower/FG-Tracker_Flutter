@@ -117,7 +117,11 @@ class AppVersionService extends GetxService {
       try {
         final res = await dio.get(
           Urls.initialize,
-          options: Options(headers: {'Authorization': 'Bearer $token'}),
+          options: Options(
+            headers: {'Authorization': 'Bearer $token'},
+            sendTimeout: const Duration(seconds: 4),
+            receiveTimeout: const Duration(seconds: 4),
+          ),
         );
         if (res.statusCode == 200 && res.data != null && res.data['status'] == true) {
           final data = res.data['data'];
@@ -132,7 +136,13 @@ class AppVersionService extends GetxService {
 
     // 2. Fallback to public endpoint: /api/app-version
     try {
-      final res = await dio.get('${ConstRes.aBaseUrl}app-version');
+      final res = await dio.get(
+        '${ConstRes.aBaseUrl}app-version',
+        options: Options(
+          sendTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+        ),
+      );
       if (res.statusCode == 200 && res.data != null && res.data['status'] == true) {
         final data = res.data['data'];
         if (data != null) {
@@ -149,7 +159,10 @@ class AppVersionService extends GetxService {
   Future<bool> checkAndPromptUpdate() async {
     try {
       await _loadInstalledVersion();
-      final config = await fetchVersionConfig();
+      final config = await fetchVersionConfig().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => null,
+      );
       if (config != null) {
         final needsUpdate = checkNeedsForceUpdate(config);
         if (needsUpdate) {

@@ -26,6 +26,7 @@ class HttpUtil {
   static const bool enablePrettyLogger = false;
 
   HttpUtil._internal() {
+    api.sendRequest.interceptors.add(_RetryInterceptor(api.sendRequest));
     if (enablePrettyLogger && kDebugMode) {
       api.sendRequest.interceptors.add(PrettyDioLogger(
         // false: request headers carry the Bearer token — never log it
@@ -37,6 +38,18 @@ class HttpUtil {
         compact: true,
       ));
     }
+  }
+
+  Options _authOptions({String? token, Map<String, dynamic>? extraHeaders}) {
+    final resolvedToken = token ?? Global.storageServices.getaccesstoken();
+    return Options(
+      headers: {
+        if (resolvedToken != null && resolvedToken.isNotEmpty)
+          "authorization": "Bearer $resolvedToken",
+        "accept": "application/json",
+        ...?extraHeaders,
+      },
+    );
   }
 
   Future<dynamic> post(String path,
@@ -66,13 +79,13 @@ class HttpUtil {
       ProgressCallback? onSendProgress,
       String? type}) async {
     try {
-      api.sendRequest.options.headers["authorization"] =
-          "Bearer ${Global.storageServices.getaccesstoken()!}";
-      api.sendRequest.options.headers['accept'] = 'application/json';
-      var response = await api.sendRequest.post(path,
-          data: type == "formdata" ? formdata : data,
-          onSendProgress: onSendProgress,
-          queryParameters: queryParameteres);
+      var response = await api.sendRequest.post(
+        path,
+        data: type == "formdata" ? formdata : data,
+        onSendProgress: onSendProgress,
+        queryParameters: queryParameteres,
+        options: _authOptions(),
+      );
       return response.data;
     } catch (e) {
       if (e is DioException) {
@@ -90,15 +103,11 @@ class HttpUtil {
     String? type,
   }) async {
     try {
-      api.sendRequest.options.headers["authorization"] =
-          "Bearer ${Global.storageServices.getaccesstoken()!}";
-
-      api.sendRequest.options.headers['accept'] = 'application/json';
-
       var response = await api.sendRequest.put(
         path,
         data: type == "formdata" ? formdata : data,
         queryParameters: queryParameteres,
+        options: _authOptions(),
       );
 
       return response.data;
@@ -119,15 +128,11 @@ class HttpUtil {
     String? type,
   }) async {
     try {
-      api.sendRequest.options.headers["authorization"] =
-          "Bearer ${Global.storageServices.getaccesstoken()!}";
-
-      api.sendRequest.options.headers['accept'] = 'application/json';
-
       var response = await api.sendRequest.patch(
         path,
         data: type == "formdata" ? formdata : data,
         queryParameters: queryParameteres,
+        options: _authOptions(),
       );
 
       return response.data;
@@ -148,15 +153,11 @@ class HttpUtil {
     String? type,
   }) async {
     try {
-      api.sendRequest.options.headers["authorization"] =
-          "Bearer ${Global.storageServices.getaccesstoken()!}";
-
-      api.sendRequest.options.headers['accept'] = 'application/json';
-
       var response = await api.sendRequest.delete(
         path,
         data: type == "formdata" ? formdata : data,
         queryParameters: queryParameteres,
+        options: _authOptions(),
       );
 
       return response.data;
@@ -175,11 +176,13 @@ class HttpUtil {
   }) async {
     final watch = Stopwatch()..start();
     try {
-      api.sendRequest.options.headers["authorization"] =
-          "Bearer ${Global.storageServices.getaccesstoken()!}";
-      api.sendRequest.options.headers['accept'] = 'application/json';
-      api.sendRequest.options.headers['content-type'] = 'application/json';
-      var response = await api.sendRequest.get(path, queryParameters: data);
+      var response = await api.sendRequest.get(
+        path,
+        queryParameters: data,
+        options: _authOptions(
+          extraHeaders: const {'content-type': 'application/json'},
+        ),
+      );
       return response.data;
     } catch (e) {
       // Which error it really was (timeout / connection / 4xx / 5xx / other)
@@ -207,18 +210,15 @@ class HttpUtil {
     try {
       final timeZone = await TimeZoneHelper.getTimeZone();
 
-      api.sendRequest.options.headers["authorization"] =
-          "Bearer ${Global.storageServices.getaccesstoken()!}";
-      api.sendRequest.options.headers['accept'] = 'application/json';
-      api.sendRequest.options.headers['content-type'] = 'application/json';
-
-      if (timeZone != null) {
-        api.sendRequest.options.headers['x-timezone'] = timeZone;
-      }
-
       final response = await api.sendRequest.get(
         path,
         queryParameters: data,
+        options: _authOptions(
+          extraHeaders: {
+            'content-type': 'application/json',
+            if (timeZone != null) 'x-timezone': timeZone,
+          },
+        ),
       );
 
       return response.data;
@@ -239,13 +239,14 @@ class HttpUtil {
       String? type}) async {
     try {
       var pref = await SharedPreferences.getInstance();
-      var token = pref.get(PrefConst.STORAGE_USER_TOKEN_KEY);
-      api.sendRequest.options.headers["authorization"] = "Bearer $token";
-      api.sendRequest.options.headers['accept'] = 'application/json';
-      var response = await api.sendRequest.post(path,
-          data: type == "formdata" ? formdata : data,
-          onSendProgress: onSendProgress,
-          queryParameters: queryParameteres);
+      var token = pref.getString(PrefConst.STORAGE_USER_TOKEN_KEY);
+      var response = await api.sendRequest.post(
+        path,
+        data: type == "formdata" ? formdata : data,
+        onSendProgress: onSendProgress,
+        queryParameters: queryParameteres,
+        options: _authOptions(token: token),
+      );
       return response.data;
     } catch (e) {
       if (kDebugMode) {
@@ -286,4 +287,61 @@ class HttpGetException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// Retries idempotent GET requests on transient network/timeout/5xx errors
+/// with exponential backoff so slow 2G/3G connections recover transparently.
+class _RetryInterceptor extends Interceptor {
+  _RetryInterceptor(this._dio);
+
+  final Dio _dio;
+  static const int _maxRetries = 2;
+  static const List<Duration> _delays = [
+    Duration(milliseconds: 600),
+    Duration(milliseconds: 1500),
+  ];
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final opts = err.requestOptions;
+    if (opts.method.toUpperCase() != 'GET' || opts.extra['noRetry'] == true) {
+      return handler.next(err);
+    }
+
+    final int attempt = (opts.extra['_retryAttempt'] as int?) ?? 0;
+    if (attempt >= _maxRetries || !_shouldRetry(err)) {
+      return handler.next(err);
+    }
+
+    opts.extra['_retryAttempt'] = attempt + 1;
+    await Future<void>.delayed(_delays[attempt]);
+
+    try {
+      final response = await _dio.fetch(opts);
+      return handler.resolve(response);
+    } on DioException catch (retryErr) {
+      return handler.next(retryErr);
+    } catch (_) {
+      return handler.next(err);
+    }
+  }
+
+  bool _shouldRetry(DioException err) {
+    switch (err.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+        return true;
+      case DioExceptionType.unknown:
+        return err.response == null;
+      case DioExceptionType.badResponse:
+        final code = err.response?.statusCode ?? 0;
+        return code == 502 || code == 503 || code == 504;
+      default:
+        return false;
+    }
+  }
 }

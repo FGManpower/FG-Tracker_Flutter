@@ -110,7 +110,6 @@ class GroupWalkieService {
     _log('GroupWalkieService init user=$selfUserId');
 
     await _listenAudioDevices();
-    await _configureAudioSession(route: audioRoute.value);
 
     socket = io(
       '$websocketUrl/groupWalkie',
@@ -130,9 +129,9 @@ class GroupWalkieService {
       _log('✅ Socket connected');
       _listenersBound = false;
       _bindSocketListeners();
-      _startPing();
       _notifyConnectionState(true);
       if (_currentGroupId != null) {
+        _startPing();
         _offeredTo.clear();
         _makingOffer.clear();
         socket?.emit('join_walkie_session', {'groupId': _currentGroupId});
@@ -2074,6 +2073,7 @@ class GroupWalkieService {
     await _ensurePlaybackPath(forceSession: true);
 
     socket?.emit('join_walkie_session', {'groupId': groupId});
+    _startPing();
     _log('✅ join_walkie_session emitted');
 
     if (Get.isRegistered<GroupWalkieController>()) {
@@ -2116,6 +2116,11 @@ class GroupWalkieService {
     _localStream = null;
     _streamCompleter = null;
     _audioSessionReady = false;
+    _stopPing();
+    try {
+      final session = await AudioSession.instance;
+      await session.setActive(false);
+    } catch (_) {}
   }
 
   Future<void> exitGroupMembership(String groupId) async {

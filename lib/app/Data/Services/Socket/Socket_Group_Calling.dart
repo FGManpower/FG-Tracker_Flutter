@@ -512,8 +512,26 @@ class Socket_GroupCallService {
       }
     });
 
+    bool isForCurrentCall(dynamic raw) {
+      if (raw is! Map) return true;
+      final String incomingCid =
+          (raw['callId'] ?? raw['call_id'] ?? '').toString().trim();
+      final String activeCid = (currentCallId ?? '').trim();
+      if (incomingCid.isEmpty ||
+          incomingCid == 'null' ||
+          activeCid.isEmpty ||
+          activeCid == 'null') {
+        return true;
+      }
+      return incomingCid == activeCid;
+    }
+
     socket?.on("group_call_ended", (raw) async {
       _log(" group_call_ended: $raw");
+      if (!isForCurrentCall(raw)) {
+        _log("Ignored stale group_call_ended for another callId");
+        return;
+      }
       if (Get.currentRoute == Routes.groupIncomingCallScreen) {
         CallStateTracker.isIncomingCallScreenOpen = false;
         Get.back();
@@ -576,6 +594,10 @@ class Socket_GroupCallService {
     });
 
     socket?.on("end_group_call", (raw) async {
+      if (!isForCurrentCall(raw)) {
+        _log("Ignored stale end_group_call for another callId");
+        return;
+      }
       if (Get.currentRoute == Routes.groupIncomingCallScreen) {
         CallStateTracker.isIncomingCallScreenOpen = false;
         Get.back();
@@ -586,6 +608,10 @@ class Socket_GroupCallService {
     });
 
     socket?.on("groupCallEnded", (raw) async {
+      if (!isForCurrentCall(raw)) {
+        _log("Ignored stale groupCallEnded for another callId");
+        return;
+      }
       if (Get.currentRoute == Routes.groupIncomingCallScreen) {
         CallStateTracker.isIncomingCallScreenOpen = false;
         Get.back();

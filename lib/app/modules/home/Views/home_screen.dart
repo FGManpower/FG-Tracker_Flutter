@@ -83,6 +83,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _checkLocationPermission() async {
     if (!mounted || _isPermissionCheckRunning) return;
+    if (PermissionGuard.isCallOrWalkieActive) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
 
     _isPermissionCheckRunning = true;
 
@@ -119,11 +121,17 @@ class _HomeScreenState extends State<HomeScreen>
       unawaited(AppShareService.instance.consumePendingOnHomeReady());
     }
 
-    await trackingController.loadLocationSharing();
+    // Initialize socket & share intake immediately without blocking on the
+    // location-sharing API call (important on slow 2G/3G networks).
+    unawaited(SocketService.instance.init(ConstRes.socketUrl));
 
-    await SocketService.instance.init(ConstRes.socketUrl);
-
-    trackingController.initializeLocation();
+    unawaited(
+      trackingController.loadLocationSharing().then((_) {
+        if (trackingController.isLocationSharing.value) {
+          trackingController.initializeLocation();
+        }
+      }),
+    );
 
     if (!fastShareIos) {
       await AppShareService.instance.consumePendingOnHomeReady();

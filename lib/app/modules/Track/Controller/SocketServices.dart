@@ -18,6 +18,17 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   bool get isSocketConnected => _socket?.connected == true;
 
   final Set<String> connectedGroupIds = {};
+  DateTime? _lastContactSyncAt;
+
+  void _syncContactsIfDue() {
+    final now = DateTime.now();
+    if (_lastContactSyncAt != null &&
+        now.difference(_lastContactSyncAt!) < const Duration(minutes: 30)) {
+      return;
+    }
+    _lastContactSyncAt = now;
+    unawaited(ContactService().syncContactsToServer());
+  }
 
   final StreamController<Map<String, dynamic>> _safeLiveUpdateController =
       StreamController<Map<String, dynamic>>.broadcast();
@@ -70,7 +81,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       }
       requestNotificationMarkers();
       requestGroupCount();
-      unawaited(ContactService().syncContactsToServer());
+      _syncContactsIfDue();
     });
 
     _socket?.onReconnect((_) {
@@ -80,7 +91,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       }
       requestNotificationMarkers();
       requestGroupCount();
-      unawaited(ContactService().syncContactsToServer());
+      _syncContactsIfDue();
     });
 
     _socket?.off('force_logout');

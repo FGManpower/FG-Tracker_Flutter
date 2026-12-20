@@ -77,7 +77,8 @@ class BannerSlider extends StatefulWidget {
   State<BannerSlider> createState() => _BannerSliderState();
 }
 
-class _BannerSliderState extends State<BannerSlider> {
+class _BannerSliderState extends State<BannerSlider>
+    with WidgetsBindingObserver {
   late PageController _pageController;
   Timer? _timer;
   int _currentIndex = 0;
@@ -95,6 +96,7 @@ class _BannerSliderState extends State<BannerSlider> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadLocalBanner();
 
     final int count = _totalSlides;
@@ -161,7 +163,19 @@ class _BannerSliderState extends State<BannerSlider> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startAutoPlay();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _stopAutoPlay();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _stopAutoPlay();
     _pageController.dispose();
     super.dispose();

@@ -933,6 +933,11 @@ class GroupTrackingController extends GetxController {
     if (Get.isRegistered<LivesStatusController>()) {
       Get.find<LivesStatusController>().isMyPrivateModeOn.value = !isSharing;
     }
+    if (isSharing) {
+      locationService.initLocationTracking();
+    } else {
+      locationService.stopLocationTracking();
+    }
   }
 
   Future<void> toggleLocationSharing(bool value) async {
@@ -948,6 +953,11 @@ class GroupTrackingController extends GetxController {
           PrefConst.locationSharing,
           value,
         );
+        if (value) {
+          unawaited(locationService.initLocationTracking());
+        } else {
+          unawaited(locationService.stopLocationTracking());
+        }
       } else {
         isLocationSharing.value = oldValue;
 

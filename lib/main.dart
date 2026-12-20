@@ -17,6 +17,7 @@ import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.dart';
+import 'package:fgtracker/app/Data/Services/Socket/status_socket_service.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/screen_share_service.dart';
 import 'package:fgtracker/app/modules/status/binding/status_binding.dart';
@@ -311,11 +312,45 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       if (Platform.isIOS) {
         AppShareService.instance.checkPendingOnResume();
       }
+
+      // Reconnect non-essential sockets that were suspended in background.
+      try {
+        final uid = Global.storageServices.get(PrefConst.userId);
+        if (uid != null && uid.toString().isNotEmpty && uid.toString() != 'null') {
+          if (Get.isRegistered<StatusSocketService>()) {
+            final statusSock = Get.find<StatusSocketService>();
+            if (!statusSock.isConnected.value) {
+              statusSock.connect();
+            }
+          }
+          final walkie = GroupWalkieService.instance;
+          if (walkie.socket != null && walkie.socket!.disconnected) {
+            walkie.socket!.connect();
+          }
+        }
+      } catch (_) {}
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       // User is no longer actively using the mobile device - disconnect chat socket so peers see offline/last-seen
       try {
         if (Get.isRegistered<SocketMessageService>()) {
           SocketMessageService.instance.disconnectPrivateChatSocket();
+        }
+      } catch (_) {}
+      // Suspend idle dashboard, status, and walkie sockets to save battery & radio wakeups.
+      try {
+        if (Get.isRegistered<SocketDashboardService>()) {
+          SocketDashboardService.instance.disconnect();
+        }
+      } catch (_) {}
+      try {
+        if (Get.isRegistered<StatusSocketService>()) {
+          Get.find<StatusSocketService>().disconnect();
+        }
+      } catch (_) {}
+      try {
+        final walkie = GroupWalkieService.instance;
+        if (walkie.currentGroupId == null && walkie.socket?.connected == true) {
+          walkie.socket?.disconnect();
         }
       } catch (_) {}
     }

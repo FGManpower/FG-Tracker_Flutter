@@ -53,6 +53,17 @@ void setupCallKitHandlers() {
 
     if (isGroup) {
       log('[CallKit] Group call accepted: $extra');
+      final String effectiveCallId = (callId.isNotEmpty
+              ? callId
+              : (extra['callId'] ?? extra['call_id'] ?? ''))
+          .toString();
+      final GroupCallingController? liveGroup = _liveGroupCall();
+      if (liveGroup != null &&
+          effectiveCallId.isNotEmpty &&
+          liveGroup.callId?.toString() == effectiveCallId) {
+        log('[CallKit] Ignored duplicate accept for live group callId=$effectiveCallId');
+        return;
+      }
       CallSessionState.isCallActive = true;
       CallSessionState.launchedFromCall = true;
       final CallingController? live = _liveCall();
@@ -69,10 +80,6 @@ void setupCallKitHandlers() {
       final String effectiveCallerName =
           (extra['callerName'] ?? extra['nameCaller'] ?? extra['caller_name'] ?? '')
               .toString();
-      final String effectiveCallId = (callId.isNotEmpty
-              ? callId
-              : (extra['callId'] ?? extra['call_id'] ?? ''))
-          .toString();
       final bool isVideo = extra['isVideo'] == 'true' ||
           extra['isVideo'] == true ||
           extra['type'] == 1 ||
@@ -134,7 +141,15 @@ void setupCallKitHandlers() {
     CallSessionState.launchedFromCall = true;
     final CallingController? live = _liveCall();
     if (live != null) {
-      if (live.callId?.toString() == callId) return; // same call
+      final String liveCid = live.callId?.toString() ?? '';
+      final String liveSid = live.args['sessionId']?.toString() ?? '';
+      final bool isSameCall = (callId.isNotEmpty && liveCid == callId) ||
+          (uuid != null && uuid.isNotEmpty && (liveSid == uuid || liveCid == uuid)) ||
+          (callId.isEmpty && (uuid == null || uuid.isEmpty));
+      if (isSameCall) {
+        log('[CallKit] Ignored duplicate accept for live 1:1 call callId=$callId uuid=$uuid');
+        return;
+      }
       await live.endCall(type: 'switchFromSystemUi');
     }
 

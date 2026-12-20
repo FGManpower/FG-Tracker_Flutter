@@ -3641,11 +3641,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     };
 
     await audioRouteController.prepareCall(isVideo: is_video == true);
+    await _platform.startCallService(video: is_video == true && !_cameraBlocked);
     if (isClosed || _callFinished || _isCleaningUp) {
       stopSound();
       return;
     }
-    // unawaited(startCallForegroundService());
 
     try {
       localStream = await navigator.mediaDevices.getUserMedia({
@@ -3758,9 +3758,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       final dynamic resolvedReceiverId = _myUserId.isNotEmpty
           ? _myUserId
           : Global.storageServices.get(PrefConst.userId);
+      final String effectiveSessionId =
+          (CallSessionState.sessionId != null &&
+                  CallSessionState.sessionId!.isNotEmpty)
+              ? CallSessionState.sessionId!
+              : (args["sessionId"]?.toString() ?? "");
       final acceptPayload = {
         "callerId": callerId,
-        "sessionId": CallSessionState.sessionId ?? args["sessionId"],
+        "sessionId": effectiveSessionId,
         "callId": callId,
         "receiverId": resolvedReceiverId,
       };

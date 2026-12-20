@@ -1062,7 +1062,9 @@ class CallKitService with WidgetsBindingObserver {
       case 'incomingGroupCall':
         if (Platform.isIOS) {
           // If CallKit is already displaying this call from VoIP PushKit, do not duplicate.
-          if (_showing.contains(sessionId) || _shown.containsKey(sessionId)) {
+          if (hasShownCall(sessionId: sessionId, callId: callId) ||
+              _accepted.contains(sessionId) ||
+              (callId.isNotEmpty && _accepted.contains(callId))) {
             return true;
           }
         }
@@ -1359,12 +1361,24 @@ class CallKitService with WidgetsBindingObserver {
             _ck('IGNORED actioncallaccept for outgoing call uuid=$uuid');
             break;
           }
-          if (uuid != null) _accepted.add(uuid);
+          final bool alreadyAccepted =
+              (uuid != null && uuid.isNotEmpty && _accepted.contains(uuid)) ||
+                  (sessionId.isNotEmpty && _accepted.contains(sessionId)) ||
+                  (callId.isNotEmpty && _accepted.contains(callId));
+          if (alreadyAccepted) {
+            _ck('IGNORED duplicate actioncallaccept uuid=$uuid sessionId=$sessionId callId=$callId');
+            break;
+          }
+          if (uuid != null && uuid.isNotEmpty) _accepted.add(uuid);
+          if (sessionId.isNotEmpty) _accepted.add(sessionId);
+          if (callId.isNotEmpty) _accepted.add(callId);
           _handleAccept(callId, extra, uuid, sessionId: sessionId);
           break;
 
         case 'actioncalldecline':
           if (uuid != null) _accepted.remove(uuid);
+          if (sessionId.isNotEmpty) _accepted.remove(sessionId);
+          if (callId.isNotEmpty) _accepted.remove(callId);
           _clearPendingAcceptMatching(
             uuid: uuid,
             sessionId: sessionId,
@@ -1380,6 +1394,8 @@ class CallKitService with WidgetsBindingObserver {
 
         case 'actioncalltimeout':
           if (uuid != null) _accepted.remove(uuid);
+          if (sessionId.isNotEmpty) _accepted.remove(sessionId);
+          if (callId.isNotEmpty) _accepted.remove(callId);
           _clearPendingAcceptMatching(
             uuid: uuid,
             sessionId: sessionId,
@@ -1406,9 +1422,9 @@ class CallKitService with WidgetsBindingObserver {
             _ck('ENDED ignored (our own dismiss)');
             break;
           }
-          if (uuid != null) {
-            _accepted.remove(uuid);
-          }
+          if (uuid != null) _accepted.remove(uuid);
+          if (sessionId.isNotEmpty) _accepted.remove(sessionId);
+          if (callId.isNotEmpty) _accepted.remove(callId);
           _ck('ENDED by user from system UI');
           onEndCall?.call(callId, extra, uuid);
           break;
@@ -1551,14 +1567,21 @@ class CallKitService with WidgetsBindingObserver {
       final calls = await FlutterCallkitIncoming.activeCalls();
       if (calls is! List) return;
       for (final c in calls) {
-        if (_field(c, 'isAccepted') == true) continue;
+        final activeId = _field(c, 'id')?.toString() ?? '';
         final extra = _asMap(_field(c, 'extra'));
         final sessionId =
-            (extra['session_id'] ?? extra['sessionId'] ?? _field(c, 'id'))
+            (extra['session_id'] ?? extra['sessionId'] ?? activeId)
                     ?.toString() ??
                 '';
         final callId =
             extra['callId']?.toString() ?? extra['call_id']?.toString() ?? '';
+        if (_field(c, 'isAccepted') == true ||
+            (activeId.isNotEmpty && _accepted.contains(activeId)) ||
+            (sessionId.isNotEmpty && _accepted.contains(sessionId)) ||
+            (callId.isNotEmpty && _accepted.contains(callId)) ||
+            isInCall?.call() == true) {
+          continue;
+        }
         if (callId.isEmpty) continue;
 
         // WhatsApp-grade protection: Never dismiss a call that was recently shown (< 25s)

@@ -349,6 +349,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
 
     try {
+      await CallPlatform.instance.startCallService(video: isVideo);
       await _setupLocalMedia(resolvedUserId: myUid, resolvedName: myName, resolvedImage: myImage);
       await Socket_GroupCallService.instance.onLocalStreamReady();
       _startStatsAndHealthLoop();
@@ -1289,6 +1290,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         await ScreenShareForegroundService.stop();
       } catch (_) {}
     }
+    await CallPlatform.instance.stopCallService().catchError((_) {});
 
     final String sid = CallSessionState.sessionId ?? '';
     if (sid.isNotEmpty) {

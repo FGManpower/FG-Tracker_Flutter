@@ -129,6 +129,7 @@ class PermissionGateService extends GetxService with WidgetsBindingObserver {
     // by itself; don't race it.
     if (_busy > 0) return null;
     if (!_isLoggedIn()) return null;
+    if (_isCallOrWalkieActive()) return null;
 
     PermissionGateResult r = await check();
     if (r.hasError) {
