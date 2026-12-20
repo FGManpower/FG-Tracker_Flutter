@@ -106,7 +106,9 @@ class SafeNotificationOverlay {
         },
         onViewMap: () {
           Get.closeCurrentSnackbar();
-          Get.to(() => const SafeSavedItemsScreen());
+          Get.to(() => SafeSavedItemsScreen(
+                initialTabIndex: isAssignment ? (isZone ? 0 : 1) : 2,
+              ));
         },
       ),
     );
@@ -114,10 +116,13 @@ class SafeNotificationOverlay {
 
   static void openSafeScreenFromTap(Map<String, dynamic> data) {
     final isAssignment = data['isAssignment'] == 'true' ||
+        data['isAssignment'] == true ||
         data['type'] == 'safe-zone-assigned' ||
         data['type'] == 'safe-route-assigned';
+    final cat =
+        (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
+    final isRoute = cat == 'safe_route';
     if (isAssignment) {
-      final isRoute = (data['category'] ?? '').toString() == 'safe_route';
       Get.to(() => SafeSavedItemsScreen(initialTabIndex: isRoute ? 1 : 0));
     } else {
       Get.to(() => SafetyDashboardView());

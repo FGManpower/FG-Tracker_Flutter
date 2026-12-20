@@ -4,6 +4,8 @@ import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/auth/Controller/account_deletion_controller.dart';
 import 'package:fgtracker/app/modules/auth/Controller/logout_controller.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
+import 'package:fgtracker/app/modules/home/Views/data_storage_settings_screen.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/features/language/language_settings.dart';
@@ -18,7 +20,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    CallDataSettings.load();
+    AppDataSettings.load();
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: trackerAppBar(
@@ -71,7 +73,17 @@ class SettingsScreen extends StatelessWidget {
             ),
             _buildDivider(),
 
-            // Call Data Quality (Low-speed / Data Saver by default)
+            // Data & Storage (WhatsApp-style internet & data saver settings; Low by default)
+            _buildSettingsItem(
+              icon: Icons.data_saver_on_rounded,
+              title: "Data & Storage",
+              subtitle: "Network usage, call data saver, auto-download & sync",
+              onTap: () => Get.to(() => const DataStorageSettingsScreen()),
+            ),
+
+            _buildDivider(),
+
+            // Call Data Quality (Quick toggle; mirrors Data & Storage -> Calls)
             Obx(
               () => Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),

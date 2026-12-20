@@ -29,11 +29,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 bool _isGroupCall(Map<dynamic, dynamic>? extra) {
   if (extra == null) return false;
-  final screen = (extra['screen_name'] ?? extra['screenName'] ?? extra['screen'] ?? '').toString();
-  if (screen == 'incomingGroupCall' || screen == 'groupCallNotify' || screen == 'group_call') return true;
+  final screen =
+      (extra['screen_name'] ?? extra['screenName'] ?? extra['screen'] ?? '')
+          .toString();
+  if (screen == 'incomingGroupCall' ||
+      screen == 'groupCallNotify' ||
+      screen == 'group_call') return true;
   final type = (extra['type'] ?? extra['callType'] ?? '').toString();
   if (type == 'group_voice_call' || type == 'group_video_call') return true;
-  final groupId = (extra['groupId'] ?? extra['group_id'] ?? '').toString().trim();
+  final groupId =
+      (extra['groupId'] ?? extra['group_id'] ?? '').toString().trim();
   if (groupId.isNotEmpty && groupId != '0' && groupId != 'null') return true;
   return false;
 }
@@ -74,12 +79,15 @@ void setupCallKitHandlers() {
       final String effectiveGroupId =
           (extra['groupId'] ?? extra['group_id'] ?? '').toString();
       final String effectiveGroupName =
-          (extra['groupName'] ?? extra['group_name'] ?? 'Group Call').toString();
+          (extra['groupName'] ?? extra['group_name'] ?? 'Group Call')
+              .toString();
       final String effectiveCallerId =
           (extra['callerId'] ?? extra['caller_id'] ?? '').toString();
-      final String effectiveCallerName =
-          (extra['callerName'] ?? extra['nameCaller'] ?? extra['caller_name'] ?? '')
-              .toString();
+      final String effectiveCallerName = (extra['callerName'] ??
+              extra['nameCaller'] ??
+              extra['caller_name'] ??
+              '')
+          .toString();
       final bool isVideo = extra['isVideo'] == 'true' ||
           extra['isVideo'] == true ||
           extra['type'] == 1 ||
@@ -88,7 +96,8 @@ void setupCallKitHandlers() {
       final bool isEscalated = GroupCallService.isEscalatedCallData(extra);
       if (!GroupCallService.canAllowGroupCallScreen(extra)) {
         if (uuid != null && uuid.isNotEmpty) {
-          unawaited(CallPlatform.instance.dismissCallKit(uuid).catchError((_) {}));
+          unawaited(
+              CallPlatform.instance.dismissCallKit(uuid).catchError((_) {}));
         }
         GroupCallService.showComingSoon();
         return;
@@ -97,7 +106,9 @@ void setupCallKitHandlers() {
       if (uuid != null && uuid.isNotEmpty) {
         // Do NOT call dismissCallKit here as it triggers CXEndCallAction on iOS ("Call Ended" on CallKit UI).
         // Instead, mark call as connected in CallKit.
-        unawaited(CallPlatform.instance.markCallKitConnected(uuid).catchError((_) {}));
+        unawaited(CallPlatform.instance
+            .markCallKitConnected(uuid)
+            .catchError((_) {}));
       }
 
       final String routeNow = Get.currentRoute;
@@ -107,13 +118,20 @@ void setupCallKitHandlers() {
       final Map<String, dynamic> groupArgs = {
         "groupId": effectiveGroupId,
         "groupName": effectiveGroupName,
-        "groupProfile": extra['groupProfile'] ?? extra['callerProfileImage'] ?? extra['caller_profile_image'],
+        "groupProfile": extra['groupProfile'] ??
+            extra['callerProfileImage'] ??
+            extra['caller_profile_image'],
         "callerId": effectiveCallerId,
         "callerName": effectiveCallerName,
-        "callerProfileImage": extra['callerProfileImage'] ?? extra['caller_profile_image'],
+        "callerProfileImage":
+            extra['callerProfileImage'] ?? extra['caller_profile_image'],
         "isVideo": isVideo,
         "callId": effectiveCallId,
-        "sessionId": (uuid ?? extra['sessionId'] ?? extra['session_id'] ?? effectiveCallId).toString(),
+        "sessionId": (uuid ??
+                extra['sessionId'] ??
+                extra['session_id'] ??
+                effectiveCallId)
+            .toString(),
         "callType": isEscalated ? "escalated" : "incoming",
         "isEscalated": isEscalated,
         "fromCallKit": true,
@@ -144,7 +162,9 @@ void setupCallKitHandlers() {
       final String liveCid = live.callId?.toString() ?? '';
       final String liveSid = live.args['sessionId']?.toString() ?? '';
       final bool isSameCall = (callId.isNotEmpty && liveCid == callId) ||
-          (uuid != null && uuid.isNotEmpty && (liveSid == uuid || liveCid == uuid)) ||
+          (uuid != null &&
+              uuid.isNotEmpty &&
+              (liveSid == uuid || liveCid == uuid)) ||
           (callId.isEmpty && (uuid == null || uuid.isEmpty));
       if (isSameCall) {
         log('[CallKit] Ignored duplicate accept for live 1:1 call callId=$callId uuid=$uuid');
@@ -156,18 +176,17 @@ void setupCallKitHandlers() {
     log('Incoming call accepted: $extra');
 
     final String resolvedCallerId = (extra['callerId'] ??
-            extra['caller_id'] ??
-            extra['remoteUserId'] ??
-            extra['user_id'] ??
-            extra['userId'])
-        ?.toString() ??
+                extra['caller_id'] ??
+                extra['remoteUserId'] ??
+                extra['user_id'] ??
+                extra['userId'])
+            ?.toString() ??
         '';
 
-    final String resolvedCallerName = (extra['callerName'] ??
-            extra['caller_name'] ??
-            extra['name'])
-        ?.toString() ??
-        '';
+    final String resolvedCallerName =
+        (extra['callerName'] ?? extra['caller_name'] ?? extra['name'])
+                ?.toString() ??
+            '';
 
     final dynamic resolvedProfileImage = extra['profileImage'] ??
         extra['callerProfileImage'] ??
@@ -182,12 +201,14 @@ void setupCallKitHandlers() {
         extra['type'] == '1';
 
     final dynamic resolvedOffer = CallKitService.decodeOffer(
-            extra['sdpOfferCompressed'] ?? extra['sdpOfferCompressed_string']) ??
+            extra['sdpOfferCompressed'] ??
+                extra['sdpOfferCompressed_string']) ??
         extra['sdpOffer'] ??
         extra['offer'];
 
     if (uuid != null && uuid.isNotEmpty) {
-      unawaited(CallPlatform.instance.markCallKitConnected(uuid).catchError((_) {}));
+      unawaited(
+          CallPlatform.instance.markCallKitConnected(uuid).catchError((_) {}));
     }
 
     final args = incomingCallArgs(
@@ -202,7 +223,8 @@ void setupCallKitHandlers() {
     );
 
     if (Get.currentRoute == Routes.callScreen) {
-      Get.offNamed(Routes.callScreen, arguments: args, preventDuplicates: false);
+      Get.offNamed(Routes.callScreen,
+          arguments: args, preventDuplicates: false);
     } else {
       Get.toNamed(Routes.callScreen, arguments: args);
     }
@@ -230,11 +252,11 @@ void setupCallKitHandlers() {
     }
 
     final String resolvedCallerId = (extra['callerId'] ??
-            extra['caller_id'] ??
-            extra['remoteUserId'] ??
-            extra['user_id'] ??
-            extra['userId'])
-        ?.toString() ??
+                extra['caller_id'] ??
+                extra['remoteUserId'] ??
+                extra['user_id'] ??
+                extra['userId'])
+            ?.toString() ??
         '';
 
     final String effectiveCallId = (callId.isNotEmpty
@@ -300,7 +322,9 @@ void setupCallKitHandlers() {
       final match = cc.allUserProfileData.firstWhereOrNull((u) {
         if (u.userId?.toString() == handle) return true;
         final phone = (u.mobileNo ?? '').replaceAll(RegExp(r'\D'), '');
-        return phone.isNotEmpty && cleanHandle.isNotEmpty && phone == cleanHandle;
+        return phone.isNotEmpty &&
+            cleanHandle.isNotEmpty &&
+            phone == cleanHandle;
       });
       if (match != null) {
         remoteUserId = match.userId?.toString() ?? handle;
@@ -376,7 +400,8 @@ void setupCallKitHandlers() {
   callKit.onVoipToken = (token) async {
     if (kDebugMode) log('[CALL] VoIP token updated (length ${token.length})');
     // Upload every new token (BUG-CALL-11); OtpController is not touched.
-    if (Platform.isIOS) await VoipTokenUploader.instance.upload(token, force: true);
+    if (Platform.isIOS)
+      await VoipTokenUploader.instance.upload(token, force: true);
   };
 
   // Hang-up push for the live call (its socket `callEnded` may be lost).
@@ -503,11 +528,11 @@ Future<void> handleSystemEndCall({
 
   if (!Get.isRegistered<CallingController>()) {
     final String resolvedCallerId = (extra['callerId'] ??
-            extra['caller_id'] ??
-            extra['remoteUserId'] ??
-            extra['user_id'] ??
-            extra['userId'])
-        ?.toString() ??
+                extra['caller_id'] ??
+                extra['remoteUserId'] ??
+                extra['user_id'] ??
+                extra['userId'])
+            ?.toString() ??
         '';
     final s = SignallingService.instance.socket;
     if (s != null && s.connected) {
@@ -555,25 +580,30 @@ Future<void> handleSystemEndCall({
 }
 
 Future<void> endCallViaRest(dynamic callId, {String? targetUserId}) async {
-  if (callId == null || callId.toString().isEmpty || callId.toString() == 'null') return;
+  if (callId == null ||
+      callId.toString().isEmpty ||
+      callId.toString() == 'null') return;
   final String cid = callId.toString();
   try {
     final shared = await SharedPreferences.getInstance();
     final token = shared.getString(PrefConst.STORAGE_USER_TOKEN_KEY) ?? '';
     if (token.isEmpty) return;
 
-    final url = Uri.parse(
-        '${ConstRes.aBaseUrl}callRejected?callId=$cid&reason=ended');
-    unawaited(http.get(
-      url,
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    ).timeout(const Duration(seconds: 5)).catchError((e) {
-      log('REST endCall error: $e');
-      return http.Response('', 500);
-    }));
+    final url =
+        Uri.parse('${ConstRes.aBaseUrl}callRejected?callId=$cid&reason=ended');
+    unawaited(http
+        .get(
+          url,
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 5))
+        .catchError((e) {
+          log('REST endCall error: $e');
+          return http.Response('', 500);
+        }));
 
     if (targetUserId != null && targetUserId.isNotEmpty) {
       unawaited(CallRepo.updateCallingStatus(
@@ -605,7 +635,8 @@ Future<void> rejectCallViaRest(
       if (callerId != null && callerId.isNotEmpty) 'callerId': callerId,
       if (uuid != null && uuid.isNotEmpty) 'sessionId': uuid,
     };
-    final uri = Uri.parse('${ConstRes.aBaseUrl}callRejected').replace(queryParameters: queryParams);
+    final uri = Uri.parse('${ConstRes.aBaseUrl}callRejected')
+        .replace(queryParameters: queryParams);
     final response = await http.get(
       uri,
       headers: {

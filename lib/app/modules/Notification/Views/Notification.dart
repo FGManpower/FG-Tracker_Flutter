@@ -18,6 +18,9 @@ import 'package:fgtracker/app/modules/call/Views/call_recent_calls_tab.dart';
 import '../../call/Controller/call_controller.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Data/Services/NotificationServices.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
+import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import '../../Messages/widgets/chat_history_widgets.dart'
     show ChatRefreshFailedBar;
 
@@ -541,6 +544,73 @@ class _NotificationScreenState extends State<NotificationScreen> {
               "groupName": notificationData["groupName"]?.toString() ?? "",
               "groupImage": notificationData["groupImage"]?.toString() ?? "",
             });
+          } else if (screenName == "safetyDashboard" ||
+              itemType == "safe-zone-assigned" ||
+              itemType == "safe-route-assigned" ||
+              itemType.contains("safe_zone") ||
+              itemType.contains("safe_route")) {
+            SafeNotificationOverlay.openSafeScreenFromTap(
+              Map<String, dynamic>.from(notificationData),
+            );
+          } else if (screenName == "group_walkie" ||
+              screenName == "groupWalkie" ||
+              screenName == "walkie" ||
+              itemType.contains("walkie")) {
+            final gid = (item.groupId ??
+                    notificationData["groupId"] ??
+                    notificationData["group_id"] ??
+                    "")
+                .toString();
+            if (gid.isNotEmpty) {
+              await firebaseNotificationServices.navigateToWalkieScreen(
+                groupId: gid,
+                groupName: (notificationData["groupName"] ??
+                        notificationData["group_name"] ??
+                        "Walkie-Talkie")
+                    .toString(),
+                speakerName: (notificationData["speakerName"] ??
+                        notificationData["speaker_name"] ??
+                        appL10n.walkie_someone)
+                    .toString(),
+                speakerImage: (notificationData["speakerImage"] ??
+                        notificationData["speaker_image"] ??
+                        "")
+                    .toString(),
+              );
+            }
+          } else if (screenName == "MemberPage") {
+            Get.toNamed(Routes.Memberscreen, arguments: {
+              "groupId": notificationData["groupId"],
+              "groupName": notificationData["groupName"],
+              "isCreator": notificationData["isCreator"],
+              "isActive": notificationData["isActive"],
+            });
+          } else if (screenName == "SOSScreen" ||
+              screenName == "sos" ||
+              itemType.toLowerCase().contains("sos")) {
+            Get.toNamed(Routes.SOSScreen);
+          } else if (screenName == "LocationTracking" ||
+              screenName == "trackingScreen") {
+            final gid = (item.groupId ??
+                    notificationData["groupId"] ??
+                    notificationData["group_id"] ??
+                    "")
+                .toString();
+            if (gid.isNotEmpty) {
+              Get.toNamed(Routes.LocationTracking, arguments: {
+                "groupId": gid,
+                "groupName":
+                    (notificationData["groupName"] ?? "").toString(),
+              });
+            }
+          } else if (screenName == "scheduledCallReminder") {
+            final gid = (notificationData["groupId"] ?? "").toString();
+            final gName = (notificationData["groupName"] ?? "").toString();
+            showScheduleCallSheet(
+              context,
+              groupId: gid.isNotEmpty ? gid : null,
+              groupName: gName.isNotEmpty ? gName : null,
+            );
           }
         } catch (e) {
           AppLog.d("Notification Navigation Error => $e");

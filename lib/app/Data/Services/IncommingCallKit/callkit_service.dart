@@ -88,7 +88,8 @@ class CallKitService with WidgetsBindingObserver {
     }
     if (cid.isNotEmpty) {
       final lastByCid = _shownByCallId[cid];
-      if (lastByCid != null && DateTime.now().difference(lastByCid).inSeconds < 60) {
+      if (lastByCid != null &&
+          DateTime.now().difference(lastByCid).inSeconds < 60) {
         return true;
       }
     }
@@ -661,9 +662,12 @@ class CallKitService with WidgetsBindingObserver {
       max: kCallRingTimeout,
     );
     if (ringLeft == Duration.zero) {
-      final dynamic rawExp = expiresAt ?? extra['expiresAt'] ?? extra['expires_at'];
+      final dynamic rawExp =
+          expiresAt ?? extra['expiresAt'] ?? extra['expires_at'];
       final DateTime? exp = parseServerTime(rawExp);
-      final int diffSec = exp != null ? DateTime.now().toUtc().difference(exp).inSeconds.abs() : 999;
+      final int diffSec = exp != null
+          ? DateTime.now().toUtc().difference(exp).inSeconds.abs()
+          : 999;
       if (diffSec <= 180) {
         _ck('showIncoming ringLeft zero but diff <= 180s (possible clock skew), using 15s fallback sessionId=$id');
       } else {
@@ -684,7 +688,8 @@ class CallKitService with WidgetsBindingObserver {
     final lastByCallId = callId.isNotEmpty ? _shownByCallId[callId] : null;
     if (_showing.contains(id) ||
         (last != null && DateTime.now().difference(last).inSeconds < 60) ||
-        (lastByCallId != null && DateTime.now().difference(lastByCallId).inSeconds < 60)) {
+        (lastByCallId != null &&
+            DateTime.now().difference(lastByCallId).inSeconds < 60)) {
       _ck('showIncoming SKIPPED duplicate sessionId=$id callId=$callId');
       return;
     }
@@ -703,7 +708,8 @@ class CallKitService with WidgetsBindingObserver {
             if (activeId == id) return true;
             if (callId.isEmpty) return false;
             final cExtra = _asMap(_field(c, 'extra'));
-            final activeCid = (cExtra['callId'] ?? cExtra['call_id'] ?? '').toString();
+            final activeCid =
+                (cExtra['callId'] ?? cExtra['call_id'] ?? '').toString();
             return activeCid == callId;
           })) {
         _ck('showIncoming SKIPPED already active sessionId=$id callId=$callId');
@@ -775,7 +781,8 @@ class CallKitService with WidgetsBindingObserver {
       if (Platform.isIOS) {
         try {
           await const MethodChannel('com.fgtracker.audio_route')
-              .invokeMethod<dynamic>('registerOwnCallUuid', <String, dynamic>{'uuid': id});
+              .invokeMethod<dynamic>(
+                  'registerOwnCallUuid', <String, dynamic>{'uuid': id});
         } catch (_) {}
       }
       await FlutterCallkitIncoming.showCallkitIncoming(params);
@@ -1703,7 +1710,8 @@ class CallKitService with WidgetsBindingObserver {
       _registerUuidMapping(uuid: uuid, sessionId: uuid, callId: '');
       try {
         await const MethodChannel('com.fgtracker.audio_route')
-            .invokeMethod<dynamic>('registerOwnCallUuid', <String, dynamic>{'uuid': uuid});
+            .invokeMethod<dynamic>(
+                'registerOwnCallUuid', <String, dynamic>{'uuid': uuid});
       } catch (_) {}
       await FlutterCallkitIncoming.startCall(
         CallKitParams(

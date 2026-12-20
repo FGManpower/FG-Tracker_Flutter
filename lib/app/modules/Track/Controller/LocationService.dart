@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Data/Services/LocationPermission.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/modules/Track/Controller/TrackingController.dart';
@@ -70,12 +71,40 @@ class LocationService extends GetxService with WidgetsBindingObserver {
 
   Future<void> _applyAdaptiveSettings({required bool inBackground}) async {
     try {
+      final mode = AppDataSettings.locationSyncMode.value;
+      final LocationAccuracy acc;
+      if (inBackground || mode == LocationSyncMode.low) {
+        acc = LocationAccuracy.low;
+      } else if (mode == LocationSyncMode.high) {
+        acc = LocationAccuracy.high;
+      } else {
+        acc = LocationAccuracy.balanced;
+      }
+
+      final int interval = inBackground
+          ? (AppDataSettings.locationIntervalMs < 30000
+              ? 30000
+              : AppDataSettings.locationIntervalMs)
+          : AppDataSettings.locationIntervalMs;
+      final double distanceFilter = inBackground
+          ? (AppDataSettings.locationDistanceFilterMeters < 50.0
+              ? 50.0
+              : AppDataSettings.locationDistanceFilterMeters)
+          : AppDataSettings.locationDistanceFilterMeters;
+
       await _location.changeSettings(
-        accuracy: inBackground ? LocationAccuracy.low : LocationAccuracy.balanced,
-        interval: inBackground ? 30000 : 15000,
-        distanceFilter: inBackground ? 50.0 : 25.0,
+        accuracy: acc,
+        interval: interval,
+        distanceFilter: distanceFilter,
       );
     } catch (_) {}
+  }
+
+  /// Re-applies location accuracy/interval when the user changes Data & Storage settings.
+  void refreshSettingsFromPreferences() {
+    if (_isTrackingActive) {
+      unawaited(_applyAdaptiveSettings(inBackground: _isInBackground));
+    }
   }
 
   Future<void> stopLocationTracking() async {

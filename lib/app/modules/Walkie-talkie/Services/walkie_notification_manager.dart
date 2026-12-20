@@ -56,19 +56,9 @@ class WalkieNotificationManager {
     // Request Android 13+ & iOS Notification Permissions
     await _requestPermissions();
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const iosInit = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
-    );
-
-    await _plugin.initialize(
-      const InitializationSettings(android: androidInit, iOS: iosInit),
-      onDidReceiveNotificationResponse: onNotificationTap,
-      onDidReceiveBackgroundNotificationResponse: walkieNotificationTapBackground,
-    );
-
+    // Do not call _plugin.initialize(...) here because the global
+    // FlutterLocalNotificationsPlugin singleton is already initialized in
+    // firebaseNotificationServices.initialized() with unified tap routing.
     if (Platform.isAndroid) {
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
