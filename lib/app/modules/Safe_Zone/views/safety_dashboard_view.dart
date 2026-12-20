@@ -34,7 +34,7 @@ class SafetyDashboardView extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 600),
             child: Column(
               children: [
-                _buildHeader(context),
+                _buildHeader(context, controller),
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -132,7 +132,7 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, SafetyDashboardController controller) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         14.w.clamp(12.0, 20.0),
