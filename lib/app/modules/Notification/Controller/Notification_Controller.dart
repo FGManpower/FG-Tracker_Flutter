@@ -176,7 +176,11 @@ class NotificationController extends GetxController {
     try {
       unreadCount.value =
       await NotificationRepo.getUnreadCount();
-      await ChatNotificationManager.setIosBadgeCount(unreadCount.value);
+      if (unreadCount.value <= 0) {
+        await ChatNotificationManager.clearAll(badgeCount: 0);
+      } else {
+        await ChatNotificationManager.setIosBadgeCount(unreadCount.value);
+      }
     } catch (e, stackTrace) {
       log(
         "Unread Count Error: $e",

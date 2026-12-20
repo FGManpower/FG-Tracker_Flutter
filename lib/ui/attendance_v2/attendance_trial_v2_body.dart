@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
@@ -8,7 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// UI-only v2 presentation body for AttendancePlan & Trial (Screenshots 01 & 06).
-class AttendanceTrialV2Body extends StatelessWidget {
+class AttendanceTrialV2Body extends StatefulWidget {
   final bool loading;
   final String? error;
   final AttendanceMyPlanModel? myPlan;
@@ -50,8 +51,15 @@ class AttendanceTrialV2Body extends StatelessWidget {
     required this.onRenewSub,
   });
 
+  @override
+  State<AttendanceTrialV2Body> createState() => _AttendanceTrialV2BodyState();
+}
+
+class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
+  int _selectedTab = 0; // 0 = Overview, 1 = My Plans, 2 = Assigned
+
   AttendanceOwnedSubscriptionModel? get _activeOwnedSub {
-    final list = myPlan?.myOwnedSubscriptions;
+    final list = widget.myPlan?.myOwnedSubscriptions;
     if (list == null || list.isEmpty) return null;
     for (final sub in list) {
       if (sub.status != 'expired') return sub;
@@ -59,9 +67,27 @@ class AttendanceTrialV2Body extends StatelessWidget {
     return null;
   }
 
+  AttendanceOwnedSubscriptionModel? get _latestExpiredOwnedSub {
+    final list = widget.myPlan?.myOwnedSubscriptions;
+    if (list == null || list.isEmpty) return null;
+    for (final sub in list) {
+      if (sub.status == 'expired') return sub;
+    }
+    return null;
+  }
+
+  AttendanceAssignedSeatModel? get _activeAssignedSeat {
+    final list = widget.myPlan?.myAssignedPlans;
+    if (list == null || list.isEmpty) return null;
+    for (final seat in list) {
+      if (seat.status != 'expired' && seat.status != 'removed') return seat;
+    }
+    return null;
+  }
+
   int? _resolveGroupId() {
-    if (groupId != null && groupId! > 0) return groupId;
-    final assignedPlans = myPlan?.myAssignedPlans;
+    if (widget.groupId != null && widget.groupId! > 0) return widget.groupId;
+    final assignedPlans = widget.myPlan?.myAssignedPlans;
     if (assignedPlans != null && assignedPlans.isNotEmpty) {
       return assignedPlans.first.groupId;
     }
@@ -69,8 +95,8 @@ class AttendanceTrialV2Body extends StatelessWidget {
   }
 
   void _openAttendanceHistory(BuildContext context) {
-    if (onOpenHistory != null) {
-      onOpenHistory!();
+    if (widget.onOpenHistory != null) {
+      widget.onOpenHistory!();
       return;
     }
     final resolvedId = _resolveGroupId();
@@ -106,7 +132,7 @@ class AttendanceTrialV2Body extends StatelessWidget {
             child: Container(
               width: 40.w,
               height: 40.w,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AttendanceV2Theme.tint,
                 shape: BoxShape.circle,
               ),
@@ -138,15 +164,87 @@ class AttendanceTrialV2Body extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 600),
           child: Column(
             children: [
+              if (!widget.loading && widget.error == null) _buildTabBar(),
               Expanded(
-                child: loading
+                child: widget.loading
                     ? _buildSkeleton()
-                    : error != null
-                    ? _buildErrorState()
-                    : _buildContent(context),
+                    : widget.error != null
+                        ? _buildErrorState()
+                        : _buildContent(context),
               ),
-              if (!loading && error == null) _buildBottomActions(),
+              if (!widget.loading && widget.error == null)
+                _buildBottomActions(),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabBar() {
+    final ownedCount = widget.myPlan?.myOwnedSubscriptions.length ?? 0;
+    final assignedCount = widget.myPlan?.myAssignedPlans.length ?? 0;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 8.h),
+      child: Container(
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEEF2FF),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Row(
+          children: [
+            _tabItem(index: 0, label: 'Overview'),
+            _tabItem(
+              index: 1,
+              label: ownedCount > 0 ? 'My Plans ($ownedCount)' : 'My Plans',
+            ),
+            _tabItem(
+              index: 2,
+              label: assignedCount > 0
+                  ? 'Assigned ($assignedCount)'
+                  : 'Assigned',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabItem({required int index, required String label}) {
+    final selected = _selectedTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedTab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(vertical: 9.h, horizontal: 6.w),
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10.r),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AttendanceV2Theme.primary.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected
+                  ? AttendanceV2Theme.primary
+                  : AttendanceV2Theme.textSecondary,
+            ),
           ),
         ),
       ),
@@ -187,24 +285,6 @@ class AttendanceTrialV2Body extends StatelessWidget {
             ),
           ),
           SizedBox(height: 12.h),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 92.h,
-                  decoration: AttendanceV2Theme.cardDecoration(),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Container(
-                  height: 92.h,
-                  decoration: AttendanceV2Theme.cardDecoration(),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
           Container(
             height: 120.h,
             decoration: AttendanceV2Theme.cardDecoration(),
@@ -231,7 +311,7 @@ class AttendanceTrialV2Body extends StatelessWidget {
               ),
               SizedBox(height: 12.h),
               Text(
-                error!,
+                widget.error!,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.sp,
@@ -242,7 +322,7 @@ class AttendanceTrialV2Body extends StatelessWidget {
               SizedBox(height: 16.h),
               AttendanceV2PrimaryButton(
                 label: 'Retry',
-                onPressed: onRetry,
+                onPressed: widget.onRetry,
               ),
             ],
           ),
@@ -253,63 +333,248 @@ class AttendanceTrialV2Body extends StatelessWidget {
 
   Widget _buildContent(BuildContext context) {
     final activeSub = _activeOwnedSub;
-    final seatsUsed = activeSub?.seatsUsed ?? initialStatus?.seatsUsed ?? 0;
+    final seatsUsed =
+        activeSub?.seatsUsed ?? widget.initialStatus?.seatsUsed ?? 0;
     final purchasedSeats =
-        activeSub?.purchasedSeats ?? initialStatus?.purchasedSeats ?? 0;
+        activeSub?.purchasedSeats ?? widget.initialStatus?.purchasedSeats ?? 0;
 
     return RefreshIndicator(
       color: AttendanceV2Theme.primary,
-      onRefresh: onRefresh,
+      onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
         padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 20.h),
         children: [
-          AttendanceV2Entrance(
-            child: _buildHeroCard(activeSub),
-          ),
-          SizedBox(height: 12.h),
-          AttendanceV2Entrance(
-            delay: const Duration(milliseconds: 50),
-            child: _buildMemberSeatsCard(seatsUsed, purchasedSeats),
-          ),
-          SizedBox(height: 12.h),
-          AttendanceV2Entrance(
-            delay: const Duration(milliseconds: 90),
-            child: _buildQuickActionTiles(),
-          ),
-          SizedBox(height: 12.h),
-          AttendanceV2Entrance(
-            delay: const Duration(milliseconds: 120),
-            child: _buildFeaturesCard(),
-          ),
-          if (myPlan?.myOwnedSubscriptions.isNotEmpty ?? false) ...[
-            SizedBox(height: 18.h),
-            Text(
-              'My Purchased Subscriptions',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15.sp,
-                color: AttendanceV2Theme.textPrimary,
-              ),
+          if (_selectedTab == 0) ...[
+            AttendanceV2Entrance(
+              child: _buildHeroCard(activeSub),
             ),
-            SizedBox(height: 10.h),
-            ...myPlan!.myOwnedSubscriptions.map(_buildOwnedSubCard),
-          ],
-          if (myPlan?.myAssignedPlans.isNotEmpty ?? false) ...[
-            SizedBox(height: 18.h),
-            Text(
-              'Plans Assigned to Me',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15.sp,
-                color: AttendanceV2Theme.textPrimary,
-              ),
+            SizedBox(height: 12.h),
+            AttendanceV2Entrance(
+              delay: const Duration(milliseconds: 50),
+              child: _buildMemberSeatsCard(seatsUsed, purchasedSeats),
             ),
-            SizedBox(height: 10.h),
-            ...myPlan!.myAssignedPlans.map(_buildAssignedSeatCard),
+            SizedBox(height: 12.h),
+            AttendanceV2Entrance(
+              delay: const Duration(milliseconds: 90),
+              child: _buildSectionSummaryCard(),
+            ),
+            SizedBox(height: 12.h),
+            AttendanceV2Entrance(
+              delay: const Duration(milliseconds: 120),
+              child: _buildFeaturesCard(),
+            ),
+          ] else if (_selectedTab == 1) ...[
+            _buildMyPlansTab(),
+          ] else ...[
+            _buildAssignedPlansTab(),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionSummaryCard() {
+    final ownedCount = widget.myPlan?.myOwnedSubscriptions.length ?? 0;
+    final assignedCount = widget.myPlan?.myAssignedPlans.length ?? 0;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _summarySwitchTile(
+            icon: Icons.workspace_premium_rounded,
+            iconBg: const Color(0xFFFEF3C7),
+            iconColor: const Color(0xFFD97706),
+            title: 'My Plans',
+            countLabel: ownedCount == 0
+                ? 'No active plans'
+                : '$ownedCount ${ownedCount == 1 ? 'subscription' : 'subscriptions'}',
+            onTap: () => setState(() => _selectedTab = 1),
+          ),
+        ),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: _summarySwitchTile(
+            icon: Icons.verified_user_outlined,
+            iconBg: const Color(0xFFE9FBF3),
+            iconColor: AttendanceV2Theme.successHero,
+            title: 'Assigned to Me',
+            countLabel: assignedCount == 0
+                ? 'No assigned seats'
+                : '$assignedCount ${assignedCount == 1 ? 'group seat' : 'group seats'}',
+            onTap: () => setState(() => _selectedTab = 2),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _summarySwitchTile({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String countLabel,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18.r),
+        child: Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: AttendanceV2Theme.cardDecoration(),
+          child: Row(
+            children: [
+              Container(
+                width: 36.w,
+                height: 36.w,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Icon(icon, color: iconColor, size: 18.sp),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AttendanceV2Theme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      countLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: AttendanceV2Theme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18.sp,
+                color: AttendanceV2Theme.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMyPlansTab() {
+    final owned = widget.myPlan?.myOwnedSubscriptions ?? const [];
+    if (owned.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.workspace_premium_outlined,
+        title: 'No Purchased Subscriptions',
+        subtitle:
+            'You haven\'t purchased an Attendance plan yet. Tap "View Packages & Upgrade" below to choose a plan for your team.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(bottom: 10.h),
+          child: Text(
+            'My Purchased Subscriptions',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 15.sp,
+              color: AttendanceV2Theme.textPrimary,
+            ),
+          ),
+        ),
+        ...owned.map(_buildOwnedSubCard),
+      ],
+    );
+  }
+
+  Widget _buildAssignedPlansTab() {
+    final assigned = widget.myPlan?.myAssignedPlans ?? const [];
+    if (assigned.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.badge_outlined,
+        title: 'No Plans Assigned to You',
+        subtitle:
+            'When a Group Admin assigns an Attendance seat to you, it will appear here with your validity and group details.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(bottom: 10.h),
+          child: Text(
+            'Plans Assigned to Me',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 15.sp,
+              color: AttendanceV2Theme.textPrimary,
+            ),
+          ),
+        ),
+        ...assigned.map(_buildAssignedSeatCard),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 32.h),
+      decoration: AttendanceV2Theme.cardDecoration(),
+      child: Column(
+        children: [
+          Container(
+            width: 56.w,
+            height: 56.w,
+            decoration: const BoxDecoration(
+              color: AttendanceV2Theme.tint,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 28.sp, color: AttendanceV2Theme.primary),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w600,
+              color: AttendanceV2Theme.textPrimary,
+            ),
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              height: 1.45,
+              color: AttendanceV2Theme.textSecondary,
+            ),
+          ),
         ],
       ),
     );
@@ -317,36 +582,60 @@ class AttendanceTrialV2Body extends StatelessWidget {
 
   Widget _buildHeroCard(AttendanceOwnedSubscriptionModel? activeSub) {
     final hasActiveSub = activeSub != null;
-    final bool isNotStarted = !hasActiveSub && !trialActive && canStartTrial;
+    final expiredSub = hasActiveSub ? null : _latestExpiredOwnedSub;
+    final activeAssigned = hasActiveSub ? null : _activeAssignedSeat;
+    final bool isNotStarted =
+        !hasActiveSub && !widget.trialActive && widget.canStartTrial && expiredSub == null;
+    final bool isPaidExpired =
+        !hasActiveSub && !widget.trialActive && expiredSub != null;
+    final bool isExpiringSoon =
+        hasActiveSub && activeSub.status == 'expiring_soon';
+
     final gradient = hasActiveSub
         ? AttendanceV2Theme.heroSuccessGradient
-        : (trialActive || isNotStarted
-        ? AttendanceV2Theme.heroPurpleGradient
-        : AttendanceV2Theme.heroExpiredGradient);
+        : (widget.trialActive || isNotStarted
+            ? AttendanceV2Theme.heroPurpleGradient
+            : AttendanceV2Theme.heroExpiredGradient);
 
-    final int ringDays = hasActiveSub ? activeSub.daysRemaining : (isNotStarted ? 7 : trialDays);
-    final int ringMax = hasActiveSub ? 30 : 7;
+    final int ringDays = hasActiveSub
+        ? activeSub.daysRemaining
+        : (isNotStarted ? 7 : (isPaidExpired ? 0 : widget.trialDays));
+    final int ringMax = hasActiveSub
+        ? (activeSub.daysRemaining > 30 ? activeSub.daysRemaining : 30)
+        : (isPaidExpired ? 30 : 7);
+
     final String headline = hasActiveSub
-        ? '${activeSub.planName} active'
-        : (trialActive
-        ? '7-Day Free Trial Active'
-        : (isNotStarted
-        ? '7-Day Free Trial Available'
-        : '7-Day Free Trial Expired'));
+        ? (isExpiringSoon
+            ? '${activeSub.planName} Expiring Soon'
+            : '${activeSub.planName} Active')
+        : (widget.trialActive
+            ? '7-Day Free Trial Active'
+            : (isNotStarted
+                ? '7-Day Free Trial Available'
+                : (isPaidExpired
+                    ? '${expiredSub.planName} Expired'
+                    : '7-Day Free Trial Expired')));
 
     final String? dateSubline = hasActiveSub
-        ? 'Valid till ${formatDate(activeSub.expiresAt)}'
-        : (myPlan?.trialExpiresAt != null && myPlan!.trialExpiresAt!.isNotEmpty
-        ? '${trialActive ? 'Ends' : 'Ended'} ${formatDate(myPlan!.trialExpiresAt)}'
-        : (isNotStarted ? 'Starts only when you click Start Trial' : null));
+        ? 'Valid till ${widget.formatDate(activeSub.expiresAt)}'
+        : (isPaidExpired
+            ? 'Expired on ${widget.formatDate(expiredSub.expiresAt)}'
+            : (widget.myPlan?.trialExpiresAt != null &&
+                    widget.myPlan!.trialExpiresAt!.isNotEmpty
+                ? '${widget.trialActive ? 'Ends' : 'Ended'} ${widget.formatDate(widget.myPlan!.trialExpiresAt)}'
+                : (isNotStarted ? 'Starts only when you click Start Trial' : null)));
 
     final String bodyText = hasActiveSub
         ? 'Seats: ${activeSub.seatsUsed} / ${activeSub.purchasedSeats} assigned'
-        : (trialActive
-        ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
-        : (isNotStarted
-        ? 'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'
-        : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.'));
+        : (widget.trialActive
+            ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
+            : (isNotStarted
+                ? 'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'
+                : (isPaidExpired
+                    ? 'Your ${expiredSub.planName} has expired. Renew now to restore Attendance creation & member seats.'
+                    : (activeAssigned != null
+                        ? 'Your 7-day trial has ended, but you have an active assigned seat in ${activeAssigned.groupName} (${activeAssigned.daysRemaining}d left).'
+                        : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.'))));
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -356,8 +645,8 @@ class AttendanceTrialV2Body extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (hasActiveSub
-                ? AttendanceV2Theme.successHero
-                : AttendanceV2Theme.primary)
+                    ? AttendanceV2Theme.successHero
+                    : AttendanceV2Theme.primary)
                 .withValues(alpha: 0.25),
             blurRadius: 18,
             offset: const Offset(0, 8),
@@ -423,13 +712,13 @@ class AttendanceTrialV2Body extends StatelessWidget {
               height: 1.4,
             ),
           ),
-          if (isNotStarted && onStartTrial != null) ...[
+          if (isNotStarted && widget.onStartTrial != null) ...[
             SizedBox(height: 14.h),
             SizedBox(
               width: double.infinity,
               height: 44.h.clamp(40.0, 48.0),
               child: ElevatedButton.icon(
-                onPressed: startingTrial ? null : onStartTrial,
+                onPressed: widget.startingTrial ? null : widget.onStartTrial,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: AttendanceV2Theme.primary,
@@ -438,18 +727,48 @@ class AttendanceTrialV2Body extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
-                icon: startingTrial
+                icon: widget.startingTrial
                     ? SizedBox(
                         width: 16.w,
                         height: 16.w,
-                        child: CircularProgressIndicator(
+                        child: const CircularProgressIndicator(
                           strokeWidth: 2,
                           color: AttendanceV2Theme.primary,
                         ),
                       )
                     : const Icon(Icons.play_arrow_rounded, size: 20),
                 label: Text(
-                  startingTrial ? 'Starting Trial...' : 'Start 7-Day Free Trial',
+                  widget.startingTrial
+                      ? 'Starting Trial...'
+                      : 'Start 7-Day Free Trial',
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ] else if (isPaidExpired || isExpiringSoon) ...[
+            SizedBox(height: 14.h),
+            SizedBox(
+              width: double.infinity,
+              height: 44.h.clamp(40.0, 48.0),
+              child: ElevatedButton.icon(
+                onPressed: () =>
+                    widget.onRenewSub(isPaidExpired ? expiredSub : activeSub),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: isPaidExpired
+                      ? AttendanceV2Theme.errorRed
+                      : AttendanceV2Theme.primary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                ),
+                icon: const Icon(Icons.autorenew_rounded, size: 20),
+                label: Text(
+                  'Renew Plan',
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
@@ -464,144 +783,82 @@ class AttendanceTrialV2Body extends StatelessWidget {
   }
 
   Widget _buildMemberSeatsCard(int seatsUsed, int purchasedSeats) {
+    final ratio =
+        purchasedSeats > 0 ? (seatsUsed / purchasedSeats).clamp(0.0, 1.0) : 0.0;
+
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: AttendanceV2Theme.cardDecoration(),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 42.w,
-            height: 42.w,
-            decoration: BoxDecoration(
-              color: AttendanceV2Theme.tint,
-              borderRadius: BorderRadius.circular(14.r),
-            ),
-            child: Icon(
-              Icons.event_seat_rounded,
-              color: AttendanceV2Theme.primary,
-              size: 20.sp,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Member seats',
-                  style: TextStyle(
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AttendanceV2Theme.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  purchasedSeats > 0
-                      ? '$seatsUsed assigned · ${(purchasedSeats - seatsUsed).clamp(0, purchasedSeats)} free'
-                      : 'Buy seats to add your team',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w400,
-                    color: AttendanceV2Theme.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: 8.w),
-          Text(
-            '$seatsUsed/$purchasedSeats',
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w600,
-              color: AttendanceV2Theme.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActionTiles() {
-    return Row(
-      children: [
-        Expanded(
-          child: _quickTile(
-            icon: Icons.group_add_outlined,
-            iconBg: const Color(0xFFE9FBF3),
-            iconColor: AttendanceV2Theme.successHero,
-            title: 'Members',
-            subtitle: 'Assign & manage',
-            onTap: onOpenAssignMembers,
-          ),
-        ),
-        SizedBox(width: 12.w),
-        Expanded(
-          child: _quickTile(
-            icon: Icons.workspace_premium_rounded,
-            iconBg: const Color(0xFFFEF3C7),
-            iconColor: const Color(0xFFD97706),
-            title: 'Plans',
-            subtitle: 'View packages',
-            onTap: onOpenPlans,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _quickTile({
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22.r),
-        child: Container(
-          padding: EdgeInsets.all(16.w),
-          decoration: AttendanceV2Theme.cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
               Container(
-                width: 38.w,
-                height: 38.w,
+                width: 42.w,
+                height: 42.w,
                 decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: AttendanceV2Theme.tint,
+                  borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: Icon(icon, color: iconColor, size: 20.sp),
+                child: Icon(
+                  Icons.event_seat_rounded,
+                  color: AttendanceV2Theme.primary,
+                  size: 20.sp,
+                ),
               ),
-              SizedBox(height: 12.h),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Member seats',
+                      style: TextStyle(
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AttendanceV2Theme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      purchasedSeats > 0
+                          ? '$seatsUsed assigned · ${(purchasedSeats - seatsUsed).clamp(0, purchasedSeats)} free'
+                          : 'Buy seats to add your team',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w400,
+                        color: AttendanceV2Theme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
               Text(
-                title,
+                '$seatsUsed/$purchasedSeats',
                 style: TextStyle(
-                  fontSize: 14.5.sp,
+                  fontSize: 18.sp,
                   fontWeight: FontWeight.w600,
                   color: AttendanceV2Theme.textPrimary,
                 ),
               ),
-              SizedBox(height: 2.h),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.w400,
-                  color: AttendanceV2Theme.textSecondary,
-                ),
-              ),
             ],
           ),
-        ),
+          if (purchasedSeats > 0) ...[
+            SizedBox(height: 12.h),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8.r),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 6.h,
+                backgroundColor: AttendanceV2Theme.tint,
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AttendanceV2Theme.primary,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -656,86 +913,80 @@ class AttendanceTrialV2Body extends StatelessWidget {
 
   Widget _buildOwnedSubCard(AttendanceOwnedSubscriptionModel sub) {
     final isExp = sub.status == 'expired';
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(16.w),
-      decoration: AttendanceV2Theme.cardDecoration(
-        borderColor: isExp
-            ? AttendanceV2Theme.errorBorder
-            : AttendanceV2Theme.cardBorder,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  sub.planName,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14.5.sp,
-                    color: AttendanceV2Theme.textPrimary,
+    final ratio = sub.purchasedSeats > 0
+        ? (sub.seatsUsed / sub.purchasedSeats).clamp(0.0, 1.0)
+        : 0.0;
+
+    return InkWell(
+      onTap: !isExp ? () => widget.onOpenSubAssign(sub) : null,
+      borderRadius: BorderRadius.circular(20.r),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 12.h),
+        padding: EdgeInsets.all(16.w),
+        decoration: AttendanceV2Theme.cardDecoration(
+          borderColor: isExp
+              ? AttendanceV2Theme.errorBorder
+              : AttendanceV2Theme.cardBorder,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    sub.planName,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.5.sp,
+                      color: AttendanceV2Theme.textPrimary,
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: isExp
-                      ? AttendanceV2Theme.errorBg
-                      : const Color(0xFFE9FBF3),
-                  borderRadius: BorderRadius.circular(12.r),
+                AppPlanStatusBadge.fromStatus(
+                  sub.status,
+                  daysRemaining: sub.daysRemaining,
                 ),
-                child: Text(
-                  isExp ? 'Expired' : '${sub.daysRemaining}d left',
-                  style: TextStyle(
-                    color: isExp
+              ],
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'Seats: ${sub.seatsUsed} / ${sub.purchasedSeats} assigned • Valid till ${widget.formatDate(sub.expiresAt)}',
+              style: TextStyle(
+                color: AttendanceV2Theme.textSecondary,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            if (sub.purchasedSeats > 0) ...[
+              SizedBox(height: 10.h),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6.r),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 5.h,
+                  backgroundColor: AttendanceV2Theme.tint,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isExp
                         ? AttendanceV2Theme.errorRed
-                        : AttendanceV2Theme.successHero,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12.sp,
+                        : AttendanceV2Theme.primary,
                   ),
                 ),
               ),
             ],
-          ),
-          SizedBox(height: 6.h),
-          Text(
-            'Seats: ${sub.seatsUsed} / ${sub.purchasedSeats} assigned • Valid till ${formatDate(sub.expiresAt)}',
-            style: TextStyle(
-              color: AttendanceV2Theme.textSecondary,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          if (!isExp || sub.status == 'expiring_soon') ...[
-            SizedBox(height: 12.h),
-            Row(
-              children: [
-                if (!isExp)
-                  Expanded(
-                    child: AttendanceV2OutlineButton(
-                      height: 44,
-                      icon: Icons.group_add_outlined,
-                      label: 'Assign Members',
-                      onPressed: () => onOpenSubAssign(sub),
-                    ),
-                  ),
-                if (!isExp && sub.status == 'expiring_soon')
-                  SizedBox(width: 10.w),
-                if (isExp || sub.status == 'expiring_soon')
-                  Expanded(
-                    child: AttendanceV2PrimaryButton(
-                      label: 'Renew Plan',
-                      onPressed: () => onRenewSub(sub),
-                    ),
-                  ),
-              ],
-            ),
+            if (isExp || sub.status == 'expiring_soon') ...[
+              SizedBox(height: 12.h),
+              SizedBox(
+                width: double.infinity,
+                child: AttendanceV2PrimaryButton(
+                  label: 'Renew Plan',
+                  onPressed: () => widget.onRenewSub(sub),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -766,34 +1017,15 @@ class AttendanceTrialV2Body extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: isBad
-                      ? AttendanceV2Theme.errorBg
-                      : const Color(0xFFE9FBF3),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Text(
-                  seat.status == 'removed'
-                      ? 'Revoked'
-                      : seat.status == 'expired'
-                      ? 'Expired'
-                      : '${seat.daysRemaining}d left',
-                  style: TextStyle(
-                    color: isBad
-                        ? AttendanceV2Theme.errorRed
-                        : AttendanceV2Theme.successHero,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11.5.sp,
-                  ),
-                ),
+              AppPlanStatusBadge.fromStatus(
+                seat.status,
+                daysRemaining: seat.daysRemaining,
               ),
             ],
           ),
           SizedBox(height: 6.h),
           Text(
-            'Assigned by ${seat.assignedByName} • Valid till ${formatDate(seat.expiresAt)}',
+            'Assigned by ${seat.assignedByName} • Valid till ${widget.formatDate(seat.expiresAt)}',
             style: TextStyle(
               color: AttendanceV2Theme.textSecondary,
               fontSize: 12.sp,
@@ -815,7 +1047,7 @@ class AttendanceTrialV2Body extends StatelessWidget {
             child: AttendanceV2OutlineButton(
               icon: Icons.group_add_outlined,
               label: 'Assign / Manage Members',
-              onPressed: onOpenAssignMembers,
+              onPressed: widget.onOpenAssignMembers,
             ),
           ),
           SizedBox(height: 10.h),
@@ -824,7 +1056,7 @@ class AttendanceTrialV2Body extends StatelessWidget {
             child: AttendanceV2PrimaryButton(
               label: 'View Packages & Upgrade',
               trailingIcon: Icons.arrow_forward_rounded,
-              onPressed: onOpenPlans,
+              onPressed: widget.onOpenPlans,
             ),
           ),
         ],

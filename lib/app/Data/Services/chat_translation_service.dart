@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fgtracker/features/language/language_options.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 class ChatTranslationService extends GetxService {
@@ -23,6 +25,9 @@ class ChatTranslationService extends GetxService {
         'Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
   };
 
+  static const String _chatLangPrefKey = 'chat_translation_language';
+
+  final RxString selectedChatLanguage = 'en'.obs;
   final RxMap<String, String> translations = <String, String>{}.obs;
   final RxMap<String, bool> isTranslating = <String, bool>{}.obs;
   final RxMap<String, bool> showTranslated = <String, bool>{}.obs;
@@ -41,11 +46,50 @@ class ChatTranslationService extends GetxService {
   @override
   void onInit() {
     super.onInit();
+    loadSelectedLanguage();
     _playerStateSub = _audioPlayer.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed) {
         _onChunkCompleted();
       }
     });
+  }
+
+  Future<void> loadSelectedLanguage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = (prefs.getString(_chatLangPrefKey) ?? '').trim();
+      if (saved.isNotEmpty && kAppLanguages.any((l) => l.code == saved)) {
+        selectedChatLanguage.value = saved;
+      } else {
+        selectedChatLanguage.value = 'en';
+      }
+    } catch (_) {
+      selectedChatLanguage.value = 'en';
+    }
+  }
+
+  Future<void> setChatTranslationLanguage(String code) async {
+    final normalized = code.trim();
+    if (normalized.isEmpty) return;
+    selectedChatLanguage.value = normalized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_chatLangPrefKey, normalized);
+    } catch (_) {}
+    resetVisibility();
+  }
+
+  static LanguageOption languageOptionFor(String code) {
+    return kAppLanguages.firstWhere(
+      (l) => l.code == code,
+      orElse: () => kAppLanguages.first,
+    );
+  }
+
+  static String apiLangCode(String code) {
+    if (code == 'zh_Hant') return 'zh-TW';
+    if (code == 'zh_Hans') return 'zh-CN';
+    return code;
   }
 
   @override
@@ -200,10 +244,11 @@ class ChatTranslationService extends GetxService {
   }
 
   Future<String?> _translateSingleChunk(String chunk, String targetLang) async {
+    final tl = apiLangCode(targetLang);
     // 1. Primary: Google Translate GTX API
     try {
       final url = Uri.parse(
-        'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=$targetLang&dt=t&q=${Uri.encodeComponent(chunk)}',
+        'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=$tl&dt=t&q=${Uri.encodeComponent(chunk)}',
       );
       final response = await http.get(url).timeout(const Duration(seconds: 8));
 
@@ -229,7 +274,7 @@ class ChatTranslationService extends GetxService {
     // 2. Fallback: Dict-Chrome API
     try {
       final fallbackUrl = Uri.parse(
-        'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=$targetLang&q=${Uri.encodeComponent(chunk)}',
+        'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=$tl&q=${Uri.encodeComponent(chunk)}',
       );
       final fallbackRes =
           await http.get(fallbackUrl).timeout(const Duration(seconds: 8));
@@ -266,10 +311,23 @@ class ChatTranslationService extends GetxService {
     return devanagariCount >= latinCount;
   }
 
-  /// Target language for translation: `'en'` for mostly-Hindi messages,
-  /// `'hi'` for English/other messages.
+  /// Target language for translation given [selectedCode].
+  ///
+  /// When English (`'en'`) is selected (default):
+  /// - English/other messages translate to Hindi (`'hi'`).
+  /// - Mostly-Hindi messages translate to English (`'en'`).
+  /// When any other language is selected, messages translate directly to that
+  /// selected language.
+  static String resolveTargetLangFor(String text, String selectedCode) {
+    if (selectedCode.isEmpty || selectedCode == 'en') {
+      return isMostlyHindi(text) ? 'en' : 'hi';
+    }
+    return selectedCode;
+  }
+
+  /// Target language for translation using the current chat-only language setting.
   static String detectTargetLang(String text) =>
-      isMostlyHindi(text) ? 'en' : 'hi';
+      resolveTargetLangFor(text, instance.selectedChatLanguage.value);
 
   /// Left swipe on a received message: translate it (Hindi <-> English, the
   /// same rule as the "Translate" link under the bubble), or hide/show the
@@ -354,7 +412,7 @@ class ChatTranslationService extends GetxService {
       final chunk = _pendingChunks[_currentChunkIndex];
       final encoded = Uri.encodeComponent(chunk);
       final ttsUrl =
-          'https://translate.google.com/translate_tts?ie=UTF-8&tl=$_currentLang&client=tw-ob&q=$encoded';
+          'https://translate.google.com/translate_tts?ie=UTF-8&tl=${apiLangCode(_currentLang)}&client=tw-ob&q=$encoded';
 
       try {
         isAudioLoading.value = _currentChunkIndex == 0;

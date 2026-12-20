@@ -875,10 +875,18 @@ class CallKitService with WidgetsBindingObserver {
     for (final target in idsToEnd) {
       if (target.isEmpty) continue;
       _selfEnded.add(target);
+      _selfEnded.add(target.toLowerCase());
+      _selfEnded.add(target.toUpperCase());
       // R80: 10s -> 60s. Slow cold start par actionCallEnded late aata hai;
       // suppression khatam hone par onEndCall fire ho kar call cut kar deta tha.
-      Timer(const Duration(seconds: 60), () => _selfEnded.remove(target));
+      Timer(const Duration(seconds: 60), () {
+        _selfEnded.remove(target);
+        _selfEnded.remove(target.toLowerCase());
+        _selfEnded.remove(target.toUpperCase());
+      });
       _accepted.remove(target);
+      _accepted.remove(target.toLowerCase());
+      _accepted.remove(target.toUpperCase());
       _shown.remove(target);
       try {
         await FlutterCallkitIncoming.hideCallkitIncoming(
@@ -1121,6 +1129,19 @@ class CallKitService with WidgetsBindingObserver {
       case 'missedGroupCall':
         final endTarget =
             (d['session_id'] ?? d['sessionId'] ?? sessionId).toString();
+        final endReason =
+            (cd['reason'] ?? d['reason'] ?? '').toString().trim().toLowerCase();
+        final bool acceptedHere = (endTarget.isNotEmpty &&
+                (_accepted.contains(endTarget) ||
+                    _accepted.contains(endTarget.toLowerCase()) ||
+                    _accepted.contains(endTarget.toUpperCase()))) ||
+            (callId.isNotEmpty && _accepted.contains(callId));
+        if ((endReason == 'answered_elsewhere' ||
+                endReason == 'rejected_elsewhere') &&
+            (acceptedHere || instance.isInCall?.call() == true)) {
+          _ck('handlePush $screen ($endReason) IGNORED: call already accepted on this device');
+          return true;
+        }
         instance._notifyRemoteEndPush(endTarget, callId);
         await dismiss(
           endTarget.isNotEmpty ? endTarget : callId,
@@ -1423,14 +1444,28 @@ class CallKitService with WidgetsBindingObserver {
           }
           final selfEndedAllRecent = _selfEndedAllAt != null &&
               DateTime.now().difference(_selfEndedAllAt!).inSeconds < 5;
-          if (selfEndedAllRecent ||
-              (uuid != null && _selfEnded.remove(uuid)) ||
-              (sessionId.isNotEmpty && _selfEnded.remove(sessionId))) {
+          final bool isSelfEndedUuid = uuid != null &&
+              (_selfEnded.remove(uuid) ||
+                  _selfEnded.remove(uuid.toLowerCase()) ||
+                  _selfEnded.remove(uuid.toUpperCase()));
+          final bool isSelfEndedSid = sessionId.isNotEmpty &&
+              (_selfEnded.remove(sessionId) ||
+                  _selfEnded.remove(sessionId.toLowerCase()) ||
+                  _selfEnded.remove(sessionId.toUpperCase()));
+          if (selfEndedAllRecent || isSelfEndedUuid || isSelfEndedSid) {
             _ck('ENDED ignored (our own dismiss)');
             break;
           }
-          if (uuid != null) _accepted.remove(uuid);
-          if (sessionId.isNotEmpty) _accepted.remove(sessionId);
+          if (uuid != null) {
+            _accepted.remove(uuid);
+            _accepted.remove(uuid.toLowerCase());
+            _accepted.remove(uuid.toUpperCase());
+          }
+          if (sessionId.isNotEmpty) {
+            _accepted.remove(sessionId);
+            _accepted.remove(sessionId.toLowerCase());
+            _accepted.remove(sessionId.toUpperCase());
+          }
           if (callId.isNotEmpty) _accepted.remove(callId);
           _ck('ENDED by user from system UI');
           onEndCall?.call(callId, extra, uuid);

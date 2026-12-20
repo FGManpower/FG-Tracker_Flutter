@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/app/Model/walkie_talkie_trial_details_model.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Controller/walkie_talkie_trial_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -126,50 +127,16 @@ class WalkieAssignedTeamSeatCard extends StatelessWidget {
                               maxLines: 1,
                             ),
                           ),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 3.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: seat.isActive
-                                  ? const Color(0xFFECFDF5)
-                                  : const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(20.r),
-                              border: Border.all(
-                                color: seat.isActive
-                                    ? const Color(0xFFA7F3D0)
-                                    : const Color(0xFFFECACA),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6.w,
-                                  height: 6.w,
-                                  decoration: BoxDecoration(
-                                    color: seat.isActive
-                                        ? const Color(0xFF10B981)
-                                        : const Color(0xFFEF4444),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                SizedBox(width: 4.w),
-                                Text(
-                                  seat.status.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: _sp(context, 9.5),
-                                    fontFamily: FontFamily.interBold,
-                                    color: seat.isActive
-                                        ? const Color(0xFF047857)
-                                        : const Color(0xFFB91C1C),
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          AppPlanStatusBadge.fromStatus(
+                            seat.isActive && isExpiringSoon
+                                ? 'expiring_soon'
+                                : seat.status,
+                            daysRemaining: seat.expiresAt != null
+                                ? seat.expiresAt!
+                                    .difference(DateTime.now())
+                                    .inDays
+                                    .clamp(0, 9999)
+                                : 0,
                           ),
                         ],
                       ),

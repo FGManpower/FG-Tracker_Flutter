@@ -23,6 +23,7 @@ class ContactProfileScreen extends StatefulWidget {
   final String? groupName;
   final String? groupAvatar;
   final String? callId;
+  final String? linkToken;
 
   const ContactProfileScreen({
     Key? key,
@@ -32,6 +33,7 @@ class ContactProfileScreen extends StatefulWidget {
     this.groupName,
     this.groupAvatar,
     this.callId,
+    this.linkToken,
   }) : super(key: key);
 
   @override
@@ -66,6 +68,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         groupName: widget.groupName,
         groupAvatar: widget.groupAvatar,
         callId: widget.callId,
+        linkToken: widget.linkToken,
       ),
       tag: _tag,
     );
@@ -212,33 +215,56 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
                     children: [
 
                 Row(
-                  children: [
-                    Expanded(
-                      child: _buildActionCard(
-                        icon: Icons.call_rounded,
-                        label: context.l10n.call_kindAudio,
-                        onTap: () =>
-                            controller.startCall(context, isVideo: false),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _buildActionCard(
-                        icon: Icons.videocam_rounded,
-                        label: context.l10n.call_kindVideo,
-                        onTap: () =>
-                            controller.startCall(context, isVideo: true),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: _buildActionCard(
-                        icon: Icons.chat_bubble_rounded,
-                        label: context.l10n.call_message,
-                        onTap: controller.openMessage,
-                      ),
-                    ),
-                  ],
+                  children: controller.isLinkCall
+                      ? [
+                          Expanded(
+                            child: _buildActionCard(
+                              icon: Icons.link_rounded,
+                              label: context.l10n.call_joinCallLinkAction,
+                              onTap: () => controller.startCall(
+                                context,
+                                isVideo: false,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: _buildActionCard(
+                              icon: Icons.share_rounded,
+                              label: context.l10n.call_shareCallLinkAction,
+                              onTap: controller.shareCallLink,
+                            ),
+                          ),
+                        ]
+                      : [
+                          Expanded(
+                            child: _buildActionCard(
+                              icon: Icons.call_rounded,
+                              label: context.l10n.call_kindAudio,
+                              onTap: () =>
+                                  controller.startCall(context, isVideo: false),
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: _buildActionCard(
+                              icon: Icons.videocam_rounded,
+                              label: context.l10n.call_kindVideo,
+                              onTap: () =>
+                                  controller.startCall(context, isVideo: true),
+                            ),
+                          ),
+                          if (controller.canMessage) ...[
+                            SizedBox(width: 10.w),
+                            Expanded(
+                              child: _buildActionCard(
+                                icon: Icons.chat_bubble_rounded,
+                                label: context.l10n.call_message,
+                                onTap: controller.openMessage,
+                              ),
+                            ),
+                          ],
+                        ],
                 ),
                 SizedBox(height: 14.h),
 

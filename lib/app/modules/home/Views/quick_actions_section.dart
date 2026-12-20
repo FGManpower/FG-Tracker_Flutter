@@ -2,6 +2,7 @@ import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_
 import 'package:fgtracker/app/modules/Track/Views/Tracking_screen.dart';
 import 'package:fgtracker/app/modules/call/Views/call_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
+import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../Messages/Views/chatlist_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
@@ -147,26 +149,22 @@ class QuickActionsSection extends StatelessWidget {
                 late final Color subtitleColor;
                 late final bool isPremium;
 
-                if (isLiveSubscribed) {
-                  subtitle = context.l10n.home_walkieSubscribed;
-                  subtitleColor = const Color(0xFF16A34A);
-                  isPremium = true;
-                } else if (isSubExpired) {
-                  subtitle = context.l10n.home_walkieRenew;
-                  subtitleColor = const Color(0xFFEA580C);
-                  isPremium = false;
-                } else if (walkieTrial?.isTrialActive == true) {
-                  subtitle = '${walkieTrial!.daysRemaining}d Free Left';
-                  subtitleColor = const Color(0xFF16A34A);
-                  isPremium = false;
-                } else if (isTrialExpired) {
-                  subtitle = context.l10n.home_walkieExpired;
-                  subtitleColor = const Color(0xFFDC2626);
-                  isPremium = false;
-                } else if (walkieTrial?.canStartTrial == true) {
-                  subtitle = '7d Free Trial';
-                  subtitleColor = const Color(0xFF5338EE);
-                  isPremium = false;
+                if (isLiveSubscribed ||
+                    isSubExpired ||
+                    walkieTrial?.isTrialActive == true ||
+                    isTrialExpired ||
+                    walkieTrial?.canStartTrial == true) {
+                  final unified = AppPlanStatusInfo.resolve(
+                    hasActiveSubscription: isLiveSubscribed,
+                    isExpiringSoon: isSubExpired,
+                    isTrialActive: walkieTrial?.isTrialActive == true,
+                    isExpired: isTrialExpired,
+                    canStartTrial: walkieTrial?.canStartTrial == true,
+                    daysRemaining: walkieTrial?.daysRemaining ?? 0,
+                  );
+                  subtitle = unified.label;
+                  subtitleColor = unified.color;
+                  isPremium = isLiveSubscribed;
                 } else {
                   final rawSub = homeController?.walkieSubtitle ?? "1 hr free";
                   subtitle = _walkieSubtitleLabel(context, rawSub);
@@ -176,7 +174,7 @@ class QuickActionsSection extends StatelessWidget {
                           ? const Color(0xFFEA580C)
                           : (rawSub == "Expired"
                               ? const Color(0xFFDC2626)
-                              : const Color(0xFF5338EE)));
+                              : const Color(0xFF5A3EFE)));
                   isPremium = rawSub == "Subscribed";
                 }
 
@@ -218,20 +216,16 @@ class QuickActionsSection extends StatelessWidget {
                 bool attSubscribed = false;
 
                 if (attTrial != null) {
-                  if (attTrial.hasActiveSubscription) {
-                    attSubtitle = context.l10n.home_walkieSubscribed;
-                    attColor = const Color(0xFF16A34A);
-                    attSubscribed = true;
-                  } else if (attTrial.isTrialActive) {
-                    attSubtitle = '${attTrial.daysRemaining}d Free Left';
-                    attColor = const Color(0xFF16A34A);
-                  } else if (attTrial.canStartTrial) {
-                    attSubtitle = '7d Free Trial';
-                    attColor = const Color(0xFF5338EE);
-                  } else if (attTrial.isTrialExpired) {
-                    attSubtitle = context.l10n.home_walkieExpired;
-                    attColor = const Color(0xFFDC2626);
-                  }
+                  final attInfo = AppPlanStatusInfo.resolve(
+                    hasActiveSubscription: attTrial.hasActiveSubscription,
+                    isTrialActive: attTrial.isTrialActive,
+                    canStartTrial: attTrial.canStartTrial,
+                    isExpired: attTrial.isTrialExpired,
+                    daysRemaining: attTrial.daysRemaining,
+                  );
+                  attSubtitle = attInfo.label;
+                  attColor = attInfo.color;
+                  attSubscribed = attTrial.hasActiveSubscription;
                 }
 
                 return _QuickActionCard(
@@ -255,35 +249,29 @@ class QuickActionsSection extends StatelessWidget {
                 final sz = overview?.moduleByKey('safe_zone');
                 final sr = overview?.moduleByKey('safe_route');
 
-                String? safeSubtitle;
-                Color? safeSubtitleColor;
                 bool safeSubscribed = homeController?.initializeModel.value?.data
                         ?.safeRoute?['hasActiveSubscription'] ==
                     true;
+                String? safeSubtitle;
+                Color? safeSubtitleColor;
 
                 if (sz != null || sr != null) {
-                  if (sz?.hasActiveSubscription == true ||
-                      sr?.hasActiveSubscription == true) {
-                    safeSubtitle = context.l10n.home_walkieSubscribed;
-                    safeSubtitleColor = const Color(0xFF16A34A);
-                    safeSubscribed = true;
-                  } else if (sz?.isTrialActive == true ||
-                      sr?.isTrialActive == true) {
-                    final days = [
-                      if (sz?.isTrialActive == true) sz!.daysRemaining,
-                      if (sr?.isTrialActive == true) sr!.daysRemaining,
-                    ].fold<int>(0, (a, b) => a > b ? a : b);
-                    safeSubtitle = '${days}d Free Left';
-                    safeSubtitleColor = const Color(0xFF16A34A);
-                  } else if (sz?.canStartTrial == true ||
-                      sr?.canStartTrial == true) {
-                    safeSubtitle = '7d Free Trial';
-                    safeSubtitleColor = const Color(0xFF5338EE);
-                  } else if (sz?.isTrialExpired == true ||
-                      sr?.isTrialExpired == true) {
-                    safeSubtitle = context.l10n.home_walkieExpired;
-                    safeSubtitleColor = const Color(0xFFDC2626);
-                  }
+                  safeSubscribed = sz?.hasActiveSubscription == true ||
+                      sr?.hasActiveSubscription == true;
+                  final days = [
+                    if (sz?.isTrialActive == true) sz!.daysRemaining,
+                    if (sr?.isTrialActive == true) sr!.daysRemaining,
+                  ].fold<int>(0, (a, b) => a > b ? a : b);
+
+                  final statusInfo = SafePlanStatusInfo.resolve(
+                    hasActiveSubscription: safeSubscribed,
+                    isTrialActive: sz?.isTrialActive == true || sr?.isTrialActive == true,
+                    canStartTrial: sz?.canStartTrial == true || sr?.canStartTrial == true,
+                    isTrialExpired: sz?.isTrialExpired == true || sr?.isTrialExpired == true,
+                    trialDaysLeft: days,
+                  );
+                  safeSubtitle = statusInfo.label;
+                  safeSubtitleColor = statusInfo.color;
                 }
 
                 return _QuickActionCard(

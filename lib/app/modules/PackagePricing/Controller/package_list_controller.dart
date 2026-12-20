@@ -8,7 +8,7 @@ import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_
 import 'package:fgtracker/app/modules/banners/Views/banner_plans_screen.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
-import 'package:flutter/foundation.dart';
+import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -126,11 +126,13 @@ class PackageListController extends GetxController {
   ({String text, Color color}) statusInfoFor(String moduleKey) {
     final overview = trialOverview.value;
     if (moduleKey == PackageModuleKey.bannerAds) {
-      return (text: 'Paid Plans', color: const Color(0xFFDB2777));
+      final info = AppPlanStatusInfo.resolve();
+      return (text: info.label, color: info.color);
     }
 
     if (overview == null) {
-      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+      final info = AppPlanStatusInfo.resolve(canStartTrial: true);
+      return (text: info.label, color: info.color);
     }
 
     if (moduleKey == PackageModuleKey.walkieTalkie) {
@@ -142,50 +144,41 @@ class PackageListController extends GetxController {
     if (moduleKey == PackageModuleKey.safeZoneRoute) {
       final sz = overview.moduleByKey('safe_zone');
       final sr = overview.moduleByKey('safe_route');
-      if (sz?.isTrialActive == true || sr?.isTrialActive == true) {
-        return (
-          text: 'Trial Active',
-          color: const Color(0xFF16A34A),
-        );
-      }
-      if (sz?.hasActiveSubscription == true && sr?.hasActiveSubscription == true) {
-        return (text: 'Plan Active', color: const Color(0xFF16A34A));
-      }
-      if (sz?.hasActiveSubscription == true || sr?.hasActiveSubscription == true) {
-        return (text: 'Plan Active', color: const Color(0xFF16A34A));
-      }
-      if (sz?.canStartTrial == true || sr?.canStartTrial == true) {
-        return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
-      }
-      if (sz?.isTrialExpired == true || sr?.isTrialExpired == true) {
-        return (text: 'Trial Expired', color: const Color(0xFFDC2626));
-      }
-      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+      final hasActiveSub =
+          (sz?.hasActiveSubscription == true) || (sr?.hasActiveSubscription == true);
+      final isTrialActive =
+          (sz?.isTrialActive == true) || (sr?.isTrialActive == true);
+      final isExpired =
+          (sz?.isTrialExpired == true) || (sr?.isTrialExpired == true);
+      final canStartTrial =
+          (sz?.canStartTrial == true) || (sr?.canStartTrial == true);
+      final info = AppPlanStatusInfo.resolve(
+        hasActiveSubscription: hasActiveSub,
+        isTrialActive: isTrialActive,
+        isExpired: isExpired,
+        canStartTrial: canStartTrial,
+      );
+      return (text: info.label, color: info.color);
     }
 
-    return (text: 'View Plans', color: const Color(0xFF4F46E5));
+    final info = AppPlanStatusInfo.resolve();
+    return (text: info.label, color: info.color);
   }
 
   ({String text, Color color}) _statusFromModule(TrialModuleItem? item) {
     if (item == null) {
-      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
+      final info = AppPlanStatusInfo.resolve(canStartTrial: true);
+      return (text: info.label, color: info.color);
     }
-    if (item.hasActiveSubscription || item.status == 'subscribed') {
-      return (text: 'Plan Active', color: const Color(0xFF16A34A));
-    }
-    if (item.isTrialActive) {
-      return (
-        text: 'Trial Active',
-        color: const Color(0xFF16A34A),
-      );
-    }
-    if (item.isTrialExpired) {
-      return (text: 'Trial Expired', color: const Color(0xFFDC2626));
-    }
-    if (item.canStartTrial) {
-      return (text: '7-Day Free Trial', color: const Color(0xFF2563EB));
-    }
-    return (text: 'Paid Plans', color: const Color(0xFF4F46E5));
+    final info = AppPlanStatusInfo.resolve(
+      hasActiveSubscription:
+          item.hasActiveSubscription || item.status == 'subscribed',
+      isTrialActive: item.isTrialActive,
+      isExpired: item.isTrialExpired,
+      canStartTrial: item.canStartTrial,
+      daysRemaining: item.daysRemaining,
+    );
+    return (text: info.label, color: info.color);
   }
 
   Future<void> openPackage(PackageItem item) async {

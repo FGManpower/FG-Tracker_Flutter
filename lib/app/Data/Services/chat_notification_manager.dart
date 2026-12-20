@@ -59,6 +59,10 @@ class ChatNotificationManager {
   }
 
   static bool isChatPayload(Map<dynamic, dynamic> data) {
+    final mod = (data['module'] ?? '').toString().trim().toLowerCase();
+    if (mod.isNotEmpty) {
+      return mod == 'chat' || mod == 'group_chat';
+    }
     final screen =
         (data['screen_name'] ?? data['screenName'] ?? '').toString();
     final type = (data['type'] ?? '').toString().toUpperCase();
@@ -600,6 +604,9 @@ class ChatNotificationManager {
       await sp.remove(_activeThreadsPrefKey);
       if (Platform.isAndroid) {
         await plugin.cancel(groupSummaryNotifId);
+        if (badgeCount <= 0) {
+          await plugin.cancelAll();
+        }
       }
       if (Platform.isIOS) {
         await _nativeChannel.invokeMethod('clearAllChatNotifications', <String, dynamic>{

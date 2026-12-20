@@ -123,17 +123,85 @@ void notificationTapBackground(
   }
 }
 
-/// True for a Walkie-Talkie notification payload.
-///
-/// A `groupId` alone is not enough: group CHAT notifications carry one too
-/// (screen_name "groupChatScreen") and used to open the Walkie screen. A
-/// payload with no screen name at all still counts as Walkie, as before.
+/// Resolves the canonical module name for any push notification payload.
+/// Checks the explicit `module` field first; falls back to legacy keys only
+/// when `module` is absent.
+String resolveNotificationModule(dynamic data) {
+  if (data is! Map) return 'general';
+  final explicit = data['module']?.toString().trim().toLowerCase() ?? '';
+  if (explicit.isNotEmpty) return explicit;
+
+  final screen = (data['screen_name'] ??
+          data['screenName'] ??
+          data['screen'] ??
+          data['parameter_screen_name'] ??
+          '')
+      .toString()
+      .trim();
+  final type = (data['type'] ?? '').toString().trim().toUpperCase();
+  final chatType = (data['chatType'] ?? '').toString().trim().toLowerCase();
+  final messageType =
+      (data['messageType'] ?? '').toString().trim().toLowerCase();
+
+  if (type == 'FORCE_LOGOUT' || screen == 'force_logout') {
+    return 'auth';
+  }
+  if (screen == 'incomingCall' ||
+      screen == 'incomingGroupCall' ||
+      screen == 'groupCallNotify' ||
+      screen == 'group_call' ||
+      screen == 'callEnded' ||
+      screen == 'groupCallEnded' ||
+      screen == 'callCancelled' ||
+      screen == 'missedCall' ||
+      screen == 'missedGroupCall' ||
+      screen == 'scheduledCallReminder' ||
+      type == 'MISSED_CALL' ||
+      type == 'MISSED_GROUP_CALL') {
+    return 'call';
+  }
+  if (screen == 'group_walkie' ||
+      screen == 'groupWalkie' ||
+      screen == 'walkie' ||
+      type == 'WALKIE_INVITE' ||
+      type == 'WALKIE_ADMIN_ALERT') {
+    return 'walkie';
+  }
+  if (screen == 'safetyDashboard' ||
+      data['type']?.toString() == 'safe-zone-assigned' ||
+      data['type']?.toString() == 'safe-route-assigned') {
+    return 'safe';
+  }
+  if (type == 'ATTENDANCE' || messageType == 'attendance') {
+    return 'attendance';
+  }
+  if (screen == 'groupChatScreen' ||
+      (type == 'CHAT_MESSAGE' && chatType == 'group') ||
+      chatType == 'group') {
+    return 'group_chat';
+  }
+  if (screen == 'chatScreen' ||
+      type == 'CHAT_MESSAGE' ||
+      chatType == 'private') {
+    return 'chat';
+  }
+  if (screen == 'MemberPage' || screen == 'memberScreen') {
+    return 'group';
+  }
+  if (screen == 'LocationTracking' || screen == 'trackingScreen') {
+    return 'tracking';
+  }
+  if (screen == 'SOSScreen' || screen == 'sos' || type == 'SOS_ALERT') {
+    return 'sos';
+  }
+  return 'general';
+}
+
+/// True ONLY for a Walkie-Talkie notification payload.
+/// Never falls back to `groupId` alone so group chat / group event payloads
+/// can never accidentally open the Walkie-Talkie screen.
 bool isWalkieNotificationPayload(dynamic data) {
-  if (data is! Map) return false;
-  final screen = (data['screen_name'] ?? data['screenName'])?.toString() ?? '';
-  if (screen == 'group_walkie' || screen == 'groupWalkie') return true;
-  if (screen.isNotEmpty) return false;
-  return data['groupId'] != null || data['group_id'] != null;
+  return resolveNotificationModule(data) == 'walkie';
 }
 
 class firebaseNotificationServices {
@@ -843,13 +911,8 @@ class firebaseNotificationServices {
   }
 
   Future<void> showNotification(RemoteMessage message) async {
-    final screenName = (message.data['screen_name'] ??
-            message.data['screenName'] ??
-            message.data['screen'])
-        ?.toString();
-    if (screenName == "group_walkie" ||
-        screenName == "groupWalkie" ||
-        screenName == "walkie") {
+    final module = resolveNotificationModule(message.data);
+    if (module == 'walkie') {
       final targetGid = (message.data['groupId'] ??
               message.data['group_id'] ??
               message.data['id'] ??
@@ -919,16 +982,15 @@ class firebaseNotificationServices {
         '';
     // WhatsApp calling model: CallKit / IncomingCallKit handles ringing screens & lifecycle.
     // Suppress redundant static local notification banners for incoming / live call events.
-    if (screen == "incomingGroupCall" ||
-        screen == "incomingCall" ||
-        screen == "callEnded" ||
-        screen == "groupCallEnded" ||
-        screen == "callCancelled") {
+    if (module == 'call' &&
+        (screen == "incomingGroupCall" ||
+            screen == "incomingCall" ||
+            screen == "callEnded" ||
+            screen == "groupCallEnded" ||
+            screen == "callCancelled")) {
       return;
     }
-    if (screen == "safetyDashboard" ||
-        message.data['type'] == 'safe-zone-assigned' ||
-        message.data['type'] == 'safe-route-assigned') {
+    if (module == 'safe') {
       await showSafeModuleNotification(
         message,
         title ?? 'Safe Alert',
@@ -936,7 +998,9 @@ class firebaseNotificationServices {
       );
       return;
     }
-    if (ChatNotificationManager.isChatPayload(message.data)) {
+    if (module == 'chat' ||
+        module == 'group_chat' ||
+        ChatNotificationManager.isChatPayload(message.data)) {
       await ChatNotificationManager.handleIncomingPush(
         Map<String, dynamic>.from(message.data),
         fallbackTitle: title,
@@ -1398,14 +1462,18 @@ class firebaseNotificationServices {
   Future<void> handleMessage(BuildContext context, RemoteMessage message,
       {String? type}) async {
     final data = message.data;
-    final screen =
-        (data['screen_name'] ?? data['screenName'] ?? data['screen'] ?? '')
-            .toString();
+    final module = resolveNotificationModule(data);
+    final screen = (data['screen_name'] ??
+            data['screenName'] ??
+            data['screen'] ??
+            data['parameter_screen_name'] ??
+            '')
+        .toString();
     final msgType = (data['type'] ?? '').toString();
     final upperType = msgType.toUpperCase();
     final chatType = (data['chatType'] ?? '').toString().toLowerCase();
 
-    if (upperType == 'FORCE_LOGOUT' || screen == 'force_logout') {
+    if (module == 'auth' || upperType == 'FORCE_LOGOUT' || screen == 'force_logout') {
       LogoutUser().handleForceLogout(
         message: message.notification?.body ??
             "Session expired. You logged in on another device.",
@@ -1413,14 +1481,15 @@ class firebaseNotificationServices {
       return;
     }
     if (type == "frombackground" || type == "recienvedmessage") {
-      if (screen == "MemberPage") {
+      if (module == 'group' || screen == "MemberPage" || screen == "memberScreen") {
         Get.toNamed(Routes.Memberscreen, arguments: {
           "groupId": data['groupId'],
           "groupName": data['groupName'],
           "isCreator": data['isCreator'],
           "isActive": data['isActive'],
         });
-      } else if (screen == "chatScreen" ||
+      } else if (module == 'chat' ||
+          screen == "chatScreen" ||
           (upperType == "CHAT_MESSAGE" && chatType != "group")) {
         MemberData? memberData;
         try {
@@ -1470,7 +1539,9 @@ class firebaseNotificationServices {
             await notificationCtr.markAsRead(notificationId);
           }
         }
-      } else if (screen == "groupChatScreen" ||
+      } else if (module == 'group_chat' ||
+          module == 'attendance' ||
+          screen == "groupChatScreen" ||
           (upperType == "CHAT_MESSAGE" && chatType == "group")) {
         final groupId = int.tryParse(
             (message.data["groupId"] ?? message.data["chatId"] ?? "")
@@ -1681,11 +1752,7 @@ class firebaseNotificationServices {
             groupName: gName.isNotEmpty ? gName : null,
           );
         });
-      } else if (message.data['screen_name'] == "group_walkie" ||
-          message.data['screenName'] == "group_walkie" ||
-          message.data['screen_name'] == "groupWalkie" ||
-          message.data['screen'] == "group_walkie" ||
-          message.data['screen'] == "walkie") {
+      } else if (module == 'walkie') {
         final groupId = (message.data['groupId'] ??
                     message.data['group_id'] ??
                     message.data['id'])
@@ -1813,11 +1880,7 @@ class firebaseNotificationServices {
         }
       }
 
-      if (message.data['screen_name'] == "group_walkie" ||
-          message.data['screenName'] == "group_walkie" ||
-          message.data['screen_name'] == "groupWalkie" ||
-          message.data['screen'] == "group_walkie" ||
-          message.data['screen'] == "walkie") {
+      if (module == 'walkie') {
         final groupId = (message.data['groupId'] ??
                     message.data['group_id'] ??
                     message.data['id'])

@@ -1,8 +1,10 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_trial_overview_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -47,12 +49,11 @@ class SafetyDashboardView extends StatelessWidget {
                       children: [
                         SafetyStaggerReveal(
                           delayMs: 60,
-                          child: _buildPlansBanner(context),
+                          child: Obx(() => _buildUnifiedPlanCard(context, controller)),
                         ),
-                        Obx(() => _buildActivePlansSection(context, controller)),
-                        SizedBox(height: 12.h),
+                        SizedBox(height: 14.h),
                         SafetyStaggerReveal(
-                          delayMs: 180,
+                          delayMs: 140,
                           child: Text(
                             context.l10n.safety_chooseFeature.toUpperCase(),
                             style: TextStyle(
@@ -66,7 +67,7 @@ class SafetyDashboardView extends StatelessWidget {
                         ),
                         SizedBox(height: 6.h),
                         SafetyStaggerReveal(
-                          delayMs: 240,
+                          delayMs: 200,
                           child: IntrinsicHeight(
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,15 +101,10 @@ class SafetyDashboardView extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(height: 10.h),
+                        SizedBox(height: 14.h),
                         SafetyStaggerReveal(
-                          delayMs: 420,
+                          delayMs: 280,
                           child: _buildRecentAlertsList(context, controller),
-                        ),
-                        SizedBox(height: 10.h),
-                        SafetyStaggerReveal(
-                          delayMs: 480,
-                          child: _buildTopBanner(context),
                         ),
                       ],
                     ),
@@ -176,6 +172,25 @@ class SafetyDashboardView extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              await Get.to(() => const SafeTrialOverviewScreen());
+              controller.loadDashboardData();
+            },
+            style: TextButton.styleFrom(
+              backgroundColor: SafetyA4Colors.primarySoft,
+              foregroundColor: SafetyA4Colors.primary,
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+            ),
+            icon: Icon(Icons.workspace_premium_rounded, size: 15.r),
+            label: Text(
+              'Plans',
+              style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -293,154 +308,160 @@ class SafetyDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildActivePlansSection(
+  Widget _buildUnifiedPlanCard(
     BuildContext context,
     SafetyDashboardController controller,
   ) {
     final activeSubs = controller.subscriptions.where((s) => s.isActive).toList();
+    final hasExpiredSub = controller.subscriptions.any((s) => !s.isActive);
     final activeTrials = controller.trials.where((t) {
       if (t is! Map || t['status']?.toString() != 'active') return false;
       final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
       return exp == null || exp.isAfter(DateTime.now());
     }).toList();
+    final hasAnyExpiredTrial = controller.trials.any((t) {
+      if (t is! Map) return false;
+      if (t['status']?.toString() == 'expired') return true;
+      final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
+      return exp != null && !exp.isAfter(DateTime.now());
+    });
 
-    if (activeSubs.isEmpty && activeTrials.isEmpty) {
-      return const SizedBox.shrink();
+    int maxTrialDays = 0;
+    for (final t in activeTrials) {
+      final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
+      if (exp != null) {
+        final d = exp.difference(DateTime.now()).inDays.clamp(0, 7);
+        if (d > maxTrialDays) maxTrialDays = d;
+      }
     }
 
-    return Padding(
-      padding: EdgeInsets.only(top: 10.h),
+    final isExpired = activeSubs.isEmpty &&
+        activeTrials.isEmpty &&
+        (hasAnyExpiredTrial || hasExpiredSub);
+
+    final statusInfo = SafePlanStatusInfo.resolve(
+      hasActiveSubscription: activeSubs.isNotEmpty,
+      isTrialActive: activeTrials.isNotEmpty,
+      canStartTrial: activeSubs.isEmpty && activeTrials.isEmpty && !isExpired,
+      isTrialExpired: isExpired,
+      trialDaysLeft: maxTrialDays,
+    );
+
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: SafetyA4Colors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: SafetyA4Colors.border),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'YOUR ACTIVE PLANS',
-            style: TextStyle(
-              fontFamily: FontFamily.interBold,
-              fontSize: 10.5.sp.clamp(10.0, 11.5),
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.48,
-              color: SafetyA4Colors.textSecondary,
-            ),
+          Row(
+            children: [
+              SafePlanStatusBadge(info: statusInfo),
+              const Spacer(),
+              InkWell(
+                onTap: () async {
+                  if (activeSubs.isEmpty && activeTrials.isEmpty && !isExpired) {
+                    await Get.to(() => const SafeTrialOverviewScreen());
+                  } else {
+                    await Get.to(() => const SafePlansScreen());
+                  }
+                  controller.loadDashboardData();
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      activeSubs.isNotEmpty
+                          ? 'Manage Plans'
+                          : (isExpired ? 'Renew / Upgrade' : 'Upgrade / Trial'),
+                      style: TextStyle(
+                        fontFamily: FontFamily.interSemiBold,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: SafetyA4Colors.primary,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, size: 17.sp, color: SafetyA4Colors.primary),
+                  ],
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: 6.h),
-          ...activeSubs.map((sub) {
-            final isZone = sub.featureType == 'safe_zone';
-            final title = sub.planName ??
-                '${isZone ? 'Safe Zone' : 'Safe Route'} (${sub.planType.toUpperCase()})';
-            final usageText = sub.quotaSummary ??
-                (sub.planType == 'single'
-                    ? 'Covers 1 User • ${sub.activeMonitorsCount} active'
-                    : '${sub.seatsUsed}/${sub.purchasedSeats} Seats Used • ${sub.activeMonitorsCount} active');
-            return Container(
-              margin: EdgeInsets.only(bottom: 8.h),
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: SafetyA4Colors.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(8.r),
-                    decoration: BoxDecoration(
-                      color: isZone
-                          ? SafetyA4Colors.primarySoft
-                          : const Color(0xFFE0F2FE),
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Icon(
+          if (activeSubs.isEmpty && activeTrials.isEmpty) ...[
+            SizedBox(height: 8.h),
+            Text(
+              statusInfo.type == SafePlanStatusType.expired
+                  ? 'Your plan or free trial has expired. Renew or upgrade to a Single or Group plan to resume monitoring.'
+                  : 'Start your 7-day Free Trial or choose a Single / Group plan to monitor loved ones & staff.',
+              style: TextStyle(fontSize: 12.sp, color: SafetyA4Colors.textSecondary, height: 1.35),
+            ),
+          ],
+          if (activeSubs.isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            ...activeSubs.map((sub) {
+              final isZone = sub.featureType == 'safe_zone';
+              final title = sub.planName ??
+                  '${isZone ? 'Safe Zone' : 'Safe Route'} (${sub.planType.toUpperCase()})';
+              final usageText = sub.quotaSummary ??
+                  (sub.planType == 'single'
+                      ? 'Covers 1 User • ${sub.activeMonitorsCount} active'
+                      : '${sub.seatsUsed}/${sub.purchasedSeats} Seats Used • ${sub.activeMonitorsCount} active');
+              return Padding(
+                padding: EdgeInsets.only(top: 6.h),
+                child: Row(
+                  children: [
+                    Icon(
                       isZone ? Icons.shield_outlined : Icons.alt_route_rounded,
+                      size: 17.r,
                       color: isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue,
-                      size: 18.r,
                     ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: FontFamily.interBold,
-                                  fontSize: 12.5.sp,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDCFCE7),
-                                borderRadius: BorderRadius.circular(6.r),
-                              ),
-                              child: Text(
-                                '${sub.daysRemaining}d left',
-                                style: TextStyle(
-                                  fontSize: 10.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green.shade800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          usageText,
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: SafetyA4Colors.textSecondary,
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700),
                           ),
-                        ),
-                      ],
+                          Text(
+                            usageText,
+                            style: TextStyle(fontSize: 11.sp, color: SafetyA4Colors.textSecondary),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          }),
-          ...activeTrials.map((t) {
-            final feat = t['featureType']?.toString() == 'safe_route' ? 'Safe Route' : 'Safe Zone';
-            final exp = DateTime.tryParse(t['expiresAt']?.toString() ?? '');
-            final daysLeft = exp != null ? exp.difference(DateTime.now()).inDays.clamp(0, 7) : 7;
-            return Container(
-              margin: EdgeInsets.only(bottom: 8.h),
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: SafetyA4Colors.primary.withOpacity(0.35)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.card_giftcard_rounded, color: SafetyA4Colors.primary, size: 20.r),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Text(
-                      '$feat 7-Day Free Trial (Max 2 monitors, 2 members)',
-                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    Text(
+                      '${sub.daysRemaining}d left',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF16A34A),
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${daysLeft}d left',
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.bold,
-                      color: SafetyA4Colors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
+                  ],
+                ),
+              );
+            }),
+          ],
+          if (activeTrials.isNotEmpty) ...[
+            SizedBox(height: 8.h),
+            ...activeTrials.map((t) {
+              final feat = t['featureType']?.toString() == 'safe_route' ? 'Safe Route' : 'Safe Zone';
+              return Padding(
+                padding: EdgeInsets.only(top: 4.h),
+                child: Text(
+                  '• $feat 7-Day Free Trial (Up to 2 monitors, 2 members)',
+                  style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary),
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );
@@ -609,15 +630,15 @@ class SafetyDashboardView extends StatelessWidget {
             ),
             SizedBox(width: 10.w),
             Expanded(
-              child: Text(
-                context.l10n.safety_manageSafety,
-                style: TextStyle(
-                  fontFamily: FontFamily.interBold,
-                  fontSize: 12.5.sp.clamp(12.0, 13.5),
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
+              child: Obx(() => Text(
+                    'Manage Zones (${controller.activeZones.length}) & Routes (${controller.activeRoutes.length})',
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 12.5.sp.clamp(12.0, 13.5),
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  )),
             ),
             Icon(
               Icons.chevron_right_rounded,

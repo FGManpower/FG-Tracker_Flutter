@@ -277,8 +277,58 @@ class CallLinkHandler {
     }
 
     final data = Map<String, dynamic>.from(details['data'] as Map);
-    if (data['isExpired'] == true || data['status'] == 'ended') {
-      Utils().fluttertoast('This call link has expired or ended');
+    final bool isInactive = data['isExpired'] == true || data['status'] == 'ended';
+    if (isInactive) {
+      final BuildContext? ctx = Get.context;
+      if (ctx == null) {
+        Utils().fluttertoast('This call link has expired or ended');
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: ctx,
+        backgroundColor: const Color(0xFF1E1F2B),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (BuildContext sheetCtx) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(20.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Call Link Ended',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  'This call link has expired or ended. Create a new link to start a call.',
+                  style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                ),
+                SizedBox(height: 16.h),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4818F0),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                  ),
+                  onPressed: () {
+                    Navigator.of(sheetCtx).pop();
+                    createAndPresentSheet(ctx, isVideo: data['isVideo'] == true);
+                  },
+                  icon: const Icon(Icons.add_link_rounded),
+                  label: const Text('Create New Call Link'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
       return;
     }
 

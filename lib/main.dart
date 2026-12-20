@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Core/deep_Link/uniservices.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
@@ -112,13 +113,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     return;
   }
 
-  if (d['screen_name'] == "group_walkie" ||
-      d['screenName'] == "group_walkie" ||
-      d['screen_name'] == "groupWalkie" ||
-      d['screen'] == "group_walkie" ||
-      d['screen'] == "walkie") {
+  if (isWalkieNotificationPayload(d)) {
     try {
-      await flutterLocalNotificationsPlugin.cancelAll();
+      await flutterLocalNotificationsPlugin.cancel(502);
     } catch (_) {}
 
     final rawJoinedCount = d['joinedMemberCount'] ??
@@ -155,13 +152,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
 
   // Safe Zone & Safe Route alerts/assignments in background / terminated state on Android
-  final bgScreen =
-      (d['screen_name'] ?? d['screenName'] ?? d['screen'] ?? '').toString();
-  final bgType = (d['type'] ?? '').toString();
-  if (Platform.isAndroid &&
-      (bgScreen == 'safetyDashboard' ||
-          bgType == 'safe-zone-assigned' ||
-          bgType == 'safe-route-assigned')) {
+  final bgModule = resolveNotificationModule(d);
+  if (Platform.isAndroid && bgModule == 'safe') {
     try {
       await firebaseNotificationServices.showSafeModuleNotification(
         message,
@@ -313,6 +305,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       CallKitService.instance.markAppReady();
       AppShareService.instance.initIntake();
+      UniServices.init();
     });
   }
 

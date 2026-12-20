@@ -79,6 +79,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
     return exp.difference(DateTime.now()).inDays.clamp(0, 7);
   }
 
+  bool _hasActiveSubscriptionFor(String featureType) =>
+      _owned.any((s) => s.featureType == featureType && s.isActive);
+
   bool get _hasActiveSubscription =>
       _owned.any((s) => s.status == 'active' && (s.expiresAt == null || s.expiresAt!.isAfter(DateTime.now())));
 
@@ -373,32 +376,23 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
     final szTrial = _trialFor('safe_zone');
     final srTrial = _trialFor('safe_route');
 
-    Widget statusPill(String label, Map<String, dynamic>? trial, bool active, int days) {
-      final Color bg;
-      final Color fg;
-      final String text;
-      if (trial == null) {
-        bg = const Color(0xFFEDE9FE);
-        fg = SafeColors.primary;
-        text = context.l10n.safety_sevenDaysFree;
-      } else if (active) {
-        bg = const Color(0xFFDCFCE7);
-        fg = Colors.green.shade800;
-        text = context.l10n.safety_activeDaysLeft(days);
-      } else {
-        bg = const Color(0xFFFEE2E2);
-        fg = Colors.red.shade700;
-        text = context.l10n.safety_expired;
-      }
+    Widget statusPill(String label, String featureType, Map<String, dynamic>? trial, bool active, int days) {
+      final info = SafePlanStatusInfo.resolve(
+        hasActiveSubscription: _hasActiveSubscriptionFor(featureType),
+        isTrialActive: active,
+        canStartTrial: trial == null,
+        isTrialExpired: trial != null && !active,
+        trialDaysLeft: days,
+      );
 
       return Container(
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10.r)),
+        decoration: BoxDecoration(color: info.bgColor, borderRadius: BorderRadius.circular(10.r)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$label: ', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: fg)),
-            Text(text, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: fg)),
+            Text('$label: ', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: info.color)),
+            Text(info.label, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: info.color)),
           ],
         ),
       );
@@ -427,9 +421,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
             spacing: 8.w,
             runSpacing: 8.h,
             children: [
-              statusPill(context.l10n.safeZone_title, szTrial,
+              statusPill(context.l10n.safeZone_title, 'safe_zone', szTrial,
                   _isTrialActive('safe_zone'), _trialDaysLeft('safe_zone')),
-              statusPill(context.l10n.safeRoute_title, srTrial,
+              statusPill(context.l10n.safeRoute_title, 'safe_route', srTrial,
                   _isTrialActive('safe_route'), _trialDaysLeft('safe_route')),
             ],
           ),

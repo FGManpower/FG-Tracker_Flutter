@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -15,6 +16,88 @@ class SafeColors {
   static const Color cardOuter = Color(0xFFF8F7FD);
   static const Color searchBg = Color(0xFFF5F6FA);
   static const Color border = Color(0xFFE8E6F0);
+}
+
+enum SafePlanStatusType { subscribed, trialActive, trialAvailable, expired }
+
+class SafePlanStatusInfo {
+  final SafePlanStatusType type;
+  final String label;
+  final Color color;
+  final Color bgColor;
+
+  const SafePlanStatusInfo({
+    required this.type,
+    required this.label,
+    required this.color,
+    required this.bgColor,
+  });
+
+  static SafePlanStatusInfo resolve({
+    required bool hasActiveSubscription,
+    required bool isTrialActive,
+    required bool canStartTrial,
+    required bool isTrialExpired,
+    int trialDaysLeft = 0,
+  }) {
+    final unified = AppPlanStatusInfo.resolve(
+      hasActiveSubscription: hasActiveSubscription,
+      isTrialActive: isTrialActive,
+      canStartTrial: canStartTrial,
+      isExpired: isTrialExpired,
+      daysRemaining: trialDaysLeft,
+    );
+    final SafePlanStatusType mappedType;
+    switch (unified.type) {
+      case AppPlanStatusType.active:
+      case AppPlanStatusType.expiringSoon:
+        mappedType = SafePlanStatusType.subscribed;
+        break;
+      case AppPlanStatusType.trialActive:
+        mappedType = SafePlanStatusType.trialActive;
+        break;
+      case AppPlanStatusType.expired:
+      case AppPlanStatusType.revoked:
+        mappedType = SafePlanStatusType.expired;
+        break;
+      case AppPlanStatusType.trialAvailable:
+      case AppPlanStatusType.subscribe:
+        mappedType = SafePlanStatusType.trialAvailable;
+        break;
+    }
+    return SafePlanStatusInfo(
+      type: mappedType,
+      label: unified.label,
+      color: unified.color,
+      bgColor: unified.bgColor,
+    );
+  }
+}
+
+class SafePlanStatusBadge extends StatelessWidget {
+  final SafePlanStatusInfo info;
+
+  const SafePlanStatusBadge({super.key, required this.info});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: info.bgColor,
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Text(
+        info.label,
+        style: TextStyle(
+          fontFamily: FontFamily.interBold,
+          fontSize: 10.5.sp.clamp(10.0, 12.0),
+          fontWeight: FontWeight.w700,
+          color: info.color,
+        ),
+      ),
+    );
+  }
 }
 
 class SafeFeedbackDialog {

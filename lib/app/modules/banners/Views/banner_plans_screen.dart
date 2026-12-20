@@ -30,6 +30,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   String? _error;
   String?
       _selectedTargetScope; // null = choose Global / State / City / Pincode first
+  List<BannerPlanModel> _allScopePlans = [];
   List<BannerPlanModel> _plans = [];
   BannerPlanModel? _selectedPlan;
   BannerKycStatusResponse? _kycStatus;
@@ -60,9 +61,16 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     });
     try {
       final kyc = await BannerRepo.getKycStatus();
+      List<BannerPlanModel> allPlans = [];
+      if (kyc.isVerified || widget.renewBanner != null) {
+        allPlans = await BannerRepo.getPlans(
+          advertiserType: kyc.profile?.advertiserType,
+        );
+      }
       if (mounted) {
         setState(() {
           _kycStatus = kyc;
+          _allScopePlans = allPlans;
           _loading = false;
         });
       }
@@ -539,7 +547,24 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     }
   }
 
+  BannerPlanModel? _lowestPlanForScope(String scope) {
+    final target = scope.trim().toLowerCase();
+    final matching = _allScopePlans
+        .where((p) => _effectivePlanScope(p) == target)
+        .toList()
+      ..sort((a, b) {
+        final cmp = a.pricing.baseAmount.compareTo(b.pricing.baseAmount);
+        if (cmp != 0) return cmp;
+        return a.durationDays.compareTo(b.durationDays);
+      });
+    return matching.isNotEmpty ? matching.first : null;
+  }
+
   String _scopeShortPrice(String scope) {
+    final minPlan = _lowestPlanForScope(scope);
+    if (minPlan != null) {
+      return minPlan.pricing.formatAmount(minPlan.pricing.totalAmount);
+    }
     switch (scope) {
       case 'state':
         return '₹1,499';
@@ -550,6 +575,14 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
       default:
         return '₹2,999';
     }
+  }
+
+  String _scopeShortDuration(String scope) {
+    final minPlan = _lowestPlanForScope(scope);
+    if (minPlan != null) {
+      return '/${minPlan.durationDays} days';
+    }
+    return '/7 days';
   }
 
   ({Color accent, Color iconBg, Color cardBg, Color pillBg}) _scopeGridColors(
@@ -709,7 +742,9 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                           ),
                         ),
                         Text(
-                          'incl. 18% GST',
+                          (_lowestPlanForScope(_pendingScope)?.pricing.gstPercent ?? 18) > 0
+                              ? 'incl. ${(_lowestPlanForScope(_pendingScope)?.pricing.gstPercent ?? 18).toStringAsFixed(0)}% GST'
+                              : '0% GST',
                           style: TextStyle(
                             fontSize: 10.5.sp,
                             fontFamily: FontFamily.interRegular,
@@ -884,7 +919,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                       ),
                     ),
                     TextSpan(
-                      text: '/7 days',
+                      text: _scopeShortDuration(scope),
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontFamily: FontFamily.interRegular,
@@ -955,6 +990,9 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
                   height: availableCardHeight + 16,
                   child: ClipRect(
                     child: PageView.builder(
+                      key: ValueKey(
+                        'deck_${_selectedTargetScope}_${_plans.map((p) => p.id).join("_")}',
+                      ),
                       controller: pageCtrl,
                       clipBehavior: Clip.none,
                       itemCount: _plans.length > 1 ? null : _plans.length,

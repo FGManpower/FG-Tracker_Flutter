@@ -21,9 +21,11 @@ import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/MemberController.dart';
 import 'package:fgtracker/app/modules/Group/widgets/group_membership_sheet.dart';
+import 'package:fgtracker/app/Data/Services/chat_translation_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/GroupChatController.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
 import 'package:fgtracker/app/modules/Messages/Views/Chat_Screen.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/chat_language_picker.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -689,6 +691,22 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               }
             },
           ),
+          _divider(),
+          Obx(() {
+            ChatTranslationService.instance.loadSelectedLanguage();
+            final code = ChatTranslationService.instance.selectedChatLanguage.value;
+            final opt = ChatTranslationService.languageOptionFor(code);
+            final subtitle = code == 'en'
+                ? '${opt.englishName} (Default → Hindi)'
+                : '${opt.englishName} · ${opt.nativeName}';
+            return _settingTile(
+              icon: Icons.translate_rounded,
+              iconColor: _purple,
+              title: 'Chat Translation Language',
+              subtitle: subtitle,
+              onTap: () => ChatTranslationLanguageSheet.show(context),
+            );
+          }),
           if (data.permissions?.canEditGroup == true) ...[
             _divider(),
             _settingTile(

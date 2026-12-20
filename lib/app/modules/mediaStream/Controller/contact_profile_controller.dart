@@ -13,6 +13,8 @@ import '../../../Model/MemberDataRes.dart';
 import '../../../Model/recent_call.dart';
 import '../../../routes/app_pages.dart';
 import '../../../Core/util/chat_navigation.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../call/widget/call_widget.dart';
 
 class ContactProfileController extends GetxController {
@@ -22,6 +24,7 @@ class ContactProfileController extends GetxController {
   final String? groupName;
   final String? groupAvatar;
   final String? callId;
+  final String? linkToken;
 
   ContactProfileController({
     this.contactData,
@@ -30,6 +33,7 @@ class ContactProfileController extends GetxController {
     this.groupName,
     this.groupAvatar,
     this.callId,
+    this.linkToken,
   });
 
   // Max API pages scanned per batch (API returns all users' calls)
@@ -48,11 +52,23 @@ class ContactProfileController extends GetxController {
   int _nextPage = 0;
   final Set<String> _seenCallKeys = {};
 
-  bool get isListMode => !isGroup && (callId?.trim().isEmpty ?? true);
+  bool get isLinkCall =>
+      (linkToken ?? '').trim().isNotEmpty ||
+      (detail.value?.callType ?? '').trim().toLowerCase() == 'link';
+
+  bool get canMessage {
+    if (isLinkCall) return false;
+    if (isGroup) {
+      return _targetGroupId.isNotEmpty && !_targetGroupId.startsWith('direct_');
+    }
+    return contactData?.userId != null;
+  }
+
+  bool get isListMode => !isGroup && !isLinkCall && (callId?.trim().isEmpty ?? true);
 
   /// Recent calls with this contact are shown for every 1-to-1 profile
   /// (list mode and single call mode opened from Recent Calls).
-  bool get showRecentCalls => !isGroup;
+  bool get showRecentCalls => !isGroup && !isLinkCall;
 
   /// Loader for the recent calls list in single call mode
   /// (isLoading is used by the call detail there).
@@ -246,6 +262,15 @@ class ContactProfileController extends GetxController {
   }
 
   void startCall(BuildContext context, {required bool isVideo}) {
+    if (isLinkCall) {
+      final tok = (linkToken ?? '').trim();
+      if (tok.isNotEmpty) {
+        CallLinkHandler.openCallLink(tok);
+      } else {
+        CallLinkHandler.createAndPresentSheet(context, isVideo: isVideo);
+      }
+      return;
+    }
     if (isGroup) {
       if (_targetGroupId.isNotEmpty) {
         GroupCallService.instance.startGroupCall(
@@ -282,7 +307,14 @@ class ContactProfileController extends GetxController {
     }
   }
 
+  void shareCallLink() {
+    final tok = (linkToken ?? '').trim();
+    if (tok.isEmpty) return;
+    Share.share(CallLinkHandler.buildShareUrl(tok));
+  }
+
   void openMessage() {
+    if (!canMessage) return;
     if (isGroup) {
       if (_targetGroupId.isEmpty) return;
 

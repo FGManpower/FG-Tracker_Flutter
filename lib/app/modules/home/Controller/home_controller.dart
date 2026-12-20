@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/deep_Link/uniservices.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/InitializeRepo.dart';
 import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
@@ -133,6 +134,7 @@ class HomeController extends GetxController {
     // /chat-list is open. Linked to the home route, so logout disposes it.
     if (userId != null && userId.toString().isNotEmpty) {
       Get.put(ChatListController());
+      Future.microtask(() => UniServices.consumePendingLink());
     }
   }
 

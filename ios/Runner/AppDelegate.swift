@@ -432,15 +432,6 @@ private let candidateTokenPrefKeys = [
         if handleRecentsCallback(userActivity) {
             return true
         }
-        if let url = userActivity.webpageURL,
-           let vc = window?.rootViewController as? FlutterViewController {
-            let channel = FlutterMethodChannel(
-                name: "com.yourapp.notifications",
-                binaryMessenger: vc.binaryMessenger
-            )
-            channel.invokeMethod("handleDeepLink", arguments: url.absoluteString)
-            return true
-        }
         return super.application(
             application,
             continue: userActivity,

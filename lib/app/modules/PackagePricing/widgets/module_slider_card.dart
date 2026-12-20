@@ -324,9 +324,13 @@ class _ModuleStatusBadge extends StatelessWidget {
   IconData _resolveIcon() {
     final lower = label.toLowerCase();
     if (lower.contains('expired')) return Icons.history_toggle_off_rounded;
-    if (lower.contains('plan active')) return Icons.verified_rounded;
-    if (lower.contains('trial active')) return Icons.bolt_rounded;
-    if (lower.contains('free trial')) return Icons.auto_awesome_rounded;
+    if (lower.contains('expiring')) return Icons.schedule_rounded;
+    if (lower.contains('trial')) {
+      return lower.contains('free trial')
+          ? Icons.auto_awesome_rounded
+          : Icons.bolt_rounded;
+    }
+    if (lower.contains('active')) return Icons.verified_rounded;
     return Icons.workspace_premium_rounded;
   }
 

@@ -13,8 +13,10 @@ import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/Model/profile_details_model.dart';
+import 'package:fgtracker/app/Data/Services/chat_translation_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
 import 'package:fgtracker/app/modules/Messages/Views/Group/media_links_docs_screen.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/chat_language_picker.dart';
 import 'package:fgtracker/app/Core/util/chat_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -295,8 +297,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 _buildMediaCard(data.media, data.mediaSummary),
                 SizedBox(height: 12.h),
                 _buildAboutCard(data.user!),
-                // SizedBox(height: 12.h),
-                // _buildEncryptionCard(),
+                SizedBox(height: 8.h),
+                _buildChatLanguageCard(),
                 SizedBox(height: 8.h),
                 _buildClearChatCard(),
                 SizedBox(height: 8.h),
@@ -937,6 +939,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   //     onTap: () => Utils().fluttertoast("Coming soon"),
   //   );
   // }
+
+  Widget _buildChatLanguageCard() {
+    ChatTranslationService.instance.loadSelectedLanguage();
+    return Obx(() {
+      final code = ChatTranslationService.instance.selectedChatLanguage.value;
+      final opt = ChatTranslationService.languageOptionFor(code);
+      final subtitle = code == 'en'
+          ? '${opt.englishName} (Default → Hindi)'
+          : '${opt.englishName} · ${opt.nativeName}';
+      return _buildSingleTileCard(
+        icon: Icons.translate_rounded,
+        iconBgColor: const Color(0xFFF3F1FB),
+        iconColor: _lightPurple,
+        title: 'Chat Translation Language',
+        subtitle: subtitle,
+        onTap: () => ChatTranslationLanguageSheet.show(context),
+      );
+    });
+  }
 
   Widget _buildClearChatCard() {
     return _buildSingleTileCard(

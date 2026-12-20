@@ -85,8 +85,12 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
   void _handleCall(Map<String, String> callItem, [String? explicitType]) {
     if (controller.isSelectionMode.value) return;
     final String linkToken = (callItem['linkToken'] ?? '').trim();
-    if ((callItem['recordCallType'] ?? '') == 'link' && linkToken.isNotEmpty) {
-      CallLinkHandler.openCallLink(linkToken);
+    if (linkToken.isNotEmpty || (callItem['recordCallType'] ?? '') == 'link') {
+      if (linkToken.isNotEmpty) {
+        CallLinkHandler.openCallLink(linkToken);
+      } else {
+        CallLinkHandler.createAndPresentSheet(context);
+      }
       return;
     }
     final String callType = (explicitType ??
@@ -174,7 +178,23 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
 
   void _openProfile(Map<String, String> call) {
     final String callId = (call['callId'] ?? call['id'] ?? '').trim();
+    final String linkToken = (call['linkToken'] ?? '').trim();
+    final bool isLink = linkToken.isNotEmpty || (call['recordCallType'] ?? '') == 'link';
     final bool isGroup = call['isGroup'] == 'true';
+
+    if (isLink) {
+      Get.to(
+        () => ContactProfileScreen(
+          isGroup: isGroup,
+          groupId: call['groupId'],
+          groupName: call['name'] ?? 'Call Link',
+          groupAvatar: call['avatar'],
+          callId: callId,
+          linkToken: linkToken,
+        ),
+      );
+      return;
+    }
 
     if (isGroup) {
       final String gId = (call['groupId']?.isNotEmpty == true)
@@ -738,10 +758,20 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
                                       onAvatarTap: isSelectionMode
                                           ? () => controller
                                               .toggleCallSelection(callId)
-                                          : callItem['isGroup'] == 'true'
-                                              ? () =>
-                                                  _showGroupCallPopup(callItem)
-                                              : () => showUserQuickProfile(
+                                          : ((callItem['linkToken'] ?? '').trim().isNotEmpty ||
+                                                  (callItem['recordCallType'] ?? '') == 'link')
+                                              ? () {
+                                                  final tok = (callItem['linkToken'] ?? '').trim();
+                                                  if (tok.isNotEmpty) {
+                                                    CallLinkHandler.openCallLink(tok);
+                                                  } else {
+                                                    _openProfile(callItem);
+                                                  }
+                                                }
+                                              : callItem['isGroup'] == 'true'
+                                                  ? () =>
+                                                      _showGroupCallPopup(callItem)
+                                                  : () => showUserQuickProfile(
                                                     userId:
                                                         callItem['callerId'],
                                                     name: callItem['name'],

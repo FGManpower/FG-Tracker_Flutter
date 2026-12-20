@@ -24,15 +24,23 @@ class ChatTranslatedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final translationService = ChatTranslationService.instance;
-    final isTargetEnglish = targetLang == 'en';
     final l10n = context.l10n;
-    final headerTitle = isTargetEnglish
+    final langOpt = ChatTranslationService.languageOptionFor(targetLang);
+    final headerTitle = targetLang == 'en'
         ? l10n.chat_translatedToEnglish
-        : l10n.chat_translatedToHindi;
-    final listenTitle =
-        isTargetEnglish ? l10n.chat_listenEnglish : l10n.chat_listenHindi;
-    final stopTitle =
-        isTargetEnglish ? l10n.chat_stopEnglish : l10n.chat_stopHindi;
+        : (targetLang == 'hi'
+            ? l10n.chat_translatedToHindi
+            : 'Translated to ${langOpt.englishName}');
+    final listenTitle = targetLang == 'en'
+        ? l10n.chat_listenEnglish
+        : (targetLang == 'hi'
+            ? l10n.chat_listenHindi
+            : 'Listen (${langOpt.englishName})');
+    final stopTitle = targetLang == 'en'
+        ? l10n.chat_stopEnglish
+        : (targetLang == 'hi'
+            ? l10n.chat_stopHindi
+            : 'Stop (${langOpt.englishName})');
 
     return Container(
       margin: EdgeInsets.only(top: 8.h),
@@ -118,7 +126,7 @@ class ChatTranslatedCard extends StatelessWidget {
                 translationService.playAudio(
                   audioId,
                   translatedText,
-                  lang: isTargetEnglish ? 'en' : 'hi',
+                  lang: ChatTranslationService.apiLangCode(targetLang),
                 );
               },
               child: Row(
@@ -184,11 +192,10 @@ class ChatMessageActionRow extends StatelessWidget {
     if (originalText.trim().isEmpty) return const SizedBox.shrink();
 
     final translationService = ChatTranslationService.instance;
-    final isHindiMessage = ChatTranslationService.isMostlyHindi(originalText);
-    final targetLang = ChatTranslationService.detectTargetLang(originalText);
-    final cacheKey = '${messageId}_$targetLang';
 
     return Obx(() {
+        final targetLang = ChatTranslationService.detectTargetLang(originalText);
+        final cacheKey = '${messageId}_$targetLang';
         final isTranslating =
             translationService.isTranslating[messageId] == true;
         final isTranslatedShowing =
@@ -244,7 +251,9 @@ class ChatMessageActionRow extends StatelessWidget {
                 translationService.playAudio(
                   audioId,
                   originalText,
-                  lang: isHindiMessage ? 'hi' : 'en',
+                  lang: ChatTranslationService.isMostlyHindi(originalText)
+                      ? 'hi'
+                      : 'en',
                 );
               },
               child: Row(
