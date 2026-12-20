@@ -263,7 +263,7 @@ class TrackRepo {
     bool locationSharing,
   ) async {
     try {
-      final response = await HttpUtil().post(
+      final response = await HttpUtil().Authpost(
         "/location-sharing/update",
         data: {
           "userId": int.parse(

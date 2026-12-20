@@ -491,6 +491,16 @@ private let candidateTokenPrefKeys = [
             return
         }
 
+        let msgType = (userInfo["type"] as? String) ?? (dataDict?["type"] as? String)
+        let isSafe = categoryId == "SAFE_ASSIGNMENT" || categoryId == "SAFE_ALERT"
+            || screenName == "safetyDashboard"
+            || msgType == "safe-zone-assigned" || msgType == "safe-route-assigned"
+        if isSafe {
+            // In foreground on iOS, Flutter's SafeNotificationOverlay renders the interactive card.
+            completionHandler([.sound, .badge])
+            return
+        }
+
         super.userNotificationCenter(
             center,
             willPresent: notification,
@@ -664,18 +674,18 @@ private let candidateTokenPrefKeys = [
             if let screen = data["screen_name"] as? String, screen == "group_walkie" {
                 isWalkie = true
             }
-            walkieGroupId = (data["groupId"] as? String) ?? (data["group_id"] as? String) ?? ""
-            walkieGroupName = (data["groupName"] as? String) ?? (data["group_name"] as? String) ?? ""
-            walkieSpeakerName = (data["speakerName"] as? String) ?? (data["speaker_name"] as? String) ?? ""
+            walkieGroupId = Self.stringValue(data["groupId"]) ?? Self.stringValue(data["group_id"]) ?? ""
+            walkieGroupName = Self.stringValue(data["groupName"]) ?? Self.stringValue(data["group_name"]) ?? ""
+            walkieSpeakerName = Self.stringValue(data["speakerName"]) ?? Self.stringValue(data["speaker_name"]) ?? ""
         }
         if walkieGroupId.isEmpty {
-            walkieGroupId = (userInfo["groupId"] as? String) ?? (userInfo["group_id"] as? String) ?? ""
+            walkieGroupId = Self.stringValue(userInfo["groupId"]) ?? Self.stringValue(userInfo["group_id"]) ?? ""
         }
         if walkieGroupName.isEmpty {
-            walkieGroupName = (userInfo["groupName"] as? String) ?? (userInfo["group_name"] as? String) ?? ""
+            walkieGroupName = Self.stringValue(userInfo["groupName"]) ?? Self.stringValue(userInfo["group_name"]) ?? ""
         }
         if walkieSpeakerName.isEmpty {
-            walkieSpeakerName = (userInfo["speakerName"] as? String) ?? (userInfo["speaker_name"] as? String) ?? ""
+            walkieSpeakerName = Self.stringValue(userInfo["speakerName"]) ?? Self.stringValue(userInfo["speaker_name"]) ?? ""
         }
 
         if action == "CHAT_REPLY" || action == "CHAT_MARK_READ" {
@@ -886,6 +896,38 @@ private let candidateTokenPrefKeys = [
                 intentIdentifiers: [],
                 options: [.customDismissAction]
             )
+            let safeAcceptAction = UNNotificationAction(
+                identifier: "SAFE_ACCEPT",
+                title: "Accept",
+                options: [.foreground]
+            )
+            let safeRejectAction = UNNotificationAction(
+                identifier: "SAFE_REJECT",
+                title: "Reject",
+                options: [.destructive]
+            )
+            let safeAssignCat = UNNotificationCategory(
+                identifier: "SAFE_ASSIGNMENT",
+                actions: [safeAcceptAction, safeRejectAction],
+                intentIdentifiers: [],
+                options: [.customDismissAction]
+            )
+            let safeViewMapAction = UNNotificationAction(
+                identifier: "SAFE_VIEW_MAP",
+                title: "View Live Map",
+                options: [.foreground]
+            )
+            let safeDismissAction = UNNotificationAction(
+                identifier: "SAFE_DISMISS",
+                title: "Dismiss",
+                options: []
+            )
+            let safeAlertCat = UNNotificationCategory(
+                identifier: "SAFE_ALERT",
+                actions: [safeViewMapAction, safeDismissAction],
+                intentIdentifiers: [],
+                options: [.customDismissAction]
+            )
             UNUserNotificationCenter.current().getNotificationCategories { existing in
                 var updated = existing
                 updated.insert(cat1)
@@ -894,6 +936,8 @@ private let candidateTokenPrefKeys = [
                 updated.insert(cat4)
                 updated.insert(chatCat)
                 updated.insert(groupChatCat)
+                updated.insert(safeAssignCat)
+                updated.insert(safeAlertCat)
                 UNUserNotificationCenter.current().setNotificationCategories(updated)
             }
         }

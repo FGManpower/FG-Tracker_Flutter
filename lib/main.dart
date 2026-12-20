@@ -12,6 +12,7 @@ import 'package:fgtracker/app/modules/mediaStream/Services/call_permissions.dart
 import 'package:fgtracker/app/modules/mediaStream/Widget/call_permission_sheet.dart';
 import 'package:socket_io_client/socket_io_client.dart' show Socket;
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
 import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
@@ -153,6 +154,27 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     return;
   }
 
+  // Safe Zone & Safe Route alerts/assignments in background / terminated state on Android
+  final bgScreen =
+      (d['screen_name'] ?? d['screenName'] ?? d['screen'] ?? '').toString();
+  final bgType = (d['type'] ?? '').toString();
+  if (Platform.isAndroid &&
+      (bgScreen == 'safetyDashboard' ||
+          bgType == 'safe-zone-assigned' ||
+          bgType == 'safe-route-assigned')) {
+    try {
+      await firebaseNotificationServices.showSafeModuleNotification(
+        message,
+        message.notification?.title ?? d['title']?.toString() ?? 'Safe Alert',
+        message.notification?.body ?? d['body']?.toString() ?? '',
+        isBackgroundIsolate: true,
+      );
+    } catch (e) {
+      log("Error calling showSafeModuleNotification: $e");
+    }
+    return;
+  }
+
   // WhatsApp-style background / terminated chat notifications on Android
   if (Platform.isAndroid && ChatNotificationManager.isChatPayload(d)) {
     await ChatNotificationManager.handleIncomingPush(
@@ -186,6 +208,7 @@ Future<void> main() async {
   unawaited(ChatMessageCache.warmUp());
   // Same for the other cached screens (doc 07).
   unawaited(AppCache.warmUp());
+  unawaited(AppDataSettings.load());
   // Single-chat scheduled messages: resume timers / send due messages on open.
   Get.put(ScheduledMessageService(), permanent: true);
   // App language saved on this phone ("app_language"); applied by

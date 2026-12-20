@@ -5,6 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/NotificationServices.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGuard.dart';
@@ -137,7 +138,9 @@ class _HomeScreenState extends State<HomeScreen>
       await AppShareService.instance.consumePendingOnHomeReady();
     }
 
-    unawaited(ForwardMessageController.preWarm());
+    if (AppDataSettings.backgroundPreload.value) {
+      unawaited(ForwardMessageController.preWarm());
+    }
   }
 
   @override

@@ -44,6 +44,10 @@ import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
+import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:http/http.dart' as http;
+import 'package:open_file/open_file.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 @pragma('vm:entry-point')
 void notificationTapBackground(
     NotificationResponse notificationResponse) async {
@@ -52,6 +56,47 @@ void notificationTapBackground(
     return;
   }
   final action = (notificationResponse.actionId ?? '').toUpperCase();
+  if (action.startsWith('SAFE_')) {
+    final plugin = FlutterLocalNotificationsPlugin();
+    if (notificationResponse.id != null) {
+      await plugin.cancel(notificationResponse.id!);
+    }
+    if (action == 'SAFE_DISMISS') return;
+    if (action == 'SAFE_ACCEPT' || action == 'SAFE_REJECT') {
+      try {
+        final rawPayload = notificationResponse.payload ?? '';
+        if (rawPayload.isEmpty) return;
+        final data = Map<String, dynamic>.from(jsonDecode(rawPayload));
+        final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+        if (refId <= 0) return;
+        final isZone =
+            (data['category'] ?? data['alertCategory'] ?? 'safe_zone')
+                    .toString() !=
+                'safe_route';
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        final token =
+            prefs.getString(PrefConst.STORAGE_USER_TOKEN_KEY)?.trim() ?? '';
+        if (token.isEmpty) return;
+        final endpoint = isZone
+            ? '${ConstRes.aBaseUrl}safe-zones/$refId/respond'
+            : '${ConstRes.aBaseUrl}safe-routes/$refId/respond';
+        final resp = action == 'SAFE_ACCEPT' ? 'accept' : 'reject';
+        await http
+            .post(
+              Uri.parse(endpoint),
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+              body: jsonEncode(<String, dynamic>{'action': resp}),
+            )
+            .timeout(const Duration(seconds: 10));
+      } catch (_) {}
+    }
+    return;
+  }
   if (action == firebaseNotificationServices.walkieCancelActionId ||
       action == firebaseNotificationServices.walkieDeclineActionId ||
       action.contains('CANCEL') ||
@@ -279,6 +324,9 @@ class firebaseNotificationServices {
             } else {
               await SafeModuleRepo.respondToSafeRoute(refId, resp);
             }
+            if (action == 'SAFE_ACCEPT') {
+              SafeNotificationOverlay.openSafeScreenFromTap(data);
+            }
             return;
           }
           if (action == 'SAFE_VIEW_MAP') {
@@ -370,15 +418,31 @@ class firebaseNotificationServices {
 
         final ctx =
             ContextUtility.navigatorkey.currentState?.context ?? Get.context;
-        if (ctx != null) {
+        final route = Get.currentRoute;
+        if (ctx != null &&
+            route != Routes.Splash &&
+            route != Routes.permissionGate) {
           firebaseNotificationServices().handleMessage(
             ctx,
             RemoteMessage(data: Map<String, dynamic>.from(data)),
             type: "frombackground",
           );
+        } else {
+          pendingInitialMessage =
+              RemoteMessage(data: Map<String, dynamic>.from(data));
+          _launchMessageHandled = false;
         }
         return;
       } catch (e) {
+        final raw = payload.payload ?? '';
+        if (raw.contains('|')) {
+          WalkieNotificationManager.instance.onNotificationTap(payload);
+          return;
+        }
+        if (raw.startsWith('/') || raw.startsWith('file://')) {
+          await OpenFile.open(raw.replaceFirst('file://', ''));
+          return;
+        }
         AppLog.d("Notification payload parse error: $e");
       }
     }
@@ -400,6 +464,9 @@ class firebaseNotificationServices {
     );
   }
 
+  static String? _lastWalkieNavGroupId;
+  static int _lastWalkieNavMs = 0;
+
   static Future<void> navigateToWalkieScreen({
     required String groupId,
     required String groupName,
@@ -407,6 +474,16 @@ class firebaseNotificationServices {
     String? speakerImage,
   }) async {
     if (groupId.isEmpty) return;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (_lastWalkieNavGroupId == groupId && nowMs - _lastWalkieNavMs < 2000) {
+      return;
+    }
+    if (ContextUtility.navigatorkey.currentState == null &&
+        Get.key.currentState == null) {
+      await Future.delayed(const Duration(milliseconds: 300));
+    }
+    _lastWalkieNavGroupId = groupId;
+    _lastWalkieNavMs = DateTime.now().millisecondsSinceEpoch;
     WalkieLaunchTracker.fromWalkieCall = true;
 
     final args = {
@@ -658,11 +735,12 @@ class firebaseNotificationServices {
 
   static final Map<String, int> _recentSafeNotif = {};
 
-  Future<void> _showSafeModuleNotification(
+  static Future<void> showSafeModuleNotification(
     RemoteMessage message,
     String title,
-    String body,
-  ) async {
+    String body, {
+    bool isBackgroundIsolate = false,
+  }) async {
     final data = message.data;
     final category = (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
     final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
@@ -679,6 +757,25 @@ class firebaseNotificationServices {
         eventType == 'safe-route-assigned';
 
     final notifId = 60000 + ((refId > 0 ? refId : dedupeKey.hashCode.abs()) % 10000);
+
+    final plugin = FlutterLocalNotificationsPlugin();
+    if (isBackgroundIsolate) {
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      await plugin.initialize(const InitializationSettings(android: androidInit));
+      final androidPlugin = plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'safe_zone_alerts_channel_v1',
+          'Safe Zone & Safe Route Alerts',
+          description: 'Real-time Safe Zone and Safe Route alerts & assignments',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          sound: RawResourceAndroidNotificationSound('recieve_notification'),
+        ),
+      );
+    }
 
     final androidDetails = AndroidNotificationDetails(
       'safe_zone_alerts_channel_v1',
@@ -736,7 +833,7 @@ class firebaseNotificationServices {
       interruptionLevel: InterruptionLevel.timeSensitive,
     );
 
-    await flutterLocalNotificationsPlugin.show(
+    await plugin.show(
       notifId,
       title,
       body,
@@ -829,8 +926,10 @@ class firebaseNotificationServices {
         screen == "callCancelled") {
       return;
     }
-    if (screen == "safetyDashboard") {
-      await _showSafeModuleNotification(
+    if (screen == "safetyDashboard" ||
+        message.data['type'] == 'safe-zone-assigned' ||
+        message.data['type'] == 'safe-route-assigned') {
+      await showSafeModuleNotification(
         message,
         title ?? 'Safe Alert',
         body ?? '',
@@ -1245,7 +1344,10 @@ class firebaseNotificationServices {
           inItLocalNotification(context, message);
           _localPluginInitialized = true;
         }
-        final isSafeMsg = data['screen_name']?.toString() == 'safetyDashboard';
+        final isSafeMsg = data['screen_name']?.toString() == 'safetyDashboard' ||
+            data['screenName']?.toString() == 'safetyDashboard' ||
+            data['type']?.toString() == 'safe-zone-assigned' ||
+            data['type']?.toString() == 'safe-route-assigned';
         if (!isSafeMsg && !_isChatNotificationForOpenChatOrSelf(data)) {
           showNotification(message);
         }
@@ -1256,6 +1358,14 @@ class firebaseNotificationServices {
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((event) async {
+      final route = Get.currentRoute;
+      final isWalkie = isWalkieNotificationPayload(event.data);
+      if (!isWalkie &&
+          (route == Routes.Splash || route == Routes.permissionGate)) {
+        pendingInitialMessage = event;
+        _launchMessageHandled = false;
+        return;
+      }
       final ctx =
           ContextUtility.navigatorkey.currentState?.context ?? Get.context;
       if (ctx != null) {
@@ -1288,8 +1398,14 @@ class firebaseNotificationServices {
   Future<void> handleMessage(BuildContext context, RemoteMessage message,
       {String? type}) async {
     final data = message.data;
-    if (data['type'] == 'FORCE_LOGOUT' ||
-        data['screen_name'] == 'force_logout') {
+    final screen =
+        (data['screen_name'] ?? data['screenName'] ?? data['screen'] ?? '')
+            .toString();
+    final msgType = (data['type'] ?? '').toString();
+    final upperType = msgType.toUpperCase();
+    final chatType = (data['chatType'] ?? '').toString().toLowerCase();
+
+    if (upperType == 'FORCE_LOGOUT' || screen == 'force_logout') {
       LogoutUser().handleForceLogout(
         message: message.notification?.body ??
             "Session expired. You logged in on another device.",
@@ -1297,14 +1413,15 @@ class firebaseNotificationServices {
       return;
     }
     if (type == "frombackground" || type == "recienvedmessage") {
-      if (message.data['screen_name'] == "MemberPage") {
+      if (screen == "MemberPage") {
         Get.toNamed(Routes.Memberscreen, arguments: {
-          "groupId": message.data['groupId'],
-          "groupName": message.data['groupName'],
-          "isCreator": message.data['isCreator'],
-          "isActive": message.data['isActive'],
+          "groupId": data['groupId'],
+          "groupName": data['groupName'],
+          "isCreator": data['isCreator'],
+          "isActive": data['isActive'],
         });
-      } else if (message.data["screen_name"] == "chatScreen") {
+      } else if (screen == "chatScreen" ||
+          (upperType == "CHAT_MESSAGE" && chatType != "group")) {
         MemberData? memberData;
         try {
           if (message.data['memberData'] != null) {
@@ -1353,7 +1470,8 @@ class firebaseNotificationServices {
             await notificationCtr.markAsRead(notificationId);
           }
         }
-      } else if (message.data["screen_name"] == "groupChatScreen") {
+      } else if (screen == "groupChatScreen" ||
+          (upperType == "CHAT_MESSAGE" && chatType == "group")) {
         final groupId = int.tryParse(
             (message.data["groupId"] ?? message.data["chatId"] ?? "")
                 .toString());
@@ -1376,23 +1494,30 @@ class firebaseNotificationServices {
         if (notificationId != null) {
           await notificationCtr.markAsRead(notificationId);
         }
-      } else if (message.data['screen_name'] == 'safetyDashboard') {
+      } else if (screen == 'safetyDashboard' ||
+          msgType == 'safe-zone-assigned' ||
+          msgType == 'safe-route-assigned') {
         if (type == "frombackground") {
           SafeNotificationOverlay.openSafeScreenFromTap(
-            Map<String, dynamic>.from(message.data),
+            Map<String, dynamic>.from(data),
           );
-        } else if (Platform.isAndroid) {
+          final notificationId =
+              int.tryParse(data["notificationId"]?.toString() ?? "");
+          if (notificationId != null) {
+            await notificationCtr.markAsRead(notificationId);
+          }
+        } else {
           SafeNotificationOverlay.show(
-            data: Map<String, dynamic>.from(message.data),
+            data: Map<String, dynamic>.from(data),
             title: message.notification?.title ??
-                message.data['title']?.toString() ??
+                data['title']?.toString() ??
                 'Safe Alert',
             body: message.notification?.body ??
-                message.data['body']?.toString() ??
+                data['body']?.toString() ??
                 '',
           );
         }
-      } else if (message.data['screen_name'] == 'incomingCall') {
+      } else if (screen == 'incomingCall') {
         if (CallStateTracker.isIncomingCallScreenOpen) return;
 
         // On iOS, native CallKit handles the incoming call screen (prevents double UI)
@@ -1520,9 +1645,31 @@ class firebaseNotificationServices {
           },
         );
         flutterLocalNotificationsPlugin.cancelAll();
-      } else if (message.data['screen_name'] == "missedCall") {
+      } else if (screen == "missedCall" ||
+          screen == "missedGroupCall" ||
+          msgType == "missed_call" ||
+          msgType == "missed_group_call") {
         Get.toNamed(Routes.notificationScreen);
-      } else if (message.data['screen_name'] == "scheduledCallReminder") {
+        final notificationId =
+            int.tryParse(data["notificationId"]?.toString() ?? "");
+        if (notificationId != null) {
+          await notificationCtr.markAsRead(notificationId);
+        }
+      } else if (screen == "SOSScreen" ||
+          screen == "sos" ||
+          upperType == "SOS_ALERT") {
+        Get.toNamed(Routes.SOSScreen);
+      } else if (screen == "LocationTracking" || screen == "trackingScreen") {
+        final gid = (data['groupId'] ?? data['group_id'] ?? '').toString();
+        if (gid.isNotEmpty) {
+          Get.toNamed(Routes.LocationTracking, arguments: {
+            "groupId": gid,
+            "groupName": (data['groupName'] ?? data['group_name'] ?? '').toString(),
+          });
+        } else {
+          Get.toNamed(Routes.Home_Screen);
+        }
+      } else if (screen == "scheduledCallReminder") {
         final ctx = Get.context ?? context;
         final gid = (message.data['groupId'] ?? '').toString();
         final gName = (message.data['groupName'] ?? '').toString();
@@ -1624,7 +1771,7 @@ class firebaseNotificationServices {
             return;
           }
 
-          Future.delayed(const Duration(milliseconds: 300), () {
+              Future.delayed(const Duration(milliseconds: 300), () {
             WalkieInviteDialog.show(
               groupId: groupId,
               groupName: groupName,
@@ -1636,8 +1783,36 @@ class firebaseNotificationServices {
             );
           });
         }
+      } else if (type == "frombackground" &&
+          screen != "callEnded" &&
+          screen != "groupCallEnded" &&
+          screen != "callCancelled") {
+        Get.toNamed(Routes.notificationScreen);
+        final notificationId =
+            int.tryParse(data["notificationId"]?.toString() ?? "");
+        if (notificationId != null) {
+          await notificationCtr.markAsRead(notificationId);
+        }
       }
     } else {
+      if (screen == 'safetyDashboard' ||
+          msgType == 'safe-zone-assigned' ||
+          msgType == 'safe-route-assigned') {
+        final isForeground =
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+        if (isForeground) {
+          SafeNotificationOverlay.show(
+            data: Map<String, dynamic>.from(data),
+            title: message.notification?.title ??
+                data['title']?.toString() ??
+                'Safe Alert',
+            body: message.notification?.body ??
+                data['body']?.toString() ??
+                '',
+          );
+        }
+      }
+
       if (message.data['screen_name'] == "group_walkie" ||
           message.data['screenName'] == "group_walkie" ||
           message.data['screen_name'] == "groupWalkie" ||
@@ -1794,13 +1969,30 @@ class firebaseNotificationServices {
         }
       }
 
-      if (message.data['screen_name'] == "missedCall") {
-        final callData = jsonDecode(message.data['callData']);
-        final sessionId = callData['session_id'].toString();
-        callEnded(sessionId, type: "Notification-services");
-      } else if (message.data['screen_name'] == "missedGroupCall") {
-        final sessionId = message.data['session_id'].toString();
-        callEnded(sessionId, type: "Notification-services");
+      if (screen == "missedCall") {
+        try {
+          final raw = data['callData'];
+          final Map<dynamic, dynamic> callData = raw is String
+              ? Map<dynamic, dynamic>.from(jsonDecode(raw) as Map)
+              : (raw is Map ? Map<dynamic, dynamic>.from(raw) : data);
+          final sessionId = (callData['session_id'] ??
+                  callData['sessionId'] ??
+                  data['session_id'] ??
+                  data['sessionId'] ??
+                  '')
+              .toString();
+          if (sessionId.isNotEmpty && sessionId != 'null') {
+            callEnded(sessionId, type: "Notification-services");
+          }
+        } catch (_) {}
+      } else if (screen == "missedGroupCall") {
+        try {
+          final sessionId =
+              (data['session_id'] ?? data['sessionId'] ?? '').toString();
+          if (sessionId.isNotEmpty && sessionId != 'null') {
+            callEnded(sessionId, type: "Notification-services");
+          }
+        } catch (_) {}
         CallStateTracker.isIncomingCallScreenOpen = false;
         flutterLocalNotificationsPlugin.cancelAll();
       }

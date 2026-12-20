@@ -58,9 +58,18 @@ class HttpUtil {
       FormData? formdata,
       String? type}) async {
     try {
-      var response = await api.sendRequest.post(path,
-          data: type == "formdata" ? formdata : data,
-          queryParameters: queryParameteres);
+      String? token;
+      try {
+        token = Global.storageServices.getaccesstoken();
+      } catch (_) {}
+      var response = await api.sendRequest.post(
+        path,
+        data: type == "formdata" ? formdata : data,
+        queryParameters: queryParameteres,
+        options: (token != null && token.isNotEmpty)
+            ? _authOptions(token: token)
+            : null,
+      );
 
       return response.data;
     } catch (e, stack) {

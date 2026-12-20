@@ -115,18 +115,10 @@ class QrController extends GetxController {
   }
 
   Future<void> initializeNotifications() async {
-    const initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initializationSettings = InitializationSettings(
-      android: initializationSettingsAndroid,
-    );
-
-    await flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
-      onDidReceiveNotificationResponse: (payload) {
-        onNotificationClick(payload.payload);
-      },
-    );
+    // Global FlutterLocalNotificationsPlugin is already initialized in
+    // firebaseNotificationServices.initialized() with unified tap handling
+    // (including file-path payloads via OpenFile.open). Do not re-initialize
+    // here as that would overwrite the global onNotificationResponse handler.
   }
 
   Future<void> onNotificationClick(String? payload) async {
