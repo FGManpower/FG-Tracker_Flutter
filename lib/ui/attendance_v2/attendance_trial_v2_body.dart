@@ -748,14 +748,17 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                 ),
               ),
             ),
-          ] else if (isPaidExpired || isExpiringSoon) ...[
+          ] else if ((isPaidExpired ? expiredSub : activeSub) != null &&
+              (isPaidExpired || isExpiringSoon)) ...[
             SizedBox(height: 14.h),
             SizedBox(
               width: double.infinity,
               height: 44.h.clamp(40.0, 48.0),
               child: ElevatedButton.icon(
-                onPressed: () =>
-                    widget.onRenewSub(isPaidExpired ? expiredSub : activeSub),
+                onPressed: () {
+                  final target = isPaidExpired ? expiredSub : activeSub;
+                  if (target != null) widget.onRenewSub(target);
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: isPaidExpired
