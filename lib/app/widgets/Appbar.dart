@@ -1,6 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:fgtracker/app/modules/Notification/Controller/Notification_Controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
@@ -60,10 +63,21 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Row(
         children: [
           Obx(() {
+            String? cachedImg;
+            try {
+              cachedImg = Global.storageServices.get(PrefConst.profileImage);
+            } catch (_) {}
             final String? profileImage =
-                controller.userData.value.profileImage;
+                Utility.isNotNullEmptyOrFalse(controller.userData.value.profileImage)
+                    ? controller.userData.value.profileImage
+                    : (Utility.isNotNullEmptyOrFalse(
+                              ProfileRepo.cachedUserData?.profileImage)
+                          ? ProfileRepo.cachedUserData!.profileImage
+                          : cachedImg);
             final bool hasImage =
-            Utility.isNotNullEmptyOrFalse(profileImage);
+                Utility.isNotNullEmptyOrFalse(profileImage) &&
+                profileImage!.trim().toLowerCase() != 'unknown' &&
+                profileImage.trim().toLowerCase() != 'null';
 
             return GestureDetector(
               onTap: () {
@@ -163,11 +177,20 @@ class _WelcomeTitle extends StatelessWidget {
 
   final HomeController controller;
 
-  String _formatName(String raw) {
-    if (raw.trim().isEmpty) return appL10n.widget_userFallback;
+  String? _cleanName(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower == 'null' || lower == 'unknown') return null;
+    return trimmed;
+  }
+
+  String _formatFirstName(String raw) {
     final words = raw.trim().split(RegExp(r'\s+'));
     final firstName =
-        words.firstWhere((w) => w.isNotEmpty, orElse: () => appL10n.widget_userFallback);
+        words.firstWhere((w) => w.isNotEmpty, orElse: () => '');
+    if (firstName.isEmpty) return appL10n.widget_userFallback;
     return firstName[0].toUpperCase() +
         (firstName.length > 1 ? firstName.substring(1) : '');
   }
@@ -175,8 +198,17 @@ class _WelcomeTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final String rawName = controller.userData.value.name?.trim() ?? '';
-      final String name = _formatName(rawName);
+      String? cachedName;
+      try {
+        cachedName = _cleanName(Global.storageServices.get(PrefConst.userName));
+      } catch (_) {}
+      final String? resolvedRaw =
+          _cleanName(controller.userData.value.name) ??
+              _cleanName(ProfileRepo.cachedUserData?.name) ??
+              cachedName;
+      final bool isLoadingName = resolvedRaw == null;
+      final String name =
+          resolvedRaw != null ? _formatFirstName(resolvedRaw) : '';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,20 +217,30 @@ class _WelcomeTitle extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: FontFamily.interBold,
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF10153D),
-                    height: 1.2,
+              if (isLoadingName)
+                Container(
+                  width: 72.w,
+                  height: 14.h,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E6F2),
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                )
+              else
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 14.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF10153D),
+                      height: 1.2,
+                    ),
                   ),
                 ),
-              ),
               SizedBox(width: 3.w),
               Text(
                 '👋',

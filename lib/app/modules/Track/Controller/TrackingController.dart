@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Data/Repositories/GroupRepo.dart';
 import 'package:fgtracker/app/Data/Repositories/TrackRepo.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Model/GroupRes.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
@@ -1754,9 +1755,10 @@ class TrackController extends GetxController with WidgetsBindingObserver {
           }
           if (permission == LocationPermission.always ||
               permission == LocationPermission.whileInUse) {
+            await AppDataSettings.load();
             Position pos = await Geolocator.getCurrentPosition(
-              locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high,
+              locationSettings: LocationSettings(
+                accuracy: _adaptiveLocationSettings().accuracy,
               ),
             );
             _updateUserLocation(pos.latitude, pos.longitude);
@@ -1771,13 +1773,41 @@ class TrackController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  LocationSettings _adaptiveLocationSettings() {
+    switch (AppDataSettings.locationSyncMode.value) {
+      case LocationSyncMode.superSaver:
+        return const LocationSettings(
+          accuracy: LocationAccuracy.lowest,
+          distanceFilter: 100,
+        );
+      case LocationSyncMode.low:
+        return const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          distanceFilter: 50,
+        );
+      case LocationSyncMode.balanced:
+        return const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          distanceFilter: 25,
+        );
+      case LocationSyncMode.high:
+        return const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 10,
+        );
+    }
+  }
+
+  void refreshLocationSettings() {
+    if (_positionStreamSubscription != null) {
+      _startPositionListening();
+    }
+  }
+
   void _startPositionListening() {
     _positionStreamSubscription?.cancel();
     _positionStreamSubscription = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        distanceFilter: 25,
-      ),
+      locationSettings: _adaptiveLocationSettings(),
     ).listen((position) {
       _updateUserLocation(position.latitude, position.longitude);
     });

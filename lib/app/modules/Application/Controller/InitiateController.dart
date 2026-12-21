@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/app_version_service.dart';
@@ -9,6 +10,7 @@ import '../../../Core/constant/pref_res.dart';
 
 import '../../../Core/values/global.dart';
 import '../../../Core/values/utility.dart';
+import '../../../Model/ProfileRes.dart';
 import '../../../Model/group_member_model.dart';
 import '../../../routes/app_pages.dart';
 import '../../../Core/global/launchedFromCall.dart';
@@ -25,6 +27,18 @@ class InitiateController extends GetxController
   late Animation<double> pulseAnimation;
 
   Timer? _splashTimer;
+  Future<ProfileRes>? _profilePrefetchFuture;
+
+  void _prefetchUserProfileIfLoggedIn() {
+    try {
+      final token = Global.storageServices.getaccesstoken();
+      final isRegistered = Global.storageServices.get(PrefConst.isRegistered);
+      if (Utility.isNotNullEmptyOrFalse(token) && isRegistered == "true") {
+        _profilePrefetchFuture ??=
+            ProfileRepo.getProfileData().catchError((_) => ProfileRes());
+      }
+    } catch (_) {}
+  }
 
   bool get _isCallOrWalkieActive {
     return CallSessionState.launchedFromCall ||
@@ -64,6 +78,7 @@ class InitiateController extends GetxController
     );
 
     animationController.forward();
+    _prefetchUserProfileIfLoggedIn();
 
     // Non-blocking background check for Shorebird OTA patch
     try {
@@ -164,6 +179,12 @@ class InitiateController extends GetxController
       }
 
       if (permissionsReady) {
+        if (_profilePrefetchFuture != null) {
+          try {
+            await _profilePrefetchFuture!
+                .timeout(const Duration(milliseconds: 1200));
+          } catch (_) {}
+        }
         Get.offAllNamed(Routes.Home_Screen);
       } else {
         // Existing users: only the blocking screen, not the whole onboarding.

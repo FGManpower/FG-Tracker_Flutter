@@ -106,7 +106,90 @@ class HomeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _hydrateCachedUserData();
     init();
+  }
+
+  String? _cleanProfileValue(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower == 'null' || lower == 'unknown') return null;
+    return trimmed;
+  }
+
+  void _hydrateCachedUserData() {
+    try {
+      final storage = Global.storageServices;
+      final mem = ProfileRepo.cachedUserData;
+      final cachedName = _cleanProfileValue(storage.get(PrefConst.userName));
+      final cachedImage =
+          _cleanProfileValue(storage.get(PrefConst.profileImage));
+      final cachedPhone = _cleanProfileValue(storage.get(PrefConst.userPhone));
+      final cachedEmail = _cleanProfileValue(storage.get(PrefConst.userEmail));
+      final cachedId =
+          int.tryParse(storage.get(PrefConst.userId)?.toString() ?? '');
+
+      final current = userData.value;
+      final resolvedName = _cleanProfileValue(current.name) ??
+          _cleanProfileValue(mem?.name) ??
+          cachedName;
+      final resolvedImage = _cleanProfileValue(current.profileImage) ??
+          _cleanProfileValue(mem?.profileImage) ??
+          cachedImage;
+      final resolvedPhone = _cleanProfileValue(current.mobileNo) ??
+          _cleanProfileValue(mem?.mobileNo) ??
+          cachedPhone;
+      final resolvedEmail = _cleanProfileValue(current.email) ??
+          _cleanProfileValue(mem?.email) ??
+          cachedEmail;
+      final resolvedId = current.userId ?? mem?.userId ?? cachedId;
+
+      if (resolvedName != null ||
+          resolvedImage != null ||
+          resolvedPhone != null ||
+          resolvedEmail != null ||
+          resolvedId != null) {
+        userData.value = UserData(
+          userId: resolvedId,
+          name: resolvedName,
+          profileImage: resolvedImage,
+          mobileNo: resolvedPhone,
+          email: resolvedEmail,
+          gender: current.gender ?? mem?.gender,
+          isOnline: current.isOnline ?? mem?.isOnline,
+          lastSeen: current.lastSeen ?? mem?.lastSeen,
+          locationSharing: current.locationSharing ?? mem?.locationSharing,
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _persistCachedUserData(UserData data) {
+    try {
+      final storage = Global.storageServices;
+      final cleanName = _cleanProfileValue(data.name);
+      final cleanImage = _cleanProfileValue(data.profileImage);
+      final cleanPhone = _cleanProfileValue(data.mobileNo);
+      final cleanEmail = _cleanProfileValue(data.email);
+
+      if (cleanName != null) {
+        storage.setString(PrefConst.userName, cleanName);
+      }
+      if (cleanImage != null) {
+        storage.setString(PrefConst.profileImage, cleanImage);
+      }
+      if (cleanPhone != null) {
+        storage.setString(PrefConst.userPhone, cleanPhone);
+      }
+      if (cleanEmail != null) {
+        storage.setString(PrefConst.userEmail, cleanEmail);
+      }
+      if (data.userId != null) {
+        storage.setString(PrefConst.userId, data.userId.toString());
+      }
+    } catch (_) {}
   }
 
   init() {
@@ -121,6 +204,7 @@ class HomeController extends GetxController {
     AppLog.d('IS REGISTERED: $isRegistered');
     AppLog.d('=====================================');
 
+    _hydrateCachedUserData();
     fetchInitializeData();
     fetchBanners();
     getProfileData();
@@ -138,16 +222,30 @@ class HomeController extends GetxController {
     }
   }
 
-  Future<void> getProfileData() async {
+  Future<void> getProfileData({bool allowRetry = true}) async {
     try {
       ProfileData_loading.value = true;
       final profileData = await ProfileRepo.getProfileData();
-      if (profileData.status == true) {
+      if (profileData.status == true && profileData.data != null) {
         userData.value = profileData.data!;
+        _persistCachedUserData(profileData.data!);
         Respone_Error.value = '';
+      } else if (allowRetry && _cleanProfileValue(userData.value.name) == null) {
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (!isClosed && _cleanProfileValue(userData.value.name) == null) {
+            getProfileData(allowRetry: false);
+          }
+        });
       }
     } catch (e) {
       Respone_Error.value = e.toString();
+      if (allowRetry && _cleanProfileValue(userData.value.name) == null) {
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (!isClosed && _cleanProfileValue(userData.value.name) == null) {
+            getProfileData(allowRetry: false);
+          }
+        });
+      }
     } finally {
       ProfileData_loading.value = false;
     }

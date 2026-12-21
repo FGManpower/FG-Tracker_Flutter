@@ -11,9 +11,10 @@ enum MediaUploadQuality {
 
 /// Live location & background sync frequency modes.
 enum LocationSyncMode {
-  low,      // Battery & Data Saver (default)
-  balanced, // Normal
-  high,     // Real-Time
+  low,        // Battery & Data Saver (default)
+  balanced,   // Normal
+  high,       // Real-Time
+  superSaver, // Ultra-low battery & data usage (1 min / 100m)
 }
 
 /// Centralized, persistent internet & data usage settings (WhatsApp-style).
@@ -164,6 +165,8 @@ class AppDataSettings {
 
   static int get locationIntervalMs {
     switch (locationSyncMode.value) {
+      case LocationSyncMode.superSaver:
+        return 60000;
       case LocationSyncMode.low:
         return 30000;
       case LocationSyncMode.balanced:
@@ -175,6 +178,8 @@ class AppDataSettings {
 
   static double get locationDistanceFilterMeters {
     switch (locationSyncMode.value) {
+      case LocationSyncMode.superSaver:
+        return 100.0;
       case LocationSyncMode.low:
         return 50.0;
       case LocationSyncMode.balanced:
@@ -183,4 +188,11 @@ class AppDataSettings {
         return 10.0;
     }
   }
+
+  static bool get isBatterySaverLocationMode =>
+      locationSyncMode.value == LocationSyncMode.superSaver ||
+      locationSyncMode.value == LocationSyncMode.low;
+
+  static double get geocodeThresholdMeters =>
+      locationSyncMode.value == LocationSyncMode.superSaver ? 250.0 : 150.0;
 }

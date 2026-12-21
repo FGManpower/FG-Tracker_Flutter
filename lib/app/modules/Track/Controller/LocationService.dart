@@ -32,6 +32,9 @@ class LocationService extends GetxService with WidgetsBindingObserver {
   bool _isGeocoding = false;
   double? _lastGeocodedLat;
   double? _lastGeocodedLng;
+  DateTime? _lastLocationEmitAt;
+  double? _lastEmittedLat;
+  double? _lastEmittedLng;
   String? _cachedAddress;
   String? _cachedArea;
   String? _cachedCity;
@@ -57,6 +60,7 @@ class LocationService extends GetxService with WidgetsBindingObserver {
         _applyAdaptiveSettings(inBackground: false);
       }
     } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       _isInBackground = true;
       if (_isTrackingActive) {
@@ -69,11 +73,26 @@ class LocationService extends GetxService with WidgetsBindingObserver {
     }
   }
 
+  int _effectiveIntervalMs(bool inBackground) {
+    final int configured = AppDataSettings.locationIntervalMs;
+    if (inBackground && configured < 30000) return 30000;
+    return configured;
+  }
+
+  double _effectiveDistanceFilter(bool inBackground) {
+    final double configured = AppDataSettings.locationDistanceFilterMeters;
+    if (inBackground && configured < 50.0) return 50.0;
+    return configured;
+  }
+
   Future<void> _applyAdaptiveSettings({required bool inBackground}) async {
     try {
+      await AppDataSettings.load();
       final mode = AppDataSettings.locationSyncMode.value;
       final LocationAccuracy acc;
-      if (inBackground || mode == LocationSyncMode.low) {
+      if (mode == LocationSyncMode.superSaver) {
+        acc = LocationAccuracy.powerSave;
+      } else if (inBackground || mode == LocationSyncMode.low) {
         acc = LocationAccuracy.low;
       } else if (mode == LocationSyncMode.high) {
         acc = LocationAccuracy.high;
@@ -81,27 +100,38 @@ class LocationService extends GetxService with WidgetsBindingObserver {
         acc = LocationAccuracy.balanced;
       }
 
-      final int interval = inBackground
-          ? (AppDataSettings.locationIntervalMs < 30000
-              ? 30000
-              : AppDataSettings.locationIntervalMs)
-          : AppDataSettings.locationIntervalMs;
-      final double distanceFilter = inBackground
-          ? (AppDataSettings.locationDistanceFilterMeters < 50.0
-              ? 50.0
-              : AppDataSettings.locationDistanceFilterMeters)
-          : AppDataSettings.locationDistanceFilterMeters;
-
       await _location.changeSettings(
         accuracy: acc,
-        interval: interval,
-        distanceFilter: distanceFilter,
+        interval: _effectiveIntervalMs(inBackground),
+        distanceFilter: _effectiveDistanceFilter(inBackground),
       );
     } catch (_) {}
   }
 
+  bool _shouldProcessLocationUpdate(double lat, double lng) {
+    if (_lastLocationEmitAt == null ||
+        _lastEmittedLat == null ||
+        _lastEmittedLng == null) {
+      return true;
+    }
+    if (!_isInBackground && !AppDataSettings.isBatterySaverLocationMode) {
+      return true;
+    }
+    final int elapsedMs =
+        DateTime.now().difference(_lastLocationEmitAt!).inMilliseconds;
+    final int minInterval = _effectiveIntervalMs(_isInBackground);
+    if (elapsedMs >= minInterval) return true;
+
+    final double movedMeters =
+        _approxDistanceMeters(_lastEmittedLat!, _lastEmittedLng!, lat, lng);
+    final double earlyMoveThreshold =
+        _effectiveDistanceFilter(_isInBackground) * 2.0;
+    return movedMeters >= earlyMoveThreshold && elapsedMs >= 10000;
+  }
+
   /// Re-applies location accuracy/interval when the user changes Data & Storage settings.
   void refreshSettingsFromPreferences() {
+    _lastLocationEmitAt = null;
     if (_isTrackingActive) {
       unawaited(_applyAdaptiveSettings(inBackground: _isInBackground));
     }
@@ -122,6 +152,7 @@ class LocationService extends GetxService with WidgetsBindingObserver {
       return;
     }
     if (_isTrackingActive && _positionStream != null) return;
+    await AppDataSettings.load();
     final hasPermission = await LocationPermissions().handleLocationPermission();
     bool serviceEnabled = await _location.serviceEnabled();
 
@@ -189,6 +220,9 @@ class LocationService extends GetxService with WidgetsBindingObserver {
   void _listenToLocationUpdates(String userId) {
     _positionStream?.cancel();
     _isTrackingActive = true;
+    _lastLocationEmitAt = null;
+    _lastEmittedLat = null;
+    _lastEmittedLng = null;
     _applyAdaptiveSettings(inBackground: _isInBackground);
     _positionStream = _location.onLocationChanged.listen((location) async {
       currentPosition = location;
@@ -201,6 +235,7 @@ class LocationService extends GetxService with WidgetsBindingObserver {
       final lng = currentPosition?.longitude;
 
       if (lat == null || lng == null) return;
+      if (!_shouldProcessLocationUpdate(lat, lng)) return;
 
       String? address = _cachedAddress;
       String? area = _cachedArea;
@@ -223,7 +258,7 @@ class LocationService extends GetxService with WidgetsBindingObserver {
       final bool movedEnoughForGeocode = _lastGeocodedLat == null ||
           _lastGeocodedLng == null ||
           _approxDistanceMeters(_lastGeocodedLat!, _lastGeocodedLng!, lat, lng) >
-              150.0;
+              AppDataSettings.geocodeThresholdMeters;
 
       if ((area == null || area.isEmpty || movedEnoughForGeocode) &&
           !_isGeocoding) {
@@ -258,6 +293,9 @@ class LocationService extends GetxService with WidgetsBindingObserver {
         }
       }
 
+      _lastLocationEmitAt = DateTime.now();
+      _lastEmittedLat = lat;
+      _lastEmittedLng = lng;
       socketService.emitLocation(
         userId,
         lat,

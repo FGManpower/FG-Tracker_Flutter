@@ -15,6 +15,7 @@ import 'package:fgtracker/app/Core/values/bottomSheet.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/loading.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
 import 'package:fgtracker/app/Model/CommonRes.dart';
@@ -175,7 +176,14 @@ class Sidemenu extends StatelessWidget {
                           backgroundColor: const Color(0xFFEDE9FE),
                           child: ClipOval(
                             child: Obx(
-                              () => _buildAvatarImage(40.r, user.profileImage),
+                              () => _buildAvatarImage(
+                                40.r,
+                                _cleanProfileField(user.profileImage) ??
+                                    _cleanProfileField(
+                                      ProfileRepo.cachedUserData?.profileImage,
+                                    ) ??
+                                    _cachedPref(PrefConst.profileImage),
+                              ),
                             ),
                           ),
                         ),
@@ -211,38 +219,62 @@ class Sidemenu extends StatelessWidget {
 
                 // Name, Phone, and Online Status
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        Utility.isNotNullEmptyOrFalse(user.name)
-                            ? user.name.toString()
-                            : "divesh shinde",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: FontFamily.interBold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 3.h),
-                      Text(
-                        Utility.isNotNullEmptyOrFalse(user.mobileNo)
-                            ? user.mobileNo.toString()
-                            : "",
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 13.5.sp,
-                          fontFamily: FontFamily.interRegular,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 6.h),
-                    ],
+                  child: Builder(
+                    builder: (_) {
+                      final String? displayName =
+                          _cleanProfileField(user.name) ??
+                              _cleanProfileField(
+                                ProfileRepo.cachedUserData?.name,
+                              ) ??
+                              _cachedPref(PrefConst.userName);
+                      final String displayPhone =
+                          _cleanProfileField(user.mobileNo) ??
+                              _cleanProfileField(
+                                ProfileRepo.cachedUserData?.mobileNo,
+                              ) ??
+                              _cachedPref(PrefConst.userPhone) ??
+                              '';
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (displayName == null)
+                            Container(
+                              width: 118.w,
+                              height: 18.h,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.24),
+                                borderRadius: BorderRadius.circular(6.r),
+                              ),
+                            )
+                          else
+                            Text(
+                              displayName,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: FontFamily.interBold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          SizedBox(height: 3.h),
+                          Text(
+                            displayPhone,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 13.5.sp,
+                              fontFamily: FontFamily.interRegular,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: 6.h),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -251,6 +283,23 @@ class Sidemenu extends StatelessWidget {
         ],
       );
     });
+  }
+
+  String? _cleanProfileField(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower == 'null' || lower == 'unknown') return null;
+    return trimmed;
+  }
+
+  String? _cachedPref(String key) {
+    try {
+      return _cleanProfileField(Global.storageServices.get(key));
+    } catch (_) {
+      return null;
+    }
   }
 
   bool _isUserOnline(UserData user) {

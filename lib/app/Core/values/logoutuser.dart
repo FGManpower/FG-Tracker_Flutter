@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
+import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:fgtracker/app/Data/Services/GroupCountService.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Dashboard_Service.dart';
@@ -128,6 +129,7 @@ class LogoutUser {
       log('[LogoutUser] Error clearing storage: $e');
     }
     await ChatMessageCache.clearAll(); // chat screen cache: Hive boxes + AES key (never throws)
+    ProfileRepo.clearCache();
 
     // 2. Reset Http authorization headers
     try {

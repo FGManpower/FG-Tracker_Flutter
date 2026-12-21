@@ -10,6 +10,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 class FileServices {
   final ImagePicker _picker = ImagePicker();
 
@@ -31,7 +32,7 @@ class FileServices {
         final result = await FlutterImageCompress.compressAndGetFile(
           image.path,
           targetPath,
-          quality: 85,
+          quality: AppDataSettings.imageCompressQuality,
           minWidth: 720,
           minHeight: 720,
         );
@@ -90,7 +91,9 @@ class FileServices {
       }
 
       final picker = ImagePicker();
-      final media = await picker.pickMultipleMedia(imageQuality: 80);
+      final media = await picker.pickMultipleMedia(
+        imageQuality: AppDataSettings.imageCompressQuality,
+      );
 
       for (var f in media) {
         final ext = f.path.split('.').last;

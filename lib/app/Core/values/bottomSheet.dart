@@ -1,5 +1,6 @@
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -62,7 +63,7 @@ class ModalImage {
         targetPath,
         minHeight: 720,
         minWidth: 720,
-        quality: 85,
+        quality: AppDataSettings.imageCompressQuality,
       );
 
       if (result != null) {
@@ -74,7 +75,7 @@ class ModalImage {
             onImageSelect(croppedImagePath);
           }
         } else {
-          onImageSelect(imagePath);
+          onImageSelect(newImage.path);
         }
       }
     } catch (e) {

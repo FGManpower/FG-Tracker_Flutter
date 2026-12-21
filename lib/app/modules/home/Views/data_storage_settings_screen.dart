@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/Track/Controller/LocationService.dart';
+import 'package:fgtracker/app/modules/Track/Controller/TrackingController.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
@@ -128,6 +129,9 @@ class DataStorageSettingsScreen extends StatelessWidget {
                     if (Get.isRegistered<LocationService>()) {
                       LocationService.instance.refreshSettingsFromPreferences();
                     }
+                    if (Get.isRegistered<TrackController>()) {
+                      Get.find<TrackController>().refreshLocationSettings();
+                    }
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -171,6 +175,8 @@ class DataStorageSettingsScreen extends StatelessWidget {
 
   String _locationModeLabel(LocationSyncMode m) {
     switch (m) {
+      case LocationSyncMode.superSaver:
+        return "Super Saver (Every 1m / 100m)";
       case LocationSyncMode.low:
         return "Data & Battery Saver (Low — Every 30s / 50m)";
       case LocationSyncMode.balanced:
@@ -188,7 +194,7 @@ class DataStorageSettingsScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -237,8 +243,9 @@ class DataStorageSettingsScreen extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -253,7 +260,12 @@ class DataStorageSettingsScreen extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 8.h),
-              for (final m in LocationSyncMode.values)
+              for (final m in const [
+                LocationSyncMode.superSaver,
+                LocationSyncMode.low,
+                LocationSyncMode.balanced,
+                LocationSyncMode.high,
+              ])
                 RadioListTile<LocationSyncMode>(
                   value: m,
                   groupValue: AppDataSettings.locationSyncMode.value,
@@ -272,6 +284,9 @@ class DataStorageSettingsScreen extends StatelessWidget {
                       if (Get.isRegistered<LocationService>()) {
                         LocationService.instance
                             .refreshSettingsFromPreferences();
+                      }
+                      if (Get.isRegistered<TrackController>()) {
+                        Get.find<TrackController>().refreshLocationSettings();
                       }
                     }
                     if (ctx.mounted) Navigator.pop(ctx);

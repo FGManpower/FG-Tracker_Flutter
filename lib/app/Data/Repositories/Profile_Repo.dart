@@ -7,29 +7,57 @@ import 'package:fgtracker/app/modules/home/Controller/LiveStatus_controller.dart
 import 'package:get/get.dart';
 
 class ProfileRepo {
+  static UserData? cachedUserData;
+
+  static void clearCache() {
+    cachedUserData = null;
+  }
+
+  static String? _cleanValue(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower == 'null' || lower == 'unknown') return null;
+    return trimmed;
+  }
+
   static Future<ProfileRes> getProfileData() async {
     var response = await HttpUtil().get("/getProfile");
     ProfileRes profileRes = ProfileRes.fromJson(response);
     if (profileRes.status == true && profileRes.data != null) {
-      if (profileRes.data!.email != null &&
-          profileRes.data!.email!.isNotEmpty &&
-          profileRes.data!.email != "null") {
-        Global.storageServices
-            .setString(PrefConst.userEmail, profileRes.data!.email!);
+      final user = profileRes.data!;
+      cachedUserData = user;
+
+      final cleanEmail = _cleanValue(user.email);
+      if (cleanEmail != null) {
+        Global.storageServices.setString(PrefConst.userEmail, cleanEmail);
       } else {
         Global.storageServices.remove(PrefConst.userEmail);
       }
-      if (profileRes.data!.name != null && profileRes.data!.name!.isNotEmpty) {
-        Global.storageServices
-            .setString(PrefConst.userName, profileRes.data!.name!);
+
+      final cleanName = _cleanValue(user.name);
+      if (cleanName != null) {
+        Global.storageServices.setString(PrefConst.userName, cleanName);
       }
-      if (profileRes.data!.mobileNo != null &&
-          profileRes.data!.mobileNo!.isNotEmpty) {
-        Global.storageServices
-            .setString(PrefConst.userPhone, profileRes.data!.mobileNo!);
+
+      final cleanPhone = _cleanValue(user.mobileNo);
+      if (cleanPhone != null) {
+        Global.storageServices.setString(PrefConst.userPhone, cleanPhone);
       }
-      if (profileRes.data!.locationSharing != null) {
-        final bool locSharing = profileRes.data!.locationSharing!;
+
+      final cleanImage = _cleanValue(user.profileImage);
+      if (cleanImage != null) {
+        Global.storageServices.setString(PrefConst.profileImage, cleanImage);
+      }
+
+      if (user.userId != null) {
+        Global.storageServices
+            .setString(PrefConst.userId, user.userId.toString());
+      }
+
+      if (user.locationSharing != null) {
+        final bool locSharing = user.locationSharing!;
         await Global.storageServices.setBool(
           PrefConst.locationSharing,
           locSharing,

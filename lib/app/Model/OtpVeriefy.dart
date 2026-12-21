@@ -42,8 +42,11 @@ class OtpveriefyData {
     token = json['token'];
     userId = json['userId'];
     isNewUser = json['isNewUser'];
-    userName = json['userName'];
-    profileImage = json['profileImage'];
+    userName = (json['userName'] ?? json['name'] ?? json['Name'])?.toString();
+    profileImage = (json['profileImage'] ??
+            json['ProfileImage'] ??
+            json['profile_image'])
+        ?.toString();
 
     final rawLocSharing = json['locationSharing'] ??
         json['isLocationSharing'] ??

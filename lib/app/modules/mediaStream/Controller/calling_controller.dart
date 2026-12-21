@@ -245,6 +245,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   /// Route arguments of THIS call, read in [onInit] (BUG-CALL-01).
   dynamic args = const <String, dynamic>{};
   Timer? callTimer;
+  DateTime? _callConnectedAt;
   int callDurationSeconds = 0;
   final RxInt callDurationRx = 0.obs;
   Offset? pipPosition;
@@ -4102,11 +4103,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     // The ringback stops when the call connects. This used to happen as a
     // side effect of the `formattedDuration` getter (BUG-CALL-18).
     stopSound();
+    _callConnectedAt ??= DateTime.now();
     callTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      callDurationSeconds++;
-      callDurationRx.value = callDurationSeconds;
-      if (!isVideoCall.value) {
-        update();
+      final int elapsed =
+          DateTime.now().difference(_callConnectedAt!).inSeconds;
+      if (elapsed != callDurationSeconds) {
+        callDurationSeconds = elapsed;
+        callDurationRx.value = elapsed;
+        if (!isVideoCall.value) {
+          update();
+        }
       }
     });
     _startQualityMonitor();

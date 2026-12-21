@@ -5,6 +5,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:fgtracker/app/Data/Repositories/otp_charge_repo.dart';
 import 'package:fgtracker/app/Model/otp_charge_model.dart';
 import 'package:fgtracker/app/Data/Services/NotificationServices.dart';
@@ -306,20 +307,36 @@ class OtpController extends GetxController {
             );
           });
         } else {
-          await Global.storageServices.setString(
-            PrefConst.userName,
-            result.data!.userName ?? "Unknown",
-          );
+          final rawName = result.data!.userName?.trim() ?? '';
+          final isValidName = rawName.isNotEmpty &&
+              rawName.toLowerCase() != 'null' &&
+              rawName.toLowerCase() != 'unknown';
+          if (isValidName) {
+            await Global.storageServices.setString(PrefConst.userName, rawName);
+          }
 
-          await Global.storageServices.setString(
-            PrefConst.profileImage,
-            result.data!.profileImage ?? "Unknown",
-          );
+          final rawImage = result.data!.profileImage?.trim() ?? '';
+          final isValidImage = rawImage.isNotEmpty &&
+              rawImage.toLowerCase() != 'null' &&
+              rawImage.toLowerCase() != 'unknown';
+          if (isValidImage) {
+            await Global.storageServices.setString(
+              PrefConst.profileImage,
+              rawImage,
+            );
+          }
 
           await Global.storageServices.setString(
             PrefConst.isRegistered,
             "true",
           );
+
+          if (!isValidName) {
+            try {
+              await ProfileRepo.getProfileData()
+                  .timeout(const Duration(seconds: 2));
+            } catch (_) {}
+          }
 
           // Pre-flight check: evaluate permissions before navigating to prevent ghost flicker
           bool permissionsOk = false;
