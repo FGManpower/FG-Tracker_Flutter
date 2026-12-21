@@ -111,6 +111,12 @@ class SafeKidsChildDashboardController extends GetxController {
     );
   }
 
+//   final RxnString currentSessionId = RxnString();
+//
+// // true when the child manually allowed THIS session via dialog
+// // (needed because automaticCamera may be OFF in that case)
+//   bool _sessionConsented = false;
+
   Future<void> _handleCameraRequest(
     Map<String, dynamic> data,
   ) async {
@@ -130,14 +136,24 @@ class SafeKidsChildDashboardController extends GetxController {
           "reason": "child_camera_disabled",
         },
       );
-
       cameraMessage.value =
-          "Camera request rejected because camera sharing is disabled";
-
+      "Camera request rejected because camera sharing is disabled";
       return;
     }
 
-    final accepted = await _showCameraRequestDialog();
+    // Camera already ON from the Child Dashboard → consent already given.
+    // Skip the dialog and attach the parent's session immediately.
+    if (isCameraSharing) {
+      cameraMessage.value = "Camera already on — accepting parent request";
+
+      await _startCameraSession(
+        sessionId: sessionId,
+        frontCamera: cameraState.value != "BACK",
+      );
+      return;
+    }
+
+    final accepted = await _showCameraRequestDialog();   // ← only when camera is OFF
 
     if (!accepted) {
       socketService.emit(
@@ -147,7 +163,6 @@ class SafeKidsChildDashboardController extends GetxController {
           "reason": "child_rejected",
         },
       );
-
       return;
     }
 

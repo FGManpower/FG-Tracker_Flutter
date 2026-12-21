@@ -79,10 +79,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     const SizedBox(height: 10),
                     _buildMonitoringCard(),
                     const SizedBox(height: 16),
-                    Obx(
-                          () => _buildChildCameraStatusCard(),
-                    ),
-                    const SizedBox(height: 16),
+
                     _buildLiveIndicators(),
                   ],
                 ),
@@ -369,83 +366,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
   }
 
 
-  Widget _buildChildCameraStatusCard() {
-    final isActive =
-        controller.cameraActive.value;
 
-    final state =
-        controller.cameraState.value;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isActive
-            ? const Color(0xFFE9F8F0)
-            : const Color(0xFFF0F1F7),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: isActive
-              ? const Color(0xFFBCE7CF)
-              : const Color(0xFFE1E2EB),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isActive
-                ? Icons.videocam_rounded
-                : Icons.videocam_off_rounded,
-            color: isActive
-                ? const Color(0xFF2D9B65)
-                : muted,
-            size: 23,
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isActive
-                      ? 'Camera Sharing Active'
-                      : 'Camera Sharing Off',
-                  style: const TextStyle(
-                    color: dark,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  isActive
-                      ? 'Parent can view your $state camera'
-                      : controller.cameraMessage.value,
-                  style: const TextStyle(
-                    color: muted,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (isActive)
-            TextButton(
-              onPressed: () {
-                controller.turnCameraOff();
-              },
-              child: const Text(
-                'Turn Off',
-                style: TextStyle(
-                  color: Color(0xFFE04848),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   Widget _rowDivider() {
     return const Divider(

@@ -30,7 +30,6 @@ class SafeKidCameraSocketService {
 
   bool get isConnected => _socket?.connected ?? false;
 
-
   void initialize() {
     if (_socket != null) {
       return;
@@ -47,6 +46,8 @@ class SafeKidCameraSocketService {
           .disableAutoConnect()
           .build(),
     );
+
+    _registerSocketLogger();
   }
 
   void connect() {
@@ -65,7 +66,23 @@ class SafeKidCameraSocketService {
     socket.onConnect((_) {
       log("SocketConnnectSuccessfull");
       callback();
+    });
 
+  }
+
+
+  void _registerSocketLogger() {
+    socket.onAny((event, data) {
+      log('''
+╔══════════════════════════════════════
+║ 📥 INCOMING SOCKET EVENT
+╠══════════════════════════════════════
+║ Namespace : /safeKidNamespace
+║ Event     : $event
+║ Data      : $data
+║ Connected : ${socket.connected}
+╚══════════════════════════════════════
+''');
     });
   }
 
@@ -94,6 +111,7 @@ class SafeKidCameraSocketService {
     socket.on(event, (dynamic data) {
       callback(_map(data));
     });
+
   }
 
   void offEvent(String event) {
