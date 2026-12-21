@@ -8,7 +8,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '../../controller/parent_dashbaord_tab_controller.dart';
 import '../../controller/parent_dashboard_controller.dart';
 import '../../widgets/parent_dashboard_widgets.dart';
-import 'live_camera.dart';
+import 'LiveCamera/live_camera.dart';
 import 'live_location.dart';
 
 class ParentDashboardScreen extends GetView<ParentDashboardController> {

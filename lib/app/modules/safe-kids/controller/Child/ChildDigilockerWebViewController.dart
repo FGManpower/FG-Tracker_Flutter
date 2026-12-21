@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../views/Child/verification_unsuccessful_screen.dart';
+import '../../views/Child/verification_unsuccessful_screen.dart';
 
 enum ChildVerificationOutcome {
   eligible,

@@ -69,7 +69,7 @@ dependencies:
   googleapis_auth: ^2.0.0
   shorebird_code_push: ^2.0.3
   flutter_ringtone_player: ^4.0.0+4
-  flutter_webrtc: ^1.2.0
+  flutter_webrtc: ^1.8.0
   card_swiper: ^3.0.1
   archive: ^4.0.7
   app_links: ^6.4.0

@@ -1,5 +1,9 @@
+import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/Track/Views/Tracking_screen.dart';
+import 'package:fgtracker/app/modules/safe-kids/Bindings/safe_kids_child_dashboard_binding.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -16,7 +20,7 @@ import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 
-import '../../safe-kids/views/Child/safe_kids_child_dashboard.dart';
+import '../../safe-kids/views/Child/childDashboard.dart';
 import '../../safe-kids/views/safe_kids_welcome_screen.dart';
 
 class QuickActionsSection extends StatelessWidget {
@@ -42,19 +46,19 @@ class QuickActionsSection extends StatelessWidget {
 
       final kidGroups = allGroups
           .where((group) =>
-          (group.groupCode ?? '').toUpperCase().startsWith('KID-'))
+              (group.groupCode ?? '').toUpperCase().startsWith('KID-'))
           .toList();
 
       if (kidGroups.isEmpty) {
         Get.to(
-              () => SafeKidsWelcomeScreen(
+          () => SafeKidsWelcomeScreen(
             isParent: allGroups.any((group) => group.isCreator == true),
           ),
         );
         return;
       }
       final creatorGroups =
-      kidGroups.where((group) => group.isCreator == true).toList();
+          kidGroups.where((group) => group.isCreator == true).toList();
 
       if (creatorGroups.isNotEmpty) {
         final creatorGroup = creatorGroups.first;
@@ -84,11 +88,17 @@ class QuickActionsSection extends StatelessWidget {
         return;
       }
 
-      Get.to(() => SafeKidsChildDashboard());
+
+      Get.to(
+        () => SafeKidsChildDashboard(),
+        binding: SafeKidsChildDashboardBinding(
+        ),
+      );
     } catch (e) {
       debugPrint('Safe Kids navigation error: $e');
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -184,7 +194,7 @@ class QuickActionsSection extends StatelessWidget {
                     showBadge: NotificationMarkerService
                         .instance.hasCallingMarker.value,
                     badgeColor: const Color(0xFFEF4444),
-                onTap: () => _openSafeKids(context),
+                    onTap: () => _openSafeKids(context),
                   )),
 
               Obx(() => _QuickActionCard(

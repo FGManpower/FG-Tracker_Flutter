@@ -35,7 +35,7 @@ import 'package:fgtracker/app/modules/Messages/Controller/chat_list_controller.d
 import '../../../Model/MemberDataRes.dart';
 import '../../../global_widget/common_widget.dart';
 import '../../../modules/auth/Auth_Widget/Auth_widget.dart';
-import '../../../modules/safe-kids/controller/child_controller.dart';
+import '../../../modules/safe-kids/controller/Child/child_controller.dart';
 import '../../../routes/app_pages.dart';
 import '../../constant/pref_res.dart';
 import '../../util/profile_navigation.dart';

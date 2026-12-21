@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../controller/safe_kids_child_dashboard_controller.dart';
+import '../../controller/Child/ChildDashboard_controller.dart';
 
 class SafeKidsChildDashboard extends StatelessWidget {
   SafeKidsChildDashboard({super.key});
 
   final SafeKidsChildDashboardController controller =
-      Get.isRegistered<SafeKidsChildDashboardController>()
-          ? Get.find<SafeKidsChildDashboardController>()
-          : Get.put(SafeKidsChildDashboardController());
+  Get.find<SafeKidsChildDashboardController>();
 
   static const Color primary = Color(0xFF7770D9);
   static const Color accent = Color(0xFF5141C9);
@@ -80,6 +78,10 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     _buildSectionHeader(),
                     const SizedBox(height: 10),
                     _buildMonitoringCard(),
+                    const SizedBox(height: 16),
+                    Obx(
+                          () => _buildChildCameraStatusCard(),
+                    ),
                     const SizedBox(height: 16),
                     _buildLiveIndicators(),
                   ],
@@ -331,10 +333,12 @@ class SafeKidsChildDashboard extends StatelessWidget {
       child: Column(
         children: [
           Obx(
-            () => _buildMonitoringRow(
+                () => _buildMonitoringRow(
               icon: Icons.camera_alt_outlined,
               title: 'Automatic Camera',
-              subtitle: 'Parent view available',
+              subtitle: controller.cameraActive.value
+                  ? 'Camera sharing is active'
+                  : 'Parent camera view allowed',
               value: controller.automaticCamera.value,
               onChanged: controller.toggleAutomaticCamera,
             ),
@@ -359,6 +363,85 @@ class SafeKidsChildDashboard extends StatelessWidget {
               onChanged: controller.toggleSurroundingSound,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _buildChildCameraStatusCard() {
+    final isActive =
+        controller.cameraActive.value;
+
+    final state =
+        controller.cameraState.value;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isActive
+            ? const Color(0xFFE9F8F0)
+            : const Color(0xFFF0F1F7),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(
+          color: isActive
+              ? const Color(0xFFBCE7CF)
+              : const Color(0xFFE1E2EB),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isActive
+                ? Icons.videocam_rounded
+                : Icons.videocam_off_rounded,
+            color: isActive
+                ? const Color(0xFF2D9B65)
+                : muted,
+            size: 23,
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isActive
+                      ? 'Camera Sharing Active'
+                      : 'Camera Sharing Off',
+                  style: const TextStyle(
+                    color: dark,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  isActive
+                      ? 'Parent can view your $state camera'
+                      : controller.cameraMessage.value,
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isActive)
+            TextButton(
+              onPressed: () {
+                controller.turnCameraOff();
+              },
+              child: const Text(
+                'Turn Off',
+                style: TextStyle(
+                  color: Color(0xFFE04848),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
         ],
       ),
     );
