@@ -12,6 +12,7 @@ class SafePlanModel {
   final String currency;
   final int minMembers;
   final int? maxMembers;
+  final int? maxMonitors;
   final List<String> features;
 
   SafePlanModel({
@@ -26,6 +27,7 @@ class SafePlanModel {
     required this.currency,
     required this.minMembers,
     this.maxMembers,
+    this.maxMonitors,
     this.features = const [],
   });
 
@@ -46,6 +48,7 @@ class SafePlanModel {
       currency: (json['currency'] ?? 'INR').toString().toUpperCase(),
       minMembers: (json['minMembers'] as num?)?.toInt() ?? 1,
       maxMembers: (json['maxMembers'] as num?)?.toInt(),
+      maxMonitors: (json['maxMonitors'] as num?)?.toInt(),
       features: parsedFeatures,
     );
   }
@@ -101,6 +104,8 @@ class SafeSubscriptionModel {
   final DateTime? expiresAt;
   final String? planName;
   final int activeMonitorsCount;
+  final int? maxMonitors;
+  final int? monitorsRemaining;
   final int seatsUsed;
   final int seatsRemaining;
   final int daysRemaining;
@@ -118,6 +123,8 @@ class SafeSubscriptionModel {
     this.expiresAt,
     this.planName,
     this.activeMonitorsCount = 0,
+    this.maxMonitors,
+    this.monitorsRemaining,
     this.seatsUsed = 0,
     this.seatsRemaining = 0,
     this.daysRemaining = 0,
@@ -143,6 +150,8 @@ class SafeSubscriptionModel {
       expiresAt: json['expiresAt'] != null ? DateTime.tryParse(json['expiresAt'].toString()) : null,
       planName: (json['planName'] ?? planMap?['name'])?.toString(),
       activeMonitorsCount: (json['activeMonitorsCount'] as num?)?.toInt() ?? 0,
+      maxMonitors: (json['maxMonitors'] as num?)?.toInt() ?? (planMap?['maxMonitors'] as num?)?.toInt(),
+      monitorsRemaining: (json['monitorsRemaining'] as num?)?.toInt(),
       seatsUsed: used,
       seatsRemaining: (json['seatsRemaining'] as num?)?.toInt() ?? (purchased - used).clamp(0, purchased),
       daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,

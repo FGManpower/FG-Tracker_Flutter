@@ -646,6 +646,11 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final priceText = '$prefix${plan.pricePerMember.toStringAsFixed(0)}';
     final periodText =
         isGroup ? '/member/${plan.billingInterval}' : '/${plan.billingInterval}';
+    final featureLabel =
+        _featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone';
+    final limitLine = plan.maxMonitors != null && plan.maxMonitors! > 0
+        ? 'Create up to ${plan.maxMonitors} $featureLabel${plan.maxMonitors == 1 ? '' : 's'}'
+        : 'Unlimited $featureLabel creations';
     final defaultFeatures = _featureType == 'safe_route'
         ? (isGroup
             ? const ['Admin live view', 'Off-route group alerts']
@@ -653,8 +658,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         : (isGroup
             ? const ['Admin live view', 'Group zone alerts']
             : const ['Circle & polygon zones', 'Exit / entry alerts']);
-    final bullets =
-        plan.features.isNotEmpty ? plan.features.take(3).toList() : defaultFeatures;
+    final baseBullets =
+        plan.features.isNotEmpty ? plan.features.take(2).toList() : defaultFeatures;
+    final bullets = <String>[limitLine, ...baseBullets];
 
     return Material(
       color: Colors.transparent,

@@ -1,6 +1,6 @@
 import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/Track/Views/Tracking_screen.dart';
-import 'package:fgtracker/app/modules/call/Views/call_screen.dart';
+import 'package:fgtracker/features/safe_kids/coming_soon/safe_kids_coming_soon_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -101,17 +101,11 @@ class QuickActionsSection extends StatelessWidget {
             crossAxisSpacing: 8.w,
             childAspectRatio: 0.98,
             children: [
-              Obx(() => _QuickActionCard(
-                    title: context.l10n.home_actionAudioVideoCall,
-                    imagePath: "assets/icons/new_action_call.png",
-                    showBadge: NotificationMarkerService
-                        .instance.hasCallingMarker.value,
-                    badgeColor: const Color(0xFFEF4444),
-                    onTap: () {
-                      SocketService.instance.markCallHistoryViewed();
-                      Get.to(() => const CallScreen());
-                    },
-                  )),
+              _QuickActionCard(
+                title: 'Safe Kids',
+                imagePath: "assets/icons/new_action_safe_kids.png",
+                onTap: () => Get.to(() => const SafeKidsComingSoonScreen()),
+              ),
               Obx(() => _QuickActionCard(
                     title: context.l10n.home_actionChatting,
                     imagePath: "assets/icons/new_action_chat.png",
