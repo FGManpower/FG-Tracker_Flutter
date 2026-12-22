@@ -914,9 +914,11 @@ class SocketMessageService extends GetxService {
     if (s == null || _chatListGroupTyping == null) return;
     if (_listGroupTypingHandler != null) {
       s.off("group_typing", _listGroupTypingHandler);
+      s.off("typing", _listGroupTypingHandler);
     }
     if (_listGroupStopTypingHandler != null) {
       s.off("group_stop_typing", _listGroupStopTypingHandler);
+      s.off("stop_typing", _listGroupStopTypingHandler);
     }
     _listGroupTypingHandler = (data) {
       if (_isRepeatedTyping('list', true, data)) return;
@@ -927,7 +929,9 @@ class SocketMessageService extends GetxService {
       _chatListGroupStopTyping?.call(data);
     };
     s.on("group_typing", _listGroupTypingHandler!);
+    s.on("typing", _listGroupTypingHandler!);
     s.on("group_stop_typing", _listGroupStopTypingHandler!);
+    s.on("stop_typing", _listGroupStopTypingHandler!);
   }
 
   static const List<String> _attendanceEvents = [
@@ -1797,9 +1801,11 @@ class SocketMessageService extends GetxService {
     if (_socket != null) {
       if (_listGroupTypingHandler != null) {
         _socket!.off("group_typing", _listGroupTypingHandler);
+        _socket!.off("typing", _listGroupTypingHandler);
       }
       if (_listGroupStopTypingHandler != null) {
         _socket!.off("group_stop_typing", _listGroupStopTypingHandler);
+        _socket!.off("stop_typing", _listGroupStopTypingHandler);
       }
       if (_listGroupUpdatedHandler != null) {
         _socket!.off("group_updated", _listGroupUpdatedHandler);

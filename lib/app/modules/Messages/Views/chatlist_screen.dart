@@ -714,6 +714,11 @@ class _AllChatsBody extends StatelessWidget {
                           : const SizedBox.shrink(),
                     ),
                     Obx(() {
+                      // Read typingLabels synchronously inside Obx so GetX
+                      // rebuilds rows whenever a typing event arrives/expires
+                      // (reads inside ListView.builder's itemBuilder are lazy).
+                      final typingLabelsSnapshot =
+                          Map<String, String>.from(controller.typingLabels);
                       final visibleChats = groupsOnly
                           ? controller.displayedChats
                               .where((c) => ChatListRules.isGroup(c))
@@ -820,7 +825,7 @@ class _AllChatsBody extends StatelessWidget {
                                   context: context,
                                   index: index,
                                   chat: chat,
-                                  typingLabel: controller.typingLabelFor(chat),
+                                  typingLabel: typingLabelsSnapshot[chatKey],
                                   name: chatListDisplayName(
                                       chat.name ?? chat.groupName,
                                       phone: chat.phone),

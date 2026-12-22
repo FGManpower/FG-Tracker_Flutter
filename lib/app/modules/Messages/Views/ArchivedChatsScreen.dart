@@ -317,16 +317,18 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
                             maxline: 1,
                           ),
                           SizedBox(height: 4.h),
-                          if (controller.typingLabelFor(chat) != null)
-                            ChatTypingText(
-                                label: controller.typingLabelFor(chat)!)
-                          else
-                            reausabletext(
+                          Obx(() {
+                            final typingLabel = controller.typingLabelFor(chat);
+                            if (typingLabel != null) {
+                              return ChatTypingText(label: typingLabel);
+                            }
+                            return reausabletext(
                               _getMessagePreview(chat),
                               fontsize: 11.sp,
                               color: Colors.grey,
                               maxline: 1,
-                            ),
+                            );
+                          }),
                         ],
                       ),
                     ),

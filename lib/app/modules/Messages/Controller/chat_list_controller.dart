@@ -1881,7 +1881,8 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
   void _onPrivateTyping(dynamic data, {required bool typing}) {
     if (data is! Map) return;
     final m = Map<String, dynamic>.from(data);
-    final typist = _str(m['userId'] ?? m['senderId'] ?? m['user_id']);
+    final typist =
+        _str(m['userId'] ?? m['senderId'] ?? m['user_id'] ?? m['from']);
     if (typist == null || typist == currentUserId) return;
 
     // A GROUP typing event that also arrives as "typing" on the private
@@ -1916,7 +1917,8 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
   void _onGroupTyping(dynamic data, {required bool typing}) {
     if (data is! Map) return;
     final m = Map<String, dynamic>.from(data);
-    final typist = _str(m['userId'] ?? m['senderId'] ?? m['user_id']);
+    final typist =
+        _str(m['userId'] ?? m['senderId'] ?? m['user_id'] ?? m['from']);
     final groupId = _str(m['groupId'] ?? m['group_id']);
     if (typist == null || groupId == null || typist == currentUserId) return;
     final key = 'group_$groupId';
