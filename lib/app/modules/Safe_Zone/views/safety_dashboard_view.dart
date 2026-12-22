@@ -215,18 +215,22 @@ class SafetyDashboardView extends StatelessWidget {
       required String action,
       required Future<void> Function() run,
     }) async {
+      final l10n = context.l10n;
+      final successTitle = action == 'accept'
+          ? l10n.safety_acceptedTitle
+          : l10n.safety_declinedTitle;
+      final successMsg = action == 'accept'
+          ? l10n.safety_acceptedTrackingMsg(name)
+          : l10n.safety_declinedItemMsg(name);
+      final errorTitle = l10n.common_error;
       try {
         await run();
         await SafeFeedbackDialog.showSuccess(
-          action == 'accept'
-              ? context.l10n.safety_acceptedTitle
-              : context.l10n.safety_declinedTitle,
-          action == 'accept'
-              ? context.l10n.safety_acceptedTrackingMsg(name)
-              : context.l10n.safety_declinedItemMsg(name),
+          successTitle,
+          successMsg,
         );
       } catch (e) {
-        await SafeFeedbackDialog.showError(context.l10n.common_error, e);
+        await SafeFeedbackDialog.showError(errorTitle, e);
       }
     }
 
