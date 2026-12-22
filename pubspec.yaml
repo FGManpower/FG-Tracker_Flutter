@@ -119,6 +119,7 @@ dependencies:
   hive_ce_flutter: ^2.5.0
   flutter_secure_storage: ^10.3.4
   webview_flutter: ^4.10.0
+  usage_stats: ^2.0.1
 
 
 dependency_overrides:

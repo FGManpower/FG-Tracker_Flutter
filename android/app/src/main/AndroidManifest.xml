@@ -48,6 +48,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
+    <!-- ══ [NEW] Safe-Kids Usage & History: app usage stats (special permission — Settings se grant hoti hai) ══ -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <application
         android:label="FG Tracker"
         android:name=".MainApplication"
@@ -294,5 +298,11 @@
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+
+        <!-- ══ [NEW] App names resolve karne ke liye — Usage & History breakdown ══ -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 </manifest>

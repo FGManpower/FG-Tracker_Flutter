@@ -1,70 +1,86 @@
 import 'dart:math' as math;
-import 'package:fgtracker/app/modules/safe-kids/controller/parent_dashboard_controller.dart';
-import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import 'package:fgtracker/app/modules/safe-kids/controller/usage_history_controller.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/usage_local_services.dart';
+import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
+
+const int _visibleApps = 5;
+const int _visibleTimeline = 5;
 
 class KsUsageHistoryTab extends StatelessWidget {
   const KsUsageHistoryTab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<ParentDashboardController>();
+    final c = Get.isRegistered<UsageHistoryController>()
+        ? Get.find<UsageHistoryController>()
+        : Get.put(UsageHistoryController());
 
-    return Obx(() {
-      final isWeekly = controller.usageRange.value == 1;
+    return Material(
+      type: MaterialType.transparency,
+      child: Obx(() {
+        if (c.permissionNeeded.value) return _PermissionGate(controller: c);
 
-      return Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: KsColors.border),
-            ),
-            child: Row(
-              children: [
-                _RangeTab(
-                  label: 'Daily',
-                  selected: !isWeekly,
-                  onTap: () => controller.changeUsageRange(0),
-                ),
-                _RangeTab(
-                  label: 'Weekly',
-                  selected: isWeekly,
-                  onTap: () => controller.changeUsageRange(1),
-                ),
-              ],
-            ),
+        final weekly = c.isWeekly.value;
+        final day = c.dayReport.value;
+        final week = c.weekReport.value;
+        final loading = c.loading.value;
+        final error = c.responseError.value;
+
+        final Widget body;
+        if (weekly ? week == null : day == null) {
+          body = (!loading && error.isNotEmpty)
+              ? _MessageBox(
+                  title: "Couldn't load usage data",
+                  message: error,
+                  onRetry: c.checkAndLoad,
+                )
+              : const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: Center(
+                    child: CircularProgressIndicator(color: KsColors.primary),
+                  ),
+                );
+        } else if (weekly) {
+          body = _WeeklyUsage(report: week!);
+        } else {
+          body = _DailyUsage(report: day!);
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            children: [
+              _RangeToggle(controller: c, isWeekly: weekly),
+              const SizedBox(height: 14),
+              _DateStepper(controller: c),
+              const SizedBox(height: 14),
+              body,
+            ],
           ),
-          const SizedBox(height: 14),
-          if (isWeekly) const _WeeklyUsage() else const _DailyUsage(),
-        ],
-      );
-    });
+        );
+      }),
+    );
   }
 }
 
-class _RangeTab extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+class _RangeToggle extends StatelessWidget {
+  final UsageHistoryController controller;
+  final bool isWeekly;
 
-  const _RangeTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _RangeToggle({required this.controller, required this.isWeekly});
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _tab(String label, bool selected, VoidCallback onTap) {
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
             color: selected ? KsColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
@@ -74,7 +90,7 @@ class _RangeTab extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: selected ? Colors.white : KsColors.body,
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -82,154 +98,128 @@ class _RangeTab extends StatelessWidget {
       ),
     );
   }
-}
-
-// ═══════════════════════════════════════════════════════════ DAILY VIEW
-class _DailyUsage extends StatelessWidget {
-  const _DailyUsage();
-
-  static const List<_AppUsage> _apps = [
-    _AppUsage('WhatsApp', 'Chatting & Groups', '45m', '33%', 0.33,
-        Color(0xFF25D366), Icons.chat_bubble_rounded),
-    _AppUsage('Google Classroom', 'Education', '40m', '30%', 0.30,
-        Color(0xFF1F8A4C), Icons.school_rounded),
-    _AppUsage('YouTube Kids', 'Entertainment', '20m', '15%', 0.15,
-        Color(0xFFE0423B), Icons.play_arrow_rounded),
-    _AppUsage('Duolingo', 'Language Learning', '18m', '13%', 0.13,
-        Color(0xFF58CC02), Icons.translate_rounded),
-    _AppUsage('FG-Tracker', 'Safety / GPS', '12m', '9%', 0.09,
-        KsColors.primary, Icons.location_on_rounded),
-  ];
 
   @override
   Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDEBF3),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          _tab('Daily', !isWeekly, controller.setDaily),
+          _tab('Weekly', isWeekly, controller.setWeekly),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateStepper extends StatelessWidget {
+  final UsageHistoryController controller;
+
+  const _DateStepper({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget arrow(IconData icon, VoidCallback onTap) => KsCircleButton(
+          icon: icon,
+          size: 30,
+          background: KsColors.fieldBg,
+          borderColor: Colors.transparent,
+          onTap: onTap,
+        );
+
+    return KsCard(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      radius: 14,
+      child: Row(
+        children: [
+          arrow(Icons.chevron_left_rounded, controller.prevDay),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.calendar_month_rounded,
+                    size: 15, color: KsColors.body),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    controller.dateLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: KsColors.dark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          arrow(Icons.chevron_right_rounded, controller.nextDay),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyUsage extends StatelessWidget {
+  final UsageDayReport report;
+
+  const _DailyUsage({required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!report.hasData) {
+      return const _MessageBox(
+        title: 'No usage data',
+        message: 'Is din ka usage record available nahi hai.',
+      );
+    }
+
     return Column(
       children: [
-        // ─────────────────────────────────────────── date stepper
-        KsCard(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          radius: 14,
-          child: Row(
-            children: [
-              KsCircleButton(
-                icon: Icons.chevron_left_rounded,
-                size: 28,
-                background: KsColors.fieldBg,
-                borderColor: Colors.transparent,
-                onTap: () {}, // TODO: previous day
-              ),
-              const Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.calendar_month_rounded,
-                        size: 14, color: KsColors.body),
-                    SizedBox(width: 7),
-                    Text(
-                      'Today, 10 Dec 2026',
-                      style: TextStyle(
-                        color: KsColors.dark,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              KsCircleButton(
-                icon: Icons.chevron_right_rounded,
-                size: 28,
-                background: KsColors.fieldBg,
-                borderColor: Colors.transparent,
-                onTap: () {}, // TODO: next day
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // ─────────────────────────────── total screen time + stack
         KsCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Flexible(
-                    child: Text(
-                      'Total Screen Time: 2h 15m',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: KsColors.dark,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Text(
+                    'Total Screen Time: ${_fmtDuration(report.totalMs)}',
+                    style: const TextStyle(
+                      color: KsColors.dark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(width: 8),
-                  KsPill(
-                    text: '18% lower than yesterday',
-                    color: KsColors.green,
-                    background: KsColors.greenSoft,
-                    icon: Icons.arrow_downward_rounded,
-                    fontSize: 8,
-                  ),
+                  if ((report.vsYesterdayPercent ?? 0) != 0)
+                    _trendPill(report.vsYesterdayPercent!, 'yesterday'),
                 ],
               ),
               const SizedBox(height: 14),
-
-              // 52% / 33% / 15% stacked bar
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Row(
-                  children: [
-                    _seg(52, KsColors.violet),
-                    _seg(33, KsColors.indigo),
-                    _seg(15, KsColors.amber),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 13),
-
-              const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              _StackedBar(categories: report.categories),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 18,
+                runSpacing: 10,
                 children: [
-                  Expanded(
-                    flex: 5,
-                    child: _LegendItem(
-                      dot: KsColors.violet,
-                      title: 'Study & Education',
-                      value: '1h 10m',
-                    ),
-                  ),
-                  Expanded(
-                    flex: 4,
-                    child: _LegendItem(
-                      dot: KsColors.indigo,
-                      title: 'Chat & Calls',
-                      value: '45m',
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: _LegendItem(
-                      dot: KsColors.amber,
-                      title: 'Entertainment',
-                      value: '20m',
-                    ),
-                  ),
+                  for (final c in report.categories) _LegendItem(entry: c),
                 ],
               ),
             ],
           ),
         ),
         const SizedBox(height: 14),
-
-        // ─────────────────────────────────────── app usage breakdowns
         KsCard(
-          padding: const EdgeInsets.fromLTRB(16, 15, 16, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -239,14 +229,15 @@ class _DailyUsage extends StatelessWidget {
                 fontSize: 14,
               ),
               const SizedBox(height: 8),
-              ..._apps.map((a) => _AppUsageRow(app: a)),
+              _ExpandableList(
+                limit: _visibleApps,
+                children: [for (final a in report.apps) _AppRow(app: a)],
+              ),
             ],
           ),
         ),
         const SizedBox(height: 14),
-
         KsCard(
-          padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -256,145 +247,69 @@ class _DailyUsage extends StatelessWidget {
                 fontSize: 14,
               ),
               const SizedBox(height: 14),
-              const _TimelineItem('08:30 AM', 'Device Active (Started School)'),
-              const _TimelineItem('09:15 AM', 'Google Classroom (40 min)'),
-              const _TimelineItem('12:10 PM', 'WhatsApp (15 min)'),
-              const _TimelineItem('01:45 PM', 'Safe Zone: Reached Home'),
-              const _TimelineItem('03:30 PM', 'Duolingo (18 min)', isLast: true),
-              const SizedBox(height: 6),
-              const Divider(height: 1, color: KsColors.border),
-              const SizedBox(height: 9),
-              const KsNoticeStrip(
-                fontSize: 9,
-                text: 'Platform Notice: App activity reported via platform '
-                    'supported APIs (Android Usage Access / iOS '
-                    'FamilyControls). History stored for 7 days.',
+              _ExpandableList(
+                limit: _visibleTimeline,
+                children: [
+                  for (final t in report.timeline) _TimelineItem(entry: t),
+                ],
               ),
+              const _Notice(),
             ],
           ),
         ),
       ],
     );
   }
-
-  static Widget _seg(int flex, Color color) {
-    return Expanded(
-      flex: flex,
-      child: Container(height: 9, color: color),
-    );
-  }
 }
 
 class _WeeklyUsage extends StatelessWidget {
-  const _WeeklyUsage();
+  final UsageWeekReport report;
 
-  static const List<_DayBar> _days = [
-    _DayBar('Fri', 130, '2h 10m'),
-    _DayBar('Sat', 195, '3h 15m'),
-    _DayBar('Sun', 220, '3h 40m'),
-    _DayBar('Mon', 125, '2h 05m'),
-    _DayBar('Tue', 110, '1h 50m'),
-    _DayBar('Wed', 122, '2h 02m'),
-    _DayBar('Thu\n(Today)', 135, '2h 15m', today: true),
-  ];
-
-  static const int _limitMinutes = 180;
+  const _WeeklyUsage({required this.report});
 
   @override
   Widget build(BuildContext context) {
+    if (!report.hasData) {
+      return const _MessageBox(
+        title: 'No usage data',
+        message: 'Is hafte ka usage record available nahi hai.',
+      );
+    }
+
     return Column(
       children: [
-        KsCard(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          radius: 14,
-          child: Row(
-            children: [
-              KsCircleButton(
-                icon: Icons.chevron_left_rounded,
-                size: 28,
-                background: KsColors.fieldBg,
-                borderColor: Colors.transparent,
-                onTap: () {}, // TODO: previous week
-              ),
-              const Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.calendar_month_rounded,
-                        size: 14, color: KsColors.body),
-                    SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'This Week (04 – 10 Dec 2026)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: KsColors.dark,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              KsCircleButton(
-                icon: Icons.chevron_right_rounded,
-                size: 28,
-                background: KsColors.fieldBg,
-                borderColor: Colors.transparent,
-                onTap: () {}, // TODO: next week
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
         KsCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Flexible(
-                    child: Text(
-                      'Weekly Average: 2h 28m / day',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: KsColors.dark,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Text(
+                    'Weekly Average: ${_fmtDuration(report.avgMsPerDay)} / day',
+                    style: const TextStyle(
+                      color: KsColors.dark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(width: 8),
-                  KsPill(
-                    text: '6% higher than last week',
-                    color: KsColors.amber,
-                    background: KsColors.amberSoft,
-                    icon: Icons.arrow_upward_rounded,
-                    fontSize: 8,
-                  ),
+                  if ((report.vsLastWeekPercent ?? 0) != 0)
+                    _trendPill(report.vsLastWeekPercent!, 'last week'),
                 ],
               ),
-              const SizedBox(height: 3),
-              const Text(
-                'Total: 17h 16m',
-                maxLines: 1,
-                style: TextStyle(
-                  color: KsColors.muted,
-                  fontSize: 10,
-                ),
+              const SizedBox(height: 4),
+              Text(
+                'Total: ${_fmtDuration(report.totalMs)}',
+                style: const TextStyle(color: KsColors.muted, fontSize: 10.5),
               ),
               const SizedBox(height: 18),
-              _WeeklyChart(days: _days, limitMinutes: _limitMinutes),
+              _WeeklyChart(days: report.days),
             ],
           ),
         ),
         const SizedBox(height: 14),
-
         KsCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,31 +319,30 @@ class _WeeklyUsage extends StatelessWidget {
                 title: 'Weekly Category Breakdown',
                 fontSize: 14,
               ),
-              const SizedBox(height: 16),
-              const _CategoryBar(
-                color: KsColors.violet,
-                label: 'Study & Education — 8h 45m',
-                percent: '51%',
-                progress: 0.51,
-              ),
-              const _CategoryBar(
-                color: KsColors.indigo,
-                label: 'Chat & Communication — 5h 20m',
-                percent: '31%',
-                progress: 0.31,
-              ),
-              const _CategoryBar(
-                color: KsColors.amber,
-                label: 'Entertainment & Video — 3h 11m',
-                percent: '18%',
-                progress: 0.18,
-                isLast: true,
-              ),
+              const SizedBox(height: 8),
+              for (final c in report.categories)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${c.label}: ${_fmtDuration(c.timeMs)} (${c.percent.round()}%)',
+                        style: const TextStyle(
+                          color: KsColors.body,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _Progress(percent: c.percent, color: _colorFor(c.key)),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
         const SizedBox(height: 14),
-
         KsCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,169 +352,378 @@ class _WeeklyUsage extends StatelessWidget {
                 title: 'Most Used Apps (This Week)',
                 fontSize: 14,
               ),
-              const SizedBox(height: 14),
-              const _MostUsedRow(Icons.school_rounded, Color(0xFF1F8A4C),
-                  'Google Classroom', '5h 30m'),
-              const _MostUsedRow(Icons.chat_bubble_rounded, Color(0xFF25D366),
-                  'WhatsApp', '4h 15m'),
-              const _MostUsedRow(Icons.play_arrow_rounded, Color(0xFFE0423B),
-                  'YouTube Kids', '2h 45m'),
-              const _MostUsedRow(Icons.translate_rounded, Color(0xFF58CC02),
-                  'Duolingo', '2h 12m'),
-              const _MostUsedRow(Icons.location_on_rounded, KsColors.primary,
-                  'FG-Tracker', '1h 14m',
-                  isLast: true),
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: KsColors.border),
-              const SizedBox(height: 9),
-              const KsNoticeStrip(
-                fontSize: 9,
-                text: 'Platform Notice: App activity reported via platform '
-                    'supported APIs (Android Usage Access / iOS '
-                    'FamilyControls). History stored for 7 days.',
-              ),
+              const SizedBox(height: 8),
+              for (final a in report.topApps) _AppRow(app: a),
+              const _Notice(),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StackedBar extends StatelessWidget {
+  final List<UsageCategoryEntry> categories;
+
+  const _StackedBar({required this.categories});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        height: 18,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final c in categories)
+              Expanded(
+                flex: math.max(1, c.percent.round()),
+                child: Container(
+                  color: _colorFor(c.key),
+                  alignment: Alignment.center,
+                  margin: const EdgeInsets.only(right: 1),
+                  child: c.percent >= 10
+                      ? Text(
+                          '${c.percent.round()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  final UsageCategoryEntry entry;
+
+  const _LegendItem({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 7,
+              width: 7,
+              decoration: BoxDecoration(
+                color: _colorFor(entry.key),
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              entry.label,
+              style: const TextStyle(color: KsColors.body, fontSize: 10.5),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text(
+            _fmtDuration(entry.timeMs),
+            style: const TextStyle(
+              color: KsColors.dark,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppRow extends StatelessWidget {
+  final UsageAppEntry app;
+
+  const _AppRow({required this.app});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _colorFor(app.categoryKey);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: app.icon != null
+                ? Image.memory(app.icon!,
+                    width: 28, height: 28, gaplessPlayback: true)
+                : Container(
+                    width: 28,
+                    height: 28,
+                    color: color.withOpacity(0.12),
+                    child: Icon(Icons.apps_rounded, size: 15, color: color),
+                  ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  app.appName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: KsColors.dark,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    app.categoryLabel,
+                    style: TextStyle(color: color, fontSize: 9),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${_fmtDuration(app.timeMs)} (${app.percent.round()}%)',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: KsColors.body,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                _Progress(percent: app.percent, color: KsColors.primary),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  final double percent;
+  final Color color;
+
+  const _Progress({required this.percent, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: (percent / 100).clamp(0.0, 1.0),
+        minHeight: 4,
+        backgroundColor: KsColors.fieldBg,
+        valueColor: AlwaysStoppedAnimation(color),
+      ),
+    );
+  }
+}
+
+class _ExpandableList extends StatefulWidget {
+  final List<Widget> children;
+  final int limit;
+
+  const _ExpandableList({required this.children, required this.limit});
+
+  @override
+  State<_ExpandableList> createState() => _ExpandableListState();
+}
+
+class _ExpandableListState extends State<_ExpandableList> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = widget.children;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ..._open ? all : all.take(widget.limit),
+        if (all.length > widget.limit)
+          Center(
+            child: TextButton(
+              onPressed: () => setState(() => _open = !_open),
+              child: Text(
+                _open ? 'Show less' : 'View all (${all.length})',
+                style: const TextStyle(
+                  color: KsColors.primary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TimelineItem extends StatelessWidget {
+  final UsageTimelineEntry entry;
+
+  const _TimelineItem({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final ms = entry.durationMs;
+    final text =
+        ms == null ? entry.label : '${entry.label} (${ms ~/ 60000} min)';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            height: 7,
+            width: 7,
+            decoration: const BoxDecoration(
+              color: KsColors.primary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${_fmtTime(entry.time)} — $text',
+              style: const TextStyle(color: KsColors.dark, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(top: 10),
+      child: KsNoticeStrip(
+        fontSize: 9,
+        text: 'Platform Notice: App activity reported via platform '
+            'supported APIs (Android Usage Access). Older history '
+            'device par limited hoti hai.',
+      ),
     );
   }
 }
 
 class _WeeklyChart extends StatelessWidget {
-  final List<_DayBar> days;
-  final int limitMinutes;
+  final List<UsageDayBucket> days;
 
-  const _WeeklyChart({required this.days, required this.limitMinutes});
+  const _WeeklyChart({required this.days});
 
-  static const double _chartHeight = 108;
-  static const double _valueRow = 15; // value text height
-  static const double _labelArea = 26; // day label area
+  static const int _limitMs = 180 * 60000;
+  static const double _height = 110;
 
   @override
   Widget build(BuildContext context) {
-    final maxValue = math.max(
-      limitMinutes,
-      days.map((d) => d.minutes).reduce(math.max),
-    );
-    final limitTop = _chartHeight - (limitMinutes / maxValue) * _chartHeight;
+    final maxMs = days.fold<int>(_limitMs, (m, d) => math.max(m, d.totalMs));
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        SizedBox(
-          height: _valueRow + _chartHeight,
-          child: Stack(
-            alignment: Alignment.bottomLeft,
-            children: [
-              // dashed "Daily Limit Target" line
-              Positioned(
-                left: 0,
-                right: 0,
-                top: _valueRow + limitTop,
-                child: const SizedBox(
-                  height: 1,
-                  child: CustomPaint(painter: _DashedLinePainter()),
-                ),
-              ),
-              Positioned(
-                right: 0,
-                top: _valueRow + limitTop - 13,
-                child: const Text(
-                  'Daily Limit Target',
-                  style: TextStyle(
-                    color: KsColors.faint,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              // bars
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: days
-                    .map((d) => Expanded(
-                  child: _BarColumn(day: d, maxValue: maxValue),
-                ))
-                    .toList(),
-              ),
-            ],
-          ),
+        const Text(
+          'Dashed line: Daily Limit Target (3h)',
+          style: TextStyle(color: KsColors.faint, fontSize: 9),
         ),
-        SizedBox(
-          height: _labelArea,
-          child: Row(
-            children: days
-                .map(
-                  (d) => Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Text(
-                    d.label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: d.today ? KsColors.dark : KsColors.muted,
-                      fontSize: 9.5,
-                      height: 1.2,
-                      fontWeight:
-                      d.today ? FontWeight.w800 : FontWeight.w500,
+        const SizedBox(height: 8),
+        Stack(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final d in days)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          d.totalMs > 0 ? _fmtDuration(d.totalMs) : '',
+                          maxLines: 1,
+                          style: const TextStyle(
+                              color: KsColors.dark, fontSize: 8.5),
+                        ),
+                        const SizedBox(height: 3),
+                        Container(
+                          width: 22,
+                          height: d.totalMs / maxMs * _height,
+                          decoration: BoxDecoration(
+                            color: d.isToday
+                                ? KsColors.primaryDeep
+                                : KsColors.primary,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+              ],
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: _limitMs / maxMs * _height,
+              child: const SizedBox(
+                height: 1,
+                child: CustomPaint(painter: _DashedLinePainter()),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            for (final d in days)
+              Expanded(
+                child: Text(
+                  d.isToday ? '${d.dayLabel}\n(Today)' : d.dayLabel,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: d.isToday ? KsColors.dark : KsColors.muted,
+                    fontSize: 9.5,
+                    fontWeight: d.isToday ? FontWeight.w800 : FontWeight.w500,
+                  ),
                 ),
               ),
-            )
-                .toList(),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BarColumn extends StatelessWidget {
-  final _DayBar day;
-  final int maxValue;
-
-  const _BarColumn({required this.day, required this.maxValue});
-
-  @override
-  Widget build(BuildContext context) {
-    final barHeight = math.max(
-      14.0,
-      (day.minutes / maxValue) * _WeeklyChart._chartHeight,
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        SizedBox(
-          height: _WeeklyChart._valueRow,
-          child: Text(
-            day.value,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: KsColors.dark,
-              fontSize: 9,
-              fontWeight: day.today ? FontWeight.w800 : FontWeight.w700,
-            ),
-          ),
-        ),
-        Container(
-          height: barHeight,
-          width: 22,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: day.today
-                  ? [const Color(0xFF8B5CF6), KsColors.primaryDeep]
-                  : [const Color(0xFFA88BFB), const Color(0xFF7B55EC)],
-            ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(4),
-              bottom: Radius.circular(2),
-            ),
-          ),
+          ],
         ),
       ],
     );
@@ -613,12 +736,10 @@ class _DashedLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFD7D4E4)
+      ..color = const Color(0xFFB9B4CC)
       ..strokeWidth = 1;
-    double x = 0;
-    while (x < size.width) {
+    for (double x = 0; x < size.width; x += 7) {
       canvas.drawLine(Offset(x, 0), Offset(x + 4, 0), paint);
-      x += 7; // dash 4 + gap 3
     }
   }
 
@@ -626,367 +747,103 @@ class _DashedLinePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _LegendItem extends StatelessWidget {
-  final Color dot;
-  final String title;
-  final String value;
+class _PermissionGate extends StatelessWidget {
+  final UsageHistoryController controller;
 
-  const _LegendItem({
-    required this.dot,
-    required this.title,
-    required this.value,
-  });
+  const _PermissionGate({required this.controller});
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Container(
-              height: 7,
-              width: 7,
-              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: KsColors.body,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+        const _MessageBox(
+          title: 'Usage Access Required',
+          message: 'Screen-time reports dikhane ke liye Usage Access '
+              'permission chahiye. Settings me FG Tracker ko allow karein, '
+              'phir wapas aayein.',
         ),
-        const SizedBox(height: 3),
-        Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Text(
-            value,
-            style: const TextStyle(
-              color: KsColors.dark,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-            ),
+        ElevatedButton.icon(
+          onPressed: controller.openUsageSettings,
+          icon: const Icon(Icons.settings_rounded, size: 17),
+          label: const Text('Grant Usage Access'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: KsColors.primary,
+            foregroundColor: Colors.white,
+            elevation: 0,
           ),
+        ),
+        TextButton(
+          onPressed: controller.checkAndLoad,
+          child: const Text("I've granted — Check again"),
         ),
       ],
     );
   }
 }
 
-class _AppUsageRow extends StatelessWidget {
-  final _AppUsage app;
+class _MessageBox extends StatelessWidget {
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
 
-  const _AppUsageRow({required this.app});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 24,
-            width: 24,
-            decoration: BoxDecoration(
-              color: app.color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: Icon(app.icon, size: 13, color: app.color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      app.name,
-                      style: const TextStyle(
-                        color: KsColors.dark,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Text(
-                      '  —  ',
-                      style: TextStyle(color: KsColors.faint, fontSize: 9.5),
-                    ),
-                    Expanded(
-                      child: Text(
-                        app.category,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: KsColors.muted,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: app.progress,
-                          minHeight: 3.5,
-                          backgroundColor: KsColors.fieldBg,
-                          valueColor: AlwaysStoppedAnimation(app.color),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      width: 56,
-                      child: Text(
-                        '${app.duration} (${app.percentLabel})',
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(
-                          color: KsColors.body,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryBar extends StatelessWidget {
-  final Color color;
-  final String label;
-  final String percent;
-  final double progress;
-  final bool isLast;
-
-  const _CategoryBar({
-    required this.color,
-    required this.label,
-    required this.percent,
-    required this.progress,
-    this.isLast = false,
+  const _MessageBox({
+    required this.title,
+    required this.message,
+    this.onRetry,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 15),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                height: 7,
-                width: 7,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: KsColors.body,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Text(
-                percent,
-                style: const TextStyle(
-                  color: KsColors.dark,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 5,
-              backgroundColor: KsColors.fieldBg,
-              valueColor: AlwaysStoppedAnimation(color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MostUsedRow extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String name;
-  final String value;
-  final bool isLast;
-
-  const _MostUsedRow(
-      this.icon,
-      this.color,
-      this.name,
-      this.value, {
-        this.isLast = false,
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 11),
-      child: Row(
-        children: [
-          Container(
-            height: 22,
-            width: 22,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(icon, size: 12, color: color),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              name,
-              style: const TextStyle(
-                color: KsColors.body,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
           Text(
-            value,
+            title,
             style: const TextStyle(
-              color: KsColors.body,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+              color: KsColors.dark,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
           ),
+          const SizedBox(height: 7),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: KsColors.muted, fontSize: 11),
+          ),
+          if (onRetry != null)
+            TextButton(onPressed: onRetry, child: const Text('Try Again')),
         ],
       ),
     );
   }
 }
 
-class _TimelineItem extends StatelessWidget {
-  final String time;
-  final String text;
-  final bool isLast;
-
-  const _TimelineItem(this.time, this.text, {this.isLast = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 3),
-                height: 7,
-                width: 7,
-                decoration: const BoxDecoration(
-                  color: KsColors.primary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 1.2,
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    color: KsColors.border,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 15),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$time — ',
-                      style: const TextStyle(
-                        color: KsColors.dark,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    TextSpan(
-                      text: text,
-                      style: const TextStyle(
-                        color: KsColors.body,
-                        fontSize: 10.5,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+Widget _trendPill(int percent, String than) {
+  final lower = percent < 0;
+  return KsPill(
+    text: '${percent.abs()}% ${lower ? 'lower' : 'higher'} than $than',
+    color: lower ? KsColors.green : KsColors.amber,
+    background: lower ? KsColors.greenSoft : KsColors.amberSoft,
+    icon: lower ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+    fontSize: 9,
+  );
 }
 
-class _AppUsage {
-  final String name;
-  final String category;
-  final String duration;
-  final String percentLabel;
-  final double progress;
-  final Color color;
-  final IconData icon;
-
-  const _AppUsage(
-      this.name,
-      this.category,
-      this.duration,
-      this.percentLabel,
-      this.progress,
-      this.color,
-      this.icon,
-      );
+String _fmtDuration(int ms) {
+  final h = ms ~/ 3600000;
+  final m = (ms % 3600000) ~/ 60000;
+  if (h > 0) return '${h}h ${m}m';
+  if (m > 0) return '${m}m';
+  return '${ms ~/ 1000}s';
 }
 
-class _DayBar {
-  final String label;
-  final int minutes;
-  final String value;
-  final bool today;
-
-  const _DayBar(this.label, this.minutes, this.value, {this.today = false});
+String _fmtTime(DateTime t) {
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final m = t.minute.toString().padLeft(2, '0');
+  return '${h.toString().padLeft(2, '0')}:$m ${t.hour >= 12 ? 'PM' : 'AM'}';
 }
+
+Color _colorFor(String key) =>
+    UsageLocalService.categoryColors[key] ?? KsColors.primary;
