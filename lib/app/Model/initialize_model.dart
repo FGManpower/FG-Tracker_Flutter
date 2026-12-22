@@ -392,6 +392,65 @@ class WalkieInitData {
     return false;
   }
 
+  /// True only when the user has an active Walkie-Talkie subscription that
+  /// they purchased/own themselves (NOT an assigned team seat from another user,
+  /// NOT a trial, and NOT expired).
+  bool isSelfSubscribed(String? currentUserId) {
+    if (!isSubscribed) return false;
+
+    final accType = access?.accessType?.toLowerCase().trim() ?? '';
+    if (access?.hasIndividualAccess == true || accType == 'individual') {
+      return true;
+    }
+
+    bool isSubMapSelfOwned(Map sub) {
+      final status = sub['status']?.toString().toLowerCase().trim();
+      final isActive = sub['isActive'] == true;
+      final isExp = sub['isExpired'] == true;
+      if (isExp || (!isActive && status != 'active')) return false;
+
+      if (sub['isSelfPurchased'] == true || sub['isOwner'] == true) {
+        return true;
+      }
+      if (sub['isAssignedMember'] == true || sub['isSelfPurchased'] == false) {
+        return false;
+      }
+      final ownerId = sub['ownerUserId']?.toString();
+      if (ownerId != null && ownerId.isNotEmpty) {
+        return currentUserId != null &&
+            currentUserId.isNotEmpty &&
+            ownerId == currentUserId;
+      }
+      return false;
+    }
+
+    if (subscriptions is List) {
+      for (final sub in subscriptions!) {
+        if (sub is Map && isSubMapSelfOwned(sub)) {
+          return true;
+        }
+      }
+    } else if (subscriptions is Map) {
+      final subMap = subscriptions as Map;
+      for (final val in subMap.values) {
+        if (val is Map && isSubMapSelfOwned(val)) {
+          return true;
+        }
+      }
+    }
+
+    if (currentSubscription is Map &&
+        isSubMapSelfOwned(currentSubscription as Map)) {
+      return true;
+    }
+
+    if (accType == 'team_seat' || accType == 'team_member') {
+      return false;
+    }
+
+    return false;
+  }
+
   /// True when the user had an individual or team subscription that has expired.
   bool get isSubscriptionExpired {
     if (isSubscribed) return false;

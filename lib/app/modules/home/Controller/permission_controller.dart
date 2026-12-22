@@ -8,6 +8,7 @@ class PermissionController extends GetxController {
   final Location _location = Location();
 
   RxInt step = 0.obs;
+  Future<int>? _inFlightStep;
 
   @override
   void onInit() {
@@ -20,7 +21,12 @@ class PermissionController extends GetxController {
     step.value = initialStep;
   }
 
-  Future<int> getStartingStep() async {
+  Future<int> getStartingStep() {
+    return _inFlightStep ??= _computeStartingStep()
+        .whenComplete(() => _inFlightStep = null);
+  }
+
+  Future<int> _computeStartingStep() async {
     final locationWhenInUse = await Permission.locationWhenInUse.status;
 
     final locationAlways = await Permission.locationAlways.status;

@@ -144,6 +144,8 @@ class _StatCard extends StatelessWidget {
                           imagePath!,
                           width: 44.w,
                           height: 44.w,
+                          cacheWidth: 160,
+                          gaplessPlayback: true,
                           fit: BoxFit.contain,
                         ),
                       ),

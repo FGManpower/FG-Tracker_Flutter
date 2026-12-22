@@ -35,6 +35,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
   StreamSubscription<Map<String, dynamic>>? _consentSub;
 
   bool _loading = true;
+  bool _sendingManualAlert = false;
   bool _followTarget = true;
   int? _focusedUserId;
   String _parentConsentStatus = 'accepted';
@@ -44,6 +45,13 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
   bool get _isZone => widget.zone != null;
   int get _refId => _isZone ? widget.zone!.id : widget.route!.id;
   String get _title => _isZone ? widget.zone!.name : widget.route!.name;
+  bool get _isCreatedByMe =>
+      _isZone ? widget.zone!.isCreatedByMe : widget.route!.isCreatedByMe;
+  bool get _isRecordActive =>
+      _isZone ? widget.zone!.isActive : widget.route!.status == 'active';
+  bool get _hasAcceptedMember =>
+      _members.any((m) => m.consentStatus == 'accepted') ||
+      _parentConsentStatus == 'accepted';
 
   @override
   void initState() {
@@ -146,6 +154,28 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
         _fetchLiveDetails();
       }
     });
+  }
+
+  Future<void> _triggerManualAlert() async {
+    if (_sendingManualAlert) return;
+    setState(() => _sendingManualAlert = true);
+    try {
+      await SafeModuleRepo.sendManualAlert(
+        isZone: _isZone,
+        id: _refId,
+        targetUserId: _focusedUserId,
+      );
+      if (!mounted) return;
+      await SafeFeedbackDialog.showSuccess(
+        'Alert Sent',
+        'A live location alert notification has been sent to the accepted user(s).',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await SafeFeedbackDialog.showError('Alert Failed', e);
+    } finally {
+      if (mounted) setState(() => _sendingManualAlert = false);
+    }
   }
 
   Future<void> _fetchLiveDetails() async {
@@ -544,6 +574,55 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                               ),
                             ),
                             SizedBox(width: 6.w),
+                            if (_isCreatedByMe && _isRecordActive && _hasAcceptedMember) ...[
+                              Semantics(
+                                button: true,
+                                label: 'Send Live Location Alert',
+                                child: Material(
+                                  color: SafetyA4Colors.danger.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: InkWell(
+                                    onTap: _sendingManualAlert ? null : _triggerManualAlert,
+                                    borderRadius: BorderRadius.circular(10.r),
+                                    child: Container(
+                                      height: 36,
+                                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                                      alignment: Alignment.center,
+                                      child: _sendingManualAlert
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: SafetyA4Colors.danger,
+                                              ),
+                                            )
+                                          : Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.notifications_active_rounded,
+                                                  color: SafetyA4Colors.danger,
+                                                  size: 16,
+                                                ),
+                                                SizedBox(width: 4.w),
+                                                Text(
+                                                  'Alert',
+                                                  style: TextStyle(
+                                                    fontFamily: FontFamily.interBold,
+                                                    fontSize: 11.sp,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: SafetyA4Colors.danger,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                            ],
                             Semantics(
                               button: true,
                               label: context.l10n.safety_refreshLiveLocation,

@@ -11,6 +11,11 @@ import '../../../Data/Repositories/Notification_Repo.dart';
 import '../../../Model/notification_model.dart';
 
 class NotificationController extends GetxController {
+  NotificationController({this.deferInitialLoad = false});
+
+  final bool deferInitialLoad;
+  bool _initialLoadStarted = false;
+
   final RxList<NotificationModel> notifications =
       <NotificationModel>[].obs;
 
@@ -41,6 +46,16 @@ class NotificationController extends GetxController {
         notifications, (_) => _scheduleNotificationsSave());
     // Gap fill (R4): there is no notification socket; refresh on resume.
     _lifecycle = AppLifecycleListener(onResume: refreshNotifications);
+    if (!deferInitialLoad) {
+      ensureInitialLoadStarted();
+    }
+  }
+
+  /// Loads cached notifications and refreshes unread count once the caller's
+  /// entrance transition has settled.
+  void ensureInitialLoadStarted() {
+    if (_initialLoadStarted) return;
+    _initialLoadStarted = true;
     _showCachedNotifications().then((_) => refreshNotifications());
   }
 

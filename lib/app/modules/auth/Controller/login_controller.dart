@@ -91,6 +91,7 @@ class Login_Controller extends GetxController {
 
   Future<void> _performLogin() async {
     try {
+      FocusManager.instance.primaryFocus?.unfocus();
       Loading().showloading();
       final mobNo = mobNoController.text.trim();
       dynamic param = {
@@ -105,6 +106,9 @@ class Login_Controller extends GetxController {
         CommonDialog.errorMessage(result.message);
         return;
       }
+
+      // Let the loading dialog finish popping before sliding in the next screen.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
 
       // Non-India number, 2nd login onwards: no SMS sent yet, pay first
       if (result.nextStep == OtpNextStep.showOtpChargeScreen &&

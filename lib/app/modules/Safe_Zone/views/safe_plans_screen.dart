@@ -1,4 +1,4 @@
-import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+﻿import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
@@ -15,13 +15,13 @@ import 'package:skeletonizer/skeletonizer.dart';
 String _formatCurrencyPrefix(String currency) {
   switch (currency.toUpperCase()) {
     case 'INR':
-      return '₹';
+      return 'â‚¹';
     case 'USD':
       return '\$';
     case 'EUR':
-      return '€';
+      return 'â‚¬';
     case 'GBP':
-      return '£';
+      return 'Â£';
     default:
       return '$currency ';
   }
@@ -489,7 +489,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final placeholderGroup = SafePlanModel(
       id: 1,
       name: 'Safe Zone Group Plan',
-      description: 'Family, staff, team • 2–50',
+      description: 'Family, staff, team â€¢ 2â€“50',
       featureType: _featureType,
       planType: 'group',
       billingInterval: 'month',
@@ -654,7 +654,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final defaultFeatures = _featureType == 'safe_route'
         ? (isGroup
             ? const ['Admin live view', 'Off-route group alerts']
-            : const ['Start → destination route', 'Off-route alerts'])
+            : const ['Start â†’ destination route', 'Off-route alerts'])
         : (isGroup
             ? const ['Admin live view', 'Group zone alerts']
             : const ['Circle & polygon zones', 'Exit / entry alerts']);
@@ -725,7 +725,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                             ),
                             Text(
                               isGroup
-                                  ? 'Family, staff, team • ${plan.minMembers}–${plan.maxMembers ?? 50}'
+                                  ? 'Family, staff, team â€¢ ${plan.minMembers}â€“${plan.maxMembers ?? 50}'
                                   : 'Just for 1 person',
                               style: TextStyle(
                                 fontFamily: FontFamily.interRegular,
@@ -870,8 +870,6 @@ class _SafePlanDetailScreen extends StatefulWidget {
 class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   late SafePlanModel _selectedPlan;
   late int _seats;
-  List<SafeTargetMemberModel> _pickedMembers = [];
-  int? _pickedGroupId;
 
   List<SafePlanModel> get _durationOptions {
     final matching = widget.allFeaturePlans
@@ -889,33 +887,11 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
     _seats = widget.initialSeats;
   }
 
-  Future<void> _openPickMembers() async {
-    final res = await Get.to<
-        ({List<SafeTargetMemberModel> members, int? groupId})>(
-      () => _SafePickMembersScreen(
-        initialSelectedIds: _pickedMembers.map((m) => m.userId).toSet(),
-        seats: _seats,
-      ),
-    );
-    if (res != null && mounted) {
-      setState(() {
-        _pickedMembers = res.members;
-        _pickedGroupId = res.groupId;
-        if (_pickedMembers.isNotEmpty) {
-          final maxSeats = _selectedPlan.maxMembers ?? 50;
-          _seats = _pickedMembers.length
-              .clamp(_selectedPlan.minMembers, maxSeats);
-        }
-      });
-    }
-  }
-
   Future<void> _continueToPay() async {
     final result = await Get.to<bool>(
       () => SafeOrderSummaryScreen(
         plan: _selectedPlan,
         initialSeats: _selectedPlan.planType == 'single' ? 1 : _seats,
-        groupId: _pickedGroupId,
         skipSeatsStep: true,
       ),
     );
@@ -1004,7 +980,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                   ),
                   SizedBox(height: 10.h),
                   Text(
-                    '${isRoute ? 'Safe Route' : 'Safe Zone'} · ${isGroup ? 'Group' : 'Single'}',
+                    '${isRoute ? 'Safe Route' : 'Safe Zone'} Â· ${isGroup ? 'Group' : 'Single'}',
                     style: TextStyle(
                       fontFamily: FontFamily.interBold,
                       fontSize: 17.sp,
@@ -1060,8 +1036,8 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                     ),
                     child: Text(
                       isGroup
-                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats'
-                          : '1 person · cancel anytime',
+                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member Ã— $_seats'
+                          : '1 person Â· cancel anytime',
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
                         fontSize: 11.sp,
@@ -1278,8 +1254,8 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                                 ),
                                 Text(
                                   isGroup
-                                      ? '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}'
-                                      : 'Single · ${_durationLabel(p)}',
+                                      ? '$_seats Ã— $prefix${p.pricePerMember.toStringAsFixed(0)} Â· ${_durationLabel(p)}'
+                                      : 'Single Â· ${_durationLabel(p)}',
                                   style: TextStyle(
                                     fontFamily: FontFamily.interMedium,
                                     fontSize: 11.sp,
@@ -1354,6 +1330,11 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
 
   Widget _buildMembersCard(SafePlanModel p) {
     final maxSeats = p.maxMembers ?? 50;
+    final isRoute = p.featureType == 'safe_route';
+    final featureLabel = isRoute ? 'Safe Route' : 'Safe Zone';
+    final limitText = p.maxMonitors != null && p.maxMonitors! > 0
+        ? 'Create up to ${p.maxMonitors} $featureLabel${p.maxMonitors == 1 ? '' : 's'}'
+        : 'Unlimited $featureLabel creations';
     final avatarColors = [
       SafetyA4Colors.primary,
       SafetyA4Colors.success,
@@ -1361,9 +1342,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
       SafetyA4Colors.danger,
       SafetyA4Colors.routeBlue,
     ];
-    final displayCount = _pickedMembers.isNotEmpty
-        ? _pickedMembers.length.clamp(1, 5)
-        : _seats.clamp(1, 5);
+    final displayCount = _seats.clamp(1, 5);
 
     return Container(
       padding: EdgeInsets.all(14.w),
@@ -1394,12 +1373,6 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                     width: (displayCount * 18.0 + 12).w,
                     child: Stack(
                       children: List.generate(displayCount, (i) {
-                        final label = _pickedMembers.isNotEmpty &&
-                                i < _pickedMembers.length
-                            ? _pickedMembers[i].name.trim().isNotEmpty
-                                ? _pickedMembers[i].name.trim()[0].toUpperCase()
-                                : 'M'
-                            : '${i + 1}';
                         return Positioned(
                           left: (i * 18).w,
                           child: Container(
@@ -1413,7 +1386,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                                   Border.all(color: Colors.white, width: 1.5),
                             ),
                             child: Text(
-                              label,
+                              '${i + 1}',
                               style: TextStyle(
                                 fontFamily: FontFamily.interBold,
                                 fontSize: 10.sp,
@@ -1458,34 +1431,26 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
             ],
           ),
           const Divider(height: 18, color: SafetyA4Colors.divider),
-          InkWell(
-            onTap: _openPickMembers,
-            borderRadius: BorderRadius.circular(10.r),
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 4.h),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.group_add_outlined,
-                    size: 16.sp,
-                    color: SafetyA4Colors.primary,
-                  ),
-                  SizedBox(width: 6.w),
-                  Text(
-                    _pickedMembers.isNotEmpty
-                        ? '${_pickedMembers.length} members picked · Edit'
-                        : '+ Pick members from chats',
-                    style: TextStyle(
-                      fontFamily: FontFamily.interBold,
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: SafetyA4Colors.primary,
-                    ),
-                  ),
-                ],
+          Row(
+            children: [
+              Icon(
+                isRoute ? Icons.alt_route_rounded : Icons.shield_outlined,
+                size: 16.sp,
+                color: SafetyA4Colors.primary,
               ),
-            ),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(
+                  limitText,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interSemiBold,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1519,11 +1484,15 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   }
 
   Widget _buildFeaturesChecklistCard(SafePlanModel p, bool isRoute) {
-    final items = p.features.isNotEmpty
+    final featureLabel = isRoute ? 'Safe Route' : 'Safe Zone';
+    final limitLine = p.maxMonitors != null && p.maxMonitors! > 0
+        ? 'Create up to ${p.maxMonitors} $featureLabel${p.maxMonitors == 1 ? '' : 's'}'
+        : 'Unlimited $featureLabel creations';
+    final baseItems = p.features.isNotEmpty
         ? p.features
         : (isRoute
             ? const [
-                'Start → destination route',
+                'Start â†’ destination route',
                 'Off-route alerts',
                 'Live trip view',
               ]
@@ -1532,6 +1501,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                 'Exit / entry alerts',
                 'Schedules',
               ]);
+    final items = <String>[limitLine, ...baseItems];
 
     return Container(
       padding: EdgeInsets.all(14.w),
@@ -1572,408 +1542,3 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   }
 }
 
-/// Pick members from groups screen matching the middle 3 mockups.
-class _SafePickMembersScreen extends StatefulWidget {
-  final Set<int> initialSelectedIds;
-  final int seats;
-
-  const _SafePickMembersScreen({
-    required this.initialSelectedIds,
-    required this.seats,
-  });
-
-  @override
-  State<_SafePickMembersScreen> createState() => _SafePickMembersScreenState();
-}
-
-class _SafePickMembersScreenState extends State<_SafePickMembersScreen> {
-  final TextEditingController _searchCtrl = TextEditingController();
-  bool _loading = true;
-  String? _error;
-  List<SafeTargetGroupModel> _groups = [];
-  List<SafeTargetMemberModel> _members = [];
-  late Set<int> _selectedIds;
-  final Set<int> _expandedGroupIds = {};
-  String _query = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedIds = Set<int>.from(widget.initialSelectedIds);
-    _loadTargets();
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadTargets() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final res = await SafeModuleRepo.getMonitorTargets();
-      if (!mounted) return;
-      setState(() {
-        _groups = res.groups;
-        _members = res.members;
-        if (_groups.isNotEmpty) {
-          _expandedGroupIds.add(_groups.first.id);
-        }
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _loading = false;
-      });
-    }
-  }
-
-  List<SafeTargetMemberModel> _membersInGroup(int groupId) {
-    final q = _query.trim().toLowerCase();
-    return _members.where((m) {
-      final inGroup = m.groupId == groupId || m.groupIds.contains(groupId);
-      if (!inGroup) return false;
-      if (q.isEmpty) return true;
-      return m.name.toLowerCase().contains(q) ||
-          m.mobileNo.toLowerCase().contains(q);
-    }).toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final selectedMembers =
-        _members.where((m) => _selectedIds.contains(m.userId)).toList();
-    final filteredGroups = _groups.where((g) {
-      final q = _query.trim().toLowerCase();
-      if (q.isEmpty) return true;
-      return g.groupName.toLowerCase().contains(q) ||
-          _membersInGroup(g.id).isNotEmpty;
-    }).toList();
-
-    return Scaffold(
-      backgroundColor: SafetyA4Colors.background,
-      appBar: SafeAppBar(
-        title: 'Pick members',
-        subtitle: '${_selectedIds.length} of ${widget.seats} seats',
-        backgroundColor: SafetyA4Colors.background,
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: 'Search group or member',
-                prefixIcon: const Icon(Icons.search_rounded),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: const BorderSide(color: SafetyA4Colors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: const BorderSide(color: SafetyA4Colors.border),
-                ),
-              ),
-            ),
-          ),
-          if (selectedMembers.isNotEmpty)
-            SizedBox(
-              height: 40.h,
-              child: ListView.separated(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                scrollDirection: Axis.horizontal,
-                itemCount: selectedMembers.length,
-                separatorBuilder: (_, __) => SizedBox(width: 6.w),
-                itemBuilder: (_, i) {
-                  final m = selectedMembers[i];
-                  return InputChip(
-                    backgroundColor: SafetyA4Colors.primarySoft,
-                    side: const BorderSide(color: SafetyA4Colors.plansBorder),
-                    label: Text(
-                      m.name,
-                      style: TextStyle(
-                        fontFamily: FontFamily.interSemiBold,
-                        fontSize: 11.5.sp,
-                        color: SafetyA4Colors.primaryDark,
-                      ),
-                    ),
-                    onDeleted: () =>
-                        setState(() => _selectedIds.remove(m.userId)),
-                  );
-                },
-              ),
-            ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 6.h),
-            child: Text(
-              'YOUR GROUPS',
-              style: TextStyle(
-                fontFamily: FontFamily.interBold,
-                fontSize: 11.sp,
-                letterSpacing: 0.5,
-                color: SafetyA4Colors.textSecondary,
-              ),
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    child: const SafeTargetListSkeleton(),
-                  )
-                : _error != null
-                    ? Center(child: Text(_error!))
-                    : filteredGroups.isEmpty
-                        ? const Center(child: Text('No groups found.'))
-                        : ListView.separated(
-                            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
-                            itemCount: filteredGroups.length,
-                            separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                            itemBuilder: (_, idx) {
-                              final g = filteredGroups[idx];
-                              final groupMembers = _membersInGroup(g.id);
-                              final expanded =
-                                  _expandedGroupIds.contains(g.id);
-                              final selectedInGroup = groupMembers
-                                  .where((m) => _selectedIds.contains(m.userId))
-                                  .length;
-                              final allSelected = groupMembers.isNotEmpty &&
-                                  selectedInGroup == groupMembers.length;
-
-                              return Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16.r),
-                                  border: Border.all(
-                                    color: selectedInGroup > 0
-                                        ? SafetyA4Colors.primary
-                                        : SafetyA4Colors.border,
-                                  ),
-                                ),
-                                child: Column(
-                                  children: [
-                                    InkWell(
-                                      onTap: () => setState(() {
-                                        if (expanded) {
-                                          _expandedGroupIds.remove(g.id);
-                                        } else {
-                                          _expandedGroupIds.add(g.id);
-                                        }
-                                      }),
-                                      borderRadius: BorderRadius.circular(16.r),
-                                      child: Padding(
-                                        padding: EdgeInsets.all(12.w),
-                                        child: Row(
-                                          children: [
-                                            CircleAvatar(
-                                              radius: 18,
-                                              backgroundColor:
-                                                  SafetyA4Colors.primarySoft,
-                                              child: Text(
-                                                g.groupName.isNotEmpty
-                                                    ? g.groupName[0]
-                                                        .toUpperCase()
-                                                    : 'G',
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: SafetyA4Colors.primary,
-                                                ),
-                                              ),
-                                            ),
-                                            SizedBox(width: 10.w),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    g.groupName,
-                                                    style: TextStyle(
-                                                      fontFamily:
-                                                          FontFamily.interBold,
-                                                      fontSize: 13.5.sp,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: SafetyA4Colors
-                                                          .textPrimary,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    selectedInGroup > 0
-                                                        ? '${groupMembers.length} members · $selectedInGroup selected'
-                                                        : '${groupMembers.length} members',
-                                                    style: TextStyle(
-                                                      fontFamily: FontFamily
-                                                          .interRegular,
-                                                      fontSize: 11.5.sp,
-                                                      color: SafetyA4Colors
-                                                          .textSecondary,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Icon(
-                                              expanded
-                                                  ? Icons
-                                                      .keyboard_arrow_up_rounded
-                                                  : Icons
-                                                      .keyboard_arrow_down_rounded,
-                                              color:
-                                                  SafetyA4Colors.textSecondary,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    if (expanded && groupMembers.isNotEmpty) ...[
-                                      const Divider(
-                                        height: 1,
-                                        color: SafetyA4Colors.divider,
-                                      ),
-                                      CheckboxListTile(
-                                        dense: true,
-                                        value: allSelected,
-                                        activeColor: SafetyA4Colors.primary,
-                                        title: Text(
-                                          'Select all ${groupMembers.length}',
-                                          style: TextStyle(
-                                            fontFamily: FontFamily.interBold,
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        onChanged: (val) {
-                                          setState(() {
-                                            if (val == true) {
-                                              for (final m in groupMembers) {
-                                                _selectedIds.add(m.userId);
-                                              }
-                                            } else {
-                                              for (final m in groupMembers) {
-                                                _selectedIds.remove(m.userId);
-                                              }
-                                            }
-                                          });
-                                        },
-                                      ),
-                                      ...groupMembers.map((m) {
-                                        final checked =
-                                            _selectedIds.contains(m.userId);
-                                        return CheckboxListTile(
-                                          dense: true,
-                                          value: checked,
-                                          activeColor: SafetyA4Colors.primary,
-                                          secondary: CircleAvatar(
-                                            radius: 15,
-                                            backgroundColor:
-                                                SafetyA4Colors.primarySoft,
-                                            child: Text(
-                                              m.name.isNotEmpty
-                                                  ? m.name[0].toUpperCase()
-                                                  : 'M',
-                                              style: TextStyle(
-                                                fontSize: 11.sp,
-                                                fontWeight: FontWeight.w700,
-                                                color: SafetyA4Colors.primary,
-                                              ),
-                                            ),
-                                          ),
-                                          title: Text(
-                                            m.name,
-                                            style: TextStyle(
-                                              fontFamily:
-                                                  FontFamily.interSemiBold,
-                                              fontSize: 12.5.sp,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          subtitle: Text(
-                                            m.locationSharing
-                                                ? 'On FG Tracker'
-                                                : 'Private mode',
-                                            style: TextStyle(fontSize: 11.sp),
-                                          ),
-                                          onChanged: (val) {
-                                            setState(() {
-                                              if (val == true) {
-                                                _selectedIds.add(m.userId);
-                                              } else {
-                                                _selectedIds.remove(m.userId);
-                                              }
-                                            });
-                                          },
-                                        );
-                                      }),
-                                    ],
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-          child: SizedBox(
-            height: 48.h,
-            child: ElevatedButton(
-              onPressed: _selectedIds.isEmpty
-                  ? null
-                  : () {
-                      final picked = _members
-                          .where((m) => _selectedIds.contains(m.userId))
-                          .toList();
-                      final firstGroup = picked.isNotEmpty
-                          ? (picked.first.groupId != 0
-                              ? picked.first.groupId
-                              : (picked.first.groupIds.isNotEmpty
-                                  ? picked.first.groupIds.first
-                                  : null))
-                          : null;
-                      Navigator.of(context).pop((
-                        members: picked,
-                        groupId: firstGroup,
-                      ));
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SafetyA4Colors.primaryDark,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: const Color(0xFFE2E0EC),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-              ),
-              child: Text(
-                _selectedIds.isEmpty
-                    ? 'Select members'
-                    : 'Done · ${_selectedIds.length} selected',
-                style: TextStyle(
-                  fontFamily: FontFamily.interBold,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

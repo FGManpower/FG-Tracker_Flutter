@@ -150,10 +150,31 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     );
 
     if (_isRenew) {
-      _titleCtrl.text = widget.renewBanner!.title;
-      _descCtrl.text = widget.renewBanner!.description ?? '';
-      _urlCtrl.text = widget.renewBanner!.targetUrl ?? '';
-      _ctaCtrl.text = widget.renewBanner!.ctaText ?? '';
+      final renew = widget.renewBanner!;
+      _titleCtrl.text = renew.title;
+      _descCtrl.text = renew.description ?? '';
+      final url = (renew.targetUrl ?? '').trim();
+      _urlCtrl.text = url;
+      if (url.isEmpty) {
+        _ctaType = 'none';
+      } else if (url.toLowerCase().contains('wa.me/')) {
+        _ctaType = 'whatsapp';
+      } else if (url.toLowerCase().startsWith('tel:')) {
+        _ctaType = 'phone';
+      } else {
+        _ctaType = 'website';
+      }
+      _ctaCtrl.text = renew.ctaText ?? '';
+      if (_targetScope != 'all' && renew.targetLocations.isNotEmpty) {
+        _selectedLocations.addAll(
+          renew.targetLocations.take(widget.plan.maxLocations),
+        );
+        final first = _selectedLocations.first;
+        _stateCtrl.text = first.state;
+        _cityCtrl.text = first.city;
+        _localityCtrl.text = first.locality;
+        _pincodeCtrl.text = first.pincode;
+      }
     } else {
       _ctaCtrl.text = 'Visit website';
     }
@@ -414,6 +435,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   planId: widget.plan.id,
                   slotNumber: _selectedSlot!,
                   startDate: _formattedDate,
+                  targetScope: _targetScope,
+                  targetState: _stateCtrl.text,
+                  targetCity: _cityCtrl.text,
+                  targetPincode: _pincodeCtrl.text,
+                  targetLocations: _selectedLocations,
                 )
               : await BannerRepo.createDraft(
                   planId: widget.plan.id,

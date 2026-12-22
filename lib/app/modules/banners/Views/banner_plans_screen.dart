@@ -46,6 +46,13 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.renewBanner != null) {
+      final renewScope = widget.renewBanner!.targetScope.trim().toLowerCase();
+      if (['all', 'state', 'city', 'pincode'].contains(renewScope)) {
+        _selectedTargetScope = renewScope;
+        _pendingScope = renewScope;
+      }
+    }
     _loadInitial();
   }
 
@@ -140,7 +147,18 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           _plans = plans;
           _planCurrentPage = 0;
           _planPageIndex = 0;
-          if (plans.isNotEmpty) _selectedPlan = plans.first;
+          if (plans.isNotEmpty) {
+            final renewPlanId = widget.renewBanner?.planId;
+            final matchIdx = renewPlanId != null
+                ? plans.indexWhere((p) => p.id == renewPlanId)
+                : -1;
+            if (matchIdx >= 0) {
+              _selectedPlan = plans[matchIdx];
+              _planPageIndex = matchIdx;
+            } else {
+              _selectedPlan = plans.first;
+            }
+          }
           _loadingPlans = false;
         });
       }

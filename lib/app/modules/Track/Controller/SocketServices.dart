@@ -21,15 +21,25 @@ class SocketService extends GetxService with WidgetsBindingObserver {
 
   final Set<String> connectedGroupIds = {};
   DateTime? _lastContactSyncAt;
+  Timer? _contactSyncTimer;
 
-  void _syncContactsIfDue() {
+  void _syncContactsIfDue({Duration delay = const Duration(seconds: 2)}) {
     final now = DateTime.now();
     if (_lastContactSyncAt != null &&
         now.difference(_lastContactSyncAt!) < const Duration(minutes: 30)) {
       return;
     }
-    _lastContactSyncAt = now;
-    unawaited(ContactService().syncContactsToServer());
+    _contactSyncTimer?.cancel();
+    _contactSyncTimer = Timer(delay, () {
+      final refreshedNow = DateTime.now();
+      if (_lastContactSyncAt != null &&
+          refreshedNow.difference(_lastContactSyncAt!) <
+              const Duration(minutes: 30)) {
+        return;
+      }
+      _lastContactSyncAt = refreshedNow;
+      unawaited(ContactService().syncContactsToServer());
+    });
   }
 
   final StreamController<Map<String, dynamic>> _safeLiveUpdateController =
@@ -540,6 +550,8 @@ class SocketService extends GetxService with WidgetsBindingObserver {
 
   void disconnect() {
     try {
+      _contactSyncTimer?.cancel();
+      _contactSyncTimer = null;
       connectedGroupIds.clear();
       _socket?.clearListeners();
       _socket?.disconnect();
@@ -550,6 +562,8 @@ class SocketService extends GetxService with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _contactSyncTimer?.cancel();
+    _contactSyncTimer = null;
     WidgetsBinding.instance.removeObserver(this);
     disconnect();
     super.onClose();

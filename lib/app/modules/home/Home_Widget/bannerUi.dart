@@ -23,7 +23,7 @@ class BannerUi extends StatelessWidget {
       ? Get.find<HomeController>()
       : Get.put(HomeController());
 
-  Widget _buildBannerSkeleton() {
+  Widget _buildBannerSkeleton(BuildContext context) {
     return SizedBox(
       height: 160.h,
       child: ListView.separated(
@@ -35,7 +35,7 @@ class BannerUi extends StatelessWidget {
           return Skeletonizer(
             enabled: true,
             child: Container(
-              width: MediaQuery.of(Get.context!).size.width - 32.w,
+              width: MediaQuery.sizeOf(context).width - 32.w,
               decoration: BoxDecoration(
                 color: Colors.grey.shade300,
                 borderRadius: BorderRadius.circular(16.r),
@@ -50,20 +50,25 @@ class BannerUi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      if (controller.isLoadingBanners.value && controller.bannerList.isEmpty) {
-        return Padding(
-          padding: EdgeInsets.only(bottom: 8.h),
-          child: _buildBannerSkeleton(),
-        );
-      } else {
-        return Padding(
-          padding: EdgeInsets.only(bottom: 8.h),
-          child: BannerSlider(
-            key: ValueKey('banner_slider_${controller.bannerList.length}'),
-            bannerList: controller.bannerList,
-          ),
-        );
-      }
+      final Widget child =
+          controller.isLoadingBanners.value && controller.bannerList.isEmpty
+              ? KeyedSubtree(
+                  key: const ValueKey('banner_skeleton'),
+                  child: _buildBannerSkeleton(context),
+                )
+              : BannerSlider(
+                  key: const ValueKey('home_banner_slider'),
+                  bannerList: List<BannerData>.of(controller.bannerList),
+                );
+      return Padding(
+        padding: EdgeInsets.only(bottom: 8.h),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: child,
+        ),
+      );
     });
   }
 }
@@ -88,6 +93,7 @@ class _BannerSliderState extends State<BannerSlider>
   File? _localBannerFile;
   bool _isLoadingLocal = true;
   final Set<int> _trackedImpressions = <int>{};
+  int _lastBannerCount = 0;
 
   /// Width / height of one banner card (set in build from the real layout).
   /// The crop after picking a photo is locked to this shape.
@@ -96,6 +102,7 @@ class _BannerSliderState extends State<BannerSlider>
   @override
   void initState() {
     super.initState();
+    _lastBannerCount = widget.bannerList.length;
     WidgetsBinding.instance.addObserver(this);
     _loadLocalBanner();
 
@@ -127,7 +134,8 @@ class _BannerSliderState extends State<BannerSlider>
   @override
   void didUpdateWidget(covariant BannerSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.bannerList.length != widget.bannerList.length) {
+    if (_lastBannerCount != widget.bannerList.length) {
+      _lastBannerCount = widget.bannerList.length;
       if (_totalSlides > 1 && _pageController.hasClients) {
         final targetPage = (_totalSlides * _initialPageFactor) +
             (_currentIndex % _totalSlides);
@@ -781,6 +789,8 @@ class _BannerSliderState extends State<BannerSlider>
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
+          cacheWidth: 1080,
+          gaplessPlayback: true,
         ),
         // Top Right Badge: "My Banner"
         Positioned(

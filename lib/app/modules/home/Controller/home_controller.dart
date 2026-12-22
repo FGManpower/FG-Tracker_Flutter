@@ -30,6 +30,12 @@ import '../../../Model/banner_model.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 class HomeController extends GetxController {
+  HomeController({this.deferInitialLoad = false});
+
+  final bool deferInitialLoad;
+  bool _initialLoadTriggered = false;
+  bool _chatAndDeepLinksTriggered = false;
+
   static bool pendingNewUserPackageOverview = false;
   static bool hasShownPackageOverviewThisSession = false;
 
@@ -63,6 +69,12 @@ class HomeController extends GetxController {
 
   bool get isWalkieSubscribed =>
       initializeModel.value?.data?.walkie?.isSubscribed ?? false;
+
+  bool get isWalkieSelfSubscribed =>
+      initializeModel.value?.data?.walkie?.isSelfSubscribed(
+        Global.storageServices.get(PrefConst.userId)?.toString(),
+      ) ??
+      false;
 
   /// Display only (premium badge on the card): may use the last value.
   bool get isWalkieSubscribedForDisplay =>
@@ -107,7 +119,33 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     _hydrateCachedUserData();
-    init();
+    if (!deferInitialLoad) {
+      init();
+    }
+  }
+
+  /// Starts Home dashboard initialization once after the route transition settles.
+  void startDeferredInit({bool includeChatAndLinks = true}) {
+    if (_initialLoadTriggered) {
+      if (includeChatAndLinks) {
+        initChatAndDeepLinks();
+      }
+      return;
+    }
+    _initialLoadTriggered = true;
+    _initInternal(includeChatAndLinks: includeChatAndLinks);
+  }
+
+  /// Initializes the session-wide chat store and pending deep links off the
+  /// first-frame critical path.
+  void initChatAndDeepLinks() {
+    if (_chatAndDeepLinksTriggered) return;
+    final userId = Global.storageServices.get(PrefConst.userId);
+    if (userId != null && userId.toString().isNotEmpty) {
+      _chatAndDeepLinksTriggered = true;
+      Get.put(ChatListController());
+      Future.microtask(() => UniServices.consumePendingLink());
+    }
   }
 
   String? _cleanProfileValue(String? raw) {
@@ -192,7 +230,9 @@ class HomeController extends GetxController {
     } catch (_) {}
   }
 
-  init() {
+  init() => _initInternal(includeChatAndLinks: true);
+
+  void _initInternal({bool includeChatAndLinks = true}) {
     final token = Global.storageServices.getaccesstoken();
     final userId = Global.storageServices.get(PrefConst.userId);
     final isRegistered =
@@ -204,6 +244,7 @@ class HomeController extends GetxController {
     AppLog.d('IS REGISTERED: $isRegistered');
     AppLog.d('=====================================');
 
+    _initialLoadTriggered = true;
     _hydrateCachedUserData();
     fetchInitializeData();
     fetchBanners();
@@ -213,12 +254,8 @@ class HomeController extends GetxController {
     SocketDashboardService.instance.requestGroupCount();
     SocketService.instance.requestGroupCount();
 
-    // One chat-list store for the whole logged-in session: its sockets keep
-    // listening (new messages, typing, counts) on every screen, not only while
-    // /chat-list is open. Linked to the home route, so logout disposes it.
-    if (userId != null && userId.toString().isNotEmpty) {
-      Get.put(ChatListController());
-      Future.microtask(() => UniServices.consumePendingLink());
+    if (includeChatAndLinks) {
+      initChatAndDeepLinks();
     }
   }
 
@@ -256,7 +293,29 @@ class HomeController extends GetxController {
   String? _cachedGeoCity;
   String? _cachedGeoState;
 
+  static const String _prefGeoPincode = 'cached_geo_pincode';
+  static const String _prefGeoLocality = 'cached_geo_locality';
+  static const String _prefGeoCity = 'cached_geo_city';
+  static const String _prefGeoState = 'cached_geo_state';
+
+  void _loadCachedGeoFromPrefs() {
+    if (_cachedGeoPincode != null ||
+        _cachedGeoLocality != null ||
+        _cachedGeoCity != null ||
+        _cachedGeoState != null) {
+      return;
+    }
+    try {
+      final storage = Global.storageServices;
+      _cachedGeoPincode = _cleanProfileValue(storage.get(_prefGeoPincode));
+      _cachedGeoLocality = _cleanProfileValue(storage.get(_prefGeoLocality));
+      _cachedGeoCity = _cleanProfileValue(storage.get(_prefGeoCity));
+      _cachedGeoState = _cleanProfileValue(storage.get(_prefGeoState));
+    } catch (_) {}
+  }
+
   Future<void> _resolveViewerGeoOnce() async {
+    _loadCachedGeoFromPrefs();
     if (_cachedGeoPincode != null ||
         _cachedGeoLocality != null ||
         _cachedGeoCity != null ||
@@ -267,20 +326,34 @@ class HomeController extends GetxController {
       double? lat = currentLocation.value?.latitude;
       double? lng = currentLocation.value?.longitude;
       if (lat == null || lng == null) {
-        final pos = await Geolocator.getLastKnownPosition();
+        final pos = await Geolocator.getLastKnownPosition()
+            .timeout(const Duration(milliseconds: 800), onTimeout: () => null);
         lat = pos?.latitude;
         lng = pos?.longitude;
       }
       if (lat == null || lng == null) return;
 
       final placemarks = await placemarkFromCoordinates(lat, lng)
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(milliseconds: 1200));
       if (placemarks.isNotEmpty) {
         final p = placemarks.first;
         _cachedGeoPincode = p.postalCode?.trim();
         _cachedGeoLocality = p.subLocality?.trim();
         _cachedGeoCity = (p.locality ?? p.subAdministrativeArea)?.trim();
         _cachedGeoState = p.administrativeArea?.trim();
+        final storage = Global.storageServices;
+        if (_cachedGeoPincode != null && _cachedGeoPincode!.isNotEmpty) {
+          storage.setString(_prefGeoPincode, _cachedGeoPincode!);
+        }
+        if (_cachedGeoLocality != null && _cachedGeoLocality!.isNotEmpty) {
+          storage.setString(_prefGeoLocality, _cachedGeoLocality!);
+        }
+        if (_cachedGeoCity != null && _cachedGeoCity!.isNotEmpty) {
+          storage.setString(_prefGeoCity, _cachedGeoCity!);
+        }
+        if (_cachedGeoState != null && _cachedGeoState!.isNotEmpty) {
+          storage.setString(_prefGeoState, _cachedGeoState!);
+        }
       }
     } catch (_) {
       // Fall back cleanly to Pan-India banners if location/geocoding is unavailable

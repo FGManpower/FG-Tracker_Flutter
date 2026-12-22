@@ -199,6 +199,7 @@ class PermissionSetupController extends GetxController
     if (_navigatedHome) return;
     _navigatedHome = true;
     _safetyTimer?.cancel();
+    FocusManager.instance.primaryFocus?.unfocus();
     Get.offAllNamed(Routes.Home_Screen);
   }
 
