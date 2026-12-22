@@ -10,6 +10,7 @@ import 'package:fgtracker/app/modules/banners/Widgets/banner_step_indicator.dart
 import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -127,17 +128,17 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           if (priceCmp != 0) return priceCmp;
           return a.durationDays.compareTo(b.durationDays);
         });
+      if (kDebugMode) {
+        debugPrint(
+          '[BannerPlans] scope=$target raw=${rawPlans.length} filtered=${plans.length} ids=${plans.map((e) => '${e.id}:${e.targetScope}:${e.durationDays}d').toList()}',
+        );
+      }
       if (mounted) {
         _planPageCtrl?.dispose();
-        final initialRawPage =
-            plans.length > 1 ? plans.length * _kLoopMultiplier : 0;
-        _planPageCtrl = PageController(
-          viewportFraction: 0.78,
-          initialPage: initialRawPage,
-        );
+        _planPageCtrl = null;
         setState(() {
           _plans = plans;
-          _planCurrentPage = initialRawPage;
+          _planCurrentPage = 0;
           _planPageIndex = 0;
           if (plans.isNotEmpty) _selectedPlan = plans.first;
           _loadingPlans = false;

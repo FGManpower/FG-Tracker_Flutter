@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../Model/initialize_model.dart';
@@ -274,14 +275,23 @@ class NotificationMarkerService extends GetxService {
     clearChattingMarker();
   }
 
+  void _runOutsideBuild(VoidCallback action) {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => action());
+      return;
+    }
+    action();
+  }
+
   void clearCallingMarker() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _runOutsideBuild(() {
       if (hasCallingMarker.value) hasCallingMarker.value = false;
     });
   }
 
   void clearChattingMarker() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _runOutsideBuild(() {
       if (hasGroupChatUnread.value) hasGroupChatUnread.value = false;
       if (hasPrivateChatUnread.value) hasPrivateChatUnread.value = false;
       if (hasChattingMarker.value) hasChattingMarker.value = false;
@@ -289,13 +299,13 @@ class NotificationMarkerService extends GetxService {
   }
 
   void clearWalkieMarker() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _runOutsideBuild(() {
       if (hasWalkieMarker.value) hasWalkieMarker.value = false;
     });
   }
 
   void clearSafeZoneMarker() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _runOutsideBuild(() {
       if (hasSafeZoneMarker.value) hasSafeZoneMarker.value = false;
     });
   }
