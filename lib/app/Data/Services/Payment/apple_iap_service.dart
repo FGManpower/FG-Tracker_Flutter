@@ -18,6 +18,7 @@ class AppleIapService {
   Completer<Map<String, dynamic>>? _pendingPurchaseCompleter;
   String? _activeProductId;
   String? _activeModule;
+  String? _activeClientOrderId;
   Map<String, dynamic> _activeVerifyPayload = const {};
   bool _isOtpChargeFlow = false;
 
@@ -169,6 +170,26 @@ class AppleIapService {
     _activeModule = module;
     _isOtpChargeFlow = isOtpCharge;
     _activeVerifyPayload = verifyPayload;
+    _activeClientOrderId = null;
+
+    if (!isOtpCharge) {
+      try {
+        final initResp = await HttpUtil().Authpost(
+          Urls.appleIapInitiate,
+          data: {
+            'module': module,
+            'productId': productId,
+            ...verifyPayload,
+          },
+        );
+        final initData = initResp is Map ? initResp['data'] : null;
+        if (initData is Map && initData['orderId'] != null) {
+          _activeClientOrderId = initData['orderId'].toString();
+        }
+      } catch (_) {
+        // Non-blocking: verification will still create the record if initiate fails
+      }
+    }
 
     final param = PurchaseParam(productDetails: product);
     final started = consumable
@@ -176,11 +197,31 @@ class AppleIapService {
         : await _iap.buyNonConsumable(purchaseParam: param);
 
     if (!started) {
+      await _markInitiatedFailed('Could not start Apple In-App Purchase.');
       _pendingPurchaseCompleter = null;
       throw Exception('Could not start Apple In-App Purchase.');
     }
 
     return completer.future;
+  }
+
+  Future<void> _markInitiatedFailed(String reason) async {
+    final orderId = _activeClientOrderId;
+    final mod = _activeModule;
+    _activeClientOrderId = null;
+    if (orderId == null || orderId.isEmpty || mod == null || _isOtpChargeFlow) {
+      return;
+    }
+    try {
+      await HttpUtil().Authpost(
+        Urls.appleIapFail,
+        data: {
+          'module': mod,
+          'orderId': orderId,
+          'reason': reason,
+        },
+      );
+    } catch (_) {}
   }
 
   Future<List<Map<String, dynamic>>> restorePurchases() async {
@@ -240,9 +281,9 @@ class AppleIapService {
         if (_pendingPurchaseCompleter != null &&
             !_pendingPurchaseCompleter!.isCompleted &&
             details.productID == _activeProductId) {
-          _pendingPurchaseCompleter!.completeError(
-            Exception(details.error?.message ?? 'Apple purchase failed.'),
-          );
+          final msg = details.error?.message ?? 'Apple purchase failed.';
+          await _markInitiatedFailed(msg);
+          _pendingPurchaseCompleter!.completeError(Exception(msg));
           _pendingPurchaseCompleter = null;
         }
         continue;
@@ -255,6 +296,7 @@ class AppleIapService {
         if (_pendingPurchaseCompleter != null &&
             !_pendingPurchaseCompleter!.isCompleted &&
             details.productID == _activeProductId) {
+          await _markInitiatedFailed('Purchase cancelled');
           _pendingPurchaseCompleter!.completeError(
             Exception('Purchase cancelled'),
           );
@@ -299,6 +341,8 @@ class AppleIapService {
               'productId': details.productID,
               'transactionId': txId,
               'verificationData': verificationData,
+              if (_activeClientOrderId != null)
+                'clientOrderId': _activeClientOrderId,
               ..._activeVerifyPayload,
             };
 

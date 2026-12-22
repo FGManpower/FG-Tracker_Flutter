@@ -99,6 +99,10 @@ class Urls {
       '${ConstRes.aBaseUrl}walkie/payment/verify';
   static const String appleIapProducts =
       '${ConstRes.aBaseUrl}apple-iap/products';
+  static const String appleIapInitiate =
+      '${ConstRes.aBaseUrl}apple-iap/initiate';
+  static const String appleIapFail =
+      '${ConstRes.aBaseUrl}apple-iap/fail';
   static const String appleIapVerify =
       '${ConstRes.aBaseUrl}apple-iap/verify';
   static const String appleIapVerifyOtp =

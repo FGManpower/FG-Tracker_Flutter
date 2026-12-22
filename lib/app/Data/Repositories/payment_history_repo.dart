@@ -102,7 +102,7 @@ class PaymentHistoryRepo {
       searchQuery: searchQuery,
       sort: sort,
     );
-    final response = await HttpUtil().get('/payments/history', data: query);
+    final response = await HttpUtil().get('payments/history', data: query);
     final data = (response['data'] as Map?) ?? const {};
     final rawList = (data['transactions'] as List?) ?? const [];
     final pdfSupported = data['pdfSupported'] != false;
@@ -116,7 +116,7 @@ class PaymentHistoryRepo {
   }
 
   static Future<PaymentHistoryItem> getPaymentDetail(String id) async {
-    final response = await HttpUtil().get('/payments/history/$id');
+    final response = await HttpUtil().get('payments/history/$id');
     final data = (response['data'] as Map?) ?? const {};
     final paymentMap = (data['payment'] as Map?) ?? const {};
     return PaymentHistoryItem.fromApiJson(Map<String, dynamic>.from(paymentMap));
