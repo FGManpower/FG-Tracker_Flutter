@@ -8,7 +8,7 @@ class ConstRes {
 
   ///------------------------ Environment Switch ------------------------///
   /// Set [isProduction] = true to connect to AWS Cloud Production (Mumbai ap-south-1).
-  /// Set [isProduction] = false to connect to the existing Hostinger VPS for Testing.
+  /// Set [isProduction] = false to connect to the existing Hostinger VPS for T.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 esting.
   /// Can also be toggled at compile-time via:
   ///   flutter run --dart-define=IS_PROD=true
   ///   flutter run --dart-define=IS_PROD=false
