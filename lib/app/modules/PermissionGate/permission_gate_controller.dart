@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../Data/Services/PermissionGate/permission_flow.dart';
@@ -52,6 +53,7 @@ class PermissionGateController extends GetxController {
     // Wait for any running request flow (its dialogs) to finish first.
     if (gate.isBusy) return;
     _left = true;
+    FocusManager.instance.primaryFocus?.unfocus();
     Get.offAllNamed(Routes.Home_Screen);
   }
 

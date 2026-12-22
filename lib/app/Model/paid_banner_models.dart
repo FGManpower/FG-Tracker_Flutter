@@ -296,6 +296,11 @@ class UserBannerAdModel {
   final String? paymentStatus;
   final double? totalPaid;
   final String? currency;
+  final String targetScope;
+  final String? targetState;
+  final String? targetCity;
+  final String? targetPincode;
+  final List<BannerTargetLocation> targetLocations;
 
   UserBannerAdModel({
     required this.id,
@@ -318,11 +323,57 @@ class UserBannerAdModel {
     this.paymentStatus,
     this.totalPaid,
     this.currency,
+    this.targetScope = 'all',
+    this.targetState,
+    this.targetCity,
+    this.targetPincode,
+    this.targetLocations = const [],
   });
 
   factory UserBannerAdModel.fromJson(Map<String, dynamic> json) {
     final plan = json['plan'] as Map<String, dynamic>?;
     final payment = json['latestPayment'] as Map<String, dynamic>?;
+    final rawScope = (json['targetScope'] ?? 'all').toString().toLowerCase();
+    final tState = json['targetState']?.toString();
+    final tCity = json['targetCity']?.toString();
+    final tPin = json['targetPincode']?.toString();
+    final List<BannerTargetLocation> parsedLocs = [];
+    final rawLocs = json['targetLocations'];
+    if (rawLocs is List) {
+      for (final item in rawLocs) {
+        if (item is Map<String, dynamic>) {
+          final st = (item['state'] ?? item['targetState'] ?? '').toString();
+          final ct = (item['city'] ?? item['targetCity'] ?? '').toString();
+          final lc = (item['locality'] ?? item['targetLocality'] ?? '').toString();
+          final pn = (item['pincode'] ?? item['targetPincode'] ?? '').toString();
+          final addr = (item['displayAddress'] ?? [lc, ct, st, pn].where((e) => e.isNotEmpty).join(', ')).toString();
+          parsedLocs.add(BannerTargetLocation(
+            state: st,
+            city: ct,
+            locality: lc,
+            pincode: pn,
+            latitude: (item['latitude'] as num?)?.toDouble() ?? 20.5937,
+            longitude: (item['longitude'] as num?)?.toDouble() ?? 78.9629,
+            displayAddress: addr,
+          ));
+        }
+      }
+    } else if (rawScope != 'all' &&
+        ((tState?.isNotEmpty ?? false) ||
+            (tCity?.isNotEmpty ?? false) ||
+            (tPin?.isNotEmpty ?? false))) {
+      parsedLocs.add(BannerTargetLocation(
+        state: tState ?? '',
+        city: tCity ?? '',
+        locality: '',
+        pincode: tPin ?? '',
+        latitude: 20.5937,
+        longitude: 78.9629,
+        displayAddress: [tCity ?? '', tState ?? '', tPin ?? '']
+            .where((e) => e.isNotEmpty)
+            .join(', '),
+      ));
+    }
     return UserBannerAdModel(
       id: (json['id'] as num).toInt(),
       slotNumber: (json['slotNumber'] as num?)?.toInt() ?? 1,
@@ -344,6 +395,11 @@ class UserBannerAdModel {
       paymentStatus: payment?['status']?.toString(),
       totalPaid: double.tryParse('${payment?['totalAmount'] ?? ''}'),
       currency: payment?['currency']?.toString(),
+      targetScope: rawScope,
+      targetState: tState,
+      targetCity: tCity,
+      targetPincode: tPin,
+      targetLocations: parsedLocs,
     );
   }
 

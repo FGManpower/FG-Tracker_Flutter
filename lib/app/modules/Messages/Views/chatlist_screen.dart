@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:fgtracker/app/Core/util/route_animation_helper.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 
 import 'package:flutter/material.dart';
@@ -57,6 +58,8 @@ class _ChatListScreenState extends State<ChatListScreen>
     ..onChatListOpened();
   late final TabController _tabController;
   int _activeTab = 0;
+  VoidCallback? _cancelTransitionHook;
+  bool _transitionHookAttached = false;
 
   @override
   void initState() {
@@ -77,14 +80,24 @@ class _ChatListScreenState extends State<ChatListScreen>
         });
       }
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      NewChatController.preWarm();
-      ForwardMessageController.preWarm();
-    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_transitionHookAttached) {
+      _transitionHookAttached = true;
+      _cancelTransitionHook = runAfterRouteTransition(context, () {
+        if (!mounted) return;
+        NewChatController.preWarm();
+        ForwardMessageController.preWarm();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _cancelTransitionHook?.call();
     _tabController.dispose();
     super.dispose();
   }

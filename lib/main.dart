@@ -26,10 +26,11 @@ import 'package:fgtracker/app/modules/status/binding/status_binding.dart';
 import 'package:fgtracker/features/language/fallback_localizations_delegate.dart';
 import 'package:fgtracker/features/language/language_controller.dart';
 import 'package:fgtracker/features/language/language_options.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart' hide Transition;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -393,7 +394,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               title: "FG Tracker",
               initialRoute: Routes.Splash,
               getPages: AppPages.routes,
+              defaultTransition: Transition.cupertino,
+              transitionDuration: const Duration(milliseconds: 320),
+              onInit: () {
+                // Keep route curves linear so CupertinoPageTransition uses its
+                // native Curves.fastEaseInToSlowEaseOut / linearToEaseOut
+                // easing without double-curving.
+                Get.rootController.defaultTransitionCurve = Curves.linear;
+              },
               theme: ThemeData(
+                pageTransitionsTheme: const PageTransitionsTheme(
+                  builders: <TargetPlatform, PageTransitionsBuilder>{
+                    TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+                    TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+                    TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+                    TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+                    TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+                    TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+                  },
+                ),
                 appBarTheme: const AppBarTheme(
                   centerTitle: true,
                   backgroundColor: Colors.white,

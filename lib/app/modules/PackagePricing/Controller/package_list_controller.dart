@@ -126,8 +126,32 @@ class PackageListController extends GetxController {
 
   ({String text, Color color}) statusInfoFor(String moduleKey) {
     final overview = trialOverview.value;
+    final homeController =
+        Get.isRegistered<HomeController>() ? Get.find<HomeController>() : null;
+
     if (moduleKey == PackageModuleKey.bannerAds) {
       final info = AppPlanStatusInfo.resolve();
+      return (text: info.label, color: info.color);
+    }
+
+    if (moduleKey == PackageModuleKey.walkieTalkie) {
+      final walkieTrial = overview?.moduleByKey('walkie');
+      final bool isLiveSubscribed =
+          (homeController?.isWalkieSubscribed ?? false) ||
+              (walkieTrial?.hasActiveSubscription ?? false) ||
+              (walkieTrial?.status == 'subscribed');
+      final bool isSubExpired =
+          homeController?.isWalkieSubscriptionExpired ?? false;
+      final bool isTrialExpired = (walkieTrial?.isTrialExpired ?? false) ||
+          (homeController?.isWalkieTrialExpired ?? false);
+
+      final info = AppPlanStatusInfo.resolve(
+        hasActiveSubscription: isLiveSubscribed,
+        isTrialActive: walkieTrial?.isTrialActive == true,
+        isExpired: isSubExpired || isTrialExpired,
+        canStartTrial: walkieTrial?.canStartTrial == true,
+        daysRemaining: walkieTrial?.daysRemaining ?? 0,
+      );
       return (text: info.label, color: info.color);
     }
 
@@ -136,28 +160,36 @@ class PackageListController extends GetxController {
       return (text: info.label, color: info.color);
     }
 
-    if (moduleKey == PackageModuleKey.walkieTalkie) {
-      return _statusFromModule(overview.moduleByKey('walkie'));
-    }
     if (moduleKey == PackageModuleKey.attendance) {
       return _statusFromModule(overview.moduleByKey('attendance'));
     }
+
     if (moduleKey == PackageModuleKey.safeZoneRoute) {
       final sz = overview.moduleByKey('safe_zone');
       final sr = overview.moduleByKey('safe_route');
-      final hasActiveSub =
-          (sz?.hasActiveSubscription == true) || (sr?.hasActiveSubscription == true);
+      final bool safeInitSubscribed = homeController
+              ?.initializeModel.value?.data?.safeRoute?['hasActiveSubscription'] ==
+          true;
+      final hasActiveSub = safeInitSubscribed ||
+          (sz?.hasActiveSubscription == true) ||
+          (sr?.hasActiveSubscription == true);
       final isTrialActive =
           (sz?.isTrialActive == true) || (sr?.isTrialActive == true);
+      final days = [
+        if (sz?.isTrialActive == true) sz!.daysRemaining,
+        if (sr?.isTrialActive == true) sr!.daysRemaining,
+      ].fold<int>(0, (a, b) => a > b ? a : b);
       final isExpired =
           (sz?.isTrialExpired == true) || (sr?.isTrialExpired == true);
       final canStartTrial =
           (sz?.canStartTrial == true) || (sr?.canStartTrial == true);
+
       final info = AppPlanStatusInfo.resolve(
         hasActiveSubscription: hasActiveSub,
         isTrialActive: isTrialActive,
         isExpired: isExpired,
         canStartTrial: canStartTrial,
+        daysRemaining: days,
       );
       return (text: info.label, color: info.color);
     }
@@ -184,7 +216,14 @@ class PackageListController extends GetxController {
 
   Future<void> openPackage(PackageItem item) async {
     if (item.moduleKey == PackageModuleKey.walkieTalkie) {
-      await Get.toNamed(Routes.walkieTalkieTrialDetails);
+      final homeCtrl =
+          Get.isRegistered<HomeController>() ? Get.find<HomeController>() : null;
+      final live = await homeCtrl?.ensureLiveWalkieAccess() ?? false;
+      final selfSubscribed =
+          live && (homeCtrl?.isWalkieSelfSubscribed ?? false);
+      await Get.toNamed(selfSubscribed
+          ? Routes.WalkieGroupSelect
+          : Routes.walkieTalkieTrialDetails);
       await fetchPackages(silent: true);
       if (Get.isRegistered<HomeController>()) {
         Get.find<HomeController>().fetchInitializeData();

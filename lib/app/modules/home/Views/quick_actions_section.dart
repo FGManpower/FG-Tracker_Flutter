@@ -150,9 +150,8 @@ class QuickActionsSection extends StatelessWidget {
                     walkieTrial?.canStartTrial == true) {
                   final unified = AppPlanStatusInfo.resolve(
                     hasActiveSubscription: isLiveSubscribed,
-                    isExpiringSoon: isSubExpired,
                     isTrialActive: walkieTrial?.isTrialActive == true,
-                    isExpired: isTrialExpired,
+                    isExpired: isSubExpired || isTrialExpired,
                     canStartTrial: walkieTrial?.canStartTrial == true,
                     daysRemaining: walkieTrial?.daysRemaining ?? 0,
                   );
@@ -184,13 +183,13 @@ class QuickActionsSection extends StatelessWidget {
                   isPremium: isPremium,
                   imagePath: "assets/icons/new_action_walkie_talkie.png",
                   onTap: () async {
-                    // Subscribed → channel list directly;
-                    // Unsubscribed (active trial, expired trial, or not started) → Trial Details screen first.
+                    // Self-subscribed → channel list directly;
+                    // Assigned seat, expired plan, active/expired trial, or not started → Trial Details screen first.
                     final live =
                         await homeController?.ensureLiveWalkieAccess() ?? false;
-                    final subscribed =
-                        live && (homeController?.isWalkieSubscribed ?? false);
-                    await Get.toNamed(subscribed
+                    final selfSubscribed = live &&
+                        (homeController?.isWalkieSelfSubscribed ?? false);
+                    await Get.toNamed(selfSubscribed
                         ? Routes.WalkieGroupSelect
                         : Routes.walkieTalkieTrialDetails);
                     homeController?.fetchInitializeData();
@@ -391,8 +390,9 @@ class _QuickActionCard extends StatelessWidget {
                               imagePath,
                               width: 54.w,
                               height: 54.w,
+                              gaplessPlayback: true,
                               fit: BoxFit.contain,
-                              filterQuality: FilterQuality.high,
+                              filterQuality: FilterQuality.medium,
                               errorBuilder: (context, error, stackTrace) {
                                 return Icon(
                                   Icons.apps_rounded,

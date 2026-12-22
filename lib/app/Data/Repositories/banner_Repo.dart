@@ -492,6 +492,11 @@ class BannerRepo {
     required int planId,
     required int slotNumber,
     required String startDate,
+    String? targetScope,
+    String? targetState,
+    String? targetCity,
+    String? targetPincode,
+    List<BannerTargetLocation>? targetLocations,
   }) async {
     final response = await HttpUtil().Authpost(
       Urls.bannerRenew(bannerId),
@@ -499,6 +504,16 @@ class BannerRepo {
         'planId': planId,
         'slotNumber': slotNumber,
         'startDate': startDate,
+        if (targetScope != null) 'targetScope': targetScope,
+        if (targetState != null && targetState.trim().isNotEmpty)
+          'targetState': targetState.trim(),
+        if (targetCity != null && targetCity.trim().isNotEmpty)
+          'targetCity': targetCity.trim(),
+        if (targetPincode != null && targetPincode.trim().isNotEmpty)
+          'targetPincode': targetPincode.trim(),
+        if (targetLocations != null && targetLocations.isNotEmpty)
+          'targetLocations':
+              jsonEncode(targetLocations.map((e) => e.toJson()).toList()),
       },
     );
     final data = (response['data'] as Map<String, dynamic>?) ?? const {};

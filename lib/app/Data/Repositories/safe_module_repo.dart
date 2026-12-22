@@ -179,6 +179,21 @@ class SafeModuleRepo {
     await HttpUtil().Authpatch('/safe/alerts/$alertId/read', data: {});
   }
 
+  static Future<Map<String, dynamic>> sendManualAlert({
+    required bool isZone,
+    required int id,
+    int? targetUserId,
+  }) async {
+    final path = isZone ? '/safe-zones/$id/manual-alert' : '/safe-routes/$id/manual-alert';
+    final response = await HttpUtil().Authpost(
+      path,
+      data: {
+        if (targetUserId != null) 'targetUserId': targetUserId,
+      },
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
   static Future<({List<SafeTargetGroupModel> groups, List<SafeTargetMemberModel> members})>
       getMonitorTargets() async {
     final response = await HttpUtil().get('/safe/targets');

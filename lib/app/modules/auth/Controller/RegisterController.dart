@@ -201,6 +201,7 @@ class RegistrationController extends GetxController {
           return;
         }
 
+        FocusManager.instance.primaryFocus?.unfocus();
         Loading().showloading();
         var result = await AuthRepo.Register(controller);
         if (result.status == true) {
@@ -239,6 +240,7 @@ class RegistrationController extends GetxController {
   Future<void> updateProfile(RegistrationController controller) async {
     if (registerKey.currentState!.validate()) {
       try {
+        FocusManager.instance.primaryFocus?.unfocus();
         Loading().showloading();
         var result = await AuthRepo.updateProfile(controller);
         if (result.status == true) {
@@ -275,8 +277,6 @@ class RegistrationController extends GetxController {
       var profileData = await ProfileRepo.getProfileData();
 
       if (profileData.status == true) {
-        Loading().dismissloading();
-
         Global.storageServices.setString(
           PrefConst.userName,
           profileData.data!.name ?? "Unknown",
@@ -306,11 +306,10 @@ class RegistrationController extends GetxController {
           );
         }
 
-        Utils().fluttertoast(successMessage);
-
+        bool permissionsOk = false;
         if (goToPermissionSetup) {
-          // Pre-flight check: evaluate permissions before navigating to prevent ghost flicker
-          bool permissionsOk = false;
+          // Evaluate while loader is still visible so the screen never stalls
+          // unmasked between dismissing the dialog and navigating.
           try {
             if (!Get.isRegistered<PermissionGateService>()) {
               Get.put(PermissionGateService(), permanent: true);
@@ -325,7 +324,16 @@ class RegistrationController extends GetxController {
           } catch (_) {
             permissionsOk = false;
           }
+        }
 
+        FocusManager.instance.primaryFocus?.unfocus();
+        Loading().dismissloading();
+        Utils().fluttertoast(successMessage);
+        // Let the loading dialog finish popping cleanly before starting the
+        // full-stack route transition.
+        await Future<void>.delayed(const Duration(milliseconds: 90));
+
+        if (goToPermissionSetup) {
           if (permissionsOk) {
             Get.offAllNamed(Routes.Home_Screen);
           } else {

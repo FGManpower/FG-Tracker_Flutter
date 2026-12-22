@@ -20,6 +20,11 @@ import '../../Messages/Controller/group_profile_details_controller.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart';
 
 class GroupController extends GetxController {
+  GroupController({this.deferInitialLoad = false});
+
+  final bool deferInitialLoad;
+  bool _cachedGroupsStarted = false;
+
   GlobalKey<FormState> createGroupKey = GlobalKey<FormState>();
   final groupName = TextEditingController();
   final groupDesc = TextEditingController();
@@ -39,8 +44,17 @@ class GroupController extends GetxController {
   void onInit() {
     super.onInit();
     _perf = AppCachePerf('groups')..mark('open');
-    _showCachedGroups();
+    if (!deferInitialLoad) {
+      ensureCachedGroupsLoaded();
+    }
     ever<List<GroupsResData>>(groupData, (_) => _scheduleGroupsCacheSave());
+  }
+
+  /// Hydrates cached groups once after Home's route transition finishes.
+  void ensureCachedGroupsLoaded() {
+    if (_cachedGroupsStarted) return;
+    _cachedGroupsStarted = true;
+    _showCachedGroups();
   }
 
   /// Display only: `isCreator` / `isActive` from the cache never allow an

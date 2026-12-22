@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Core/util/route_animation_helper.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
@@ -17,6 +18,7 @@ import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/JoinGroup_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/ForwardMessageController.dart';
+import 'package:fgtracker/app/modules/Notification/Controller/Notification_Controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
@@ -47,10 +49,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with WidgetsBindingObserver {
-  final groupController = Get.put(GroupController());
-  final controller = Get.put(HomeController());
+  final groupController = Get.isRegistered<GroupController>()
+      ? Get.find<GroupController>()
+      : Get.put(GroupController(deferInitialLoad: true));
+  final controller = Get.isRegistered<HomeController>()
+      ? Get.find<HomeController>()
+      : Get.put(HomeController(deferInitialLoad: true));
   final joinGroupController = Get.put(JoinGroupController());
   final trackingController = Get.put(GroupTrackingController());
+  final notificationController = Get.isRegistered<NotificationController>()
+      ? Get.find<NotificationController>()
+      : Get.put(NotificationController(deferInitialLoad: true));
 
   final GlobalKey<ScaffoldState> _scaffoldKey =
   GlobalKey<ScaffoldState>();
@@ -58,26 +67,59 @@ class _HomeScreenState extends State<HomeScreen>
   final firebaseNotificationServices notificationServices =
   firebaseNotificationServices();
 
+  final ValueNotifier<bool> _postTransitionReady = ValueNotifier<bool>(false);
+  VoidCallback? _cancelTransitionHook;
+  Timer? _phaseTwoTimer;
+  Timer? _phaseThreeTimer;
+  bool _transitionHookAttached = false;
   bool _isPermissionCheckRunning = false;
 
   @override
   void initState() {
     super.initState();
 
+    // Ensure any keyboard left open by Login / OTP / Registration closes at
+    // once rather than fighting the Home screen entrance transition.
+    FocusManager.instance.primaryFocus?.unfocus();
+
     WidgetsBinding.instance.addObserver(this);
     LocalBannerService.pickInProgress.addListener(_onBannerPickChanged);
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_transitionHookAttached) {
+      _transitionHookAttached = true;
+      _cancelTransitionHook = runAfterRouteTransition(
+        context,
+        _onRouteTransitionCompleted,
+      );
+    }
+  }
+
+  void _onRouteTransitionCompleted() {
+    if (!mounted) return;
+    _postTransitionReady.value = true;
+
+    notificationServices.setupInteractMessage(context);
+    CallKitService.instance.markAppReady();
+
+    controller.startDeferredInit(includeChatAndLinks: false);
+    notificationController.ensureInitialLoadStarted();
+
+    _phaseTwoTimer = Timer(const Duration(milliseconds: 120), () {
       if (!mounted) return;
+      groupController.ensureCachedGroupsLoaded();
+      _initializeHomeServices();
+    });
 
-      notificationServices.setupInteractMessage(context);
-
-      CallKitService.instance.markAppReady();
-
+    _phaseThreeTimer = Timer(const Duration(milliseconds: 360), () async {
+      if (!mounted) return;
       await _checkLocationPermission();
-
-      if (mounted) {
-        _initializeHomeServices();
+      if (!mounted) return;
+      if (AppDataSettings.backgroundPreload.value) {
+        unawaited(ForwardMessageController.preWarm());
       }
     });
   }
@@ -138,13 +180,15 @@ class _HomeScreenState extends State<HomeScreen>
       await AppShareService.instance.consumePendingOnHomeReady();
     }
 
-    if (AppDataSettings.backgroundPreload.value) {
-      unawaited(ForwardMessageController.preWarm());
-    }
+    controller.initChatAndDeepLinks();
   }
 
   @override
   void dispose() {
+    _cancelTransitionHook?.call();
+    _phaseTwoTimer?.cancel();
+    _phaseThreeTimer?.cancel();
+    _postTransitionReady.dispose();
     WidgetsBinding.instance.removeObserver(this);
     LocalBannerService.pickInProgress.removeListener(_onBannerPickChanged);
     super.dispose();
@@ -152,84 +196,93 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    return UpgradeAlert(
-      child: Obx(
-            () {
-          final bool hasInitError =
-              controller.InitializeResponeMessage.value.trim().isNotEmpty;
+    return Obx(
+      () {
+        final bool hasInitError =
+            controller.InitializeResponeMessage.value.trim().isNotEmpty;
 
-          return Scaffold(
-            resizeToAvoidBottomInset: false,
-            backgroundColor: const Color(0xFFF4F6FC),
-            key: _scaffoldKey,
-            drawer: Sidemenu(scaffoldKey: _scaffoldKey),
-            appBar: hasInitError
-                ? null
-                : HomeAppBar(
-              scaffoldKey: _scaffoldKey,
-              controller: controller,
-              trackingController: trackingController,
-            ),
-            body: hasInitError
-                ? LostinternetConnection(
-              retry: () async {
-                controller.init();
-              },
-              messgae: controller.InitializeResponeMessage.value,
-            )
-                : LayoutBuilder(
-              builder: (context, constraints) {
-                return Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    RepaintBoundary(
-                      child: RefreshIndicator(
-                        onRefresh: () async {
-                          controller.init();
-                          SocketDashboardService.instance.requestGroupCount();
-                          SocketService.instance.requestGroupCount();
-                          SocketService.instance.requestNotificationMarkers();
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16.w),
-                          child: ListView(
-                            padding: EdgeInsets.only(bottom: 8.h),
-                            children: [
-                              BannerUi(),
-                              const StatsGrid(),
-                              SizedBox(height: 10.h),
-                              _UpgradeToPremiumCard(
-                                onReturned: () {
-                                  if (!mounted) return;
-                                  controller.init();
-                                },
+        return Scaffold(
+          resizeToAvoidBottomInset: false,
+          backgroundColor: const Color(0xFFF4F6FC),
+          key: _scaffoldKey,
+          drawer: Sidemenu(scaffoldKey: _scaffoldKey),
+          appBar: hasInitError
+              ? null
+              : HomeAppBar(
+                  scaffoldKey: _scaffoldKey,
+                  controller: controller,
+                  trackingController: trackingController,
+                ),
+          body: hasInitError
+              ? LostinternetConnection(
+                  retry: () async {
+                    controller.init();
+                  },
+                  messgae: controller.InitializeResponeMessage.value,
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        RepaintBoundary(
+                          child: RefreshIndicator(
+                            onRefresh: () async {
+                              controller.init();
+                              SocketDashboardService.instance
+                                  .requestGroupCount();
+                              SocketService.instance.requestGroupCount();
+                              SocketService.instance
+                                  .requestNotificationMarkers();
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+                              child: ListView(
+                                padding: EdgeInsets.only(bottom: 8.h),
+                                children: [
+                                  BannerUi(),
+                                  const StatsGrid(),
+                                  SizedBox(height: 10.h),
+                                  _UpgradeToPremiumCard(
+                                    onReturned: () {
+                                      if (!mounted) return;
+                                      controller.init();
+                                    },
+                                  ),
+                                  SizedBox(height: 12.h),
+                                  QuickActionsSection(),
+                                  SizedBox(height: 4.h),
+                                ],
                               ),
-                              SizedBox(height: 12.h),
-                              QuickActionsSection(),
-                              SizedBox(height: 4.h),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    _SupportFloatingButton(
-                      maxWidth: constraints.maxWidth,
-                      maxHeight: constraints.maxHeight,
-                      onOpenSupport: () => showSupportPopup(context),
-                    ),
-                  ],
-                );
-              },
-            ),
-            bottomNavigationBar: hasInitError
-                ? null
-                : BottomActionsBar(
-              groupController: groupController,
-              joinGroupController: joinGroupController,
-            ),
-          );
-        },
-      ),
+                        ValueListenableBuilder<bool>(
+                          valueListenable: _postTransitionReady,
+                          builder: (context, ready, _) {
+                            if (!ready) return const SizedBox.shrink();
+                            return UpgradeAlert(
+                              child: const SizedBox.shrink(),
+                            );
+                          },
+                        ),
+                        _SupportFloatingButton(
+                          maxWidth: constraints.maxWidth,
+                          maxHeight: constraints.maxHeight,
+                          onOpenSupport: () => showSupportPopup(context),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+          bottomNavigationBar: hasInitError
+              ? null
+              : BottomActionsBar(
+                  groupController: groupController,
+                  joinGroupController: joinGroupController,
+                ),
+        );
+      },
     );
   }
 }

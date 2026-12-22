@@ -38,10 +38,20 @@ class IntroScreen extends StatelessWidget {
           return Stack(
             children: [
               Positioned.fill(
-                child: Image.asset(
-                  data['image'],
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: Image.asset(
+                    data['image'],
+                    key: ValueKey<String>(data['image'] as String),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    cacheWidth: 1080,
+                    gaplessPlayback: true,
+                    alignment: Alignment.topCenter,
+                  ),
                 ),
               ),
 

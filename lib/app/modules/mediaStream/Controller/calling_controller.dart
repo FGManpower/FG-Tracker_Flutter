@@ -2631,26 +2631,48 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (w == null) return;
     waitingCall.value = null;
     _waitingTimer?.cancel();
+
+    final bool switchedOnServer = socket?.connected == true && callId != null;
+    if (switchedOnServer) {
+      socket!.emit("switchWaitingCall", <String, dynamic>{
+        "activeCallId": callId,
+        "newCallId": w.callId,
+        "callerId": w.callerId,
+        "endCurrent": true,
+      });
+    }
+
     await _finishCall(
-      notifyRemote: true,
+      notifyRemote: !switchedOnServer,
       navigateBack: false,
       type: "switchToWaitingCall",
     );
     CallingController.prepareForNewCall(notifyUser: false);
-    Get.offNamed(
-      Routes.callScreen,
-      arguments: incomingCallArgs(
-        callerId: w.callerId,
-        callId: w.callId,
-        sessionId: w.sessionId,
-        isVideo: w.isVideo,
-        callerName: w.callerName,
-        profileImage: w.avatar,
-        offer: w.offer,
-        fromCallKit: false,
-      ),
-      preventDuplicates: false,
+
+    final Map<String, dynamic> nextArgs = incomingCallArgs(
+      callerId: w.callerId,
+      callId: w.callId,
+      sessionId: w.sessionId,
+      isVideo: w.isVideo,
+      callerName: w.callerName,
+      profileImage: w.avatar,
+      offer: w.offer,
+      fromCallKit: false,
     );
+
+    if (Get.currentRoute == Routes.callScreen) {
+      Get.offNamed(
+        Routes.callScreen,
+        arguments: nextArgs,
+        preventDuplicates: false,
+      );
+    } else {
+      Get.toNamed(
+        Routes.callScreen,
+        arguments: nextArgs,
+        preventDuplicates: false,
+      );
+    }
   }
 
   /// Remote end. Ignored when it names another call (late / replayed event

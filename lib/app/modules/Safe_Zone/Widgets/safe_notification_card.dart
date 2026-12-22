@@ -119,10 +119,13 @@ class SafeNotificationOverlay {
         data['isAssignment'] == true ||
         data['type'] == 'safe-zone-assigned' ||
         data['type'] == 'safe-route-assigned';
+    final isManualAlert = data['isManualAlert'] == 'true' ||
+        data['isManualAlert'] == true ||
+        data['type'] == 'safe_manual_ping';
     final cat =
         (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
     final isRoute = cat == 'safe_route';
-    if (isAssignment) {
+    if (isAssignment || isManualAlert) {
       Get.to(() => SafeSavedItemsScreen(initialTabIndex: isRoute ? 1 : 0));
     } else {
       Get.to(() => SafetyDashboardView());

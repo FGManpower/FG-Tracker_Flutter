@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
+import 'dart:isolate';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -171,22 +172,20 @@ class ContactService {
         _lastFetchTime = DateTime.now();
       }
 
-      final List<Map<String, String>> payload = [];
-      final Set<String> seenPhones = {};
+      final List<({String name, List<String> phones})> rawEntries = [
+        for (final contact in sourceContacts)
+          (
+            name: contact.displayName.trim(),
+            phones: [
+              for (final phone in contact.phones)
+                if (phone.number.trim().isNotEmpty) phone.number.trim(),
+            ],
+          ),
+      ];
 
-      for (final contact in sourceContacts) {
-        final String displayName = contact.displayName.trim();
-        for (final phone in contact.phones) {
-          final String raw = phone.number.trim();
-          if (raw.isEmpty) continue;
-          final String norm = PhoneNormalizer.normalize(raw);
-          if (norm.length < 6 || !seenPhones.add(norm)) continue;
-          payload.add({
-            'name': displayName.isNotEmpty ? displayName : raw,
-            'phoneNumber': raw,
-          });
-        }
-      }
+      final List<Map<String, String>> payload = rawEntries.length >= 100
+          ? await Isolate.run(() => _buildNormalizedSyncPayload(rawEntries))
+          : _buildNormalizedSyncPayload(rawEntries);
 
       if (payload.isEmpty) return const [];
 
@@ -263,4 +262,23 @@ class ContactService {
       return [];
     }
   }
+}
+
+List<Map<String, String>> _buildNormalizedSyncPayload(
+  List<({String name, List<String> phones})> entries,
+) {
+  final List<Map<String, String>> payload = [];
+  final Set<String> seenPhones = {};
+  for (final entry in entries) {
+    final String displayName = entry.name;
+    for (final raw in entry.phones) {
+      final String norm = PhoneNormalizer.normalize(raw);
+      if (norm.length < 6 || !seenPhones.add(norm)) continue;
+      payload.add({
+        'name': displayName.isNotEmpty ? displayName : raw,
+        'phoneNumber': raw,
+      });
+    }
+  }
+  return payload;
 }

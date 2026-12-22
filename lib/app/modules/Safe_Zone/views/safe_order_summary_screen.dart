@@ -1085,6 +1085,11 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
 
     final isSingle = s.plan.planType == 'single';
+    final isRoute = s.plan.featureType == 'safe_route';
+    final featureLabel = isRoute ? 'Safe Routes' : 'Safe Zones';
+    final limitVal = s.plan.maxMonitors != null && s.plan.maxMonitors! > 0
+        ? 'Up to ${s.plan.maxMonitors}'
+        : 'Unlimited';
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
@@ -1094,6 +1099,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       ),
       child: Column(
         children: [
+          row('Max $featureLabel', limitVal),
           row(
             isSingle
                 ? context.l10n.safety_subtotalSingle
