@@ -206,7 +206,10 @@ bool isWalkieNotificationPayload(dynamic data) {
 
 class firebaseNotificationServices {
   FirebaseMessaging messaging = FirebaseMessaging.instance;
-  final notificationCtr = Get.put(NotificationController());
+  NotificationController get notificationCtr =>
+      Get.isRegistered<NotificationController>()
+          ? Get.find<NotificationController>()
+          : Get.put(NotificationController(), permanent: true);
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
@@ -1408,10 +1411,7 @@ class firebaseNotificationServices {
           inItLocalNotification(context, message);
           _localPluginInitialized = true;
         }
-        final isSafeMsg = data['screen_name']?.toString() == 'safetyDashboard' ||
-            data['screenName']?.toString() == 'safetyDashboard' ||
-            data['type']?.toString() == 'safe-zone-assigned' ||
-            data['type']?.toString() == 'safe-route-assigned';
+        final isSafeMsg = resolveNotificationModule(data) == 'safe';
         if (!isSafeMsg && !_isChatNotificationForOpenChatOrSelf(data)) {
           showNotification(message);
         }
@@ -1565,7 +1565,8 @@ class firebaseNotificationServices {
         if (notificationId != null) {
           await notificationCtr.markAsRead(notificationId);
         }
-      } else if (screen == 'safetyDashboard' ||
+      } else if (module == 'safe' ||
+          screen == 'safetyDashboard' ||
           msgType == 'safe-zone-assigned' ||
           msgType == 'safe-route-assigned') {
         if (type == "frombackground") {
@@ -1726,11 +1727,14 @@ class firebaseNotificationServices {
         if (notificationId != null) {
           await notificationCtr.markAsRead(notificationId);
         }
-      } else if (screen == "SOSScreen" ||
+      } else if (module == 'sos' ||
+          screen == "SOSScreen" ||
           screen == "sos" ||
           upperType == "SOS_ALERT") {
         Get.toNamed(Routes.SOSScreen);
-      } else if (screen == "LocationTracking" || screen == "trackingScreen") {
+      } else if (module == 'tracking' ||
+          screen == "LocationTracking" ||
+          screen == "trackingScreen") {
         final gid = (data['groupId'] ?? data['group_id'] ?? '').toString();
         if (gid.isNotEmpty) {
           Get.toNamed(Routes.LocationTracking, arguments: {

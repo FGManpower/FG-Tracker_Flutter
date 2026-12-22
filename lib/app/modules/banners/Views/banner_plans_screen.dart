@@ -565,16 +565,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     if (minPlan != null) {
       return minPlan.pricing.formatAmount(minPlan.pricing.totalAmount);
     }
-    switch (scope) {
-      case 'state':
-        return '₹1,499';
-      case 'city':
-        return '₹799';
-      case 'pincode':
-        return '₹399';
-      default:
-        return '₹2,999';
-    }
+    return 'No plans';
   }
 
   String _scopeShortDuration(String scope) {
@@ -582,7 +573,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
     if (minPlan != null) {
       return '/${minPlan.durationDays} days';
     }
-    return '/7 days';
+    return '';
   }
 
   ({Color accent, Color iconBg, Color cardBg, Color pillBg}) _scopeGridColors(
@@ -986,6 +977,32 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(18.w, 0, 18.w, 8.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${_plans.length} ${_scopeTitle(_selectedTargetScope ?? 'all')} Plan${_plans.length == 1 ? '' : 's'} (Low to High)',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontFamily: FontFamily.interSemiBold,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF5E5A73),
+                        ),
+                      ),
+                      Text(
+                        '${safeIndex + 1} / ${_plans.length}',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontFamily: FontFamily.interBold,
+                          fontWeight: FontWeight.w700,
+                          color: _planPalette(safeIndex).main,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 SizedBox(
                   height: availableCardHeight + 16,
                   child: ClipRect(

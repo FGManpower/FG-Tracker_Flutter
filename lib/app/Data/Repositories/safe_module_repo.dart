@@ -1,5 +1,8 @@
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
+import 'package:get/get.dart';
 
 class SafeModuleRepo {
   // ── Plans, Checkout & Subscriptions ───────────────────────────────────────
@@ -222,11 +225,30 @@ class SafeModuleRepo {
     return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
   }
 
+  static void syncPendingMarkerFromLists(
+    List<SafeZoneModel> zones,
+    List<SafeRouteModel> routes,
+  ) {
+    final bool hasPending = zones.any(
+          (z) => !z.isCreatedByMe && z.isConsentPending && z.isActive,
+        ) ||
+        routes.any(
+          (r) =>
+              !r.isCreatedByMe &&
+              r.isConsentPending &&
+              r.status == 'active',
+        );
+    NotificationMarkerService.instance.setSafeZoneMarker(hasPending);
+  }
+
   static Future<Map<String, dynamic>> respondToSafeZone(int id, String action) async {
     final response = await HttpUtil().Authpost(
       '/safe-zones/$id/respond',
       data: {'action': action},
     );
+    if (Get.isRegistered<SocketService>()) {
+      SocketService.instance.requestNotificationMarkers();
+    }
     return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
   }
 
@@ -235,6 +257,9 @@ class SafeModuleRepo {
       '/safe-routes/$id/respond',
       data: {'action': action},
     );
+    if (Get.isRegistered<SocketService>()) {
+      SocketService.instance.requestNotificationMarkers();
+    }
     return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
   }
 }

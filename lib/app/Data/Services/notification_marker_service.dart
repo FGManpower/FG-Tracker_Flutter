@@ -19,6 +19,9 @@ class NotificationMarkerService extends GetxService {
   /// Marker for active speaker on a Walkie-Talkie channel with notifications ON.
   final RxBool hasWalkieMarker = false.obs;
 
+  /// Marker for pending Safe Zone / Safe Route requests awaiting Accept/Reject.
+  final RxBool hasSafeZoneMarker = false.obs;
+
   /// Specific sub-markers to prevent one chat source from wiping the other
   final RxBool hasGroupChatUnread = false.obs;
   final RxBool hasPrivateChatUnread = false.obs;
@@ -99,6 +102,31 @@ class NotificationMarkerService extends GetxService {
       }
     }
 
+    final bool hasSafeZoneKey = markers.containsKey('safeZone') ||
+        markers.containsKey('safe_zone') ||
+        markers.containsKey('safePending') ||
+        markers.containsKey('safe');
+    if (hasSafeZoneKey) {
+      final val = markers['safeZone'] ??
+          markers['safe_zone'] ??
+          markers['safePending'] ??
+          markers['safe'];
+      final parsed = NotificationMarkers.parseMarkerBool(val);
+      if (hasSafeZoneMarker.value != parsed) {
+        hasSafeZoneMarker.value = parsed;
+      }
+    } else if (markers['safeRoute'] is Map) {
+      final sr = markers['safeRoute'] as Map;
+      if (sr.containsKey('hasPendingRequest') ||
+          sr.containsKey('pendingRequestsCount')) {
+        final parsed = NotificationMarkers.parseMarkerBool(
+            sr['hasPendingRequest'] ?? sr['pendingRequestsCount']);
+        if (hasSafeZoneMarker.value != parsed) {
+          hasSafeZoneMarker.value = parsed;
+        }
+      }
+    }
+
     // Parse specific sub-chat markers if provided
     final bool hasPrivateChatKey = markers.containsKey('privateChat') ||
         markers.containsKey('private_chat') ||
@@ -174,6 +202,9 @@ class NotificationMarkerService extends GetxService {
     if (hasWalkieMarker.value != markers.walkie) {
       hasWalkieMarker.value = markers.walkie;
     }
+    if (hasSafeZoneMarker.value != markers.safeZone) {
+      hasSafeZoneMarker.value = markers.safeZone;
+    }
 
     if (markers.groupChat != null) {
       final next = markers.groupChat! || _hasVerifiedLocalGroupUnread;
@@ -213,6 +244,36 @@ class NotificationMarkerService extends GetxService {
     }
   }
 
+  void setWalkieMarker(bool hasActive) {
+    if (hasWalkieMarker.value != hasActive) {
+      hasWalkieMarker.value = hasActive;
+    }
+  }
+
+  void setSafeZoneMarker(bool hasPending) {
+    if (hasSafeZoneMarker.value != hasPending) {
+      hasSafeZoneMarker.value = hasPending;
+    }
+  }
+
+  /// Syncs or clears the Chatting red dot when the user opens Chat List without
+  /// dropping verified local unreads (prevents blink off/on if unread rows remain).
+  void onChatListViewed() {
+    final bool hasPrivate = _hasVerifiedLocalPrivateUnread;
+    final bool hasGroup = _hasVerifiedLocalGroupUnread;
+    if (hasPrivate || hasGroup) {
+      if (hasPrivateChatUnread.value != hasPrivate) {
+        hasPrivateChatUnread.value = hasPrivate;
+      }
+      if (hasGroupChatUnread.value != hasGroup) {
+        hasGroupChatUnread.value = hasGroup;
+      }
+      _syncChattingMarker();
+      return;
+    }
+    clearChattingMarker();
+  }
+
   void clearCallingMarker() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (hasCallingMarker.value) hasCallingMarker.value = false;
@@ -233,9 +294,16 @@ class NotificationMarkerService extends GetxService {
     });
   }
 
+  void clearSafeZoneMarker() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (hasSafeZoneMarker.value) hasSafeZoneMarker.value = false;
+    });
+  }
+
   void clearAll() {
     clearCallingMarker();
     clearChattingMarker();
     clearWalkieMarker();
+    clearSafeZoneMarker();
   }
 }

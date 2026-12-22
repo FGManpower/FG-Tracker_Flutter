@@ -111,6 +111,7 @@ class NotificationMarkers {
   final bool calling;
   final bool chatting;
   final bool walkie;
+  final bool safeZone;
   final bool? groupChat;
   final bool? privateChat;
 
@@ -118,6 +119,7 @@ class NotificationMarkers {
     this.calling = false,
     this.chatting = false,
     this.walkie = false,
+    this.safeZone = false,
     this.groupChat,
     this.privateChat,
   });
@@ -152,6 +154,10 @@ class NotificationMarkers {
   factory NotificationMarkers.fromJson(Map<String, dynamic> json) {
     final bool hasCalling = parseMarkerBool(json['calling']);
     final bool hasWalkie = parseMarkerBool(json['walkie']);
+    final bool hasSafeZone = parseMarkerBool(json['safeZone']) ||
+        parseMarkerBool(json['safe_zone']) ||
+        parseMarkerBool(json['safePending']) ||
+        parseMarkerBool(json['safe']);
 
     final bool isPrivateUnread = parseMarkerBool(json['privateChat']) ||
         parseMarkerBool(json['private_chat']) ||
@@ -169,6 +175,7 @@ class NotificationMarkers {
       calling: hasCalling,
       chatting: isChatting,
       walkie: hasWalkie,
+      safeZone: hasSafeZone,
       groupChat: isGroupUnread ? true : (json.containsKey('groupChat') ? false : null),
       privateChat: isPrivateUnread ? true : (json.containsKey('privateChat') ? false : null),
     );
@@ -179,6 +186,7 @@ class NotificationMarkers {
       'calling': calling,
       'chatting': chatting,
       'walkie': walkie,
+      'safeZone': safeZone,
       if (groupChat != null) 'groupChat': groupChat,
       if (privateChat != null) 'privateChat': privateChat,
     };

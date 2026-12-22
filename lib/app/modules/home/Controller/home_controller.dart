@@ -360,6 +360,15 @@ class HomeController extends GetxController {
               .updateFromMap(result.data?.toJson());
         }
 
+        if (!NotificationMarkerService.instance.hasSafeZoneMarker.value &&
+            result.data?.safeRoute is Map) {
+          final sr = result.data!.safeRoute as Map;
+          if (NotificationMarkers.parseMarkerBool(
+              sr['hasPendingRequest'] ?? sr['pendingRequestsCount'])) {
+            NotificationMarkerService.instance.setSafeZoneMarker(true);
+          }
+        }
+
         // Non-destructive fallback: if marker is still false, check result.data?.chat
         if (!NotificationMarkerService.instance.hasChattingMarker.value && result.data != null) {
           final dynamic chatPayload = result.data?.chat;

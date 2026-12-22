@@ -78,9 +78,11 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       ]);
       if (!mounted) return;
       final zones = results[0] as List<SafeZoneModel>;
+      final routes = results[1] as List<SafeRouteModel>;
+      SafeModuleRepo.syncPendingMarkerFromLists(zones, routes);
       setState(() {
         _zones = zones;
-        _routes = results[1] as List<SafeRouteModel>;
+        _routes = routes;
         _alerts = results[2] as List<SafeAlertModel>;
         _isLoading = false;
       });

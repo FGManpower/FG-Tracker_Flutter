@@ -91,6 +91,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   RxBool isOnHold = false.obs;
   RxBool isHandRaised = false.obs;
   RxBool isPoorConnection = false.obs;
+  RxString poorConnectionMessage = ''.obs;
   RxString activeSpeakerId = "".obs;
   final RxList<Map<String, dynamic>> activeReactions = <Map<String, dynamic>>[].obs;
   final Rxn<Map<String, dynamic>> waitingCall = Rxn<Map<String, dynamic>>();
@@ -1737,6 +1738,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       double loudestLevel = 0.02; // ~ -34 dBFS threshold for active speech
       double worstRtt = 0.0;
       double worstLoss = 0.0;
+      String? worstLossUid;
+      int highRttPeers = 0;
 
       stats.forEach((uid, metrics) {
         final double level = (metrics['audioLevel'] as num?)?.toDouble() ?? 0.0;
@@ -1752,7 +1755,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           loudestLevel = level;
           loudestUid = uid;
         }
-        if (loss > worstLoss) worstLoss = loss;
+        if (loss > worstLoss) {
+          worstLoss = loss;
+          worstLossUid = uid;
+        }
+        if (rtt > 500) highRttPeers++;
         if (rtt > worstRtt) worstRtt = rtt;
       });
       activeSpeakerId.value = loudestUid;
@@ -1761,6 +1768,21 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         lossPercent: worstLoss > 0 ? worstLoss : null,
       ))) {
         isPoorConnection.value = _quality.isPoor;
+      }
+      if (isPoorConnection.value) {
+        if (highRttPeers >= 2 || (worstLoss <= 10 && highRttPeers >= 1 && stats.length > 1)) {
+          poorConnectionMessage.value = 'Your internet connection is poor';
+        } else if (worstLoss > 10 && worstLossUid != null) {
+          final p = activeParticipants.firstWhereOrNull((e) => e.userId == worstLossUid);
+          final pName = (p?.name ?? '').trim();
+          poorConnectionMessage.value = pName.isNotEmpty
+              ? "$pName's connection is poor"
+              : "Participant's connection is poor";
+        } else {
+          poorConnectionMessage.value = 'Your internet connection is poor';
+        }
+      } else {
+        poorConnectionMessage.value = '';
       }
 
       // Start end-probe automatically if link looks down / socket disconnected

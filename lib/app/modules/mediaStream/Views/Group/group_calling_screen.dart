@@ -375,17 +375,39 @@ class GroupCallingScreen extends StatelessWidget {
           }),
           Obx(() {
             if (!controller.isPoorConnection.value) return const SizedBox.shrink();
+            final msg = controller.poorConnectionMessage.value;
             return Container(
               margin: EdgeInsets.only(left: 6.w),
+              constraints: BoxConstraints(maxWidth: 150.w),
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: Colors.amber.withOpacity(0.22),
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(
-                Icons.signal_cellular_alt_1_bar_rounded,
-                color: Colors.amber,
-                size: 15.sp,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.signal_cellular_alt_1_bar_rounded,
+                    color: Colors.amber,
+                    size: 14.sp,
+                  ),
+                  if (msg.isNotEmpty) ...[
+                    SizedBox(width: 4.w),
+                    Flexible(
+                      child: Text(
+                        msg,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.amber,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             );
           }),

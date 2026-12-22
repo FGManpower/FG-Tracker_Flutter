@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/walkie_channel_repo.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
+import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.dart';
 import 'package:fgtracker/app/Model/walkie_channel_model.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -32,6 +33,19 @@ class WalkieChannelController extends GetxController {
     } else {
       channels.refresh();
     }
+  }
+
+  void _syncWalkieNotificationMarker() {
+    final selfId = int.tryParse(
+      Global.storageServices.get(PrefConst.userId)?.toString() ?? '',
+    );
+    final hasActive = channels.any(
+      (c) =>
+          c.notificationsEnabled &&
+          c.isChannelSpeaking &&
+          (selfId == null || c.activeSpeakerId != selfId),
+    );
+    NotificationMarkerService.instance.setWalkieMarker(hasActive);
   }
 
   StreamSubscription? _socketSub;
@@ -293,6 +307,7 @@ class WalkieChannelController extends GetxController {
         channels[idx].activeSpeakerId = parsedSpeakerId;
         channels[idx].activeSpeakerImage = parsedSpeakerImage;
         _safeChannelsRefresh();
+        _syncWalkieNotificationMarker();
         AppLog.d(
             "🎙️ [WalkieChannelController] Real-time active speaker updated: group $gId -> ${channels[idx].activeSpeakerName}");
       }
@@ -331,6 +346,7 @@ class WalkieChannelController extends GetxController {
         channels[idx].activeSpeakerName = null;
         channels[idx].activeSpeakerId = null;
         _safeChannelsRefresh();
+        _syncWalkieNotificationMarker();
         AppLog.d(
             "⏹️ [WalkieChannelController] Real-time speaker stopped: group $gId");
       }
@@ -385,6 +401,7 @@ class WalkieChannelController extends GetxController {
       // Each channel independently maintains its notificationsEnabled preference from server
 
       channels.assignAll(loadedChannels);
+      _syncWalkieNotificationMarker();
       refreshFailed.value = false;
       _perf?.mark('API done', extra: '${loadedChannels.length} channels');
       _perf?.markAfterFrame('rendered');
@@ -419,6 +436,7 @@ class WalkieChannelController extends GetxController {
     // 1. Optimistic UI update: Toggle target channel independently (Multi-Channel active)
     channel.notificationsEnabled = willBeEnabled;
     _safeChannelsRefresh();
+    _syncWalkieNotificationMarker();
 
     // 2. Real-time Socket Event (emit to /groupWalkie namespace if connected)
     final socket = GroupWalkieService.instance.socket;
@@ -446,6 +464,7 @@ class WalkieChannelController extends GetxController {
         }
       }
       _safeChannelsRefresh();
+      _syncWalkieNotificationMarker();
 
       Get.snackbar(
         appL10n.walkie_notificationSettingTitle,

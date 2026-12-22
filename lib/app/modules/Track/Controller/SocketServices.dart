@@ -140,6 +140,8 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.off('safe-zone-assigned');
     _socket?.on('safe-zone-assigned', (res) {
       if (res is Map) {
+        NotificationMarkerService.instance.setSafeZoneMarker(true);
+        requestNotificationMarkers();
         final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
         SafeNotificationOverlay.show(
           data: {
@@ -159,6 +161,8 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     _socket?.off('safe-route-assigned');
     _socket?.on('safe-route-assigned', (res) {
       if (res is Map) {
+        NotificationMarkerService.instance.setSafeZoneMarker(true);
+        requestNotificationMarkers();
         final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
         SafeNotificationOverlay.show(
           data: {
@@ -213,6 +217,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         final data = Map<String, dynamic>.from((res['data'] as Map?) ?? res);
         data['category'] = category;
         _safeConsentUpdateController.add(data);
+        requestNotificationMarkers();
         // FCM push delivers the notification banner; stream updates the live map immediately.
       }
     }
@@ -513,7 +518,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   }
 
   void markChatListViewed() {
-    NotificationMarkerService.instance.clearChattingMarker();
+    NotificationMarkerService.instance.onChatListViewed();
     final userId = Global.storageServices.get(PrefConst.userId)?.toString();
     if (userId != null && userId.isNotEmpty && isSocketConnected) {
       _socket?.emit("chat_list_viewed", {"userId": userId});

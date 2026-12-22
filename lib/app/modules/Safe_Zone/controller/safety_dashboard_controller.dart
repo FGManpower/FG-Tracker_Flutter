@@ -36,6 +36,8 @@ class SafetyDashboardController extends GetxController {
   final RxList<SafetyAlert> recentAlerts = <SafetyAlert>[].obs;
   final RxList<SafeZoneModel> activeZones = <SafeZoneModel>[].obs;
   final RxList<SafeRouteModel> activeRoutes = <SafeRouteModel>[].obs;
+  final RxList<SafeZoneModel> pendingZones = <SafeZoneModel>[].obs;
+  final RxList<SafeRouteModel> pendingRoutes = <SafeRouteModel>[].obs;
   final RxList<SafeSubscriptionModel> subscriptions = <SafeSubscriptionModel>[].obs;
   final RxList<dynamic> trials = <dynamic>[].obs;
 
@@ -64,6 +66,15 @@ class SafetyDashboardController extends GetxController {
 
       activeZones.assignAll(zones.where((z) => z.isActive));
       activeRoutes.assignAll(routes.where((r) => r.status == 'active'));
+      pendingZones.assignAll(
+        zones.where((z) => !z.isCreatedByMe && z.isConsentPending && z.isActive),
+      );
+      pendingRoutes.assignAll(
+        routes.where(
+          (r) => !r.isCreatedByMe && r.isConsentPending && r.status == 'active',
+        ),
+      );
+      SafeModuleRepo.syncPendingMarkerFromLists(zones, routes);
       subscriptions.assignAll(subs.owned);
       trials.assignAll(subs.trials);
 
@@ -112,6 +123,16 @@ class SafetyDashboardController extends GetxController {
     final model = SafeAlertModel.fromJson(data);
     recentAlerts.insert(0, _mapAlertModel(model));
     alertsCount.value += 1;
+  }
+
+  Future<void> respondToZone(SafeZoneModel zone, String action) async {
+    await SafeModuleRepo.respondToSafeZone(zone.id, action);
+    await loadDashboardData();
+  }
+
+  Future<void> respondToRoute(SafeRouteModel route, String action) async {
+    await SafeModuleRepo.respondToSafeRoute(route.id, action);
+    await loadDashboardData();
   }
 
   bool hasActiveFeaturePlan(String featureType) {

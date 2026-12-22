@@ -42,8 +42,11 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
       ]);
       if (!mounted) return;
       final subs = results[0] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
-      final zones = (results[1] as List<SafeZoneModel>).where((z) => !z.isCreatedByMe).toList();
-      final routes = (results[2] as List<SafeRouteModel>).where((r) => !r.isCreatedByMe).toList();
+      final allZones = results[1] as List<SafeZoneModel>;
+      final allRoutes = results[2] as List<SafeRouteModel>;
+      SafeModuleRepo.syncPendingMarkerFromLists(allZones, allRoutes);
+      final zones = allZones.where((z) => !z.isCreatedByMe).toList();
+      final routes = allRoutes.where((r) => !r.isCreatedByMe).toList();
       setState(() {
         _owned = subs.owned;
         _trials = subs.trials;

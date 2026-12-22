@@ -16,6 +16,8 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.
 import 'package:fgtracker/app/Data/Services/Socket/status_socket_service.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
+import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
+import 'package:fgtracker/app/modules/Notification/Controller/Notification_Controller.dart';
 import 'package:fgtracker/app/Model/group_count_detail.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -34,6 +36,12 @@ class LogoutUser {
   static void recordLoginSuccess() {
     _lastLoginTime = DateTime.now();
     log('[LogoutUser] Login recorded at: $_lastLoginTime');
+    try {
+      final ctrl = Get.isRegistered<NotificationController>()
+          ? Get.find<NotificationController>()
+          : Get.put(NotificationController(), permanent: true);
+      ctrl.refreshNotifications();
+    } catch (_) {}
   }
 
   Future<void> logout() async {
@@ -186,7 +194,11 @@ class LogoutUser {
       CallSessionState.reset();
     } catch (_) {}
 
-    // 6. Cancel all notifications (local & awesome)
+    // 6. Cancel all notifications (local, awesome, & OS icon badge)
+    try {
+      await ChatNotificationManager.clearAll(badgeCount: 0);
+    } catch (_) {}
+
     try {
       final plugin = FlutterLocalNotificationsPlugin();
       await plugin.cancelAll();

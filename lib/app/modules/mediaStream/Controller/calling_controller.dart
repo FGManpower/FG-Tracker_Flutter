@@ -118,6 +118,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   /// "Poor connection" from getStats (RTT, loss, jitter).
   final RxBool isPoorConnection = false.obs;
+  final RxString poorConnectionMessage = ''.obs;
+  bool _remoteReportedPoor = false;
+  CallQualitySample? _lastQualitySample;
   final CallQualityEvaluator _quality = CallQualityEvaluator();
   final CallStatsReader _statsReader = CallStatsReader();
   Timer? _statsTimer;
@@ -1430,20 +1433,43 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   void _emitMediaState({bool videoPaused = false}) {
     final String to = _peerUserId;
     if (to.isEmpty || to == _myUserId || !isCallLive) return;
-    final payload = mediaStatePayload(
-      callId: callId,
-      to: to,
-      me: _myUserId,
-      micMuted: !isAudioOn,
-      cameraOn: isVideoOn,
-      videoPaused: videoPaused,
-    );
+    final payload = <String, dynamic>{
+      ...mediaStatePayload(
+        callId: callId,
+        to: to,
+        me: _myUserId,
+        micMuted: !isAudioOn,
+        cameraOn: isVideoOn,
+        videoPaused: videoPaused,
+      ),
+      "poorNetwork": _quality.isPoor,
+    };
     socket?.emit("upgradeToVideo", payload);
     socket?.emit("mediaState", payload);
   }
 
+  void _refreshPoorConnectionLabel() {
+    final CallPoorSide side = CallQualityEvaluator.resolvePoorSide(
+      localPoor: _quality.isPoor,
+      remoteReportedPoor: _remoteReportedPoor,
+      sample: _lastQualitySample,
+    );
+    final bool anyPoor = side != CallPoorSide.none;
+    isPoorConnection.value = anyPoor;
+    poorConnectionMessage.value = anyPoor
+        ? CallQualityEvaluator.formatPoorConnectionText(
+            side: side,
+            remoteName: (args["callerName"] ?? '').toString(),
+          )
+        : '';
+  }
+
   void _applyRemoteMediaState(Map<dynamic, dynamic> s) {
     bool flag(dynamic v) => v == true || v.toString() == 'true';
+    if (s.containsKey("poorNetwork")) {
+      _remoteReportedPoor = flag(s["poorNetwork"]);
+      _refreshPoorConnectionLabel();
+    }
     if (s.containsKey("micMuted") || s.containsKey("muted") || s.containsKey("isMuted")) {
       final newMute = flag(s["micMuted"] ?? s["muted"] ?? s["isMuted"]);
       if (remoteMicMuted.value != newMute) {
@@ -1656,9 +1682,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   }
 
   void _onQualitySample(CallQualitySample sample) {
-    if (_quality.add(sample)) {
-      isPoorConnection.value = _quality.isPoor;
+    _lastQualitySample = sample;
+    final bool flipped = _quality.add(sample);
+    if (flipped) {
       if (kDebugMode) log("[CALL] quality poor=${_quality.isPoor} $sample");
+      _emitMediaState(videoPaused: isVideoCall.value && !isVideoOn);
       if (isVideoOn && !isScreenSharing.value) {
         unawaited(_quality.isPoor
             ? _tuneLocalVideoSender(
@@ -1673,6 +1701,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
               ));
       }
       update();
+    }
+    if (_quality.isPoor || _remoteReportedPoor || flipped) {
+      _refreshPoorConnectionLabel();
     }
     if (_quality.takeCameraOffSuggestion(videoOn: isVideoOn)) {
       Utils().fluttertoast(appL10n.call_poorConnectionTip);

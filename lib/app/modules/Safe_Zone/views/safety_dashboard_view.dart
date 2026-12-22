@@ -51,6 +51,7 @@ class SafetyDashboardView extends StatelessWidget {
                           delayMs: 60,
                           child: Obx(() => _buildUnifiedPlanCard(context, controller)),
                         ),
+                        Obx(() => _buildPendingRequestsSection(context, controller)),
                         SizedBox(height: 14.h),
                         SafetyStaggerReveal(
                           delayMs: 140,
@@ -194,6 +195,209 @@ class SafetyDashboardView extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPendingRequestsSection(
+    BuildContext context,
+    SafetyDashboardController controller,
+  ) {
+    final pZones = controller.pendingZones;
+    final pRoutes = controller.pendingRoutes;
+    if (pZones.isEmpty && pRoutes.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final total = pZones.length + pRoutes.length;
+
+    Future<void> handleDecision({
+      required String name,
+      required String action,
+      required Future<void> Function() run,
+    }) async {
+      try {
+        await run();
+        await SafeFeedbackDialog.showSuccess(
+          action == 'accept'
+              ? context.l10n.safety_acceptedTitle
+              : context.l10n.safety_declinedTitle,
+          action == 'accept'
+              ? context.l10n.safety_acceptedTrackingMsg(name)
+              : context.l10n.safety_declinedItemMsg(name),
+        );
+      } catch (e) {
+        await SafeFeedbackDialog.showError(context.l10n.common_error, e);
+      }
+    }
+
+    Widget requestTile({
+      required String title,
+      required String subtitle,
+      required bool isZone,
+      required Future<void> Function(String action) onRespond,
+    }) {
+      return Container(
+        margin: EdgeInsets.only(top: 10.h),
+        padding: EdgeInsets.all(11.w),
+        decoration: BoxDecoration(
+          color: SafetyA4Colors.background,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: SafetyA4Colors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  isZone ? Icons.shield_outlined : Icons.alt_route_rounded,
+                  size: 16.sp,
+                  color: isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue,
+                ),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 3.h),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontFamily: FontFamily.interRegular,
+                fontSize: 11.sp,
+                color: SafetyA4Colors.textSecondary,
+              ),
+            ),
+            SizedBox(height: 9.h),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => handleDecision(
+                      name: title,
+                      action: 'reject',
+                      run: () => onRespond('reject'),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: SafetyA4Colors.danger,
+                      side: const BorderSide(color: SafetyA4Colors.danger),
+                      padding: EdgeInsets.symmetric(vertical: 8.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      context.l10n.safety_reject,
+                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => handleDecision(
+                      name: title,
+                      action: 'accept',
+                      run: () => onRespond('accept'),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: SafetyA4Colors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(vertical: 8.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      context.l10n.safety_accept,
+                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: 12.h),
+      child: Container(
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: SafetyA4Colors.surface,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(
+            color: SafetyA4Colors.primary.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.notifications_active_rounded,
+                  color: SafetyA4Colors.primary,
+                  size: 18.r,
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    context.l10n.safety_assignedToYouCount(total),
+                    style: TextStyle(
+                      fontFamily: FontFamily.interBold,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 8.w,
+                  height: 8.w,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEF4444),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ),
+            ...pZones.map(
+              (z) => requestTile(
+                title: z.name,
+                subtitle: context.l10n.safeZone_assignedBy(
+                  z.adminName ?? context.l10n.safety_admin,
+                ),
+                isZone: true,
+                onRespond: (action) => controller.respondToZone(z, action),
+              ),
+            ),
+            ...pRoutes.map(
+              (r) => requestTile(
+                title: r.name,
+                subtitle: context.l10n.safety_routeAssignedBy(
+                  r.adminName ?? context.l10n.safety_admin,
+                ),
+                isZone: false,
+                onRespond: (action) => controller.respondToRoute(r, action),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

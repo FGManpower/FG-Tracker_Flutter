@@ -194,6 +194,7 @@ class QuickActionsSection extends StatelessWidget {
                         ? Routes.WalkieGroupSelect
                         : Routes.walkieTalkieTrialDetails);
                     homeController?.fetchInitializeData();
+                    SocketService.instance.requestNotificationMarkers();
                   },
                 );
               }),
@@ -268,10 +269,15 @@ class QuickActionsSection extends StatelessWidget {
                   safeSubtitleColor = statusInfo.color;
                 }
 
+                final hasSafeZoneBadge =
+                    NotificationMarkerService.instance.hasSafeZoneMarker.value;
+
                 return _QuickActionCard(
                   title: context.l10n.home_actionSafeZone,
                   subtitle: safeSubtitle,
                   subtitleColor: safeSubtitleColor,
+                  showBadge: hasSafeZoneBadge,
+                  badgeColor: const Color(0xFFEF4444),
                   isPremium: safeSubscribed,
                   imagePath: "assets/icons/new_action_safe_zone.png",
                   onTap: () async {
@@ -285,6 +291,7 @@ class QuickActionsSection extends StatelessWidget {
                       await Get.to(() => const SafeTrialOverviewScreen());
                     }
                     homeController?.fetchInitializeData();
+                    SocketService.instance.requestNotificationMarkers();
                   },
                 );
               }),

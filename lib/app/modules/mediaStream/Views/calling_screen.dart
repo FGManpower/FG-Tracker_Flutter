@@ -117,7 +117,12 @@ class CallingScreen extends StatelessWidget {
         if (c.remoteVideoPaused.value)
           (appL10n.call_videoPaused, Icons.videocam_off_rounded),
         if (c.isPoorConnection.value)
-          (appL10n.call_poorConnection, Icons.network_check_rounded),
+          (
+            c.poorConnectionMessage.value.isNotEmpty
+                ? c.poorConnectionMessage.value
+                : appL10n.call_poorConnection,
+            Icons.network_check_rounded,
+          ),
       ];
       if (pills.isEmpty) return const SizedBox.shrink();
       final double topInset = MediaQuery.of(Get.context!).padding.top;
@@ -710,11 +715,18 @@ class CallingScreen extends StatelessWidget {
   Widget _signalDots(CallingController c) {
     return Obx(() {
       final bool poor = c.isPoorConnection.value;
-      final String label =
-          poor ? appL10n.call_poorConnection : appL10n.call_goodConnection;
+      final String label = poor
+          ? (c.poorConnectionMessage.value.isNotEmpty
+              ? c.poorConnectionMessage.value
+              : appL10n.call_poorConnection)
+          : appL10n.call_goodConnection;
       return Tooltip(
         key: const ValueKey<String>('call_signal_quality'),
-        message: poor ? appL10n.call_poorConnectionTip : label,
+        message: poor
+            ? (c.poorConnectionMessage.value.isNotEmpty
+                ? c.poorConnectionMessage.value
+                : appL10n.call_poorConnectionTip)
+            : label,
         triggerMode: TooltipTriggerMode.tap,
         showDuration: const Duration(seconds: 3),
         child: Semantics(
