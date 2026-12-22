@@ -2,6 +2,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'dart:developer';
 
 import 'package:dio/dio.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:get/get.dart';
 
 import 'package:path_provider/path_provider.dart';
@@ -26,7 +27,16 @@ class DocumentViewerController extends GetxController {
     log("=========PathData=====$documentUrl");
     log("=========PathDataName=====$documentName");
 
-    downloadFile();
+    _maybeAutoDownload();
+  }
+
+  Future<void> _maybeAutoDownload() async {
+    if (AppDataSettings.isManuallyDownloaded(documentUrl) ||
+        await AppDataSettings.shouldAutoDownloadDocument()) {
+      await downloadFile();
+    } else {
+      isLoading.value = false;
+    }
   }
 
   Future<void> openDocument() async {

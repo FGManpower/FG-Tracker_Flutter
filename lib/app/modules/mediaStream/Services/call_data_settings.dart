@@ -27,6 +27,7 @@ class CallDataSettings {
 
   static Future<void> setHighQuality(bool enabled) async {
     highQualityCalls.value = enabled;
+    highQualityCalls.refresh();
     _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();

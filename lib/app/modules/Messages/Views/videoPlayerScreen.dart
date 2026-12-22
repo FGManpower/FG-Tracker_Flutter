@@ -16,14 +16,58 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
         if (!c.videoController.value.isInitialized) {
           return Scaffold(
             backgroundColor: const Color(0xff090909),
-            body: Center(
-              child: SizedBox(
-                width: 35.w,
-                height: 35.w,
-                child: const CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 3,
-                ),
+            body: SafeArea(
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: 12.h,
+                    left: 18.w,
+                    child: AppBackButton(onTap: Get.back),
+                  ),
+                  Center(
+                    child: Obx(
+                      () => c.hasError.value
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.error_outline_rounded,
+                                  color: Colors.white70,
+                                  size: 40.sp,
+                                ),
+                                SizedBox(height: 12.h),
+                                Text(
+                                  "Unable to play video",
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 14.sp,
+                                  ),
+                                ),
+                                SizedBox(height: 12.h),
+                                TextButton.icon(
+                                  onPressed: c.retry,
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    color: Colors.white,
+                                  ),
+                                  label: const Text(
+                                    "Retry",
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : SizedBox(
+                              width: 35.w,
+                              height: 35.w,
+                              child: const CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 3,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ),
           );

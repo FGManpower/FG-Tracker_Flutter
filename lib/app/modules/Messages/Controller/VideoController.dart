@@ -13,6 +13,8 @@ class VideoControllerX extends GetxController {
 
   final position = Duration.zero.obs;
   final duration = Duration.zero.obs;
+  final hasError = false.obs;
+  bool _lastIsPlaying = false;
 
   String videoUrl = "";
 
@@ -33,24 +35,45 @@ class VideoControllerX extends GetxController {
   }
 
   Future<void> initializeVideo() async {
-    await videoController.initialize();
+    hasError.value = false;
+    try {
+      await videoController.initialize();
+      if (isClosed) return;
 
-    duration.value = videoController.value.duration;
+      duration.value = videoController.value.duration;
+      _lastIsPlaying = true;
+      await videoController.play();
 
-    videoController.play();
+      videoController.removeListener(videoListener);
+      videoController.addListener(videoListener);
 
-    videoController.addListener(videoListener);
+      startHideTimer();
+      update();
+    } catch (_) {
+      if (!isClosed) {
+        hasError.value = true;
+        update();
+      }
+    }
+  }
 
-    startHideTimer();
-
-    update();
+  Future<void> retry() async {
+    try {
+      videoController.removeListener(videoListener);
+      await videoController.dispose();
+    } catch (_) {}
+    videoController = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+    await initializeVideo();
   }
 
   void videoListener() {
-    position.value = videoController.value.position;
-    duration.value = videoController.value.duration;
-
-    update();
+    final val = videoController.value;
+    position.value = val.position;
+    duration.value = val.duration;
+    if (val.isPlaying != _lastIsPlaying) {
+      _lastIsPlaying = val.isPlaying;
+      update();
+    }
   }
 
   void toggleControls() {

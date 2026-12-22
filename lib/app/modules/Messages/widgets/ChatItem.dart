@@ -26,6 +26,7 @@ import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.d
 import 'package:fgtracker/app/modules/Messages/widgets/bulk_media_upload_overlay.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/data_saver_chat_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
@@ -1317,8 +1318,9 @@ class ChatBubble extends StatelessWidget {
                     cacheWidth: 600,
                   )
                 else
-                  CachedNetworkImage(
+                  DataSaverChatImage(
                     imageUrl: getMediaUrl(rawPath),
+                    forceLoad: isSentByMe,
                     fit: BoxFit.cover,
                     memCacheWidth: 600,
                     placeholder: (context, url) => Container(
@@ -1377,6 +1379,7 @@ class ChatBubble extends StatelessWidget {
 
         return VideoThumbnailWidget(
           videoUrl: videoUrl,
+          forceLoad: isSentByMe,
           thumbnail: thumbnailUrl,
           duration: duration,
           onTap: () => openGallery(imageList.length + videoIndex),
@@ -1558,6 +1561,7 @@ class ChatBubble extends StatelessWidget {
                   )
                 : VideoThumbnailWidget(
                     videoUrl: videoUrl,
+                    forceLoad: isSentByMe,
                     thumbnail: thumbnailUrl,
                     duration: duration,
                     onTap: () {
@@ -3210,8 +3214,9 @@ class GroupChatBubble extends StatelessWidget {
                     cacheWidth: 600,
                   )
                 else
-                  CachedNetworkImage(
+                  DataSaverChatImage(
                     imageUrl: getMediaUrl(rawPath),
+                    forceLoad: isSentByMe,
                     fit: BoxFit.cover,
                     memCacheWidth: 600,
                     placeholder: (context, url) => Container(
@@ -3270,6 +3275,7 @@ class GroupChatBubble extends StatelessWidget {
 
         return VideoThumbnailWidget(
           videoUrl: videoUrl,
+          forceLoad: isSentByMe,
           thumbnail: thumbnailUrl,
           duration: duration,
           onTap: () => openGallery(imageList.length + videoIndex),
@@ -3492,6 +3498,7 @@ class GroupChatBubble extends StatelessWidget {
                   )
                 : VideoThumbnailWidget(
                     videoUrl: videoUrl,
+                    forceLoad: isSentByMe,
                     thumbnail: thumbnailUrl,
                     duration: duration,
                     onTap: () {

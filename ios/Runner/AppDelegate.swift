@@ -1,6 +1,7 @@
 import UIKit
 import Foundation
 import Flutter
+import Network
 import Firebase
 import GoogleMaps
 import PushKit
@@ -32,6 +33,9 @@ private let candidateTokenPrefKeys = [
     private var voipRegistry: PKPushRegistry?
     private var audioRouteChannel: FlutterMethodChannel?
     private var activeChatChannel: FlutterMethodChannel?
+    private var networkTypeChannel: FlutterMethodChannel?
+    private var currentIsWifi = false
+    private var pathMonitor: Any?
     /// Chat open on screen + my user id, sent by Dart ActiveChatTracker.
     private var activeChat: [String: String] = [:]
     private var hasLaunchedIntoForeground = false
@@ -118,6 +122,7 @@ private let candidateTokenPrefKeys = [
         setupAudioRouteChannelIfNeeded()
         setupPipChannelIfNeeded()
         setupActiveChatChannel()
+        setupNetworkTypeChannel()
         setupShareIntakeChannelsIfNeeded()
         if pendingShareFromLaunchUrl {
             deliverAppGroupShareIfPresent(ignoreAge: true)
@@ -126,6 +131,30 @@ private let candidateTokenPrefKeys = [
             WalkieLiveActivityManager.shared.setup(binaryMessenger: vc.binaryMessenger)
         }
         return launched
+    }
+
+    private func setupNetworkTypeChannel() {
+        guard let vc = window?.rootViewController as? FlutterViewController else { return }
+        if #available(iOS 12.0, *) {
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { [weak self] path in
+                self?.currentIsWifi = path.usesInterfaceType(.wifi)
+            }
+            monitor.start(queue: DispatchQueue.global(qos: .utility))
+            self.pathMonitor = monitor
+        }
+        let ch = FlutterMethodChannel(
+            name: "com.fgtracker/network_type",
+            binaryMessenger: vc.binaryMessenger
+        )
+        ch.setMethodCallHandler { [weak self] call, result in
+            if call.method == "isOnWifi" {
+                result(self?.currentIsWifi ?? false)
+            } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+        networkTypeChannel = ch
     }
 
     override func applicationDidBecomeActive(_ application: UIApplication) {

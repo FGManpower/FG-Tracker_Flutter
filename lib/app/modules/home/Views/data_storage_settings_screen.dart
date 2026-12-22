@@ -58,6 +58,14 @@ class DataStorageSettingsScreen extends StatelessWidget {
                 ),
                 onTap: () => _showPhotoQualitySheet(context),
               ),
+              _tapTile(
+                icon: Icons.video_settings_rounded,
+                title: "Video upload quality",
+                subtitle: _photoQualityLabel(
+                  AppDataSettings.videoUploadQuality.value,
+                ),
+                onTap: () => _showVideoQualitySheet(context),
+              ),
               _divider(),
 
               _sectionHeader("Media Auto-Download (When Using Mobile Data)"),
@@ -99,6 +107,15 @@ class DataStorageSettingsScreen extends StatelessWidget {
                     : "Off (Default) — Tap to download",
                 value: AppDataSettings.autoDownloadPhotosWifi.value,
                 onChanged: AppDataSettings.setAutoDownloadPhotosWifi,
+              ),
+              _switchTile(
+                icon: Icons.videocam_outlined,
+                title: "Videos on Wi-Fi",
+                subtitle: AppDataSettings.autoDownloadVideosWifi.value
+                    ? "Auto-download enabled on Wi-Fi"
+                    : "Off (Default) — Tap to download",
+                value: AppDataSettings.autoDownloadVideosWifi.value,
+                onChanged: AppDataSettings.setAutoDownloadVideosWifi,
               ),
               _divider(),
 
@@ -210,24 +227,78 @@ class DataStorageSettingsScreen extends StatelessWidget {
               ),
               SizedBox(height: 8.h),
               for (final q in MediaUploadQuality.values)
-                RadioListTile<MediaUploadQuality>(
-                  value: q,
-                  groupValue: AppDataSettings.photoUploadQuality.value,
-                  activeColor: _accent,
-                  title: Text(
-                    _photoQualityLabel(q),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _titleColor,
+                Obx(
+                  () => RadioListTile<MediaUploadQuality>(
+                    value: q,
+                    groupValue: AppDataSettings.photoUploadQuality.value,
+                    activeColor: _accent,
+                    title: Text(
+                      _photoQualityLabel(q),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _titleColor,
+                      ),
                     ),
+                    onChanged: (val) async {
+                      if (val != null) {
+                        await AppDataSettings.setPhotoUploadQuality(val);
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
                   ),
-                  onChanged: (val) async {
-                    if (val != null) {
-                      await AppDataSettings.setPhotoUploadQuality(val);
-                    }
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showVideoQualitySheet(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Video upload quality",
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontFamily: FontFamily.interSemiBold,
+                  color: _titleColor,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              for (final q in MediaUploadQuality.values)
+                Obx(
+                  () => RadioListTile<MediaUploadQuality>(
+                    value: q,
+                    groupValue: AppDataSettings.videoUploadQuality.value,
+                    activeColor: _accent,
+                    title: Text(
+                      _photoQualityLabel(q),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _titleColor,
+                      ),
+                    ),
+                    onChanged: (val) async {
+                      if (val != null) {
+                        await AppDataSettings.setVideoUploadQuality(val);
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                  ),
                 ),
             ],
           ),
@@ -266,31 +337,33 @@ class DataStorageSettingsScreen extends StatelessWidget {
                 LocationSyncMode.balanced,
                 LocationSyncMode.high,
               ])
-                RadioListTile<LocationSyncMode>(
-                  value: m,
-                  groupValue: AppDataSettings.locationSyncMode.value,
-                  activeColor: _accent,
-                  title: Text(
-                    _locationModeLabel(m),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _titleColor,
+                Obx(
+                  () => RadioListTile<LocationSyncMode>(
+                    value: m,
+                    groupValue: AppDataSettings.locationSyncMode.value,
+                    activeColor: _accent,
+                    title: Text(
+                      _locationModeLabel(m),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: FontFamily.interRegular,
+                        color: _titleColor,
+                      ),
                     ),
+                    onChanged: (val) async {
+                      if (val != null) {
+                        await AppDataSettings.setLocationSyncMode(val);
+                        if (Get.isRegistered<LocationService>()) {
+                          LocationService.instance
+                              .refreshSettingsFromPreferences();
+                        }
+                        if (Get.isRegistered<TrackController>()) {
+                          Get.find<TrackController>().refreshLocationSettings();
+                        }
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
                   ),
-                  onChanged: (val) async {
-                    if (val != null) {
-                      await AppDataSettings.setLocationSyncMode(val);
-                      if (Get.isRegistered<LocationService>()) {
-                        LocationService.instance
-                            .refreshSettingsFromPreferences();
-                      }
-                      if (Get.isRegistered<TrackController>()) {
-                        Get.find<TrackController>().refreshLocationSettings();
-                      }
-                    }
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
                 ),
             ],
           ),

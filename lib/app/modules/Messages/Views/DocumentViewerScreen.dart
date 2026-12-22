@@ -197,19 +197,28 @@ class DocumentViewerScreen extends GetView<DocumentViewerController> {
                                   width: 36.w,
                                   height: 36.w,
                                   decoration: BoxDecoration(
-                                    color: Colors.green.withValues(alpha: .1),
+                                    color: (controller.localFilePath.value.isEmpty
+                                            ? const Color(0xFF7B61FF)
+                                            : Colors.green)
+                                        .withValues(alpha: .1),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
-                                    Icons.check_circle,
-                                    color: Colors.green,
+                                    controller.localFilePath.value.isEmpty
+                                        ? Icons.download_for_offline_rounded
+                                        : Icons.check_circle,
+                                    color: controller.localFilePath.value.isEmpty
+                                        ? const Color(0xFF7B61FF)
+                                        : Colors.green,
                                     size: 20.sp,
                                   ),
                                 ),
                                 SizedBox(width: 12.w),
                                 Expanded(
                                   child: Text(
-                                    context.l10n.chat_documentAvailable,
+                                    controller.localFilePath.value.isEmpty
+                                        ? "Data Saver is on — tap Download or Open to fetch this document"
+                                        : context.l10n.chat_documentAvailable,
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontWeight: FontWeight.w600,

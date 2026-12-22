@@ -9,7 +9,11 @@ import 'package:fgtracker/app/Model/ForwardMessageModel.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
 import 'package:fgtracker/app/Model/PrivateChatModel.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_compress/video_compress.dart';
 import 'package:http_parser/http_parser.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
@@ -97,13 +101,40 @@ class MessageRepo {
     return GetMessage.fromJson(response);
   }
 
+  static Future<File> _compressForUpload(File imageFile) async {
+    try {
+      await AppDataSettings.load();
+      final tmpDir = await getTemporaryDirectory();
+      final targetPath = p.join(
+        tmpDir.path,
+        'upload_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      );
+      final compressed = await FlutterImageCompress.compressAndGetFile(
+        imageFile.absolute.path,
+        targetPath,
+        quality: AppDataSettings.imageCompressQuality,
+        minWidth: AppDataSettings.imageCompressMaxDimension,
+        minHeight: AppDataSettings.imageCompressMaxDimension,
+        format: CompressFormat.jpeg,
+      );
+      if (compressed != null) {
+        final f = File(compressed.path);
+        if (await f.exists() && await f.length() > 0) {
+          return f;
+        }
+      }
+    } catch (_) {}
+    return imageFile;
+  }
+
   static Future<ChatImageUploadResponse> uploadChatImage(
     File imageFile, {
     ProgressCallback? onSendProgress,
   }) async {
+    final fileToUpload = await _compressForUpload(imageFile);
     FormData data = FormData.fromMap({
       "chatImage": await MultipartFile.fromFile(
-        imageFile.path,
+        fileToUpload.path,
         filename: imageFile.path.split('/').last,
         contentType: MediaType('image', 'jpeg'),
       ),
@@ -141,18 +172,47 @@ class MessageRepo {
     return ChatImageUploadResponse.fromJson(response);
   }
 
+  static Future<String> _compressVideoForUpload(String videoPath) async {
+    try {
+      await AppDataSettings.load();
+      final VideoQuality quality;
+      switch (AppDataSettings.videoUploadQuality.value) {
+        case MediaUploadQuality.low:
+          quality = VideoQuality.LowQuality;
+          break;
+        case MediaUploadQuality.standard:
+          quality = VideoQuality.MediumQuality;
+          break;
+        case MediaUploadQuality.high:
+          quality = VideoQuality.DefaultQuality;
+          break;
+      }
+      final info = await VideoCompress.compressVideo(
+        videoPath,
+        quality: quality,
+        deleteOrigin: false,
+        includeAudio: true,
+      );
+      if (info?.file != null && await info!.file!.exists()) {
+        return info.file!.path;
+      }
+    } catch (_) {}
+    return videoPath;
+  }
+
   static Future<ChatImageUploadResponse> uploadChatVideo({
     required String videoPath,
     required String thumbnailPath,
     ProgressCallback? onSendProgress,
   }) async {
-    final ext = p.extension(videoPath).replaceFirst('.', '');
+    final effectiveVideoPath = await _compressVideoForUpload(videoPath);
+    final ext = p.extension(effectiveVideoPath).replaceFirst('.', '');
 
     FormData data = FormData.fromMap({
       "chatVideo": await MultipartFile.fromFile(
-        videoPath,
-        filename: p.basename(videoPath),
-        contentType: MediaType("video", ext),
+        effectiveVideoPath,
+        filename: p.basename(effectiveVideoPath),
+        contentType: MediaType("video", ext.isEmpty ? 'mp4' : ext),
       ),
       "thumbnail": await MultipartFile.fromFile(
         thumbnailPath,
