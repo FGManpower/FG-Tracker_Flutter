@@ -1,4 +1,6 @@
 
+import 'dart:developer';
+
 import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
@@ -14,197 +16,254 @@ class SafeKidChildWebRtcService {
   RTCPeerConnection? peerConnection;
   MediaStream? localStream;
 
-  final RTCVideoRenderer localRenderer =
-  RTCVideoRenderer();
+  final RTCVideoRenderer localRenderer = RTCVideoRenderer();
 
-  final List<RTCIceCandidate> pendingCandidates =
-  <RTCIceCandidate>[];
+  final List<RTCIceCandidate> pendingCandidates = <RTCIceCandidate>[];
 
   bool remoteDescriptionSet = false;
+  bool _hasLocalOffer = false;
+  bool _isSettingRemoteAnswer = false;
+  bool _rendererInitialized = false;
+  int _pcGeneration = 0;
+
+  RTCPeerConnectionState? connectionState;
+  bool get isConnected =>
+      connectionState == RTCPeerConnectionState.RTCPeerConnectionStateConnected;
 
   Future<void> initialize() async {
+    if (_rendererInitialized) return;
     await localRenderer.initialize();
+    _rendererInitialized = true;
   }
 
-  Future<void> startCamera({
+  Future<bool> startCamera({
     required bool frontCamera,
-    required ChildIceCandidateCallback
-    onIceCandidate,
+    required ChildIceCandidateCallback onIceCandidate,
     required ChildPeerStateCallback onPeerState,
   }) async {
+    await initialize();
     await stopCamera();
+    final generation = _pcGeneration;
 
-    final facingMode =
-    frontCamera ? "user" : "environment";
+    final facingMode = frontCamera ? "user" : "environment";
 
-    localStream =
-    await navigator.mediaDevices.getUserMedia({
+    final stream = await navigator.mediaDevices.getUserMedia({
       "audio": false,
       "video": {
         "facingMode": facingMode,
-        "width": {
-          "ideal": 1280,
-        },
-        "height": {
-          "ideal": 720,
-        },
-        "frameRate": {
-          "ideal": 30,
-        },
+        "width": {"ideal": 1280},
+        "height": {"ideal": 720},
+        "frameRate": {"ideal": 30},
       },
     });
 
+    if (generation != _pcGeneration) {
+      await _disposeStream(stream);
+      return false;
+    }
+
+    localStream = stream;
     localRenderer.srcObject = localStream;
 
-    peerConnection =
-    await createPeerConnection({
+    final pc = await createPeerConnection({
       "sdpSemantics": "unified-plan",
       'iceServers': [
         {
-          'urls': ['stun:stun.l.google.com:19302']
+          'urls': ['stun:stun.l.google.com:19302'],
         },
         {
           'urls': Urls.rtcUrl,
           'username': Urls.rtcUserName,
           'credential': Urls.rtcCredential,
-        }
+        },
       ],
       'iceTransportPolicy': 'all',
     });
 
-    for (final track in localStream!.getTracks()) {
-      await peerConnection!.addTrack(
-        track,
-        localStream!,
-      );
+    if (generation != _pcGeneration) {
+      await pc.close();
+      await _cleanupLocalStream();
+      return false;
     }
 
-    peerConnection!.onIceCandidate = (
-        RTCIceCandidate candidate,
-        ) {
+    peerConnection = pc;
+
+    for (final track in localStream!.getTracks()) {
+      await peerConnection!.addTrack(track, localStream!);
+    }
+
+    peerConnection!.onIceCandidate = (RTCIceCandidate candidate) {
+      if (generation != _pcGeneration) return;
       onIceCandidate(candidate);
     };
 
-    peerConnection!.onConnectionState = (
-        RTCPeerConnectionState state,
-        ) {
+    peerConnection!.onConnectionState = (RTCPeerConnectionState state) {
+      if (generation != _pcGeneration) return;
+      connectionState = state;
       onPeerState(state);
     };
 
+    peerConnection!.onSignalingState = (RTCSignalingState state) {
+      if (generation != _pcGeneration) return;
+      log("[WEBRTC] signalingState: $state");
+    };
+
     remoteDescriptionSet = false;
+    _hasLocalOffer = false;
+    _isSettingRemoteAnswer = false;
+    connectionState = RTCPeerConnectionState.RTCPeerConnectionStateNew;
     pendingCandidates.clear();
+
+    return true;
   }
 
   Future<Map<String, dynamic>> createOffer() async {
-    if (peerConnection == null) {
-      throw Exception(
-        "Child peer connection is not initialized",
-      );
+    final pc = peerConnection;
+    final generation = _pcGeneration;
+
+    if (pc == null) {
+      throw Exception("Child peer connection is not initialized");
     }
 
-    final offer =
-    await peerConnection!.createOffer({
+    final offer = await pc.createOffer({
       "offerToReceiveAudio": false,
       "offerToReceiveVideo": false,
     });
 
-    await peerConnection!.setLocalDescription(
-      offer,
-    );
+    if (generation != _pcGeneration || peerConnection != pc) {
+      throw Exception("Peer connection was reset during createOffer");
+    }
+
+    await pc.setLocalDescription(offer);
+
+    if (generation != _pcGeneration || peerConnection != pc) {
+      throw Exception("Peer connection was reset during setLocalDescription");
+    }
+
+    remoteDescriptionSet = false;
+    _isSettingRemoteAnswer = false;
+    _hasLocalOffer = true;
 
     return offer.toMap();
   }
 
-  Future<void> setRemoteAnswer({
+  Future<bool> setRemoteAnswer({
     required String sdp,
     required String type,
   }) async {
-    if (peerConnection == null) {
-      return;
+    final pc = peerConnection;
+    final generation = _pcGeneration;
+
+    if (pc == null) {
+      log("[WEBRTC] Ignoring answer: peerConnection is null");
+      return false;
     }
 
-    await peerConnection!.setRemoteDescription(
-      RTCSessionDescription(sdp, type),
-    );
+    // Prevent duplicate, stale, or concurrent setRemoteDescription calls
+    if (!_hasLocalOffer || remoteDescriptionSet || _isSettingRemoteAnswer) {
+      log(
+        "[WEBRTC] Ignoring answer: hasLocalOffer=$_hasLocalOffer, "
+            "remoteDescriptionSet=$remoteDescriptionSet, "
+            "inFlight=$_isSettingRemoteAnswer",
+      );
+      return false;
+    }
 
-    remoteDescriptionSet = true;
+    _isSettingRemoteAnswer = true;
+    try {
+      await pc.setRemoteDescription(RTCSessionDescription(sdp, type));
 
-    await _flushPendingCandidates();
+      if (generation != _pcGeneration || peerConnection != pc) {
+        return false;
+      }
+
+      remoteDescriptionSet = true;
+      _hasLocalOffer = false;
+
+      await _flushPendingCandidates();
+      return true;
+    } catch (e) {
+      log("[WEBRTC] Failed to set remote answer: $e");
+      return false;
+    } finally {
+      if (generation == _pcGeneration) {
+        _isSettingRemoteAnswer = false;
+      }
+    }
   }
 
-  Future<void> addIceCandidate(
-      RTCIceCandidate candidate,
-      ) async {
-    if (peerConnection == null ||
-        !remoteDescriptionSet) {
+  Future<void> addIceCandidate(RTCIceCandidate candidate) async {
+    if (peerConnection == null || !remoteDescriptionSet) {
       pendingCandidates.add(candidate);
       return;
     }
 
-    await peerConnection!.addCandidate(
-      candidate,
-    );
+    await peerConnection!.addCandidate(candidate);
   }
 
   Future<void> _flushPendingCandidates() async {
-    if (peerConnection == null) {
-      return;
-    }
+    final pc = peerConnection;
+    if (pc == null) return;
 
-    for (final candidate
-    in pendingCandidates) {
-      await peerConnection!.addCandidate(
-        candidate,
-      );
-    }
-
+    final candidates = List<RTCIceCandidate>.from(pendingCandidates);
     pendingCandidates.clear();
+
+    for (final candidate in candidates) {
+      await pc.addCandidate(candidate);
+    }
   }
 
   Future<void> switchCamera() async {
-    final tracks =
-        localStream?.getVideoTracks() ?? [];
-
-    if (tracks.isEmpty) {
-      return;
-    }
-
+    final tracks = localStream?.getVideoTracks() ?? [];
+    if (tracks.isEmpty) return;
     await Helper.switchCamera(tracks.first);
   }
 
-  Future<void> setCameraEnabled(
-      bool enabled,
-      ) async {
-    final tracks =
-        localStream?.getVideoTracks() ?? [];
-
+  Future<void> setCameraEnabled(bool enabled) async {
+    final tracks = localStream?.getVideoTracks() ?? [];
     for (final track in tracks) {
       track.enabled = enabled;
     }
   }
 
-  Future<void> stopCamera() async {
-    for (final track
-    in localStream?.getTracks() ?? []) {
+  Future<void> _disposeStream(MediaStream stream) async {
+    for (final track in stream.getTracks()) {
       await track.stop();
     }
+    await stream.dispose();
+  }
 
-    await localStream?.dispose();
-    localStream = null;
-
+  Future<void> _cleanupLocalStream() async {
+    if (localStream != null) {
+      final stream = localStream!;
+      localStream = null;
+      await _disposeStream(stream);
+    }
     localRenderer.srcObject = null;
+  }
+
+  Future<void> stopCamera() async {
+    _pcGeneration++;
+    await _cleanupLocalStream();
 
     if (peerConnection != null) {
-      await peerConnection!.close();
+      final pc = peerConnection!;
       peerConnection = null;
+      await pc.close();
     }
 
     remoteDescriptionSet = false;
+    _hasLocalOffer = false;
+    _isSettingRemoteAnswer = false;
+    connectionState = null;
     pendingCandidates.clear();
   }
 
   Future<void> dispose() async {
     await stopCamera();
-    await localRenderer.dispose();
+    if (_rendererInitialized) {
+      await localRenderer.dispose();
+      _rendererInitialized = false;
+    }
   }
 }

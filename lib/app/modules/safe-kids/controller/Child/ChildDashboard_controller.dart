@@ -5,9 +5,16 @@ import 'package:fgtracker/app/Data/Services/safe_kid_child_webrtc_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SafeKidsChildDashboardController extends GetxController {
   SafeKidsChildDashboardController();
+
+  static const _kAutoCamera = 'safekid_automatic_camera';
+  static const _kDashboardActivity = 'safekid_dashboard_activity';
+  static const _kSurroundingSound = 'safekid_surrounding_sound';
+  SharedPreferences? _prefs;
 
   final RxBool automaticCamera = true.obs;
   final RxBool dashboardActivity = true.obs;
@@ -26,9 +33,8 @@ class SafeKidsChildDashboardController extends GetxController {
 
   // GetX-managed — resolved in onInit(), not constructor-injected
   late final SafeKidCameraSocketService socketService;
-  late final SafeKidChildWebRtcService webRtcService;  // ⚠ exact class name from safe_kid_child_webrtc_service.dart
-
-
+  late final SafeKidChildWebRtcService
+      webRtcService; // ⚠ exact class name from safe_kid_child_webrtc_service.dart
 
   RTCVideoRenderer get localRenderer => webRtcService.localRenderer;
 
@@ -37,20 +43,32 @@ class SafeKidsChildDashboardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _bootstrap();
+  }
 
+  Future<void> _bootstrap() async {
+    // 1) Load saved toggle states (default ON the first time)
+    _prefs = await SharedPreferences.getInstance();
+    automaticCamera.value = _prefs!.getBool(_kAutoCamera) ?? true;
+    dashboardActivity.value = _prefs!.getBool(_kDashboardActivity) ?? true;
+    surroundingSound.value = _prefs!.getBool(_kSurroundingSound) ?? true;
+
+    // 2) Camera permission, once
+    await Permission.camera.request();
+
+    // 3) Now connect, so parent requests see the correct toggle value
     socketService = Get.find<SafeKidCameraSocketService>();
     webRtcService = Get.find<SafeKidChildWebRtcService>();
 
     socketService.initialize();
-
     _registerConnectionListeners();
     _registerSocketListeners();
-
     socketService.connect();
-    _initWebRtc();
+
+    await _initWebRtc();
   }
 
-  Future<void> _initWebRtc() async {     // ← add
+  Future<void> _initWebRtc() async {
     try {
       await webRtcService.initialize();
     } catch (error) {
@@ -111,65 +129,42 @@ class SafeKidsChildDashboardController extends GetxController {
     );
   }
 
-//   final RxnString currentSessionId = RxnString();
-//
-// // true when the child manually allowed THIS session via dialog
-// // (needed because automaticCamera may be OFF in that case)
-//   bool _sessionConsented = false;
+// true when the child manually allowed THIS session via dialog
+// (needed because automaticCamera may be OFF in that case)
+  bool _sessionConsented = false;
 
-  Future<void> _handleCameraRequest(
-    Map<String, dynamic> data,
-  ) async {
+  Future<void> _handleCameraRequest(Map<String, dynamic> data) async {
     final sessionId = data["sessionId"]?.toString();
 
-    if (sessionId == null || sessionId.isEmpty) {
-      return;
-    }
+    if (sessionId == null || sessionId.isEmpty) return;
 
     currentSessionId.value = sessionId;
 
-    if (!automaticCamera.value) {
-      socketService.emit(
-        "cameraSessionReject",
-        {
-          "sessionId": sessionId,
-          "reason": "child_camera_disabled",
-        },
-      );
-      cameraMessage.value =
-      "Camera request rejected because camera sharing is disabled";
-      return;
-    }
-
-    // Camera already ON from the Child Dashboard → consent already given.
-    // Skip the dialog and attach the parent's session immediately.
-    if (isCameraSharing) {
-      cameraMessage.value = "Camera already on — accepting parent request";
-
+    // ✅ Automatic Camera ON → no dialog, start and share immediately
+    if (automaticCamera.value) {
+      _sessionConsented = true;
       await _startCameraSession(
         sessionId: sessionId,
-        frontCamera: cameraState.value != "BACK",
+        frontCamera: isCameraSharing ? cameraState.value != "BACK" : true,
       );
       return;
     }
 
-    final accepted = await _showCameraRequestDialog();   // ← only when camera is OFF
+
+    final accepted = await _showCameraRequestDialog();
 
     if (!accepted) {
-      socketService.emit(
-        "cameraSessionReject",
-        {
-          "sessionId": sessionId,
-          "reason": "child_rejected",
-        },
-      );
+      _sessionConsented = false;
+      socketService.emit("cameraSessionReject", {
+        "sessionId": sessionId,
+        "reason": "child_rejected",
+      });
+      cameraMessage.value = "Camera request rejected";
       return;
     }
 
-    await _startCameraSession(
-      sessionId: sessionId,
-      frontCamera: true,
-    );
+    _sessionConsented = true;
+    await _startCameraSession(sessionId: sessionId, frontCamera: true);
   }
 
   Future<void> _startCameraSession({
@@ -248,7 +243,7 @@ class SafeKidsChildDashboardController extends GetxController {
       return;
     }
 
-    if (!cameraActive.value || !automaticCamera.value) {
+    if (!cameraActive.value || !(automaticCamera.value || _sessionConsented)) {
       socketService.emit(
         "cameraStateChanged",
         {
@@ -341,28 +336,30 @@ class SafeKidsChildDashboardController extends GetxController {
     cameraMessage.value = "Camera session ended by parent";
   }
 
-  Future<void> toggleAutomaticCamera(
-    bool value,
-  ) async {
+  Future<void> toggleAutomaticCamera(bool value) async {
     automaticCamera.value = value;
+    await _prefs?.setBool(_kAutoCamera, value); // ← persist
 
     if (!value && cameraActive.value) {
-      await turnCameraOff(
-        reason: "child_disabled_camera",
-      );
+      _sessionConsented = false;
+      await turnCameraOff(reason: "child_disabled_camera");
+      return;
+    }
+
+    if (value && !cameraActive.value && currentSessionId.value != null) {
+      _sessionConsented = true;
+      await turnCameraOn();
     }
   }
 
-  void toggleDashboardActivity(
-    bool value,
-  ) {
+  void toggleDashboardActivity(bool value) {
     dashboardActivity.value = value;
+    _prefs?.setBool(_kDashboardActivity, value);
   }
 
-  void toggleSurroundingSound(
-    bool value,
-  ) {
+  void toggleSurroundingSound(bool value) {
     surroundingSound.value = value;
+    _prefs?.setBool(_kSurroundingSound, value);
   }
 
   Future<void> turnCameraOff({
@@ -396,9 +393,8 @@ class SafeKidsChildDashboardController extends GetxController {
   Future<void> turnCameraOn() async {
     final sessionId = currentSessionId.value;
 
-    if (sessionId == null || !automaticCamera.value) {
+    if (sessionId == null || !(automaticCamera.value || _sessionConsented))
       return;
-    }
 
     await webRtcService.setCameraEnabled(
       true,
@@ -436,6 +432,7 @@ class SafeKidsChildDashboardController extends GetxController {
     cameraState.value = "OFF";
     sessionStatus.value = "ENDED";
     currentSessionId.value = null;
+    _sessionConsented = false;
   }
 
   Future<bool> _showCameraRequestDialog() async {
@@ -480,7 +477,6 @@ class SafeKidsChildDashboardController extends GetxController {
 
     Get.delete<SafeKidCameraSocketService>(force: true);
     Get.delete<SafeKidChildWebRtcService>(force: true);
-
     super.onClose();
   }
 }
