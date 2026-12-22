@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,21 +28,26 @@ class AppDataSettings {
   AppDataSettings._();
 
   static const String _kPhotoQuality = 'data_photo_upload_quality';
+  static const String _kVideoQuality = 'data_video_upload_quality';
   static const String _kAutoPhotoMobile = 'data_auto_photo_mobile';
   static const String _kAutoVideoMobile = 'data_auto_video_mobile';
   static const String _kAutoDocMobile = 'data_auto_doc_mobile';
   static const String _kAutoPhotoWifi = 'data_auto_photo_wifi';
+  static const String _kAutoVideoWifi = 'data_auto_video_wifi';
   static const String _kLocationSyncMode = 'data_location_sync_mode';
   static const String _kBackgroundPreload = 'data_background_preload';
 
   static final Rx<MediaUploadQuality> photoUploadQuality =
       MediaUploadQuality.low.obs;
+  static final Rx<MediaUploadQuality> videoUploadQuality =
+      MediaUploadQuality.low.obs;
   static final RxBool autoDownloadPhotosMobile = false.obs;
   static final RxBool autoDownloadVideosMobile = false.obs;
   static final RxBool autoDownloadDocsMobile = false.obs;
   static final RxBool autoDownloadPhotosWifi = false.obs;
+  static final RxBool autoDownloadVideosWifi = false.obs;
   static final Rx<LocationSyncMode> locationSyncMode =
-      LocationSyncMode.low.obs;
+      LocationSyncMode.superSaver.obs;
   static final RxBool backgroundPreload = false.obs;
 
   static bool _loaded = false;
@@ -60,6 +68,15 @@ class AppDataSettings {
         photoUploadQuality.value = MediaUploadQuality.low;
       }
 
+      final videoIdx = prefs.getInt(_kVideoQuality);
+      if (videoIdx != null &&
+          videoIdx >= 0 &&
+          videoIdx < MediaUploadQuality.values.length) {
+        videoUploadQuality.value = MediaUploadQuality.values[videoIdx];
+      } else {
+        videoUploadQuality.value = MediaUploadQuality.low;
+      }
+
       autoDownloadPhotosMobile.value =
           prefs.getBool(_kAutoPhotoMobile) ?? false;
       autoDownloadVideosMobile.value =
@@ -68,6 +85,8 @@ class AppDataSettings {
           prefs.getBool(_kAutoDocMobile) ?? false;
       autoDownloadPhotosWifi.value =
           prefs.getBool(_kAutoPhotoWifi) ?? false;
+      autoDownloadVideosWifi.value =
+          prefs.getBool(_kAutoVideoWifi) ?? false;
 
       final locIdx = prefs.getInt(_kLocationSyncMode);
       if (locIdx != null &&
@@ -75,7 +94,7 @@ class AppDataSettings {
           locIdx < LocationSyncMode.values.length) {
         locationSyncMode.value = LocationSyncMode.values[locIdx];
       } else {
-        locationSyncMode.value = LocationSyncMode.low;
+        locationSyncMode.value = LocationSyncMode.superSaver;
       }
 
       backgroundPreload.value = prefs.getBool(_kBackgroundPreload) ?? false;
@@ -85,14 +104,29 @@ class AppDataSettings {
 
   static Future<void> setPhotoUploadQuality(MediaUploadQuality q) async {
     photoUploadQuality.value = q;
+    photoUploadQuality.refresh();
+    _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kPhotoQuality, q.index);
     } catch (_) {}
   }
 
+  static Future<void> setVideoUploadQuality(MediaUploadQuality q) async {
+    videoUploadQuality.value = q;
+    videoUploadQuality.refresh();
+    _loaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_kVideoQuality, q.index);
+    } catch (_) {}
+  }
+
   static Future<void> setAutoDownloadPhotosMobile(bool v) async {
     autoDownloadPhotosMobile.value = v;
+    autoDownloadPhotosMobile.refresh();
+    _loaded = true;
+    _cachedIsWifi = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kAutoPhotoMobile, v);
@@ -101,6 +135,9 @@ class AppDataSettings {
 
   static Future<void> setAutoDownloadVideosMobile(bool v) async {
     autoDownloadVideosMobile.value = v;
+    autoDownloadVideosMobile.refresh();
+    _loaded = true;
+    _cachedIsWifi = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kAutoVideoMobile, v);
@@ -109,6 +146,9 @@ class AppDataSettings {
 
   static Future<void> setAutoDownloadDocsMobile(bool v) async {
     autoDownloadDocsMobile.value = v;
+    autoDownloadDocsMobile.refresh();
+    _loaded = true;
+    _cachedIsWifi = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kAutoDocMobile, v);
@@ -117,14 +157,30 @@ class AppDataSettings {
 
   static Future<void> setAutoDownloadPhotosWifi(bool v) async {
     autoDownloadPhotosWifi.value = v;
+    autoDownloadPhotosWifi.refresh();
+    _loaded = true;
+    _cachedIsWifi = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kAutoPhotoWifi, v);
     } catch (_) {}
   }
 
+  static Future<void> setAutoDownloadVideosWifi(bool v) async {
+    autoDownloadVideosWifi.value = v;
+    autoDownloadVideosWifi.refresh();
+    _loaded = true;
+    _cachedIsWifi = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kAutoVideoWifi, v);
+    } catch (_) {}
+  }
+
   static Future<void> setLocationSyncMode(LocationSyncMode mode) async {
     locationSyncMode.value = mode;
+    locationSyncMode.refresh();
+    _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kLocationSyncMode, mode.index);
@@ -133,6 +189,8 @@ class AppDataSettings {
 
   static Future<void> setBackgroundPreload(bool v) async {
     backgroundPreload.value = v;
+    backgroundPreload.refresh();
+    _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kBackgroundPreload, v);
@@ -143,11 +201,13 @@ class AppDataSettings {
   static Future<void> resetToDefaults() async {
     await CallDataSettings.setHighQuality(false);
     await setPhotoUploadQuality(MediaUploadQuality.low);
+    await setVideoUploadQuality(MediaUploadQuality.low);
     await setAutoDownloadPhotosMobile(false);
     await setAutoDownloadVideosMobile(false);
     await setAutoDownloadDocsMobile(false);
     await setAutoDownloadPhotosWifi(false);
-    await setLocationSyncMode(LocationSyncMode.low);
+    await setAutoDownloadVideosWifi(false);
+    await setLocationSyncMode(LocationSyncMode.superSaver);
     await setBackgroundPreload(false);
   }
 
@@ -161,6 +221,95 @@ class AppDataSettings {
       case MediaUploadQuality.high:
         return 92;
     }
+  }
+
+  static int get imageCompressMaxDimension {
+    switch (photoUploadQuality.value) {
+      case MediaUploadQuality.low:
+        return 1280;
+      case MediaUploadQuality.standard:
+        return 1600;
+      case MediaUploadQuality.high:
+        return 2048;
+    }
+  }
+
+  static final Set<String> _manuallyDownloadedUrls = <String>{};
+  static bool? _cachedIsWifi;
+  static DateTime? _wifiCheckedAt;
+
+  static bool isManuallyDownloaded(String url) =>
+      _manuallyDownloadedUrls.contains(url);
+
+  static void markManuallyDownloaded(String url) {
+    if (url.isNotEmpty) {
+      _manuallyDownloadedUrls.add(url);
+    }
+  }
+
+  static const MethodChannel _networkChannel =
+      MethodChannel('com.fgtracker/network_type');
+
+  /// Accurate check for Wi-Fi vs Mobile Data using native Android
+  /// ConnectivityManager / iOS NWPathMonitor (cached for 2s).
+  static Future<bool> isOnWifi() async {
+    final now = DateTime.now();
+    if (_cachedIsWifi != null &&
+        _wifiCheckedAt != null &&
+        now.difference(_wifiCheckedAt!) < const Duration(seconds: 2)) {
+      return _cachedIsWifi!;
+    }
+    try {
+      final nativeWifi = await _networkChannel.invokeMethod<bool>('isOnWifi');
+      if (nativeWifi != null) {
+        _cachedIsWifi = nativeWifi;
+        _wifiCheckedAt = now;
+        return nativeWifi;
+      }
+    } catch (_) {}
+
+    try {
+      final interfaces = await NetworkInterface.list(
+        includeLoopback: false,
+        type: InternetAddressType.any,
+      );
+      bool hasWifi = false;
+      for (final iface in interfaces) {
+        final name = iface.name.toLowerCase();
+        if (name.startsWith('wlan') || name == 'en0' || name.startsWith('wifi')) {
+          final hasRoutableIp = iface.addresses.any((a) => !a.isLinkLocal);
+          if (hasRoutableIp) {
+            hasWifi = true;
+            break;
+          }
+        }
+      }
+      _cachedIsWifi = hasWifi;
+      _wifiCheckedAt = now;
+      return hasWifi;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> shouldAutoDownloadPhoto() async {
+    await load();
+    final wifi = await isOnWifi();
+    return wifi
+        ? autoDownloadPhotosWifi.value
+        : autoDownloadPhotosMobile.value;
+  }
+
+  static Future<bool> shouldAutoDownloadVideo() async {
+    await load();
+    final wifi = await isOnWifi();
+    return wifi ? autoDownloadVideosWifi.value : autoDownloadVideosMobile.value;
+  }
+
+  static Future<bool> shouldAutoDownloadDocument() async {
+    await load();
+    final wifi = await isOnWifi();
+    return wifi ? true : autoDownloadDocsMobile.value;
   }
 
   static int get locationIntervalMs {

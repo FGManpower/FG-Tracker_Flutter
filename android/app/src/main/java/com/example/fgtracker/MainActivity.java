@@ -5,6 +5,9 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.Manifest;
@@ -76,6 +79,25 @@ public class MainActivity extends FlutterActivity {
     @SuppressWarnings("deprecation")
     private PhoneStateListener phoneStateListenerObj;
 
+    private boolean isOnWifiNetwork() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Network active = cm.getActiveNetwork();
+                if (active == null) return false;
+                NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+                return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+            } else {
+                @SuppressWarnings("deprecation")
+                android.net.NetworkInfo info = cm.getActiveNetworkInfo();
+                return info != null && info.isConnected() && info.getType() == ConnectivityManager.TYPE_WIFI;
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -117,6 +139,17 @@ public class MainActivity extends FlutterActivity {
                     break;
                 default:
                     result.notImplemented();
+            }
+        });
+
+        new MethodChannel(
+                flutterEngine.getDartExecutor().getBinaryMessenger(),
+                "com.fgtracker/network_type"
+        ).setMethodCallHandler((call, result) -> {
+            if ("isOnWifi".equals(call.method)) {
+                result.success(isOnWifiNetwork());
+            } else {
+                result.notImplemented();
             }
         });
 
@@ -191,6 +224,17 @@ public class MainActivity extends FlutterActivity {
                     break;
                 default:
                     result.notImplemented();
+            }
+        });
+
+        new MethodChannel(
+                flutterEngine.getDartExecutor().getBinaryMessenger(),
+                "com.fgtracker/network_type"
+        ).setMethodCallHandler((call, result) -> {
+            if ("isOnWifi".equals(call.method)) {
+                result.success(isOnWifiNetwork());
+            } else {
+                result.notImplemented();
             }
         });
     }
