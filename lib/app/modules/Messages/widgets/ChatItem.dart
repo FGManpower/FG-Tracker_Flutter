@@ -1,5 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/media_url.dart';
@@ -17,6 +22,8 @@ import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/status_model.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/GroupChatController.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/bulk_media_upload_overlay.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:flutter/material.dart';
@@ -87,6 +94,61 @@ Color senderNameColor(Object? senderId) {
 /// WhatsApp-style single photo: shown in its own shape (portrait taller,
 /// landscape wider) instead of a fixed 220×200 box. Very tall / very wide
 /// photos are clamped and cropped like WhatsApp. The shape is read once per
+bool _isLocalMediaFile(String path) {
+  final trimmed = path.trim();
+  if (trimmed.isEmpty) return false;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return false;
+  }
+  final normalized =
+      trimmed.startsWith('file://') ? trimmed.substring(7) : trimmed;
+  return normalized.startsWith('/') && File(normalized).existsSync();
+}
+
+Widget _buildLocalVideoThumbTile({
+  required Uint8List? thumbBytes,
+  required String duration,
+}) {
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      if (thumbBytes != null)
+        Image.memory(thumbBytes, fit: BoxFit.cover)
+      else
+        Container(color: Colors.black87),
+      Container(
+        color: Colors.black.withValues(alpha: 0.25),
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.play_circle_fill,
+          color: Colors.white.withValues(alpha: 0.88),
+          size: 36.sp,
+        ),
+      ),
+      if (duration.isNotEmpty && duration != '--:--')
+        Positioned(
+          left: 6.w,
+          bottom: 6.h,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+            decoration: BoxDecoration(
+              color: Colors.black54,
+              borderRadius: BorderRadius.circular(6.r),
+            ),
+            child: Text(
+              duration,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
 /// URL and remembered, so scrolling back never makes the list jump.
 class ChatImageAspectBox extends StatefulWidget {
   final String imageUrl;
@@ -147,8 +209,10 @@ class _ChatImageAspectBoxState extends State<ChatImageAspectBox> {
       },
       onError: (_, __) => _stop(),
     );
-    _stream = CachedNetworkImageProvider(url, maxWidth: 600)
-        .resolve(ImageConfiguration.empty)
+    final ImageProvider provider = _isLocalMediaFile(url)
+        ? FileImage(File(url.startsWith('file://') ? url.substring(7) : url))
+        : CachedNetworkImageProvider(url, maxWidth: 600);
+    _stream = provider.resolve(ImageConfiguration.empty)
       ..addListener(_listener!);
   }
 
@@ -1205,6 +1269,7 @@ class ChatBubble extends StatelessWidget {
       String getMediaUrl(String path) {
         final value = path.trim();
         if (value.isEmpty) return "";
+        if (_isLocalMediaFile(value)) return value;
         if (value.startsWith("http://") || value.startsWith("https://")) {
           return value;
         }
@@ -1217,6 +1282,13 @@ class ChatBubble extends StatelessWidget {
             images: imageList,
             videos: videos,
             initialIndex: index,
+            senderName: isSentByMe
+                ? 'You'
+                : (message.senderName?.toString() ?? ''),
+            timestamp: message.timestamp?.toString(),
+            caption: _resolveAttachmentCaption(message),
+            message: message,
+            sourceType: message.groupId != null ? 'group' : 'private',
           ),
         );
       }
@@ -1226,33 +1298,44 @@ class ChatBubble extends StatelessWidget {
         double width,
         double height,
       ) {
+        final rawPath = imageList[index];
+        final isLocal = _isLocalMediaFile(rawPath);
         return GestureDetector(
-          onTap: () => openGallery(index),
+          onTap: isLocal ? null : () => openGallery(index),
           child: SizedBox(
             width: width,
             height: height,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CachedNetworkImage(
-                  imageUrl: getMediaUrl(imageList[index]),
-                  fit: BoxFit.cover,
-                  memCacheWidth: 600,
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey.shade200,
-                    alignment: Alignment.center,
-                    child: SizedBox(
-                      width: 24.w,
-                      height: 24.w,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: _purple,
+                if (isLocal)
+                  Image.file(
+                    File(rawPath.startsWith('file://')
+                        ? rawPath.substring(7)
+                        : rawPath),
+                    fit: BoxFit.cover,
+                    cacheWidth: 600,
+                  )
+                else
+                  CachedNetworkImage(
+                    imageUrl: getMediaUrl(rawPath),
+                    fit: BoxFit.cover,
+                    memCacheWidth: 600,
+                    placeholder: (context, url) => Container(
+                      color: Colors.grey.shade200,
+                      alignment: Alignment.center,
+                      child: SizedBox(
+                        width: 24.w,
+                        height: 24.w,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _purple,
+                        ),
                       ),
                     ),
+                    errorWidget: (context, url, error) =>
+                        ChatImageErrorTile(url: url),
                   ),
-                  errorWidget: (context, url, error) =>
-                      ChatImageErrorTile(url: url),
-                ),
                 if (index == 3 && imageList.length > 4)
                   Container(
                     color: Colors.black54,
@@ -1273,11 +1356,24 @@ class ChatBubble extends StatelessWidget {
       }
 
       Widget buildVideoTile(MessageVideo video, int videoIndex) {
-        final videoUrl = getMediaUrl(video.videoUrl ?? "");
-        final thumbnailUrl = getMediaUrl(video.thumbnail ?? "");
+        final rawVideoPath = video.videoUrl ?? "";
         final duration = (video.duration ?? "").trim().isNotEmpty
             ? video.duration!
             : "--:--";
+        if (_isLocalMediaFile(rawVideoPath)) {
+          final uploadState =
+              MediaUploadTracker.instance.stateFor(message.clientMessageId);
+          final thumbBytes = uploadState != null &&
+                  videoIndex < uploadState.localVideoThumbnails.length
+              ? uploadState.localVideoThumbnails[videoIndex]
+              : null;
+          return _buildLocalVideoThumbTile(
+            thumbBytes: thumbBytes,
+            duration: duration,
+          );
+        }
+        final videoUrl = getMediaUrl(rawVideoPath);
+        final thumbnailUrl = getMediaUrl(video.thumbnail ?? "");
 
         return VideoThumbnailWidget(
           videoUrl: videoUrl,
@@ -1304,69 +1400,75 @@ class ChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (mediaCount == 1)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                // One photo: its own shape, like WhatsApp (F-1.2.6).
-                child: imageList.isNotEmpty
-                    ? ChatImageAspectBox(
-                        imageUrl: getMediaUrl(imageList.first),
-                        width: 220.w,
-                        builder: (h) => buildImageTile(0, 220.w, h),
-                      )
-                    : SizedBox(
-                        width: 220.w,
-                        height: 200.h,
-                        child: buildVideoTile(videos.first, 0),
-                      ),
+              BulkMediaUploadOverlay(
+                clientMessageId: message.clientMessageId,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  // One photo: its own shape, like WhatsApp (F-1.2.6).
+                  child: imageList.isNotEmpty
+                      ? ChatImageAspectBox(
+                          imageUrl: getMediaUrl(imageList.first),
+                          width: 220.w,
+                          builder: (h) => buildImageTile(0, 220.w, h),
+                        )
+                      : SizedBox(
+                          width: 220.w,
+                          height: 200.h,
+                          child: buildVideoTile(videos.first, 0),
+                        ),
+                ),
               )
             else
-              Builder(
-                builder: (context) {
-                  final totalMedia = imageList.length + videos.length;
-                  final visibleCount = totalMedia > 4 ? 4 : totalMedia;
+              BulkMediaUploadOverlay(
+                clientMessageId: message.clientMessageId,
+                child: Builder(
+                  builder: (context) {
+                    final totalMedia = imageList.length + videos.length;
+                    final visibleCount = totalMedia > 4 ? 4 : totalMedia;
 
-                  return Wrap(
-                    spacing: 4.w,
-                    runSpacing: 4.w,
-                    children: List.generate(visibleCount, (index) {
-                      final isVideo = index >= imageList.length;
-                      final remainingCount = totalMedia - 4;
+                    return Wrap(
+                      spacing: 4.w,
+                      runSpacing: 4.w,
+                      children: List.generate(visibleCount, (index) {
+                        final isVideo = index >= imageList.length;
+                        final remainingCount = totalMedia - 4;
 
-                      return SizedBox(
-                        width: 108.w,
-                        height: 108.w,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8.r),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (isVideo)
-                                buildVideoTile(
-                                  videos[index - imageList.length],
-                                  index - imageList.length,
-                                )
-                              else
-                                buildImageTile(index, 108.w, 108.w),
-                              if (index == 3 && remainingCount > 0)
-                                Container(
-                                  color: Colors.black54,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    "+$remainingCount",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 26.sp,
-                                      fontWeight: FontWeight.bold,
+                        return SizedBox(
+                          width: 108.w,
+                          height: 108.w,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8.r),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (isVideo)
+                                  buildVideoTile(
+                                    videos[index - imageList.length],
+                                    index - imageList.length,
+                                  )
+                                else
+                                  buildImageTile(index, 108.w, 108.w),
+                                if (index == 3 && remainingCount > 0)
+                                  Container(
+                                    color: Colors.black54,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      "+$remainingCount",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 26.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    }),
-                  );
-                },
+                        );
+                      }),
+                    );
+                  },
+                ),
               ),
             if (caption.isNotEmpty) ...[
               SizedBox(height: 8.h),
@@ -1430,21 +1532,43 @@ class ChatBubble extends StatelessWidget {
       final videoUrl = _buildMediaUrl(videoPath);
       final thumbnailUrl = _buildMediaUrl(rawThumbnailPath);
 
+      final uploadState =
+          MediaUploadTracker.instance.stateFor(message.clientMessageId);
+      final localThumb = uploadState != null &&
+              uploadState.localVideoThumbnails.isNotEmpty
+          ? uploadState.localVideoThumbnails.first
+          : null;
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          VideoThumbnailWidget(
-            videoUrl: videoUrl,
-            thumbnail: thumbnailUrl,
-            duration: duration,
-            onTap: () {
-              Get.toNamed(
-                Routes.videoPlayerScreen,
-                arguments: {
-                  "videoUrl": videoUrl,
-                },
-              );
-            },
+          BulkMediaUploadOverlay(
+            clientMessageId: message.clientMessageId,
+            child: _isLocalMediaFile(videoPath)
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: SizedBox(
+                      width: 220.w,
+                      height: 180.h,
+                      child: _buildLocalVideoThumbTile(
+                        thumbBytes: localThumb,
+                        duration: duration,
+                      ),
+                    ),
+                  )
+                : VideoThumbnailWidget(
+                    videoUrl: videoUrl,
+                    thumbnail: thumbnailUrl,
+                    duration: duration,
+                    onTap: () {
+                      Get.toNamed(
+                        Routes.videoPlayerScreen,
+                        arguments: {
+                          "videoUrl": videoUrl,
+                        },
+                      );
+                    },
+                  ),
           ),
           if (_resolveAttachmentCaption(message).isNotEmpty)
             Padding(
@@ -3038,6 +3162,7 @@ class GroupChatBubble extends StatelessWidget {
       String getMediaUrl(String path) {
         final value = path.trim();
         if (value.isEmpty) return "";
+        if (_isLocalMediaFile(value)) return value;
         if (value.startsWith("http://") || value.startsWith("https://")) {
           return value;
         }
@@ -3050,6 +3175,13 @@ class GroupChatBubble extends StatelessWidget {
             images: imageList,
             videos: videos,
             initialIndex: index,
+            senderName: isSentByMe
+                ? 'You'
+                : (message.senderName?.toString() ?? ''),
+            timestamp: message.timestamp?.toString(),
+            caption: _resolveAttachmentCaption(message),
+            message: message,
+            sourceType: message.groupId != null ? 'group' : 'private',
           ),
         );
       }
@@ -3059,33 +3191,44 @@ class GroupChatBubble extends StatelessWidget {
         double width,
         double height,
       ) {
+        final rawPath = imageList[index];
+        final isLocal = _isLocalMediaFile(rawPath);
         return GestureDetector(
-          onTap: () => openGallery(index),
+          onTap: isLocal ? null : () => openGallery(index),
           child: SizedBox(
             width: width,
             height: height,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CachedNetworkImage(
-                  imageUrl: getMediaUrl(imageList[index]),
-                  fit: BoxFit.cover,
-                  memCacheWidth: 600,
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey.shade200,
-                    alignment: Alignment.center,
-                    child: SizedBox(
-                      width: 24.w,
-                      height: 24.w,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: _purple,
+                if (isLocal)
+                  Image.file(
+                    File(rawPath.startsWith('file://')
+                        ? rawPath.substring(7)
+                        : rawPath),
+                    fit: BoxFit.cover,
+                    cacheWidth: 600,
+                  )
+                else
+                  CachedNetworkImage(
+                    imageUrl: getMediaUrl(rawPath),
+                    fit: BoxFit.cover,
+                    memCacheWidth: 600,
+                    placeholder: (context, url) => Container(
+                      color: Colors.grey.shade200,
+                      alignment: Alignment.center,
+                      child: SizedBox(
+                        width: 24.w,
+                        height: 24.w,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _purple,
+                        ),
                       ),
                     ),
+                    errorWidget: (context, url, error) =>
+                        ChatImageErrorTile(url: url),
                   ),
-                  errorWidget: (context, url, error) =>
-                      ChatImageErrorTile(url: url),
-                ),
                 if (index == 3 && imageList.length > 4)
                   Container(
                     color: Colors.black54,
@@ -3106,11 +3249,24 @@ class GroupChatBubble extends StatelessWidget {
       }
 
       Widget buildVideoTile(MessageVideo video, int videoIndex) {
-        final videoUrl = getMediaUrl(video.videoUrl ?? "");
-        final thumbnailUrl = getMediaUrl(video.thumbnail ?? "");
+        final rawVideoPath = video.videoUrl ?? "";
         final duration = (video.duration ?? "").trim().isNotEmpty
             ? video.duration!
             : "--:--";
+        if (_isLocalMediaFile(rawVideoPath)) {
+          final uploadState =
+              MediaUploadTracker.instance.stateFor(message.clientMessageId);
+          final thumbBytes = uploadState != null &&
+                  videoIndex < uploadState.localVideoThumbnails.length
+              ? uploadState.localVideoThumbnails[videoIndex]
+              : null;
+          return _buildLocalVideoThumbTile(
+            thumbBytes: thumbBytes,
+            duration: duration,
+          );
+        }
+        final videoUrl = getMediaUrl(rawVideoPath);
+        final thumbnailUrl = getMediaUrl(video.thumbnail ?? "");
 
         return VideoThumbnailWidget(
           videoUrl: videoUrl,
@@ -3138,96 +3294,105 @@ class GroupChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (!hasMixedMedia && totalImages == 1)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                // One photo: its own shape, like WhatsApp (F-1.2.6).
-                child: ChatImageAspectBox(
-                  imageUrl: getMediaUrl(imageList.first),
-                  width: 220.w,
-                  builder: (h) => buildImageTile(0, 220.w, h),
+              BulkMediaUploadOverlay(
+                clientMessageId: message.clientMessageId,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  // One photo: its own shape, like WhatsApp (F-1.2.6).
+                  child: ChatImageAspectBox(
+                    imageUrl: getMediaUrl(imageList.first),
+                    width: 220.w,
+                    builder: (h) => buildImageTile(0, 220.w, h),
+                  ),
                 ),
               )
             else if (!hasMixedMedia && totalImages > 1)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                child: SizedBox(
-                  width: 220.w,
-                  child: Wrap(
-                    spacing: 3.w,
-                    runSpacing: 3.w,
-                    children: List.generate(
-                      visibleImages,
-                      (index) {
-                        final tileSize = totalImages == 2
-                            ? 108.w
-                            : totalImages == 3 && index == 0
-                                ? 220.w
-                                : 108.w;
+              BulkMediaUploadOverlay(
+                clientMessageId: message.clientMessageId,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: SizedBox(
+                    width: 220.w,
+                    child: Wrap(
+                      spacing: 3.w,
+                      runSpacing: 3.w,
+                      children: List.generate(
+                        visibleImages,
+                        (index) {
+                          final tileSize = totalImages == 2
+                              ? 108.w
+                              : totalImages == 3 && index == 0
+                                  ? 220.w
+                                  : 108.w;
 
-                        final tileHeight =
-                            totalImages == 3 && index == 0 ? 130.h : 108.h;
+                          final tileHeight =
+                              totalImages == 3 && index == 0 ? 130.h : 108.h;
 
-                        return buildImageTile(
-                          index,
-                          tileSize,
-                          tileHeight,
-                        );
-                      },
+                          return buildImageTile(
+                            index,
+                            tileSize,
+                            tileHeight,
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               )
             else
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                child: SizedBox(
-                  width: 220.w,
-                  child: Wrap(
-                    spacing: 3.w,
-                    runSpacing: 3.w,
-                    children: List.generate(
-                      (imageList.length + videos.length).clamp(0, 4),
-                      (index) {
-                        final isVideo = index >= imageList.length;
-                        final totalMedia = imageList.length + videos.length;
+              BulkMediaUploadOverlay(
+                clientMessageId: message.clientMessageId,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: SizedBox(
+                    width: 220.w,
+                    child: Wrap(
+                      spacing: 3.w,
+                      runSpacing: 3.w,
+                      children: List.generate(
+                        (imageList.length + videos.length).clamp(0, 4),
+                        (index) {
+                          final isVideo = index >= imageList.length;
+                          final totalMedia = imageList.length + videos.length;
 
-                        return SizedBox(
-                          width: 108.w,
-                          height: 108.w,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8.r),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                if (isVideo)
-                                  buildVideoTile(
-                                    videos[index - imageList.length],
-                                    index - imageList.length,
-                                  )
-                                else
-                                  buildImageTile(
-                                    index,
-                                    108.w,
-                                    108.w,
-                                  ),
-                                if (index == 3 && totalMedia > 4)
-                                  Container(
-                                    color: Colors.black54,
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      "+${totalMedia - 4}",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 26.sp,
-                                        fontWeight: FontWeight.bold,
+                          return SizedBox(
+                            width: 108.w,
+                            height: 108.w,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8.r),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  if (isVideo)
+                                    buildVideoTile(
+                                      videos[index - imageList.length],
+                                      index - imageList.length,
+                                    )
+                                  else
+                                    buildImageTile(
+                                      index,
+                                      108.w,
+                                      108.w,
+                                    ),
+                                  if (index == 3 && totalMedia > 4)
+                                    Container(
+                                      color: Colors.black54,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        "+${totalMedia - 4}",
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 26.sp,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -3301,21 +3466,43 @@ class GroupChatBubble extends StatelessWidget {
           ? thumbnailPath
           : "${ConstRes.aImageBaseUrl}$thumbnailPath";
 
+      final uploadState =
+          MediaUploadTracker.instance.stateFor(message.clientMessageId);
+      final localThumb = uploadState != null &&
+              uploadState.localVideoThumbnails.isNotEmpty
+          ? uploadState.localVideoThumbnails.first
+          : null;
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          VideoThumbnailWidget(
-            videoUrl: videoUrl,
-            thumbnail: thumbnailUrl,
-            duration: duration,
-            onTap: () {
-              Get.toNamed(
-                Routes.videoPlayerScreen,
-                arguments: {
-                  "videoUrl": videoUrl,
-                },
-              );
-            },
+          BulkMediaUploadOverlay(
+            clientMessageId: message.clientMessageId,
+            child: _isLocalMediaFile(videoPath)
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: SizedBox(
+                      width: 220.w,
+                      height: 180.h,
+                      child: _buildLocalVideoThumbTile(
+                        thumbBytes: localThumb,
+                        duration: duration,
+                      ),
+                    ),
+                  )
+                : VideoThumbnailWidget(
+                    videoUrl: videoUrl,
+                    thumbnail: thumbnailUrl,
+                    duration: duration,
+                    onTap: () {
+                      Get.toNamed(
+                        Routes.videoPlayerScreen,
+                        arguments: {
+                          "videoUrl": videoUrl,
+                        },
+                      );
+                    },
+                  ),
           ),
           if (_resolveAttachmentCaption(message).isNotEmpty)
             Padding(
@@ -3794,12 +3981,22 @@ class GroupImageGallery extends StatefulWidget {
   final List<String> images;
   final List<MessageVideo> videos;
   final int initialIndex;
+  final String? senderName;
+  final String? timestamp;
+  final String? caption;
+  final MessageData? message;
+  final String? sourceType;
 
   const GroupImageGallery({
     super.key,
     this.images = const [],
     this.videos = const [],
     this.initialIndex = 0,
+    this.senderName,
+    this.timestamp,
+    this.caption,
+    this.message,
+    this.sourceType,
   });
 
   @override
@@ -3813,6 +4010,8 @@ class _GroupImageGalleryState extends State<GroupImageGallery> {
   late final List<GroupGalleryMedia> _media;
   bool _isOverlayVisible = true;
   bool _isZoomed = false;
+  bool _isSaving = false;
+  bool _isSharing = false;
 
   @override
   void initState() {
@@ -3887,6 +4086,460 @@ class _GroupImageGalleryState extends State<GroupImageGallery> {
       arguments: {
         'videoUrl': media.url,
       },
+    );
+  }
+
+  Future<String?> _downloadToTemp(GroupGalleryMedia media) async {
+    final dir = await getTemporaryDirectory();
+    final ext = media.isVideo ? 'mp4' : 'jpg';
+    final filePath =
+        '${dir.path}/fg_media_${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await Dio().download(media.url, filePath);
+    return filePath;
+  }
+
+  Future<bool> _ensureGalleryPermission() async {
+    try {
+      final hasAccess = await Gal.hasAccess(toAlbum: false);
+      if (hasAccess) return true;
+      final granted = await Gal.requestAccess(toAlbum: false);
+      return granted;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _saveCurrentMedia() async {
+    if (_isSaving || _media.isEmpty) return;
+    setState(() => _isSaving = true);
+    String? tempPath;
+    try {
+      final allowed = await _ensureGalleryPermission();
+      if (!allowed) {
+        Utils().fluttertoast('Gallery permission is required to save media');
+        return;
+      }
+      final media = _media[_currentIndex];
+      tempPath = await _downloadToTemp(media);
+      if (tempPath != null) {
+        if (media.isVideo) {
+          await Gal.putVideo(tempPath);
+        } else {
+          await Gal.putImage(tempPath);
+        }
+        Utils().fluttertoast('Saved to gallery');
+      }
+    } catch (_) {
+      Utils().fluttertoast('Could not save media');
+    } finally {
+      if (tempPath != null) {
+        try {
+          final f = File(tempPath);
+          if (await f.exists()) await f.delete();
+        } catch (_) {}
+      }
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _saveAllMedia() async {
+    if (_isSaving || _media.isEmpty) return;
+    setState(() => _isSaving = true);
+    int savedCount = 0;
+    try {
+      final allowed = await _ensureGalleryPermission();
+      if (!allowed) {
+        Utils().fluttertoast('Gallery permission is required to save media');
+        return;
+      }
+      for (final media in _media) {
+        String? tempPath;
+        try {
+          tempPath = await _downloadToTemp(media);
+          if (tempPath != null) {
+            if (media.isVideo) {
+              await Gal.putVideo(tempPath);
+            } else {
+              await Gal.putImage(tempPath);
+            }
+            savedCount++;
+          }
+        } catch (_) {
+        } finally {
+          if (tempPath != null) {
+            try {
+              final f = File(tempPath);
+              if (await f.exists()) await f.delete();
+            } catch (_) {}
+          }
+        }
+      }
+      Utils().fluttertoast(
+        savedCount > 0
+            ? 'Saved $savedCount of ${_media.length} to gallery'
+            : 'Could not save media',
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _shareCurrentMedia() async {
+    if (_isSharing || _media.isEmpty) return;
+    setState(() => _isSharing = true);
+    try {
+      final media = _media[_currentIndex];
+      final path = await _downloadToTemp(media);
+      if (path != null) {
+        final box = mounted ? context.findRenderObject() as RenderBox? : null;
+        final origin = (box != null && box.hasSize)
+            ? box.localToGlobal(Offset.zero) & box.size
+            : const Rect.fromLTWH(0, 0, 100, 100);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(path)],
+            text: (widget.caption ?? '').trim().isNotEmpty
+                ? widget.caption!.trim()
+                : null,
+            sharePositionOrigin: origin,
+          ),
+        );
+      }
+    } catch (_) {
+      Utils().fluttertoast('Could not share media');
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
+  void _forwardMessage() {
+    final msg = widget.message;
+    if (msg == null) return;
+    Get.toNamed(
+      Routes.forwardMessageScreen,
+      arguments: {
+        'message': msg,
+        'sourceType': widget.sourceType ?? 'private',
+      },
+    );
+  }
+
+  void _showAllMediaGrid() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.6,
+          minChildSize: 0.35,
+          maxChildSize: 0.9,
+          builder: (_, scrollController) {
+            return Column(
+              children: [
+                SizedBox(height: 10.h),
+                Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 10.h),
+                  child: Row(
+                    children: [
+                      Text(
+                        'All Media (${_media.length})',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          _saveAllMedia();
+                        },
+                        icon: Icon(
+                          Icons.download_rounded,
+                          color: Colors.white,
+                          size: 18.sp,
+                        ),
+                        label: Text(
+                          'Save All',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    controller: scrollController,
+                    padding: EdgeInsets.all(10.w),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 6.w,
+                      mainAxisSpacing: 6.w,
+                    ),
+                    itemCount: _media.length,
+                    itemBuilder: (_, idx) {
+                      final m = _media[idx];
+                      final thumbUrl =
+                          m.isVideo ? (m.thumbnail ?? m.url) : m.url;
+                      final active = idx == _currentIndex;
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          _pageController.jumpToPage(idx);
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8.r),
+                            border: active
+                                ? Border.all(color: Colors.white, width: 2.2)
+                                : null,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(7.r),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                CachedNetworkImage(
+                                  imageUrl: thumbUrl,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 300,
+                                  placeholder: (_, __) =>
+                                      Container(color: Colors.grey.shade900),
+                                  errorWidget: (_, __, ___) => Container(
+                                    color: Colors.grey.shade900,
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: Colors.white38,
+                                    ),
+                                  ),
+                                ),
+                                if (m.isVideo)
+                                  Center(
+                                    child: Icon(
+                                      Icons.play_circle_fill_rounded,
+                                      color: Colors.white,
+                                      size: 28.sp,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showMediaInfo() {
+    final media = _media[_currentIndex];
+    final sender = (widget.senderName ?? '').trim().isNotEmpty
+        ? widget.senderName!.trim()
+        : 'Shared media';
+    final cap = (widget.caption ?? '').trim();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1C1C1E),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 18.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Text(
+                  'Media Info',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                _infoRow('From', sender),
+                _infoRow('Type', media.isVideo ? 'Video' : 'Photo'),
+                _infoRow('Item', '${_currentIndex + 1} of ${_media.length}'),
+                if ((media.duration ?? '').isNotEmpty)
+                  _infoRow('Duration', media.duration!),
+                if (cap.isNotEmpty) _infoRow('Caption', cap),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 82.w,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Colors.white60,
+                fontSize: 12.5.sp,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMoreOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1C1C1E),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36.w,
+                  height: 4.h,
+                  margin: EdgeInsets.only(bottom: 8.h),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                _sheetOption(
+                  icon: Icons.download_rounded,
+                  label: 'Save to gallery',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _saveCurrentMedia();
+                  },
+                ),
+                if (_media.length > 1)
+                  _sheetOption(
+                    icon: Icons.collections_outlined,
+                    label: 'Save all (${_media.length})',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _saveAllMedia();
+                    },
+                  ),
+                _sheetOption(
+                  icon: Icons.share_outlined,
+                  label: 'Share',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _shareCurrentMedia();
+                  },
+                ),
+                if (widget.message != null)
+                  _sheetOption(
+                    icon: Icons.forward_rounded,
+                    label: 'Forward',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _forwardMessage();
+                    },
+                  ),
+                if (_media.length > 1)
+                  _sheetOption(
+                    icon: Icons.grid_view_rounded,
+                    label: 'View all media',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _showAllMediaGrid();
+                    },
+                  ),
+                _sheetOption(
+                  icon: Icons.info_outline_rounded,
+                  label: 'Media info',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _showMediaInfo();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sheetOption({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: Colors.white, size: 22.sp),
+      title: Text(
+        label,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 
@@ -4051,132 +4704,238 @@ class _GroupImageGalleryState extends State<GroupImageGallery> {
             top: 0,
             left: 0,
             right: 0,
-            child: AnimatedOpacity(
-              opacity: _isOverlayVisible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 200),
-              child: Container(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.of(context).padding.top + 4.h,
-                  bottom: 8.h,
-                  left: 8.w,
-                  right: 16.w,
-                ),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.black87, Colors.transparent],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    AppBackButton(onTap: () => Navigator.of(context).pop()),
-                    SizedBox(width: 8.w),
-                    Text(
-                      context.l10n.chat_galleryCounter(
-                          _currentIndex + 1, _media.length),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // WhatsApp Style Bottom Thumbnail Strip
-          if (_media.length > 1)
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
+            child: IgnorePointer(
+              ignoring: !_isOverlayVisible,
               child: AnimatedOpacity(
                 opacity: _isOverlayVisible ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 200),
                 child: Container(
                   padding: EdgeInsets.only(
-                    top: 10.h,
-                    bottom: MediaQuery.of(context).padding.bottom + 10.h,
+                    top: MediaQuery.of(context).padding.top + 4.h,
+                    bottom: 10.h,
+                    left: 8.w,
+                    right: 8.w,
                   ),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Colors.transparent, Colors.black87],
+                      colors: [Colors.black87, Colors.transparent],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
                   ),
-                  child: SizedBox(
-                    height: 52.h,
-                    child: ListView.separated(
-                      controller: _thumbnailScrollController,
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      itemCount: _media.length,
-                      separatorBuilder: (_, __) => SizedBox(width: 8.w),
-                      itemBuilder: (context, i) {
-                        final isSelected = i == _currentIndex;
-                        final m = _media[i];
-                        final thumbUrl =
-                            m.isVideo ? (m.thumbnail ?? m.url) : m.url;
-
-                        return GestureDetector(
-                          onTap: () {
-                            _pageController.animateToPage(
-                              i,
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeInOut,
-                            );
-                          },
-                          child: Container(
-                            width: 48.w,
-                            height: 48.h,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8.r),
-                              border: Border.all(
-                                color: isSelected
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                width: 2.2,
+                  child: Row(
+                    children: [
+                      AppBackButton(onTap: () => Navigator.of(context).pop()),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              (widget.senderName ?? '').trim().isNotEmpty
+                                  ? widget.senderName!.trim()
+                                  : context.l10n.chat_galleryCounter(
+                                      _currentIndex + 1, _media.length),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15.5.sp,
+                                fontWeight: FontWeight.w600,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(6.r),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  CachedNetworkImage(
-                                    imageUrl: thumbUrl,
-                                    fit: BoxFit.cover,
-                                    memCacheWidth: 150,
-                                    placeholder: (_, __) => Container(
-                                      color: Colors.grey.shade900,
+                            if ((widget.senderName ?? '').trim().isNotEmpty)
+                              Text(
+                                context.l10n.chat_galleryCounter(
+                                    _currentIndex + 1, _media.length),
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11.5.sp,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (widget.message != null)
+                        IconButton(
+                          tooltip: 'Forward',
+                          onPressed: _forwardMessage,
+                          icon: Icon(
+                            Icons.forward_rounded,
+                            color: Colors.white,
+                            size: 22.sp,
+                          ),
+                        ),
+                      IconButton(
+                        tooltip: 'Share',
+                        onPressed: _isSharing ? null : _shareCurrentMedia,
+                        icon: _isSharing
+                            ? SizedBox(
+                                width: 18.w,
+                                height: 18.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                Icons.share_outlined,
+                                color: Colors.white,
+                                size: 21.sp,
+                              ),
+                      ),
+                      IconButton(
+                        tooltip: 'Save',
+                        onPressed: _isSaving ? null : _saveCurrentMedia,
+                        icon: _isSaving
+                            ? SizedBox(
+                                width: 18.w,
+                                height: 18.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                Icons.download_rounded,
+                                color: Colors.white,
+                                size: 22.sp,
+                              ),
+                      ),
+                      IconButton(
+                        tooltip: 'More',
+                        onPressed: _showMoreOptions,
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          color: Colors.white,
+                          size: 22.sp,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // WhatsApp Style Bottom Caption + Thumbnail Strip
+          if (_media.length > 1 || (widget.caption ?? '').trim().isNotEmpty)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: !_isOverlayVisible,
+                child: AnimatedOpacity(
+                  opacity: _isOverlayVisible ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Container(
+                    padding: EdgeInsets.only(
+                      top: 14.h,
+                      bottom: MediaQuery.of(context).padding.bottom + 10.h,
+                    ),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.transparent, Colors.black87],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if ((widget.caption ?? '').trim().isNotEmpty)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
+                            child: Text(
+                              widget.caption!.trim(),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5.sp,
+                                height: 1.35,
+                              ),
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        if (_media.length > 1)
+                          SizedBox(
+                            height: 52.h,
+                            child: ListView.separated(
+                              controller: _thumbnailScrollController,
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+                              itemCount: _media.length,
+                              separatorBuilder: (_, __) =>
+                                  SizedBox(width: 8.w),
+                              itemBuilder: (context, i) {
+                                final isSelected = i == _currentIndex;
+                                final m = _media[i];
+                                final thumbUrl =
+                                    m.isVideo ? (m.thumbnail ?? m.url) : m.url;
+
+                                return GestureDetector(
+                                  onTap: () {
+                                    _pageController.animateToPage(
+                                      i,
+                                      duration:
+                                          const Duration(milliseconds: 240),
+                                      curve: Curves.easeInOut,
+                                    );
+                                  },
+                                  child: Container(
+                                    width: 48.w,
+                                    height: 48.h,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? Colors.white
+                                            : Colors.transparent,
+                                        width: 2.2,
+                                      ),
                                     ),
-                                    errorWidget: (_, __, ___) => Container(
-                                      color: Colors.grey.shade900,
-                                      child: const Icon(
-                                        Icons.image,
-                                        color: Colors.white24,
-                                        size: 16,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(6.r),
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          CachedNetworkImage(
+                                            imageUrl: thumbUrl,
+                                            fit: BoxFit.cover,
+                                            memCacheWidth: 150,
+                                            placeholder: (_, __) => Container(
+                                              color: Colors.grey.shade900,
+                                            ),
+                                            errorWidget: (_, __, ___) =>
+                                                Container(
+                                              color: Colors.grey.shade900,
+                                              child: const Icon(
+                                                Icons.image,
+                                                color: Colors.white24,
+                                                size: 16,
+                                              ),
+                                            ),
+                                          ),
+                                          if (m.isVideo)
+                                            Center(
+                                              child: Icon(
+                                                Icons.play_circle_fill_rounded,
+                                                color: Colors.white,
+                                                size: 20.sp,
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                  if (m.isVideo)
-                                    Center(
-                                      child: Icon(
-                                        Icons.play_circle_fill_rounded,
-                                        color: Colors.white,
-                                        size: 20.sp,
-                                      ),
-                                    ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           ),
-                        );
-                      },
+                      ],
                     ),
                   ),
                 ),

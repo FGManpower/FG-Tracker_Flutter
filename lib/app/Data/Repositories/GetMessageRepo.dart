@@ -98,8 +98,9 @@ class MessageRepo {
   }
 
   static Future<ChatImageUploadResponse> uploadChatImage(
-      File imageFile,
-      ) async {
+    File imageFile, {
+    ProgressCallback? onSendProgress,
+  }) async {
     FormData data = FormData.fromMap({
       "chatImage": await MultipartFile.fromFile(
         imageFile.path,
@@ -112,6 +113,7 @@ class MessageRepo {
       "/uploadChatImage",
       formdata: data,
       type: "formdata",
+      onSendProgress: onSendProgress,
     );
 
     rtUpload("uploadChatImage", response); // TODO(rt-diagnostics)

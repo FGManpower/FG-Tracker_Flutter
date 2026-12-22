@@ -8,6 +8,7 @@ import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:fgtracker/app/Core/util/DateTime_Format.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -1441,216 +1442,26 @@ class GroupMessageController extends GetxController
       final bool hasDocument = documentPath.value.isNotEmpty;
       final bool hasMedia = hasImages || hasVideos || hasDocument;
 
-      final bool shouldSendMixedMedia =
-          (hasImages && hasVideos) || videoPaths.length > 1;
-
-      if (shouldSendMixedMedia) {
+      if (hasImages || hasVideos) {
         final imagesCopy = List<File>.from(imagePaths);
         final videosCopy = List<String>.from(videoPaths);
-        final uploadedImages = <String>[];
-        final uploadedVideos = <Map<String, dynamic>>[];
-        final successfulVideoIndexes = <int>[];
+        final thumbsCopy = List<Uint8List?>.from(videoThumbnails);
+        final durationsCopy = List<String>.from(videoDurations);
 
-        for (final image in imagesCopy) {
-          try {
-            final result = await MessageRepo.uploadChatImage(image);
+        imagePaths.clear();
+        videoPaths.clear();
+        videoThumbnails.clear();
+        videoDurations.clear();
+        textController.clear();
+        messageText.value = "";
 
-            if (result.status == true && result.filename != null) {
-              uploadedImages.add(result.filename!);
-            } else {
-              CommonDialog.errorMessage(
-                appL10n.chat_uploadFileFailed(image.path),
-              );
-            }
-          } catch (e) {
-            log("GROUP IMAGE UPLOAD ERROR => $e");
-            CommonDialog.errorMessage(
-              appL10n.chat_uploadFileFailed(image.path),
-            );
-          }
-        }
-
-        for (int i = 0; i < videosCopy.length; i++) {
-          final path = videosCopy[i];
-          final currentIndex = videoPaths.indexOf(path);
-
-          if (currentIndex == -1) continue;
-
-          uploadingVideoIndexes.add(currentIndex);
-          uploadingVideoIndexes.refresh();
-
-          try {
-            final thumbnailPath = await generateThumbnailFile(path);
-
-            if (thumbnailPath == null) continue;
-
-            final result = await MessageRepo.uploadChatVideo(
-              videoPath: path,
-              thumbnailPath: thumbnailPath,
-              onSendProgress: (sent, total) {
-                if (total > 0) {
-                  videoUploadProgress[currentIndex] = sent / total;
-                  videoUploadProgress.refresh();
-                }
-              },
-            );
-
-            if (result.status == true &&
-                result.videoUrl != null &&
-                result.videoUrl.toString().isNotEmpty) {
-              uploadedVideos.add({
-                "videoUrl": result.videoUrl,
-                "thumbnail": result.thumbnail,
-                "duration": result.duration,
-              });
-
-              successfulVideoIndexes.add(currentIndex);
-            } else {
-              CommonDialog.errorMessage(
-                appL10n.chat_videoUploadFailed,
-              );
-            }
-          } catch (e) {
-            log("GROUP VIDEO UPLOAD ERROR => $e");
-            CommonDialog.errorMessage(
-              appL10n.chat_videoUploadFailed,
-            );
-          } finally {
-            uploadingVideoIndexes.remove(currentIndex);
-            videoUploadProgress.remove(currentIndex);
-          }
-        }
-
-        if (uploadedImages.isNotEmpty || uploadedVideos.isNotEmpty) {
-          final clientMsgId = 'c_${DateTime.now().microsecondsSinceEpoch}';
-          _addOptimisticMessage(
-            clientMessageId: clientMsgId,
-            messageType: "media",
-            content: "",
-            images: uploadedImages,
-            videos: uploadedVideos,
-            caption: text,
-            replyId: replyMessage.value?.id,
-            replyMessage: replyMessage.value?.content,
-            replyType: replyMessage.value?.messageType,
-            replySender: replyMessage.value?.senderName,
-          );
-
-          socketService.sendGroupMessage(
-            groupId: groupId,
-            content: "",
-            messageType: "media",
-            clientMessageId: clientMsgId,
-            images: uploadedImages,
-            videos: uploadedVideos,
-            caption: text,
-            replyId: replyMessage.value?.id,
-            replyMessage: replyMessage.value?.content,
-            replyType: replyMessage.value?.messageType,
-            replySender: replyMessage.value?.senderName,
-          );
-
-          clearReply();
-
-          imagePaths.clear();
-
-          successfulVideoIndexes.sort((a, b) => b.compareTo(a));
-
-          for (final index in successfulVideoIndexes) {
-            if (index < videoPaths.length) {
-              removeVideo(index);
-            }
-          }
-        }
-      } else {
-        if (imagePaths.isNotEmpty) {
-          final imagesCopy = List<File>.from(imagePaths);
-          final uploadedImages = <String>[];
-
-          for (final image in imagesCopy) {
-            try {
-              final result = await MessageRepo.uploadChatImage(image);
-
-              if (result.status == true && result.filename != null) {
-                uploadedImages.add(result.filename!);
-              } else {
-                CommonDialog.errorMessage(
-                  appL10n.chat_uploadFileFailed(image.path),
-                );
-              }
-            } catch (e) {
-              log("GROUP IMAGE UPLOAD ERROR => $e");
-              CommonDialog.errorMessage(
-                appL10n.chat_uploadFileFailed(image.path),
-              );
-            }
-          }
-
-          if (uploadedImages.isNotEmpty) {
-            final clientMsgId = 'c_${DateTime.now().microsecondsSinceEpoch}';
-            _addOptimisticMessage(
-              clientMessageId: clientMsgId,
-              messageType: "image",
-              content: "",
-              images: uploadedImages,
-              caption: text,
-              replyId: replyMessage.value?.id,
-              replyMessage: replyMessage.value?.content,
-              replyType: replyMessage.value?.messageType,
-              replySender: replyMessage.value?.senderName,
-            );
-
-            socketService.sendGroupMessage(
-              groupId: groupId,
-              content: "",
-              messageType: "image",
-              clientMessageId: clientMsgId,
-              images: uploadedImages,
-              caption: text,
-              replyId: replyMessage.value?.id,
-              replyMessage: replyMessage.value?.content,
-              replyType: replyMessage.value?.messageType,
-              replySender: replyMessage.value?.senderName,
-            );
-
-            clearReply();
-            imagePaths.clear();
-          } else {
-            // Every upload failed: keep the images and the caption.
-            keepDraft = true;
-          }
-        }
-
-        if (videoPaths.isNotEmpty) {
-          final videoPath = videoPaths.first;
-          final currentIndex = videoPaths.indexOf(videoPath);
-
-          if (currentIndex != -1) {
-            uploadingVideoIndexes.add(currentIndex);
-            uploadingVideoIndexes.refresh();
-
-            try {
-              final success = await uploadVideoAtIndex(
-                videoPath,
-                text,
-                currentIndex,
-              );
-
-              if (success) {
-                final index = videoPaths.indexOf(videoPath);
-
-                if (index != -1) {
-                  removeVideo(index);
-                }
-
-                clearReply();
-              }
-            } finally {
-              uploadingVideoIndexes.remove(currentIndex);
-              videoUploadProgress.remove(currentIndex);
-            }
-          }
-        }
+        _dispatchPreparedMedia(
+          imagesCopy: imagesCopy,
+          videosCopy: videosCopy,
+          thumbsCopy: thumbsCopy,
+          durationsCopy: durationsCopy,
+          caption: text,
+        );
       }
 
       if (documentPath.value.isNotEmpty) {
@@ -1695,6 +1506,270 @@ class GroupMessageController extends GetxController
     } finally {
       isSending.value = false;
     }
+  }
+
+  /// Sends media directly from the WhatsApp-style preview screen.
+  void sendMediaFromPreview({
+    required List<File> images,
+    required List<String> videos,
+    required List<Uint8List?> videoThumbnails,
+    required List<String> videoDurations,
+    required String caption,
+  }) {
+    if (images.isEmpty && videos.isEmpty) return;
+    if (_blockIfDeactivated()) return;
+    _sendGroupStopTypingNow();
+    _dispatchPreparedMedia(
+      imagesCopy: images,
+      videosCopy: videos,
+      thumbsCopy: videoThumbnails,
+      durationsCopy: videoDurations,
+      caption: caption,
+    );
+  }
+
+  void _dispatchPreparedMedia({
+    required List<File> imagesCopy,
+    required List<String> videosCopy,
+    required List<Uint8List?> thumbsCopy,
+    required List<String> durationsCopy,
+    required String caption,
+  }) {
+    final replySnap = replyMessage.value;
+    clearReply();
+
+    final clientMsgId = 'c_${DateTime.now().microsecondsSinceEpoch}';
+    final isMixedOrMultiVideo =
+        (imagesCopy.isNotEmpty && videosCopy.isNotEmpty) ||
+            videosCopy.length > 1;
+    final optType = isMixedOrMultiVideo
+        ? "media"
+        : (imagesCopy.isNotEmpty ? "image" : "video");
+
+    final optVideos = List<MessageVideo>.generate(
+      videosCopy.length,
+      (i) => MessageVideo(
+        videoUrl: videosCopy[i],
+        duration: i < durationsCopy.length ? durationsCopy[i] : null,
+      ),
+    );
+
+    _addOptimisticMessage(
+      clientMessageId: clientMsgId,
+      messageType: optType,
+      content: optType == "video" && videosCopy.isNotEmpty
+          ? "${videosCopy.first}||||${durationsCopy.isNotEmpty ? durationsCopy.first : ''}"
+          : "",
+      caption: caption,
+      images: imagesCopy.map((f) => f.path).toList(),
+      videos: optVideos.map((v) => v.toJson()).toList(),
+      replyId: replySnap?.id,
+      replyMessage: replySnap?.content,
+      replyType: replySnap?.messageType,
+      replySender: replySnap?.senderName,
+    );
+
+    unawaited(
+      _uploadAndSendGroupBulkMedia(
+        clientMsgId: clientMsgId,
+        imagesCopy: imagesCopy,
+        videosCopy: videosCopy,
+        thumbsCopy: thumbsCopy,
+        caption: caption,
+        replySnap: replySnap,
+      ),
+    );
+  }
+
+  Future<void> _uploadAndSendGroupBulkMedia({
+    required String clientMsgId,
+    required List<File> imagesCopy,
+    required List<String> videosCopy,
+    required List<Uint8List?> thumbsCopy,
+    required String caption,
+    MessageData? replySnap,
+  }) async {
+    final totalFiles = imagesCopy.length + videosCopy.length;
+    if (totalFiles == 0) return;
+
+    void retry() {
+      unawaited(
+        _uploadAndSendGroupBulkMedia(
+          clientMsgId: clientMsgId,
+          imagesCopy: imagesCopy,
+          videosCopy: videosCopy,
+          thumbsCopy: thumbsCopy,
+          caption: caption,
+          replySnap: replySnap,
+        ),
+      );
+    }
+
+    MediaUploadTracker.instance.startUpload(
+      clientMessageId: clientMsgId,
+      totalFiles: totalFiles,
+      localImages: imagesCopy,
+      localVideoPaths: videosCopy,
+      localVideoThumbnails: thumbsCopy,
+      onRetry: retry,
+    );
+
+    final uploadedImages = <String>[];
+    final uploadedVideos = <Map<String, dynamic>>[];
+    int completedCount = 0;
+
+    for (int i = 0; i < imagesCopy.length; i++) {
+      final image = imagesCopy[i];
+      final fileIdx = i + 1;
+      MediaUploadTracker.instance.updateProgress(
+        clientMessageId: clientMsgId,
+        completedFiles: completedCount,
+        currentFileIndex: fileIdx,
+        currentFileProgress: 0.0,
+      );
+      try {
+        final result = await MessageRepo.uploadChatImage(
+          image,
+          onSendProgress: (sent, total) {
+            if (total > 0) {
+              MediaUploadTracker.instance.updateProgress(
+                clientMessageId: clientMsgId,
+                completedFiles: completedCount,
+                currentFileIndex: fileIdx,
+                currentFileProgress: sent / total,
+              );
+            }
+          },
+        );
+        if (result.status == true && result.filename != null) {
+          uploadedImages.add(result.filename!);
+        } else {
+          CommonDialog.errorMessage(appL10n.chat_uploadFileFailed(image.path));
+        }
+      } catch (e) {
+        log("GROUP IMAGE UPLOAD ERROR => $e");
+        CommonDialog.errorMessage(appL10n.chat_uploadFileFailed(image.path));
+      }
+      completedCount++;
+      MediaUploadTracker.instance.updateProgress(
+        clientMessageId: clientMsgId,
+        completedFiles: completedCount,
+        currentFileIndex: fileIdx,
+        currentFileProgress: 1.0,
+      );
+    }
+
+    for (int i = 0; i < videosCopy.length; i++) {
+      final path = videosCopy[i];
+      final fileIdx = imagesCopy.length + i + 1;
+      MediaUploadTracker.instance.updateProgress(
+        clientMessageId: clientMsgId,
+        completedFiles: completedCount,
+        currentFileIndex: fileIdx,
+        currentFileProgress: 0.0,
+      );
+      try {
+        final thumbnailPath = await generateThumbnailFile(path);
+        if (thumbnailPath != null) {
+          final result = await MessageRepo.uploadChatVideo(
+            videoPath: path,
+            thumbnailPath: thumbnailPath,
+            onSendProgress: (sent, total) {
+              if (total > 0) {
+                MediaUploadTracker.instance.updateProgress(
+                  clientMessageId: clientMsgId,
+                  completedFiles: completedCount,
+                  currentFileIndex: fileIdx,
+                  currentFileProgress: sent / total,
+                );
+              }
+            },
+          );
+          if (result.status == true &&
+              result.videoUrl != null &&
+              result.videoUrl.toString().isNotEmpty) {
+            uploadedVideos.add({
+              "videoUrl": result.videoUrl,
+              "thumbnail": result.thumbnail,
+              "duration": result.duration,
+            });
+          } else {
+            CommonDialog.errorMessage(appL10n.chat_videoUploadFailed);
+          }
+        }
+      } catch (e) {
+        log("GROUP VIDEO UPLOAD ERROR => $e");
+        CommonDialog.errorMessage(appL10n.chat_videoUploadFailed);
+      }
+      completedCount++;
+      MediaUploadTracker.instance.updateProgress(
+        clientMessageId: clientMsgId,
+        completedFiles: completedCount,
+        currentFileIndex: fileIdx,
+        currentFileProgress: 1.0,
+      );
+    }
+
+    if (uploadedImages.isEmpty && uploadedVideos.isEmpty) {
+      MediaUploadTracker.instance.markFailed(
+        clientMsgId,
+        errorMessage: 'Upload failed',
+        onRetry: retry,
+      );
+      return;
+    }
+
+    final isMixedOrMultiVideo =
+        (uploadedImages.isNotEmpty && uploadedVideos.isNotEmpty) ||
+            uploadedVideos.length > 1;
+
+    if (isMixedOrMultiVideo) {
+      socketService.sendGroupMessage(
+        groupId: groupId,
+        content: "",
+        messageType: "media",
+        clientMessageId: clientMsgId,
+        images: uploadedImages,
+        videos: uploadedVideos,
+        caption: caption,
+        replyId: replySnap?.id,
+        replyMessage: replySnap?.content,
+        replyType: replySnap?.messageType,
+        replySender: replySnap?.senderName,
+      );
+    } else if (uploadedImages.isNotEmpty) {
+      socketService.sendGroupMessage(
+        groupId: groupId,
+        content: "",
+        messageType: "image",
+        clientMessageId: clientMsgId,
+        images: uploadedImages,
+        caption: caption,
+        replyId: replySnap?.id,
+        replyMessage: replySnap?.content,
+        replyType: replySnap?.messageType,
+        replySender: replySnap?.senderName,
+      );
+    } else if (uploadedVideos.isNotEmpty) {
+      final v = uploadedVideos.first;
+      final vidUrl = v['videoUrl']?.toString() ?? '';
+      final thumb = v['thumbnail']?.toString() ?? '';
+      final dur = v['duration']?.toString() ?? '';
+      socketService.sendGroupMessage(
+        groupId: groupId,
+        content: "$vidUrl||$thumb||$dur",
+        messageType: "video",
+        clientMessageId: clientMsgId,
+        videos: uploadedVideos,
+        caption: caption,
+        replyId: replySnap?.id,
+        replyMessage: replySnap?.content,
+        replyType: replySnap?.messageType,
+        replySender: replySnap?.senderName,
+      );
+    }
+
+    MediaUploadTracker.instance.markCompleted(clientMsgId);
   }
 
   /// Schedules a group text message for future automatic dispatch.

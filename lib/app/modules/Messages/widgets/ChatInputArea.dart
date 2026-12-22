@@ -27,6 +27,7 @@ import 'package:fgtracker/app/modules/Messages/Controller/chat_screen_logic.dart
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/scan_text/services/scan_text_service.dart';
 import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
+import 'package:fgtracker/app/modules/Messages/Views/whatsapp_media_preview_screen.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/schedule_message_sheet.dart';
 
 class ChatInputArea extends StatefulWidget {
@@ -173,6 +174,53 @@ class _ChatInputAreaState extends State<ChatInputArea> {
     }
   }
 
+  Future<void> _openMediaPreviewAndSend(
+    List<WhatsAppMediaPreviewItem> items,
+  ) async {
+    if (items.isEmpty || !mounted) return;
+    final recipientName =
+        widget.messageController?.memberData.name?.toString() ??
+            widget.groupMessageController?.groupName.value;
+    final result = await Navigator.of(context).push<WhatsAppMediaPreviewResult>(
+      MaterialPageRoute(
+        builder: (_) => WhatsAppMediaPreviewScreen(
+          initialItems: items,
+          recipientName: recipientName,
+          initialCaption: widget.textController.text.trim(),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    widget.textController.clear();
+    widget.messageText.value = '';
+
+    if (widget.messageController != null) {
+      widget.messageController!.sendMediaFromPreview(
+        images: result.images,
+        videos: result.videos,
+        videoThumbnails: result.videoThumbnails,
+        videoDurations: result.videoDurations,
+        caption: result.caption,
+      );
+    } else if (widget.groupMessageController != null) {
+      widget.groupMessageController!.sendMediaFromPreview(
+        images: result.images,
+        videos: result.videos,
+        videoThumbnails: result.videoThumbnails,
+        videoDurations: result.videoDurations,
+        caption: result.caption,
+      );
+    } else {
+      if (result.images.isNotEmpty) widget.onImageSelected(result.images);
+      if (result.videos.isNotEmpty) widget.onVideosSelected(result.videos);
+      if (result.caption.isNotEmpty) {
+        widget.textController.text = result.caption;
+      }
+      widget.onSend();
+    }
+  }
+
   /// Last real keyboard height (logical px). Read from the View because the
   /// Scaffold removes the keyboard inset from this widget's MediaQuery.
   double? _lastKeyboardHeight;
@@ -271,6 +319,8 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                     if (widget.messageController != null ||
                         widget.groupMessageController != null)
                       _buildScheduledBanner(context),
+                    if (isImageSelected || isVideoSelected)
+                      _buildMediaSelectionHeader(),
                     if (isImageSelected)
                       SizedBox(
                         height: 110.h,
@@ -488,35 +538,12 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                                                   await FileServices()
                                                       .pickMultipleMediaFromGallery();
                                               if (mediaFiles.isEmpty) return;
-                                              final List<File> images = [];
-                                              final List<String> videos = [];
-                                              const videoExtensions = [
-                                                'mp4',
-                                                'mov',
-                                                'avi',
-                                                'mkv',
-                                                '3gp',
-                                                'webm',
-                                                'm4v'
-                                              ];
-                                              for (final file in mediaFiles) {
-                                                final ext = file.path
-                                                    .split('.')
-                                                    .last
-                                                    .toLowerCase();
-                                                if (videoExtensions
-                                                    .contains(ext)) {
-                                                  videos.add(file.path);
-                                                } else {
-                                                  images.add(File(file.path));
-                                                }
-                                              }
-                                              if (images.isNotEmpty) {
-                                                widget.onImageSelected(images);
-                                              }
-                                              if (videos.isNotEmpty) {
-                                                widget.onVideosSelected(videos);
-                                              }
+                                              final items =
+                                                  WhatsAppMediaPreviewScreen
+                                                      .itemsFromXFiles(
+                                                          mediaFiles);
+                                              await _openMediaPreviewAndSend(
+                                                  items);
                                             },
                                             onDocument: () async {
                                               Navigator.pop(context);
@@ -538,26 +565,16 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                                                 if (result != null &&
                                                     result is String &&
                                                     result.isNotEmpty) {
-                                                  final ext = result
-                                                      .split('.')
-                                                      .last
-                                                      .toLowerCase();
-                                                  const videoExtensions = [
-                                                    'mp4',
-                                                    'mov',
-                                                    'avi',
-                                                    'mkv',
-                                                    '3gp',
-                                                    'webm'
-                                                  ];
-                                                  if (videoExtensions
-                                                      .contains(ext)) {
-                                                    widget.onVideosSelected(
-                                                        [result]);
-                                                  } else {
-                                                    widget.onImageSelected(
-                                                        [File(result)]);
-                                                  }
+                                                  await _openMediaPreviewAndSend(
+                                                    [
+                                                      WhatsAppMediaPreviewItem(
+                                                        path: result,
+                                                        isVideo:
+                                                            isVideoFilePath(
+                                                                result),
+                                                      ),
+                                                    ],
+                                                  );
                                                 }
                                               });
                                             },
@@ -846,6 +863,59 @@ class _ChatInputAreaState extends State<ChatInputArea> {
           ],
         );
       }),
+    );
+  }
+
+  Widget _buildMediaSelectionHeader() {
+    final imgCount = widget.imagePath.length;
+    final vidCount = widget.videoPaths.length;
+    final parts = <String>[
+      if (imgCount > 0) '$imgCount ${imgCount == 1 ? 'photo' : 'photos'}',
+      if (vidCount > 0) '$vidCount ${vidCount == 1 ? 'video' : 'videos'}',
+    ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(10.w, 6.h, 10.w, 0),
+      child: Row(
+        children: [
+          Icon(
+            Icons.perm_media_outlined,
+            size: 15.sp,
+            color: _purple,
+          ),
+          SizedBox(width: 6.w),
+          Expanded(
+            child: Text(
+              '${parts.join(', ')} ready to send',
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                color: _purple,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          InkWell(
+            onTap: () {
+              widget.imagePath.clear();
+              widget.videoPaths.clear();
+              widget.videoThumbnails.clear();
+              widget.videoDurations.clear();
+            },
+            borderRadius: BorderRadius.circular(10.r),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+              child: Text(
+                'Clear',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.red.shade600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
