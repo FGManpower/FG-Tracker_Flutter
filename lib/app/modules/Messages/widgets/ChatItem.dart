@@ -1274,7 +1274,8 @@ class ChatBubble extends StatelessWidget {
         if (value.startsWith("http://") || value.startsWith("https://")) {
           return value;
         }
-        return "${ConstRes.aImageBaseUrl}$value";
+        final clean = value.startsWith("/") ? value.substring(1) : value;
+    return "${ConstRes.aImageBaseUrl}$clean";
       }
 
       void openGallery(int index) {
@@ -1794,7 +1795,8 @@ class ChatBubble extends StatelessWidget {
       return value;
     }
 
-    return "${ConstRes.aImageBaseUrl}$value";
+    final clean = value.startsWith("/") ? value.substring(1) : value;
+    return "${ConstRes.aImageBaseUrl}$clean";
   }
 
   Widget _buildReplyPreview(
@@ -3170,7 +3172,8 @@ class GroupChatBubble extends StatelessWidget {
         if (value.startsWith("http://") || value.startsWith("https://")) {
           return value;
         }
-        return "${ConstRes.aImageBaseUrl}$value";
+        final clean = value.startsWith("/") ? value.substring(1) : value;
+    return "${ConstRes.aImageBaseUrl}$clean";
       }
 
       void openGallery(int index) {
@@ -3462,15 +3465,22 @@ class GroupChatBubble extends StatelessWidget {
       final duration = parts.length > 2 && parts[2].trim().isNotEmpty
           ? parts[2].trim()
           : "--:--";
+      final cleanVideo =
+          videoPath.startsWith("/") ? videoPath.substring(1) : videoPath;
+      final cleanThumb = thumbnailPath.startsWith("/")
+          ? thumbnailPath.substring(1)
+          : thumbnailPath;
       final videoUrl = videoPath.isEmpty
           ? ""
           : videoPath.startsWith("http://") || videoPath.startsWith("https://")
               ? videoPath
-              : "${ConstRes.aImageBaseUrl}$videoPath";
-      final thumbnailUrl = thumbnailPath.startsWith("http://") ||
-              thumbnailPath.startsWith("https://")
-          ? thumbnailPath
-          : "${ConstRes.aImageBaseUrl}$thumbnailPath";
+              : "${ConstRes.aImageBaseUrl}$cleanVideo";
+      final thumbnailUrl = thumbnailPath.isEmpty
+          ? ""
+          : thumbnailPath.startsWith("http://") ||
+                  thumbnailPath.startsWith("https://")
+              ? thumbnailPath
+              : "${ConstRes.aImageBaseUrl}$cleanThumb";
 
       final uploadState =
           MediaUploadTracker.instance.stateFor(message.clientMessageId);
@@ -4077,7 +4087,8 @@ class _GroupImageGalleryState extends State<GroupImageGallery> {
       return value;
     }
 
-    return '${ConstRes.aImageBaseUrl}$value';
+    final clean = value.startsWith('/') ? value.substring(1) : value;
+    return '${ConstRes.aImageBaseUrl}$clean';
   }
 
   @override

@@ -184,7 +184,7 @@ class MessageRepo {
           quality = VideoQuality.MediumQuality;
           break;
         case MediaUploadQuality.high:
-          quality = VideoQuality.DefaultQuality;
+          quality = VideoQuality.Res1280x720Quality;
           break;
       }
       final info = await VideoCompress.compressVideo(
@@ -192,11 +192,14 @@ class MessageRepo {
         quality: quality,
         deleteOrigin: false,
         includeAudio: true,
+        frameRate: 30,
       );
       if (info?.file != null && await info!.file!.exists()) {
         return info.file!.path;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint("Video compression fallback to original ($videoPath): $e");
+    }
     return videoPath;
   }
 

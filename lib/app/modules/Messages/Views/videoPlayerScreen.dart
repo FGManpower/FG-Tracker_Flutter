@@ -36,11 +36,18 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
                                   size: 40.sp,
                                 ),
                                 SizedBox(height: 12.h),
-                                Text(
-                                  "Unable to play video",
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 14.sp,
+                                Padding(
+                                  padding:
+                                      EdgeInsets.symmetric(horizontal: 24.w),
+                                  child: Text(
+                                    c.errorMessage.value.isNotEmpty
+                                        ? c.errorMessage.value
+                                        : "Unable to play video",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 14.sp,
+                                    ),
                                   ),
                                 ),
                                 SizedBox(height: 12.h),
@@ -55,15 +62,56 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
                                     style: TextStyle(color: Colors.white),
                                   ),
                                 ),
+                                SizedBox(height: 4.h),
+                                TextButton.icon(
+                                  onPressed: c.isOpeningExternal.value
+                                      ? null
+                                      : c.openInExternalPlayer,
+                                  icon: c.isOpeningExternal.value
+                                      ? SizedBox(
+                                          width: 16.w,
+                                          height: 16.w,
+                                          child:
+                                              const CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.open_in_new_rounded,
+                                          color: Colors.white,
+                                        ),
+                                  label: Text(
+                                    c.isOpeningExternal.value
+                                        ? "Opening..."
+                                        : "Open in External Player",
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
                               ],
                             )
-                          : SizedBox(
-                              width: 35.w,
-                              height: 35.w,
-                              child: const CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 3,
-                              ),
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 35.w,
+                                  height: 35.w,
+                                  child: const CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 3,
+                                  ),
+                                ),
+                                if (c.isOptimizing.value) ...[
+                                  SizedBox(height: 12.h),
+                                  Text(
+                                    "Optimizing video...",
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 13.sp,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                     ),
                   ),
