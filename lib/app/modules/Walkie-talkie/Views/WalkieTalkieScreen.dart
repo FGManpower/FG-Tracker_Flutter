@@ -543,6 +543,21 @@ class _GroupWalkieScreenState extends State<GroupWalkieScreen>
       return;
     }
 
+    // Block PTT when only 1 member (admin only) is in the group so trial is not wasted
+    final int knownMemberCount = _allGroupMembers.isNotEmpty
+        ? _allGroupMembers.length
+        : (int.tryParse((args?['memberCount'] ?? '').toString()) ??
+            controller.participants.length);
+    if (!_isMembersLoading && knownMemberCount <= 1) {
+      log('Block: Group has only 1 member (admin only). Prompting to add members.');
+      HapticFeedback.heavyImpact();
+      controller.showGenericErrorMessage(
+        'Please add at least one member to this group to use Walkie-Talkie.',
+      );
+      _showAddMemberRequiredDialog();
+      return;
+    }
+
     if (controller.isMuted.value) {
       log('Block: User is muted.');
       HapticFeedback.heavyImpact();
@@ -2158,6 +2173,72 @@ class _GroupWalkieScreenState extends State<GroupWalkieScreen>
         ],
       );
     });
+  }
+
+  void _showAddMemberRequiredDialog() {
+    if (!mounted || _isDisposed) return;
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18.r),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(8.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDE9FE),
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: const Icon(
+                Icons.group_add_rounded,
+                color: Color(0xFF5A3EFE),
+                size: 22,
+              ),
+            ),
+            SizedBox(width: 10.w),
+            const Expanded(
+              child: Text(
+                'Add Group Members',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Only you are in this group right now. Please add at least one member to the group to use Walkie-Talkie.',
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.4,
+            color: Color(0xFF4B5563),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: const Text('OK'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF5A3EFE),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(dialogCtx).pop();
+              _showGroupInfoModal();
+            },
+            child: const Text('Group Info'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showGroupInfoModal() {
