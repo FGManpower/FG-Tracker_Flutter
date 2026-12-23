@@ -901,6 +901,7 @@ class CallKitService with WidgetsBindingObserver {
     }
 
     if (endAllUnaccepted &&
+        !(instance.isInCall?.call() ?? false) &&
         !hasAcceptedDifferentCall &&
         (_accepted.isEmpty || hasUnacceptedActiveCall || !matchedActiveCall)) {
       _selfEndedAllAt = DateTime.now();

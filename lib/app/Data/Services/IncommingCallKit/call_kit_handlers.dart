@@ -564,7 +564,48 @@ Future<void> handleSystemEndCall({
     if (uuid != null) uuid,
     extra['sessionId']?.toString() ?? '',
     extra['session_id']?.toString() ?? '',
-    ctrl.callId?.toString() ?? '',
+    extra['callId']?.toString() ?? '',
+    extra['call_id']?.toString() ?? '',
+  }..removeWhere((String id) => id.isEmpty || id == 'null');
+
+  // If this system End event matches the waiting call (User C), decline ONLY the
+  // waiting call and never touch the ongoing active call (User A <-> User B).
+  final WaitingCall? waiting = ctrl.waitingCall.value;
+  if (waiting != null && ids.isNotEmpty) {
+    final Set<String> waitingIds = <String>{
+      waiting.callId,
+      if (waiting.sessionId != null && waiting.sessionId!.isNotEmpty)
+        waiting.sessionId!,
+    };
+    if (ids.any(waitingIds.contains)) {
+      log('[CALL] system End matched waiting call ${waiting.callId}; declining waiting call only');
+      ctrl.declineWaitingCall();
+      return;
+    }
+  }
+
+  // If we have an active call with known IDs and the system End event carries
+  // identifiers for a DIFFERENT call, ignore it so we never drop the active call.
+  if (ctrl.isCallLive && ids.isNotEmpty) {
+    final Set<String> activeIds = <String>{
+      if (ctrl.callId != null &&
+          ctrl.callId.toString().isNotEmpty &&
+          ctrl.callId.toString() != 'null')
+        ctrl.callId.toString(),
+      if (ctrl.args['sessionId'] != null &&
+          ctrl.args['sessionId'].toString().isNotEmpty &&
+          ctrl.args['sessionId'].toString() != 'null')
+        ctrl.args['sessionId'].toString(),
+    };
+    if (activeIds.isNotEmpty && !ids.any(activeIds.contains)) {
+      log('[CALL] system End ignored: event ids=$ids do not match active call=$activeIds');
+      return;
+    }
+  }
+
+  final Set<String> handoverIds = <String>{
+    ...ids,
+    if (ctrl.callId != null) ctrl.callId.toString(),
   }..removeWhere((String id) => id.isEmpty || id == 'null');
 
   if (extra['direction'] == 'outgoing' && ctrl.isCallLive) {
@@ -572,7 +613,7 @@ Future<void> handleSystemEndCall({
     return;
   }
 
-  if (ids.any(CallKitService.isAudioHandoverActive)) {
+  if (handoverIds.any(CallKitService.isAudioHandoverActive)) {
     log('[CALL] system End ignored: audio handover of this call');
     return;
   }

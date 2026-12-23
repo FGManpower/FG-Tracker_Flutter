@@ -1569,6 +1569,15 @@ class firebaseNotificationServices {
           screen == 'safetyDashboard' ||
           msgType == 'safe-zone-assigned' ||
           msgType == 'safe-route-assigned') {
+        final receiverId = data['receiverId']?.toString();
+        final myId = Global.storageServices.get(PrefConst.userId)?.toString();
+        if (receiverId != null &&
+            receiverId.isNotEmpty &&
+            myId != null &&
+            myId.isNotEmpty &&
+            receiverId != myId) {
+          return;
+        }
         if (type == "frombackground") {
           SafeNotificationOverlay.openSafeScreenFromTap(
             Map<String, dynamic>.from(data),
@@ -1869,6 +1878,15 @@ class firebaseNotificationServices {
       if (screen == 'safetyDashboard' ||
           msgType == 'safe-zone-assigned' ||
           msgType == 'safe-route-assigned') {
+        final receiverId = data['receiverId']?.toString();
+        final myId = Global.storageServices.get(PrefConst.userId)?.toString();
+        if (receiverId != null &&
+            receiverId.isNotEmpty &&
+            myId != null &&
+            myId.isNotEmpty &&
+            receiverId != myId) {
+          return;
+        }
         final isForeground =
             WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
         if (isForeground) {

@@ -1337,15 +1337,25 @@ private let candidateTokenPrefKeys = [
     func onDecline(_ call: Call, _ action: CXEndCallAction) {
         registerOwnCallUuid(call.uuid.uuidString)
         registerOwnCallUuid(call.data.uuid)
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        let declinedUuid = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+        if !hasOtherActiveCallKitCall(excludingUuid: declinedUuid) {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] onDecline: preserving manual audio for remaining active CallKit call")
+        }
 
         let extra = call.data.extra as? [String: Any] ?? [:]
+        let cachedExtra = nativePendingIncomingExtras[call.uuid.uuidString.uppercased()]
+            ?? nativePendingIncomingExtras[declinedUuid.uppercased()]
+            ?? [:]
         var callId = Self.stringValue(extra["callId"])
             ?? Self.stringValue(extra["call_id"])
+            ?? Self.stringValue(cachedExtra["callId"])
+            ?? Self.stringValue(cachedExtra["call_id"])
             ?? ""
         if callId.isEmpty {
-            callId = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+            callId = declinedUuid
         }
         let groupId = Self.stringValue(extra["groupId"])
             ?? Self.stringValue(extra["group_id"])
@@ -1365,6 +1375,8 @@ private let candidateTokenPrefKeys = [
     func onEnd(_ call: Call, _ action: CXEndCallAction) {
         print("[AppDelegate] onEnd")
         registerOwnCallUuid(call.uuid.uuidString)
+        let endedUuid = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+        let hasOtherCall = hasOtherActiveCallKitCall(excludingUuid: endedUuid)
         var bgTask: UIBackgroundTaskIdentifier = .invalid
         bgTask = UIApplication.shared.beginBackgroundTask(withName: "CallEndCleanup") {
             if bgTask != .invalid {
@@ -1372,8 +1384,12 @@ private let candidateTokenPrefKeys = [
                 bgTask = .invalid
             }
         }
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        if !hasOtherCall {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] onEnd: preserving manual audio for remaining active CallKit call")
+        }
         action.fulfill()
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
             if bgTask != .invalid {
@@ -1386,8 +1402,13 @@ private let candidateTokenPrefKeys = [
     func onTimeOut(_ call: Call) {
         print("[AppDelegate] onTimeOut")
         registerOwnCallUuid(call.uuid.uuidString)
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        let timedOutUuid = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+        if !hasOtherActiveCallKitCall(excludingUuid: timedOutUuid) {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] onTimeOut: preserving manual audio for remaining active CallKit call")
+        }
     }
 
     func didActivateAudioSession(_ audioSession: AVAudioSession) {
@@ -2080,6 +2101,17 @@ private let candidateTokenPrefKeys = [
         let rtcAudio = RTCAudioSession.sharedInstance()
         rtcAudio.useManualAudio = true
         rtcAudio.isAudioEnabled = false
+    }
+
+    private func hasOtherActiveCallKitCall(excludingUuid: String?) -> Bool {
+        let target = (excludingUuid ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return CXCallController().callObserver.calls.contains { call in
+            if call.hasEnded { return false }
+            if !target.isEmpty && call.uuid.uuidString.caseInsensitiveCompare(target) == .orderedSame {
+                return false
+            }
+            return true
+        }
     }
 
     private func releaseCallKitManualAudio() {
@@ -2792,8 +2824,12 @@ extension AppDelegate: CXProviderDelegate {
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
         let uuidStr = action.callUUID.uuidString
         print("[AppDelegate] native CXProvider perform CXEndCallAction uuid=\(uuidStr)")
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        if !hasOtherActiveCallKitCall(excludingUuid: uuidStr) {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] native CXEndCallAction: preserving manual audio for remaining active CallKit call")
+        }
         let extra = nativePendingIncomingExtras.removeValue(forKey: uuidStr.uppercased()) ?? [:]
         if let pending = nativeAcceptedPendingCall,
            Self.stringValue(pending["uuid"])?.caseInsensitiveCompare(uuidStr) == .orderedSame {

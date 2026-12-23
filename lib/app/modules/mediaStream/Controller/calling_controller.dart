@@ -1247,8 +1247,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   bool get _isIncoming => fromCallKit || args["callType"] == "Incoming";
 
   /// True unless [data] clearly names a different call. Events without ids,
-  /// or before this call has an id, are treated as ours (old behaviour).
-  bool _isForThisCall(dynamic data) {
+  /// or before this call has an id, are treated as ours when [allowIdless] is true.
+  bool _isForThisCall(dynamic data, {bool allowIdless = true}) {
     if (data is! Map) return true;
     final Set<String> theirs = <String>{
       for (final String k in const <String>[
@@ -1266,7 +1266,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (callId != null && callId.toString() != 'null') callId.toString(),
       if (_sessionId.isNotEmpty) _sessionId,
     };
-    if (theirs.isEmpty || ours.isEmpty) return true;
+    if (ours.isEmpty) return true;
+    if (theirs.isEmpty) return allowIdless;
     if (theirs.any(ours.contains)) return true;
 
     // Check UUID integer suffix normalization (e.g. 00000000-0000-4000-8000-000000000123 vs 123)
@@ -2615,6 +2616,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     waitingCall.value = null;
     _waitingTimer?.cancel();
     _setWaitingCallHold(false);
+    if (!isOnHold.value) {
+      unawaited(audioRouteController.reapplyCurrentRoute().catchError((_) {}));
+    }
     socket?.emit("rejectCall", <String, dynamic>{
       ...rejectCallPayload(callId: w.callId, callerId: w.callerId),
       "reason": "busy",
@@ -2679,7 +2683,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   /// from an earlier call after a quick redial or a reconnect).
   Future<void> _onCallEnded(dynamic data) async {
     if (_clearWaitingCallIfMatching(data)) return;
-    if (!_isForThisCall(data)) {
+    if (!_isForThisCall(data, allowIdless: false)) {
       log("[CALL] callEnded for another call ignored");
       return;
     }
@@ -2706,7 +2710,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   /// `callCancelled`). Ignored once the call is running or for another call.
   Future<void> _onCallCancelled(dynamic data) async {
     if (_clearWaitingCallIfMatching(data)) return;
-    if (!isCallLive || !_isForThisCall(data)) return;
+    if (!isCallLive || !_isForThisCall(data, allowIdless: false)) return;
     if (callTimer != null || callDurationSeconds > 0) return;
     await _cleanupCall(notifyRemote: false, navigateBack: true);
   }
@@ -2728,7 +2732,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (_isCleaningUp) return;
     if (_clearWaitingCallIfMatching(data)) return;
     // The server now sends missedCall to BOTH sides: ignore other calls.
-    if (!_isForThisCall(data)) return;
+    if (!_isForThisCall(data, allowIdless: false)) return;
 
     if (callTimer != null || callDurationSeconds > 0) {
       return;
