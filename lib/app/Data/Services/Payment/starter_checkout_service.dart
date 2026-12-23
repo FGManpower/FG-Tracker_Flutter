@@ -13,6 +13,8 @@ import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/formatters.dart';
+
 /// Unified starter checkout helper for Android (Razorpay Subscriptions Auto-Renew)
 /// and iOS (App Store Introductory Offer on Monthly Single-Seat product).
 class StarterCheckoutService {
