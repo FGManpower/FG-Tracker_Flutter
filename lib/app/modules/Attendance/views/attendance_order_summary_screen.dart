@@ -489,38 +489,6 @@ class _AttendanceOrderSummaryScreenState
     }
   }
 
-  Future<void> _restoreApplePurchases() async {
-    if (!Platform.isIOS || _paying) return;
-    setState(() => _paying = true);
-    try {
-      final restored = await AppleIapService.instance.restorePurchases();
-      if (!mounted) return;
-      setState(() => _paying = false);
-      if (restored.isEmpty) {
-        AttendanceFeedbackDialog.showWarning(
-          context: context,
-          title: 'No Purchases Found',
-          message: 'No previous App Store purchases found.',
-        );
-      } else {
-        AttendanceFeedbackDialog.showSuccess(
-          context: context,
-          title: 'Purchases Restored',
-          message: 'Purchases restored successfully.',
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _paying = false);
-        AttendanceFeedbackDialog.showError(
-          context: context,
-          title: 'Restore Failed',
-          message: e,
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return AttendanceOrderSummaryV2Body(
@@ -544,7 +512,6 @@ class _AttendanceOrderSummaryScreenState
       onSelectCoupon: _selectCoupon,
       onRemoveCoupon: _removeCoupon,
       onRestorePurchases: Platform.isIOS ? _restoreApplePurchases : null,
-      onRestorePurchases: _restoreApplePurchases,
       onProceedToPay: _proceedToPay,
     );
   }
