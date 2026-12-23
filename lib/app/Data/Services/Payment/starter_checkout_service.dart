@@ -76,7 +76,7 @@ class StarterCheckoutService {
         gateway.clear();
         if (!completer.isCompleted) {
           completer.completeError(
-            Exception(err.message ?? 'Payment cancelled or failed.'),
+            Exception(_cleanRazorpayError(err.message, err.code)),
           );
         }
       },
@@ -96,6 +96,18 @@ class StarterCheckoutService {
     });
 
     return completer.future;
+  }
+
+  String _cleanRazorpayError(String? msg, int? code) {
+    final cleaned = (msg ?? '').trim();
+    if (cleaned.isEmpty ||
+        cleaned.toLowerCase() == 'undefined' ||
+        cleaned.toLowerCase() == 'null') {
+      if (code == 2) return 'Payment cancelled.';
+      if (code == 0) return 'Network error during payment. Please try again.';
+      return 'Payment failed. Please try again.';
+    }
+    return cleaned;
   }
 
   String _appleBackendModule(String module) {
