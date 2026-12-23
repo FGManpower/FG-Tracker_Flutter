@@ -44,7 +44,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final HomeController controller;
   final GroupTrackingController trackingController;
   final NotificationController notificationController =
-  Get.put(NotificationController());
+      Get.put(NotificationController());
 
   @override
   Size get preferredSize => Size.fromHeight(65.h);
@@ -67,15 +67,14 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             try {
               cachedImg = Global.storageServices.get(PrefConst.profileImage);
             } catch (_) {}
-            final String? profileImage =
-                Utility.isNotNullEmptyOrFalse(controller.userData.value.profileImage)
-                    ? controller.userData.value.profileImage
-                    : (Utility.isNotNullEmptyOrFalse(
-                              ProfileRepo.cachedUserData?.profileImage)
-                          ? ProfileRepo.cachedUserData!.profileImage
-                          : cachedImg);
-            final bool hasImage =
-                Utility.isNotNullEmptyOrFalse(profileImage) &&
+            final String? profileImage = Utility.isNotNullEmptyOrFalse(
+                    controller.userData.value.profileImage)
+                ? controller.userData.value.profileImage
+                : (Utility.isNotNullEmptyOrFalse(
+                        ProfileRepo.cachedUserData?.profileImage)
+                    ? ProfileRepo.cachedUserData!.profileImage
+                    : cachedImg);
+            final bool hasImage = Utility.isNotNullEmptyOrFalse(profileImage) &&
                 profileImage!.trim().toLowerCase() != 'unknown' &&
                 profileImage.trim().toLowerCase() != 'null';
 
@@ -93,7 +92,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ClipOval(
                       child: hasImage
                           ? CachedNetworkImage(
-                              imageUrl: '${ConstRes.aImageBaseUrl}$profileImage',
+                              imageUrl:
+                                  '${ConstRes.aImageBaseUrl}$profileImage',
                               width: 44.w,
                               height: 44.w,
                               memCacheWidth: 120,
@@ -188,8 +188,7 @@ class _WelcomeTitle extends StatelessWidget {
 
   String _formatFirstName(String raw) {
     final words = raw.trim().split(RegExp(r'\s+'));
-    final firstName =
-        words.firstWhere((w) => w.isNotEmpty, orElse: () => '');
+    final firstName = words.firstWhere((w) => w.isNotEmpty, orElse: () => '');
     if (firstName.isEmpty) return appL10n.widget_userFallback;
     return firstName[0].toUpperCase() +
         (firstName.length > 1 ? firstName.substring(1) : '');
@@ -202,10 +201,9 @@ class _WelcomeTitle extends StatelessWidget {
       try {
         cachedName = _cleanName(Global.storageServices.get(PrefConst.userName));
       } catch (_) {}
-      final String? resolvedRaw =
-          _cleanName(controller.userData.value.name) ??
-              _cleanName(ProfileRepo.cachedUserData?.name) ??
-              cachedName;
+      final String? resolvedRaw = _cleanName(controller.userData.value.name) ??
+          _cleanName(ProfileRepo.cachedUserData?.name) ??
+          cachedName;
       final bool isLoadingName = resolvedRaw == null;
       final String name =
           resolvedRaw != null ? _formatFirstName(resolvedRaw) : '';
@@ -277,24 +275,19 @@ class _LocationStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final bool isSharing =
-          trackingController.isLocationSharing.value;
+      final bool isSharing = trackingController.isLocationSharing.value;
 
-      final Color dotColor = isSharing
-          ? _Palette.green
-          : const Color(0xFFE53935);
+      final Color dotColor =
+          isSharing ? _Palette.green : const Color(0xFFE53935);
 
-      final Color backgroundColor = isSharing
-          ? _Palette.pillLive
-          : const Color(0xFFFFEEEE);
+      final Color backgroundColor =
+          isSharing ? _Palette.pillLive : const Color(0xFFFFEEEE);
 
-      final Color borderColor = isSharing
-          ? _Palette.pillBorderLive
-          : const Color(0xFFF5D0D0);
+      final Color borderColor =
+          isSharing ? _Palette.pillBorderLive : const Color(0xFFF5D0D0);
 
-      final Color textColor = isSharing
-          ? _Palette.textLive
-          : const Color(0xFFD32F2F);
+      final Color textColor =
+          isSharing ? _Palette.textLive : const Color(0xFFD32F2F);
 
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -325,7 +318,9 @@ class _LocationStatus extends StatelessWidget {
               ),
               SizedBox(width: 6.w),
               Text(
-                isSharing ? context.l10n.widget_live : context.l10n.widget_private,
+                isSharing
+                    ? context.l10n.widget_live
+                    : context.l10n.widget_private,
                 style: TextStyle(
                   fontFamily: FontFamily.interSemiBold,
                   fontSize: 11.5.sp,
@@ -341,6 +336,7 @@ class _LocationStatus extends StatelessWidget {
     });
   }
 }
+
 class _NotificationBell extends StatelessWidget {
   const _NotificationBell({
     required this.notificationController,
@@ -356,8 +352,7 @@ class _NotificationBell extends StatelessWidget {
         Get.toNamed(Routes.notificationScreen);
       },
       child: Obx(() {
-        final int unread =
-            notificationController.unreadCount.value;
+        final int unread = notificationController.unreadCount.value;
 
         return Stack(
           clipBehavior: Clip.none,
@@ -379,7 +374,6 @@ class _NotificationBell extends StatelessWidget {
                 color: _Palette.bellInk,
               ),
             ),
-
             if (unread > 0)
               Positioned(
                 right: 2.w,

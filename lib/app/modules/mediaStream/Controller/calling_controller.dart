@@ -245,6 +245,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   Timer? _peerDisconnectTimer;
 
   bool _everConnected = false;
+
   /// Route arguments of THIS call, read in [onInit] (BUG-CALL-01).
   dynamic args = const <String, dynamic>{};
   Timer? callTimer;
@@ -290,14 +291,19 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       'facingMode': facing,
       'width': <String, dynamic>{'ideal': targetW, 'max': targetW},
       'height': <String, dynamic>{'ideal': targetH, 'max': targetH},
-      'frameRate': <String, dynamic>{'min': 10, 'ideal': targetFps, 'max': targetFps},
+      'frameRate': <String, dynamic>{
+        'min': 10,
+        'ideal': targetFps,
+        'max': targetFps
+      },
     };
   }
 
   /// Shapes Opus audio for mobile networks (DTX + in-band FEC) so
   /// 1-to-1 calls stay crystal clear on low-speed mobile networks without burning data.
   String _optimizeOpusAudioSdp(String sdp, {int? maxAvgBitrate}) {
-    final int effectiveBitrate = maxAvgBitrate ?? CallDataSettings.oneToOneAudioBitrate;
+    final int effectiveBitrate =
+        maxAvgBitrate ?? CallDataSettings.oneToOneAudioBitrate;
     if (sdp.isEmpty || !sdp.contains('m=audio')) return sdp;
     final String lineSep = sdp.contains('\r\n') ? '\r\n' : '\n';
     final List<String> lines = sdp.split(lineSep);
@@ -319,7 +325,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (lines[i].startsWith(fmtpPrefix)) {
         String params = lines[i].substring(fmtpPrefix.length).trim();
         if (!params.contains('usedtx=')) params = '$params;usedtx=1';
-        if (!params.contains('useinbandfec=')) params = '$params;useinbandfec=1';
+        if (!params.contains('useinbandfec='))
+          params = '$params;useinbandfec=1';
         if (!params.contains('maxaveragebitrate=')) {
           params = '$params;maxaveragebitrate=$effectiveBitrate';
         }
@@ -341,7 +348,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     return lines.join(lineSep);
   }
 
-  String _optimizeCallSdp(String sdp) => _optimizeOpusAudioSdp(_preferH264InSdp(sdp));
+  String _optimizeCallSdp(String sdp) =>
+      _optimizeOpusAudioSdp(_preferH264InSdp(sdp));
 
   String _preferH264InSdp(String sdp) {
     if (sdp.isEmpty || !sdp.contains('m=video')) return sdp;
@@ -807,8 +815,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
     }
 
-    final String cid =
-        (callId != null && callId.toString() != 'null') ? callId.toString() : '';
+    final String cid = (callId != null && callId.toString() != 'null')
+        ? callId.toString()
+        : '';
     if (cid.isNotEmpty) {
       unawaited(endCallViaRest(cid, targetUserId: targetUser));
     }
@@ -1232,7 +1241,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     } on CallSignalingUnavailable catch (e) {
       log("[Call] Initialization error: $e");
       await _cleanupCall(notifyRemote: _callAnnounced, navigateBack: true);
-      Get.snackbar(appL10n.call_failedTitle, appL10n.call_cannotReachCallServer);
+      Get.snackbar(
+          appL10n.call_failedTitle, appL10n.call_cannotReachCallServer);
     } catch (e, stackTrace) {
       log("[Call] Initialization error: $e", stackTrace: stackTrace);
       // Incoming: the caller is waiting, tell them. Outgoing: only if
@@ -1277,6 +1287,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
       return s;
     }
+
     final Set<String> theirsClean = theirs.map(cleanId).toSet();
     final Set<String> oursClean = ours.map(cleanId).toSet();
     if (theirsClean.any(oursClean.contains)) return true;
@@ -1293,21 +1304,19 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     final String peer = _peerUserId;
     if (peer.isNotEmpty) {
       final String from = (data['callerId'] ??
-              data['caller_id'] ??
-              data['from'] ??
-              data['endedBy'] ??
-              data['ended_by'] ??
-              data['rejectedBy'] ??
-              data['cancelledBy'] ??
-              '')
-          ?.toString() ??
+                  data['caller_id'] ??
+                  data['from'] ??
+                  data['endedBy'] ??
+                  data['ended_by'] ??
+                  data['rejectedBy'] ??
+                  data['cancelledBy'] ??
+                  '')
+              ?.toString() ??
           '';
-      final String to = (data['remoteUserId'] ??
-              data['receiverId'] ??
-              data['to'] ??
-              '')
-          ?.toString() ??
-          '';
+      final String to =
+          (data['remoteUserId'] ?? data['receiverId'] ?? data['to'] ?? '')
+                  ?.toString() ??
+              '';
       if (from == peer || to == peer) {
         return true;
       }
@@ -1471,7 +1480,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _remoteReportedPoor = flag(s["poorNetwork"]);
       _refreshPoorConnectionLabel();
     }
-    if (s.containsKey("micMuted") || s.containsKey("muted") || s.containsKey("isMuted")) {
+    if (s.containsKey("micMuted") ||
+        s.containsKey("muted") ||
+        s.containsKey("isMuted")) {
       final newMute = flag(s["micMuted"] ?? s["muted"] ?? s["isMuted"]);
       if (remoteMicMuted.value != newMute) {
         remoteMicMuted.value = newMute;
@@ -1483,8 +1494,12 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         remoteVideoPaused.value = false;
       }
     }
-    if (s.containsKey("cameraOn") || s.containsKey("cameraState") || s.containsKey("videoOn") || s.containsKey("isVideoOn")) {
-      final bool camOn = flag(s["cameraOn"] ?? s["cameraState"] ?? s["videoOn"] ?? s["isVideoOn"]);
+    if (s.containsKey("cameraOn") ||
+        s.containsKey("cameraState") ||
+        s.containsKey("videoOn") ||
+        s.containsKey("isVideoOn")) {
+      final bool camOn = flag(
+          s["cameraOn"] ?? s["cameraState"] ?? s["videoOn"] ?? s["isVideoOn"]);
       final bool wasRemoteVideoOn = isRemoteVideoOn;
       _remoteCamStateKnown = true;
       isRemoteVideoOn = camOn;
@@ -1506,8 +1521,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _syncVideoState();
     }
     if (s.containsKey("videoPaused")) {
-      remoteVideoPaused.value =
-          isVideoCall.value && isRemoteVideoOn && !isRemoteOnHold.value && flag(s["videoPaused"]);
+      remoteVideoPaused.value = isVideoCall.value &&
+          isRemoteVideoOn &&
+          !isRemoteOnHold.value &&
+          flag(s["videoPaused"]);
     }
     update();
   }
@@ -1542,7 +1559,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
   void _setRemoteAudioEnabled(bool enabled) {
     _remoteMediaStream?.getAudioTracks().forEach((t) => t.enabled = enabled);
-    remoteRenderer.srcObject?.getAudioTracks().forEach((t) => t.enabled = enabled);
+    remoteRenderer.srcObject
+        ?.getAudioTracks()
+        .forEach((t) => t.enabled = enabled);
   }
 
   void _syncCallKitMuteState(bool muted) {
@@ -1654,7 +1673,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     _emitMediaState(videoPaused: held && isVideoCall.value && isVideoOn);
     final String to = _peerUserId;
-    if (to.isNotEmpty && callId != null && (_everConnected || callTimer != null)) {
+    if (to.isNotEmpty &&
+        callId != null &&
+        (_everConnected || callTimer != null)) {
       socket?.emit(held ? "holdCall" : "resumeCall", <String, dynamic>{
         "callId": callId,
         "remoteUserId": to,
@@ -1827,9 +1848,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     _isCleaningUp = true;
     _callFinished = true;
 
-    final String sid = (sessionId != null && sessionId.isNotEmpty)
-        ? sessionId
-        : _sessionId;
+    final String sid =
+        (sessionId != null && sessionId.isNotEmpty) ? sessionId : _sessionId;
     if (kDebugMode) log("[CALL] finish type=$type notifyRemote=$notifyRemote");
 
     try {
@@ -1852,7 +1872,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       lastEndInfo = _endInfo;
       // Short end tone (busy tone when the other side is busy).
       // Only play when call was connected or explicitly busy, never on fast millisecond cancel.
-      if (_callAnnounced && (_everConnected || _endOutcome == CallEndOutcome.busy)) {
+      if (_callAnnounced &&
+          (_everConnected || _endOutcome == CallEndOutcome.busy)) {
         _platform.playTone(_endOutcome == CallEndOutcome.busy
             ? kCallBusyToneAsset
             : kCallEndToneAsset);
@@ -2167,7 +2188,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   Future<void> upgradeToVideoCall({bool bypassConsent = false}) async {
     if (isUpgradingToVideo.value) return;
     if (callDurationRx.value <= 0 && callTimer == null) {
-      Utils().fluttertoast("You can switch to video after the call is answered.");
+      Utils()
+          .fluttertoast("You can switch to video after the call is answered.");
       return;
     }
     if (!await _cameraAllowed()) return;
@@ -2240,7 +2262,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       final String from = data["callerId"]?.toString() ?? "";
       log("[CAM] requestVideoUpgrade from=$from");
       // Prompt callee with Accept / Decline banner when currently in audio-only mode
-      if (!isVideoCall.value && !isVideoOn && !hasPendingVideoUpgradeRequest.value) {
+      if (!isVideoCall.value &&
+          !isVideoOn &&
+          !hasPendingVideoUpgradeRequest.value) {
         hasPendingVideoUpgradeRequest.value = true;
         videoUpgradeRequesterName.value =
             args["callerName"]?.toString().trim().isNotEmpty == true
@@ -2594,10 +2618,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   bool _clearWaitingCallIfMatching(dynamic data) {
     final WaitingCall? w = waitingCall.value;
     if (w == null || data is! Map) return false;
-    final String incomingCid = (data['callId'] ?? data['call_id'] ?? '').toString().trim();
-    final String incomingSid = (data['sessionId'] ?? data['session_id'] ?? '').toString().trim();
+    final String incomingCid =
+        (data['callId'] ?? data['call_id'] ?? '').toString().trim();
+    final String incomingSid =
+        (data['sessionId'] ?? data['session_id'] ?? '').toString().trim();
     final bool matchesCid = incomingCid.isNotEmpty && incomingCid == w.callId;
-    final bool matchesSid = incomingSid.isNotEmpty && w.sessionId != null && incomingSid == w.sessionId;
+    final bool matchesSid = incomingSid.isNotEmpty &&
+        w.sessionId != null &&
+        incomingSid == w.sessionId;
     if (!matchesCid && !matchesSid) return false;
     if (_isForThisCall(data)) return false;
     waitingCall.value = null;
@@ -2692,8 +2720,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (!_isIncoming) {
         _endOutcome = rejectOutcome(data);
       }
-      final String reason = (data is Map ? (data['reason'] ?? data['status'] ?? '') : '').toString().toLowerCase();
-      if (reason == 'declined' || reason == 'rejected' || reason == 'call_declined') {
+      final String reason =
+          (data is Map ? (data['reason'] ?? data['status'] ?? '') : '')
+              .toString()
+              .toLowerCase();
+      if (reason == 'declined' ||
+          reason == 'rejected' ||
+          reason == 'call_declined') {
         callStatus.value = "Call Declined";
       } else if (reason == 'busy' || reason == 'on_another_call') {
         callStatus.value = "Busy";
@@ -2740,10 +2773,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     // Caller: the server's ring timeout = "No answer" + Call again.
     if (!_isIncoming) _endOutcome = CallEndOutcome.noAnswer;
 
-    final String sessionId = data is Map &&
-            data["sessionId"]?.toString().isNotEmpty == true
-        ? data["sessionId"].toString()
-        : _sessionId;
+    final String sessionId =
+        data is Map && data["sessionId"]?.toString().isNotEmpty == true
+            ? data["sessionId"].toString()
+            : _sessionId;
 
     await _finishCall(
       notifyRemote: false,
@@ -2816,7 +2849,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     void Function(bool ok, String? message)? onDone,
   }) async {
     final String cid = callId?.toString().trim() ?? '';
-    if (cid.isEmpty || cid == 'null' || !isCallLive || isEscalatingToGroup.value) {
+    if (cid.isEmpty ||
+        cid == 'null' ||
+        !isCallLive ||
+        isEscalatingToGroup.value) {
       onDone?.call(false, 'Call is not active');
       return;
     }
@@ -2844,7 +2880,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           if (resp is Map && resp['success'] == true) {
             onDone?.call(true, null);
           } else {
-            onDone?.call(false, resp is Map ? resp['message']?.toString() : null);
+            onDone?.call(
+                false, resp is Map ? resp['message']?.toString() : null);
           }
         },
       );
@@ -2861,10 +2898,12 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       return;
     }
     mediaTransport.capturePayload(data);
-    final String groupCallId = (data['groupCallId'] ?? data['callId'] ?? '').toString();
+    final String groupCallId =
+        (data['groupCallId'] ?? data['callId'] ?? '').toString();
     final String rawGroupId = (data['groupId'] ?? '').toString().trim();
     final String groupId = rawGroupId.isNotEmpty ? rawGroupId : groupCallId;
-    final bool escVideo = data['isVideo'] == true || data['isVideo']?.toString() == 'true';
+    final bool escVideo =
+        data['isVideo'] == true || data['isVideo']?.toString() == 'true';
 
     final bool wasVideoActive = isVideoCall.value || isVideoOn || escVideo;
     if (Get.isBottomSheetOpen == true) {
@@ -2895,7 +2934,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           'callId': groupCallId,
           'groupId': groupId,
           if (escSessionId.isNotEmpty) 'sessionId': escSessionId,
-          'callerId': (data['callerId'] ?? data['escalatedBy'] ?? callerId ?? _myUserId).toString(),
+          'callerId':
+              (data['callerId'] ?? data['escalatedBy'] ?? callerId ?? _myUserId)
+                  .toString(),
           'groupName': data['groupName']?.toString() ?? 'Group Call',
           'isVideo': escVideo,
           'isEscalated': true,
@@ -3000,8 +3041,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       await _cleanupCall(notifyRemote: false, navigateBack: true);
       Get.snackbar(
         appL10n.call_unavailableTitle,
-        data?["message"]?.toString() ??
-            appL10n.call_communicationUnavailable,
+        data?["message"]?.toString() ?? appL10n.call_communicationUnavailable,
       );
     });
 
@@ -3699,7 +3739,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     };
 
     await audioRouteController.prepareCall(isVideo: is_video == true);
-    await _platform.startCallService(video: is_video == true && !_cameraBlocked);
+    await _platform.startCallService(
+        video: is_video == true && !_cameraBlocked);
     if (isClosed || _callFinished || _isCleaningUp) {
       stopSound();
       return;
@@ -3816,11 +3857,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       final dynamic resolvedReceiverId = _myUserId.isNotEmpty
           ? _myUserId
           : Global.storageServices.get(PrefConst.userId);
-      final String effectiveSessionId =
-          (CallSessionState.sessionId != null &&
-                  CallSessionState.sessionId!.isNotEmpty)
-              ? CallSessionState.sessionId!
-              : (args["sessionId"]?.toString() ?? "");
+      final String effectiveSessionId = (CallSessionState.sessionId != null &&
+              CallSessionState.sessionId!.isNotEmpty)
+          ? CallSessionState.sessionId!
+          : (args["sessionId"]?.toString() ?? "");
       final acceptPayload = {
         "callerId": callerId,
         "sessionId": effectiveSessionId,

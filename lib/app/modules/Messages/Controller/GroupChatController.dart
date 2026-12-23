@@ -86,43 +86,6 @@ class GroupMessageController extends GetxController
     _scheduleCacheSave();
   }
 
-  // ---- Multi-message selection (WhatsApp-style forward/select) ----
-  final RxBool isSelectionMode = false.obs;
-  final RxList<MessageData> selectedMessages = <MessageData>[].obs;
-  final RxSet<String> selectedMessageKeys = <String>{}.obs;
-
-  String messageSelectionKey(MessageData m) {
-    final id = m.id?.toString() ?? '';
-    if (id.isNotEmpty && id != 'null') return 'id:$id';
-    final cid = m.clientMessageId?.toString() ?? '';
-    if (cid.isNotEmpty) return 'cid:$cid';
-    return 'ts:${m.timestamp ?? ''}:${m.hashCode}';
-  }
-
-  bool isMessageSelected(MessageData m) =>
-      selectedMessageKeys.contains(messageSelectionKey(m));
-
-  void toggleMessageSelection(MessageData m) {
-    final key = messageSelectionKey(m);
-    if (selectedMessageKeys.contains(key)) {
-      selectedMessageKeys.remove(key);
-      selectedMessages.removeWhere((e) => messageSelectionKey(e) == key);
-      if (selectedMessageKeys.isEmpty) {
-        isSelectionMode.value = false;
-      }
-    } else {
-      isSelectionMode.value = true;
-      selectedMessageKeys.add(key);
-      selectedMessages.add(m);
-    }
-  }
-
-  void clearSelectionMode() {
-    isSelectionMode.value = false;
-    selectedMessageKeys.clear();
-    selectedMessages.clear();
-  }
-
   // ---- Local copy of the chat (Hive, see ChatMessageCache) ----
   Timer? _cacheSaveTimer;
   ChatOpenPerf? _perf;
@@ -1484,6 +1447,7 @@ class GroupMessageController extends GetxController
         final videosCopy = List<String>.from(videoPaths);
         final thumbsCopy = List<Uint8List?>.from(videoThumbnails);
         final durationsCopy = List<String>.from(videoDurations);
+        final replySnap = replyMessage.value;
 
         imagePaths.clear();
         videoPaths.clear();
@@ -1491,13 +1455,53 @@ class GroupMessageController extends GetxController
         videoDurations.clear();
         textController.clear();
         messageText.value = "";
+        clearReply();
 
+        final clientMsgId = 'c_${DateTime.now().microsecondsSinceEpoch}';
+        final isMixedOrMultiVideo =
+            (imagesCopy.isNotEmpty && videosCopy.isNotEmpty) ||
+                videosCopy.length > 1;
+        final optType = isMixedOrMultiVideo
+            ? "media"
+            : (imagesCopy.isNotEmpty ? "image" : "video");
+
+        final optVideos = List<MessageVideo>.generate(
+          videosCopy.length,
+          (i) => MessageVideo(
+            videoUrl: videosCopy[i],
+            duration: i < durationsCopy.length ? durationsCopy[i] : null,
+          ),
+        );
+
+        _addOptimisticMessage(
+          clientMessageId: clientMsgId,
+          messageType: optType,
+          content: optType == "video" && videosCopy.isNotEmpty
+              ? "${videosCopy.first}||||${durationsCopy.isNotEmpty ? durationsCopy.first : ''}"
+              : "",
         _dispatchPreparedMedia(
           imagesCopy: imagesCopy,
           videosCopy: videosCopy,
           thumbsCopy: thumbsCopy,
           durationsCopy: durationsCopy,
           caption: text,
+          images: imagesCopy.map((f) => f.path).toList(),
+          videos: optVideos.map((v) => v.toJson()).toList(),
+          replyId: replySnap?.id,
+          replyMessage: replySnap?.content,
+          replyType: replySnap?.messageType,
+          replySender: replySnap?.senderName,
+        );
+
+        unawaited(
+          _uploadAndSendGroupBulkMedia(
+            clientMsgId: clientMsgId,
+            imagesCopy: imagesCopy,
+            videosCopy: videosCopy,
+            thumbsCopy: thumbsCopy,
+            caption: text,
+            replySnap: replySnap,
+          ),
         );
       }
 

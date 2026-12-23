@@ -287,10 +287,13 @@ String _documentFullUrl(String path) {
 /// file, so the bubble shows "Media is missing" instead of a dead player.
 String _audioFullUrl(dynamic content, [dynamic id, dynamic clientMsgId]) {
   final value = content?.toString().trim() ?? '';
-  if (value.isNotEmpty && value != 'null' && ChatScreenRules.looksLikeMediaUrl(value)) {
+  if (value.isNotEmpty &&
+      value != 'null' &&
+      ChatScreenRules.looksLikeMediaUrl(value)) {
     return resolveMediaUrl(value);
   }
-  final cached = AudioUrlMemoryCache.get(id) ?? AudioUrlMemoryCache.get(clientMsgId);
+  final cached =
+      AudioUrlMemoryCache.get(id) ?? AudioUrlMemoryCache.get(clientMsgId);
   if (cached != null && cached.isNotEmpty && cached != 'null') {
     return resolveMediaUrl(cached);
   }
@@ -892,12 +895,8 @@ class ChatBubble extends StatelessWidget {
       decoration: BoxDecoration(
         color: isAttendance
             ? Colors.transparent
-            : (isHighlighted
-                ? Colors.yellow.withValues(alpha: .35)
-                : bgColor),
-        borderRadius: isAttendance
-            ? BorderRadius.circular(20.r)
-            : borderRadius,
+            : (isHighlighted ? Colors.yellow.withValues(alpha: .35) : bgColor),
+        borderRadius: isAttendance ? BorderRadius.circular(20.r) : borderRadius,
         border: _bubbleBorder(
           isSentByMe: isSentByMe,
           isAttendance: isAttendance,
@@ -1275,7 +1274,7 @@ class ChatBubble extends StatelessWidget {
           return value;
         }
         final clean = value.startsWith("/") ? value.substring(1) : value;
-    return "${ConstRes.aImageBaseUrl}$clean";
+        return "${ConstRes.aImageBaseUrl}$clean";
       }
 
       void openGallery(int index) {
@@ -1284,9 +1283,8 @@ class ChatBubble extends StatelessWidget {
             images: imageList,
             videos: videos,
             initialIndex: index,
-            senderName: isSentByMe
-                ? 'You'
-                : (message.senderName?.toString() ?? ''),
+            senderName:
+                isSentByMe ? 'You' : (message.senderName?.toString() ?? ''),
             timestamp: message.timestamp?.toString(),
             caption: _resolveAttachmentCaption(message),
             message: message,
@@ -1538,10 +1536,10 @@ class ChatBubble extends StatelessWidget {
 
       final uploadState =
           MediaUploadTracker.instance.stateFor(message.clientMessageId);
-      final localThumb = uploadState != null &&
-              uploadState.localVideoThumbnails.isNotEmpty
-          ? uploadState.localVideoThumbnails.first
-          : null;
+      final localThumb =
+          uploadState != null && uploadState.localVideoThumbnails.isNotEmpty
+              ? uploadState.localVideoThumbnails.first
+              : null;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2500,8 +2498,8 @@ class GroupChatBubble extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.of(context).size.width *
-            (isAttendance ? 0.88 : 0.75),
+        maxWidth:
+            MediaQuery.of(context).size.width * (isAttendance ? 0.88 : 0.75),
       ),
       padding: isAttendance
           ? EdgeInsets.zero
@@ -2517,9 +2515,7 @@ class GroupChatBubble extends StatelessWidget {
                     alpha: .35,
                   )
                 : bgColor),
-        borderRadius: isAttendance
-            ? BorderRadius.circular(20.r)
-            : borderRadius,
+        borderRadius: isAttendance ? BorderRadius.circular(20.r) : borderRadius,
         border: _bubbleBorder(
           isSentByMe: isSentByMe,
           isAttendance: isAttendance,
@@ -2556,8 +2552,7 @@ class GroupChatBubble extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,
-                      color:
-                          senderNameColor(message.senderId),
+                      color: senderNameColor(message.senderId),
                     ),
                   ),
                 ),
@@ -2567,8 +2562,7 @@ class GroupChatBubble extends StatelessWidget {
                 message,
                 isSentByMe,
               ),
-            if (!_isDeletedMessage &&
-                message.isForwarded == true)
+            if (!_isDeletedMessage && message.isForwarded == true)
               Padding(
                 padding: EdgeInsets.only(bottom: 5.h),
                 child: Row(
@@ -2600,8 +2594,7 @@ class GroupChatBubble extends StatelessWidget {
                 textColor: textColor,
                 isSentByMe: isSentByMe,
               ),
-              if (!isSentByMe)
-                _buildTranslatedCard(message),
+              if (!isSentByMe) _buildTranslatedCard(message),
             ] else ...[
               _buildMessageContent(
                 message,
@@ -2615,8 +2608,7 @@ class GroupChatBubble extends StatelessWidget {
                   isSentByMe,
                 ),
               ),
-              if (!isSentByMe)
-                _buildTranslatedCard(message),
+              if (!isSentByMe) _buildTranslatedCard(message),
             ],
           ],
         ),
@@ -3173,7 +3165,7 @@ class GroupChatBubble extends StatelessWidget {
           return value;
         }
         final clean = value.startsWith("/") ? value.substring(1) : value;
-    return "${ConstRes.aImageBaseUrl}$clean";
+        return "${ConstRes.aImageBaseUrl}$clean";
       }
 
       void openGallery(int index) {
@@ -3182,9 +3174,8 @@ class GroupChatBubble extends StatelessWidget {
             images: imageList,
             videos: videos,
             initialIndex: index,
-            senderName: isSentByMe
-                ? 'You'
-                : (message.senderName?.toString() ?? ''),
+            senderName:
+                isSentByMe ? 'You' : (message.senderName?.toString() ?? ''),
             timestamp: message.timestamp?.toString(),
             caption: _resolveAttachmentCaption(message),
             message: message,
@@ -3484,10 +3475,10 @@ class GroupChatBubble extends StatelessWidget {
 
       final uploadState =
           MediaUploadTracker.instance.stateFor(message.clientMessageId);
-      final localThumb = uploadState != null &&
-              uploadState.localVideoThumbnails.isNotEmpty
-          ? uploadState.localVideoThumbnails.first
-          : null;
+      final localThumb =
+          uploadState != null && uploadState.localVideoThumbnails.isNotEmpty
+              ? uploadState.localVideoThumbnails.first
+              : null;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4886,8 +4877,7 @@ class _GroupImageGalleryState extends State<GroupImageGallery> {
                               scrollDirection: Axis.horizontal,
                               padding: EdgeInsets.symmetric(horizontal: 16.w),
                               itemCount: _media.length,
-                              separatorBuilder: (_, __) =>
-                                  SizedBox(width: 8.w),
+                              separatorBuilder: (_, __) => SizedBox(width: 8.w),
                               itemBuilder: (context, i) {
                                 final isSelected = i == _currentIndex;
                                 final m = _media[i];
