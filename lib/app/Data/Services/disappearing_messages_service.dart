@@ -1,7 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../Core/constant/const_res.dart';
+import '../../Core/constant/pref_res.dart';
+import '../../Core/values/global.dart';
 
 class DisappearingOption {
   final int seconds;
@@ -101,6 +107,46 @@ class DisappearingMessagesService extends GetxService {
     return '$days days';
   }
 
+  Future<String?> _authToken() async {
+    final fromStorage =
+        Global.storageServices.get(PrefConst.STORAGE_USER_TOKEN_KEY)?.toString();
+    if (fromStorage != null && fromStorage.isNotEmpty && fromStorage != 'null') {
+      return fromStorage;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(PrefConst.STORAGE_USER_TOKEN_KEY);
+  }
+
+  Future<void> syncFromServer(String chatKey) async {
+    await ensureLoaded();
+    try {
+      final token = await _authToken();
+      if (token == null || token.isEmpty) return;
+      final isGroup = chatKey.startsWith('group_');
+      final rawId = chatKey.replaceFirst(RegExp(r'^(group_|private_)'), '');
+      if (rawId.isEmpty) return;
+      final uri = Uri.parse('${ConstRes.aBaseUrl}api/chat/disappearing-setting')
+          .replace(queryParameters: {
+        'isGroup': isGroup ? 'true' : 'false',
+        if (isGroup) 'groupId': rawId else 'peerUserId': rawId,
+      });
+      final res = await http.get(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode < 200 || res.statusCode >= 300) return;
+      final decoded = jsonDecode(res.body);
+      final secs = int.tryParse('${decoded?['data']?['seconds'] ?? -1}');
+      if (secs != null && secs >= 0) {
+        durations[chatKey] = secs;
+        await _saveToDisk();
+      }
+    } catch (_) {}
+  }
+
   Future<void> setDuration(String chatKey, int seconds) async {
     await ensureLoaded();
     if (seconds <= 0) {
@@ -111,6 +157,32 @@ class DisappearingMessagesService extends GetxService {
       _enabledAtMs[chatKey] = DateTime.now().millisecondsSinceEpoch;
     }
     await _saveToDisk();
+
+    unawaited(_syncSettingToServer(chatKey, seconds <= 0 ? 0 : seconds));
+  }
+
+  Future<void> _syncSettingToServer(String chatKey, int seconds) async {
+    try {
+      final token = await _authToken();
+      if (token == null || token.isEmpty) return;
+      final isGroup = chatKey.startsWith('group_');
+      final rawId = chatKey.replaceFirst(RegExp(r'^(group_|private_)'), '');
+      if (rawId.isEmpty) return;
+      await http
+          .put(
+            Uri.parse('${ConstRes.aBaseUrl}api/chat/disappearing-setting'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'isGroup': isGroup,
+              if (isGroup) 'groupId': int.tryParse(rawId) ?? rawId else 'peerUserId': rawId,
+              'seconds': seconds,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {}
   }
 
   Future<void> _saveToDisk() async {

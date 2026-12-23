@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// UI-only v2 presentation body for Attendance Order Summary (Screenshot 04).
 class AttendanceOrderSummaryV2Body extends StatelessWidget {
@@ -21,6 +23,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
   final VoidCallback onApplyCoupon;
   final ValueChanged<String>? onSelectCoupon;
   final VoidCallback? onRemoveCoupon;
+  final VoidCallback? onRestorePurchases;
   final VoidCallback onProceedToPay;
 
   const AttendanceOrderSummaryV2Body({
@@ -38,6 +41,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
     required this.onApplyCoupon,
     this.onSelectCoupon,
     this.onRemoveCoupon,
+    this.onRestorePurchases,
     required this.onProceedToPay,
   });
 
@@ -69,11 +73,15 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                               AttendanceV2Entrance(
                                 child: _buildTicketCard(),
                               ),
+                              if (Platform.isIOS) ...[
+                                SizedBox(height: 14.h),
+                                _buildAppleIapCard(context),
+                              ],
                               SizedBox(height: 14.h),
                             ],
                           ),
                         ),
-                        _buildBottomBar(),
+                        _buildBottomBar(context),
                       ],
                     ),
                   ),
@@ -596,17 +604,98 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomBar() {
+  Widget _buildAppleIapCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: AttendanceV2Theme.cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.apple_rounded, size: 24.sp, color: Colors.black87),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  context.l10n.walkiePlan_appleIap,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AttendanceV2Theme.textPrimary,
+                  ),
+                ),
+              ),
+              if (onRestorePurchases != null)
+                TextButton(
+                  onPressed: paying ? null : onRestorePurchases,
+                  child: Text(context.l10n.walkiePlan_restorePurchases),
+                ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            context.l10n.walkiePlan_appleIapDisclaimer,
+            style: TextStyle(
+              fontSize: 12.sp,
+              color: AttendanceV2Theme.textSecondary,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openTerms() async {
+    try {
+      final uri = Uri.parse('https://fgtracker.fgmanpower.com/terms/');
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
     final total =
         formatAttendanceCurrency(summary!.pricing.finalAmount, summary!.currency);
     return AttendanceV2BottomBar(
-      child: SizedBox(
-        width: double.infinity,
-        child: AttendanceV2PrimaryButton(
-          leadingIcon: paying ? null : Icons.lock_outline_rounded,
-          label: paying ? 'Processing...' : 'Proceed to Pay $total',
-          onPressed: paying ? null : onProceedToPay,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: AttendanceV2PrimaryButton(
+              leadingIcon: paying ? null : Icons.lock_outline_rounded,
+              label: paying ? 'Processing...' : 'Proceed to Pay $total',
+              onPressed: paying ? null : onProceedToPay,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                context.l10n.walkiePlan_orderAgreePrefix,
+                style: TextStyle(
+                  fontSize: 10.5.sp,
+                  color: AttendanceV2Theme.textSecondary,
+                ),
+              ),
+              GestureDetector(
+                onTap: _openTerms,
+                child: Text(
+                  context.l10n.walkiePlan_orderTermsConditions,
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w500,
+                    color: AttendanceV2Theme.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

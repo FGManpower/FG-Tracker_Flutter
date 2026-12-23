@@ -168,6 +168,33 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
   }
 
+  Future<void> _restoreApplePurchases() async {
+    if (!Platform.isIOS || _isPaying) return;
+    setState(() => _isPaying = true);
+    try {
+      final restored = await AppleIapService.instance.restorePurchases();
+      if (!mounted) return;
+      setState(() => _isPaying = false);
+      if (restored.isEmpty) {
+        await SafeFeedbackDialog.showError(
+          'Restore Purchases',
+          'No previous App Store purchases found.',
+        );
+      } else {
+        await SafeFeedbackDialog.showSuccess(
+          'Restore Purchases',
+          'Purchases restored successfully.',
+        );
+        if (mounted) Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isPaying = false);
+        await SafeFeedbackDialog.showError('Restore Failed', e);
+      }
+    }
+  }
+
   Future<void> _proceedWithAppleIap() async {
     setState(() => _isPaying = true);
     try {
@@ -837,6 +864,53 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         _buildCouponCard(s, cur),
         SizedBox(height: 12.h),
         _buildPriceBreakdownCard(s, cur),
+        if (Platform.isIOS) ...[
+          SizedBox(height: 12.h),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(14.w),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: SafetyA4Colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.apple_rounded, size: 22.sp, color: Colors.black87),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        context.l10n.walkiePlan_appleIap,
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          fontFamily: FontFamily.interSemiBold,
+                          fontWeight: FontWeight.w600,
+                          color: SafetyA4Colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _isPaying ? null : _restoreApplePurchases,
+                      child: Text(context.l10n.walkiePlan_restorePurchases),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  context.l10n.walkiePlan_appleIapDisclaimer,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    color: SafetyA4Colors.textSecondary,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         SizedBox(height: 12.h),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,

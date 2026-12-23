@@ -2999,7 +2999,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 }
 
 // ─── Pay Confirm Bottom Sheet ─────────────────────────────────────────────
-class _PayConfirmSheet extends StatelessWidget {
+class _PayConfirmSheet extends StatefulWidget {
   final BannerPlanModel plan;
   final int selectedSlot;
   final String startDate;
@@ -3021,8 +3021,71 @@ class _PayConfirmSheet extends StatelessWidget {
   });
 
   @override
+  State<_PayConfirmSheet> createState() => _PayConfirmSheetState();
+}
+
+class _PayConfirmSheetState extends State<_PayConfirmSheet> {
+  String? _appleStorePrice;
+  bool _restoringApple = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Platform.isIOS) {
+      _loadAppleStorePrice();
+    }
+  }
+
+  Future<void> _loadAppleStorePrice() async {
+    try {
+      final prod = await AppleIapService.instance
+          .fetchProduct('com.fg.fgtracker.banner.ad');
+      if (mounted && prod != null && prod.price.trim().isNotEmpty) {
+        setState(() => _appleStorePrice = prod.price);
+      }
+    } catch (_) {
+      // Keep plan pricing fallback if StoreKit product metadata is unavailable
+    }
+  }
+
+  Future<void> _restoreApplePurchases() async {
+    if (_restoringApple) return;
+    setState(() => _restoringApple = true);
+    try {
+      final restored = await AppleIapService.instance.restorePurchases();
+      if (!mounted) return;
+      if (restored.isEmpty) {
+        await BannerStatusDialog.showInfo(
+          context,
+          title: context.l10n.walkiePlan_restorePurchases,
+          message: 'No previous App Store purchases found to restore.',
+        );
+      } else {
+        await BannerStatusDialog.showSuccess(
+          context,
+          title: context.l10n.walkiePlan_restorePurchases,
+          message: 'Restored ${restored.length} purchase(s) successfully.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await BannerStatusDialog.showError(
+          context,
+          title: 'Restore Failed',
+          message: e,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _restoringApple = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final p = plan.pricing;
+    final p = widget.plan.pricing;
+    final String displayTotal = Platform.isIOS
+        ? (_appleStorePrice ?? p.formatAmount(p.totalAmount))
+        : p.formatAmount(p.totalAmount);
 
     return Container(
       decoration: BoxDecoration(
@@ -3075,22 +3138,22 @@ class _PayConfirmSheet extends StatelessWidget {
               SizedBox(height: 14.h),
 
               // Banner preview
-              if (pickedImage != null)
+              if (widget.pickedImage != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12.r),
                   child: Image.file(
-                    pickedImage!,
+                    widget.pickedImage!,
                     width: double.infinity,
                     height: 90.h,
                     fit: BoxFit.cover,
                   ),
                 )
-              else if (renewBanner != null &&
-                  renewBanner!.resolvedImageUrl.isNotEmpty)
+              else if (widget.renewBanner != null &&
+                  widget.renewBanner!.resolvedImageUrl.isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12.r),
                   child: CachedNetworkImage(
-                    imageUrl: renewBanner!.resolvedImageUrl,
+                    imageUrl: widget.renewBanner!.resolvedImageUrl,
                     width: double.infinity,
                     height: 90.h,
                     fit: BoxFit.cover,
@@ -3116,35 +3179,100 @@ class _PayConfirmSheet extends StatelessWidget {
               SizedBox(height: 10.h),
 
               // Plan summary rows
-              _summaryRow(context.l10n.banner_stepPlan, plan.name),
+              _summaryRow(context.l10n.banner_stepPlan, widget.plan.name),
               SizedBox(height: 6.h),
               _summaryRow(
                 context.l10n.banner_homeSlideLabel,
-                context.l10n.banner_slideOnly(selectedSlot),
+                context.l10n.banner_slideOnly(widget.selectedSlot),
               ),
               SizedBox(height: 6.h),
               _summaryRow(
                 context.l10n.banner_runsLabel,
-                '$startDate – $endDate 2026',
+                '${widget.startDate} – ${widget.endDate}',
               ),
 
               SizedBox(height: 10.h),
               Divider(height: 1, color: ToggleThemeData.GreyShade),
               SizedBox(height: 10.h),
 
-              // Payment rows
-              _summaryRow(
-                context.l10n.banner_planSubtotal,
-                p.formatAmount(p.baseAmount),
-              ),
-              SizedBox(height: 6.h),
-              _summaryRow(
-                context.l10n.banner_gstPercentLabel(
-                  p.gstPercent.toStringAsFixed(0),
+              if (Platform.isIOS) ...[
+                // Apple In-App Purchase details card (matching Walkie-Talkie / Attendance)
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: AppColors.textbordercolor),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.apple_rounded,
+                            size: 22.sp,
+                            color: Colors.black87,
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              context.l10n.walkiePlan_appleIap,
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontFamily: FontFamily.interSemiBold,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.authTextNavy,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed:
+                                _restoringApple ? null : _restoreApplePurchases,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.symmetric(horizontal: 8.w),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              _restoringApple
+                                  ? 'Restoring...'
+                                  : context.l10n.walkiePlan_restorePurchases,
+                              style: TextStyle(fontSize: 12.sp),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 6.h),
+                      Text(
+                        context.l10n.walkiePlan_appleIapDisclaimer,
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontFamily: FontFamily.interRegular,
+                          color: AppColors.primarySecondaryElementText,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                p.formatAmount(p.gstAmount),
-              ),
-              SizedBox(height: 10.h),
+                SizedBox(height: 10.h),
+              ] else ...[
+                // Payment rows (Android / Razorpay)
+                _summaryRow(
+                  context.l10n.banner_planSubtotal,
+                  p.formatAmount(p.baseAmount),
+                ),
+                SizedBox(height: 6.h),
+                _summaryRow(
+                  context.l10n.banner_gstPercentLabel(
+                    p.gstPercent.toStringAsFixed(0),
+                  ),
+                  p.formatAmount(p.gstAmount),
+                ),
+                SizedBox(height: 10.h),
+              ],
 
               // Total highlighted row
               Container(
@@ -3166,7 +3294,7 @@ class _PayConfirmSheet extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      p.formatAmount(p.totalAmount),
+                      displayTotal,
                       style: TextStyle(
                         fontSize: 17.sp,
                         fontFamily: FontFamily.interBold,
@@ -3192,8 +3320,8 @@ class _PayConfirmSheet extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14.r),
                     ),
                   ),
-                  onPressed: isSubmitting ? null : onPay,
-                  child: isSubmitting
+                  onPressed: widget.isSubmitting ? null : widget.onPay,
+                  child: widget.isSubmitting
                       ? SizedBox(
                           width: 22.w,
                           height: 22.w,
@@ -3205,12 +3333,15 @@ class _PayConfirmSheet extends StatelessWidget {
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.lock_outline_rounded, size: 17.sp),
+                            Icon(
+                              Platform.isIOS
+                                  ? Icons.apple_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 18.sp,
+                            ),
                             SizedBox(width: 8.w),
                             Text(
-                              context.l10n.banner_payAndSubmit(
-                                p.formatAmount(p.totalAmount),
-                              ),
+                              context.l10n.banner_payAndSubmit(displayTotal),
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontFamily: FontFamily.interBold,
@@ -3224,7 +3355,9 @@ class _PayConfirmSheet extends StatelessWidget {
               SizedBox(height: 6.h),
               Center(
                 child: Text(
-                  context.l10n.banner_securePaymentTrackMyAds,
+                  Platform.isIOS
+                      ? 'Apple In-App Purchase • Track in My Ads'
+                      : context.l10n.banner_securePaymentTrackMyAds,
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontFamily: FontFamily.interRegular,

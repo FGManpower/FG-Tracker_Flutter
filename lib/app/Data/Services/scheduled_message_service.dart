@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../Core/constant/const_res.dart';
@@ -26,6 +27,7 @@ class ScheduledMessageItem {
   final String? replySender;
   final String status; // 'pending' | 'sent'
   final DateTime? sentAt;
+  final bool syncedWithServer;
 
   const ScheduledMessageItem({
     required this.id,
@@ -42,11 +44,16 @@ class ScheduledMessageItem {
     this.replySender,
     this.status = 'pending',
     this.sentAt,
+    this.syncedWithServer = false,
   });
 
   bool get isPending => status == 'pending';
 
-  ScheduledMessageItem copyWith({String? status, DateTime? sentAt}) {
+  ScheduledMessageItem copyWith({
+    String? status,
+    DateTime? sentAt,
+    bool? syncedWithServer,
+  }) {
     return ScheduledMessageItem(
       id: id,
       senderUserId: senderUserId,
@@ -62,6 +69,7 @@ class ScheduledMessageItem {
       replySender: replySender,
       status: status ?? this.status,
       sentAt: sentAt ?? this.sentAt,
+      syncedWithServer: syncedWithServer ?? this.syncedWithServer,
     );
   }
 
@@ -75,6 +83,7 @@ class ScheduledMessageItem {
         'content': content,
         'scheduledAt': scheduledAt.toUtc().toIso8601String(),
         'status': status,
+        'syncedWithServer': syncedWithServer,
         if (sentAt != null) 'sentAt': sentAt!.toUtc().toIso8601String(),
         if (replyId != null) 'replyId': replyId,
         if (replyMessage != null) 'replyMessage': replyMessage,
@@ -96,6 +105,7 @@ class ScheduledMessageItem {
           DateTime.now(),
       status: json['status']?.toString() == 'sent' ? 'sent' : 'pending',
       sentAt: DateTime.tryParse(json['sentAt']?.toString() ?? '')?.toLocal(),
+      syncedWithServer: json['syncedWithServer'] == true || json['serverId'] != null,
       replyId: json['replyId'],
       replyMessage: json['replyMessage']?.toString(),
       replyType: json['replyType']?.toString(),
@@ -141,6 +151,7 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(syncFromServer());
       unawaited(_processDueMessages());
     }
   }
@@ -149,7 +160,60 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
     if (_initialized) return;
     _initialized = true;
     await _loadFromDisk();
+    unawaited(syncFromServer());
     await _processDueMessages();
+  }
+
+  Future<String?> _authToken() async {
+    final fromStorage =
+        Global.storageServices.get(PrefConst.STORAGE_USER_TOKEN_KEY)?.toString();
+    if (fromStorage != null && fromStorage.isNotEmpty && fromStorage != 'null') {
+      return fromStorage;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(PrefConst.STORAGE_USER_TOKEN_KEY);
+  }
+
+  Future<void> syncFromServer() async {
+    final uid = _currentUserId;
+    if (uid.isEmpty || uid == 'null') return;
+    try {
+      final token = await _authToken();
+      if (token == null || token.isEmpty) return;
+      final res = await http
+          .get(
+            Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode < 200 || res.statusCode >= 300) return;
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map || decoded['data'] is! List) return;
+
+      final serverItems = <ScheduledMessageItem>[];
+      for (final entry in decoded['data'] as List) {
+        if (entry is Map) {
+          serverItems.add(
+            ScheduledMessageItem.fromJson(Map<String, dynamic>.from(entry))
+                .copyWith(syncedWithServer: true),
+          );
+        }
+      }
+      // Keep any unsynced local-only pending items so nothing offline is lost
+      final localUnsynced = items
+          .where((e) => !e.syncedWithServer && e.isPending)
+          .toList();
+      final merged = <ScheduledMessageItem>[...serverItems, ...localUnsynced]
+        ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+      items.assignAll(merged);
+      items.refresh();
+      await _saveToDisk();
+    } catch (e) {
+      AppLog.d('⚠️ [ScheduledMessageService] syncFromServer error: $e');
+    }
   }
 
   String _storageKey(String userId) => '$_storagePrefix$userId';
@@ -249,8 +313,9 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
     String? replySender,
   }) async {
     await ensureLoaded();
-    final item = ScheduledMessageItem(
-      id: 'sch_${DateTime.now().microsecondsSinceEpoch}',
+    final clientId = 'sch_${DateTime.now().microsecondsSinceEpoch}';
+    ScheduledMessageItem item = ScheduledMessageItem(
+      id: clientId,
       senderUserId: _currentUserId,
       isGroup: isGroup,
       groupId: groupId,
@@ -262,7 +327,48 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
       replyMessage: replyMessage,
       replyType: replyType,
       replySender: replySender,
+      syncedWithServer: false,
     );
+
+    try {
+      final token = await _authToken();
+      if (token != null && token.isNotEmpty) {
+        final res = await http
+            .post(
+              Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages'),
+              headers: {
+                'Authorization': 'Bearer $token',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode({
+                'clientScheduleId': clientId,
+                'isGroup': isGroup,
+                if (groupId != null) 'groupId': groupId,
+                'receiverId': receiverId,
+                'receiverName': receiverName,
+                'content': content.trim(),
+                'messageType': 'text',
+                'scheduledAt': scheduledAt.toUtc().toIso8601String(),
+                if (replyId != null) 'replyId': replyId,
+                if (replyMessage != null) 'replyMessage': replyMessage,
+                if (replyType != null) 'replyType': replyType,
+                if (replySender != null) 'replySender': replySender,
+              }),
+            )
+            .timeout(const Duration(seconds: 10));
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          final decoded = jsonDecode(res.body);
+          if (decoded is Map && decoded['data'] is Map) {
+            item = ScheduledMessageItem.fromJson(
+              Map<String, dynamic>.from(decoded['data'] as Map),
+            ).copyWith(syncedWithServer: true);
+          }
+        }
+      }
+    } catch (e) {
+      AppLog.d('⚠️ [ScheduledMessageService] Server schedule fallback to local: $e');
+    }
+
     items.add(item);
     items.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
     items.refresh();
@@ -272,10 +378,31 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> cancelMessage(String id) async {
+    final idx = items.indexWhere((e) => e.id == id);
+    final wasServerSynced = idx != -1 && items[idx].syncedWithServer;
     items.removeWhere((e) => e.id == id);
     items.refresh();
     await _saveToDisk();
     _armNextTimer();
+
+    if (wasServerSynced) {
+      try {
+        final token = await _authToken();
+        if (token != null && token.isNotEmpty) {
+          await http
+              .delete(
+                Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages/$id'),
+                headers: {
+                  'Authorization': 'Bearer $token',
+                  'Content-Type': 'application/json',
+                },
+              )
+              .timeout(const Duration(seconds: 10));
+        }
+      } catch (e) {
+        AppLog.d('⚠️ [ScheduledMessageService] Server cancel error: $e');
+      }
+    }
   }
 
   Future<void> sendNow(String id) async {
@@ -286,12 +413,36 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
     items.refresh();
     await _saveToDisk();
     _armNextTimer();
+
+    if (item.syncedWithServer) {
+      try {
+        final token = await _authToken();
+        if (token != null && token.isNotEmpty) {
+          final res = await http
+              .post(
+                Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages/$id/send-now'),
+                headers: {
+                  'Authorization': 'Bearer $token',
+                  'Content-Type': 'application/json',
+                },
+              )
+              .timeout(const Duration(seconds: 10));
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            return;
+          }
+        }
+      } catch (e) {
+        AppLog.d('⚠️ [ScheduledMessageService] Server sendNow fallback: $e');
+      }
+    }
     _dispatch(item);
   }
 
   void _armNextTimer() {
     _nextTimer?.cancel();
-    final pending = items.where((e) => e.isPending).toList();
+    // Only arm client-side timer for local-only items not synced with the server;
+    // server-synced items are dispatched reliably by the backend even if phone is off.
+    final pending = items.where((e) => e.isPending && !e.syncedWithServer).toList();
     if (pending.isEmpty) return;
 
     final next = pending.first;
@@ -317,6 +468,7 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
       final due = items
           .where((e) =>
               e.isPending &&
+              !e.syncedWithServer &&
               e.senderUserId == uid &&
               !e.scheduledAt.isAfter(now))
           .toList();

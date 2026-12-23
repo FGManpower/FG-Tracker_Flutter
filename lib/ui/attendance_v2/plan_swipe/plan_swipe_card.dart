@@ -149,7 +149,10 @@ class PlanSwipeCard extends StatelessWidget {
                             runSpacing: 6.h,
                             children: [
                               _infoPill(
-                                '${plan.durationMonths} ${plan.durationMonths == 1 ? 'month' : 'months'}',
+                                (plan.billingInterval == 'days' &&
+                                        (plan.durationDays ?? 0) > 0)
+                                    ? '${plan.durationDays} ${plan.durationDays == 1 ? 'day' : 'days'}'
+                                    : '${plan.durationMonths} ${plan.durationMonths == 1 ? 'month' : 'months'}',
                               ),
                               _infoPill(seatsLabel),
                             ],

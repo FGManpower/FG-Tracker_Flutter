@@ -18,11 +18,16 @@ class AttendanceSubscriptionRepo {
     return Map<String, dynamic>.from(response as Map);
   }
 
-  static Future<({String currency, List<AttendancePlanModel> plans})> getPlans(
-      {String? currency}) async {
-    final qs = (currency != null && currency.trim().isNotEmpty)
-        ? '?currency=${currency.trim().toUpperCase()}'
-        : '';
+  static Future<({String currency, List<AttendancePlanModel> plans})> getPlans({
+    String? currency,
+    bool? includeSafeZone,
+  }) async {
+    final params = <String>[
+      if (currency != null && currency.trim().isNotEmpty)
+        'currency=${currency.trim().toUpperCase()}',
+      if (includeSafeZone != null) 'includeSafeZone=$includeSafeZone',
+    ];
+    final qs = params.isNotEmpty ? '?${params.join('&')}' : '';
     final response = await HttpUtil().get('/attendance/plans$qs');
     final data = (response['data'] as Map<String, dynamic>?) ?? const {};
     final detectedCurrency =

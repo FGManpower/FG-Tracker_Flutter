@@ -50,8 +50,10 @@ class _AttendancePlanDetailsScreenState
 
   List<AttendancePlanModel> get _visiblePlans {
     if (_includeSafeZoneMode == true) {
-      final bundled = _plans.where((p) => p.safeZoneAddonEnabled).toList();
-      return bundled.isNotEmpty ? bundled : _plans;
+      return _plans.where((p) => p.safeZoneAddonEnabled).toList();
+    }
+    if (_includeSafeZoneMode == false) {
+      return _plans.where((p) => !p.safeZoneAddonEnabled).toList();
     }
     return _plans;
   }
@@ -218,20 +220,28 @@ class _AttendancePlanDetailsScreenState
                       _modeCard(
                         title: 'Attendance Without Safe Zone',
                         subtitle:
-                            'Track daily check-ins, check-outs & attendance reports without GPS geofence restriction.',
+                            'Best for teams who only need daily attendance tracking from anywhere.',
                         badge: 'Base Plans',
                         icon: Icons.event_available_rounded,
-                        highlighted: false,
+                        bullets: const [
+                          'Daily check-in & check-out tracking',
+                          'Attendance sheets & exportable reports',
+                          'No GPS Safe Zone radius restriction',
+                        ],
                         onTap: () => _selectMode(false),
                       ),
-                      SizedBox(height: 14.h),
+                      SizedBox(height: 16.h),
                       _modeCard(
                         title: 'Attendance + Safe Zone Bundle',
                         subtitle:
-                            'Attendance tracking with compulsory Safe Zone geofence restriction for marking attendance.',
+                            'Includes GPS Safe Zone geofencing so members can only mark attendance inside approved zones.',
                         badge: 'With Safe Zone',
                         icon: Icons.radar_rounded,
-                        highlighted: true,
+                        bullets: const [
+                          'Everything in Base Attendance plans',
+                          'Compulsory Safe Zone geofence restriction',
+                          'Real-time location boundary verification',
+                        ],
                         onTap: () => _selectMode(true),
                       ),
                     ],
@@ -250,95 +260,127 @@ class _AttendancePlanDetailsScreenState
     required String subtitle,
     required String badge,
     required IconData icon,
-    required bool highlighted,
+    required List<String> bullets,
     required VoidCallback onTap,
   }) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20.r),
+      borderRadius: BorderRadius.circular(22.r),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20.r),
+        borderRadius: BorderRadius.circular(22.r),
         child: Container(
-          padding: EdgeInsets.all(18.w),
+          padding: EdgeInsets.all(20.w),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20.r),
+            borderRadius: BorderRadius.circular(22.r),
             border: Border.all(
-              color: highlighted
-                  ? AttendanceV2Theme.primary
-                  : AttendanceV2Theme.cardBorder,
-              width: highlighted ? 1.6 : 1,
+              color: AttendanceV2Theme.cardBorder,
+              width: 1.2,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 46.w,
-                height: 46.w,
-                decoration: BoxDecoration(
-                  color: highlighted
-                      ? AttendanceV2Theme.primary.withValues(alpha: 0.12)
-                      : AttendanceV2Theme.tint,
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-                child: Icon(
-                  icon,
-                  color: AttendanceV2Theme.primary,
-                  size: 24.sp,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 50.w,
+                    height: 50.w,
+                    decoration: BoxDecoration(
+                      color: AttendanceV2Theme.tint,
+                      borderRadius: BorderRadius.circular(15.r),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: AttendanceV2Theme.primary,
+                      size: 26.sp,
+                    ),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 10.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: AttendanceV2Theme.tint,
+                            borderRadius: BorderRadius.circular(20.r),
+                          ),
+                          child: Text(
+                            badge,
+                            style: TextStyle(
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AttendanceV2Theme.primary,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 8.h),
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AttendanceV2Theme.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16.sp,
+                    color: AttendanceV2Theme.textSecondary,
+                  ),
+                ],
+              ),
+              SizedBox(height: 10.h),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  color: AttendanceV2Theme.textSecondary,
+                  height: 1.4,
                 ),
               ),
-              SizedBox(width: 14.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                      decoration: BoxDecoration(
-                        color: highlighted
-                            ? AttendanceV2Theme.primary
-                            : AttendanceV2Theme.tint,
-                        borderRadius: BorderRadius.circular(20.r),
+              SizedBox(height: 12.h),
+              const Divider(height: 1, color: AttendanceV2Theme.cardBorder),
+              SizedBox(height: 10.h),
+              ...bullets.map(
+                (b) => Padding(
+                  padding: EdgeInsets.only(bottom: 6.h),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 15.sp,
+                        color: AttendanceV2Theme.successHero,
                       ),
-                      child: Text(
-                        badge,
-                        style: TextStyle(
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.w700,
-                          color: highlighted
-                              ? Colors.white
-                              : AttendanceV2Theme.primary,
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          b,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                            color: AttendanceV2Theme.textPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                        color: AttendanceV2Theme.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: AttendanceV2Theme.textSecondary,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(width: 8.w),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16.sp,
-                color: AttendanceV2Theme.textSecondary,
               ),
             ],
           ),

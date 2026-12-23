@@ -120,6 +120,15 @@ class SocketService extends GetxService with WidgetsBindingObserver {
             Get.find<SafetyDashboardController>().onIncomingSocketAlert(map);
           }
           final data = Map<String, dynamic>.from((map['data'] as Map?) ?? map);
+          final alertAdminId = data['adminUserId']?.toString();
+          final myId = Global.storageServices.get(PrefConst.userId)?.toString();
+          if (alertAdminId != null &&
+              alertAdminId.isNotEmpty &&
+              myId != null &&
+              myId.isNotEmpty &&
+              alertAdminId != myId) {
+            return;
+          }
           final cat = (data['alertCategory'] ?? data['category'] ?? 'safe_zone').toString();
           final msg = (data['message'] ?? '').toString();
           if (msg.isNotEmpty) {
