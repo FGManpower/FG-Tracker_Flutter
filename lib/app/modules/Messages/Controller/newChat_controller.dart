@@ -277,9 +277,18 @@ class NewChatController extends GetxController {
       return;
     }
 
-    bool match(UserListData user) =>
-        (user.name ?? '').toLowerCase().contains(q) ||
-            (user.mobileNo ?? '').toLowerCase().contains(q);
+    final String qDigits = q.replaceAll(RegExp(r'[^0-9]'), '');
+
+    bool match(UserListData user) {
+      final name = (user.name ?? '').toLowerCase();
+      final mobile = (user.mobileNo ?? '').toLowerCase();
+      if (name.contains(q) || mobile.contains(q)) return true;
+      if (qDigits.isNotEmpty) {
+        final phoneDigits = mobile.replaceAll(RegExp(r'[^0-9]'), '');
+        if (phoneDigits.contains(qDigits)) return true;
+      }
+      return false;
+    }
 
     filteredMatchedUsers.assignAll(matchedUsers.where(match).toList());
     filteredOtherUsers.assignAll(otherUsers.where(match).toList());

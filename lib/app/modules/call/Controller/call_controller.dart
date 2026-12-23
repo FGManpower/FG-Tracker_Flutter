@@ -11,6 +11,7 @@ import 'package:fgtracker/app/Model/GroupRes.dart';
 import 'package:fgtracker/app/Model/recent_call.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide navigator;
@@ -285,6 +286,8 @@ class CallController extends GetxController {
       ...allUserProfileData,
       if (Get.isRegistered<ContactController>())
         ...ContactController.instance.allUserProfileData,
+      if (Get.isRegistered<NewChatController>())
+        ...Get.find<NewChatController>().matchedUsers,
     ];
 
     UserListData? targetUser;
