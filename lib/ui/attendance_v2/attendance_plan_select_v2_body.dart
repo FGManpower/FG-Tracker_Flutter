@@ -25,6 +25,8 @@ class AttendancePlanSelectV2Body extends StatefulWidget {
   final VoidCallback? onDecrementSeats;
   final VoidCallback? onIncrementSeats;
   final VoidCallback onContinue;
+  final bool includeSafeZoneMode;
+  final VoidCallback? onBackOverride;
 
   const AttendancePlanSelectV2Body({
     super.key,
@@ -40,6 +42,8 @@ class AttendancePlanSelectV2Body extends StatefulWidget {
     required this.onDecrementSeats,
     required this.onIncrementSeats,
     required this.onContinue,
+    this.includeSafeZoneMode = false,
+    this.onBackOverride,
   });
 
   @override
@@ -223,7 +227,7 @@ class _AttendancePlanSelectV2BodyState
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const AppBackButton(),
+          AppBackButton(onTap: widget.onBackOverride),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -231,7 +235,9 @@ class _AttendancePlanSelectV2BodyState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Select Attendance Plan',
+                  widget.includeSafeZoneMode
+                      ? 'Attendance + Safe Zone'
+                      : 'Select Attendance Plan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: planInter(
@@ -239,7 +245,9 @@ class _AttendancePlanSelectV2BodyState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Price per member',
+                  widget.includeSafeZoneMode
+                      ? 'Safe Zone geofence included · Price per member'
+                      : 'Without Safe Zone · Price per member',
                   style: planInter(
                     size: planFs(11, 10, 13),
                     color: PlanSwipeColors.textSecondary,
@@ -302,6 +310,7 @@ class _AttendancePlanSelectV2BodyState
                             height: cardHeight,
                             onTap: () => _goToRawPage(i),
                             disableAnimations: disableAnim,
+                            includeSafeZoneMode: widget.includeSafeZoneMode,
                           ),
                         ),
                       );
@@ -346,10 +355,14 @@ class _AttendancePlanSelectV2BodyState
 
   Widget _buildFooter(AttendancePlanModel plan, bool disableAnim) {
     final seats = widget.seats;
-    final total = plan.pricePerMember * seats;
+    final unitPrice = (widget.includeSafeZoneMode && plan.safeZoneAddonEnabled)
+        ? (plan.pricePerMember + plan.safeZoneAddonPrice)
+        : plan.pricePerMember;
+    final total = unitPrice * seats;
     final breakdown =
-        '${formatAttendanceCurrency(plan.pricePerMember, plan.currency)} × '
-        '$seats ${seats == 1 ? 'seat' : 'seats'}';
+        '${formatAttendanceCurrency(unitPrice, plan.currency)} × '
+        '$seats ${seats == 1 ? 'seat' : 'seats'}'
+        '${widget.includeSafeZoneMode && plan.safeZoneAddonEnabled ? ' · Safe Zone Included' : ''}';
     return PlanTotalBar(
       breakdown: breakdown,
       total: formatAttendanceCurrency(total, plan.currency),

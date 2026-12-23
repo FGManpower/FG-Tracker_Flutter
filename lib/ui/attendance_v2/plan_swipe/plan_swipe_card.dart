@@ -11,6 +11,7 @@ class PlanSwipeCard extends StatelessWidget {
   final double height;
   final VoidCallback onTap;
   final bool disableAnimations;
+  final bool includeSafeZoneMode;
 
   const PlanSwipeCard({
     super.key,
@@ -20,6 +21,7 @@ class PlanSwipeCard extends StatelessWidget {
     required this.height,
     required this.onTap,
     required this.disableAnimations,
+    this.includeSafeZoneMode = false,
   });
 
   @override
@@ -29,7 +31,10 @@ class PlanSwipeCard extends StatelessWidget {
         disableAnimations ? Duration.zero : const Duration(milliseconds: 500);
     final seatsLabel =
         '${plan.minMembers}–${plan.maxMembers?.toString() ?? 'Unlimited'} seats';
-    final price = formatAttendanceCurrency(plan.pricePerMember, plan.currency);
+    final effectiveUnitPrice = (includeSafeZoneMode && plan.safeZoneAddonEnabled)
+        ? (plan.pricePerMember + plan.safeZoneAddonPrice)
+        : plan.pricePerMember;
+    final price = formatAttendanceCurrency(effectiveUnitPrice, plan.currency);
 
     return Semantics(
       button: true,
@@ -68,7 +73,7 @@ class PlanSwipeCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (plan.safeZoneAddonEnabled)
+                    if (includeSafeZoneMode && plan.safeZoneAddonEnabled)
                       Positioned(
                         top: isSelected ? 58.w : 20.w,
                         right: 16.w,

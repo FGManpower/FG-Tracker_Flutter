@@ -179,6 +179,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'safe',
+        consumable: _isGroup,
+        quantity: _isGroup ? _seats : 1,
         verifyPayload: {
           'planId': widget.plan.id,
           'groupId': widget.groupId,

@@ -187,13 +187,15 @@ class _AttendanceSubscriptionSheetState
         final purpose = isTopup ? 'topup_seats' : (isRenew ? 'renew_subscription' : 'new_subscription');
         final productId = AppleIapService.instance.resolveAttendanceProductId(
           billingInterval: plan?.billingInterval ?? 'monthly',
+          durationMonths: plan?.durationMonths ?? 1,
           orderPurpose: purpose,
           purchasedSeats: seats,
         );
         await AppleIapService.instance.purchaseAndVerify(
           productId: productId,
           module: 'attendance',
-          consumable: isTopup,
+          consumable: true,
+          quantity: seats,
           verifyPayload: {
             'planId': _status?.planId ?? plan?.id,
             'groupId': widget.groupId,

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 /// Unified Apple In-App Purchase (StoreKit) service for all 5 paid modules:
 /// walkie, attendance, safe, banner, and otp_charge.
@@ -34,9 +35,16 @@ class AppleIapService {
     'com.fg.fgtracker.walkie.team.monthly',
     'com.fg.fgtracker.walkie.team.quarterly',
     'com.fg.fgtracker.walkie.team.yearly',
+    'com.fg.fgtracker.attendance.weekly',
     'com.fg.fgtracker.attendance.monthly',
     'com.fg.fgtracker.attendance.quarterly',
+    'com.fg.fgtracker.attendance.halfyearly',
     'com.fg.fgtracker.attendance.yearly',
+    'com.fg.fgtracker.attendance.weekly.safezone',
+    'com.fg.fgtracker.attendance.monthly.safezone',
+    'com.fg.fgtracker.attendance.quarterly.safezone',
+    'com.fg.fgtracker.attendance.halfyearly.safezone',
+    'com.fg.fgtracker.attendance.yearly.safezone',
     'com.fg.fgtracker.attendance.safezone.monthly',
     'com.fg.fgtracker.attendance.seats.5',
     'com.fg.fgtracker.attendance.seats.10',
@@ -74,11 +82,12 @@ class AppleIapService {
 
   String resolveAttendanceProductId({
     required String billingInterval,
+    int durationMonths = 1,
     String orderPurpose = 'new_subscription',
     bool includeSafeZone = false,
     int purchasedSeats = 1,
   }) {
-    if (orderPurpose == 'topup_safezone' || includeSafeZone) {
+    if (orderPurpose == 'topup_safezone') {
       return 'com.fg.fgtracker.attendance.safezone.monthly';
     }
     if (orderPurpose == 'topup_seats') {
@@ -86,10 +95,23 @@ class AppleIapService {
           ? 'com.fg.fgtracker.attendance.seats.10'
           : 'com.fg.fgtracker.attendance.seats.5';
     }
-    final interval = _normalizeInterval(billingInterval);
-    if (interval == 'quarterly') return 'com.fg.fgtracker.attendance.quarterly';
-    if (interval == 'yearly') return 'com.fg.fgtracker.attendance.yearly';
-    return 'com.fg.fgtracker.attendance.monthly';
+    final lower = billingInterval.toLowerCase();
+    final String base;
+    if (lower.contains('day') || lower.contains('week')) {
+      base = 'com.fg.fgtracker.attendance.weekly';
+    } else if (durationMonths == 6 || lower.contains('half')) {
+      base = 'com.fg.fgtracker.attendance.halfyearly';
+    } else {
+      final interval = _normalizeInterval(billingInterval);
+      if (interval == 'quarterly') {
+        base = 'com.fg.fgtracker.attendance.quarterly';
+      } else if (interval == 'yearly') {
+        base = 'com.fg.fgtracker.attendance.yearly';
+      } else {
+        base = 'com.fg.fgtracker.attendance.monthly';
+      }
+    }
+    return includeSafeZone ? '$base.safezone' : base;
   }
 
   String resolveSafeProductId({
@@ -99,9 +121,11 @@ class AppleIapService {
   }) {
     final feature =
         featureType.toLowerCase().contains('route') ? 'saferoute' : 'safezone';
-    final type = planType.toLowerCase().contains('team') ? 'team' : 'single';
-    final interval =
-        _normalizeInterval(billingInterval) == 'yearly' ? 'yearly' : 'monthly';
+    final type = (planType.toLowerCase().contains('team') ||
+            planType.toLowerCase().contains('group'))
+        ? 'team'
+        : 'single';
+    final interval = _normalizeInterval(billingInterval);
     return 'com.fg.fgtracker.$feature.$type.$interval';
   }
 
@@ -145,6 +169,7 @@ class AppleIapService {
     required String productId,
     required String module,
     bool consumable = false,
+    int quantity = 1,
     bool isOtpCharge = false,
     Map<String, dynamic> verifyPayload = const {},
   }) async {
@@ -191,7 +216,10 @@ class AppleIapService {
       }
     }
 
-    final param = PurchaseParam(productDetails: product);
+    final safeQty = quantity < 1 ? 1 : quantity;
+    final PurchaseParam param = safeQty > 1
+        ? AppStorePurchaseParam(productDetails: product, quantity: safeQty)
+        : PurchaseParam(productDetails: product);
     final started = consumable
         ? await _iap.buyConsumable(purchaseParam: param, autoConsume: true)
         : await _iap.buyNonConsumable(purchaseParam: param);

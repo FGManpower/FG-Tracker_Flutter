@@ -730,9 +730,13 @@ class WalkieOrderSummaryController extends GetxController {
         billingInterval: intervalStr,
       );
 
+      final bool isTeamPlan =
+          planTypeStr.toLowerCase().contains('team') || order.value.isTeam;
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'walkie',
+        consumable: isTeamPlan,
+        quantity: isTeamPlan ? purchasedSeats : 1,
         verifyPayload: {
           'planId': planId,
           'purchasedSeats': purchasedSeats,

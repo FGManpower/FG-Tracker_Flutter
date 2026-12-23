@@ -19,6 +19,8 @@ class AttendanceOrderSummaryScreen extends StatefulWidget {
   final int? groupId;
   final int? subscriptionId;
   final String orderPurpose;
+  final bool initialIncludeSafeZone;
+  final bool lockSafeZone;
 
   const AttendanceOrderSummaryScreen({
     super.key,
@@ -27,6 +29,8 @@ class AttendanceOrderSummaryScreen extends StatefulWidget {
     this.groupId,
     this.subscriptionId,
     this.orderPurpose = 'new_subscription',
+    this.initialIncludeSafeZone = false,
+    this.lockSafeZone = false,
   });
 
   @override
@@ -49,7 +53,8 @@ class _AttendanceOrderSummaryScreenState
   @override
   void initState() {
     super.initState();
-    _includeSafeZone = widget.orderPurpose == 'topup_safezone';
+    _includeSafeZone = widget.orderPurpose == 'topup_safezone' ||
+        widget.initialIncludeSafeZone;
     _razorpay = createPlatformRazorpayGateway();
     _razorpay.init(
       onSuccess: _onRazorpaySuccess,
@@ -282,6 +287,7 @@ class _AttendanceOrderSummaryScreenState
     try {
       final productId = AppleIapService.instance.resolveAttendanceProductId(
         billingInterval: widget.plan.billingInterval,
+        durationMonths: widget.plan.durationMonths,
         orderPurpose: widget.orderPurpose,
         includeSafeZone: _includeSafeZone,
         purchasedSeats: widget.purchasedSeats,
@@ -289,7 +295,8 @@ class _AttendanceOrderSummaryScreenState
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'attendance',
-        consumable: widget.orderPurpose == 'topup_seats',
+        consumable: true,
+        quantity: widget.purchasedSeats,
         verifyPayload: {
           'planId': widget.plan.id,
           'groupId': widget.groupId,
@@ -459,12 +466,14 @@ class _AttendanceOrderSummaryScreenState
       summary: _summary,
       eligibleCoupons: _eligibleCoupons,
       includeSafeZone: _includeSafeZone,
-      onToggleSafeZone: widget.orderPurpose == 'topup_seats'
-          ? null
-          : (val) {
-              setState(() => _includeSafeZone = val);
-              _loadSummary();
-            },
+      safeZoneCompulsory: widget.lockSafeZone && _includeSafeZone,
+      onToggleSafeZone:
+          (widget.orderPurpose == 'topup_seats' || widget.lockSafeZone)
+              ? null
+              : (val) {
+                  setState(() => _includeSafeZone = val);
+                  _loadSummary();
+                },
       couponController: _couponController,
       onApplyCoupon: _loadSummary,
       onSelectCoupon: _selectCoupon,

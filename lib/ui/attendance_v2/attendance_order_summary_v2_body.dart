@@ -15,6 +15,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
   final AttendanceOrderSummaryModel? summary;
   final List<AttendanceCouponModel> eligibleCoupons;
   final bool includeSafeZone;
+  final bool safeZoneCompulsory;
   final ValueChanged<bool>? onToggleSafeZone;
   final TextEditingController couponController;
   final VoidCallback onApplyCoupon;
@@ -31,6 +32,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
     required this.summary,
     this.eligibleCoupons = const [],
     this.includeSafeZone = false,
+    this.safeZoneCompulsory = false,
     this.onToggleSafeZone,
     required this.couponController,
     required this.onApplyCoupon,
@@ -213,7 +215,69 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                   formatAttendanceCurrency(
                       pricing.pricePerMember * purchasedSeats, curr),
                 ),
-                if (plan.safeZoneAddonEnabled &&
+                if (safeZoneCompulsory) ...[
+                  SizedBox(height: 8.h),
+                  Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                    decoration: BoxDecoration(
+                      color: AttendanceV2Theme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: AttendanceV2Theme.primary),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.radar_rounded,
+                          size: 18.sp,
+                          color: AttendanceV2Theme.primary,
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Safe Zone Geofence Included',
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AttendanceV2Theme.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                plan.safeZoneAddonPrice > 0
+                                    ? 'Compulsory with this bundle (+${formatAttendanceCurrency(plan.safeZoneAddonPrice, curr)}/member)'
+                                    : 'Compulsory with this bundle',
+                                style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  color: AttendanceV2Theme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 8.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: AttendanceV2Theme.primary,
+                            borderRadius: BorderRadius.circular(20.r),
+                          ),
+                          child: Text(
+                            'INCLUDED',
+                            style: TextStyle(
+                              fontSize: 9.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                ] else if (plan.safeZoneAddonEnabled &&
                     plan.safeZoneAddonPrice > 0 &&
                     onToggleSafeZone != null) ...[
                   SizedBox(height: 8.h),
