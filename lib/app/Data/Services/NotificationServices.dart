@@ -827,6 +827,17 @@ class firebaseNotificationServices {
         eventType == 'safe-zone-assigned' ||
         eventType == 'safe-route-assigned';
 
+    bool isSilent = data['silentNotification'] == 'true';
+    if (!isSilent && category == 'safe_zone' && refId > 0) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        final silentList =
+            prefs.getStringList('safe_zone_silent_ids_v1') ?? const <String>[];
+        isSilent = silentList.contains(refId.toString());
+      } catch (_) {}
+    }
+
     final notifId = 60000 + ((refId > 0 ? refId : dedupeKey.hashCode.abs()) % 10000);
 
     final plugin = FlutterLocalNotificationsPlugin();
@@ -846,16 +857,33 @@ class firebaseNotificationServices {
           sound: RawResourceAndroidNotificationSound('recieve_notification'),
         ),
       );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'safe_zone_alerts_silent_channel_v1',
+          'Safe Zone Silent Alerts',
+          description: 'Safe Zone alerts with sound turned off',
+          importance: Importance.defaultImportance,
+          playSound: false,
+          enableVibration: true,
+        ),
+      );
     }
 
     final androidDetails = AndroidNotificationDetails(
-      'safe_zone_alerts_channel_v1',
-      'Safe Zone & Safe Route Alerts',
-      channelDescription: 'Real-time Safe Zone and Safe Route alerts & assignments',
-      importance: Importance.max,
-      priority: Priority.max,
-      playSound: true,
-      sound: const RawResourceAndroidNotificationSound('recieve_notification'),
+      isSilent
+          ? 'safe_zone_alerts_silent_channel_v1'
+          : 'safe_zone_alerts_channel_v1',
+      isSilent ? 'Safe Zone Silent Alerts' : 'Safe Zone & Safe Route Alerts',
+      channelDescription: isSilent
+          ? 'Safe Zone alerts with sound turned off'
+          : 'Real-time Safe Zone and Safe Route alerts & assignments',
+      importance: isSilent ? Importance.defaultImportance : Importance.max,
+      priority: isSilent ? Priority.defaultPriority : Priority.max,
+      playSound: !isSilent,
+      silent: isSilent,
+      sound: isSilent
+          ? null
+          : const RawResourceAndroidNotificationSound('recieve_notification'),
       enableVibration: true,
       color: const Color(0xFF5B4CF5),
       styleInformation: BigTextStyleInformation(
@@ -897,8 +925,8 @@ class firebaseNotificationServices {
     final darwinDetails = DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
-      presentSound: true,
-      sound: 'recieve_notification.mp3',
+      presentSound: !isSilent,
+      sound: isSilent ? null : 'recieve_notification.mp3',
       categoryIdentifier: isAssignment ? 'SAFE_ASSIGNMENT' : 'SAFE_ALERT',
       threadIdentifier: 'safe_${category}_$refId',
       interruptionLevel: InterruptionLevel.timeSensitive,
@@ -1256,6 +1284,16 @@ class firebaseNotificationServices {
       sound: RawResourceAndroidNotificationSound('recieve_notification'),
     );
     await androidPlugin?.createNotificationChannel(safeZoneAlertsChannel);
+    const AndroidNotificationChannel safeZoneSilentChannel =
+        AndroidNotificationChannel(
+      'safe_zone_alerts_silent_channel_v1',
+      'Safe Zone Silent Alerts',
+      description: 'Safe Zone alerts with sound turned off',
+      importance: Importance.defaultImportance,
+      playSound: false,
+      enableVibration: true,
+    );
+    await androidPlugin?.createNotificationChannel(safeZoneSilentChannel);
     try {
       await androidPlugin
           ?.deleteNotificationChannel('fg_tracker_walkie_heads_up_channel_v6');

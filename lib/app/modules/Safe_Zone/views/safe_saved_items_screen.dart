@@ -14,6 +14,7 @@ import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class SafeSavedItemsScreen extends StatefulWidget {
@@ -40,6 +41,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   List<SafeRouteModel> _routes = [];
   List<SafeAlertModel> _alerts = [];
   final Map<int, String> _zoneAddresses = {};
+  final Set<int> _silentZoneIds = <int>{};
+  static const String _silentZoneIdsKey = 'safe_zone_silent_ids_v1';
 
   @override
   void initState() {
@@ -51,7 +54,52 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       initialIndex: _activeTabIndex,
     );
     _tabController.addListener(_onTabChanged);
+    _loadSilentZoneIds();
     _loadAll();
+  }
+
+  Future<void> _loadSilentZoneIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getStringList(_silentZoneIdsKey) ?? const <String>[];
+      if (!mounted) return;
+      setState(() {
+        _silentZoneIds
+          ..clear()
+          ..addAll(raw.map(int.tryParse).whereType<int>());
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _toggleZoneSilent(SafeZoneModel z) async {
+    final nextSilent = !_silentZoneIds.contains(z.id);
+    setState(() {
+      if (nextSilent) {
+        _silentZoneIds.add(z.id);
+      } else {
+        _silentZoneIds.remove(z.id);
+      }
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _silentZoneIdsKey,
+        _silentZoneIds.map((e) => e.toString()).toList(),
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        content: Text(
+          nextSilent
+              ? 'Silent alerts ON for ${z.name} (sound off)'
+              : 'Notification sound ON for ${z.name}',
+        ),
+      ),
+    );
   }
 
   void _onTabChanged() {
@@ -1325,18 +1373,77 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                 ? SafetyA4Colors.success
                                 : SafetyA4Colors.textSecondary,
                           ),
-                          SizedBox(height: 2.h),
-                          SizedBox(
-                            height: 28.h,
-                            child: Transform.scale(
-                              scale: 0.82,
-                              alignment: Alignment.centerRight,
-                              child: Switch.adaptive(
-                                value: z.isActive,
-                                activeThumbColor: SafetyA4Colors.primary,
-                                onChanged: (_) => _toggleZone(z),
+                          SizedBox(height: 4.h),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Tooltip(
+                                message: _silentZoneIds.contains(z.id)
+                                    ? 'Silent notifications ON (sound off)'
+                                    : 'Mute notification sound',
+                                child: InkWell(
+                                  onTap: () => _toggleZoneSilent(z),
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 7.w,
+                                      vertical: 5.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _silentZoneIds.contains(z.id)
+                                          ? SafetyA4Colors.primarySoft
+                                          : SafetyA4Colors.listTileBg,
+                                      borderRadius: BorderRadius.circular(10.r),
+                                      border: Border.all(
+                                        color: _silentZoneIds.contains(z.id)
+                                            ? SafetyA4Colors.primary
+                                            : SafetyA4Colors.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _silentZoneIds.contains(z.id)
+                                              ? Icons.notifications_off_rounded
+                                              : Icons
+                                                  .notifications_active_outlined,
+                                          size: 14.sp,
+                                          color: _silentZoneIds.contains(z.id)
+                                              ? SafetyA4Colors.primaryDark
+                                              : SafetyA4Colors.textSecondary,
+                                        ),
+                                        if (_silentZoneIds.contains(z.id)) ...[
+                                          SizedBox(width: 3.w),
+                                          Text(
+                                            'Silent',
+                                            style: TextStyle(
+                                              fontFamily: FontFamily.interBold,
+                                              fontSize: 10.sp,
+                                              fontWeight: FontWeight.w700,
+                                              color: SafetyA4Colors.primaryDark,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                              SizedBox(width: 4.w),
+                              SizedBox(
+                                height: 28.h,
+                                child: Transform.scale(
+                                  scale: 0.82,
+                                  alignment: Alignment.centerRight,
+                                  child: Switch.adaptive(
+                                    value: z.isActive,
+                                    activeThumbColor: SafetyA4Colors.primary,
+                                    onChanged: (_) => _toggleZone(z),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       )
