@@ -582,6 +582,8 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
 
   Widget _buildHeroCard(AttendanceOwnedSubscriptionModel? activeSub) {
     final hasActiveSub = activeSub != null;
+    final expiredSub = hasActiveSub ? null : _latestExpiredOwnedSub;
+    final activeAssigned = hasActiveSub ? null : _activeAssignedSeat;
     final starterOffer = widget.myPlan?.starterOffer;
     final bool isStarterEligible =
         !hasActiveSub && !widget.trialActive && (starterOffer?.eligible ?? false) && expiredSub == null;

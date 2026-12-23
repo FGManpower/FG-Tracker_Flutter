@@ -61,6 +61,7 @@ class SafePlanStatusInfo {
         mappedType = SafePlanStatusType.expired;
         break;
       case AppPlanStatusType.trialAvailable:
+      case AppPlanStatusType.starterAvailable:
       case AppPlanStatusType.subscribe:
         mappedType = SafePlanStatusType.trialAvailable;
         break;
