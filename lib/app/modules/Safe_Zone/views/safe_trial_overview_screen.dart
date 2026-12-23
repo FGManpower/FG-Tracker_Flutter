@@ -457,7 +457,10 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
             children: [
               Icon(Icons.card_giftcard_rounded, color: SafeColors.primary, size: 20.r),
               SizedBox(width: 8.w),
-              Text(context.l10n.safety_freeTrialDetails,
+              Text(
+                  _hasStarterOffer
+                      ? '1st Month Starter (${_primaryStarterOffer?.formattedPrice ?? "₹2"})'
+                      : context.l10n.safety_freeTrialDetails,
                   style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
             ],
           ),

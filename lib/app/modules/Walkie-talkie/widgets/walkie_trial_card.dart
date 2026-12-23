@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Controller/walkie_talkie_trial_controller.dart';
+import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
@@ -34,6 +35,19 @@ class WalkieTrialCard extends StatelessWidget {
       final bool trialExpired = controller.isTrialExpired;
       final bool trialConsumed = controller.isTrialConsumed;
       final bool trialEligible = controller.isTrialEligible;
+      final walkieStarter = Get.isRegistered<HomeController>()
+          ? Get.find<HomeController>()
+              .initializeModel
+              .value
+              ?.data
+              ?.trialOverview
+              ?.moduleByKey('walkie')
+          : null;
+      final bool isStarterEligible =
+          !trialActive &&
+          !trialExpired &&
+          !trialConsumed &&
+          (walkieStarter?.isStarterEligible == true);
 
       final l10n = context.l10n;
       // Was `title == "FREE TRIAL"`; kept as a flag so the badge logic
@@ -59,6 +73,14 @@ class WalkieTrialCard extends StatelessWidget {
         title = l10n.walkiePlan_trialExpiredLabel;
         subtitle = l10n.walkiePlan_trialHasEnded;
         description = l10n.walkiePlan_trialChooseSubscription;
+      } else if (isStarterEligible) {
+        isFreeTrialTitle = false;
+        title = '1ST MONTH @ ${walkieStarter!.starterOffer.formattedPrice}';
+        subtitle = walkieStarter.starterOffer.renewalPlan != null
+            ? 'Then ${walkieStarter.starterOffer.renewalPlan!.formattedPrice}/mo'
+            : '1st Month Starter (1 Seat)';
+        description =
+            'Start Walkie-Talkie for 1 month at ${walkieStarter.starterOffer.formattedPrice}. Auto-renews monthly at normal price.';
       } else if (trialEligible || trial.status.toLowerCase() == 'not_started') {
         isFreeTrialTitle = true;
         title = l10n.walkiePlan_trialFreeTrialLabel;

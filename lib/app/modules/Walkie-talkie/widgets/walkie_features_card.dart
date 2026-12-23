@@ -2,6 +2,7 @@ import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Controller/walkie_talkie_trial_controller.dart';
+import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_group_select_screen.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_plan_details.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -153,8 +154,17 @@ class WalkiePrimaryActionButton extends StatelessWidget {
       final bool canOpenWalkie = canUse || hasTeamPlan;
       if (hideOpenAction && canOpenWalkie) return const SizedBox.shrink();
 
-      final bool eligible = controller.isTrialEligible &&
-          controller.trial?.status.toLowerCase() == 'not_started';
+      final homeCtrl = Get.isRegistered<HomeController>()
+          ? Get.find<HomeController>()
+          : null;
+      final walkieStarter = homeCtrl
+          ?.initializeModel.value?.data?.trialOverview
+          ?.moduleByKey('walkie');
+      final bool isStarterEligible = walkieStarter?.isStarterEligible == true;
+
+      final bool eligible = isStarterEligible ||
+          (controller.isTrialEligible &&
+              controller.trial?.status.toLowerCase() == 'not_started');
 
       if (!canOpenWalkie && !eligible && controller.data != null) {
         return SizedBox(
@@ -218,7 +228,9 @@ class WalkiePrimaryActionButton extends StatelessWidget {
               reausabletext(
                 canOpenWalkie
                     ? context.l10n.walkie_openWalkieTalkie
-                    : context.l10n.walkie_startFreeTrial(controller.trialDurationHuman),
+                    : (isStarterEligible
+                        ? 'Start 1st Month @ ${walkieStarter!.starterOffer.formattedPrice}'
+                        : context.l10n.walkie_startFreeTrial(controller.trialDurationHuman)),
                 fontsize: _sp(context, 15),
                 fontfamily: FontFamily.interBold,
                 color: Colors.white,
