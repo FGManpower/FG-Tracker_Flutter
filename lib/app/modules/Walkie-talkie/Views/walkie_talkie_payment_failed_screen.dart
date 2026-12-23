@@ -208,7 +208,7 @@ class _WalkieTalkiePaymentFailedScreenState
     HapticFeedback.lightImpact();
     if (_isOtp) {
       _backToOtpCharges();
-    } else if (_isAttendance || _isBanner || _isSafeZone) {
+    } else if (_isAttendance || _isBanner || _isSafeZone || widget.retryResult != null) {
       Navigator.of(context).pop(widget.retryResult);
     } else {
       Get.back();

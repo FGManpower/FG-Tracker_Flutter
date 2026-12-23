@@ -22,51 +22,60 @@ class StarterCheckoutService {
   static final StarterCheckoutService instance = StarterCheckoutService._();
 
   bool _inProgress = false;
+  OverlayEntry? _loadingOverlay;
 
-  void _showLoadingDialog(BuildContext? context, String message) {
+  void _showLoadingOverlay(BuildContext? context, String message) {
+    _dismissLoadingOverlay();
     if (context == null || !context.mounted) return;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: Center(
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(
-                  color: AppColors.primaryDarkblue,
-                  strokeWidth: 2.8,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.authTextNavy,
-                    decoration: TextDecoration.none,
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+
+    _loadingOverlay = OverlayEntry(
+      builder: (_) => Material(
+        color: Colors.black.withValues(alpha: 0.32),
+        child: PopScope(
+          canPop: false,
+          child: Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(
+                    color: AppColors.primaryDarkblue,
+                    strokeWidth: 2.8,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.authTextNavy,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+    overlay.insert(_loadingOverlay!);
   }
 
-  void _dismissLoadingDialog(BuildContext? context) {
-    if (context == null || !context.mounted) return;
-    Navigator.of(context, rootNavigator: true).maybePop();
+  void _dismissLoadingOverlay() {
+    try {
+      _loadingOverlay?.remove();
+    } catch (_) {}
+    _loadingOverlay = null;
   }
 
   Future<Map<String, dynamic>?> startFirstMonthStarter({
@@ -80,10 +89,11 @@ class StarterCheckoutService {
     final source = _screenSource(module);
     final planTitle = '1st Month Starter (${offer.formattedPrice})';
     final nowFormatted = appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    bool shouldRetry = false;
 
     try {
       if (Platform.isIOS) {
-        _showLoadingDialog(context, 'Starting Apple In-App Purchase...');
+        _showLoadingOverlay(context, 'Starting Apple In-App Purchase...');
         final productId = offer.appleProductId ?? _defaultAppleProductId(module);
         final backendModule = _appleBackendModule(module);
         Map<String, dynamic> res;
@@ -99,7 +109,7 @@ class StarterCheckoutService {
             },
           );
         } finally {
-          _dismissLoadingDialog(context);
+          _dismissLoadingOverlay();
         }
 
         final data = res['data'] is Map ? Map<String, dynamic>.from(res['data']) : res;
@@ -131,7 +141,7 @@ class StarterCheckoutService {
       }
 
       // Android / Web: Razorpay Subscription
-      _showLoadingDialog(context, 'Preparing payment...');
+      _showLoadingOverlay(context, 'Preparing payment...');
       Map<String, dynamic> order;
       try {
         order = await TrialOverviewRepo.createStarterSubscription(
@@ -139,7 +149,7 @@ class StarterCheckoutService {
           groupId: groupId,
         );
       } finally {
-        _dismissLoadingDialog(context);
+        _dismissLoadingOverlay();
       }
 
       final keyId = order['keyId']?.toString() ?? '';
@@ -158,7 +168,7 @@ class StarterCheckoutService {
       gateway.init(
         onSuccess: (PlatformPaymentSuccess resp) async {
           gateway.clear();
-          _showLoadingDialog(context, 'Verifying payment...');
+          _showLoadingOverlay(context, 'Verifying payment...');
           try {
             final verified = await TrialOverviewRepo.verifyStarterSubscription(
               module: module,
@@ -166,19 +176,20 @@ class StarterCheckoutService {
               razorpaySubscriptionId: subId,
               razorpaySignature: resp.signature ?? '',
             );
-            _dismissLoadingDialog(context);
             if (!completer.isCompleted) {
               completer.complete(verified);
             }
           } catch (e) {
-            _dismissLoadingDialog(context);
             if (!completer.isCompleted) {
               completer.completeError(e);
             }
+          } finally {
+            _dismissLoadingOverlay();
           }
         },
         onError: (PlatformPaymentFailure err) async {
           gateway.clear();
+          _dismissLoadingOverlay();
           final reason = _cleanRazorpayError(err.message, err.code);
           await TrialOverviewRepo.failStarterSubscription(
             module: module,
@@ -233,6 +244,7 @@ class StarterCheckoutService {
       }
       return verified;
     } on _StarterPaymentCancelledOrFailed catch (err) {
+      _dismissLoadingOverlay();
       if (context != null && context.mounted) {
         final retry = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -250,18 +262,10 @@ class StarterCheckoutService {
             ),
           ),
         );
-        if (retry == true && context.mounted) {
-          _inProgress = false;
-          return startFirstMonthStarter(
-            module: module,
-            offer: offer,
-            groupId: groupId,
-            context: context,
-          );
-        }
+        shouldRetry = retry == true;
       }
-      return null;
     } catch (e) {
+      _dismissLoadingOverlay();
       if (context != null && context.mounted) {
         final retry = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -278,20 +282,25 @@ class StarterCheckoutService {
             ),
           ),
         );
-        if (retry == true && context.mounted) {
-          _inProgress = false;
-          return startFirstMonthStarter(
-            module: module,
-            offer: offer,
-            groupId: groupId,
-            context: context,
-          );
-        }
+        shouldRetry = retry == true;
       }
-      return null;
     } finally {
+      _dismissLoadingOverlay();
       _inProgress = false;
     }
+
+    if (shouldRetry && context != null && context.mounted) {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (context.mounted) {
+        return startFirstMonthStarter(
+          module: module,
+          offer: offer,
+          groupId: groupId,
+          context: context,
+        );
+      }
+    }
+    return null;
   }
 
   String _cleanRazorpayError(String? msg, int? code) {
