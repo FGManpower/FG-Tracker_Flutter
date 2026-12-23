@@ -14,7 +14,9 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/disappearing_messages_sheet.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
@@ -705,6 +707,26 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               title: 'Chat Translation Language',
               subtitle: subtitle,
               onTap: () => ChatTranslationLanguageSheet.show(context),
+            );
+          }),
+          _divider(),
+          Obx(() {
+            final chatKey = DisappearingMessagesService.groupChatKey(
+                chatController.groupId);
+            DisappearingMessagesService.instance.ensureLoaded();
+            final secs =
+                DisappearingMessagesService.instance.durationFor(chatKey);
+            return _settingTile(
+              icon: Icons.av_timer_rounded,
+              iconColor: _purple,
+              title: 'Disappearing messages',
+              subtitle: DisappearingMessagesService.labelFor(secs),
+              onTap: () => DisappearingMessagesSheet.show(
+                context,
+                chatKey: chatKey,
+                chatTitle:
+                    data.group?.groupName ?? chatController.groupName.value,
+              ),
             );
           }),
           if (data.permissions?.canEditGroup == true) ...[

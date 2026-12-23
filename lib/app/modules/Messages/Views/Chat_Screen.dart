@@ -14,7 +14,9 @@ import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/disappearing_messages_sheet.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/widgets/PinnedMessageBanner.dart';
 import 'package:flutter/material.dart';
@@ -91,6 +93,12 @@ class ChatScreen extends GetView<MessageController> {
                   onUnpin: () => controller.unpinMessage(),
                 );
               }),
+              DisappearingMessagesBanner(
+                chatKey: DisappearingMessagesService.privateChatKey(
+                  userData.userId,
+                ),
+                chatTitle: userData.name?.toString(),
+              ),
               Expanded(
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
@@ -651,6 +659,17 @@ class ChatScreen extends GetView<MessageController> {
                     return;
                   }
 
+                  if (value == 4) {
+                    DisappearingMessagesSheet.show(
+                      context,
+                      chatKey: DisappearingMessagesService.privateChatKey(
+                        userData.userId,
+                      ),
+                      chatTitle: userData.name?.toString(),
+                    );
+                    return;
+                  }
+
                   if (value == 1) {
                     CommonDialog.ConfirmationDialog(
                       title: context.l10n.chat_clearChat,
@@ -710,6 +729,12 @@ class ChatScreen extends GetView<MessageController> {
                       icon: Icons.search,
                       iconColor: _purple,
                       title: context.l10n.chat_searchMessages,
+                    ),
+                    _buildPopupMenuItem(
+                      value: 4,
+                      icon: Icons.av_timer_rounded,
+                      iconColor: _purple,
+                      title: 'Disappearing messages',
                     ),
                     _buildPopupMenuItem(
                       value: 1,

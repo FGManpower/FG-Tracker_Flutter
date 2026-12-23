@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -228,6 +229,7 @@ class ForwardMessageController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxBool isForwarding = false.obs;
   late String sourceType;
+  bool isSingleMediaSubset = false;
   final RxString responseError = ''.obs;
 
   ForwardListResponse? _latestServerResponse;
@@ -266,6 +268,7 @@ class ForwardMessageController extends GetxController {
 
     message = arguments["message"] as MessageData;
     sourceType = arguments["sourceType"] ?? "private";
+    isSingleMediaSubset = arguments["isSingleMediaSubset"] == true;
 
     loadForwardList();
   }
@@ -693,6 +696,64 @@ class ForwardMessageController extends GetxController {
       isForwarding.value = true;
 
       final selected = List<ForwardDestination>.from(selectedDestinations);
+
+      if (isSingleMediaSubset) {
+        final socketService = SocketMessageService.instance;
+        final currentUserId = _currentUserId();
+        final hasPrivateTargets =
+            selected.any((d) => !d.isGroup && d.targetId != null);
+        if (hasPrivateTargets &&
+            !socketService.isPrivateChatSocketConnected &&
+            currentUserId.isNotEmpty) {
+          final firstPrivateId = selected
+              .firstWhere((d) => !d.isGroup && d.targetId != null)
+              .targetId!;
+          await socketService.initPrivateChat(
+            ConstRes.socketUrl,
+            userId: currentUserId,
+            receiverId: firstPrivateId.toString(),
+          );
+          for (int i = 0;
+              i < 40 && !socketService.isPrivateChatSocketConnected;
+              i++) {
+            await Future.delayed(const Duration(milliseconds: 100));
+          }
+        }
+
+        final msgType = message.messageType?.toString() ?? 'image';
+        final content = message.content?.toString() ?? '';
+        final imgs = message.images;
+        final vids = message.videos?.map((v) => v.toJson()).toList();
+        final cap = message.caption?.toString();
+
+        for (final dest in selected) {
+          final targetId = dest.targetId;
+          if (targetId == null) continue;
+          if (dest.isGroup) {
+            socketService.sendGroupMessage(
+              groupId: targetId,
+              content: content,
+              messageType: msgType,
+              images: imgs,
+              videos: vids,
+              caption: cap,
+            );
+          } else {
+            socketService.sendPrivateMessage(
+              receiverId: targetId.toString(),
+              content: content,
+              messageType: msgType,
+              images: imgs,
+              videos: vids,
+              caption: cap,
+            );
+          }
+        }
+
+        Utils().fluttertoast(appL10n.chatList_messageForwarded);
+        _navigateAfterForward(selected);
+        return;
+      }
 
       final targets = selected
           .where((destination) => destination.targetId != null)

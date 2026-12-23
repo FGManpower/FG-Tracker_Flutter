@@ -20,6 +20,7 @@ import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
@@ -77,8 +78,15 @@ class MessageController extends GetxController with WidgetsBindingObserver {
   void updateMessageStream() {
     if (_messageStreamController.isClosed) return;
 
+    final chatKey =
+        DisappearingMessagesService.privateChatKey(memberData.userId);
+    final visible = _messages
+        .where((m) => !DisappearingMessagesService.instance
+            .isMessageExpired(chatKey, m.timestamp))
+        .toList();
+
     _messageStreamController.add(
-      List.unmodifiable(_messages),
+      List.unmodifiable(visible),
     );
     _scheduleCacheSave();
   }
