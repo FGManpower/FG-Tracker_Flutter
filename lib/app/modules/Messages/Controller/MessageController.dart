@@ -20,6 +20,7 @@ import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
@@ -76,6 +77,24 @@ class MessageController extends GetxController with WidgetsBindingObserver {
 
   void updateMessageStream() {
     if (_messageStreamController.isClosed) return;
+
+    final chatKey =
+        DisappearingMessagesService.privateChatKey(memberData.userId);
+    final pendingUploads =
+        MediaUploadTracker.instance.pendingMessagesForChat(chatKey);
+    if (pendingUploads.isNotEmpty) {
+      final existingClientIds = _messages
+          .map((m) => m.clientMessageId)
+          .whereType<String>()
+          .toSet();
+      for (final pending in pendingUploads) {
+        final cid = pending.clientMessageId;
+        if (cid != null && !existingClientIds.contains(cid)) {
+          _messages.add(pending);
+          existingClientIds.add(cid);
+        }
+      }
+    }
 
     _messageStreamController.add(
       List.unmodifiable(_messages),

@@ -31,6 +31,10 @@ import '../../../Model/banner_model.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 
 class HomeController extends GetxController {
+  final bool deferInitialLoad;
+
+  HomeController({this.deferInitialLoad = false});
+
   static bool pendingNewUserPackageOverview = false;
   static bool hasShownPackageOverviewThisSession = false;
 
@@ -65,6 +69,12 @@ class HomeController extends GetxController {
 
   bool get isWalkieSubscribed =>
       initializeModel.value?.data?.walkie?.isSubscribed ?? false;
+
+  bool get isWalkieSelfSubscribed =>
+      initializeModel.value?.data?.walkie?.isSelfSubscribed(
+        Global.storageServices.get(PrefConst.userId)?.toString(),
+      ) ??
+      false;
 
   /// Display only (premium badge on the card): may use the last value.
   bool get isWalkieSubscribedForDisplay =>
@@ -109,7 +119,9 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     _hydrateCachedUserData();
-    init();
+    if (!deferInitialLoad) {
+      init();
+    }
   }
 
   String? _cleanProfileValue(String? raw) {
@@ -194,7 +206,31 @@ class HomeController extends GetxController {
     } catch (_) {}
   }
 
-  init() {
+  bool _deferredStarted = false;
+  bool _chatAndLinksInited = false;
+
+  void startDeferredInit({bool includeChatAndLinks = true}) {
+    if (_deferredStarted) {
+      if (includeChatAndLinks) initChatAndDeepLinks();
+      return;
+    }
+    _deferredStarted = true;
+    init(includeChatAndLinks: includeChatAndLinks);
+  }
+
+  void initChatAndDeepLinks() {
+    if (_chatAndLinksInited) return;
+    _chatAndLinksInited = true;
+    final userId = Global.storageServices.get(PrefConst.userId);
+    if (userId != null && userId.toString().isNotEmpty) {
+      if (!Get.isRegistered<ChatListController>()) {
+        Get.put(ChatListController());
+      }
+      Future.microtask(() => UniServices.consumePendingLink());
+    }
+  }
+
+  init({bool includeChatAndLinks = true}) {
     final token = Global.storageServices.getaccesstoken();
     final userId = Global.storageServices.get(PrefConst.userId);
     final isRegistered = Global.storageServices.get(PrefConst.isRegistered);
@@ -217,9 +253,8 @@ class HomeController extends GetxController {
     // One chat-list store for the whole logged-in session: its sockets keep
     // listening (new messages, typing, counts) on every screen, not only while
     // /chat-list is open. Linked to the home route, so logout disposes it.
-    if (userId != null && userId.toString().isNotEmpty) {
-      Get.put(ChatListController());
-      Future.microtask(() => UniServices.consumePendingLink());
+    if (includeChatAndLinks) {
+      initChatAndDeepLinks();
     }
   }
 

@@ -8,6 +8,7 @@ import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:fgtracker/app/Core/util/DateTime_Format.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:flutter/material.dart';
@@ -80,10 +81,64 @@ class GroupMessageController extends GetxController
   void updateMessageStream() {
     if (_messageStreamController.isClosed) return;
 
+    final chatKey = DisappearingMessagesService.groupChatKey(groupId);
+    final pendingUploads =
+        MediaUploadTracker.instance.pendingMessagesForChat(chatKey);
+    if (pendingUploads.isNotEmpty) {
+      final existingClientIds = _messages
+          .map((m) => m.clientMessageId)
+          .whereType<String>()
+          .toSet();
+      for (final pending in pendingUploads) {
+        final cid = pending.clientMessageId;
+        if (cid != null && !existingClientIds.contains(cid)) {
+          _messages.add(pending);
+          existingClientIds.add(cid);
+        }
+      }
+    }
+
     _messageStreamController.add(
       List.unmodifiable(_messages),
     );
     _scheduleCacheSave();
+  }
+
+  // ---- Multi-message selection (WhatsApp-style forward/select) ----
+  final RxBool isSelectionMode = false.obs;
+  final RxList<MessageData> selectedMessages = <MessageData>[].obs;
+  final RxSet<String> selectedMessageKeys = <String>{}.obs;
+
+  String messageSelectionKey(MessageData m) {
+    final id = m.id?.toString() ?? '';
+    if (id.isNotEmpty && id != 'null') return 'id:$id';
+    final cid = m.clientMessageId?.toString() ?? '';
+    if (cid.isNotEmpty) return 'cid:$cid';
+    return 'ts:${m.timestamp ?? ''}:${m.hashCode}';
+  }
+
+  bool isMessageSelected(MessageData m) =>
+      selectedMessageKeys.contains(messageSelectionKey(m));
+
+  void toggleMessageSelection(MessageData m) {
+    final key = messageSelectionKey(m);
+    if (selectedMessageKeys.contains(key)) {
+      selectedMessageKeys.remove(key);
+      selectedMessages.removeWhere((e) => messageSelectionKey(e) == key);
+      if (selectedMessageKeys.isEmpty) {
+        isSelectionMode.value = false;
+      }
+    } else {
+      isSelectionMode.value = true;
+      selectedMessageKeys.add(key);
+      selectedMessages.add(m);
+    }
+  }
+
+  void clearSelectionMode() {
+    isSelectionMode.value = false;
+    selectedMessageKeys.clear();
+    selectedMessages.clear();
   }
 
   // ---- Local copy of the chat (Hive, see ChatMessageCache) ----
@@ -1457,51 +1512,13 @@ class GroupMessageController extends GetxController
         messageText.value = "";
         clearReply();
 
-        final clientMsgId = 'c_${DateTime.now().microsecondsSinceEpoch}';
-        final isMixedOrMultiVideo =
-            (imagesCopy.isNotEmpty && videosCopy.isNotEmpty) ||
-                videosCopy.length > 1;
-        final optType = isMixedOrMultiVideo
-            ? "media"
-            : (imagesCopy.isNotEmpty ? "image" : "video");
-
-        final optVideos = List<MessageVideo>.generate(
-          videosCopy.length,
-          (i) => MessageVideo(
-            videoUrl: videosCopy[i],
-            duration: i < durationsCopy.length ? durationsCopy[i] : null,
-          ),
-        );
-
-        _addOptimisticMessage(
-          clientMessageId: clientMsgId,
-          messageType: optType,
-          content: optType == "video" && videosCopy.isNotEmpty
-              ? "${videosCopy.first}||||${durationsCopy.isNotEmpty ? durationsCopy.first : ''}"
-              : "",
         _dispatchPreparedMedia(
           imagesCopy: imagesCopy,
           videosCopy: videosCopy,
           thumbsCopy: thumbsCopy,
           durationsCopy: durationsCopy,
           caption: text,
-          images: imagesCopy.map((f) => f.path).toList(),
-          videos: optVideos.map((v) => v.toJson()).toList(),
-          replyId: replySnap?.id,
-          replyMessage: replySnap?.content,
-          replyType: replySnap?.messageType,
-          replySender: replySnap?.senderName,
-        );
-
-        unawaited(
-          _uploadAndSendGroupBulkMedia(
-            clientMsgId: clientMsgId,
-            imagesCopy: imagesCopy,
-            videosCopy: videosCopy,
-            thumbsCopy: thumbsCopy,
-            caption: text,
-            replySnap: replySnap,
-          ),
+          replySnap: replySnap,
         );
       }
 
@@ -1575,8 +1592,9 @@ class GroupMessageController extends GetxController
     required List<Uint8List?> thumbsCopy,
     required List<String> durationsCopy,
     required String caption,
+    MessageData? replySnap,
   }) {
-    final replySnap = replyMessage.value;
+    final effectiveReply = replySnap ?? replyMessage.value;
     clearReply();
 
     final clientMsgId = 'c_${DateTime.now().microsecondsSinceEpoch}';
@@ -1604,213 +1622,32 @@ class GroupMessageController extends GetxController
       caption: caption,
       images: imagesCopy.map((f) => f.path).toList(),
       videos: optVideos.map((v) => v.toJson()).toList(),
-      replyId: replySnap?.id,
-      replyMessage: replySnap?.content,
-      replyType: replySnap?.messageType,
-      replySender: replySnap?.senderName,
+      replyId: effectiveReply?.id,
+      replyMessage: effectiveReply?.content,
+      replyType: effectiveReply?.messageType,
+      replySender: effectiveReply?.senderName,
     );
 
-    unawaited(
-      _uploadAndSendGroupBulkMedia(
+    MessageData? optMsg;
+    for (int i = _messages.length - 1; i >= 0; i--) {
+      if (_messages[i].clientMessageId == clientMsgId) {
+        optMsg = _messages[i];
+        break;
+      }
+    }
+    if (optMsg != null) {
+      MediaUploadTracker.instance.enqueueGroupBulkUpload(
+        chatKey: DisappearingMessagesService.groupChatKey(groupId),
         clientMsgId: clientMsgId,
+        groupId: groupId,
+        optimisticMessage: optMsg,
         imagesCopy: imagesCopy,
         videosCopy: videosCopy,
         thumbsCopy: thumbsCopy,
         caption: caption,
-        replySnap: replySnap,
-      ),
-    );
-  }
-
-  Future<void> _uploadAndSendGroupBulkMedia({
-    required String clientMsgId,
-    required List<File> imagesCopy,
-    required List<String> videosCopy,
-    required List<Uint8List?> thumbsCopy,
-    required String caption,
-    MessageData? replySnap,
-  }) async {
-    final totalFiles = imagesCopy.length + videosCopy.length;
-    if (totalFiles == 0) return;
-
-    void retry() {
-      unawaited(
-        _uploadAndSendGroupBulkMedia(
-          clientMsgId: clientMsgId,
-          imagesCopy: imagesCopy,
-          videosCopy: videosCopy,
-          thumbsCopy: thumbsCopy,
-          caption: caption,
-          replySnap: replySnap,
-        ),
+        replySnap: effectiveReply,
       );
     }
-
-    MediaUploadTracker.instance.startUpload(
-      clientMessageId: clientMsgId,
-      totalFiles: totalFiles,
-      localImages: imagesCopy,
-      localVideoPaths: videosCopy,
-      localVideoThumbnails: thumbsCopy,
-      onRetry: retry,
-    );
-
-    final uploadedImages = <String>[];
-    final uploadedVideos = <Map<String, dynamic>>[];
-    int completedCount = 0;
-
-    for (int i = 0; i < imagesCopy.length; i++) {
-      final image = imagesCopy[i];
-      final fileIdx = i + 1;
-      MediaUploadTracker.instance.updateProgress(
-        clientMessageId: clientMsgId,
-        completedFiles: completedCount,
-        currentFileIndex: fileIdx,
-        currentFileProgress: 0.0,
-      );
-      try {
-        final result = await MessageRepo.uploadChatImage(
-          image,
-          onSendProgress: (sent, total) {
-            if (total > 0) {
-              MediaUploadTracker.instance.updateProgress(
-                clientMessageId: clientMsgId,
-                completedFiles: completedCount,
-                currentFileIndex: fileIdx,
-                currentFileProgress: sent / total,
-              );
-            }
-          },
-        );
-        if (result.status == true && result.filename != null) {
-          uploadedImages.add(result.filename!);
-        } else {
-          CommonDialog.errorMessage(appL10n.chat_uploadFileFailed(image.path));
-        }
-      } catch (e) {
-        log("GROUP IMAGE UPLOAD ERROR => $e");
-        CommonDialog.errorMessage(appL10n.chat_uploadFileFailed(image.path));
-      }
-      completedCount++;
-      MediaUploadTracker.instance.updateProgress(
-        clientMessageId: clientMsgId,
-        completedFiles: completedCount,
-        currentFileIndex: fileIdx,
-        currentFileProgress: 1.0,
-      );
-    }
-
-    for (int i = 0; i < videosCopy.length; i++) {
-      final path = videosCopy[i];
-      final fileIdx = imagesCopy.length + i + 1;
-      MediaUploadTracker.instance.updateProgress(
-        clientMessageId: clientMsgId,
-        completedFiles: completedCount,
-        currentFileIndex: fileIdx,
-        currentFileProgress: 0.0,
-      );
-      try {
-        final thumbnailPath = await generateThumbnailFile(path);
-        if (thumbnailPath != null) {
-          final result = await MessageRepo.uploadChatVideo(
-            videoPath: path,
-            thumbnailPath: thumbnailPath,
-            onSendProgress: (sent, total) {
-              if (total > 0) {
-                MediaUploadTracker.instance.updateProgress(
-                  clientMessageId: clientMsgId,
-                  completedFiles: completedCount,
-                  currentFileIndex: fileIdx,
-                  currentFileProgress: sent / total,
-                );
-              }
-            },
-          );
-          if (result.status == true &&
-              result.videoUrl != null &&
-              result.videoUrl.toString().isNotEmpty) {
-            uploadedVideos.add({
-              "videoUrl": result.videoUrl,
-              "thumbnail": result.thumbnail,
-              "duration": result.duration,
-            });
-          } else {
-            CommonDialog.errorMessage(appL10n.chat_videoUploadFailed);
-          }
-        }
-      } catch (e) {
-        log("GROUP VIDEO UPLOAD ERROR => $e");
-        CommonDialog.errorMessage(appL10n.chat_videoUploadFailed);
-      }
-      completedCount++;
-      MediaUploadTracker.instance.updateProgress(
-        clientMessageId: clientMsgId,
-        completedFiles: completedCount,
-        currentFileIndex: fileIdx,
-        currentFileProgress: 1.0,
-      );
-    }
-
-    if (uploadedImages.isEmpty && uploadedVideos.isEmpty) {
-      MediaUploadTracker.instance.markFailed(
-        clientMsgId,
-        errorMessage: 'Upload failed',
-        onRetry: retry,
-      );
-      return;
-    }
-
-    final isMixedOrMultiVideo =
-        (uploadedImages.isNotEmpty && uploadedVideos.isNotEmpty) ||
-            uploadedVideos.length > 1;
-
-    if (isMixedOrMultiVideo) {
-      socketService.sendGroupMessage(
-        groupId: groupId,
-        content: "",
-        messageType: "media",
-        clientMessageId: clientMsgId,
-        images: uploadedImages,
-        videos: uploadedVideos,
-        caption: caption,
-        replyId: replySnap?.id,
-        replyMessage: replySnap?.content,
-        replyType: replySnap?.messageType,
-        replySender: replySnap?.senderName,
-      );
-    } else if (uploadedImages.isNotEmpty) {
-      socketService.sendGroupMessage(
-        groupId: groupId,
-        content: "",
-        messageType: "image",
-        clientMessageId: clientMsgId,
-        images: uploadedImages,
-        caption: caption,
-        replyId: replySnap?.id,
-        replyMessage: replySnap?.content,
-        replyType: replySnap?.messageType,
-        replySender: replySnap?.senderName,
-      );
-    } else if (uploadedVideos.isNotEmpty) {
-      final v = uploadedVideos.first;
-      final vidUrl = v['videoUrl']?.toString() ?? '';
-      final thumb = v['thumbnail']?.toString() ?? '';
-      final dur = v['duration']?.toString() ?? '';
-      socketService.sendGroupMessage(
-        groupId: groupId,
-        content: "$vidUrl||$thumb||$dur",
-        messageType: "video",
-        clientMessageId: clientMsgId,
-        videos: uploadedVideos,
-        caption: caption,
-        replyId: replySnap?.id,
-        replyMessage: replySnap?.content,
-        replyType: replySnap?.messageType,
-        replySender: replySnap?.senderName,
-      );
-    }
-
-    MediaUploadTracker.instance.markCompleted(clientMsgId);
   }
 
   /// Schedules a group text message for future automatic dispatch.
