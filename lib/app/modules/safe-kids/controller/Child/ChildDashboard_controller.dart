@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:fgtracker/app/Data/Services/Socket/safe_kid_camera_socket_service.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_child_webrtc_service.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
@@ -44,6 +45,7 @@ class SafeKidsChildDashboardController extends GetxController {
   void onInit() {
     super.onInit();
     _bootstrap();
+
   }
 
   Future<void> _bootstrap() async {
@@ -66,6 +68,7 @@ class SafeKidsChildDashboardController extends GetxController {
     socketService.connect();
 
     await _initWebRtc();
+    await Shareusageactivity().openUsagePermissionSettings();
   }
 
   Future<void> _initWebRtc() async {

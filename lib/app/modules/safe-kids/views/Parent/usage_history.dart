@@ -1,136 +1,265 @@
 import 'dart:math' as math;
 
+import 'package:fgtracker/app/Model/usage_history_model.dart';
+import 'package:fgtracker/app/modules/safe-kids/controller/usage_history_controller.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/usage_local_services.dart'
+    show UsageLocalService;
+import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:fgtracker/app/modules/safe-kids/controller/usage_history_controller.dart';
-import 'package:fgtracker/app/modules/safe-kids/services/usage_local_services.dart';
-import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
+class KsUsageHistoryTab extends StatefulWidget {
+  const KsUsageHistoryTab({
+    super.key,
+    required this.childId,
+    required this.groupId,
+    this.deviceId,
+    this.enableLiveUpdates = false,
+  });
 
-const int _visibleApps = 5;
-const int _visibleTimeline = 5;
-
-class KsUsageHistoryTab extends StatelessWidget {
-  const KsUsageHistoryTab({super.key});
+  final int groupId;
+  final int childId;
+  final String? deviceId;
+  final bool enableLiveUpdates;
 
   @override
-  Widget build(BuildContext context) {
-    final c = Get.isRegistered<UsageHistoryController>()
+  State<KsUsageHistoryTab> createState() => _KsUsageHistoryTabState();
+}
+
+class _KsUsageHistoryTabState extends State<KsUsageHistoryTab> {
+  late final UsageHistoryController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final isRegistered = Get.isRegistered<UsageHistoryController>();
+    controller = isRegistered
         ? Get.find<UsageHistoryController>()
-        : Get.put(UsageHistoryController());
+        : Get.put(
+      UsageHistoryController(
+        groupId: widget.groupId,
+        childId: widget.childId,
+        deviceId: widget.deviceId,
+        enableLiveUpdates: widget.enableLiveUpdates,
+      ),
+    );
 
-    return Material(
-      type: MaterialType.transparency,
-      child: Obx(() {
-        if (c.permissionNeeded.value) return _PermissionGate(controller: c);
+    if (isRegistered) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncTarget();
+      });
+    }
+  }
 
-        final weekly = c.isWeekly.value;
-        final day = c.dayReport.value;
-        final week = c.weekReport.value;
-        final loading = c.loading.value;
-        final error = c.responseError.value;
+  @override
+  void didUpdateWidget(covariant KsUsageHistoryTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupId != widget.groupId ||
+        oldWidget.childId != widget.childId ||
+        oldWidget.deviceId != widget.deviceId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncTarget();
+      });
+    }
+  }
 
-        final Widget body;
-        if (weekly ? week == null : day == null) {
-          body = (!loading && error.isNotEmpty)
-              ? _MessageBox(
-                  title: "Couldn't load usage data",
-                  message: error,
-                  onRetry: c.checkAndLoad,
-                )
-              : const Padding(
-                  padding: EdgeInsets.only(top: 40),
-                  child: Center(
-                    child: CircularProgressIndicator(color: KsColors.primary),
-                  ),
-                );
-        } else if (weekly) {
-          body = _WeeklyUsage(report: week!);
-        } else {
-          body = _DailyUsage(report: day!);
-        }
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            children: [
-              _RangeToggle(controller: c, isWeekly: weekly),
-              const SizedBox(height: 14),
-              _DateStepper(controller: c),
-              const SizedBox(height: 14),
-              body,
-            ],
-          ),
-        );
-      }),
+  void _syncTarget() {
+    controller.selectChild(
+      groupId: widget.groupId,
+      childId: widget.childId,
+      deviceId: widget.deviceId,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: Obx(() {
+      final weekly = controller.isWeekly.value;
+      final day = controller.dayReport.value;
+      final week = controller.weekReport.value;
+      final loading = controller.loading.value;
+      final error = controller.responseError.value;
+      final validTarget = controller.validTarget;
+      final reportMissing = weekly ? week == null : day == null;
+
+      Widget body;
+      if (!validTarget) {
+        body = const _MessageBox(
+          title: 'No child selected',
+          message: 'Please select a child to view usage data.',
+        );
+      } else if (reportMissing && loading) {
+        body = const Padding(
+          padding: EdgeInsets.only(top: 40),
+          child: Center(
+            child: CircularProgressIndicator(color: KsColors.primary),
+          ),
+        );
+      } else if (reportMissing && error.isNotEmpty) {
+        body = _MessageBox(
+          title: "Couldn't load usage data",
+          message: error,
+          onRetry: controller.checkAndLoad,
+        );
+      } else if (reportMissing) {
+        body = _MessageBox(
+          title: 'No usage data',
+          message: 'Please select a child or try again.',
+          onRetry: controller.checkAndLoad,
+        );
+      } else {
+        body = weekly
+            ? _WeeklyUsage(report: week!)
+            : _DailyUsage(report: day!);
+      }
+
+      final updated = controller.lastSyncedAt;
+      final canSync = validTarget && !controller.requestingRefresh.value;
+
+      return Column(
+        children: [
+          _RangeToggle(controller: controller, isWeekly: weekly),
+          const SizedBox(height: 14),
+          _DateStepper(controller: controller),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  updated == null || updated <= 0
+                      ? 'Last updated: not available'
+                      : 'Last updated: ${_fmtDateTime(DateTime.fromMillisecondsSinceEpoch(updated))}',
+                  style: const TextStyle(
+                    color: KsColors.muted,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: canSync ? controller.requestChildSync : null,
+                icon: controller.requestingRefresh.value
+                    ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+                    : const Icon(Icons.sync, size: 16),
+                label: const Text(
+                  'Sync child',
+                  style: TextStyle(fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+          if (controller.refreshMessage.value.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  controller.refreshMessage.value,
+                  style: const TextStyle(
+                    color: KsColors.muted,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+            ),
+          if (validTarget && !reportMissing && error.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      error,
+                      style: const TextStyle(
+                        color: KsColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: controller.checkAndLoad,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          if (validTarget && !reportMissing && loading)
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: KsColors.primary,
+            ),
+          const SizedBox(height: 8),
+          body,
+        ],
+      );
+    }),
+  );
 }
 
 class _RangeToggle extends StatelessWidget {
+  const _RangeToggle({required this.controller, required this.isWeekly});
+
   final UsageHistoryController controller;
   final bool isWeekly;
 
-  const _RangeToggle({required this.controller, required this.isWeekly});
-
-  Widget _tab(String label, bool selected, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? KsColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? Colors.white : KsColors.body,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
+  Widget _tab(String label, bool selected, VoidCallback tap) => Expanded(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: tap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? KsColors.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: selected ? Colors.white : KsColors.body,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEDEBF3),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          _tab('Daily', !isWeekly, controller.setDaily),
-          _tab('Weekly', isWeekly, controller.setWeekly),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEDEBF3),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Row(
+      children: [
+        _tab('Daily', !isWeekly, controller.setDaily),
+        _tab('Weekly', isWeekly, controller.setWeekly),
+      ],
+    ),
+  );
 }
 
 class _DateStepper extends StatelessWidget {
-  final UsageHistoryController controller;
-
   const _DateStepper({required this.controller});
+
+  final UsageHistoryController controller;
 
   @override
   Widget build(BuildContext context) {
-    Widget arrow(IconData icon, VoidCallback onTap) => KsCircleButton(
-          icon: icon,
-          size: 30,
-          background: KsColors.fieldBg,
-          borderColor: Colors.transparent,
-          onTap: onTap,
-        );
+    Widget arrow(IconData icon, VoidCallback tap) => KsCircleButton(
+      icon: icon,
+      size: 30,
+      background: KsColors.fieldBg,
+      borderColor: Colors.transparent,
+      onTap: tap,
+    );
 
     return KsCard(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -142,8 +271,11 @@ class _DateStepper extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.calendar_month_rounded,
-                    size: 15, color: KsColors.body),
+                const Icon(
+                  Icons.calendar_month_rounded,
+                  size: 15,
+                  color: KsColors.body,
+                ),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(
@@ -168,9 +300,9 @@ class _DateStepper extends StatelessWidget {
 }
 
 class _DailyUsage extends StatelessWidget {
-  final UsageDayReport report;
-
   const _DailyUsage({required this.report});
+
+  final UsageDayReport report;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +322,6 @@ class _DailyUsage extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
@@ -205,16 +336,18 @@ class _DailyUsage extends StatelessWidget {
                     _trendPill(report.vsYesterdayPercent!, 'yesterday'),
                 ],
               ),
-              const SizedBox(height: 14),
-              _StackedBar(categories: report.categories),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 18,
-                runSpacing: 10,
-                children: [
-                  for (final c in report.categories) _LegendItem(entry: c),
-                ],
-              ),
+              if (report.categories.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _StackedBar(categories: report.categories),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 18,
+                  runSpacing: 10,
+                  children: [
+                    for (final c in report.categories) _LegendItem(entry: c),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -229,10 +362,19 @@ class _DailyUsage extends StatelessWidget {
                 fontSize: 14,
               ),
               const SizedBox(height: 8),
-              _ExpandableList(
-                limit: _visibleApps,
-                children: [for (final a in report.apps) _AppRow(app: a)],
-              ),
+              if (report.apps.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'No app usage recorded for this day.',
+                    style: TextStyle(color: KsColors.muted, fontSize: 11),
+                  ),
+                )
+              else
+                _ExpandableList(
+                  limit: 5,
+                  children: [for (final a in report.apps) _AppRow(app: a)],
+                ),
             ],
           ),
         ),
@@ -247,12 +389,21 @@ class _DailyUsage extends StatelessWidget {
                 fontSize: 14,
               ),
               const SizedBox(height: 14),
-              _ExpandableList(
-                limit: _visibleTimeline,
-                children: [
-                  for (final t in report.timeline) _TimelineItem(entry: t),
-                ],
-              ),
+              if (report.timeline.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    'No timeline activity recorded for this day.',
+                    style: TextStyle(color: KsColors.muted, fontSize: 11),
+                  ),
+                )
+              else
+                _ExpandableList(
+                  limit: 5,
+                  children: [
+                    for (final t in report.timeline) _TimelineItem(entry: t),
+                  ],
+                ),
               const _Notice(),
             ],
           ),
@@ -263,9 +414,9 @@ class _DailyUsage extends StatelessWidget {
 }
 
 class _WeeklyUsage extends StatelessWidget {
-  final UsageWeekReport report;
-
   const _WeeklyUsage({required this.report});
+
+  final UsageWeekReport report;
 
   @override
   Widget build(BuildContext context) {
@@ -304,8 +455,10 @@ class _WeeklyUsage extends StatelessWidget {
                 'Total: ${_fmtDuration(report.totalMs)}',
                 style: const TextStyle(color: KsColors.muted, fontSize: 10.5),
               ),
-              const SizedBox(height: 18),
-              _WeeklyChart(days: report.days),
+              if (report.days.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _WeeklyChart(days: report.days),
+              ],
             ],
           ),
         ),
@@ -320,25 +473,37 @@ class _WeeklyUsage extends StatelessWidget {
                 fontSize: 14,
               ),
               const SizedBox(height: 8),
-              for (final c in report.categories)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${c.label}: ${_fmtDuration(c.timeMs)} (${c.percent.round()}%)',
-                        style: const TextStyle(
-                          color: KsColors.body,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      _Progress(percent: c.percent, color: _colorFor(c.key)),
-                    ],
+              if (report.categories.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'No category breakdown available for this week.',
+                    style: TextStyle(color: KsColors.muted, fontSize: 11),
                   ),
-                ),
+                )
+              else
+                for (final c in report.categories)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${c.label}: ${_fmtDuration(c.timeMs)} (${c.percent.round()}%)',
+                          style: const TextStyle(
+                            color: KsColors.body,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _Progress(
+                          percent: c.percent,
+                          color: _colorFor(c.key),
+                        ),
+                      ],
+                    ),
+                  ),
             ],
           ),
         ),
@@ -353,7 +518,16 @@ class _WeeklyUsage extends StatelessWidget {
                 fontSize: 14,
               ),
               const SizedBox(height: 8),
-              for (final a in report.topApps) _AppRow(app: a),
+              if (report.topApps.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'No app usage recorded for this week.',
+                    style: TextStyle(color: KsColors.muted, fontSize: 11),
+                  ),
+                )
+              else
+                for (final a in report.topApps) _AppRow(app: a),
               const _Notice(),
             ],
           ),
@@ -364,12 +538,14 @@ class _WeeklyUsage extends StatelessWidget {
 }
 
 class _StackedBar extends StatelessWidget {
-  final List<UsageCategoryEntry> categories;
-
   const _StackedBar({required this.categories});
+
+  final List<UsageCategoryEntry> categories;
 
   @override
   Widget build(BuildContext context) {
+    if (categories.isEmpty) return const SizedBox.shrink();
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
@@ -386,13 +562,13 @@ class _StackedBar extends StatelessWidget {
                   margin: const EdgeInsets.only(right: 1),
                   child: c.percent >= 10
                       ? Text(
-                          '${c.percent.round()}%',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        )
+                    '${c.percent.round()}%',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
                       : null,
                 ),
               ),
@@ -404,74 +580,68 @@ class _StackedBar extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  final UsageCategoryEntry entry;
-
   const _LegendItem({required this.entry});
 
+  final UsageCategoryEntry entry;
+
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              height: 7,
-              width: 7,
-              decoration: BoxDecoration(
-                color: _colorFor(entry.key),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              entry.label,
-              style: const TextStyle(color: KsColors.body, fontSize: 10.5),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Text(
-            _fmtDuration(entry.timeMs),
-            style: const TextStyle(
-              color: KsColors.dark,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: 7,
+            width: 7,
+            decoration: BoxDecoration(
+              color: _colorFor(entry.key),
+              shape: BoxShape.circle,
             ),
           ),
+          const SizedBox(width: 5),
+          Text(
+            entry.label,
+            style: const TextStyle(color: KsColors.body, fontSize: 10.5),
+          ),
+        ],
+      ),
+      const SizedBox(height: 3),
+      Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Text(
+          _fmtDuration(entry.timeMs),
+          style: const TextStyle(
+            color: KsColors.dark,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
 class _AppRow extends StatelessWidget {
-  final UsageAppEntry app;
-
   const _AppRow({required this.app});
+
+  final UsageAppEntry app;
 
   @override
   Widget build(BuildContext context) {
     final color = _colorFor(app.categoryKey);
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(7),
-            child: app.icon != null
-                ? Image.memory(app.icon!,
-                    width: 28, height: 28, gaplessPlayback: true)
-                : Container(
-                    width: 28,
-                    height: 28,
-                    color: color.withOpacity(0.12),
-                    child: Icon(Icons.apps_rounded, size: 15, color: color),
-                  ),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(Icons.apps_rounded, size: 15, color: color),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -490,8 +660,10 @@ class _AppRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(5),
@@ -513,6 +685,7 @@ class _AppRow extends StatelessWidget {
                 Text(
                   '${_fmtDuration(app.timeMs)} (${app.percent.round()}%)',
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: KsColors.body,
                     fontSize: 10,
@@ -531,30 +704,28 @@ class _AppRow extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
+  const _Progress({required this.percent, required this.color});
+
   final double percent;
   final Color color;
 
-  const _Progress({required this.percent, required this.color});
-
   @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: LinearProgressIndicator(
-        value: (percent / 100).clamp(0.0, 1.0),
-        minHeight: 4,
-        backgroundColor: KsColors.fieldBg,
-        valueColor: AlwaysStoppedAnimation(color),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(4),
+    child: LinearProgressIndicator(
+      value: (percent / 100).clamp(0.0, 1.0),
+      minHeight: 4,
+      backgroundColor: KsColors.fieldBg,
+      valueColor: AlwaysStoppedAnimation(color),
+    ),
+  );
 }
 
 class _ExpandableList extends StatefulWidget {
+  const _ExpandableList({required this.children, required this.limit});
+
   final List<Widget> children;
   final int limit;
-
-  const _ExpandableList({required this.children, required this.limit});
 
   @override
   State<_ExpandableList> createState() => _ExpandableListState();
@@ -564,98 +735,85 @@ class _ExpandableListState extends State<_ExpandableList> {
   bool _open = false;
 
   @override
-  Widget build(BuildContext context) {
-    final all = widget.children;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ..._open ? all : all.take(widget.limit),
-        if (all.length > widget.limit)
-          Center(
-            child: TextButton(
-              onPressed: () => setState(() => _open = !_open),
-              child: Text(
-                _open ? 'Show less' : 'View all (${all.length})',
-                style: const TextStyle(
-                  color: KsColors.primary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ...(_open ? widget.children : widget.children.take(widget.limit)),
+      if (widget.children.length > widget.limit)
+        Center(
+          child: TextButton(
+            onPressed: () => setState(() => _open = !_open),
+            child: Text(
+              _open ? 'Show less' : 'View all (${widget.children.length})',
+              style: const TextStyle(
+                color: KsColors.primary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }
 
 class _TimelineItem extends StatelessWidget {
-  final UsageTimelineEntry entry;
-
   const _TimelineItem({required this.entry});
 
-  @override
-  Widget build(BuildContext context) {
-    final ms = entry.durationMs;
-    final text =
-        ms == null ? entry.label : '${entry.label} (${ms ~/ 60000} min)';
+  final UsageTimelineEntry entry;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 4),
-            height: 7,
-            width: 7,
-            decoration: const BoxDecoration(
-              color: KsColors.primary,
-              shape: BoxShape.circle,
-            ),
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 13),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 4),
+          height: 7,
+          width: 7,
+          decoration: const BoxDecoration(
+            color: KsColors.primary,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '${_fmtTime(entry.time)} — $text',
-              style: const TextStyle(color: KsColors.dark, fontSize: 11),
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            '${_fmtTime(entry.time)} — ${entry.label}'
+                '${entry.durationMs == null ? '' : ' (${_fmtDuration(entry.durationMs!)})'}',
+            style: const TextStyle(color: KsColors.dark, fontSize: 11),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class _Notice extends StatelessWidget {
   const _Notice();
 
   @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: 10),
-      child: KsNoticeStrip(
-        fontSize: 9,
-        text: 'Platform Notice: App activity reported via platform '
-            'supported APIs (Android Usage Access). Older history '
-            'device par limited hoti hai.',
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: 10),
+    child: KsNoticeStrip(
+      fontSize: 9,
+      text:
+      'Platform Notice: App activity is reported using Android Usage Access on the child device.',
+    ),
+  );
 }
 
 class _WeeklyChart extends StatelessWidget {
-  final List<UsageDayBucket> days;
-
   const _WeeklyChart({required this.days});
 
+  final List<UsageDayBucket> days;
   static const int _limitMs = 180 * 60000;
   static const double _height = 110;
 
   @override
   Widget build(BuildContext context) {
     final maxMs = days.fold<int>(_limitMs, (m, d) => math.max(m, d.totalMs));
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -664,25 +822,35 @@ class _WeeklyChart extends StatelessWidget {
           style: TextStyle(color: KsColors.faint, fontSize: 9),
         ),
         const SizedBox(height: 8),
-        Stack(
+        Row(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final d in days)
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          d.totalMs > 0 ? _fmtDuration(d.totalMs) : '',
-                          maxLines: 1,
-                          style: const TextStyle(
-                              color: KsColors.dark, fontSize: 8.5),
-                        ),
-                        const SizedBox(height: 3),
-                        Container(
+            for (final d in days)
+              Expanded(
+                child: Text(
+                  d.totalMs > 0 ? _fmtDuration(d.totalMs) : '',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: KsColors.dark, fontSize: 8.5),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        SizedBox(
+          height: _height,
+          child: Stack(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final d in days)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
                           width: 22,
-                          height: d.totalMs / maxMs * _height,
+                          height: (math.max(0, d.totalMs) / maxMs) * _height,
                           decoration: BoxDecoration(
                             color: d.isToday
                                 ? KsColors.primaryDeep
@@ -692,21 +860,21 @@ class _WeeklyChart extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-              ],
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: _limitMs / maxMs * _height,
-              child: const SizedBox(
-                height: 1,
-                child: CustomPaint(painter: _DashedLinePainter()),
+                ],
               ),
-            ),
-          ],
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: (_limitMs / maxMs) * _height,
+                child: const SizedBox(
+                  height: 1,
+                  child: CustomPaint(painter: _DashedLinePainter()),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 7),
         Row(
@@ -739,7 +907,11 @@ class _DashedLinePainter extends CustomPainter {
       ..color = const Color(0xFFB9B4CC)
       ..strokeWidth = 1;
     for (double x = 0; x < size.width; x += 7) {
-      canvas.drawLine(Offset(x, 0), Offset(x + 4, 0), paint);
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(math.min(x + 4, size.width), 0),
+        paint,
+      );
     }
   }
 
@@ -747,77 +919,37 @@ class _DashedLinePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _PermissionGate extends StatelessWidget {
-  final UsageHistoryController controller;
-
-  const _PermissionGate({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const _MessageBox(
-          title: 'Usage Access Required',
-          message: 'Screen-time reports dikhane ke liye Usage Access '
-              'permission chahiye. Settings me FG Tracker ko allow karein, '
-              'phir wapas aayein.',
-        ),
-        ElevatedButton.icon(
-          onPressed: controller.openUsageSettings,
-          icon: const Icon(Icons.settings_rounded, size: 17),
-          label: const Text('Grant Usage Access'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: KsColors.primary,
-            foregroundColor: Colors.white,
-            elevation: 0,
-          ),
-        ),
-        TextButton(
-          onPressed: controller.checkAndLoad,
-          child: const Text("I've granted — Check again"),
-        ),
-      ],
-    );
-  }
-}
-
 class _MessageBox extends StatelessWidget {
+  const _MessageBox({required this.title, required this.message, this.onRetry});
+
   final String title;
   final String message;
   final VoidCallback? onRetry;
 
-  const _MessageBox({
-    required this.title,
-    required this.message,
-    this.onRetry,
-  });
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: KsColors.dark,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
+    child: Column(
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: KsColors.dark,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(height: 7),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: KsColors.muted, fontSize: 11),
-          ),
-          if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Try Again')),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(height: 7),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: KsColors.muted, fontSize: 11),
+        ),
+        if (onRetry != null)
+          TextButton(onPressed: onRetry, child: const Text('Try Again')),
+      ],
+    ),
+  );
 }
 
 Widget _trendPill(int percent, String than) {
@@ -832,11 +964,12 @@ Widget _trendPill(int percent, String than) {
 }
 
 String _fmtDuration(int ms) {
-  final h = ms ~/ 3600000;
-  final m = (ms % 3600000) ~/ 60000;
+  final safeMs = math.max(0, ms);
+  final h = safeMs ~/ 3600000;
+  final m = (safeMs % 3600000) ~/ 60000;
   if (h > 0) return '${h}h ${m}m';
   if (m > 0) return '${m}m';
-  return '${ms ~/ 1000}s';
+  return '${safeMs ~/ 1000}s';
 }
 
 String _fmtTime(DateTime t) {
@@ -844,6 +977,11 @@ String _fmtTime(DateTime t) {
   final m = t.minute.toString().padLeft(2, '0');
   return '${h.toString().padLeft(2, '0')}:$m ${t.hour >= 12 ? 'PM' : 'AM'}';
 }
+
+String _fmtDateTime(DateTime t) =>
+    '${t.day.toString().padLeft(2, '0')}/'
+        '${t.month.toString().padLeft(2, '0')}/'
+        '${t.year} ${_fmtTime(t)}';
 
 Color _colorFor(String key) =>
     UsageLocalService.categoryColors[key] ?? KsColors.primary;

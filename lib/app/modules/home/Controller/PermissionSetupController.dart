@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -49,6 +51,10 @@ class PermissionSetupController extends GetxController
   Worker? _gateWorker;
   Timer? _safetyTimer;
 
+  static const int usageAccessIndex = 5;
+
+  final Shareusageactivity usageActivity = Shareusageactivity();
+
   late final PermissionGateService gate = PermissionGateService.to;
   late final PermissionFlow flow = PermissionFlow(gate);
 
@@ -84,6 +90,17 @@ class PermissionSetupController extends GetxController
       why: appL10n.permission_contactsWhy,
       icon: Icons.groups_rounded,
     ),
+
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android)
+      const PermissionItem(
+        title: "App Usage Access",
+        description:
+        "Allow access to app usage time and activity history.",
+        why:
+        "This helps your parent understand your screen time and how much time you spend on different apps.",
+        icon: Icons.data_usage_rounded,
+      ),
   ];
 
   PermissionItem get currentItem => items[selectedIndex.value];
@@ -185,12 +202,20 @@ class PermissionSetupController extends GetxController
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || _navigatedHome) return;
-    // Re-check whenever the user comes back (Settings, manual changes).
-    // Skip while a request flow is in progress — it re-checks itself.
-    if (_waitingForSettings ||
-        (!loading.value && !checking.value && !gate.isBusy)) {
+    if (state != AppLifecycleState.resumed || _navigatedHome) {
+      return;
+    }
+
+    if (_waitingForSettings) {
       _waitingForSettings = false;
+
+      debugPrint('[PermissionSetup] Returned from settings');
+
+      verifyCurrentPermission();
+      return;
+    }
+
+    if (!loading.value && !checking.value && !gate.isBusy) {
       verifyCurrentPermission();
     }
   }
@@ -224,48 +249,76 @@ class PermissionSetupController extends GetxController
       final r = await gate.check().timeout(
         const Duration(seconds: 2),
         onTimeout: () {
-          debugPrint('[PermissionSetup] gate.check timed out, using fallback.');
-          return gate.result.value ?? PermissionGateResult.error(gate.flags);
+          debugPrint('[PermissionSetup] gate.check timed out.');
+          return gate.result.value ??
+              PermissionGateResult.error(gate.flags);
         },
       );
 
       final granted = <int>{};
+
       if (r.locationOk) granted.add(locationIndex);
       if (r.notificationOk) granted.add(notificationIndex);
+
+      if (!kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          final usageGranted =
+          await usageActivity.hasUsagePermission();
+
+          debugPrint(
+            '[PermissionSetup][UsageAccess] Granted=$usageGranted',
+          );
+
+          if (usageGranted) {
+            granted.add(usageAccessIndex);
+          }
+        } catch (e) {
+          debugPrint('[PermissionSetup][UsageAccess] Error=$e');
+        }
+      }
 
       grantedItems
         ..clear()
         ..addAll(granted);
+
       grantedItems.refresh();
 
-      // If compulsory permissions already allow access, return immediately so
-      // the user doesn't wait for optional checks before navigating Home.
       if (r.allowsAccess) {
         return;
       }
 
-      // Check optional permissions in parallel with individual timeouts
       final optionalFutures = <Future<void>>[];
+
       for (int i = 2; i < items.length; i++) {
         final idx = i;
+
+        if (idx == usageAccessIndex) continue;
+
         final p = _permissionForIndex(idx);
         if (p == null) continue;
+
         optionalFutures.add(() async {
           try {
             final s = await gate.backend.status(p).timeout(
               const Duration(milliseconds: 800),
             );
+
             if (s.isGranted || s.isLimited) {
               grantedItems.add(idx);
             }
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('[PermissionSetup] Optional permission error: $e');
+          }
         }());
       }
 
       await Future.wait(optionalFutures);
       grantedItems.refresh();
     } catch (e) {
-      debugPrint('[PermissionSetup] checkAllPermissionStatus error: $e');
+      debugPrint(
+        '[PermissionSetup] checkAllPermissionStatus error: $e',
+      );
     }
   }
 
@@ -347,6 +400,11 @@ class PermissionSetupController extends GetxController
         return;
       }
 
+      if (idx == usageAccessIndex) {
+        await _requestUsageAccess();
+        return;
+      }
+
       await _requestOptional(idx);
     } on PlatformException catch (e) {
       PermissionFlow.showMessage(e.message ?? appL10n.permission_unableToRequest);
@@ -354,6 +412,38 @@ class PermissionSetupController extends GetxController
       PermissionFlow.showMessage(appL10n.common_somethingWentWrong);
     } finally {
       loading.value = false;
+    }
+  }
+
+  Future<void> _requestUsageAccess() async {
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+
+    try {
+      final granted = await usageActivity.hasUsagePermission();
+
+      debugPrint('[PermissionSetup][UsageAccess] Granted=$granted');
+
+      if (granted) {
+        _markGrantedAndAdvance(usageAccessIndex);
+        return;
+      }
+
+      _waitingForSettings = true;
+
+      debugPrint('[PermissionSetup][UsageAccess] Opening settings');
+
+      await usageActivity.openUsagePermissionSettings();
+    } catch (e) {
+      _waitingForSettings = false;
+
+      debugPrint('[PermissionSetup][UsageAccess] Error=$e');
+
+      PermissionFlow.showMessage(
+        appL10n.common_somethingWentWrong,
+      );
     }
   }
 

@@ -1,12 +1,13 @@
 import 'package:fgtracker/app/global_widget/common_widget.dart';
+import 'package:fgtracker/app/modules/safe-kids/views/Parent/usage_history.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/app/modules/safe-kids/views/Parent/surrounding_audio.dart';
-import 'package:fgtracker/app/modules/safe-kids/views/Parent/usage_history.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import '../../controller/parent_dashbaord_tab_controller.dart';
 import '../../controller/parent_dashboard_controller.dart';
+
 import '../../widgets/parent_dashboard_widgets.dart';
 import 'LiveCamera/live_camera.dart';
 import 'live_location.dart';
@@ -66,7 +67,12 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
         _tabScroll(context, const KsLiveLocationTab()),
         _tabScroll(context, const KsLiveCameraTab()),
         _tabScroll(context, const KsSurroundingAudioTab()),
-        _tabScroll(context, const KsUsageHistoryTab()),
+        _tabScroll(
+            context,
+            KsUsageHistoryTab(
+              groupId: int.parse(controller.groupId.toString()),
+              childId: int.parse(controller.selectedChild!.userId.toString()),deviceId:controller.selectedChild?.deviceId.toString() ?? "" ,
+            )),
       ],
     );
   }

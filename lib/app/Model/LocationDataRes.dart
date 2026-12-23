@@ -116,6 +116,7 @@ class LocationData {
   dynamic isCreator;
   bool? locationSharing;
   dynamic mobileNo;
+  dynamic mobileDeviceId;
   dynamic role;
   bool get isAdmin =>
       isCreator == true ||
@@ -144,7 +145,8 @@ class LocationData {
     this.location,
     this.team,
     this.battery,
-    this.chatId
+    this.chatId,
+    this.mobileDeviceId,
   });
 
   static double? _parseDouble(dynamic val) {
@@ -230,6 +232,7 @@ class LocationData {
         user?['Name'] ??
         user?['fullName'] ??
         user?['userName'];
+    mobileDeviceId = json['mobileDeviceId'];
 
     final rawLocSharing = json['locationSharing'] ??
         json['location_sharing'] ??
@@ -300,6 +303,7 @@ class LocationData {
     data['role'] = role;
     data['battery'] = battery;
     data['chatId'] = chatId;
+    data['mobileDeviceId'] = mobileDeviceId;
     return data;
   }
 }

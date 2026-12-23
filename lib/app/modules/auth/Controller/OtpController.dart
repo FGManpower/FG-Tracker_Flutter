@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
@@ -200,6 +201,7 @@ class OtpController extends GetxController {
     super.onClose();
   }
 
+
   Future<void> veriefyOtp() async {
     if (_isVerifying) return;
     if (!validateOtp()) return;
@@ -216,6 +218,18 @@ class OtpController extends GetxController {
         } catch (_) {}
       }
 
+      final deviceInfo = DeviceInfoPlugin();
+
+      String mobileDeviceId = '';
+
+      if (Platform.isAndroid) {
+        final android = await deviceInfo.androidInfo;
+        mobileDeviceId = android.id;
+      } else if (Platform.isIOS) {
+        final ios = await deviceInfo.iosInfo;
+        mobileDeviceId = ios.identifierForVendor ?? '';
+      }
+
       dynamic param = {
         "countryCode": arguments?['countryCode'],
         "MobileNo": arguments?['mobNo'],
@@ -223,8 +237,8 @@ class OtpController extends GetxController {
         'Device_Id': deviceId.value,
         'Voip_Device': voipDeviceId.value,
         'Platform': Platform.isAndroid ? "android" : "ios",
+        'mobileDeviceId': mobileDeviceId,
       };
-
       var result = await OtpChargeRepo.verifyOtp(param);
       if (result.status == true) {
         Loading().dismissloading();
