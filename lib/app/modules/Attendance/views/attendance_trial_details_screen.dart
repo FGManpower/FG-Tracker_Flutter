@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/starter_checkout_service.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_assign_member_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
@@ -65,21 +66,38 @@ class _AttendanceTrialDetailsScreenState
     if (_startingTrial) return;
     setState(() => _startingTrial = true);
     try {
-      final res = await TrialOverviewRepo.startModuleTrial('attendance');
-      if (mounted) {
-        await AttendanceFeedbackDialog.showSuccess(
-          context: context,
-          title: context.l10n.att_trialActivated,
-          message: res['message']?.toString() ??
-              context.l10n.att_trialStartedMessage,
+      final starterOffer = _myPlan?.starterOffer;
+      if (starterOffer != null && starterOffer.eligible) {
+        await StarterCheckoutService.instance.startFirstMonthStarter(
+          module: 'attendance',
+          offer: starterOffer,
+          groupId: widget.groupId,
         );
+        if (mounted) {
+          await AttendanceFeedbackDialog.showSuccess(
+            context: context,
+            title: '1st Month Activated',
+            message:
+                'Your 1-month Attendance starter plan (${starterOffer.formattedPrice}) is now active.',
+          );
+        }
+      } else {
+        final res = await TrialOverviewRepo.startModuleTrial('attendance');
+        if (mounted) {
+          await AttendanceFeedbackDialog.showSuccess(
+            context: context,
+            title: context.l10n.att_trialActivated,
+            message: res['message']?.toString() ??
+                context.l10n.att_trialStartedMessage,
+          );
+        }
       }
       await _loadOverview();
     } catch (e) {
       if (mounted) {
         AttendanceFeedbackDialog.showError(
           context: context,
-          title: context.l10n.att_couldNotStartTrial,
+          title: 'Could Not Start Plan',
           message: e,
         );
       }
@@ -149,7 +167,11 @@ class _AttendanceTrialDetailsScreenState
   Widget build(BuildContext context) {
     final trialActive = _myPlan?.trialStatus == 'active';
     final trialDays = _myPlan?.trialDaysRemaining ?? 0;
-    final canStartTrial = (_myPlan?.canStartTrial ?? false) && _myPlan?.trialStatus == null;
+    final canStartStarter = (_myPlan?.starterOffer.eligible ?? false) &&
+        _myPlan?.trialStatus == null;
+    final canStartTrial =
+        canStartStarter ||
+        ((_myPlan?.canStartTrial ?? false) && _myPlan?.trialStatus == null);
 
     return AttendanceTrialV2Body(
       loading: _loading,

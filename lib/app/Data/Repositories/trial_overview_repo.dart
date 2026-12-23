@@ -42,4 +42,52 @@ class TrialOverviewRepo {
         throw Exception('Free trial is not supported for module: $module');
     }
   }
+
+  static Future<Map<String, dynamic>> createStarterSubscription({
+    required String module,
+    int? groupId,
+  }) async {
+    final res = await HttpUtil().post(
+      Urls.razorpayStarterCreate,
+      data: <String, dynamic>{
+        'module': module,
+        if (groupId != null) 'groupId': groupId,
+      },
+    );
+    final map = res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+    return map['data'] is Map ? Map<String, dynamic>.from(map['data']) : map;
+  }
+
+  static Future<Map<String, dynamic>> verifyStarterSubscription({
+    required String module,
+    required String razorpayPaymentId,
+    required String razorpaySubscriptionId,
+    required String razorpaySignature,
+  }) async {
+    final res = await HttpUtil().post(
+      Urls.razorpayStarterVerify,
+      data: <String, dynamic>{
+        'module': module,
+        'razorpay_payment_id': razorpayPaymentId,
+        'razorpay_subscription_id': razorpaySubscriptionId,
+        'razorpay_signature': razorpaySignature,
+      },
+    );
+    final map = res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+    return map['data'] is Map ? Map<String, dynamic>.from(map['data']) : map;
+  }
+
+  static Future<Map<String, dynamic>> cancelAutoRenew({
+    required String module,
+    required int subscriptionId,
+  }) async {
+    final res = await HttpUtil().post(
+      Urls.razorpayCancelAutoRenew,
+      data: <String, dynamic>{
+        'module': module,
+        'subscriptionId': subscriptionId,
+      },
+    );
+    return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+  }
 }

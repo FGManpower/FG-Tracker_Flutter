@@ -1,6 +1,8 @@
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/starter_checkout_service.dart';
+import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
@@ -242,7 +244,30 @@ class _WalkieTalkieTrialDetailsScreenState
                 WalkiePrimaryActionButton(
                   // Came from the channel list → no "Open Walkie Talkie"
                   hideOpenAction: planDetailsOnly,
-                  onStartTrialPressed: () {
+                  onStartTrialPressed: () async {
+                    final homeCtrl = Get.isRegistered<HomeController>()
+                        ? Get.find<HomeController>()
+                        : null;
+                    final walkieOverview = homeCtrl
+                        ?.initializeModel.value?.data?.trialOverview
+                        ?.moduleByKey('walkie');
+                    if (walkieOverview?.isStarterEligible == true) {
+                      try {
+                        await StarterCheckoutService.instance
+                            .startFirstMonthStarter(
+                          module: 'walkie',
+                          offer: walkieOverview!.starterOffer,
+                        );
+                        await controller.fetchOverview(refresh: true);
+                        await homeCtrl?.fetchInitializeData();
+                        Utils().fluttertoast(
+                          '1st Month Walkie-Talkie (${walkieOverview.starterOffer.formattedPrice}) activated!',
+                        );
+                      } catch (e) {
+                        Utils().fluttertoast(e.toString());
+                      }
+                      return;
+                    }
                     _showStartFreeTrialBottomSheet(context);
                   },
                 ),

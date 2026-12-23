@@ -109,6 +109,12 @@ class Urls {
       '${ConstRes.aBaseUrl}apple-iap/verify-otp';
   static const String appleIapRestore =
       '${ConstRes.aBaseUrl}apple-iap/restore';
+  static const String razorpayStarterCreate =
+      '${ConstRes.aBaseUrl}razorpay-subscriptions/starter/create';
+  static const String razorpayStarterVerify =
+      '${ConstRes.aBaseUrl}razorpay-subscriptions/starter/verify';
+  static const String razorpayCancelAutoRenew =
+      '${ConstRes.aBaseUrl}razorpay-subscriptions/cancel-auto-renew';
   static const String callingStatus = '${ConstRes.aBaseUrl}calling-status';
   static const String walkieUpdateMemberSubscription =
       '${ConstRes.aBaseUrl}walkie/update-member-subscription';

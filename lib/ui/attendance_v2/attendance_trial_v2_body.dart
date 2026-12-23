@@ -582,10 +582,11 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
 
   Widget _buildHeroCard(AttendanceOwnedSubscriptionModel? activeSub) {
     final hasActiveSub = activeSub != null;
-    final expiredSub = hasActiveSub ? null : _latestExpiredOwnedSub;
-    final activeAssigned = hasActiveSub ? null : _activeAssignedSeat;
+    final starterOffer = widget.myPlan?.starterOffer;
+    final bool isStarterEligible =
+        !hasActiveSub && !widget.trialActive && (starterOffer?.eligible ?? false) && expiredSub == null;
     final bool isNotStarted =
-        !hasActiveSub && !widget.trialActive && widget.canStartTrial && expiredSub == null;
+        !hasActiveSub && !widget.trialActive && (widget.canStartTrial || isStarterEligible) && expiredSub == null;
     final bool isPaidExpired =
         !hasActiveSub && !widget.trialActive && expiredSub != null;
     final bool isExpiringSoon =
@@ -599,10 +600,10 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
 
     final int ringDays = hasActiveSub
         ? activeSub.daysRemaining
-        : (isNotStarted ? 7 : (isPaidExpired ? 0 : widget.trialDays));
+        : (isNotStarted ? (isStarterEligible ? 30 : 7) : (isPaidExpired ? 0 : widget.trialDays));
     final int ringMax = hasActiveSub
         ? (activeSub.daysRemaining > 30 ? activeSub.daysRemaining : 30)
-        : (isPaidExpired ? 30 : 7);
+        : (isPaidExpired || isStarterEligible ? 30 : 7);
 
     final String headline = hasActiveSub
         ? (isExpiringSoon
@@ -610,11 +611,13 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
             : '${activeSub.planName} Active')
         : (widget.trialActive
             ? '7-Day Free Trial Active'
-            : (isNotStarted
-                ? '7-Day Free Trial Available'
-                : (isPaidExpired
-                    ? '${expiredSub.planName} Expired'
-                    : '7-Day Free Trial Expired')));
+            : (isStarterEligible
+                ? '1st Month @ ${starterOffer!.formattedPrice}'
+                : (isNotStarted
+                    ? '7-Day Free Trial Available'
+                    : (isPaidExpired
+                        ? '${expiredSub.planName} Expired'
+                        : '7-Day Free Trial Expired'))));
 
     final String? dateSubline = hasActiveSub
         ? 'Valid till ${widget.formatDate(activeSub.expiresAt)}'
@@ -623,19 +626,23 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
             : (widget.myPlan?.trialExpiresAt != null &&
                     widget.myPlan!.trialExpiresAt!.isNotEmpty
                 ? '${widget.trialActive ? 'Ends' : 'Ended'} ${widget.formatDate(widget.myPlan!.trialExpiresAt)}'
-                : (isNotStarted ? 'Starts only when you click Start Trial' : null)));
+                : (isStarterEligible && starterOffer?.renewalPlan != null
+                    ? 'Then renews monthly at ${starterOffer!.renewalPlan!.formattedPrice}'
+                    : (isNotStarted ? 'Starts only when you subscribe' : null))));
 
     final String bodyText = hasActiveSub
         ? 'Seats: ${activeSub.seatsUsed} / ${activeSub.purchasedSeats} assigned'
         : (widget.trialActive
             ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
-            : (isNotStarted
-                ? 'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'
-                : (isPaidExpired
-                    ? 'Your ${expiredSub.planName} has expired. Renew now to restore Attendance creation & member seats.'
-                    : (activeAssigned != null
-                        ? 'Your 7-day trial has ended, but you have an active assigned seat in ${activeAssigned.groupName} (${activeAssigned.daysRemaining}d left).'
-                        : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.'))));
+            : (isStarterEligible
+                ? 'Start Attendance for 1 month (1 seat) at just ${starterOffer!.formattedPrice}. Auto-renews monthly at normal price afterwards.'
+                : (isNotStarted
+                    ? 'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'
+                    : (isPaidExpired
+                        ? 'Your ${expiredSub.planName} has expired. Renew now to restore Attendance creation & member seats.'
+                        : (activeAssigned != null
+                            ? 'Your 7-day trial has ended, but you have an active assigned seat in ${activeAssigned.groupName} (${activeAssigned.daysRemaining}d left).'
+                            : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.')))));
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -739,8 +746,10 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                     : const Icon(Icons.play_arrow_rounded, size: 20),
                 label: Text(
                   widget.startingTrial
-                      ? 'Starting Trial...'
-                      : 'Start 7-Day Free Trial',
+                      ? 'Activating...'
+                      : (isStarterEligible
+                          ? 'Start 1st Month @ ${starterOffer!.formattedPrice}'
+                          : 'Start 7-Day Free Trial'),
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,

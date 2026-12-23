@@ -101,7 +101,13 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "200101",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "displayPrice" : "9",
+            "internalID" : "20010101",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payAsYouGo",
+            "subscriptionPeriod" : "P1M"
+          },
           "localizations" : [
             {
               "description" : "Individual Walkie-Talkie monthly access",
@@ -260,7 +266,13 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "200201",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "displayPrice" : "9",
+            "internalID" : "20020101",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payAsYouGo",
+            "subscriptionPeriod" : "P1M"
+          },
           "localizations" : [
             {
               "description" : "Attendance subscription monthly",
@@ -369,7 +381,13 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "200301",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "displayPrice" : "9",
+            "internalID" : "20030101",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payAsYouGo",
+            "subscriptionPeriod" : "P1M"
+          },
           "localizations" : [
             {
               "description" : "Safe Zone single user monthly",
@@ -469,7 +487,13 @@
           "familyShareable" : false,
           "groupNumber" : 5,
           "internalID" : "200305",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "displayPrice" : "9",
+            "internalID" : "20030501",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payAsYouGo",
+            "subscriptionPeriod" : "P1M"
+          },
           "localizations" : [
             {
               "description" : "Safe Route single user monthly",

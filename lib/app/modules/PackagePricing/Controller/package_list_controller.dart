@@ -150,6 +150,8 @@ class PackageListController extends GetxController {
         isTrialActive: walkieTrial?.isTrialActive == true,
         isExpired: isSubExpired || isTrialExpired,
         canStartTrial: walkieTrial?.canStartTrial == true,
+        isStarterAvailable: walkieTrial?.isStarterEligible == true,
+        starterLabel: walkieTrial?.starterOffer.badgeLabel,
         daysRemaining: walkieTrial?.daysRemaining ?? 0,
       );
       return (text: info.label, color: info.color);
@@ -183,12 +185,17 @@ class PackageListController extends GetxController {
           (sz?.isTrialExpired == true) || (sr?.isTrialExpired == true);
       final canStartTrial =
           (sz?.canStartTrial == true) || (sr?.canStartTrial == true);
+      final starterItem = (sz?.isStarterEligible == true)
+          ? sz
+          : ((sr?.isStarterEligible == true) ? sr : null);
 
       final info = AppPlanStatusInfo.resolve(
         hasActiveSubscription: hasActiveSub,
         isTrialActive: isTrialActive,
         isExpired: isExpired,
         canStartTrial: canStartTrial,
+        isStarterAvailable: starterItem != null,
+        starterLabel: starterItem?.starterOffer.badgeLabel,
         daysRemaining: days,
       );
       return (text: info.label, color: info.color);
@@ -209,6 +216,8 @@ class PackageListController extends GetxController {
       isTrialActive: item.isTrialActive,
       isExpired: item.isTrialExpired,
       canStartTrial: item.canStartTrial,
+      isStarterAvailable: item.isStarterEligible,
+      starterLabel: item.starterOffer.badgeLabel,
       daysRemaining: item.daysRemaining,
     );
     return (text: info.label, color: info.color);

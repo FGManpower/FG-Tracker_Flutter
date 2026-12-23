@@ -1,4 +1,7 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/starter_checkout_service.dart';
+import 'package:fgtracker/app/Model/trial_overview_model.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
@@ -25,6 +28,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
   List<dynamic> _trials = [];
   List<SafeZoneModel> _assignedZones = [];
   List<SafeRouteModel> _assignedRoutes = [];
+  TrialOverviewModel? _trialOverview;
 
   @override
   void initState() {
@@ -39,11 +43,21 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
         SafeModuleRepo.getMySubscriptions(),
         SafeModuleRepo.getSafeZones().catchError((_) => <SafeZoneModel>[]),
         SafeModuleRepo.getSafeRoutes().catchError((_) => <SafeRouteModel>[]),
+        TrialOverviewRepo.getTrialOverview().catchError((_) => TrialOverviewModel(
+              trialDays: 7,
+              hasAnyActiveTrial: false,
+              hasAnyEligibleTrial: false,
+              activeTrialCount: 0,
+              maxRemainingDays: 0,
+              shouldShowTrialOverview: false,
+              modules: const [],
+            )),
       ]);
       if (!mounted) return;
       final subs = results[0] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
       final allZones = results[1] as List<SafeZoneModel>;
       final allRoutes = results[2] as List<SafeRouteModel>;
+      final overview = results[3] as TrialOverviewModel;
       SafeModuleRepo.syncPendingMarkerFromLists(allZones, allRoutes);
       final zones = allZones.where((z) => !z.isCreatedByMe).toList();
       final routes = allRoutes.where((r) => !r.isCreatedByMe).toList();
@@ -52,6 +66,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
         _trials = subs.trials;
         _assignedZones = zones;
         _assignedRoutes = routes;
+        _trialOverview = overview;
         _loading = false;
       });
     } catch (_) {
@@ -90,7 +105,22 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
 
   bool get _hasAnyActiveTrial => _isTrialActive('safe_zone') || _isTrialActive('safe_route');
 
-  bool get _canStartAnyTrial => _trialFor('safe_zone') == null || _trialFor('safe_route') == null;
+  TrialModuleItem? get _szOverview => _trialOverview?.moduleByKey('safe_zone');
+  TrialModuleItem? get _srOverview => _trialOverview?.moduleByKey('safe_route');
+
+  bool get _hasStarterOffer =>
+      (_szOverview?.isStarterEligible ?? false) || (_srOverview?.isStarterEligible ?? false);
+
+  StarterOfferModel? get _primaryStarterOffer {
+    if (_szOverview?.isStarterEligible ?? false) return _szOverview!.starterOffer;
+    if (_srOverview?.isStarterEligible ?? false) return _srOverview!.starterOffer;
+    return null;
+  }
+
+  bool get _canStartAnyTrial =>
+      _hasStarterOffer ||
+      (_trialFor('safe_zone') == null && _szOverview?.canStartTrial == true) ||
+      (_trialFor('safe_route') == null && _srOverview?.canStartTrial == true);
 
   bool get _canOpenDashboard => _hasActiveSubscription || _hasAnyActiveTrial;
 
@@ -98,11 +128,23 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
     if (_activating) return;
     setState(() => _activating = true);
     try {
-      if (_trialFor('safe_zone') == null) {
-        await SafeModuleRepo.startTrial(featureType: 'safe_zone');
-      }
-      if (_trialFor('safe_route') == null) {
-        await SafeModuleRepo.startTrial(featureType: 'safe_route');
+      if (_szOverview?.isStarterEligible ?? false) {
+        await StarterCheckoutService.instance.startFirstMonthStarter(
+          module: 'safe_zone',
+          offer: _szOverview!.starterOffer,
+        );
+      } else if (_srOverview?.isStarterEligible ?? false) {
+        await StarterCheckoutService.instance.startFirstMonthStarter(
+          module: 'safe_route',
+          offer: _srOverview!.starterOffer,
+        );
+      } else {
+        if (_trialFor('safe_zone') == null) {
+          await SafeModuleRepo.startTrial(featureType: 'safe_zone');
+        }
+        if (_trialFor('safe_route') == null) {
+          await SafeModuleRepo.startTrial(featureType: 'safe_route');
+        }
       }
       await _loadState();
       if (Get.isRegistered<SafetyDashboardController>()) {
@@ -449,7 +491,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: Text(_activating
                     ? context.l10n.safety_activating
-                    : context.l10n.safety_startSevenDayTrial),
+                    : (_hasStarterOffer
+                        ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹2"}'
+                        : context.l10n.safety_startSevenDayTrial)),
               ),
             ),
           ],
@@ -566,7 +610,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                   _canOpenDashboard
                       ? context.l10n.safety_openZoneAndRoute
                       : (_canStartAnyTrial
-                          ? context.l10n.safety_startFreeTrial
+                          ? (_hasStarterOffer
+                              ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹2"}'
+                              : context.l10n.safety_startFreeTrial)
                           : context.l10n.safety_viewPlansUpgrade),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
                 ),

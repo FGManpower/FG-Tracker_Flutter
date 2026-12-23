@@ -147,12 +147,15 @@ class QuickActionsSection extends StatelessWidget {
                     isSubExpired ||
                     walkieTrial?.isTrialActive == true ||
                     isTrialExpired ||
-                    walkieTrial?.canStartTrial == true) {
+                    walkieTrial?.canStartTrial == true ||
+                    walkieTrial?.isStarterEligible == true) {
                   final unified = AppPlanStatusInfo.resolve(
                     hasActiveSubscription: isLiveSubscribed,
                     isTrialActive: walkieTrial?.isTrialActive == true,
                     isExpired: isSubExpired || isTrialExpired,
                     canStartTrial: walkieTrial?.canStartTrial == true,
+                    isStarterAvailable: walkieTrial?.isStarterEligible == true,
+                    starterLabel: walkieTrial?.starterOffer.badgeLabel,
                     daysRemaining: walkieTrial?.daysRemaining ?? 0,
                   );
                   subtitle = unified.label;
@@ -214,6 +217,8 @@ class QuickActionsSection extends StatelessWidget {
                     hasActiveSubscription: attTrial.hasActiveSubscription,
                     isTrialActive: attTrial.isTrialActive,
                     canStartTrial: attTrial.canStartTrial,
+                    isStarterAvailable: attTrial.isStarterEligible,
+                    starterLabel: attTrial.starterOffer.badgeLabel,
                     isExpired: attTrial.isTrialExpired,
                     daysRemaining: attTrial.daysRemaining,
                   );
@@ -257,15 +262,29 @@ class QuickActionsSection extends StatelessWidget {
                     if (sr?.isTrialActive == true) sr!.daysRemaining,
                   ].fold<int>(0, (a, b) => a > b ? a : b);
 
-                  final statusInfo = SafePlanStatusInfo.resolve(
-                    hasActiveSubscription: safeSubscribed,
-                    isTrialActive: sz?.isTrialActive == true || sr?.isTrialActive == true,
-                    canStartTrial: sz?.canStartTrial == true || sr?.canStartTrial == true,
-                    isTrialExpired: sz?.isTrialExpired == true || sr?.isTrialExpired == true,
-                    trialDaysLeft: days,
-                  );
-                  safeSubtitle = statusInfo.label;
-                  safeSubtitleColor = statusInfo.color;
+                  final starterItem = (sz?.isStarterEligible == true)
+                      ? sz
+                      : ((sr?.isStarterEligible == true) ? sr : null);
+
+                  if (starterItem != null &&
+                      !safeSubscribed &&
+                      sz?.isTrialActive != true &&
+                      sr?.isTrialActive != true &&
+                      sz?.isTrialExpired != true &&
+                      sr?.isTrialExpired != true) {
+                    safeSubtitle = starterItem.starterOffer.badgeLabel;
+                    safeSubtitleColor = const Color(0xFF5A3EFE);
+                  } else {
+                    final statusInfo = SafePlanStatusInfo.resolve(
+                      hasActiveSubscription: safeSubscribed,
+                      isTrialActive: sz?.isTrialActive == true || sr?.isTrialActive == true,
+                      canStartTrial: sz?.canStartTrial == true || sr?.canStartTrial == true,
+                      isTrialExpired: sz?.isTrialExpired == true || sr?.isTrialExpired == true,
+                      trialDaysLeft: days,
+                    );
+                    safeSubtitle = statusInfo.label;
+                    safeSubtitleColor = statusInfo.color;
+                  }
                 }
 
                 final hasSafeZoneBadge =

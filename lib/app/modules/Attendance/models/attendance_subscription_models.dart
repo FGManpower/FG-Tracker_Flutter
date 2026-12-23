@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Core/util/currency_format.dart';
+import 'package:fgtracker/app/Model/trial_overview_model.dart';
 
 class AttendancePlanModel {
   final int id;
@@ -315,6 +316,7 @@ class AttendanceMyPlanModel {
   final String? trialStatus;
   final String? trialExpiresAt;
   final int trialDaysRemaining;
+  final StarterOfferModel starterOffer;
   final List<AttendanceAssignedSeatModel> myAssignedPlans;
   final List<AttendanceOwnedSubscriptionModel> myOwnedSubscriptions;
 
@@ -323,19 +325,24 @@ class AttendanceMyPlanModel {
     this.trialStatus,
     this.trialExpiresAt,
     this.trialDaysRemaining = 0,
+    this.starterOffer = const StarterOfferModel(),
     required this.myAssignedPlans,
     required this.myOwnedSubscriptions,
   });
 
   factory AttendanceMyPlanModel.fromJson(Map<String, dynamic> json) {
     final trial = json['trial'] as Map<String, dynamic>?;
+    final rawStarter = json['starterOffer'];
     final assigned = (json['myAssignedPlans'] as List?) ?? const [];
     final owned = (json['myOwnedSubscriptions'] as List?) ?? const [];
     return AttendanceMyPlanModel(
-      canStartTrial: json['canStartTrial'] == true || trial == null,
+      canStartTrial: json['canStartTrial'] == true,
       trialStatus: trial?['status']?.toString(),
       trialExpiresAt: trial?['expiresAt']?.toString(),
       trialDaysRemaining: (trial?['daysRemaining'] as num?)?.toInt() ?? 0,
+      starterOffer: rawStarter is Map
+          ? StarterOfferModel.fromJson(Map<String, dynamic>.from(rawStarter))
+          : const StarterOfferModel(),
       myAssignedPlans: assigned
           .whereType<Map<String, dynamic>>()
           .map(AttendanceAssignedSeatModel.fromJson)

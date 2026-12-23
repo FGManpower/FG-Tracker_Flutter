@@ -6,6 +6,7 @@ enum AppPlanStatusType {
   expiringSoon,
   trialActive,
   trialAvailable,
+  starterAvailable,
   expired,
   revoked,
   subscribe,
@@ -33,6 +34,8 @@ class AppPlanStatusInfo {
     bool isExpiringSoon = false,
     bool isTrialActive = false,
     bool canStartTrial = false,
+    bool isStarterAvailable = false,
+    String? starterLabel,
     bool isExpired = false,
     bool isRevoked = false,
     int daysRemaining = 0,
@@ -85,6 +88,15 @@ class AppPlanStatusInfo {
         color: Color(0xFFDC2626),
         bgColor: Color(0xFFFEE2E2),
         icon: Icons.history_toggle_off_rounded,
+      );
+    }
+    if (isStarterAvailable) {
+      return AppPlanStatusInfo(
+        type: AppPlanStatusType.starterAvailable,
+        label: starterLabel ?? 'Start @ ₹2',
+        color: const Color(0xFF5A3EFE),
+        bgColor: const Color(0xFFEDE9FE),
+        icon: Icons.auto_awesome_rounded,
       );
     }
     if (canStartTrial) {
