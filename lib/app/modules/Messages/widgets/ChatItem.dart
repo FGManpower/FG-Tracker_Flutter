@@ -4233,55 +4233,11 @@ class _GroupImageGalleryState extends State<GroupImageGallery> {
   void _forwardMessage() {
     final msg = widget.message;
     if (msg == null) return;
-
-    final validImages =
-        widget.images.where((e) => e.trim().isNotEmpty).toList();
-    final validVideos = widget.videos
-        .where((v) => (v.videoUrl ?? '').trim().isNotEmpty)
-        .toList();
-
-    MessageData forwardMsg = msg;
-    bool isSingleSubset = false;
-
-    if (_media.length > 1) {
-      isSingleSubset = true;
-      if (_currentIndex < validImages.length) {
-        final singleImg = validImages[_currentIndex];
-        forwardMsg = MessageData(
-          id: msg.id,
-          messageType: 'image',
-          content: singleImg,
-          images: [singleImg],
-          videos: const [],
-          senderId: msg.senderId,
-          senderName: msg.senderName,
-        );
-      } else {
-        final vidIdx = _currentIndex - validImages.length;
-        if (vidIdx >= 0 && vidIdx < validVideos.length) {
-          final v = validVideos[vidIdx];
-          final vUrl = v.videoUrl ?? '';
-          final vThumb = v.thumbnail ?? '';
-          final vDur = v.duration ?? '';
-          forwardMsg = MessageData(
-            id: msg.id,
-            messageType: 'video',
-            content: '$vUrl||$vThumb||$vDur',
-            images: const [],
-            videos: [v],
-            senderId: msg.senderId,
-            senderName: msg.senderName,
-          );
-        }
-      }
-    }
-
     Get.toNamed(
       Routes.forwardMessageScreen,
       arguments: {
-        'message': forwardMsg,
+        'message': msg,
         'sourceType': widget.sourceType ?? 'private',
-        if (isSingleSubset) 'isSingleMediaSubset': true,
       },
     );
   }

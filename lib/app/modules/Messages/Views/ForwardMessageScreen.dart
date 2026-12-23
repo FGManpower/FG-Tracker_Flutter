@@ -115,42 +115,128 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
           ],
         ),
       ),
-      floatingActionButton: Obx(() {
-        if (controller.selectedDestinations.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        final busy = controller.isForwarding.value;
-        return GestureDetector(
-          onTap: busy ? null : controller.forwardMessage,
-          child: Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              color: _kPurple,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: _kPurple.withValues(alpha: 0.35),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Center(
-              child: busy
-                  ? SizedBox(
-                      width: 22.w,
-                      height: 22.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Icon(Icons.send_rounded, color: Colors.white, size: 24.sp),
-            ),
+      bottomNavigationBar: Obx(() => _buildBottomForwardBar()),
+    );
+  }
+
+  Widget _buildBottomForwardBar() {
+    final selected = controller.selectedDestinations;
+    if (selected.isEmpty) return const SizedBox.shrink();
+    final busy = controller.isForwarding.value;
+    final names = selected.map((d) => d.displayName.trim()).join(', ');
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _kAppBarBg,
+        border: const Border(top: BorderSide(color: Color(0xFFEAE8F4))),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
           ),
-        );
-      }),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 10.h, 14.w, 10.h),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      names,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: _kTitle,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      appL10n.chatList_selectedCount(selected.length),
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: _kSubtitle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 12.w),
+              GestureDetector(
+                onTap: busy ? null : controller.forwardMessage,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 48.w,
+                      height: 48.w,
+                      decoration: BoxDecoration(
+                        color: _kPurple,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: _kPurple.withValues(alpha: 0.32),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: busy
+                            ? SizedBox(
+                                width: 20.w,
+                                height: 20.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                Icons.send_rounded,
+                                color: Colors.white,
+                                size: 22.sp,
+                              ),
+                      ),
+                    ),
+                    if (selected.length > 1 && !busy)
+                      Positioned(
+                        right: -2,
+                        top: -4,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 6.w,
+                            vertical: 2.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _kTitle,
+                            borderRadius: BorderRadius.circular(10.r),
+                            border: Border.all(color: Colors.white, width: 1.5),
+                          ),
+                          child: Text(
+                            '${selected.length}',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -417,7 +503,31 @@ class _ForwardMessageScreenState extends State<ForwardMessageScreen> {
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
             child: Row(
               children: [
-                _buildAvatar(item, radius: 21.r),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _buildAvatar(item, radius: 21.r),
+                    if (isSelected)
+                      Positioned(
+                        right: -2.w,
+                        bottom: -2.h,
+                        child: Container(
+                          width: 19.w,
+                          height: 19.w,
+                          decoration: BoxDecoration(
+                            color: _kPurple,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1.8),
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 11.5.sp,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Column(

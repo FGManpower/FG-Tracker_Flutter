@@ -54,6 +54,9 @@ class GroupChatScreen extends GetView<GroupMessageController> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(64.h),
         child: Obx(() {
+          if (controller.isSelectionMode.value) {
+            return _buildSelectionAppBar();
+          }
           if (controller.isSearching.value) return _buildSearchAppBar();
           return _buildNormalAppBar(context);
         }),
@@ -459,6 +462,52 @@ class GroupChatScreen extends GetView<GroupMessageController> {
         ),
       );
     });
+  }
+
+  Widget _buildSelectionAppBar() {
+    final count = controller.selectedMessages.length;
+    return AppBar(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 0.5,
+      leading: IconButton(
+        icon: const Icon(Icons.close_rounded, color: Color(0xFF5045B9)),
+        onPressed: controller.clearSelectionMode,
+      ),
+      title: Text(
+        '$count selected',
+        style: TextStyle(
+          color: const Color(0xFF5045B9),
+          fontSize: 17.sp,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Forward',
+          icon: Icon(
+            Icons.forward_rounded,
+            color: const Color(0xFF5045B9),
+            size: 24.sp,
+          ),
+          onPressed: controller.selectedMessages.isEmpty
+              ? null
+              : () {
+                  final list = List.of(controller.selectedMessages);
+                  controller.clearSelectionMode();
+                  Get.toNamed(
+                    Routes.forwardMessageScreen,
+                    arguments: {
+                      'message': list.first,
+                      'messages': list,
+                      'sourceType': 'group',
+                    },
+                  );
+                },
+        ),
+        SizedBox(width: 6.w),
+      ],
+    );
   }
 
   Widget _buildSearchAppBar() {

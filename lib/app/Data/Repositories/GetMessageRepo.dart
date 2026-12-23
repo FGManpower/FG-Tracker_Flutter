@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -101,13 +102,16 @@ class MessageRepo {
     return GetMessage.fromJson(response);
   }
 
+  static int _tempFileCounter = 0;
+  static Future<void> _videoCompressQueue = Future<void>.value();
+
   static Future<File> _compressForUpload(File imageFile) async {
     try {
       await AppDataSettings.load();
       final tmpDir = await getTemporaryDirectory();
       final targetPath = p.join(
         tmpDir.path,
-        'upload_${DateTime.now().microsecondsSinceEpoch}.jpg',
+        'upload_${DateTime.now().microsecondsSinceEpoch}_${_tempFileCounter++}.jpg',
       );
       final compressed = await FlutterImageCompress.compressAndGetFile(
         imageFile.absolute.path,
@@ -132,10 +136,11 @@ class MessageRepo {
     ProgressCallback? onSendProgress,
   }) async {
     final fileToUpload = await _compressForUpload(imageFile);
+    final uploadName = '${p.basenameWithoutExtension(imageFile.path)}.jpg';
     FormData data = FormData.fromMap({
       "chatImage": await MultipartFile.fromFile(
         fileToUpload.path,
-        filename: imageFile.path.split('/').last,
+        filename: uploadName,
         contentType: MediaType('image', 'jpeg'),
       ),
     });
@@ -172,35 +177,40 @@ class MessageRepo {
     return ChatImageUploadResponse.fromJson(response);
   }
 
-  static Future<String> _compressVideoForUpload(String videoPath) async {
-    try {
-      await AppDataSettings.load();
-      final VideoQuality quality;
-      switch (AppDataSettings.videoUploadQuality.value) {
-        case MediaUploadQuality.low:
-          quality = VideoQuality.LowQuality;
-          break;
-        case MediaUploadQuality.standard:
-          quality = VideoQuality.MediumQuality;
-          break;
-        case MediaUploadQuality.high:
-          quality = VideoQuality.Res1280x720Quality;
-          break;
+  static Future<String> _compressVideoForUpload(String videoPath) {
+    final completer = Completer<String>();
+    _videoCompressQueue = _videoCompressQueue.then((_) async {
+      try {
+        await AppDataSettings.load();
+        final VideoQuality quality;
+        switch (AppDataSettings.videoUploadQuality.value) {
+          case MediaUploadQuality.low:
+            quality = VideoQuality.LowQuality;
+            break;
+          case MediaUploadQuality.standard:
+            quality = VideoQuality.MediumQuality;
+            break;
+          case MediaUploadQuality.high:
+            quality = VideoQuality.Res1280x720Quality;
+            break;
+        }
+        final info = await VideoCompress.compressVideo(
+          videoPath,
+          quality: quality,
+          deleteOrigin: false,
+          includeAudio: true,
+          frameRate: 30,
+        );
+        if (info?.file != null && await info!.file!.exists()) {
+          completer.complete(info.file!.path);
+          return;
+        }
+      } catch (e) {
+        debugPrint("Video compression fallback to original ($videoPath): $e");
       }
-      final info = await VideoCompress.compressVideo(
-        videoPath,
-        quality: quality,
-        deleteOrigin: false,
-        includeAudio: true,
-        frameRate: 30,
-      );
-      if (info?.file != null && await info!.file!.exists()) {
-        return info.file!.path;
-      }
-    } catch (e) {
-      debugPrint("Video compression fallback to original ($videoPath): $e");
-    }
-    return videoPath;
+      completer.complete(videoPath);
+    });
+    return completer.future;
   }
 
   static Future<ChatImageUploadResponse> uploadChatVideo({

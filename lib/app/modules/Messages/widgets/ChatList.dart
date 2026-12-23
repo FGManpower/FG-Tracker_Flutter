@@ -62,6 +62,65 @@ Widget _translateSwipeBackground() => Container(
           color: const Color(0xFF5045B9), size: 22.sp),
     );
 
+class _SelectableMessageRow extends StatelessWidget {
+  final bool isSelectionMode;
+  final bool isSelected;
+  final bool selectable;
+  final VoidCallback onToggle;
+  final Widget child;
+
+  const _SelectableMessageRow({
+    required this.isSelectionMode,
+    required this.isSelected,
+    required this.selectable,
+    required this.onToggle,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isSelectionMode || !selectable) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onToggle,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        color: isSelected
+            ? const Color(0xFF5045B9).withValues(alpha: 0.11)
+            : Colors.transparent,
+        padding: EdgeInsets.symmetric(horizontal: 6.w),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 22.w,
+              height: 22.w,
+              margin: EdgeInsets.only(right: 6.w),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color:
+                    isSelected ? const Color(0xFF5045B9) : Colors.transparent,
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFF5045B9)
+                      : Colors.grey.shade400,
+                  width: 1.8,
+                ),
+              ),
+              child: isSelected
+                  ? Icon(Icons.check_rounded, size: 14.sp, color: Colors.white)
+                  : null,
+            ),
+            Expanded(
+              child: AbsorbPointer(child: child),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 Widget _buildUnreadDivider(int? unreadCount) {
   final label = (unreadCount != null && unreadCount > 0)
       ? appL10n.chatSys_unreadDividerCount(unreadCount)
@@ -328,19 +387,36 @@ class ChatList extends StatelessWidget {
                 );
               }
 
+              final isMsgSelectable =
+                  !msg.isSystemMessage && !_isDeleted(msg) && !msg.isCallLogMessage;
+              final rowContent = itemWidget;
+
+              Widget wrappedItem = Obx(() {
+                final selMode = controller.isSelectionMode.value;
+                final isSel = selMode && controller.isMessageSelected(msg);
+                return _SelectableMessageRow(
+                  isSelectionMode: selMode,
+                  isSelected: isSel,
+                  selectable: isMsgSelectable,
+                  onToggle: () => controller.toggleMessageSelection(msg),
+                  child: rowContent,
+                );
+              });
+
               final isFirstUnread = msg.id != null &&
                   (controller.unreadCount.value > 0) &&
                   msg.id == controller.firstUnreadMessageId.value;
               if (isFirstUnread) {
-                itemWidget = Column(
+                wrappedItem = Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildUnreadDivider(controller.unreadCount.value),
-                    itemWidget,
+                    wrappedItem,
                   ],
                 );
               }
+              itemWidget = wrappedItem;
 
               if (showDateHeader && dateHeaderText != null) {
                 itemWidget = Column(
@@ -1017,19 +1093,36 @@ class GroupChatList extends StatelessWidget {
                 );
               }
 
+              final isMsgSelectable =
+                  !msg.isSystemMessage && !_isDeleted(msg) && !msg.isCallLogMessage;
+              final rowContent = itemWidget;
+
+              Widget wrappedItem = Obx(() {
+                final selMode = controller.isSelectionMode.value;
+                final isSel = selMode && controller.isMessageSelected(msg);
+                return _SelectableMessageRow(
+                  isSelectionMode: selMode,
+                  isSelected: isSel,
+                  selectable: isMsgSelectable,
+                  onToggle: () => controller.toggleMessageSelection(msg),
+                  child: rowContent,
+                );
+              });
+
               final isFirstUnread = msg.id != null &&
                   (controller.unreadCount.value > 0) &&
                   msg.id == controller.firstUnreadMessageId.value;
               if (isFirstUnread) {
-                itemWidget = Column(
+                wrappedItem = Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildUnreadDivider(controller.unreadCount.value),
-                    itemWidget,
+                    wrappedItem,
                   ],
                 );
               }
+              itemWidget = wrappedItem;
 
               if (showDateHeader && dateHeaderText != null) {
                 itemWidget = Column(

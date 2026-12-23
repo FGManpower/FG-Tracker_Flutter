@@ -61,6 +61,9 @@ class ChatScreen extends GetView<MessageController> {
         appBar: PreferredSize(
           preferredSize: Size.fromHeight(64.h),
           child: Obx(() {
+            if (controller.isSelectionMode.value) {
+              return _buildSelectionAppBar();
+            }
             if (controller.isSearching.value) {
               return _buildSearchAppBar();
             }
@@ -399,6 +402,49 @@ class ChatScreen extends GetView<MessageController> {
         ),
       );
     });
+  }
+
+  Widget _buildSelectionAppBar() {
+    final count = controller.selectedMessages.length;
+    return AppBar(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 0.5,
+      leading: IconButton(
+        icon: const Icon(Icons.close_rounded, color: _purple),
+        onPressed: controller.clearSelectionMode,
+      ),
+      title: Text(
+        '$count selected',
+        style: TextStyle(
+          color: _purple,
+          fontSize: 17.sp,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Forward',
+          icon: Icon(Icons.forward_rounded, color: _purple, size: 24.sp),
+          onPressed: controller.selectedMessages.isEmpty
+              ? null
+              : () {
+                  final list =
+                      List.of(controller.selectedMessages);
+                  controller.clearSelectionMode();
+                  Get.toNamed(
+                    Routes.forwardMessageScreen,
+                    arguments: {
+                      'message': list.first,
+                      'messages': list,
+                      'sourceType': 'private',
+                    },
+                  );
+                },
+        ),
+        SizedBox(width: 6.w),
+      ],
+    );
   }
 
   Widget _buildSearchAppBar() {

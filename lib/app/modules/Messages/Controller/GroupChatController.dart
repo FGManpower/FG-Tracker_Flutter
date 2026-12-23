@@ -8,7 +8,6 @@ import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:fgtracker/app/Core/util/DateTime_Format.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
-import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
 import 'package:flutter/material.dart';
@@ -81,16 +80,47 @@ class GroupMessageController extends GetxController
   void updateMessageStream() {
     if (_messageStreamController.isClosed) return;
 
-    final chatKey = DisappearingMessagesService.groupChatKey(groupId);
-    final visible = _messages
-        .where((m) => !DisappearingMessagesService.instance
-            .isMessageExpired(chatKey, m.timestamp))
-        .toList();
-
     _messageStreamController.add(
-      List.unmodifiable(visible),
+      List.unmodifiable(_messages),
     );
     _scheduleCacheSave();
+  }
+
+  // ---- Multi-message selection (WhatsApp-style forward/select) ----
+  final RxBool isSelectionMode = false.obs;
+  final RxList<MessageData> selectedMessages = <MessageData>[].obs;
+  final RxSet<String> selectedMessageKeys = <String>{}.obs;
+
+  String messageSelectionKey(MessageData m) {
+    final id = m.id?.toString() ?? '';
+    if (id.isNotEmpty && id != 'null') return 'id:$id';
+    final cid = m.clientMessageId?.toString() ?? '';
+    if (cid.isNotEmpty) return 'cid:$cid';
+    return 'ts:${m.timestamp ?? ''}:${m.hashCode}';
+  }
+
+  bool isMessageSelected(MessageData m) =>
+      selectedMessageKeys.contains(messageSelectionKey(m));
+
+  void toggleMessageSelection(MessageData m) {
+    final key = messageSelectionKey(m);
+    if (selectedMessageKeys.contains(key)) {
+      selectedMessageKeys.remove(key);
+      selectedMessages.removeWhere((e) => messageSelectionKey(e) == key);
+      if (selectedMessageKeys.isEmpty) {
+        isSelectionMode.value = false;
+      }
+    } else {
+      isSelectionMode.value = true;
+      selectedMessageKeys.add(key);
+      selectedMessages.add(m);
+    }
+  }
+
+  void clearSelectionMode() {
+    isSelectionMode.value = false;
+    selectedMessageKeys.clear();
+    selectedMessages.clear();
   }
 
   // ---- Local copy of the chat (Hive, see ChatMessageCache) ----

@@ -202,6 +202,7 @@ class ForwardMessageController extends GetxController {
   }
 
   late MessageData message;
+  List<MessageData> messages = <MessageData>[];
   SharePayload? sharePayload;
 
   bool get isShareMode => sharePayload != null;
@@ -267,6 +268,14 @@ class ForwardMessageController extends GetxController {
     }
 
     message = arguments["message"] as MessageData;
+    if (arguments["messages"] is List) {
+      messages = (arguments["messages"] as List)
+          .whereType<MessageData>()
+          .toList();
+    }
+    if (messages.isEmpty) {
+      messages = [message];
+    }
     sourceType = arguments["sourceType"] ?? "private";
     isSingleMediaSubset = arguments["isSingleMediaSubset"] == true;
 
@@ -766,52 +775,55 @@ class ForwardMessageController extends GetxController {
           )
           .toList();
 
-      final response = await MessageRepo.forwardMessage(
-        messageId: message.id!,
-        sourceType: sourceType,
-        targets: targets,
-        content: message.content?.toString(),
-        messageType: message.messageType?.toString(),
-        images: message.images,
-        videos: message.videos?.map((v) => v.toJson()).toList(),
-        caption: message.caption?.toString(),
-      );
-
-      if (response.status == false) {
-        Get.snackbar(
-          appL10n.common_error,
-          response.message ?? appL10n.chatList_forwardFailed,
-          snackPosition: SnackPosition.BOTTOM,
+      for (final msgToForward in messages) {
+        if (msgToForward.id == null) continue;
+        final response = await MessageRepo.forwardMessage(
+          messageId: msgToForward.id!,
+          sourceType: sourceType,
+          targets: targets,
+          content: msgToForward.content?.toString(),
+          messageType: msgToForward.messageType?.toString(),
+          images: msgToForward.images,
+          videos: msgToForward.videos?.map((v) => v.toJson()).toList(),
+          caption: msgToForward.caption?.toString(),
         );
-        return;
-      }
 
-      // Proactively broadcast real-time socket events to recipients so they receive full message data instantly
-      for (final dest in selected) {
-        try {
-          if (dest.isGroup && dest.targetId != null) {
-            SocketMessageService.instance.forwardMessage(
-              messageId: message.id!,
-              groupId: dest.targetId,
-              content: message.content,
-              messageType: message.messageType,
-              images: message.images,
-              videos: message.videos?.map((v) => v.toJson()).toList(),
-              caption: message.caption,
-            );
-          } else if (!dest.isGroup && dest.targetId != null) {
-            SocketMessageService.instance.forwardMessage(
-              messageId: message.id!,
-              receiverId: dest.targetId!.toString(),
-              content: message.content,
-              messageType: message.messageType,
-              images: message.images,
-              videos: message.videos?.map((v) => v.toJson()).toList(),
-              caption: message.caption,
-            );
+        if (response.status == false) {
+          Get.snackbar(
+            appL10n.common_error,
+            response.message ?? appL10n.chatList_forwardFailed,
+            snackPosition: SnackPosition.BOTTOM,
+          );
+          return;
+        }
+
+        // Proactively broadcast real-time socket events to recipients so they receive full message data instantly
+        for (final dest in selected) {
+          try {
+            if (dest.isGroup && dest.targetId != null) {
+              SocketMessageService.instance.forwardMessage(
+                messageId: msgToForward.id!,
+                groupId: dest.targetId,
+                content: msgToForward.content,
+                messageType: msgToForward.messageType,
+                images: msgToForward.images,
+                videos: msgToForward.videos?.map((v) => v.toJson()).toList(),
+                caption: msgToForward.caption,
+              );
+            } else if (!dest.isGroup && dest.targetId != null) {
+              SocketMessageService.instance.forwardMessage(
+                messageId: msgToForward.id!,
+                receiverId: dest.targetId!.toString(),
+                content: msgToForward.content,
+                messageType: msgToForward.messageType,
+                images: msgToForward.images,
+                videos: msgToForward.videos?.map((v) => v.toJson()).toList(),
+                caption: msgToForward.caption,
+              );
+            }
+          } catch (socketErr) {
+            AppLog.d("Failed to emit forwardMessage socket event: $socketErr");
           }
-        } catch (socketErr) {
-          AppLog.d("Failed to emit forwardMessage socket event: $socketErr");
         }
       }
 

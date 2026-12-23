@@ -517,6 +517,15 @@ class _WhatsAppMediaPreviewScreenState
       return;
     }
 
+    final anyHasEdits = _items.any((it) => !it.isVideo && it.hasEdits);
+    if (anyHasEdits) {
+      setState(() {
+        _isDrawMode = false;
+        _isBakingEdits = true;
+      });
+    }
+
+
     setState(() {
       _isDrawMode = false;
       _isBakingEdits = true;
