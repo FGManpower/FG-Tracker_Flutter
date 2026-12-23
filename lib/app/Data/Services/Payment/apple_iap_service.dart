@@ -217,7 +217,7 @@ class AppleIapService {
     }
 
     final safeQty = quantity < 1 ? 1 : quantity;
-    final PurchaseParam param = safeQty > 1
+    final PurchaseParam param = (consumable && safeQty > 1)
         ? AppStorePurchaseParam(productDetails: product, quantity: safeQty)
         : PurchaseParam(productDetails: product);
     final started = consumable
@@ -309,7 +309,9 @@ class AppleIapService {
         if (_pendingPurchaseCompleter != null &&
             !_pendingPurchaseCompleter!.isCompleted &&
             details.productID == _activeProductId) {
-          final msg = details.error?.message ?? 'Apple purchase failed.';
+          final code = details.error?.code ?? '';
+          final rawMsg = details.error?.message ?? 'Apple purchase failed.';
+          final msg = code.isNotEmpty ? '[$code] $rawMsg' : rawMsg;
           await _markInitiatedFailed(msg);
           _pendingPurchaseCompleter!.completeError(Exception(msg));
           _pendingPurchaseCompleter = null;

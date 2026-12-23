@@ -481,7 +481,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
               SizedBox(width: 8.w),
               Text(
                   _hasStarterOffer
-                      ? '1st Month Starter (${_primaryStarterOffer?.formattedPrice ?? "₹2"})'
+                      ? '1st Month Starter (${_primaryStarterOffer?.formattedPrice ?? "₹9"})'
                       : context.l10n.safety_freeTrialDetails,
                   style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
             ],
@@ -517,7 +517,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                 label: Text(_activating
                     ? context.l10n.safety_activating
                     : (_hasStarterOffer
-                        ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹2"}'
+                        ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹9"}'
                         : context.l10n.safety_startSevenDayTrial)),
               ),
             ),
@@ -636,7 +636,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                       ? context.l10n.safety_openZoneAndRoute
                       : (_canStartAnyTrial
                           ? (_hasStarterOffer
-                              ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹2"}'
+                              ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹9"}'
                               : context.l10n.safety_startFreeTrial)
                           : context.l10n.safety_viewPlansUpgrade),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),

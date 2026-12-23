@@ -93,7 +93,7 @@ class AppPlanStatusInfo {
     if (isStarterAvailable) {
       return AppPlanStatusInfo(
         type: AppPlanStatusType.starterAvailable,
-        label: starterLabel ?? 'Start @ ₹2',
+        label: starterLabel ?? 'Start @ ₹9',
         color: const Color(0xFF5A3EFE),
         bgColor: const Color(0xFFEDE9FE),
         icon: Icons.auto_awesome_rounded,

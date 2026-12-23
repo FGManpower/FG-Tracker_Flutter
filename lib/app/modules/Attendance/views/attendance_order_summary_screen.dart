@@ -325,11 +325,12 @@ class _AttendanceOrderSummaryScreenState
         includeSafeZone: _includeSafeZone,
         purchasedSeats: widget.purchasedSeats,
       );
+      final bool isConsumableTopup = widget.orderPurpose == 'topup_seats';
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'attendance',
-        consumable: true,
-        quantity: widget.purchasedSeats,
+        consumable: isConsumableTopup,
+        quantity: 1,
         verifyPayload: {
           'planId': widget.plan.id,
           'groupId': widget.groupId,

@@ -194,8 +194,8 @@ class _AttendanceSubscriptionSheetState
         await AppleIapService.instance.purchaseAndVerify(
           productId: productId,
           module: 'attendance',
-          consumable: true,
-          quantity: seats,
+          consumable: isTopup,
+          quantity: 1,
           verifyPayload: {
             'planId': _status?.planId ?? plan?.id,
             'groupId': widget.groupId,

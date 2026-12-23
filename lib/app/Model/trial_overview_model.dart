@@ -47,7 +47,7 @@ class StarterOfferModel {
 
   const StarterOfferModel({
     this.eligible = false,
-    this.price = 2,
+    this.price = 9,
     this.currency = 'INR',
     this.durationDays = 30,
     this.billingInterval = 'monthly',
@@ -61,7 +61,7 @@ class StarterOfferModel {
     final rawRenewal = json['renewalPlan'];
     return StarterOfferModel(
       eligible: json['eligible'] == true,
-      price: (json['price'] as num?) ?? 2,
+      price: (json['price'] as num?) ?? 9,
       currency: json['currency']?.toString() ?? 'INR',
       durationDays: (json['durationDays'] as num?)?.toInt() ?? 30,
       billingInterval: json['billingInterval']?.toString() ?? 'monthly',

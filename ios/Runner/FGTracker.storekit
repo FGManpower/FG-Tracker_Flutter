@@ -360,6 +360,153 @@
           "referenceName" : "Attendance + Safe Zone Monthly",
           "subscriptionGroupID" : "2002",
           "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "199",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200205",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Weekly attendance subscription",
+              "displayName" : "Attendance Weekly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.weekly",
+          "recurringSubscriptionPeriod" : "P1W",
+          "referenceName" : "Attendance Weekly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "1499",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200206",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Half-yearly attendance subscription",
+              "displayName" : "Attendance Half-Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.halfyearly",
+          "recurringSubscriptionPeriod" : "P6M",
+          "referenceName" : "Attendance Half-Yearly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "299",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200207",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Weekly attendance + Safe Zone subscription",
+              "displayName" : "Attendance + Safe Zone Weekly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.weekly.safezone",
+          "recurringSubscriptionPeriod" : "P1W",
+          "referenceName" : "Attendance + Safe Zone Weekly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "399",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200208",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Monthly attendance + Safe Zone subscription",
+              "displayName" : "Attendance + Safe Zone Monthly Plan",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.monthly.safezone",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Attendance + Safe Zone Monthly Plan",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "999",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200209",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Quarterly attendance + Safe Zone subscription",
+              "displayName" : "Attendance + Safe Zone Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.quarterly.safezone",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Attendance + Safe Zone Quarterly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "1799",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200210",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Half-yearly attendance + Safe Zone subscription",
+              "displayName" : "Attendance + Safe Zone Half-Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.halfyearly.safezone",
+          "recurringSubscriptionPeriod" : "P6M",
+          "referenceName" : "Attendance + Safe Zone Half-Yearly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "2999",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "200211",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Yearly attendance + Safe Zone subscription",
+              "displayName" : "Attendance + Safe Zone Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.attendance.yearly.safezone",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Attendance + Safe Zone Yearly",
+          "subscriptionGroupID" : "2002",
+          "type" : "RecurringSubscription"
         }
       ]
     },
