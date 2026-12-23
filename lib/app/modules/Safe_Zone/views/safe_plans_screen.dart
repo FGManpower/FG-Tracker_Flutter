@@ -1,4 +1,4 @@
-﻿import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
@@ -15,13 +15,13 @@ import 'package:skeletonizer/skeletonizer.dart';
 String _formatCurrencyPrefix(String currency) {
   switch (currency.toUpperCase()) {
     case 'INR':
-      return 'â‚¹';
+      return '₹';
     case 'USD':
       return '\$';
     case 'EUR':
-      return 'â‚¬';
+      return '€';
     case 'GBP':
-      return 'Â£';
+      return '£';
     default:
       return '$currency ';
   }
@@ -489,7 +489,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final placeholderGroup = SafePlanModel(
       id: 1,
       name: 'Safe Zone Group Plan',
-      description: 'Family, staff, team â€¢ 2â€“50',
+      description: 'Family, staff, team • 2–50',
       featureType: _featureType,
       planType: 'group',
       billingInterval: 'month',
@@ -654,7 +654,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final defaultFeatures = _featureType == 'safe_route'
         ? (isGroup
             ? const ['Admin live view', 'Off-route group alerts']
-            : const ['Start â†’ destination route', 'Off-route alerts'])
+            : const ['Start → destination route', 'Off-route alerts'])
         : (isGroup
             ? const ['Admin live view', 'Group zone alerts']
             : const ['Circle & polygon zones', 'Exit / entry alerts']);
@@ -725,7 +725,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                             ),
                             Text(
                               isGroup
-                                  ? 'Family, staff, team â€¢ ${plan.minMembers}â€“${plan.maxMembers ?? 50}'
+                                  ? 'Family, staff, team • ${plan.minMembers}–${plan.maxMembers ?? 50}'
                                   : 'Just for 1 person',
                               style: TextStyle(
                                 fontFamily: FontFamily.interRegular,
@@ -980,7 +980,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                   ),
                   SizedBox(height: 10.h),
                   Text(
-                    '${isRoute ? 'Safe Route' : 'Safe Zone'} Â· ${isGroup ? 'Group' : 'Single'}',
+                    '${isRoute ? 'Safe Route' : 'Safe Zone'} · ${isGroup ? 'Group' : 'Single'}',
                     style: TextStyle(
                       fontFamily: FontFamily.interBold,
                       fontSize: 17.sp,
@@ -1036,8 +1036,8 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                     ),
                     child: Text(
                       isGroup
-                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member Ã— $_seats'
-                          : '1 person Â· cancel anytime',
+                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats'
+                          : '1 person · cancel anytime',
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
                         fontSize: 11.sp,
@@ -1254,8 +1254,8 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                                 ),
                                 Text(
                                   isGroup
-                                      ? '$_seats Ã— $prefix${p.pricePerMember.toStringAsFixed(0)} Â· ${_durationLabel(p)}'
-                                      : 'Single Â· ${_durationLabel(p)}',
+                                      ? '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}'
+                                      : 'Single · ${_durationLabel(p)}',
                                   style: TextStyle(
                                     fontFamily: FontFamily.interMedium,
                                     fontSize: 11.sp,
@@ -1492,7 +1492,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
         ? p.features
         : (isRoute
             ? const [
-                'Start â†’ destination route',
+                'Start → destination route',
                 'Off-route alerts',
                 'Live trip view',
               ]

@@ -1,7 +1,5 @@
 import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
-import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
-import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
@@ -85,69 +83,6 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
     return null;
   }
 
-  int? _resolveGroupId() {
-    if (widget.groupId != null && widget.groupId! > 0) return widget.groupId;
-    final assignedPlans = widget.myPlan?.myAssignedPlans;
-    if (assignedPlans != null && assignedPlans.isNotEmpty) {
-      return assignedPlans.first.groupId;
-    }
-    return null;
-  }
-
-  void _openAttendanceHistory(BuildContext context) {
-    if (widget.onOpenHistory != null) {
-      widget.onOpenHistory!();
-      return;
-    }
-    final resolvedId = _resolveGroupId();
-    if (resolvedId == null || resolvedId <= 0) {
-      AttendanceFeedbackDialog.showWarning(
-        context: context,
-        title: 'Group Not Found',
-        message: 'Group not found for attendance history.',
-      );
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AttendanceHistoryScreen(
-          groupId: resolvedId,
-          isAdmin: true,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAppBarHistoryAction(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(right: 12.w),
-      child: Semantics(
-        button: true,
-        label: 'Attendance history',
-        child: Tooltip(
-          message: 'Attendance history',
-          child: InkWell(
-            onTap: () => _openAttendanceHistory(context),
-            borderRadius: BorderRadius.circular(100.r),
-            child: Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: const BoxDecoration(
-                color: AttendanceV2Theme.tint,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.receipt_long_rounded,
-                color: AttendanceV2Theme.primary,
-                size: 20.sp,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -157,7 +92,6 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
         subtitle: 'Manage seats & subscription',
         backgroundColor: AttendanceV2Theme.pageBg,
         onBack: () => Navigator.of(context).maybePop(),
-        actions: [_buildAppBarHistoryAction(context)],
       ),
       body: Center(
         child: ConstrainedBox(

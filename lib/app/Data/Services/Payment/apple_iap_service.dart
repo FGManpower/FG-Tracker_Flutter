@@ -29,12 +29,12 @@ class AppleIapService {
   Timer? _restoreDebounce;
 
   static const Set<String> allKnownProductIds = {
-    'com.fg.fgtracker.walkie.individual.monthly',
-    'com.fg.fgtracker.walkie.individual.quarterly',
-    'com.fg.fgtracker.walkie.individual.yearly',
-    'com.fg.fgtracker.walkie.team.monthly',
-    'com.fg.fgtracker.walkie.team.quarterly',
-    'com.fg.fgtracker.walkie.team.yearly',
+    'com.fg.tracker.walkie.individual.monthly',
+    'com.fg.tracker.walkie.individual.quarterly',
+    'com.fg.tracker.walkie.individual.yearly',
+    'com.fg.tracker.walkie.team.monthly.seat',
+    'com.fg.tracker.walkie.team.quarterly.seat',
+    'com.fg.tracker.walkie.team.yearly.seat',
     'com.fg.fgtracker.attendance.weekly',
     'com.fg.fgtracker.attendance.monthly',
     'com.fg.fgtracker.attendance.quarterly',
@@ -75,9 +75,11 @@ class AppleIapService {
     required String planType,
     required String billingInterval,
   }) {
-    final type = planType.toLowerCase().contains('team') ? 'team' : 'individual';
+    final isTeam = planType.toLowerCase().contains('team');
     final interval = _normalizeInterval(billingInterval);
-    return 'com.fg.fgtracker.walkie.$type.$interval';
+    return isTeam
+        ? 'com.fg.tracker.walkie.team.$interval.seat'
+        : 'com.fg.tracker.walkie.individual.$interval';
   }
 
   String resolveAttendanceProductId({
