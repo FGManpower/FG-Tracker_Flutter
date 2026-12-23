@@ -6,9 +6,11 @@ import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Views/Group/ChatGroupProfile_Screen.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/ChatInputArea.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/ChatList.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/chat_list_row_widgets.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/disappearing_messages_sheet.dart';
 import 'package:fgtracker/app/widgets/PinnedMessageBanner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -141,6 +143,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                 onUnpin: () => controller.unpinMessage(),
               );
             }),
+            DisappearingMessagesBanner(
+              chatKey: DisappearingMessagesService.groupChatKey(
+                controller.groupId,
+              ),
+              chatTitle: controller.groupName.value,
+            ),
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
@@ -705,6 +713,14 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                       groupId: controller.groupId.toString(),
                       groupName: controller.groupName.value,
                     );
+                  } else if (value == 3) {
+                    DisappearingMessagesSheet.show(
+                      context,
+                      chatKey: DisappearingMessagesService.groupChatKey(
+                        controller.groupId,
+                      ),
+                      chatTitle: controller.groupName.value,
+                    );
                   }
                 },
                 itemBuilder: (context) {
@@ -720,6 +736,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                       icon: Icons.event_available_rounded,
                       iconColor: const Color(0xFF5045B9),
                       title: "Schedule Call",
+                    ),
+                    _buildPopupMenuItem(
+                      value: 3,
+                      icon: Icons.av_timer_rounded,
+                      iconColor: const Color(0xFF5045B9),
+                      title: 'Disappearing messages',
                     ),
                     if (controller.isCreator.value) ...[
                       _buildPopupMenuItem(

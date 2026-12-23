@@ -14,9 +14,11 @@ import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/Model/profile_details_model.dart';
 import 'package:fgtracker/app/Data/Services/chat_translation_service.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
 import 'package:fgtracker/app/modules/Messages/Views/Group/media_links_docs_screen.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/chat_language_picker.dart';
+import 'package:fgtracker/app/modules/Messages/widgets/disappearing_messages_sheet.dart';
 import 'package:fgtracker/app/Core/util/chat_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -299,6 +301,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 _buildAboutCard(data.user!),
                 SizedBox(height: 8.h),
                 _buildChatLanguageCard(),
+                SizedBox(height: 8.h),
+                _buildDisappearingMessagesCard(data.user!),
                 SizedBox(height: 8.h),
                 _buildClearChatCard(),
                 SizedBox(height: 8.h),
@@ -955,6 +959,29 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         title: 'Chat Translation Language',
         subtitle: subtitle,
         onTap: () => ChatTranslationLanguageSheet.show(context),
+      );
+    });
+  }
+
+  Widget _buildDisappearingMessagesCard(UserDetails user) {
+    final chatKey = DisappearingMessagesService.privateChatKey(
+      user.userId ?? widget.userData?.userId,
+    );
+    DisappearingMessagesService.instance.ensureLoaded();
+    return Obx(() {
+      final secs = DisappearingMessagesService.instance.durationFor(chatKey);
+      final label = DisappearingMessagesService.labelFor(secs);
+      return _buildSingleTileCard(
+        icon: Icons.av_timer_rounded,
+        iconBgColor: const Color(0xFFF3F1FB),
+        iconColor: _lightPurple,
+        title: 'Disappearing messages',
+        subtitle: label,
+        onTap: () => DisappearingMessagesSheet.show(
+          context,
+          chatKey: chatKey,
+          chatTitle: user.name ?? widget.userData?.name?.toString(),
+        ),
       );
     });
   }
