@@ -132,12 +132,24 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
         await StarterCheckoutService.instance.startFirstMonthStarter(
           module: 'safe_zone',
           offer: _szOverview!.starterOffer,
+          context: context,
         );
+        await _loadState();
+        if (Get.isRegistered<SafetyDashboardController>()) {
+          Get.find<SafetyDashboardController>().loadDashboardData();
+        }
+        return;
       } else if (_srOverview?.isStarterEligible ?? false) {
         await StarterCheckoutService.instance.startFirstMonthStarter(
           module: 'safe_route',
           offer: _srOverview!.starterOffer,
+          context: context,
         );
+        await _loadState();
+        if (Get.isRegistered<SafetyDashboardController>()) {
+          Get.find<SafetyDashboardController>().loadDashboardData();
+        }
+        return;
       } else {
         if (_trialFor('safe_zone') == null) {
           await SafeModuleRepo.startTrial(featureType: 'safe_zone');
@@ -422,22 +434,32 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
     final srTrial = _trialFor('safe_route');
 
     Widget statusPill(String label, String featureType, Map<String, dynamic>? trial, bool active, int days) {
+      final overviewItem = featureType == 'safe_route' ? _srOverview : _szOverview;
+      final bool isStarter =
+          !_hasActiveSubscriptionFor(featureType) &&
+          !active &&
+          (overviewItem?.isStarterEligible ?? false);
+
       final info = SafePlanStatusInfo.resolve(
         hasActiveSubscription: _hasActiveSubscriptionFor(featureType),
         isTrialActive: active,
-        canStartTrial: trial == null,
+        canStartTrial: !isStarter && trial == null && overviewItem?.canStartTrial == true,
         isTrialExpired: trial != null && !active,
         trialDaysLeft: days,
       );
 
+      final pillLabel = isStarter ? overviewItem!.starterOffer.badgeLabel : info.label;
+      final pillColor = isStarter ? const Color(0xFF5A3EFE) : info.color;
+      final pillBg = isStarter ? const Color(0xFFEDE9FE) : info.bgColor;
+
       return Container(
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-        decoration: BoxDecoration(color: info.bgColor, borderRadius: BorderRadius.circular(10.r)),
+        decoration: BoxDecoration(color: pillBg, borderRadius: BorderRadius.circular(10.r)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$label: ', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: info.color)),
-            Text(info.label, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: info.color)),
+            Text('$label: ', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: pillColor)),
+            Text(pillLabel, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: pillColor)),
           ],
         ),
       );

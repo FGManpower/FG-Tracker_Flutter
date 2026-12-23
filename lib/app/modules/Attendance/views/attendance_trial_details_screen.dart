@@ -72,15 +72,8 @@ class _AttendanceTrialDetailsScreenState
           module: 'attendance',
           offer: starterOffer,
           groupId: widget.groupId,
+          context: context,
         );
-        if (mounted) {
-          await AttendanceFeedbackDialog.showSuccess(
-            context: context,
-            title: '1st Month Activated',
-            message:
-                'Your 1-month Attendance starter plan (${starterOffer.formattedPrice}) is now active.',
-          );
-        }
       } else {
         final res = await TrialOverviewRepo.startModuleTrial('attendance');
         if (mounted) {

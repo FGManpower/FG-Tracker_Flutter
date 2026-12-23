@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fgtracker/app/Core/util/currency_format.dart';
+import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
 import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
     if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/Model/trial_overview_model.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_purchase_success_screen.dart';
+import 'package:flutter/material.dart';
 
 /// Unified starter checkout helper for Android (Razorpay Subscriptions Auto-Renew)
 /// and iOS (App Store Introductory Offer on Monthly Single-Seat product).
@@ -14,88 +19,277 @@ class StarterCheckoutService {
   StarterCheckoutService._();
   static final StarterCheckoutService instance = StarterCheckoutService._();
 
-  Future<Map<String, dynamic>> startFirstMonthStarter({
+  bool _inProgress = false;
+
+  void _showLoadingDialog(BuildContext? context, String message) {
+    if (context == null || !context.mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Center(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(
+                  color: AppColors.primaryDarkblue,
+                  strokeWidth: 2.8,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.authTextNavy,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _dismissLoadingDialog(BuildContext? context) {
+    if (context == null || !context.mounted) return;
+    Navigator.of(context, rootNavigator: true).maybePop();
+  }
+
+  Future<Map<String, dynamic>?> startFirstMonthStarter({
     required String module,
     required StarterOfferModel offer,
     int? groupId,
+    BuildContext? context,
   }) async {
-    if (Platform.isIOS) {
-      final productId = offer.appleProductId ?? _defaultAppleProductId(module);
-      final backendModule = _appleBackendModule(module);
-      return AppleIapService.instance.purchaseAndVerify(
-        productId: productId,
-        module: backendModule,
-        verifyPayload: {
-          if (offer.renewalPlan != null && offer.renewalPlan!.id > 0)
-            'planId': offer.renewalPlan!.id,
-          if (groupId != null) 'groupId': groupId,
-          'purchasedSeats': 1,
+    if (_inProgress) return null;
+    _inProgress = true;
+    final source = _screenSource(module);
+    final planTitle = '1st Month Starter (${offer.formattedPrice})';
+    final nowFormatted = appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+
+    try {
+      if (Platform.isIOS) {
+        _showLoadingDialog(context, 'Starting Apple In-App Purchase...');
+        final productId = offer.appleProductId ?? _defaultAppleProductId(module);
+        final backendModule = _appleBackendModule(module);
+        Map<String, dynamic> res;
+        try {
+          res = await AppleIapService.instance.purchaseAndVerify(
+            productId: productId,
+            module: backendModule,
+            verifyPayload: {
+              if (offer.renewalPlan != null && offer.renewalPlan!.id > 0)
+                'planId': offer.renewalPlan!.id,
+              if (groupId != null) 'groupId': groupId,
+              'purchasedSeats': 1,
+            },
+          );
+        } finally {
+          _dismissLoadingDialog(context);
+        }
+
+        final data = res['data'] is Map ? Map<String, dynamic>.from(res['data']) : res;
+        final txId = data['transactionId']?.toString() ?? '';
+        final sub = data['subscription'] is Map
+            ? Map<String, dynamic>.from(data['subscription'])
+            : null;
+        if (context != null && context.mounted) {
+          await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+                source: source,
+                isTeam: false,
+                planTitle: planTitle,
+                memberCount: 1,
+                validTill: sub?['expiresAt']?.toString() ?? '',
+                paymentId: txId,
+                orderId: txId,
+                amountPaid: offer.price,
+                paymentMethod: 'Apple IAP',
+                transactionTime: nowFormatted,
+                currency: offer.currency,
+                groupId: groupId,
+              ),
+            ),
+          );
+        }
+        return data;
+      }
+
+      // Android / Web: Razorpay Subscription
+      _showLoadingDialog(context, 'Preparing payment...');
+      Map<String, dynamic> order;
+      try {
+        order = await TrialOverviewRepo.createStarterSubscription(
+          module: module,
+          groupId: groupId,
+        );
+      } finally {
+        _dismissLoadingDialog(context);
+      }
+
+      final keyId = order['keyId']?.toString() ?? '';
+      final subId = order['subscriptionId']?.toString() ?? '';
+      if (keyId.isEmpty || subId.isEmpty) {
+        throw Exception('Unable to initialize Razorpay subscription.');
+      }
+
+      final customer = order['customer'] is Map
+          ? Map<String, dynamic>.from(order['customer'])
+          : <String, dynamic>{};
+
+      final completer = Completer<Map<String, dynamic>>();
+      final gateway = createPlatformRazorpayGateway();
+
+      gateway.init(
+        onSuccess: (PlatformPaymentSuccess resp) async {
+          gateway.clear();
+          _showLoadingDialog(context, 'Verifying payment...');
+          try {
+            final verified = await TrialOverviewRepo.verifyStarterSubscription(
+              module: module,
+              razorpayPaymentId: resp.paymentId ?? '',
+              razorpaySubscriptionId: subId,
+              razorpaySignature: resp.signature ?? '',
+            );
+            _dismissLoadingDialog(context);
+            if (!completer.isCompleted) {
+              completer.complete(verified);
+            }
+          } catch (e) {
+            _dismissLoadingDialog(context);
+            if (!completer.isCompleted) {
+              completer.completeError(e);
+            }
+          }
+        },
+        onError: (PlatformPaymentFailure err) async {
+          gateway.clear();
+          final reason = _cleanRazorpayError(err.message, err.code);
+          await TrialOverviewRepo.failStarterSubscription(
+            module: module,
+            razorpaySubscriptionId: subId,
+            reason: reason,
+          );
+          if (!completer.isCompleted) {
+            completer.completeError(_StarterPaymentCancelledOrFailed(reason, subId));
+          }
         },
       );
-    }
 
-    // Android / Web: Razorpay Subscription (₹2 INR / $1 USD Month 1 -> auto-renew Month 2+)
-    final order = await TrialOverviewRepo.createStarterSubscription(
-      module: module,
-      groupId: groupId,
-    );
+      gateway.open({
+        'key': keyId,
+        'subscription_id': subId,
+        'name': 'FG Tracker',
+        'description': planTitle,
+        'prefill': {
+          'name': customer['name'] ?? '',
+          'email': customer['email'] ?? '',
+          'contact': customer['contact'] ?? '',
+        },
+        'theme': {'color': '#4F46E5'},
+      });
 
-    final keyId = order['keyId']?.toString() ?? '';
-    final subId = order['subscriptionId']?.toString() ?? '';
-    if (keyId.isEmpty || subId.isEmpty) {
-      throw Exception('Unable to initialize Razorpay subscription.');
-    }
+      final verified = await completer.future;
+      final sub = verified['subscription'] is Map
+          ? Map<String, dynamic>.from(verified['subscription'])
+          : null;
+      final subIdInt = (sub?['id'] as num?)?.toInt();
 
-    final customer = order['customer'] is Map
-        ? Map<String, dynamic>.from(order['customer'])
-        : <String, dynamic>{};
-
-    final completer = Completer<Map<String, dynamic>>();
-    final gateway = createPlatformRazorpayGateway();
-
-    gateway.init(
-      onSuccess: (PlatformPaymentSuccess resp) async {
-        gateway.clear();
-        try {
-          final verified = await TrialOverviewRepo.verifyStarterSubscription(
+      if (context != null && context.mounted) {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => WalkieTalkiePurchaseSuccessScreen(
+              source: source,
+              isTeam: false,
+              planTitle: planTitle,
+              memberCount: 1,
+              validTill: sub?['expiresAt']?.toString() ?? '',
+              paymentId: verified['paymentId']?.toString(),
+              orderId: subId,
+              amountPaid: offer.price,
+              paymentMethod: 'Razorpay',
+              transactionTime: nowFormatted,
+              currency: offer.currency,
+              groupId: groupId,
+              subscriptionId: subIdInt,
+            ),
+          ),
+        );
+      }
+      return verified;
+    } on _StarterPaymentCancelledOrFailed catch (err) {
+      if (context != null && context.mounted) {
+        final retry = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => WalkieTalkiePaymentFailedScreen(
+              source: source,
+              isTeam: false,
+              planTitle: planTitle,
+              durationName: '1 Month',
+              memberCount: 1,
+              amountPaid: offer.price,
+              transactionTime: nowFormatted,
+              errorMessage: err.reason,
+              orderId: err.orderId,
+              currency: offer.currency,
+            ),
+          ),
+        );
+        if (retry == true && context.mounted) {
+          _inProgress = false;
+          return startFirstMonthStarter(
             module: module,
-            razorpayPaymentId: resp.paymentId ?? '',
-            razorpaySubscriptionId: subId,
-            razorpaySignature: resp.signature ?? '',
-          );
-          if (!completer.isCompleted) {
-            completer.complete(verified);
-          }
-        } catch (e) {
-          if (!completer.isCompleted) {
-            completer.completeError(e);
-          }
-        }
-      },
-      onError: (PlatformPaymentFailure err) {
-        gateway.clear();
-        if (!completer.isCompleted) {
-          completer.completeError(
-            Exception(_cleanRazorpayError(err.message, err.code)),
+            offer: offer,
+            groupId: groupId,
+            context: context,
           );
         }
-      },
-    );
-
-    gateway.open({
-      'key': keyId,
-      'subscription_id': subId,
-      'name': 'FG Tracker',
-      'description': 'First Month Starter (${offer.formattedPrice})',
-      'prefill': {
-        'name': customer['name'] ?? '',
-        'email': customer['email'] ?? '',
-        'contact': customer['contact'] ?? '',
-      },
-      'theme': {'color': '#4F46E5'},
-    });
-
-    return completer.future;
+      }
+      return null;
+    } catch (e) {
+      if (context != null && context.mounted) {
+        final retry = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => WalkieTalkiePaymentFailedScreen(
+              source: source,
+              isTeam: false,
+              planTitle: planTitle,
+              durationName: '1 Month',
+              memberCount: 1,
+              amountPaid: offer.price,
+              transactionTime: nowFormatted,
+              errorMessage: e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
+              currency: offer.currency,
+            ),
+          ),
+        );
+        if (retry == true && context.mounted) {
+          _inProgress = false;
+          return startFirstMonthStarter(
+            module: module,
+            offer: offer,
+            groupId: groupId,
+            context: context,
+          );
+        }
+      }
+      return null;
+    } finally {
+      _inProgress = false;
+    }
   }
 
   String _cleanRazorpayError(String? msg, int? code) {
@@ -108,6 +302,12 @@ class StarterCheckoutService {
       return 'Payment failed. Please try again.';
     }
     return cleaned;
+  }
+
+  String _screenSource(String module) {
+    if (module == 'safe_zone' || module == 'safe_route') return 'safe_zone';
+    if (module == 'attendance') return 'attendance';
+    return 'walkie';
   }
 
   String _appleBackendModule(String module) {
@@ -129,4 +329,10 @@ class StarterCheckoutService {
         return 'com.fg.fgtracker.walkie.individual.monthly';
     }
   }
+}
+
+class _StarterPaymentCancelledOrFailed implements Exception {
+  final String reason;
+  final String orderId;
+  const _StarterPaymentCancelledOrFailed(this.reason, this.orderId);
 }

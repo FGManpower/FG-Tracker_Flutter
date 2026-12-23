@@ -113,6 +113,8 @@ class Urls {
       '${ConstRes.aBaseUrl}razorpay-subscriptions/starter/create';
   static const String razorpayStarterVerify =
       '${ConstRes.aBaseUrl}razorpay-subscriptions/starter/verify';
+  static const String razorpayStarterFail =
+      '${ConstRes.aBaseUrl}razorpay-subscriptions/starter/fail';
   static const String razorpayCancelAutoRenew =
       '${ConstRes.aBaseUrl}razorpay-subscriptions/cancel-auto-renew';
   static const String callingStatus = '${ConstRes.aBaseUrl}calling-status';

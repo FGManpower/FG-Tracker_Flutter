@@ -77,6 +77,23 @@ class TrialOverviewRepo {
     return map['data'] is Map ? Map<String, dynamic>.from(map['data']) : map;
   }
 
+  static Future<void> failStarterSubscription({
+    required String module,
+    required String razorpaySubscriptionId,
+    String? reason,
+  }) async {
+    try {
+      await HttpUtil().post(
+        Urls.razorpayStarterFail,
+        data: <String, dynamic>{
+          'module': module,
+          'razorpay_subscription_id': razorpaySubscriptionId,
+          if (reason != null && reason.isNotEmpty) 'reason': reason,
+        },
+      );
+    } catch (_) {}
+  }
+
   static Future<Map<String, dynamic>> cancelAutoRenew({
     required String module,
     required int subscriptionId,

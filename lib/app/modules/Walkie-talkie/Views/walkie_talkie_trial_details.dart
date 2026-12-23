@@ -252,20 +252,14 @@ class _WalkieTalkieTrialDetailsScreenState
                         ?.initializeModel.value?.data?.trialOverview
                         ?.moduleByKey('walkie');
                     if (walkieOverview?.isStarterEligible == true) {
-                      try {
-                        await StarterCheckoutService.instance
-                            .startFirstMonthStarter(
-                          module: 'walkie',
-                          offer: walkieOverview!.starterOffer,
-                        );
-                        await controller.fetchOverview(refresh: true);
-                        await homeCtrl?.fetchInitializeData();
-                        Utils().fluttertoast(
-                          '1st Month Walkie-Talkie (${walkieOverview.starterOffer.formattedPrice}) activated!',
-                        );
-                      } catch (e) {
-                        Utils().fluttertoast(e.toString());
-                      }
+                      await StarterCheckoutService.instance
+                          .startFirstMonthStarter(
+                        module: 'walkie',
+                        offer: walkieOverview!.starterOffer,
+                        context: context,
+                      );
+                      await controller.fetchOverview(refresh: true);
+                      await homeCtrl?.fetchInitializeData();
                       return;
                     }
                     _showStartFreeTrialBottomSheet(context);
