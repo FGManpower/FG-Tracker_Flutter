@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 /// Unified Apple In-App Purchase (StoreKit) service for all 5 paid modules:
 /// walkie, attendance, safe, banner, and otp_charge.
@@ -242,13 +244,35 @@ class AppleIapService {
       }
     }
 
+    await _clearPendingTransactionsForProduct(productId);
+
     final safeQty = quantity < 1 ? 1 : quantity;
     final PurchaseParam param = (consumable && safeQty > 1)
         ? AppStorePurchaseParam(productDetails: product, quantity: safeQty)
         : PurchaseParam(productDetails: product);
-    final started = consumable
-        ? await _iap.buyConsumable(purchaseParam: param, autoConsume: true)
-        : await _iap.buyNonConsumable(purchaseParam: param);
+
+    bool started;
+    try {
+      started = consumable
+          ? await _iap.buyConsumable(purchaseParam: param, autoConsume: true)
+          : await _iap.buyNonConsumable(purchaseParam: param);
+    } on PlatformException catch (e) {
+      if (e.code == 'storekit_duplicate_product_object') {
+        await _clearPendingTransactionsForProduct(productId);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        started = consumable
+            ? await _iap.buyConsumable(purchaseParam: param, autoConsume: true)
+            : await _iap.buyNonConsumable(purchaseParam: param);
+      } else {
+        await _markInitiatedFailed(e.message ?? e.code);
+        _pendingPurchaseCompleter = null;
+        rethrow;
+      }
+    } catch (e) {
+      await _markInitiatedFailed(e.toString());
+      _pendingPurchaseCompleter = null;
+      rethrow;
+    }
 
     if (!started) {
       await _markInitiatedFailed('Could not start Apple In-App Purchase.');
@@ -257,6 +281,24 @@ class AppleIapService {
     }
 
     return completer.future;
+  }
+
+  /// Finishes any stuck StoreKit transactions for [productId] so StoreKit does
+  /// not throw `storekit_duplicate_product_object` on subsequent attempts.
+  Future<void> _clearPendingTransactionsForProduct(String productId) async {
+    if (!Platform.isIOS) return;
+    try {
+      final queue = SKPaymentQueueWrapper();
+      final transactions = await queue.transactions();
+      for (final tx in transactions) {
+        if (tx.payment.productIdentifier == productId &&
+            tx.transactionState != SKPaymentTransactionStateWrapper.purchasing) {
+          try {
+            await queue.finishTransaction(tx);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _markInitiatedFailed(String reason) async {
@@ -413,10 +455,6 @@ class AppleIapService {
               );
             }
 
-            if (details.pendingCompletePurchase) {
-              await _iap.completePurchase(details);
-            }
-
             _pendingPurchaseCompleter!.complete(
               Map<String, dynamic>.from((resp as Map?) ?? const {}),
             );
@@ -424,6 +462,10 @@ class AppleIapService {
           } catch (e) {
             _pendingPurchaseCompleter!.completeError(e);
             _pendingPurchaseCompleter = null;
+          } finally {
+            if (details.pendingCompletePurchase) {
+              await _iap.completePurchase(details);
+            }
           }
         } else if (details.pendingCompletePurchase) {
           await _iap.completePurchase(details);
