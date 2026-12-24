@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/file_services.dart';
+import 'package:fgtracker/app/modules/Messages/Views/whatsapp_media_picker_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -468,8 +469,10 @@ class _WhatsAppMediaPreviewScreenState
       );
       return;
     }
-    final picked =
-        await FileServices().pickMultipleMediaFromGallery(limit: remaining);
+    final picked = await WhatsAppMediaPickerScreen.pick(
+      context,
+      maxSelection: remaining,
+    );
     if (!mounted || picked.isEmpty) return;
     final added = WhatsAppMediaPreviewScreen.itemsFromXFiles(picked);
     if (added.isEmpty) return;
@@ -696,15 +699,15 @@ class _WhatsAppMediaPreviewScreenState
                               vertical: 5.h,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.55),
+                              color: _accent,
                               borderRadius: BorderRadius.circular(14.r),
                             ),
                             child: Text(
-                              '${_currentIndex + 1}/${_items.length}',
+                              '${_currentIndex + 1} / ${_items.length}',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -869,6 +872,29 @@ class _WhatsAppMediaPreviewScreenState
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
+                                          Positioned(
+                                            left: 3.w,
+                                            top: 3.h,
+                                            child: Container(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 5.w,
+                                                vertical: 1.5.h,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: _accent,
+                                                borderRadius:
+                                                    BorderRadius.circular(9.r),
+                                              ),
+                                              child: Text(
+                                                '${idx + 1}',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 9.5.sp,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                           if (item.isVideo)
                                             item.videoThumb != null
                                                 ? Image.memory(
@@ -883,6 +909,29 @@ class _WhatsAppMediaPreviewScreenState
                                               fit: BoxFit.cover,
                                               cacheWidth: 200,
                                             ),
+                                          Positioned(
+                                            left: 3.w,
+                                            top: 3.h,
+                                            child: Container(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 5.w,
+                                                vertical: 1.5.h,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: _accent,
+                                                borderRadius:
+                                                    BorderRadius.circular(9.r),
+                                              ),
+                                              child: Text(
+                                                '${idx + 1}',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 9.5.sp,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                           if (item.isVideo)
                                             Positioned(
                                               left: 4.w,

@@ -27,6 +27,7 @@ import 'package:fgtracker/app/modules/Messages/Controller/chat_screen_logic.dart
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/modules/scan_text/services/scan_text_service.dart';
 import 'package:fgtracker/app/Data/Services/scheduled_message_service.dart';
+import 'package:fgtracker/app/modules/Messages/Views/whatsapp_media_picker_screen.dart';
 import 'package:fgtracker/app/modules/Messages/Views/whatsapp_media_preview_screen.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/schedule_message_sheet.dart';
 
@@ -533,10 +534,12 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                                             context,
                                             showAttendance: isGroupAdmin,
                                             onGallery: () async {
+                                              final navContext = this.context;
                                               Navigator.pop(context);
+                                              if (!navContext.mounted) return;
                                               final List<XFile> mediaFiles =
-                                                  await FileServices()
-                                                      .pickMultipleMediaFromGallery();
+                                                  await WhatsAppMediaPickerScreen
+                                                      .pick(navContext);
                                               if (mediaFiles.isEmpty) return;
                                               final items =
                                                   WhatsAppMediaPreviewScreen
