@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/features/voice_typing/voice_typing_controller.dart';
 import 'package:fgtracker/features/voice_typing/widgets/listening_view.dart';
 import 'package:fgtracker/features/voice_typing/widgets/review_view.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -112,20 +113,20 @@ class _VoiceTypingSheetState extends State<VoiceTypingSheet> {
               case VoiceSheetState.noSpeech:
                 return _buildMessageStateView(
                   icon: Icons.mic_off_rounded,
-                  title: "Didn't catch that",
-                  message: "Didn't catch that. Tap the mic and speak a little louder.",
-                  actionLabel: "Try Again",
+                  title: context.l10n.voiceTyping_didntCatchTitle,
+                  message: context.l10n.voice_didntCatch,
+                  actionLabel: context.l10n.voiceTyping_tryAgain,
                   onAction: () => controller.startListening(),
                 );
 
               case VoiceSheetState.error:
                 return _buildMessageStateView(
                   icon: Icons.error_outline_rounded,
-                  title: "Something went wrong",
+                  title: context.l10n.voiceTyping_somethingWentWrongTitle,
                   message: controller.errorMessage.value.isNotEmpty
                       ? controller.errorMessage.value
-                      : "Voice typing isn't available on this device.",
-                  actionLabel: "Retry",
+                      : context.l10n.voiceTyping_unavailableError,
+                  actionLabel: context.l10n.common_retry,
                   onAction: () => controller.startListening(),
                 );
             }
@@ -204,7 +205,7 @@ class _VoiceTypingSheetState extends State<VoiceTypingSheet> {
                     ),
                   ),
                   child: Text(
-                    "Cancel",
+                    context.l10n.common_cancel,
                     style: TextStyle(
                       fontSize: 14.sp,
                       color: AppColors.primarySecondaryElementText,

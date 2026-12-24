@@ -19623,6 +19623,2347 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User'**
   String get widget_userFallback;
+
+  /// No description provided for @comingSoon_attendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get comingSoon_attendanceTitle;
+
+  /// No description provided for @comingSoon_attendanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart GPS check-in, shift tracking, and real-time team attendance reports are arriving soon.'**
+  String get comingSoon_attendanceDescription;
+
+  /// No description provided for @comingSoon_attendanceFeatureGpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS Check-In'**
+  String get comingSoon_attendanceFeatureGpsTitle;
+
+  /// No description provided for @comingSoon_attendanceFeatureGpsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified location & shift logs'**
+  String get comingSoon_attendanceFeatureGpsSubtitle;
+
+  /// No description provided for @comingSoon_attendanceFeatureReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Reports'**
+  String get comingSoon_attendanceFeatureReportsTitle;
+
+  /// No description provided for @comingSoon_attendanceFeatureReportsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily & monthly summaries'**
+  String get comingSoon_attendanceFeatureReportsSubtitle;
+
+  /// No description provided for @comingSoon_bannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid Banner'**
+  String get comingSoon_bannerTitle;
+
+  /// No description provided for @comingSoon_bannerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote your business with sponsored home-screen banners, local targeting, and live click insights.'**
+  String get comingSoon_bannerDescription;
+
+  /// No description provided for @comingSoon_bannerFeatureAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored Ads'**
+  String get comingSoon_bannerFeatureAdsTitle;
+
+  /// No description provided for @comingSoon_bannerFeatureAdsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Global & location-wise reach'**
+  String get comingSoon_bannerFeatureAdsSubtitle;
+
+  /// No description provided for @comingSoon_bannerFeatureAnalyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Analytics'**
+  String get comingSoon_bannerFeatureAnalyticsTitle;
+
+  /// No description provided for @comingSoon_bannerFeatureAnalyticsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Impressions & CTA tracking'**
+  String get comingSoon_bannerFeatureAnalyticsSubtitle;
+
+  /// No description provided for @comingSoon_safeKidsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Kids'**
+  String get comingSoon_safeKidsTitle;
+
+  /// No description provided for @comingSoon_safeKidsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Child location check-ins, school & home arrival alerts, and trusted family safety tools are arriving soon.'**
+  String get comingSoon_safeKidsDescription;
+
+  /// No description provided for @comingSoon_safeKidsFeatureAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival Alerts'**
+  String get comingSoon_safeKidsFeatureAlertsTitle;
+
+  /// No description provided for @comingSoon_safeKidsFeatureAlertsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'School & home check-ins'**
+  String get comingSoon_safeKidsFeatureAlertsSubtitle;
+
+  /// No description provided for @comingSoon_safeKidsFeatureShieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Shield'**
+  String get comingSoon_safeKidsFeatureShieldTitle;
+
+  /// No description provided for @comingSoon_safeKidsFeatureShieldSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe zone protection for kids'**
+  String get comingSoon_safeKidsFeatureShieldSubtitle;
+
+  /// No description provided for @voiceTyping_micAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Access'**
+  String get voiceTyping_micAccessTitle;
+
+  /// No description provided for @voiceTyping_micPermissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission is needed to type with your voice.'**
+  String get voiceTyping_micPermissionMessage;
+
+  /// No description provided for @voiceTyping_speakToTypeSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak to type'**
+  String get voiceTyping_speakToTypeSemantics;
+
+  /// No description provided for @voiceTyping_didntCatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t catch that'**
+  String get voiceTyping_didntCatchTitle;
+
+  /// No description provided for @voiceTyping_tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get voiceTyping_tryAgain;
+
+  /// No description provided for @voiceTyping_somethingWentWrongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get voiceTyping_somethingWentWrongTitle;
+
+  /// No description provided for @voiceTyping_unavailableError.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice typing isn\'t available on this device.'**
+  String get voiceTyping_unavailableError;
+
+  /// No description provided for @voiceTyping_cancelSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel voice typing'**
+  String get voiceTyping_cancelSemantics;
+
+  /// No description provided for @voiceTyping_stopRecordingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to stop recording'**
+  String get voiceTyping_stopRecordingSemantics;
+
+  /// No description provided for @voiceTyping_toggleLanguageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle speech language'**
+  String get voiceTyping_toggleLanguageSemantics;
+
+  /// No description provided for @voiceTyping_yourVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your voice'**
+  String get voiceTyping_yourVoiceTitle;
+
+  /// No description provided for @voiceTyping_doneSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Done voice typing'**
+  String get voiceTyping_doneSemantics;
+
+  /// No description provided for @voiceTyping_pauseVoiceSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause voice'**
+  String get voiceTyping_pauseVoiceSemantics;
+
+  /// No description provided for @voiceTyping_playVoiceSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Play voice'**
+  String get voiceTyping_playVoiceSemantics;
+
+  /// No description provided for @voiceTyping_reviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to your voice again. The text is in the message box – you can edit it before sending.'**
+  String get voiceTyping_reviewHint;
+
+  /// No description provided for @voiceTyping_reRecordSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-record voice message'**
+  String get voiceTyping_reRecordSemantics;
+
+  /// No description provided for @voiceTyping_deleteSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete voice text'**
+  String get voiceTyping_deleteSemantics;
+
+  /// No description provided for @payHistory_allPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'All plans'**
+  String get payHistory_allPlans;
+
+  /// No description provided for @payHistory_applyRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply range'**
+  String get payHistory_applyRange;
+
+  /// No description provided for @payHistory_clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get payHistory_clear;
+
+  /// No description provided for @payHistory_clearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get payHistory_clearAll;
+
+  /// No description provided for @payHistory_clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get payHistory_clearFilters;
+
+  /// No description provided for @payHistory_contactSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get payHistory_contactSupport;
+
+  /// No description provided for @payHistory_dateCustomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range'**
+  String get payHistory_dateCustomRange;
+
+  /// No description provided for @payHistory_dateLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get payHistory_dateLast30Days;
+
+  /// No description provided for @payHistory_dateLast3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get payHistory_dateLast3Months;
+
+  /// No description provided for @payHistory_dateLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get payHistory_dateLast7Days;
+
+  /// No description provided for @payHistory_dateThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get payHistory_dateThisYear;
+
+  /// No description provided for @payHistory_daysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String payHistory_daysCount(int count);
+
+  /// No description provided for @payHistory_detailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment details'**
+  String get payHistory_detailsTitle;
+
+  /// No description provided for @payHistory_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get payHistory_download;
+
+  /// No description provided for @payHistory_downloadPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF'**
+  String get payHistory_downloadPdf;
+
+  /// No description provided for @payHistory_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading...'**
+  String get payHistory_downloading;
+
+  /// No description provided for @payHistory_fieldAdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad Title'**
+  String get payHistory_fieldAdTitle;
+
+  /// No description provided for @payHistory_fieldBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing'**
+  String get payHistory_fieldBilling;
+
+  /// No description provided for @payHistory_fieldCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon'**
+  String get payHistory_fieldCoupon;
+
+  /// No description provided for @payHistory_fieldGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get payHistory_fieldGroup;
+
+  /// No description provided for @payHistory_fieldGst.
+  ///
+  /// In en, this message translates to:
+  /// **'GST ({percent}%)'**
+  String payHistory_fieldGst(String percent);
+
+  /// No description provided for @payHistory_fieldPaidVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid via'**
+  String get payHistory_fieldPaidVia;
+
+  /// No description provided for @payHistory_fieldPaymentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment ID'**
+  String get payHistory_fieldPaymentId;
+
+  /// No description provided for @payHistory_fieldPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get payHistory_fieldPlan;
+
+  /// No description provided for @payHistory_fieldPlanPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan price'**
+  String get payHistory_fieldPlanPrice;
+
+  /// No description provided for @payHistory_fieldRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs'**
+  String get payHistory_fieldRuns;
+
+  /// No description provided for @payHistory_fieldSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats'**
+  String get payHistory_fieldSeats;
+
+  /// No description provided for @payHistory_fieldSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot'**
+  String get payHistory_fieldSlot;
+
+  /// No description provided for @payHistory_fieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get payHistory_fieldType;
+
+  /// No description provided for @payHistory_fieldValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get payHistory_fieldValid;
+
+  /// No description provided for @payHistory_filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get payHistory_filter;
+
+  /// No description provided for @payHistory_filterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter · {count}'**
+  String payHistory_filterCount(int count);
+
+  /// No description provided for @payHistory_from.
+  ///
+  /// In en, this message translates to:
+  /// **'FROM'**
+  String get payHistory_from;
+
+  /// No description provided for @payHistory_fullDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Full details'**
+  String get payHistory_fullDetails;
+
+  /// No description provided for @payHistory_generatingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating PDF...'**
+  String get payHistory_generatingPdf;
+
+  /// No description provided for @payHistory_invoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get payHistory_invoice;
+
+  /// No description provided for @payHistory_invoiceDownloadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download invoice PDF'**
+  String get payHistory_invoiceDownloadError;
+
+  /// No description provided for @payHistory_invoicePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice PDF'**
+  String get payHistory_invoicePdf;
+
+  /// No description provided for @payHistory_needHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Need help with this payment?'**
+  String get payHistory_needHelp;
+
+  /// No description provided for @payHistory_noPaymentsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments found'**
+  String get payHistory_noPaymentsFound;
+
+  /// No description provided for @payHistory_noPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get payHistory_noPaymentsYet;
+
+  /// No description provided for @payHistory_otherMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'OTHER'**
+  String get payHistory_otherMonth;
+
+  /// No description provided for @payHistory_paymentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}}'**
+  String payHistory_paymentsCount(int count);
+
+  /// No description provided for @payHistory_pdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get payHistory_pdf;
+
+  /// No description provided for @payHistory_pdfGenerateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not generate PDF'**
+  String get payHistory_pdfGenerateError;
+
+  /// No description provided for @payHistory_pdfInvoicesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual receipts combined in one PDF'**
+  String get payHistory_pdfInvoicesSubtitle;
+
+  /// No description provided for @payHistory_pdfInvoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All invoices'**
+  String get payHistory_pdfInvoicesTitle;
+
+  /// No description provided for @payHistory_pdfStatementSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All listed payments in one PDF'**
+  String get payHistory_pdfStatementSubtitle;
+
+  /// No description provided for @payHistory_pdfStatementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get payHistory_pdfStatementTitle;
+
+  /// No description provided for @payHistory_planAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get payHistory_planAttendance;
+
+  /// No description provided for @payHistory_planBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner'**
+  String get payHistory_planBanner;
+
+  /// No description provided for @payHistory_planSafeRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Route'**
+  String get payHistory_planSafeRoute;
+
+  /// No description provided for @payHistory_planSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone'**
+  String get payHistory_planSafeZone;
+
+  /// No description provided for @payHistory_planWalkieTalkie.
+  ///
+  /// In en, this message translates to:
+  /// **'Walkie-Talkie'**
+  String get payHistory_planWalkieTalkie;
+
+  /// No description provided for @payHistory_planWalkieTalkieTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Walkie-Talkie Team'**
+  String get payHistory_planWalkieTalkieTeam;
+
+  /// No description provided for @payHistory_searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search plan, amount or ID'**
+  String get payHistory_searchHint;
+
+  /// No description provided for @payHistory_seatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seat} other{{count} seats}}'**
+  String payHistory_seatsCount(int count);
+
+  /// No description provided for @payHistory_sectionDate.
+  ///
+  /// In en, this message translates to:
+  /// **'DATE'**
+  String get payHistory_sectionDate;
+
+  /// No description provided for @payHistory_sectionPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAN'**
+  String get payHistory_sectionPlan;
+
+  /// No description provided for @payHistory_sectionStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'STATUS'**
+  String get payHistory_sectionStatus;
+
+  /// No description provided for @payHistory_selectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get payHistory_selectDate;
+
+  /// No description provided for @payHistory_shareAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount: {amount}'**
+  String payHistory_shareAmount(String amount);
+
+  /// No description provided for @payHistory_shareDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date: {date}'**
+  String payHistory_shareDate(String date);
+
+  /// No description provided for @payHistory_sharePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan: {plan}'**
+  String payHistory_sharePlan(String plan);
+
+  /// No description provided for @payHistory_shareReceiptHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'FG Tracker - Payment Receipt'**
+  String get payHistory_shareReceiptHeader;
+
+  /// No description provided for @payHistory_shareStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: {status}'**
+  String payHistory_shareStatus(String status);
+
+  /// No description provided for @payHistory_showPaymentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 payment} other{{count} payments}}'**
+  String payHistory_showPaymentsCount(int count);
+
+  /// No description provided for @payHistory_slideNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {number}'**
+  String payHistory_slideNumber(String number);
+
+  /// No description provided for @payHistory_slotNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {number}'**
+  String payHistory_slotNumber(String number);
+
+  /// No description provided for @payHistory_sortAmountHighToLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount: high to low'**
+  String get payHistory_sortAmountHighToLow;
+
+  /// No description provided for @payHistory_sortAmountLowToHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount: low to high'**
+  String get payHistory_sortAmountLowToHigh;
+
+  /// No description provided for @payHistory_sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get payHistory_sortBy;
+
+  /// No description provided for @payHistory_sortNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get payHistory_sortNewestFirst;
+
+  /// No description provided for @payHistory_sortOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get payHistory_sortOldestFirst;
+
+  /// No description provided for @payHistory_sortPillHighLow.
+  ///
+  /// In en, this message translates to:
+  /// **'High–Low'**
+  String get payHistory_sortPillHighLow;
+
+  /// No description provided for @payHistory_sortPillLowHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Low–High'**
+  String get payHistory_sortPillLowHigh;
+
+  /// No description provided for @payHistory_sortPillNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get payHistory_sortPillNewest;
+
+  /// No description provided for @payHistory_sortPillOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get payHistory_sortPillOldest;
+
+  /// No description provided for @payHistory_statusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get payHistory_statusAll;
+
+  /// No description provided for @payHistory_statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get payHistory_statusFailed;
+
+  /// No description provided for @payHistory_statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get payHistory_statusPaid;
+
+  /// No description provided for @payHistory_statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get payHistory_statusPending;
+
+  /// No description provided for @payHistory_statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get payHistory_statusRefunded;
+
+  /// No description provided for @payHistory_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get payHistory_title;
+
+  /// No description provided for @payHistory_to.
+  ///
+  /// In en, this message translates to:
+  /// **'TO'**
+  String get payHistory_to;
+
+  /// No description provided for @payHistory_typeIndividual.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual'**
+  String get payHistory_typeIndividual;
+
+  /// No description provided for @payHistory_usesCurrentFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your current filter'**
+  String get payHistory_usesCurrentFilter;
+
+  /// No description provided for @payHistory_weekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'F'**
+  String get payHistory_weekdayFri;
+
+  /// No description provided for @payHistory_weekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'M'**
+  String get payHistory_weekdayMon;
+
+  /// No description provided for @payHistory_weekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get payHistory_weekdaySat;
+
+  /// No description provided for @payHistory_weekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get payHistory_weekdaySun;
+
+  /// No description provided for @payHistory_weekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get payHistory_weekdayThu;
+
+  /// No description provided for @payHistory_weekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get payHistory_weekdayTue;
+
+  /// No description provided for @payHistory_weekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'W'**
+  String get payHistory_weekdayWed;
+
+  /// No description provided for @storage_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & Storage'**
+  String get storage_title;
+
+  /// No description provided for @storage_sectionCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get storage_sectionCalls;
+
+  /// No description provided for @storage_useLessDataForCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Use less data for calls'**
+  String get storage_useLessDataForCalls;
+
+  /// No description provided for @storage_useLessDataOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On (Default) — Optimized for low-speed internet'**
+  String get storage_useLessDataOnSubtitle;
+
+  /// No description provided for @storage_useLessDataOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off — HD audio & video (uses more mobile data)'**
+  String get storage_useLessDataOffSubtitle;
+
+  /// No description provided for @storage_sectionMediaUploadQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Upload Quality'**
+  String get storage_sectionMediaUploadQuality;
+
+  /// No description provided for @storage_photoUploadQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo upload quality'**
+  String get storage_photoUploadQuality;
+
+  /// No description provided for @storage_videoUploadQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Video upload quality'**
+  String get storage_videoUploadQuality;
+
+  /// No description provided for @storage_sectionAutoDownloadMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Auto-Download (When Using Mobile Data)'**
+  String get storage_sectionAutoDownloadMobile;
+
+  /// No description provided for @storage_photosOnMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos on mobile data'**
+  String get storage_photosOnMobileData;
+
+  /// No description provided for @storage_videosOnMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos on mobile data'**
+  String get storage_videosOnMobileData;
+
+  /// No description provided for @storage_documentsOnMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents on mobile data'**
+  String get storage_documentsOnMobileData;
+
+  /// No description provided for @storage_autoDownloadEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download enabled'**
+  String get storage_autoDownloadEnabled;
+
+  /// No description provided for @storage_autoDownloadOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (Default) — Tap to download'**
+  String get storage_autoDownloadOffSubtitle;
+
+  /// No description provided for @storage_sectionAutoDownloadWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Auto-Download (When Connected to Wi-Fi)'**
+  String get storage_sectionAutoDownloadWifi;
+
+  /// No description provided for @storage_photosOnWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos on Wi-Fi'**
+  String get storage_photosOnWifi;
+
+  /// No description provided for @storage_videosOnWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos on Wi-Fi'**
+  String get storage_videosOnWifi;
+
+  /// No description provided for @storage_autoDownloadEnabledWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download enabled on Wi-Fi'**
+  String get storage_autoDownloadEnabledWifi;
+
+  /// No description provided for @storage_sectionLocationSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Location & Background Sync'**
+  String get storage_sectionLocationSync;
+
+  /// No description provided for @storage_liveLocationSyncFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location sync frequency'**
+  String get storage_liveLocationSyncFrequency;
+
+  /// No description provided for @storage_backgroundPreloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Background preloading'**
+  String get storage_backgroundPreloading;
+
+  /// No description provided for @storage_backgroundPreloadingOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preloads contacts & feeds in background'**
+  String get storage_backgroundPreloadingOnSubtitle;
+
+  /// No description provided for @storage_backgroundPreloadingOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (Default) — Saves data & battery'**
+  String get storage_backgroundPreloadingOffSubtitle;
+
+  /// No description provided for @storage_restoredDefaultsToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored to Low / Data Saver defaults'**
+  String get storage_restoredDefaultsToast;
+
+  /// No description provided for @storage_resetToDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Low / Data Saver defaults'**
+  String get storage_resetToDefaults;
+
+  /// No description provided for @storage_qualityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Saver (Low — Recommended for slow internet)'**
+  String get storage_qualityLow;
+
+  /// No description provided for @storage_qualityStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard (Balanced)'**
+  String get storage_qualityStandard;
+
+  /// No description provided for @storage_qualityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Best Quality (Uses more mobile data)'**
+  String get storage_qualityHigh;
+
+  /// No description provided for @storage_locationSuperSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Super Saver (Every 1m / 100m)'**
+  String get storage_locationSuperSaver;
+
+  /// No description provided for @storage_locationLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & Battery Saver (Low — Every 30s / 50m)'**
+  String get storage_locationLow;
+
+  /// No description provided for @storage_locationBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced (Every 15s / 25m)'**
+  String get storage_locationBalanced;
+
+  /// No description provided for @storage_locationHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time (High — Every 5s / 10m)'**
+  String get storage_locationHigh;
+
+  /// No description provided for @chat_unableToPlayVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to play video'**
+  String get chat_unableToPlayVideo;
+
+  /// No description provided for @chat_opening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening...'**
+  String get chat_opening;
+
+  /// No description provided for @chat_openInExternalPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in External Player'**
+  String get chat_openInExternalPlayer;
+
+  /// No description provided for @chat_optimizingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimizing video...'**
+  String get chat_optimizingVideo;
+
+  /// No description provided for @chat_editPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Photo'**
+  String get chat_editPhoto;
+
+  /// No description provided for @chat_typeSomethingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type something...'**
+  String get chat_typeSomethingHint;
+
+  /// No description provided for @chat_maxMediaLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t share more than {count} media items'**
+  String chat_maxMediaLimit(int count);
+
+  /// No description provided for @chat_sendingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to {name}'**
+  String chat_sendingTo(String name);
+
+  /// No description provided for @chat_tapToRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to retry'**
+  String get chat_tapToRetry;
+
+  /// No description provided for @chat_uploadingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading {current} of {total} • {percent}%'**
+  String chat_uploadingProgress(int current, int total, int percent);
+
+  /// No description provided for @chat_translationLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat Translation Language'**
+  String get chat_translationLanguageTitle;
+
+  /// No description provided for @chat_translationLanguageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe left on any message to translate into this language'**
+  String get chat_translationLanguageSubtitle;
+
+  /// No description provided for @chat_searchLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search language'**
+  String get chat_searchLanguageHint;
+
+  /// No description provided for @chat_noLanguageFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No language found'**
+  String get chat_noLanguageFound;
+
+  /// No description provided for @chat_languageDefaultToHindi.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} (Default → Hindi)'**
+  String chat_languageDefaultToHindi(String language);
+
+  /// No description provided for @chat_tapToDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to download'**
+  String get chat_tapToDownload;
+
+  /// No description provided for @chat_disappearingMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing messages'**
+  String get chat_disappearingMessages;
+
+  /// No description provided for @chat_disappearingMessagesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'For more privacy and storage, all new messages will disappear from this chat after the selected duration.'**
+  String get chat_disappearingMessagesDesc;
+
+  /// No description provided for @chat_messageTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Message timer'**
+  String get chat_messageTimer;
+
+  /// No description provided for @chat_disappearingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing messages turned off'**
+  String get chat_disappearingOff;
+
+  /// No description provided for @chat_disappearingSetTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing messages set to {duration}'**
+  String chat_disappearingSetTo(String duration);
+
+  /// No description provided for @chat_disappearingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing messages on · New messages disappear after {duration}. Tap to change.'**
+  String chat_disappearingBanner(String duration);
+
+  /// No description provided for @chat_tapToDownloadVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to download video'**
+  String get chat_tapToDownloadVideo;
+
+  /// No description provided for @call_maxParticipantsToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum 32 participants supported in a call'**
+  String get call_maxParticipantsToast;
+
+  /// No description provided for @call_selectAtLeastOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one person'**
+  String get call_selectAtLeastOne;
+
+  /// No description provided for @call_newGroupCall.
+  ///
+  /// In en, this message translates to:
+  /// **'New Group Call'**
+  String get call_newGroupCall;
+
+  /// No description provided for @call_selectUpTo31.
+  ///
+  /// In en, this message translates to:
+  /// **'Select up to 31 contacts or group members'**
+  String get call_selectUpTo31;
+
+  /// No description provided for @call_selectedCountLower.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String call_selectedCountLower(int count);
+
+  /// No description provided for @call_searchContactsOrGroupMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search contacts or group members'**
+  String get call_searchContactsOrGroupMembers;
+
+  /// No description provided for @call_noContactsOrGroupMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts or group members available'**
+  String get call_noContactsOrGroupMembers;
+
+  /// No description provided for @call_voiceCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Call'**
+  String get call_voiceCall;
+
+  /// No description provided for @call_groupSyncDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{groupName} Sync'**
+  String call_groupSyncDefaultTitle(String groupName);
+
+  /// No description provided for @call_selectParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Participants'**
+  String get call_selectParticipants;
+
+  /// No description provided for @call_scheduledCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled Call'**
+  String get call_scheduledCall;
+
+  /// No description provided for @call_noLinkOrParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'No call link or participants configured for this call'**
+  String get call_noLinkOrParticipants;
+
+  /// No description provided for @call_enterCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a call title'**
+  String get call_enterCallTitle;
+
+  /// No description provided for @call_callScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Call scheduled'**
+  String get call_callScheduled;
+
+  /// No description provided for @call_couldNotScheduleCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not schedule call'**
+  String get call_couldNotScheduleCall;
+
+  /// No description provided for @call_scheduleCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Call'**
+  String get call_scheduleCall;
+
+  /// No description provided for @call_scheduleCallSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan an upcoming group call with reminders'**
+  String get call_scheduleCallSubtitle;
+
+  /// No description provided for @call_callTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Call title (e.g., Daily Standup)'**
+  String get call_callTitleHint;
+
+  /// No description provided for @call_inviteParticipantsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite participants (optional · or share link)'**
+  String get call_inviteParticipantsOptional;
+
+  /// No description provided for @call_participantsInvitedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} participant(s) invited'**
+  String call_participantsInvitedCount(int count);
+
+  /// No description provided for @call_voice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get call_voice;
+
+  /// No description provided for @call_upcomingScheduledCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Scheduled Calls'**
+  String get call_upcomingScheduledCalls;
+
+  /// No description provided for @call_noUpcomingScheduledCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming scheduled calls'**
+  String get call_noUpcomingScheduledCalls;
+
+  /// No description provided for @call_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get call_start;
+
+  /// No description provided for @call_scheduledCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled Calls'**
+  String get call_scheduledCalls;
+
+  /// No description provided for @call_incomingCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get call_incomingCall;
+
+  /// No description provided for @call_resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get call_resume;
+
+  /// No description provided for @call_hold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get call_hold;
+
+  /// No description provided for @call_shareScreenAfterAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'You can share screen after the call is answered.'**
+  String get call_shareScreenAfterAnswer;
+
+  /// No description provided for @call_switchToVideoAfterAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch to video after the call is answered.'**
+  String get call_switchToVideoAfterAnswer;
+
+  /// No description provided for @att_activating.
+  ///
+  /// In en, this message translates to:
+  /// **'Activating...'**
+  String get att_activating;
+
+  /// No description provided for @att_activeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active ({days}d)'**
+  String att_activeDays(int days);
+
+  /// No description provided for @att_addSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Add seat'**
+  String get att_addSeat;
+
+  /// No description provided for @att_assignAttendanceMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Attendance Members'**
+  String get att_assignAttendanceMembers;
+
+  /// No description provided for @att_assignManageMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign / Manage Members'**
+  String get att_assignManageMembers;
+
+  /// No description provided for @att_assignToAnyGroupMembersAfterPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to any group members after payment'**
+  String get att_assignToAnyGroupMembersAfterPayment;
+
+  /// No description provided for @att_assigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get att_assigned;
+
+  /// No description provided for @att_assignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned by {name}'**
+  String att_assignedBy(String name);
+
+  /// No description provided for @att_assignedCanMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned · Can mark attendance'**
+  String get att_assignedCanMark;
+
+  /// No description provided for @att_assignedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned ({count})'**
+  String att_assignedCount(int count);
+
+  /// No description provided for @att_assignedToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to Me'**
+  String get att_assignedToMe;
+
+  /// No description provided for @att_attendancePlanAndTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Plan & Trial'**
+  String get att_attendancePlanAndTrial;
+
+  /// No description provided for @att_attendancePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Plans'**
+  String get att_attendancePlans;
+
+  /// No description provided for @att_attendancePlusSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance + Safe Zone'**
+  String get att_attendancePlusSafeZone;
+
+  /// No description provided for @att_attendanceSafeZoneBundle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance + Safe Zone Bundle'**
+  String get att_attendanceSafeZoneBundle;
+
+  /// No description provided for @att_attendanceSafeZoneBundleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes GPS Safe Zone geofencing so members can only mark attendance inside approved zones.'**
+  String get att_attendanceSafeZoneBundleDesc;
+
+  /// No description provided for @att_attendanceWithoutSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Without Safe Zone'**
+  String get att_attendanceWithoutSafeZone;
+
+  /// No description provided for @att_attendanceWithoutSafeZoneDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for teams who only need daily attendance tracking from anywhere.'**
+  String get att_attendanceWithoutSafeZoneDesc;
+
+  /// No description provided for @att_basePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Base Plans'**
+  String get att_basePlans;
+
+  /// No description provided for @att_buyPlanFirstToAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy a Plan First to Assign Seats'**
+  String get att_buyPlanFirstToAssign;
+
+  /// No description provided for @att_buySeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy Seats'**
+  String get att_buySeats;
+
+  /// No description provided for @att_buySeatsToAddTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy seats to add your team'**
+  String get att_buySeatsToAddTeam;
+
+  /// No description provided for @att_buySeatsToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy seats to start'**
+  String get att_buySeatsToStart;
+
+  /// No description provided for @att_chooseSafeZoneGeofencing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether to include Safe Zone geofencing'**
+  String get att_chooseSafeZoneGeofencing;
+
+  /// No description provided for @att_daysUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get att_daysUnit;
+
+  /// No description provided for @att_eachSeatLetsOnePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Each seat lets one person from your groups mark attendance.'**
+  String get att_eachSeatLetsOnePerson;
+
+  /// No description provided for @att_endedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {date}'**
+  String att_endedDate(String date);
+
+  /// No description provided for @att_endsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String att_endsDate(String date);
+
+  /// No description provided for @att_expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get att_expired;
+
+  /// No description provided for @att_expiredOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired on {date}'**
+  String att_expiredOnDate(String date);
+
+  /// No description provided for @att_expiringDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring ({days}d)'**
+  String att_expiringDays(int days);
+
+  /// No description provided for @att_expiringSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring Soon'**
+  String get att_expiringSoon;
+
+  /// No description provided for @att_featureCompulsorySafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Compulsory Safe Zone geofence restriction'**
+  String get att_featureCompulsorySafeZone;
+
+  /// No description provided for @att_featureCreateAsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Create attendance as admin'**
+  String get att_featureCreateAsAdmin;
+
+  /// No description provided for @att_featureDailyCheckInOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily check-in & check-out tracking'**
+  String get att_featureDailyCheckInOut;
+
+  /// No description provided for @att_featureDailyMonthlyReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily & monthly reports'**
+  String get att_featureDailyMonthlyReports;
+
+  /// No description provided for @att_featureEverythingInBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in Base Attendance plans'**
+  String get att_featureEverythingInBase;
+
+  /// No description provided for @att_featureMembersCheckInOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Members check in & out'**
+  String get att_featureMembersCheckInOut;
+
+  /// No description provided for @att_featureNoSafeZoneRestriction.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPS Safe Zone radius restriction'**
+  String get att_featureNoSafeZoneRestriction;
+
+  /// No description provided for @att_featureRealtimeBoundary.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-time location boundary verification'**
+  String get att_featureRealtimeBoundary;
+
+  /// No description provided for @att_featureSheetsReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance sheets & exportable reports'**
+  String get att_featureSheetsReports;
+
+  /// No description provided for @att_firstMonthAtPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'1st Month @ {price}'**
+  String att_firstMonthAtPrice(String price);
+
+  /// No description provided for @att_groupSeatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 group seat} other{{count} group seats}}'**
+  String att_groupSeatsCount(int count);
+
+  /// No description provided for @att_howMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many?'**
+  String get att_howMany;
+
+  /// No description provided for @att_included.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get att_included;
+
+  /// No description provided for @att_manageSeatsAndSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage seats & subscription'**
+  String get att_manageSeatsAndSubscription;
+
+  /// No description provided for @att_manageTeamSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage team seats'**
+  String get att_manageTeamSeats;
+
+  /// No description provided for @att_memberSeatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Member seats'**
+  String get att_memberSeatsTitle;
+
+  /// No description provided for @att_membersFromAllGroupsAppear.
+  ///
+  /// In en, this message translates to:
+  /// **'Members from all your groups appear here.'**
+  String get att_membersFromAllGroupsAppear;
+
+  /// No description provided for @att_monthsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String att_monthsCount(int count);
+
+  /// No description provided for @att_myPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'My Plans'**
+  String get att_myPlans;
+
+  /// No description provided for @att_myPlansCount.
+  ///
+  /// In en, this message translates to:
+  /// **'My Plans ({count})'**
+  String att_myPlansCount(int count);
+
+  /// No description provided for @att_myPurchasedSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'My Purchased Subscriptions'**
+  String get att_myPurchasedSubscriptions;
+
+  /// No description provided for @att_needMoreSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Need more seats?'**
+  String get att_needMoreSeats;
+
+  /// No description provided for @att_noActivePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'No active plans'**
+  String get att_noActivePlans;
+
+  /// No description provided for @att_noAssignedSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'No assigned seats'**
+  String get att_noAssignedSeats;
+
+  /// No description provided for @att_noCoGroupMembersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No co-group members found.'**
+  String get att_noCoGroupMembersFound;
+
+  /// No description provided for @att_noMembersAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No Members Available'**
+  String get att_noMembersAvailable;
+
+  /// No description provided for @att_noPlansAssignedToYou.
+  ///
+  /// In en, this message translates to:
+  /// **'No Plans Assigned to You'**
+  String get att_noPlansAssignedToYou;
+
+  /// No description provided for @att_noPlansAssignedToYouDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When a Group Admin assigns an Attendance seat to you, it will appear here with your validity and group details.'**
+  String get att_noPlansAssignedToYouDesc;
+
+  /// No description provided for @att_noPlansConfiguredForCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'No Attendance plans configured for {currency}.'**
+  String att_noPlansConfiguredForCurrency(String currency);
+
+  /// No description provided for @att_noPurchasedSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No Purchased Subscriptions'**
+  String get att_noPurchasedSubscriptions;
+
+  /// No description provided for @att_noPurchasedSubscriptionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t purchased an Attendance plan yet. Tap \"View Packages & Upgrade\" below to choose a plan for your team.'**
+  String get att_noPurchasedSubscriptionsDesc;
+
+  /// No description provided for @att_notAssignedNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assigned · No attendance access'**
+  String get att_notAssignedNoAccess;
+
+  /// No description provided for @att_numberOfMemberSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of Member Seats'**
+  String get att_numberOfMemberSeats;
+
+  /// No description provided for @att_onlyAssignedCanMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Only assigned members can mark attendance'**
+  String get att_onlyAssignedCanMark;
+
+  /// No description provided for @att_overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get att_overview;
+
+  /// No description provided for @att_paidExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {planName} has expired. Renew now to restore Attendance creation & member seats.'**
+  String att_paidExpiredBody(String planName);
+
+  /// No description provided for @att_perMemberSlash.
+  ///
+  /// In en, this message translates to:
+  /// **'/ member'**
+  String get att_perMemberSlash;
+
+  /// No description provided for @att_planActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{planName} Active'**
+  String att_planActive(String planName);
+
+  /// No description provided for @att_planExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'{planName} Expired'**
+  String att_planExpired(String planName);
+
+  /// No description provided for @att_planExpiringSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'{planName} Expiring Soon'**
+  String att_planExpiringSoon(String planName);
+
+  /// No description provided for @att_planPricePerMemberSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{planName} {price} per member'**
+  String att_planPricePerMemberSemantics(String planName, String price);
+
+  /// No description provided for @att_plansAssignedToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans Assigned to Me'**
+  String get att_plansAssignedToMe;
+
+  /// No description provided for @att_removeSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove seat'**
+  String get att_removeSeat;
+
+  /// No description provided for @att_renewPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew Plan'**
+  String get att_renewPlan;
+
+  /// No description provided for @att_revoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get att_revoked;
+
+  /// No description provided for @att_safeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone'**
+  String get att_safeZone;
+
+  /// No description provided for @att_safeZoneIncludedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone Included'**
+  String get att_safeZoneIncludedLabel;
+
+  /// No description provided for @att_safeZoneIncludedPricePerMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zone geofence included · Price per member'**
+  String get att_safeZoneIncludedPricePerMember;
+
+  /// No description provided for @att_saveMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {count, plural, =1{1 Member} other{{count} Members}}'**
+  String att_saveMembersCount(int count);
+
+  /// No description provided for @att_saveZeroRevokeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Save (0 Members • Revoke All)'**
+  String get att_saveZeroRevokeAll;
+
+  /// No description provided for @att_seatUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat Usage'**
+  String get att_seatUsage;
+
+  /// No description provided for @att_seatsAssignedFree.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} assigned · {free} free'**
+  String att_seatsAssignedFree(int used, int free);
+
+  /// No description provided for @att_seatsAssignedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats: {used} / {total} assigned'**
+  String att_seatsAssignedSummary(int used, int total);
+
+  /// No description provided for @att_seatsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{min}–{max} seats'**
+  String att_seatsRange(int min, String max);
+
+  /// No description provided for @att_seatsUsedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {total} seats'**
+  String att_seatsUsedTotal(int used, int total);
+
+  /// No description provided for @att_selectAttendancePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Attendance Plan'**
+  String get att_selectAttendancePlan;
+
+  /// No description provided for @att_selectPlanSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {name} {price}'**
+  String att_selectPlanSemantics(String name, String price);
+
+  /// No description provided for @att_selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get att_selected;
+
+  /// No description provided for @att_sevenDayFreeTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Free Trial'**
+  String get att_sevenDayFreeTrial;
+
+  /// No description provided for @att_sevenDayFreeTrialActive.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Free Trial Active'**
+  String get att_sevenDayFreeTrialActive;
+
+  /// No description provided for @att_sevenDayFreeTrialExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Free Trial Expired'**
+  String get att_sevenDayFreeTrialExpired;
+
+  /// No description provided for @att_startAtNine.
+  ///
+  /// In en, this message translates to:
+  /// **'Start @ ₹9'**
+  String get att_startAtNine;
+
+  /// No description provided for @att_startFirstMonthAtPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 1st Month @ {price}'**
+  String att_startFirstMonthAtPrice(String price);
+
+  /// No description provided for @att_startSevenDayFreeTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 7-Day Free Trial'**
+  String get att_startSevenDayFreeTrial;
+
+  /// No description provided for @att_starterOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Attendance for 1 month (1 seat) at just {price}. Auto-renews monthly at normal price afterwards.'**
+  String att_starterOfferBody(String price);
+
+  /// No description provided for @att_startsOnlyWhenYouSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts only when you subscribe'**
+  String get att_startsOnlyWhenYouSubscribe;
+
+  /// No description provided for @att_subscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get att_subscribe;
+
+  /// No description provided for @att_subscriptionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subscription} other{{count} subscriptions}}'**
+  String att_subscriptionsCount(int count);
+
+  /// No description provided for @att_thenRenewsMonthlyAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Then renews monthly at {price}'**
+  String att_thenRenewsMonthlyAt(String price);
+
+  /// No description provided for @att_trialActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial Active'**
+  String get att_trialActive;
+
+  /// No description provided for @att_trialActiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'**
+  String get att_trialActiveBody;
+
+  /// No description provided for @att_trialDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial ({days}d)'**
+  String att_trialDays(int days);
+
+  /// No description provided for @att_trialEndedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.'**
+  String get att_trialEndedBody;
+
+  /// No description provided for @att_trialEndedWithAssignedSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 7-day trial has ended, but you have an active assigned seat in {groupName} ({days}d left).'**
+  String att_trialEndedWithAssignedSeat(String groupName, int days);
+
+  /// No description provided for @att_trialNotStartedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'**
+  String get att_trialNotStartedBody;
+
+  /// No description provided for @att_unlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get att_unlimited;
+
+  /// No description provided for @att_validTillDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid till {date}'**
+  String att_validTillDate(String date);
+
+  /// No description provided for @att_viewPackagesAndUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'View Packages & Upgrade'**
+  String get att_viewPackagesAndUpgrade;
+
+  /// No description provided for @att_withSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'With Safe Zone'**
+  String get att_withSafeZone;
+
+  /// No description provided for @att_withoutSafeZonePricePerMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Without Safe Zone · Price per member'**
+  String get att_withoutSafeZonePricePerMember;
+
+  /// No description provided for @safeRoute_addEndLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Add end location'**
+  String get safeRoute_addEndLocation;
+
+  /// No description provided for @safeRoute_alertEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert every'**
+  String get safeRoute_alertEvery;
+
+  /// No description provided for @safeRoute_alertIfOffRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert if a member goes {deviation} off the route'**
+  String safeRoute_alertIfOffRoute(String deviation);
+
+  /// No description provided for @safeRoute_changeLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Location'**
+  String get safeRoute_changeLocation;
+
+  /// No description provided for @safeRoute_chooseGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a group'**
+  String get safeRoute_chooseGroup;
+
+  /// No description provided for @safeRoute_choosePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person'**
+  String get safeRoute_choosePerson;
+
+  /// No description provided for @safeRoute_confirmEndLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm End Location'**
+  String get safeRoute_confirmEndLocation;
+
+  /// No description provided for @safeRoute_confirmLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Location'**
+  String get safeRoute_confirmLocation;
+
+  /// No description provided for @safeRoute_confirmStartLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Start Location'**
+  String get safeRoute_confirmStartLocation;
+
+  /// No description provided for @safeRoute_continueMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue · {count, plural, =1{1 member} other{{count} members}}'**
+  String safeRoute_continueMembersCount(int count);
+
+  /// No description provided for @safeRoute_continueWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue · {name}'**
+  String safeRoute_continueWithName(String name);
+
+  /// No description provided for @safeRoute_countSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String safeRoute_countSelected(int count);
+
+  /// No description provided for @safeRoute_createAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Create another'**
+  String get safeRoute_createAnother;
+
+  /// No description provided for @safeRoute_createStepOf4.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Safe Route · Step {step}/4'**
+  String safeRoute_createStepOf4(int step);
+
+  /// No description provided for @safeRoute_creating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating...'**
+  String get safeRoute_creating;
+
+  /// No description provided for @safeRoute_deviation.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviation'**
+  String get safeRoute_deviation;
+
+  /// No description provided for @safeRoute_dropEndHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop / End (building, landmark, area...)'**
+  String get safeRoute_dropEndHint;
+
+  /// No description provided for @safeRoute_editStepOf4.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Safe Route · Step {step}/4'**
+  String safeRoute_editStepOf4(int step);
+
+  /// No description provided for @safeRoute_failedToLoadGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load groups: {error}'**
+  String safeRoute_failedToLoadGroups(String error);
+
+  /// No description provided for @safeRoute_groupNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Group #{id}'**
+  String safeRoute_groupNumber(int id);
+
+  /// No description provided for @safeRoute_liveGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Live GPS'**
+  String get safeRoute_liveGps;
+
+  /// No description provided for @safeRoute_mapStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map style'**
+  String get safeRoute_mapStyle;
+
+  /// No description provided for @safeRoute_membersSelectedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{1 member} other{{total} members}} · {selected} selected'**
+  String safeRoute_membersSelectedSummary(int total, int selected);
+
+  /// No description provided for @safeRoute_membersTapToView.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{1 member} other{{total} members}} · Tap to view'**
+  String safeRoute_membersTapToView(int total);
+
+  /// No description provided for @safeRoute_minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String safeRoute_minutesShort(int minutes);
+
+  /// No description provided for @safeRoute_modeCycleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle'**
+  String get safeRoute_modeCycleShort;
+
+  /// No description provided for @safeRoute_modeDriveShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get safeRoute_modeDriveShort;
+
+  /// No description provided for @safeRoute_modeWalkShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk'**
+  String get safeRoute_modeWalkShort;
+
+  /// No description provided for @safeRoute_moveMapDropEndPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Move map or tap to drop End pin'**
+  String get safeRoute_moveMapDropEndPin;
+
+  /// No description provided for @safeRoute_moveMapDropStartPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Move map or tap to drop Start pin'**
+  String get safeRoute_moveMapDropStartPin;
+
+  /// No description provided for @safeRoute_moveMapOrTapEndPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map or tap to drop the end pin'**
+  String get safeRoute_moveMapOrTapEndPin;
+
+  /// No description provided for @safeRoute_myLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'My location'**
+  String get safeRoute_myLocation;
+
+  /// No description provided for @safeRoute_noMatchingGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching groups found.'**
+  String get safeRoute_noMatchingGroups;
+
+  /// No description provided for @safeRoute_noMatchingMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching members found.'**
+  String get safeRoute_noMatchingMembers;
+
+  /// No description provided for @safeRoute_noMembersInGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'No members found in this group.'**
+  String get safeRoute_noMembersInGroup;
+
+  /// No description provided for @safeRoute_onePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'One person'**
+  String get safeRoute_onePerson;
+
+  /// No description provided for @safeRoute_pickARoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a route'**
+  String get safeRoute_pickARoute;
+
+  /// No description provided for @safeRoute_pickupStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup / Start location'**
+  String get safeRoute_pickupStartHint;
+
+  /// No description provided for @safeRoute_pinnedAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned: {address}'**
+  String safeRoute_pinnedAddress(String address);
+
+  /// No description provided for @safeRoute_privateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Private mode'**
+  String get safeRoute_privateMode;
+
+  /// No description provided for @safeRoute_refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get safeRoute_refresh;
+
+  /// No description provided for @safeRoute_resolvingPinnedLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolving pinned location...'**
+  String get safeRoute_resolvingPinnedLocation;
+
+  /// No description provided for @safeRoute_reviewAndAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Review & alerts'**
+  String get safeRoute_reviewAndAlerts;
+
+  /// No description provided for @safeRoute_routeIsLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Route is live'**
+  String get safeRoute_routeIsLive;
+
+  /// No description provided for @safeRoute_routeLiveSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} · {startTime}–{endTime} · alerts every {minutes} min'**
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes);
+
+  /// No description provided for @safeRoute_routeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Route updated'**
+  String get safeRoute_routeUpdated;
+
+  /// No description provided for @safeRoute_saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get safeRoute_saveChanges;
+
+  /// No description provided for @safeRoute_searchBuildingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search building name, apartment, landmark, area, city, or pincode'**
+  String get safeRoute_searchBuildingHint;
+
+  /// No description provided for @safeRoute_searchGroupOrMemberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search group or member...'**
+  String get safeRoute_searchGroupOrMemberHint;
+
+  /// No description provided for @safeRoute_searchPersonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search person by name or phone...'**
+  String get safeRoute_searchPersonHint;
+
+  /// No description provided for @safeRoute_selectAllCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all ({count})'**
+  String safeRoute_selectAllCount(int count);
+
+  /// No description provided for @safeRoute_selectMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Select members'**
+  String get safeRoute_selectMembers;
+
+  /// No description provided for @safeRoute_selectOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Select on map'**
+  String get safeRoute_selectOnMap;
+
+  /// No description provided for @safeRoute_selectPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a person'**
+  String get safeRoute_selectPerson;
+
+  /// No description provided for @safeRoute_selectedPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected point'**
+  String get safeRoute_selectedPoint;
+
+  /// No description provided for @safeRoute_setTheRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the route'**
+  String get safeRoute_setTheRoute;
+
+  /// No description provided for @safeRoute_swapStartEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap Start & End'**
+  String get safeRoute_swapStartEnd;
+
+  /// No description provided for @safeRoute_tapMapDropEndPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere on the map to drop End pin'**
+  String get safeRoute_tapMapDropEndPin;
+
+  /// No description provided for @safeRoute_tapMapDropStartPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere on the map to drop Start pin'**
+  String get safeRoute_tapMapDropStartPin;
+
+  /// No description provided for @safeRoute_verifyLocationBeforeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Please verify this location before saving'**
+  String get safeRoute_verifyLocationBeforeSaving;
+
+  /// No description provided for @safeRoute_whereShouldItEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should it end?'**
+  String get safeRoute_whereShouldItEnd;
+
+  /// No description provided for @safeRoute_whoIsRouteFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is this route for?'**
+  String get safeRoute_whoIsRouteFor;
+
+  /// No description provided for @safeRoute_wholeGroupSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole group or members · {selected} selected'**
+  String safeRoute_wholeGroupSelected(int selected);
+
+  /// No description provided for @safeRoute_wholeGroupWithCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole group or members · {selected}/{cap} seats'**
+  String safeRoute_wholeGroupWithCap(int selected, int cap);
 }
 
 class _AppLocalizationsDelegate

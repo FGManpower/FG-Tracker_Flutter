@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -145,7 +146,7 @@ class _DataSaverChatImageState extends State<DataSaverChatImage> {
             ),
             SizedBox(height: 6.h),
             Text(
-              "Tap to download",
+              context.l10n.chat_tapToDownload,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.sp,

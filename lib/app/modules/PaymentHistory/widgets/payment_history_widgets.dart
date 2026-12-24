@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 /// Filter state for Payment History (client-side only).
 class PaymentFilterState {
@@ -140,7 +141,7 @@ class PaymentFilterState {
     if (selectedPlans.isNotEmpty) {
       parts.add(selectedPlans.map((p) => p.label).join(', '));
     } else {
-      parts.add('All plans');
+      parts.add(appL10n.payHistory_allPlans);
     }
     if (datePreset == PaymentDatePreset.customRange &&
         customStart != null &&
@@ -159,7 +160,7 @@ class PaymentFilterState {
     if (customStart != null && customEnd != null) {
       return _formatCompactRange(customStart!, customEnd!);
     }
-    return 'Custom range';
+    return appL10n.payHistory_dateCustomRange;
   }
 
   static String _formatCompactRange(DateTime start, DateTime end) {
@@ -376,7 +377,9 @@ class PaymentFloatingPill extends StatelessWidget {
         children: [
           _PillSegment(
             icon: Icons.menu_rounded,
-            label: isFiltered ? 'Filter · $activeFilterCount' : 'Filter',
+            label: isFiltered
+                ? context.l10n.payHistory_filterCount(activeFilterCount)
+                : context.l10n.payHistory_filter,
             onTap: onFilterTap,
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(22),
@@ -403,7 +406,7 @@ class PaymentFloatingPill extends StatelessWidget {
             ),
             _PillSegment(
               icon: Icons.download_rounded,
-              label: 'PDF',
+              label: context.l10n.payHistory_pdf,
               onTap: onPdfTap!,
               borderRadius: const BorderRadius.horizontal(
                 right: Radius.circular(22),
@@ -418,7 +421,7 @@ class PaymentFloatingPill extends StatelessWidget {
             ),
             _PillSegment(
               icon: Icons.close_rounded,
-              label: 'Clear',
+              label: context.l10n.payHistory_clear,
               onTap: onClearTap,
               borderRadius: const BorderRadius.horizontal(
                 right: Radius.circular(22),
@@ -642,9 +645,9 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
         children: [
           Row(
             children: [
-              const Text(
-                'Filter',
-                style: TextStyle(
+              Text(
+                context.l10n.payHistory_filter,
+                style: const TextStyle(
                   fontSize: 17,
                   fontFamily: FontFamily.interBold,
                   fontWeight: FontWeight.w700,
@@ -665,9 +668,9 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 32),
                 ),
-                child: const Text(
-                  'Clear all',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.payHistory_clearAll,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
@@ -677,14 +680,14 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
             ],
           ),
           const SizedBox(height: 12),
-          const _FilterSectionTitle('PLAN'),
+          _FilterSectionTitle(context.l10n.payHistory_sectionPlan),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               _FilterChipItem(
-                label: 'All plans',
+                label: context.l10n.payHistory_allPlans,
                 selected: _draft.selectedPlans.isEmpty,
                 onTap: () {
                   setState(() {
@@ -714,7 +717,7 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
             ],
           ),
           const SizedBox(height: 16),
-          const _FilterSectionTitle('DATE'),
+          _FilterSectionTitle(context.l10n.payHistory_sectionDate),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -754,14 +757,14 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
             }).toList(),
           ),
           const SizedBox(height: 16),
-          const _FilterSectionTitle('STATUS'),
+          _FilterSectionTitle(context.l10n.payHistory_sectionStatus),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               _FilterChipItem(
-                label: 'All',
+                label: context.l10n.payHistory_statusAll,
                 selected: _draft.status == null,
                 onTap: () {
                   setState(() {
@@ -791,7 +794,7 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
           ),
           const SizedBox(height: 20),
           PaymentGradientButton(
-            label: 'Show $n ${n == 1 ? 'payment' : 'payments'}',
+            label: context.l10n.payHistory_showPaymentsCount(n),
             onPressed: () {
               widget.onApply(_draft);
               Navigator.pop(context);
@@ -827,9 +830,9 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
               const SizedBox(width: 4),
-              const Text(
-                'Custom range',
-                style: TextStyle(
+              Text(
+                context.l10n.payHistory_dateCustomRange,
+                style: const TextStyle(
                   fontSize: 17,
                   fontFamily: FontFamily.interBold,
                   fontWeight: FontWeight.w700,
@@ -843,14 +846,14 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
             children: [
               Expanded(
                 child: _DateRangeBox(
-                  label: 'FROM',
+                  label: context.l10n.payHistory_from,
                   date: _tempStart,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _DateRangeBox(
-                  label: 'TO',
+                  label: context.l10n.payHistory_to,
                   date: _tempEnd,
                 ),
               ),
@@ -896,22 +899,22 @@ class _PaymentFilterSheetState extends State<PaymentFilterSheet> {
             ],
           ),
           const SizedBox(height: 6),
-          const Row(
+          Row(
             children: [
-              _WeekdayHeader('M'),
-              _WeekdayHeader('T'),
-              _WeekdayHeader('W'),
-              _WeekdayHeader('T'),
-              _WeekdayHeader('F'),
-              _WeekdayHeader('S'),
-              _WeekdayHeader('S'),
+              _WeekdayHeader(context.l10n.payHistory_weekdayMon),
+              _WeekdayHeader(context.l10n.payHistory_weekdayTue),
+              _WeekdayHeader(context.l10n.payHistory_weekdayWed),
+              _WeekdayHeader(context.l10n.payHistory_weekdayThu),
+              _WeekdayHeader(context.l10n.payHistory_weekdayFri),
+              _WeekdayHeader(context.l10n.payHistory_weekdaySat),
+              _WeekdayHeader(context.l10n.payHistory_weekdaySun),
             ],
           ),
           const SizedBox(height: 6),
           _buildCalendarGrid(today),
           const SizedBox(height: 16),
           PaymentGradientButton(
-            label: 'Apply range',
+            label: context.l10n.payHistory_applyRange,
             onPressed: (_tempStart != null && _tempEnd != null)
                 ? () {
                     setState(() {
@@ -1137,7 +1140,9 @@ class _DateRangeBox extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            date != null ? DateFormat('dd MMM yyyy').format(date!) : 'Select',
+            date != null
+                ? DateFormat('dd MMM yyyy').format(date!)
+                : context.l10n.payHistory_selectDate,
             style: TextStyle(
               fontSize: 13,
               fontFamily: FontFamily.interSemiBold,
@@ -1208,9 +1213,9 @@ class _PaymentSortSheetState extends State<PaymentSortSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Sort by',
-              style: TextStyle(
+            Text(
+              context.l10n.payHistory_sortBy,
+              style: const TextStyle(
                 fontSize: 17,
                 fontFamily: FontFamily.interBold,
                 fontWeight: FontWeight.w700,
@@ -1264,7 +1269,7 @@ class _PaymentSortSheetState extends State<PaymentSortSheet> {
             }),
             const SizedBox(height: 14),
             PaymentGradientButton(
-              label: 'Done',
+              label: context.l10n.common_done,
               onPressed: () {
                 widget.onApply(_selected);
                 Navigator.pop(context);
@@ -1434,9 +1439,9 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
                           borderRadius: BorderRadius.circular(22),
                         ),
                       ),
-                      child: const Text(
-                        'Contact support',
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.payHistory_contactSupport,
+                        style: const TextStyle(
                           fontSize: 13.5,
                           fontFamily: FontFamily.interSemiBold,
                           fontWeight: FontWeight.w600,
@@ -1447,7 +1452,7 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: PaymentGradientButton(
-                      label: 'Full details',
+                      label: context.l10n.payHistory_fullDetails,
                       onPressed: () {
                         Navigator.pop(context);
                         onFullDetails();
@@ -1466,9 +1471,9 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
                         onInvoiceTap!();
                       },
                       icon: const Icon(Icons.download_rounded, size: 17),
-                      label: const Text(
-                        'Invoice',
-                        style: TextStyle(
+                      label: Text(
+                        context.l10n.payHistory_invoice,
+                        style: const TextStyle(
                           fontSize: 13.5,
                           fontFamily: FontFamily.interSemiBold,
                           fontWeight: FontWeight.w600,
@@ -1488,7 +1493,7 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: PaymentGradientButton(
-                      label: 'Full details',
+                      label: context.l10n.payHistory_fullDetails,
                       onPressed: () {
                         Navigator.pop(context);
                         onFullDetails();
@@ -1499,7 +1504,7 @@ class PaymentQuickPreviewSheet extends StatelessWidget {
               )
             else
               PaymentGradientButton(
-                label: 'Full details',
+                label: context.l10n.payHistory_fullDetails,
                 onPressed: () {
                   Navigator.pop(context);
                   onFullDetails();
@@ -1549,9 +1554,9 @@ class _PaymentPdfExportSheetState extends State<PaymentPdfExportSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Download PDF',
-              style: TextStyle(
+            Text(
+              context.l10n.payHistory_downloadPdf,
+              style: const TextStyle(
                 fontSize: 17,
                 fontFamily: FontFamily.interBold,
                 fontWeight: FontWeight.w700,
@@ -1559,9 +1564,9 @@ class _PaymentPdfExportSheetState extends State<PaymentPdfExportSheet> {
               ),
             ),
             const SizedBox(height: 3),
-            const Text(
-              'Uses your current filter',
-              style: TextStyle(
+            Text(
+              context.l10n.payHistory_usesCurrentFilter,
+              style: const TextStyle(
                 fontSize: 12,
                 fontFamily: FontFamily.interRegular,
                 color: PaymentHistoryColors.textSecondary,
@@ -1570,18 +1575,20 @@ class _PaymentPdfExportSheetState extends State<PaymentPdfExportSheet> {
             const SizedBox(height: 14),
             _buildOption(
               type: 'statement',
-              title: 'Statement',
-              subtitle: 'All listed payments in one PDF',
+              title: context.l10n.payHistory_pdfStatementTitle,
+              subtitle: context.l10n.payHistory_pdfStatementSubtitle,
             ),
             const Divider(height: 1, color: PaymentHistoryColors.divider),
             _buildOption(
               type: 'invoices',
-              title: 'All invoices',
-              subtitle: 'Individual receipts combined in one PDF',
+              title: context.l10n.payHistory_pdfInvoicesTitle,
+              subtitle: context.l10n.payHistory_pdfInvoicesSubtitle,
             ),
             const SizedBox(height: 16),
             PaymentGradientButton(
-              label: _isDownloading ? 'Generating PDF...' : 'Download',
+              label: _isDownloading
+                  ? context.l10n.payHistory_generatingPdf
+                  : context.l10n.payHistory_download,
               icon: _isDownloading ? null : Icons.download_rounded,
               onPressed: _isDownloading ? null : _handleDownload,
             ),

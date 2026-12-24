@@ -11701,4 +11701,1434 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'صارف';
+
+  @override
+  String get comingSoon_attendanceTitle => 'حاضری';
+
+  @override
+  String get comingSoon_attendanceDescription =>
+      'سمارٹ GPS چیک ان، شفٹ ٹریکنگ، اور ریئل ٹائم ٹیم حاضری رپورٹس جلد آ رہی ہیں۔';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsTitle => 'GPS چیک ان';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsSubtitle =>
+      'تصدیق شدہ مقام اور شفٹ لاگز';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsTitle => 'ٹیم رپورٹس';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsSubtitle =>
+      'روزانہ اور ماہانہ خلاصے';
+
+  @override
+  String get comingSoon_bannerTitle => 'ادائیگی شدہ بینر';
+
+  @override
+  String get comingSoon_bannerDescription =>
+      'اسپانسر شدہ ہوم اسکرین بینرز، مقامی ٹارگٹنگ، اور لائیو کلک بصیرت کے ساتھ اپنے کاروبار کو فروغ دیں۔';
+
+  @override
+  String get comingSoon_bannerFeatureAdsTitle => 'اسپانسر شدہ اشتہارات';
+
+  @override
+  String get comingSoon_bannerFeatureAdsSubtitle =>
+      'عالمی اور مقام کے لحاظ سے رسائی';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsTitle => 'لائیو اینالیٹکس';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsSubtitle =>
+      'امپریشنز اور CTA ٹریکنگ';
+
+  @override
+  String get comingSoon_safeKidsTitle => 'محفوظ بچے';
+
+  @override
+  String get comingSoon_safeKidsDescription =>
+      'بچوں کے مقام کے چیک ان، اسکول اور گھر آمد کے الرٹس، اور قابل اعتماد فیملی سیفٹی ٹولز جلد آ رہے ہیں۔';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsTitle => 'آمد کے الرٹس';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsSubtitle =>
+      'اسکول اور گھر کے چیک ان';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldTitle => 'فیملی شیلڈ';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldSubtitle =>
+      'بچوں کے لیے سیف زون تحفظ';
+
+  @override
+  String get voiceTyping_micAccessTitle => 'مائیکروفون تک رسائی';
+
+  @override
+  String get voiceTyping_micPermissionMessage =>
+      'اپنی آواز سے ٹائپ کرنے کے لیے مائیکروفون کی اجازت درکار ہے۔';
+
+  @override
+  String get voiceTyping_speakToTypeSemantics => 'ٹائپ کرنے کے لیے بولیں';
+
+  @override
+  String get voiceTyping_didntCatchTitle => 'سمجھ نہیں آیا';
+
+  @override
+  String get voiceTyping_tryAgain => 'دوبارہ کوشش کریں';
+
+  @override
+  String get voiceTyping_somethingWentWrongTitle => 'کچھ غلط ہو گیا';
+
+  @override
+  String get voiceTyping_unavailableError =>
+      'اس ڈیوائس پر وائس ٹائپنگ دستیاب نہیں ہے۔';
+
+  @override
+  String get voiceTyping_cancelSemantics => 'وائس ٹائپنگ منسوخ کریں';
+
+  @override
+  String get voiceTyping_stopRecordingSemantics =>
+      'ریکارڈنگ روکنے کے لیے تھپتھپائیں';
+
+  @override
+  String get voiceTyping_toggleLanguageSemantics => 'اسپیچ کی زبان تبدیل کریں';
+
+  @override
+  String get voiceTyping_yourVoiceTitle => 'آپ کی آواز';
+
+  @override
+  String get voiceTyping_doneSemantics => 'وائس ٹائپنگ مکمل';
+
+  @override
+  String get voiceTyping_pauseVoiceSemantics => 'آواز روکیں';
+
+  @override
+  String get voiceTyping_playVoiceSemantics => 'آواز چلائیں';
+
+  @override
+  String get voiceTyping_reviewHint =>
+      'اپنی آواز دوبارہ سنیں۔ متن میسج باکس میں موجود ہے – آپ بھیجنے سے پہلے اس میں ترمیم کر سکتے ہیں۔';
+
+  @override
+  String get voiceTyping_reRecordSemantics => 'صوتی پیغام دوبارہ ریکارڈ کریں';
+
+  @override
+  String get voiceTyping_deleteSemantics => 'صوتی متن حذف کریں';
+
+  @override
+  String get payHistory_allPlans => 'تمام پلانز';
+
+  @override
+  String get payHistory_applyRange => 'حد لاگو کریں';
+
+  @override
+  String get payHistory_clear => 'صاف کریں';
+
+  @override
+  String get payHistory_clearAll => 'سب صاف کریں';
+
+  @override
+  String get payHistory_clearFilters => 'فلٹرز صاف کریں';
+
+  @override
+  String get payHistory_contactSupport => 'سپورٹ سے رابطہ کریں';
+
+  @override
+  String get payHistory_dateCustomRange => 'حسب ضرورت حد';
+
+  @override
+  String get payHistory_dateLast30Days => 'آخری 30 دن';
+
+  @override
+  String get payHistory_dateLast3Months => 'آخری 3 ماہ';
+
+  @override
+  String get payHistory_dateLast7Days => 'آخری 7 دن';
+
+  @override
+  String get payHistory_dateThisYear => 'اس سال';
+
+  @override
+  String payHistory_daysCount(int count) {
+    return '$count دن';
+  }
+
+  @override
+  String get payHistory_detailsTitle => 'ادائیگی کی تفصیلات';
+
+  @override
+  String get payHistory_download => 'ڈاؤن لوڈ';
+
+  @override
+  String get payHistory_downloadPdf => 'PDF ڈاؤن لوڈ کریں';
+
+  @override
+  String get payHistory_downloading => 'ڈاؤن لوڈ ہو رہا ہے...';
+
+  @override
+  String get payHistory_fieldAdTitle => 'اشتہار کا عنوان';
+
+  @override
+  String get payHistory_fieldBilling => 'بلنگ';
+
+  @override
+  String get payHistory_fieldCoupon => 'کوپن';
+
+  @override
+  String get payHistory_fieldGroup => 'گروپ';
+
+  @override
+  String payHistory_fieldGst(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get payHistory_fieldPaidVia => 'ادائیگی کا ذریعہ';
+
+  @override
+  String get payHistory_fieldPaymentId => 'ادائیگی آئی ڈی';
+
+  @override
+  String get payHistory_fieldPlan => 'پلان';
+
+  @override
+  String get payHistory_fieldPlanPrice => 'پلان کی قیمت';
+
+  @override
+  String get payHistory_fieldRuns => 'دورانیہ';
+
+  @override
+  String get payHistory_fieldSeats => 'سیٹیں';
+
+  @override
+  String get payHistory_fieldSlot => 'سلاٹ';
+
+  @override
+  String get payHistory_fieldType => 'قسم';
+
+  @override
+  String get payHistory_fieldValid => 'مؤثر';
+
+  @override
+  String get payHistory_filter => 'فلٹر';
+
+  @override
+  String payHistory_filterCount(int count) {
+    return 'فلٹر · $count';
+  }
+
+  @override
+  String get payHistory_from => 'از';
+
+  @override
+  String get payHistory_fullDetails => 'مکمل تفصیلات';
+
+  @override
+  String get payHistory_generatingPdf => 'PDF تیار ہو رہی ہے...';
+
+  @override
+  String get payHistory_invoice => 'انوائس';
+
+  @override
+  String get payHistory_invoiceDownloadError =>
+      'انوائس PDF ڈاؤن لوڈ نہیں ہو سکی';
+
+  @override
+  String get payHistory_invoicePdf => 'انوائس PDF';
+
+  @override
+  String get payHistory_needHelp => 'کیا اس ادائیگی میں مدد چاہیے؟';
+
+  @override
+  String get payHistory_noPaymentsFound => 'کوئی ادائیگی نہیں ملی';
+
+  @override
+  String get payHistory_noPaymentsYet => 'ابھی تک کوئی ادائیگی نہیں';
+
+  @override
+  String get payHistory_otherMonth => 'دیگر';
+
+  @override
+  String payHistory_paymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ادائیگیاں',
+      one: '1 ادائیگی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_pdf => 'PDF';
+
+  @override
+  String get payHistory_pdfGenerateError => 'PDF تیار نہیں ہو سکی';
+
+  @override
+  String get payHistory_pdfInvoicesSubtitle =>
+      'انفرادی رسیدیں ایک PDF میں یکجا';
+
+  @override
+  String get payHistory_pdfInvoicesTitle => 'تمام انوائسز';
+
+  @override
+  String get payHistory_pdfStatementSubtitle =>
+      'تمام فہرست شدہ ادائیگیاں ایک PDF میں';
+
+  @override
+  String get payHistory_pdfStatementTitle => 'اسٹیٹمنٹ';
+
+  @override
+  String get payHistory_planAttendance => 'حاضری';
+
+  @override
+  String get payHistory_planBanner => 'بینر';
+
+  @override
+  String get payHistory_planSafeRoute => 'محفوظ راستہ';
+
+  @override
+  String get payHistory_planSafeZone => 'سیف زون';
+
+  @override
+  String get payHistory_planWalkieTalkie => 'واکی ٹاکی';
+
+  @override
+  String get payHistory_planWalkieTalkieTeam => 'واکی ٹاکی ٹیم';
+
+  @override
+  String get payHistory_searchHint => 'پلان، رقم یا ID تلاش کریں';
+
+  @override
+  String payHistory_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سیٹیں',
+      one: '1 سیٹ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_sectionDate => 'تاریخ';
+
+  @override
+  String get payHistory_sectionPlan => 'پلان';
+
+  @override
+  String get payHistory_sectionStatus => 'حالت';
+
+  @override
+  String get payHistory_selectDate => 'منتخب کریں';
+
+  @override
+  String payHistory_shareAmount(String amount) {
+    return 'رقم: $amount';
+  }
+
+  @override
+  String payHistory_shareDate(String date) {
+    return 'تاریخ: $date';
+  }
+
+  @override
+  String payHistory_sharePlan(String plan) {
+    return 'پلان: $plan';
+  }
+
+  @override
+  String get payHistory_shareReceiptHeader => 'FG Tracker - ادائیگی کی رسید';
+
+  @override
+  String payHistory_shareStatus(String status) {
+    return 'حالت: $status';
+  }
+
+  @override
+  String payHistory_showPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ادائیگیاں دکھائیں',
+      one: '1 ادائیگی دکھائیں',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payHistory_slideNumber(String number) {
+    return 'سلائیڈ $number';
+  }
+
+  @override
+  String payHistory_slotNumber(String number) {
+    return 'سلاٹ $number';
+  }
+
+  @override
+  String get payHistory_sortAmountHighToLow => 'رقم: زیادہ سے کم';
+
+  @override
+  String get payHistory_sortAmountLowToHigh => 'رقم: کم سے زیادہ';
+
+  @override
+  String get payHistory_sortBy => 'ترتیب دیں';
+
+  @override
+  String get payHistory_sortNewestFirst => 'تازہ ترین پہلے';
+
+  @override
+  String get payHistory_sortOldestFirst => 'قدیم ترین پہلے';
+
+  @override
+  String get payHistory_sortPillHighLow => 'زیادہ–کم';
+
+  @override
+  String get payHistory_sortPillLowHigh => 'کم–زیادہ';
+
+  @override
+  String get payHistory_sortPillNewest => 'تازہ ترین';
+
+  @override
+  String get payHistory_sortPillOldest => 'قدیم ترین';
+
+  @override
+  String get payHistory_statusAll => 'سب';
+
+  @override
+  String get payHistory_statusFailed => 'ناکام';
+
+  @override
+  String get payHistory_statusPaid => 'ادا شدہ';
+
+  @override
+  String get payHistory_statusPending => 'زیر التواء';
+
+  @override
+  String get payHistory_statusRefunded => 'واپس شدہ';
+
+  @override
+  String get payHistory_title => 'ادائیگی کی تاریخ';
+
+  @override
+  String get payHistory_to => 'تک';
+
+  @override
+  String get payHistory_typeIndividual => 'انفرادی';
+
+  @override
+  String get payHistory_usesCurrentFilter =>
+      'آپ کا موجودہ فلٹر استعمال ہوتا ہے';
+
+  @override
+  String get payHistory_weekdayFri => 'ج';
+
+  @override
+  String get payHistory_weekdayMon => 'پ';
+
+  @override
+  String get payHistory_weekdaySat => 'ہ';
+
+  @override
+  String get payHistory_weekdaySun => 'ا';
+
+  @override
+  String get payHistory_weekdayThu => 'ج';
+
+  @override
+  String get payHistory_weekdayTue => 'م';
+
+  @override
+  String get payHistory_weekdayWed => 'ب';
+
+  @override
+  String get storage_title => 'ڈیٹا اور اسٹوریج';
+
+  @override
+  String get storage_sectionCalls => 'کالز';
+
+  @override
+  String get storage_useLessDataForCalls => 'کالز کے لیے کم ڈیٹا استعمال کریں';
+
+  @override
+  String get storage_useLessDataOnSubtitle =>
+      'آن (پہلے سے طے شدہ) — کم رفتار انٹرنیٹ کے لیے موزوں';
+
+  @override
+  String get storage_useLessDataOffSubtitle =>
+      'آف — HD آڈیو اور ویڈیو (زیادہ موبائل ڈیٹا استعمال کرتا ہے)';
+
+  @override
+  String get storage_sectionMediaUploadQuality => 'میڈیا اپ لوڈ معیار';
+
+  @override
+  String get storage_photoUploadQuality => 'تصویر اپ لوڈ معیار';
+
+  @override
+  String get storage_videoUploadQuality => 'ویڈیو اپ لوڈ معیار';
+
+  @override
+  String get storage_sectionAutoDownloadMobile =>
+      'میڈیا آٹو ڈاؤن لوڈ (موبائل ڈیٹا استعمال کرتے وقت)';
+
+  @override
+  String get storage_photosOnMobileData => 'موبائل ڈیٹا پر تصاویر';
+
+  @override
+  String get storage_videosOnMobileData => 'موبائل ڈیٹا پر ویڈیوز';
+
+  @override
+  String get storage_documentsOnMobileData => 'موبائل ڈیٹا پر دستاویزات';
+
+  @override
+  String get storage_autoDownloadEnabled => 'آٹو ڈاؤن لوڈ فعال ہے';
+
+  @override
+  String get storage_autoDownloadOffSubtitle =>
+      'آف (پہلے سے طے شدہ) — ڈاؤن لوڈ کرنے کے لیے تھپتھپائیں';
+
+  @override
+  String get storage_sectionAutoDownloadWifi =>
+      'میڈیا آٹو ڈاؤن لوڈ (Wi-Fi سے منسلک ہونے پر)';
+
+  @override
+  String get storage_photosOnWifi => 'Wi-Fi پر تصاویر';
+
+  @override
+  String get storage_videosOnWifi => 'Wi-Fi پر ویڈیوز';
+
+  @override
+  String get storage_autoDownloadEnabledWifi => 'Wi-Fi پر آٹو ڈاؤن لوڈ فعال ہے';
+
+  @override
+  String get storage_sectionLocationSync => 'مقام اور بیک گراؤنڈ سنک';
+
+  @override
+  String get storage_liveLocationSyncFrequency => 'لائیو مقام سنک کی تعدد';
+
+  @override
+  String get storage_backgroundPreloading => 'بیک گراؤنڈ پری لوڈنگ';
+
+  @override
+  String get storage_backgroundPreloadingOnSubtitle =>
+      'بیک گراؤنڈ میں رابطے اور فیڈز پہلے سے لوڈ کرتا ہے';
+
+  @override
+  String get storage_backgroundPreloadingOffSubtitle =>
+      'آف (پہلے سے طے شدہ) — ڈیٹا اور بیٹری بچاتا ہے';
+
+  @override
+  String get storage_restoredDefaultsToast =>
+      'کم / ڈیٹا سیور ڈیفالٹس پر بحال کر دیا گیا';
+
+  @override
+  String get storage_resetToDefaults => 'کم / ڈیٹا سیور ڈیفالٹس پر ری سیٹ کریں';
+
+  @override
+  String get storage_qualityLow =>
+      'ڈیٹا سیور (کم — سست انٹرنیٹ کے لیے تجویز کردہ)';
+
+  @override
+  String get storage_qualityStandard => 'معیاری (متوازن)';
+
+  @override
+  String get storage_qualityHigh =>
+      'بہترین معیار (زیادہ موبائل ڈیٹا استعمال کرتا ہے)';
+
+  @override
+  String get storage_locationSuperSaver => 'سپر سیور (ہر 1 منٹ / 100 میٹر)';
+
+  @override
+  String get storage_locationLow =>
+      'ڈیٹا اور بیٹری سیور (کم — ہر 30 سیکنڈ / 50 میٹر)';
+
+  @override
+  String get storage_locationBalanced => 'متوازن (ہر 15 سیکنڈ / 25 میٹر)';
+
+  @override
+  String get storage_locationHigh => 'ریئل ٹائم (اعلیٰ — ہر 5 سیکنڈ / 10 میٹر)';
+
+  @override
+  String get chat_unableToPlayVideo => 'ویڈیو چلانے سے قاصر';
+
+  @override
+  String get chat_opening => 'کھل رہا ہے...';
+
+  @override
+  String get chat_openInExternalPlayer => 'بیرونی پلیئر میں کھولیں';
+
+  @override
+  String get chat_optimizingVideo => 'ویڈیو کو بہتر بنایا جا رہا ہے...';
+
+  @override
+  String get chat_editPhoto => 'تصویر میں ترمیم کریں';
+
+  @override
+  String get chat_typeSomethingHint => 'کچھ لکھیں...';
+
+  @override
+  String chat_maxMediaLimit(int count) {
+    return '$count سے زیادہ میڈیا آئٹمز شیئر نہیں کیے جا سکتے';
+  }
+
+  @override
+  String chat_sendingTo(String name) {
+    return '$name کو بھیجا جا رہا ہے';
+  }
+
+  @override
+  String get chat_tapToRetry => 'دوبارہ کوشش کرنے کے لیے تھپتھپائیں';
+
+  @override
+  String chat_uploadingProgress(int current, int total, int percent) {
+    return '$total میں سے $current اپ لوڈ ہو رہا ہے • $percent%';
+  }
+
+  @override
+  String get chat_translationLanguageTitle => 'چیٹ ترجمہ زبان';
+
+  @override
+  String get chat_translationLanguageSubtitle =>
+      'اس زبان میں ترجمہ کرنے کے لیے کسی بھی پیغام پر بائیں سوائپ کریں';
+
+  @override
+  String get chat_searchLanguageHint => 'زبان تلاش کریں';
+
+  @override
+  String get chat_noLanguageFound => 'کوئی زبان نہیں ملی';
+
+  @override
+  String chat_languageDefaultToHindi(String language) {
+    return '$language (ڈیفالٹ ← ہندی)';
+  }
+
+  @override
+  String get chat_tapToDownload => 'ڈاؤن لوڈ کرنے کے لیے تھپتھپائیں';
+
+  @override
+  String get chat_disappearingMessages => 'غائب ہونے والے پیغامات';
+
+  @override
+  String get chat_disappearingMessagesDesc =>
+      'مزید رازداری اور اسٹوریج کے لیے، منتخب کردہ مدت کے بعد اس چیٹ سے تمام نئے پیغامات غائب ہو جائیں گے۔';
+
+  @override
+  String get chat_messageTimer => 'پیغام کا ٹائمر';
+
+  @override
+  String get chat_disappearingOff => 'غائب ہونے والے پیغامات بند کر دیے گئے';
+
+  @override
+  String chat_disappearingSetTo(String duration) {
+    return 'غائب ہونے والے پیغامات $duration پر سیٹ کیے گئے';
+  }
+
+  @override
+  String chat_disappearingBanner(String duration) {
+    return 'غائب ہونے والے پیغامات آن ہیں · نئے پیغامات $duration کے بعد غائب ہو جاتے ہیں۔ تبدیل کرنے کے لیے تھپتھپائیں۔';
+  }
+
+  @override
+  String get chat_tapToDownloadVideo => 'ویڈیو ڈاؤن لوڈ کرنے کے لیے تھپتھپائیں';
+
+  @override
+  String get call_maxParticipantsToast =>
+      'کال میں زیادہ سے زیادہ 32 شرکاء کی اجازت ہے';
+
+  @override
+  String get call_selectAtLeastOne => 'کم از کم ایک شخص کو منتخب کریں';
+
+  @override
+  String get call_newGroupCall => 'نئی گروپ کال';
+
+  @override
+  String get call_selectUpTo31 => '31 تک رابطے یا گروپ ممبران منتخب کریں';
+
+  @override
+  String call_selectedCountLower(int count) {
+    return '$count منتخب';
+  }
+
+  @override
+  String get call_searchContactsOrGroupMembers =>
+      'رابطے یا گروپ ممبران تلاش کریں';
+
+  @override
+  String get call_noContactsOrGroupMembers =>
+      'کوئی رابطے یا گروپ ممبران دستیاب نہیں';
+
+  @override
+  String get call_voiceCall => 'وائس کال';
+
+  @override
+  String call_groupSyncDefaultTitle(String groupName) {
+    return '$groupName سنک';
+  }
+
+  @override
+  String get call_selectParticipants => 'شرکاء منتخب کریں';
+
+  @override
+  String get call_scheduledCall => 'شیڈول شدہ کال';
+
+  @override
+  String get call_noLinkOrParticipants =>
+      'اس کال کے لیے کوئی کال لنک یا شرکاء ترتیب نہیں دیے گئے';
+
+  @override
+  String get call_enterCallTitle => 'براہ کرم کال کا عنوان درج کریں';
+
+  @override
+  String get call_callScheduled => 'کال شیڈول ہو گئی';
+
+  @override
+  String get call_couldNotScheduleCall => 'کال شیڈول نہیں ہو سکی';
+
+  @override
+  String get call_scheduleCall => 'کال شیڈول کریں';
+
+  @override
+  String get call_scheduleCallSubtitle =>
+      'یاد دہانیوں کے ساتھ آنے والی گروپ کال کا منصوبہ بنائیں';
+
+  @override
+  String get call_callTitleHint => 'کال کا عنوان (مثلاً، روزانہ اسٹینڈ اپ)';
+
+  @override
+  String get call_inviteParticipantsOptional =>
+      'شرکاء کو مدعو کریں (اختیاری · یا لنک شیئر کریں)';
+
+  @override
+  String call_participantsInvitedCount(int count) {
+    return '$count شریک مدعو کیے گئے';
+  }
+
+  @override
+  String get call_voice => 'آواز';
+
+  @override
+  String get call_upcomingScheduledCalls => 'آنے والی شیڈول شدہ کالز';
+
+  @override
+  String get call_noUpcomingScheduledCalls =>
+      'کوئی آنے والی شیڈول شدہ کالز نہیں';
+
+  @override
+  String get call_start => 'شروع کریں';
+
+  @override
+  String get call_scheduledCalls => 'شیڈول شدہ کالز';
+
+  @override
+  String get call_incomingCall => 'آنے والی کال';
+
+  @override
+  String get call_resume => 'دوبارہ شروع کریں';
+
+  @override
+  String get call_hold => 'ہولڈ';
+
+  @override
+  String get call_shareScreenAfterAnswer =>
+      'کال کا جواب دینے کے بعد آپ اسکرین شیئر کر سکتے ہیں۔';
+
+  @override
+  String get call_switchToVideoAfterAnswer =>
+      'کال کا جواب دینے کے بعد آپ ویڈیو پر سوئچ کر سکتے ہیں۔';
+
+  @override
+  String get att_activating => 'فعال ہو رہا ہے...';
+
+  @override
+  String att_activeDays(int days) {
+    return 'فعال ($days دن)';
+  }
+
+  @override
+  String get att_addSeat => 'سیٹ شامل کریں';
+
+  @override
+  String get att_assignAttendanceMembers => 'حاضری کے اراکین تفویض کریں';
+
+  @override
+  String get att_assignManageMembers => 'اراکین تفویض / منظم کریں';
+
+  @override
+  String get att_assignToAnyGroupMembersAfterPayment =>
+      'ادائیگی کے بعد کسی بھی گروپ ممبر کو تفویض کریں';
+
+  @override
+  String get att_assigned => 'تفویض شدہ';
+
+  @override
+  String att_assignedBy(String name) {
+    return '$name کی طرف سے تفویض کردہ';
+  }
+
+  @override
+  String get att_assignedCanMark => 'تفویض شدہ · حاضری لگا سکتے ہیں';
+
+  @override
+  String att_assignedCount(int count) {
+    return 'تفویض شدہ ($count)';
+  }
+
+  @override
+  String get att_assignedToMe => 'مجھے تفویض شدہ';
+
+  @override
+  String get att_attendancePlanAndTrial => 'حاضری پلان اور ٹرائل';
+
+  @override
+  String get att_attendancePlans => 'حاضری پلانز';
+
+  @override
+  String get att_attendancePlusSafeZone => 'حاضری + سیف زون';
+
+  @override
+  String get att_attendanceSafeZoneBundle => 'حاضری + سیف زون بنڈل';
+
+  @override
+  String get att_attendanceSafeZoneBundleDesc =>
+      'GPS سیف زون جیوفینسنگ شامل ہے تاکہ اراکین صرف منظور شدہ زونز کے اندر ہی حاضری لگا سکیں۔';
+
+  @override
+  String get att_attendanceWithoutSafeZone => 'بغیر سیف زون کے حاضری';
+
+  @override
+  String get att_attendanceWithoutSafeZoneDesc =>
+      'ان ٹیموں کے لیے بہترین جنہیں صرف کہیں سے بھی روزانہ حاضری ٹریکنگ کی ضرورت ہے۔';
+
+  @override
+  String get att_basePlans => 'بنیادی پلانز';
+
+  @override
+  String get att_buyPlanFirstToAssign =>
+      'سیٹیں تفویض کرنے کے لیے پہلے پلان خریدیں';
+
+  @override
+  String get att_buySeats => 'سیٹیں خریدیں';
+
+  @override
+  String get att_buySeatsToAddTeam => 'اپنی ٹیم شامل کرنے کے لیے سیٹیں خریدیں';
+
+  @override
+  String get att_buySeatsToStart => 'شروع کرنے کے لیے سیٹیں خریدیں';
+
+  @override
+  String get att_chooseSafeZoneGeofencing =>
+      'منتخب کریں کہ آیا سیف زون جیوفینسنگ شامل کرنی ہے یا نہیں';
+
+  @override
+  String get att_daysUnit => 'دن';
+
+  @override
+  String get att_eachSeatLetsOnePerson =>
+      'ہر سیٹ آپ کے گروپس میں سے ایک شخص کو حاضری لگانے کی اجازت دیتی ہے۔';
+
+  @override
+  String att_endedDate(String date) {
+    return '$date کو ختم ہوا';
+  }
+
+  @override
+  String att_endsDate(String date) {
+    return '$date کو ختم ہوگا';
+  }
+
+  @override
+  String get att_expired => 'میعاد ختم';
+
+  @override
+  String att_expiredOnDate(String date) {
+    return '$date کو میعاد ختم ہوئی';
+  }
+
+  @override
+  String att_expiringDays(int days) {
+    return 'میعاد ختم ہو رہی ہے ($days دن)';
+  }
+
+  @override
+  String get att_expiringSoon => 'جلد میعاد ختم ہونے والی';
+
+  @override
+  String get att_featureCompulsorySafeZone => 'لازمی سیف زون جیوفینس پابندی';
+
+  @override
+  String get att_featureCreateAsAdmin => 'ایڈمن کے طور پر حاضری بنائیں';
+
+  @override
+  String get att_featureDailyCheckInOut => 'روزانہ چیک ان اور چیک آؤٹ ٹریکنگ';
+
+  @override
+  String get att_featureDailyMonthlyReports => 'روزانہ اور ماہانہ رپورٹس';
+
+  @override
+  String get att_featureEverythingInBase =>
+      'بنیادی حاضری پلانز کی تمام خصوصیات';
+
+  @override
+  String get att_featureMembersCheckInOut => 'اراکین چیک ان اور آؤٹ کرتے ہیں';
+
+  @override
+  String get att_featureNoSafeZoneRestriction =>
+      'GPS سیف زون رداس کی کوئی پابندی نہیں';
+
+  @override
+  String get att_featureRealtimeBoundary => 'ریئل ٹائم مقام کی حد کی تصدیق';
+
+  @override
+  String get att_featureSheetsReports => 'حاضری شیٹس اور برآمد کے قابل رپورٹس';
+
+  @override
+  String att_firstMonthAtPrice(String price) {
+    return 'پہلا مہینہ @ $price';
+  }
+
+  @override
+  String att_groupSeatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گروپ سیٹیں',
+      one: '1 گروپ سیٹ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_howMany => 'کتنی؟';
+
+  @override
+  String get att_included => 'شامل ہے';
+
+  @override
+  String get att_manageSeatsAndSubscription => 'سیٹیں اور سبسکرپشن منظم کریں';
+
+  @override
+  String get att_manageTeamSeats => 'ٹیم سیٹیں منظم کریں';
+
+  @override
+  String get att_memberSeatsTitle => 'رکن سیٹیں';
+
+  @override
+  String get att_membersFromAllGroupsAppear =>
+      'آپ کے تمام گروپس کے اراکین یہاں نظر آتے ہیں۔';
+
+  @override
+  String att_monthsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مہینے',
+      one: '1 مہینہ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_myPlans => 'میرے پلانز';
+
+  @override
+  String att_myPlansCount(int count) {
+    return 'میرے پلانز ($count)';
+  }
+
+  @override
+  String get att_myPurchasedSubscriptions => 'میری خریدی ہوئی سبسکرپشنز';
+
+  @override
+  String get att_needMoreSeats => 'مزید سیٹیں درکار ہیں؟';
+
+  @override
+  String get att_noActivePlans => 'کوئی فعال پلان نہیں';
+
+  @override
+  String get att_noAssignedSeats => 'کوئی تفویض شدہ سیٹ نہیں';
+
+  @override
+  String get att_noCoGroupMembersFound => 'کوئی شریک گروپ ممبر نہیں ملا۔';
+
+  @override
+  String get att_noMembersAvailable => 'کوئی اراکین دستیاب نہیں';
+
+  @override
+  String get att_noPlansAssignedToYou => 'آپ کو کوئی پلان تفویض نہیں کیا گیا';
+
+  @override
+  String get att_noPlansAssignedToYouDesc =>
+      'جب کوئی گروپ ایڈمن آپ کو حاضری کی سیٹ تفویض کرے گا، تو یہ آپ کی میعاد اور گروپ کی تفصیلات کے ساتھ یہاں نظر آئے گی۔';
+
+  @override
+  String att_noPlansConfiguredForCurrency(String currency) {
+    return '$currency کے لیے کوئی حاضری پلان ترتیب نہیں دیا گیا۔';
+  }
+
+  @override
+  String get att_noPurchasedSubscriptions => 'کوئی خریدی ہوئی سبسکرپشن نہیں';
+
+  @override
+  String get att_noPurchasedSubscriptionsDesc =>
+      'آپ نے ابھی تک حاضری پلان نہیں خریدا ہے۔ اپنی ٹیم کے لیے پلان منتخب کرنے کے لیے نیچے \"پیکجز دیکھیں اور اپ گریڈ کریں\" پر تھپتھپائیں۔';
+
+  @override
+  String get att_notAssignedNoAccess => 'تفویض نہیں · حاضری تک رسائی نہیں';
+
+  @override
+  String get att_numberOfMemberSeats => 'رکن سیٹوں کی تعداد';
+
+  @override
+  String get att_onlyAssignedCanMark =>
+      'صرف تفویض شدہ اراکین ہی حاضری لگا سکتے ہیں';
+
+  @override
+  String get att_overview => 'جائزہ';
+
+  @override
+  String att_paidExpiredBody(String planName) {
+    return 'آپ کے $planName کی میعاد ختم ہو گئی ہے۔ حاضری بنانا اور رکن سیٹیں بحال کرنے کے لیے ابھی تجدید کریں۔';
+  }
+
+  @override
+  String get att_perMemberSlash => '/ رکن';
+
+  @override
+  String att_planActive(String planName) {
+    return '$planName فعال';
+  }
+
+  @override
+  String att_planExpired(String planName) {
+    return '$planName کی میعاد ختم';
+  }
+
+  @override
+  String att_planExpiringSoon(String planName) {
+    return '$planName کی میعاد جلد ختم ہونے والی ہے';
+  }
+
+  @override
+  String att_planPricePerMemberSemantics(String planName, String price) {
+    return '$planName $price فی رکن';
+  }
+
+  @override
+  String get att_plansAssignedToMe => 'مجھے تفویض کردہ پلانز';
+
+  @override
+  String get att_removeSeat => 'سیٹ ہٹائیں';
+
+  @override
+  String get att_renewPlan => 'پلان کی تجدید کریں';
+
+  @override
+  String get att_revoked => 'منسوخ شدہ';
+
+  @override
+  String get att_safeZone => 'سیف زون';
+
+  @override
+  String get att_safeZoneIncludedLabel => 'سیف زون شامل ہے';
+
+  @override
+  String get att_safeZoneIncludedPricePerMember =>
+      'سیف زون جیوفینس شامل ہے · قیمت فی رکن';
+
+  @override
+  String att_saveMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اراکین محفوظ کریں',
+      one: '1 رکن محفوظ کریں',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_saveZeroRevokeAll => 'محفوظ کریں (0 اراکین • سب منسوخ کریں)';
+
+  @override
+  String get att_seatUsage => 'سیٹ کا استعمال';
+
+  @override
+  String att_seatsAssignedFree(int used, int free) {
+    return '$used تفویض شدہ · $free خالی';
+  }
+
+  @override
+  String att_seatsAssignedSummary(int used, int total) {
+    return 'سیٹیں: $used / $total تفویض شدہ';
+  }
+
+  @override
+  String att_seatsRange(int min, String max) {
+    return '$min–$max سیٹیں';
+  }
+
+  @override
+  String att_seatsUsedTotal(int used, int total) {
+    return '$used / $total سیٹیں';
+  }
+
+  @override
+  String get att_selectAttendancePlan => 'حاضری پلان منتخب کریں';
+
+  @override
+  String att_selectPlanSemantics(String name, String price) {
+    return '$name $price منتخب کریں';
+  }
+
+  @override
+  String get att_selected => 'منتخب شدہ';
+
+  @override
+  String get att_sevenDayFreeTrial => '7 دن کا مفت ٹرائل';
+
+  @override
+  String get att_sevenDayFreeTrialActive => '7 دن کا مفت ٹرائل فعال';
+
+  @override
+  String get att_sevenDayFreeTrialExpired => '7 دن کا مفت ٹرائل ختم ہو گیا';
+
+  @override
+  String get att_startAtNine => 'شروع کریں @ ₹9';
+
+  @override
+  String att_startFirstMonthAtPrice(String price) {
+    return 'پہلا مہینہ شروع کریں @ $price';
+  }
+
+  @override
+  String get att_startSevenDayFreeTrial => '7 دن کا مفت ٹرائل شروع کریں';
+
+  @override
+  String att_starterOfferBody(String price) {
+    return 'صرف $price میں 1 مہینے (1 سیٹ) کے لیے حاضری شروع کریں۔ بعد میں معمول کی قیمت پر ماہانہ خودکار تجدید ہوگی۔';
+  }
+
+  @override
+  String get att_startsOnlyWhenYouSubscribe =>
+      'صرف آپ کے سبسکرائب کرنے پر شروع ہوتا ہے';
+
+  @override
+  String get att_subscribe => 'سبسکرائب کریں';
+
+  @override
+  String att_subscriptionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سبسکرپشنز',
+      one: '1 سبسکرپشن',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_thenRenewsMonthlyAt(String price) {
+    return 'پھر $price پر ماہانہ تجدید ہوگی';
+  }
+
+  @override
+  String get att_trialActive => 'ٹرائل فعال ہے';
+
+  @override
+  String get att_trialActiveBody =>
+      'اپنے 7 دن کے ٹرائل کے دوران آپ بطور ایڈمن حاضری بنا سکتے ہیں اور بطور رکن حاضری لگا سکتے ہیں۔ اپنی ٹیم کے لیے کسی بھی وقت اپ گریڈ کریں۔';
+
+  @override
+  String att_trialDays(int days) {
+    return 'ٹرائل ($days دن)';
+  }
+
+  @override
+  String get att_trialEndedBody =>
+      'آپ کا 7 دن کا ٹرائل ختم ہو گیا ہے۔ رکن کے لحاظ سے پلان خریدیں یا اپنے گروپ ایڈمن سے سیٹ تفویض کرنے کا کہیں۔';
+
+  @override
+  String att_trialEndedWithAssignedSeat(String groupName, int days) {
+    return 'آپ کا 7 دن کا ٹرائل ختم ہو گیا ہے، لیکن $groupName میں آپ کے پاس ایک فعال تفویض شدہ سیٹ موجود ہے ($days دن باقی)۔';
+  }
+
+  @override
+  String get att_trialNotStartedBody =>
+      '7 دن کے لیے مفت حاضری آزمائیں! بطور ایڈمن حاضری بنائیں اور بطور رکن حاضری لگائیں۔';
+
+  @override
+  String get att_unlimited => 'لامحدود';
+
+  @override
+  String att_validTillDate(String date) {
+    return '$date تک مؤثر';
+  }
+
+  @override
+  String get att_viewPackagesAndUpgrade => 'پیکجز دیکھیں اور اپ گریڈ کریں';
+
+  @override
+  String get att_withSafeZone => 'سیف زون کے ساتھ';
+
+  @override
+  String get att_withoutSafeZonePricePerMember => 'بغیر سیف زون · قیمت فی رکن';
+
+  @override
+  String get safeRoute_addEndLocation => 'اختتامی مقام شامل کریں';
+
+  @override
+  String get safeRoute_alertEvery => 'ہر اتنی دیر بعد الرٹ';
+
+  @override
+  String safeRoute_alertIfOffRoute(String deviation) {
+    return 'اگر کوئی رکن راستے سے $deviation ہٹ جائے تو الرٹ کریں';
+  }
+
+  @override
+  String get safeRoute_changeLocation => 'مقام تبدیل کریں';
+
+  @override
+  String get safeRoute_chooseGroup => 'ایک گروپ منتخب کریں';
+
+  @override
+  String get safeRoute_choosePerson => 'ایک شخص منتخب کریں';
+
+  @override
+  String get safeRoute_confirmEndLocation => 'اختتامی مقام کی تصدیق کریں';
+
+  @override
+  String get safeRoute_confirmLocation => 'مقام کی تصدیق کریں';
+
+  @override
+  String get safeRoute_confirmStartLocation => 'آغاز کے مقام کی تصدیق کریں';
+
+  @override
+  String safeRoute_continueMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اراکین',
+      one: '1 رکن',
+    );
+    return 'جاری رکھیں · $_temp0';
+  }
+
+  @override
+  String safeRoute_continueWithName(String name) {
+    return 'جاری رکھیں · $name';
+  }
+
+  @override
+  String safeRoute_countSelected(int count) {
+    return '$count منتخب';
+  }
+
+  @override
+  String get safeRoute_createAnother => 'ایک اور بنائیں';
+
+  @override
+  String safeRoute_createStepOf4(int step) {
+    return 'محفوظ راستہ بنائیں · مرحلہ $step/4';
+  }
+
+  @override
+  String get safeRoute_creating => 'بنایا جا رہا ہے...';
+
+  @override
+  String get safeRoute_deviation => 'انحراف';
+
+  @override
+  String get safeRoute_dropEndHint =>
+      'ڈراپ / اختتام (عمارت، لینڈ مارک، علاقہ...)';
+
+  @override
+  String safeRoute_editStepOf4(int step) {
+    return 'محفوظ راستہ ترمیم کریں · مرحلہ $step/4';
+  }
+
+  @override
+  String safeRoute_failedToLoadGroups(String error) {
+    return 'گروپس لوڈ کرنے میں ناکامی: $error';
+  }
+
+  @override
+  String safeRoute_groupNumber(int id) {
+    return 'گروپ #$id';
+  }
+
+  @override
+  String get safeRoute_liveGps => 'لائیو GPS';
+
+  @override
+  String get safeRoute_mapStyle => 'نقشے کا انداز';
+
+  @override
+  String safeRoute_membersSelectedSummary(int total, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total اراکین',
+      one: '1 رکن',
+    );
+    return '$_temp0 · $selected منتخب';
+  }
+
+  @override
+  String safeRoute_membersTapToView(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total اراکین',
+      one: '1 رکن',
+    );
+    return '$_temp0 · دیکھنے کے لیے تھپتھپائیں';
+  }
+
+  @override
+  String safeRoute_minutesShort(int minutes) {
+    return '$minutes منٹ';
+  }
+
+  @override
+  String get safeRoute_modeCycleShort => 'سائیکل';
+
+  @override
+  String get safeRoute_modeDriveShort => 'گاڑی';
+
+  @override
+  String get safeRoute_modeWalkShort => 'پیدل';
+
+  @override
+  String get safeRoute_moveMapDropEndPin =>
+      'اختتامی پن لگانے کے لیے نقشہ ہلائیں یا تھپتھپائیں';
+
+  @override
+  String get safeRoute_moveMapDropStartPin =>
+      'آغاز کی پن لگانے کے لیے نقشہ ہلائیں یا تھپتھپائیں';
+
+  @override
+  String get safeRoute_moveMapOrTapEndPin =>
+      'اختتامی پن لگانے کے لیے نقشہ ہلائیں یا تھپتھپائیں';
+
+  @override
+  String get safeRoute_myLocation => 'میرا مقام';
+
+  @override
+  String get safeRoute_noMatchingGroups => 'کوئی مماثل گروپ نہیں ملا۔';
+
+  @override
+  String get safeRoute_noMatchingMembers => 'کوئی مماثل اراکین نہیں ملے۔';
+
+  @override
+  String get safeRoute_noMembersInGroup => 'اس گروپ میں کوئی اراکین نہیں ملے۔';
+
+  @override
+  String get safeRoute_onePerson => 'ایک شخص';
+
+  @override
+  String get safeRoute_pickARoute => 'ایک راستہ منتخب کریں';
+
+  @override
+  String get safeRoute_pickupStartHint => 'پک اپ / آغاز کا مقام';
+
+  @override
+  String safeRoute_pinnedAddress(String address) {
+    return 'پن کردہ: $address';
+  }
+
+  @override
+  String get safeRoute_privateMode => 'نجی موڈ';
+
+  @override
+  String get safeRoute_refresh => 'تازہ کریں';
+
+  @override
+  String get safeRoute_resolvingPinnedLocation =>
+      'پن کردہ مقام حل کیا جا رہا ہے...';
+
+  @override
+  String get safeRoute_reviewAndAlerts => 'جائزہ اور الرٹس';
+
+  @override
+  String get safeRoute_routeIsLive => 'راستہ لائیو ہے';
+
+  @override
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes) {
+    return '$target · $startTime–$endTime · ہر $minutes منٹ بعد الرٹس';
+  }
+
+  @override
+  String get safeRoute_routeUpdated => 'راستہ اپ ڈیٹ ہو گیا';
+
+  @override
+  String get safeRoute_saveChanges => 'تبدیلیاں محفوظ کریں';
+
+  @override
+  String get safeRoute_searchBuildingHint =>
+      'عمارت کا نام، اپارٹمنٹ، لینڈ مارک، علاقہ، شہر، یا پن کوڈ تلاش کریں';
+
+  @override
+  String get safeRoute_searchGroupOrMemberHint => 'گروپ یا رکن تلاش کریں...';
+
+  @override
+  String get safeRoute_searchPersonHint => 'نام یا فون سے شخص تلاش کریں...';
+
+  @override
+  String safeRoute_selectAllCount(int count) {
+    return 'سب منتخب کریں ($count)';
+  }
+
+  @override
+  String get safeRoute_selectMembers => 'اراکین منتخب کریں';
+
+  @override
+  String get safeRoute_selectOnMap => 'نقشے پر منتخب کریں';
+
+  @override
+  String get safeRoute_selectPerson => 'ایک شخص منتخب کریں';
+
+  @override
+  String get safeRoute_selectedPoint => 'منتخب کردہ نقطہ';
+
+  @override
+  String get safeRoute_setTheRoute => 'راستہ سیٹ کریں';
+
+  @override
+  String get safeRoute_swapStartEnd => 'آغاز اور اختتام تبدیل کریں';
+
+  @override
+  String get safeRoute_tapMapDropEndPin =>
+      'اختتامی پن لگانے کے لیے نقشے پر کہیں بھی تھپتھپائیں';
+
+  @override
+  String get safeRoute_tapMapDropStartPin =>
+      'آغاز کی پن لگانے کے لیے نقشے پر کہیں بھی تھپتھپائیں';
+
+  @override
+  String get safeRoute_verifyLocationBeforeSaving =>
+      'براہ کرم محفوظ کرنے سے پہلے اس مقام کی تصدیق کریں';
+
+  @override
+  String get safeRoute_whereShouldItEnd => 'یہ کہاں ختم ہونا چاہیے؟';
+
+  @override
+  String get safeRoute_whoIsRouteFor => 'یہ راستہ کس کے لیے ہے؟';
+
+  @override
+  String safeRoute_wholeGroupSelected(int selected) {
+    return 'پورا گروپ یا اراکین · $selected منتخب';
+  }
+
+  @override
+  String safeRoute_wholeGroupWithCap(int selected, int cap) {
+    return 'پورا گروپ یا اراکین · $selected/$cap سیٹیں';
+  }
 }

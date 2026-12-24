@@ -1,3 +1,4 @@
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_period_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -34,13 +35,13 @@ class SeatStepperCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Number of Member Seats',
+                  context.l10n.att_numberOfMemberSeats,
                   style: planInter(
                       size: planFs(14, 13, 15), weight: FontWeight.w700),
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  'Assign to any group members after payment',
+                  context.l10n.att_assignToAnyGroupMembersAfterPayment,
                   style: planInter(
                     size: planFs(11, 10, 12),
                     color: PlanSwipeColors.textSecondary,
@@ -89,7 +90,7 @@ class SeatStepper extends StatelessWidget {
         children: [
           _StepButton(
             icon: Icons.remove_rounded,
-            semanticLabel: 'Remove seat',
+            semanticLabel: context.l10n.att_removeSeat,
             onTap: onDecrement,
             filled: false,
           ),
@@ -118,7 +119,7 @@ class SeatStepper extends StatelessWidget {
           ),
           _StepButton(
             icon: Icons.add_rounded,
-            semanticLabel: 'Add seat',
+            semanticLabel: context.l10n.att_addSeat,
             onTap: onIncrement,
             filled: true,
           ),

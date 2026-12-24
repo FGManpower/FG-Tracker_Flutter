@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -138,7 +139,7 @@ class _VideoThumbnailWidgetState extends State<VideoThumbnailWidget> {
             ),
             SizedBox(height: 8.h),
             Text(
-              "Tap to download video",
+              context.l10n.chat_tapToDownloadVideo,
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,

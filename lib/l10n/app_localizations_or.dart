@@ -11771,4 +11771,1443 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ଉପଯୋଗକର୍ତ୍ତା |';
+
+  @override
+  String get comingSoon_attendanceTitle => 'ଉପସ୍ଥାନ';
+
+  @override
+  String get comingSoon_attendanceDescription =>
+      'ସ୍ମାର୍ଟ GPS ଚେକ୍-ଇନ୍, ଶିଫ୍ଟ ଟ୍ରାକିଂ, ଏବଂ ରିଅଲ୍-ଟାଇମ୍ ଟିମ୍ ଉପସ୍ଥାନ ରିପୋର୍ଟ ଶୀଘ୍ର ଆସୁଛି।';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsTitle => 'GPS ଚେକ୍-ଇନ୍';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsSubtitle =>
+      'ଯାଞ୍ଚ ହୋଇଥିବା ଲୋକେସନ୍ ଓ ଶିଫ୍ଟ ଲଗ୍';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsTitle => 'ଟିମ୍ ରିପୋର୍ଟ';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsSubtitle =>
+      'ଦୈନିକ ଓ ମାସିକ ସାରାଂଶ';
+
+  @override
+  String get comingSoon_bannerTitle => 'ଦେୟଯୁକ୍ତ ବ୍ୟାନର୍';
+
+  @override
+  String get comingSoon_bannerDescription =>
+      'ପ୍ରାୟୋଜିତ ହୋମ୍-ସ୍କ୍ରିନ୍ ବ୍ୟାନର୍, ସ୍ଥାନୀୟ ଟାର୍ଗେଟିଂ, ଏବଂ ଲାଇଭ୍ କ୍ଲିକ୍ ତଥ୍ୟ ସହିତ ଆପଣଙ୍କ ବ୍ୟବସାୟର ପ୍ରଚାର କରନ୍ତୁ।';
+
+  @override
+  String get comingSoon_bannerFeatureAdsTitle => 'ପ୍ରାୟୋଜିତ ବିଜ୍ଞାପନ';
+
+  @override
+  String get comingSoon_bannerFeatureAdsSubtitle =>
+      'ବିଶ୍ୱସ୍ତରୀୟ ଓ ସ୍ଥାନ-ଭିତ୍ତିକ ପହଞ୍ଚ';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsTitle => 'ଲାଇଭ୍ ଆନାଲିଟିକ୍ସ';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsSubtitle =>
+      'ଇମ୍ପ୍ରେସନ୍ ଓ CTA ଟ୍ରାକିଂ';
+
+  @override
+  String get comingSoon_safeKidsTitle => 'ସୁରକ୍ଷିତ ପିଲା';
+
+  @override
+  String get comingSoon_safeKidsDescription =>
+      'ପିଲାଙ୍କ ଲୋକେସନ୍ ଚେକ୍-ଇନ୍, ସ୍କୁଲ୍ ଓ ଘର ପହଞ୍ଚିବା ଆଲର୍ଟ, ଏବଂ ବିଶ୍ୱସ୍ତ ପରିବାର ସୁରକ୍ଷା ଟୁଲ୍ ଶୀଘ୍ର ଆସୁଛି।';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsTitle => 'ପହଞ୍ଚିବା ଆଲର୍ଟ';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsSubtitle => 'ସ୍କୁଲ୍ ଓ ଘର ଚେକ୍-ଇନ୍';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldTitle => 'ପରିବାର କବଚ';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldSubtitle =>
+      'ପିଲାମାନଙ୍କ ପାଇଁ ସେଫ୍ ଜୋନ୍ ସୁରକ୍ଷା';
+
+  @override
+  String get voiceTyping_micAccessTitle => 'ମାଇକ୍ରୋଫୋନ୍ ଅନୁମତି';
+
+  @override
+  String get voiceTyping_micPermissionMessage =>
+      'ଆପଣଙ୍କ ସ୍ୱରରେ ଟାଇପ୍ କରିବା ପାଇଁ ମାଇକ୍ରୋଫୋନ୍ ଅନୁମତି ଆବଶ୍ୟକ।';
+
+  @override
+  String get voiceTyping_speakToTypeSemantics => 'ଟାଇପ୍ କରିବାକୁ କୁହନ୍ତୁ';
+
+  @override
+  String get voiceTyping_didntCatchTitle => 'ବୁଝିପାରିଲି ନାହିଁ';
+
+  @override
+  String get voiceTyping_tryAgain => 'ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ';
+
+  @override
+  String get voiceTyping_somethingWentWrongTitle => 'କିଛି ଭୁଲ୍ ହୋଇଗଲା';
+
+  @override
+  String get voiceTyping_unavailableError =>
+      'ଏହି ଡିଭାଇସରେ ଭଏସ୍ ଟାଇପିଂ ଉପଲବ୍ଧ ନାହିଁ।';
+
+  @override
+  String get voiceTyping_cancelSemantics => 'ଭଏସ୍ ଟାଇପିଂ ବାତିଲ୍ କରନ୍ତୁ';
+
+  @override
+  String get voiceTyping_stopRecordingSemantics =>
+      'ରେକର୍ଡିଂ ବନ୍ଦ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get voiceTyping_toggleLanguageSemantics => 'କହିବା ଭାଷା ବଦଳାନ୍ତୁ';
+
+  @override
+  String get voiceTyping_yourVoiceTitle => 'ଆପଣଙ୍କ ସ୍ୱର';
+
+  @override
+  String get voiceTyping_doneSemantics => 'ଭଏସ୍ ଟାଇପିଂ ସମ୍ପୂର୍ଣ୍ଣ';
+
+  @override
+  String get voiceTyping_pauseVoiceSemantics => 'ଭଏସ୍ ଅଟକାନ୍ତୁ';
+
+  @override
+  String get voiceTyping_playVoiceSemantics => 'ଭଏସ୍ ଚଲାନ୍ତୁ';
+
+  @override
+  String get voiceTyping_reviewHint =>
+      'ଆପଣଙ୍କ ସ୍ୱର ପୁଣି ଶୁଣନ୍ତୁ। ପାଠ୍ୟ ମେସେଜ୍ ବକ୍ସରେ ଅଛି – ପଠାଇବା ପୂର୍ବରୁ ଆପଣ ଏହାକୁ ସମ୍ପାଦନ କରିପାରିବେ।';
+
+  @override
+  String get voiceTyping_reRecordSemantics => 'ଭଏସ୍ ମେସେଜ୍ ପୁଣି ରେକର୍ଡ କରନ୍ତୁ';
+
+  @override
+  String get voiceTyping_deleteSemantics => 'ଭଏସ୍ ପାଠ୍ୟ ଡିଲିଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get payHistory_allPlans => 'ସମସ୍ତ ପ୍ଲାନ୍';
+
+  @override
+  String get payHistory_applyRange => 'ସୀମା ପ୍ରୟୋଗ କରନ୍ତୁ';
+
+  @override
+  String get payHistory_clear => 'ସଫା କରନ୍ତୁ';
+
+  @override
+  String get payHistory_clearAll => 'ସବୁ ସଫା କରନ୍ତୁ';
+
+  @override
+  String get payHistory_clearFilters => 'ଫିଲ୍ଟର୍ ସଫା କରନ୍ତୁ';
+
+  @override
+  String get payHistory_contactSupport => 'ସହାୟତା ସହିତ ଯୋଗାଯୋଗ କରନ୍ତୁ';
+
+  @override
+  String get payHistory_dateCustomRange => 'କଷ୍ଟମ୍ ସୀମା';
+
+  @override
+  String get payHistory_dateLast30Days => 'ଗତ 30 ଦିନ';
+
+  @override
+  String get payHistory_dateLast3Months => 'ଗତ 3 ମାସ';
+
+  @override
+  String get payHistory_dateLast7Days => 'ଗତ 7 ଦିନ';
+
+  @override
+  String get payHistory_dateThisYear => 'ଏହି ବର୍ଷ';
+
+  @override
+  String payHistory_daysCount(int count) {
+    return '$count ଦିନ';
+  }
+
+  @override
+  String get payHistory_detailsTitle => 'ପେମେଣ୍ଟ ବିବରଣୀ';
+
+  @override
+  String get payHistory_download => 'ଡାଉନଲୋଡ୍';
+
+  @override
+  String get payHistory_downloadPdf => 'PDF ଡାଉନଲୋଡ୍ କରନ୍ତୁ';
+
+  @override
+  String get payHistory_downloading => 'ଡାଉନଲୋଡ୍ ହେଉଛି...';
+
+  @override
+  String get payHistory_fieldAdTitle => 'ବିଜ୍ଞାପନ ଶୀର୍ଷକ';
+
+  @override
+  String get payHistory_fieldBilling => 'ବିଲିଂ';
+
+  @override
+  String get payHistory_fieldCoupon => 'କୁପନ୍';
+
+  @override
+  String get payHistory_fieldGroup => 'ଗୋଷ୍ଠୀ';
+
+  @override
+  String payHistory_fieldGst(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get payHistory_fieldPaidVia => 'ମାଧ୍ୟମରେ ଦେୟ';
+
+  @override
+  String get payHistory_fieldPaymentId => 'ପେମେଣ୍ଟ ID';
+
+  @override
+  String get payHistory_fieldPlan => 'ପ୍ଲାନ୍';
+
+  @override
+  String get payHistory_fieldPlanPrice => 'ପ୍ଲାନ୍ ମୂଲ୍ୟ';
+
+  @override
+  String get payHistory_fieldRuns => 'ଚାଲିବା ଅବଧି';
+
+  @override
+  String get payHistory_fieldSeats => 'ସିଟ୍';
+
+  @override
+  String get payHistory_fieldSlot => 'ସ୍ଲଟ୍';
+
+  @override
+  String get payHistory_fieldType => 'ପ୍ରକାର';
+
+  @override
+  String get payHistory_fieldValid => 'ବୈଧତା';
+
+  @override
+  String get payHistory_filter => 'ଫିଲ୍ଟର୍';
+
+  @override
+  String payHistory_filterCount(int count) {
+    return 'ଫିଲ୍ଟର୍ · $count';
+  }
+
+  @override
+  String get payHistory_from => 'ଠାରୁ';
+
+  @override
+  String get payHistory_fullDetails => 'ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ';
+
+  @override
+  String get payHistory_generatingPdf => 'PDF ତିଆରି ହେଉଛି...';
+
+  @override
+  String get payHistory_invoice => 'ଇନଭଏସ୍';
+
+  @override
+  String get payHistory_invoiceDownloadError =>
+      'ଇନଭଏସ୍ PDF ଡାଉନଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ';
+
+  @override
+  String get payHistory_invoicePdf => 'ଇନଭଏସ୍ PDF';
+
+  @override
+  String get payHistory_needHelp => 'ଏହି ପେମେଣ୍ଟରେ ସାହାଯ୍ୟ ଦରକାର କି?';
+
+  @override
+  String get payHistory_noPaymentsFound => 'କୌଣସି ପେମେଣ୍ଟ ମିଳିଲା ନାହିଁ';
+
+  @override
+  String get payHistory_noPaymentsYet => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପେମେଣ୍ଟ ନାହିଁ';
+
+  @override
+  String get payHistory_otherMonth => 'ଅନ୍ୟ';
+
+  @override
+  String payHistory_paymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ପେମେଣ୍ଟ',
+      one: '1 ପେମେଣ୍ଟ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_pdf => 'PDF';
+
+  @override
+  String get payHistory_pdfGenerateError => 'PDF ତିଆରି ହୋଇପାରିଲା ନାହିଁ';
+
+  @override
+  String get payHistory_pdfInvoicesSubtitle =>
+      'ପୃଥକ ରସିଦଗୁଡ଼ିକ ଗୋଟିଏ PDF ରେ ମିଶ୍ରିତ';
+
+  @override
+  String get payHistory_pdfInvoicesTitle => 'ସମସ୍ତ ଇନଭଏସ୍';
+
+  @override
+  String get payHistory_pdfStatementSubtitle =>
+      'ତାଲିକାଭୁକ୍ତ ସମସ୍ତ ପେମେଣ୍ଟ ଗୋଟିଏ PDF ରେ';
+
+  @override
+  String get payHistory_pdfStatementTitle => 'ଷ୍ଟେଟମେଣ୍ଟ';
+
+  @override
+  String get payHistory_planAttendance => 'ଉପସ୍ଥାନ';
+
+  @override
+  String get payHistory_planBanner => 'ବ୍ୟାନର୍';
+
+  @override
+  String get payHistory_planSafeRoute => 'ସୁରକ୍ଷିତ ରାସ୍ତା';
+
+  @override
+  String get payHistory_planSafeZone => 'ସୁରକ୍ଷିତ ଜୋନ୍';
+
+  @override
+  String get payHistory_planWalkieTalkie => 'ୱାକି-ଟକି';
+
+  @override
+  String get payHistory_planWalkieTalkieTeam => 'ୱାକି-ଟକି ଟିମ୍';
+
+  @override
+  String get payHistory_searchHint => 'ପ୍ଲାନ୍, ପରିମାଣ କିମ୍ବା ID ଖୋଜନ୍ତୁ';
+
+  @override
+  String payHistory_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ସିଟ୍',
+      one: '1 ସିଟ୍',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_sectionDate => 'ତାରିଖ';
+
+  @override
+  String get payHistory_sectionPlan => 'ପ୍ଲାନ୍';
+
+  @override
+  String get payHistory_sectionStatus => 'ସ୍ଥିତି';
+
+  @override
+  String get payHistory_selectDate => 'ବାଛନ୍ତୁ';
+
+  @override
+  String payHistory_shareAmount(String amount) {
+    return 'ପରିମାଣ: $amount';
+  }
+
+  @override
+  String payHistory_shareDate(String date) {
+    return 'ତାରିଖ: $date';
+  }
+
+  @override
+  String payHistory_sharePlan(String plan) {
+    return 'ପ୍ଲାନ୍: $plan';
+  }
+
+  @override
+  String get payHistory_shareReceiptHeader => 'FG Tracker - ପେମେଣ୍ଟ ରସିଦ';
+
+  @override
+  String payHistory_shareStatus(String status) {
+    return 'ସ୍ଥିତି: $status';
+  }
+
+  @override
+  String payHistory_showPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ପେମେଣ୍ଟ ଦେଖାନ୍ତୁ',
+      one: '1 ପେମେଣ୍ଟ ଦେଖାନ୍ତୁ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payHistory_slideNumber(String number) {
+    return 'ସ୍ଲାଇଡ୍ $number';
+  }
+
+  @override
+  String payHistory_slotNumber(String number) {
+    return 'ସ୍ଲଟ୍ $number';
+  }
+
+  @override
+  String get payHistory_sortAmountHighToLow => 'ପରିମାଣ: ଅଧିକରୁ କମ୍';
+
+  @override
+  String get payHistory_sortAmountLowToHigh => 'ପରିମାଣ: କମରୁ ଅଧିକ';
+
+  @override
+  String get payHistory_sortBy => 'ସଜାନ୍ତୁ';
+
+  @override
+  String get payHistory_sortNewestFirst => 'ନୂତନ ପ୍ରଥମେ';
+
+  @override
+  String get payHistory_sortOldestFirst => 'ପୁରାତନ ପ୍ରଥମେ';
+
+  @override
+  String get payHistory_sortPillHighLow => 'ଅଧିକ–କମ୍';
+
+  @override
+  String get payHistory_sortPillLowHigh => 'କମ୍–ଅଧିକ';
+
+  @override
+  String get payHistory_sortPillNewest => 'ନୂତନ';
+
+  @override
+  String get payHistory_sortPillOldest => 'ପୁରାତନ';
+
+  @override
+  String get payHistory_statusAll => 'ସମସ୍ତ';
+
+  @override
+  String get payHistory_statusFailed => 'ବିଫଳ';
+
+  @override
+  String get payHistory_statusPaid => 'ଦେୟ ହୋଇଛି';
+
+  @override
+  String get payHistory_statusPending => 'ବକେୟା';
+
+  @override
+  String get payHistory_statusRefunded => 'ଫେରସ୍ତ ହୋଇଛି';
+
+  @override
+  String get payHistory_title => 'ପେମେଣ୍ଟ ଇତିହାସ';
+
+  @override
+  String get payHistory_to => 'ପର୍ଯ୍ୟନ୍ତ';
+
+  @override
+  String get payHistory_typeIndividual => 'ବ୍ୟକ୍ତିଗତ';
+
+  @override
+  String get payHistory_usesCurrentFilter =>
+      'ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ଫିଲ୍ଟର୍ ବ୍ୟବହାର କରେ';
+
+  @override
+  String get payHistory_weekdayFri => 'ଶୁ';
+
+  @override
+  String get payHistory_weekdayMon => 'ସୋ';
+
+  @override
+  String get payHistory_weekdaySat => 'ଶ';
+
+  @override
+  String get payHistory_weekdaySun => 'ର';
+
+  @override
+  String get payHistory_weekdayThu => 'ଗୁ';
+
+  @override
+  String get payHistory_weekdayTue => 'ମ';
+
+  @override
+  String get payHistory_weekdayWed => 'ବୁ';
+
+  @override
+  String get storage_title => 'ଡାଟା ଓ ଷ୍ଟୋରେଜ୍';
+
+  @override
+  String get storage_sectionCalls => 'କଲ୍';
+
+  @override
+  String get storage_useLessDataForCalls => 'କଲ୍ ପାଇଁ କମ୍ ଡାଟା ବ୍ୟବହାର କରନ୍ତୁ';
+
+  @override
+  String get storage_useLessDataOnSubtitle =>
+      'ଅନ୍ (ଡିଫଲ୍ଟ) — ଧୀର ଇଣ୍ଟରନେଟ୍ ପାଇଁ ଅପ୍ଟିମାଇଜ୍ ହୋଇଛି';
+
+  @override
+  String get storage_useLessDataOffSubtitle =>
+      'ଅଫ୍ — HD ଅଡିଓ ଓ ଭିଡିଓ (ଅଧିକ ମୋବାଇଲ୍ ଡାଟା ବ୍ୟବହାର କରେ)';
+
+  @override
+  String get storage_sectionMediaUploadQuality => 'ମିଡିଆ ଅପଲୋଡ୍ ଗୁଣବତ୍ତା';
+
+  @override
+  String get storage_photoUploadQuality => 'ଫଟୋ ଅପଲୋଡ୍ ଗୁଣବତ୍ତା';
+
+  @override
+  String get storage_videoUploadQuality => 'ଭିଡିଓ ଅପଲୋଡ୍ ଗୁଣବତ୍ତା';
+
+  @override
+  String get storage_sectionAutoDownloadMobile =>
+      'ମିଡିଆ ଅଟୋ-ଡାଉନଲୋଡ୍ (ମୋବାଇଲ୍ ଡାଟା ବ୍ୟବହାର କଲାବେଳେ)';
+
+  @override
+  String get storage_photosOnMobileData => 'ମୋବାଇଲ୍ ଡାଟାରେ ଫଟୋ';
+
+  @override
+  String get storage_videosOnMobileData => 'ମୋବାଇଲ୍ ଡାଟାରେ ଭିଡିଓ';
+
+  @override
+  String get storage_documentsOnMobileData => 'ମୋବାଇଲ୍ ଡାଟାରେ ଡକ୍ୟୁମେଣ୍ଟ';
+
+  @override
+  String get storage_autoDownloadEnabled => 'ଅଟୋ-ଡାଉନଲୋଡ୍ ସକ୍ଷମ ଅଛି';
+
+  @override
+  String get storage_autoDownloadOffSubtitle =>
+      'ଅଫ୍ (ଡିଫଲ୍ଟ) — ଡାଉନଲୋଡ୍ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get storage_sectionAutoDownloadWifi =>
+      'ମିଡିଆ ଅଟୋ-ଡାଉନଲୋଡ୍ (Wi-Fi ସହିତ ସଂଯୁକ୍ତ ଥିବାବେଳେ)';
+
+  @override
+  String get storage_photosOnWifi => 'Wi-Fi ରେ ଫଟୋ';
+
+  @override
+  String get storage_videosOnWifi => 'Wi-Fi ରେ ଭିଡିଓ';
+
+  @override
+  String get storage_autoDownloadEnabledWifi =>
+      'Wi-Fi ରେ ଅଟୋ-ଡାଉନଲୋଡ୍ ସକ୍ଷମ ଅଛି';
+
+  @override
+  String get storage_sectionLocationSync => 'ଲୋକେସନ୍ ଓ ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ସିଙ୍କ୍';
+
+  @override
+  String get storage_liveLocationSyncFrequency =>
+      'ଲାଇଭ୍ ଲୋକେସନ୍ ସିଙ୍କ୍ ଆବୃତ୍ତି';
+
+  @override
+  String get storage_backgroundPreloading => 'ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ପ୍ରିଲୋଡିଂ';
+
+  @override
+  String get storage_backgroundPreloadingOnSubtitle =>
+      'ବ୍ୟାକଗ୍ରାଉଣ୍ଡରେ କଣ୍ଟାକ୍ଟ ଓ ଫିଡ୍ ପ୍ରିଲୋଡ୍ କରେ';
+
+  @override
+  String get storage_backgroundPreloadingOffSubtitle =>
+      'ଅଫ୍ (ଡିଫଲ୍ଟ) — ଡାଟା ଓ ବ୍ୟାଟେରୀ ସଞ୍ଚୟ କରେ';
+
+  @override
+  String get storage_restoredDefaultsToast =>
+      'କମ୍ / ଡାଟା ସେଭର୍ ଡିଫଲ୍ଟକୁ ପୁନଃସ୍ଥାପିତ ହୋଇଛି';
+
+  @override
+  String get storage_resetToDefaults =>
+      'କମ୍ / ଡାଟା ସେଭର୍ ଡିଫଲ୍ଟକୁ ରିସେଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get storage_qualityLow =>
+      'ଡାଟା ସେଭର୍ (କମ୍ — ଧୀର ଇଣ୍ଟରନେଟ୍ ପାଇଁ ସୁପାରିଶ)';
+
+  @override
+  String get storage_qualityStandard => 'ମାନକ (ସନ୍ତୁଳିତ)';
+
+  @override
+  String get storage_qualityHigh =>
+      'ଉତ୍ତମ ଗୁଣବତ୍ତା (ଅଧିକ ମୋବାଇଲ୍ ଡାଟା ବ୍ୟବହାର କରେ)';
+
+  @override
+  String get storage_locationSuperSaver => 'ସୁପର୍ ସେଭର୍ (ପ୍ରତି 1ମି / 100ମି)';
+
+  @override
+  String get storage_locationLow =>
+      'ଡାଟା ଓ ବ୍ୟାଟେରୀ ସେଭର୍ (କମ୍ — ପ୍ରତି 30ସେ / 50ମି)';
+
+  @override
+  String get storage_locationBalanced => 'ସନ୍ତୁଳିତ (ପ୍ରତି 15ସେ / 25ମି)';
+
+  @override
+  String get storage_locationHigh => 'ରିଅଲ୍-ଟାଇମ୍ (ଅଧିକ — ପ୍ରତି 5ସେ / 10ମି)';
+
+  @override
+  String get chat_unableToPlayVideo => 'ଭିଡିଓ ଚଲାଇବାରେ ଅସମର୍ଥ';
+
+  @override
+  String get chat_opening => 'ଖୋଲୁଛି...';
+
+  @override
+  String get chat_openInExternalPlayer => 'ବାହ୍ୟ ପ୍ଲେୟାରରେ ଖୋଲନ୍ତୁ';
+
+  @override
+  String get chat_optimizingVideo => 'ଭିଡିଓ ଅପ୍ଟିମାଇଜ୍ ହେଉଛି...';
+
+  @override
+  String get chat_editPhoto => 'ଫଟୋ ସମ୍ପାଦନ କରନ୍ତୁ';
+
+  @override
+  String get chat_typeSomethingHint => 'କିଛି ଟାଇପ୍ କରନ୍ତୁ...';
+
+  @override
+  String chat_maxMediaLimit(int count) {
+    return '$count ରୁ ଅଧିକ ମିଡିଆ ଆଇଟମ୍ ସେୟାର୍ କରିହେବ ନାହିଁ';
+  }
+
+  @override
+  String chat_sendingTo(String name) {
+    return '$name ଙ୍କୁ ପଠାଯାଉଛି';
+  }
+
+  @override
+  String get chat_tapToRetry => 'ପୁଣି ଚେଷ୍ଟା କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String chat_uploadingProgress(int current, int total, int percent) {
+    return '$total ରୁ $current ଅପଲୋଡ୍ ହେଉଛି • $percent%';
+  }
+
+  @override
+  String get chat_translationLanguageTitle => 'ଚାଟ୍ ଅନୁବାଦ ଭାଷା';
+
+  @override
+  String get chat_translationLanguageSubtitle =>
+      'ଏହି ଭାଷାରେ ଅନୁବାଦ କରିବାକୁ ଯେକୌଣସି ମେସେଜ୍ କୁ ବାମକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ';
+
+  @override
+  String get chat_searchLanguageHint => 'ଭାଷା ଖୋଜନ୍ତୁ';
+
+  @override
+  String get chat_noLanguageFound => 'କୌଣସି ଭାଷା ମିଳିଲା ନାହିଁ';
+
+  @override
+  String chat_languageDefaultToHindi(String language) {
+    return '$language (ଡିଫଲ୍ଟ → ହିନ୍ଦୀ)';
+  }
+
+  @override
+  String get chat_tapToDownload => 'ଡାଉନଲୋଡ୍ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get chat_disappearingMessages => 'ଅଦୃଶ୍ୟ ମେସେଜ୍';
+
+  @override
+  String get chat_disappearingMessagesDesc =>
+      'ଅଧିକ ଗୋପନୀୟତା ଏବଂ ଷ୍ଟୋରେଜ୍ ପାଇଁ, ବାଛିଥିବା ଅବଧି ପରେ ସମସ୍ତ ନୂତନ ମେସେଜ୍ ଏହି ଚାଟ୍ ରୁ ଅଦୃଶ୍ୟ ହୋଇଯିବ।';
+
+  @override
+  String get chat_messageTimer => 'ମେସେଜ୍ ଟାଇମର୍';
+
+  @override
+  String get chat_disappearingOff => 'ଅଦୃଶ୍ୟ ମେସେଜ୍ ବନ୍ଦ କରାଯାଇଛି';
+
+  @override
+  String chat_disappearingSetTo(String duration) {
+    return 'ଅଦୃଶ୍ୟ ମେସେଜ୍ $duration କୁ ସେଟ୍ ହୋଇଛି';
+  }
+
+  @override
+  String chat_disappearingBanner(String duration) {
+    return 'ଅଦୃଶ୍ୟ ମେସେଜ୍ ଅନ୍ · ନୂତନ ମେସେଜ୍ $duration ପରେ ଅଦୃଶ୍ୟ ହେବ। ବଦଳାଇବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।';
+  }
+
+  @override
+  String get chat_tapToDownloadVideo => 'ଭିଡିଓ ଡାଉନଲୋଡ୍ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get call_maxParticipantsToast =>
+      'ଏକ କଲ୍ ରେ ସର୍ବାଧିକ 32 ଜଣ ଅଂଶଗ୍ରହଣକାରୀ ସମର୍ଥିତ';
+
+  @override
+  String get call_selectAtLeastOne => 'ଅତି କମରେ ଜଣେ ବ୍ୟକ୍ତିଙ୍କୁ ବାଛନ୍ତୁ';
+
+  @override
+  String get call_newGroupCall => 'ନୂତନ ଗ୍ରୁପ୍ କଲ୍';
+
+  @override
+  String get call_selectUpTo31 =>
+      '31 ଜଣ କଣ୍ଟାକ୍ଟ କିମ୍ବା ଗ୍ରୁପ୍ ସଦସ୍ୟ ପର୍ଯ୍ୟନ୍ତ ବାଛନ୍ତୁ';
+
+  @override
+  String call_selectedCountLower(int count) {
+    return '$count ବଛାଯାଇଛି';
+  }
+
+  @override
+  String get call_searchContactsOrGroupMembers =>
+      'କଣ୍ଟାକ୍ଟ କିମ୍ବା ଗ୍ରୁପ୍ ସଦସ୍ୟ ଖୋଜନ୍ତୁ';
+
+  @override
+  String get call_noContactsOrGroupMembers =>
+      'କୌଣସି କଣ୍ଟାକ୍ଟ କିମ୍ବା ଗ୍ରୁପ୍ ସଦସ୍ୟ ଉପଲବ୍ଧ ନାହାନ୍ତି';
+
+  @override
+  String get call_voiceCall => 'ଭଏସ୍ କଲ୍';
+
+  @override
+  String call_groupSyncDefaultTitle(String groupName) {
+    return '$groupName ସିଙ୍କ୍';
+  }
+
+  @override
+  String get call_selectParticipants => 'ଅଂଶଗ୍ରହଣକାରୀ ବାଛନ୍ତୁ';
+
+  @override
+  String get call_scheduledCall => 'ନିର୍ଦ୍ଧାରିତ କଲ୍';
+
+  @override
+  String get call_noLinkOrParticipants =>
+      'ଏହି କଲ୍ ପାଇଁ କୌଣସି କଲ୍ ଲିଙ୍କ୍ କିମ୍ବା ଅଂଶଗ୍ରହଣକାରୀ ସେଟ୍ ହୋଇନାହିଁ';
+
+  @override
+  String get call_enterCallTitle => 'ଦୟାକରି କଲ୍ ଶୀର୍ଷକ ଦିଅନ୍ତୁ';
+
+  @override
+  String get call_callScheduled => 'କଲ୍ ନିର୍ଦ୍ଧାରିତ ହୋଇଛି';
+
+  @override
+  String get call_couldNotScheduleCall => 'କଲ୍ ନିର୍ଦ୍ଧାରିତ ହୋଇପାରିଲା ନାହିଁ';
+
+  @override
+  String get call_scheduleCall => 'କଲ୍ ନିର୍ଦ୍ଧାରିତ କରନ୍ତୁ';
+
+  @override
+  String get call_scheduleCallSubtitle =>
+      'ରିମାଇଣ୍ଡର୍ ସହିତ ଆଗାମୀ ଗ୍ରୁପ୍ କଲ୍ ଯୋଜନା କରନ୍ତୁ';
+
+  @override
+  String get call_callTitleHint => 'କଲ୍ ଶୀର୍ଷକ (ଉଦା., ଦୈନିକ ଷ୍ଟାଣ୍ଡଅପ୍)';
+
+  @override
+  String get call_inviteParticipantsOptional =>
+      'ଅଂଶଗ୍ରହଣକାରୀଙ୍କୁ ନିମନ୍ତ୍ରଣ କରନ୍ତୁ (ବୈକଳ୍ପିକ · କିମ୍ବା ଲିଙ୍କ୍ ସେୟାର୍ କରନ୍ତୁ)';
+
+  @override
+  String call_participantsInvitedCount(int count) {
+    return '$count ଜଣ ଅଂଶଗ୍ରହଣକାରୀ ନିମନ୍ତ୍ରିତ';
+  }
+
+  @override
+  String get call_voice => 'ଭଏସ୍';
+
+  @override
+  String get call_upcomingScheduledCalls => 'ଆଗାମୀ ନିର୍ଦ୍ଧାରିତ କଲ୍';
+
+  @override
+  String get call_noUpcomingScheduledCalls =>
+      'କୌଣସି ଆଗାମୀ ନିର୍ଦ୍ଧାରିତ କଲ୍ ନାହିଁ';
+
+  @override
+  String get call_start => 'ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get call_scheduledCalls => 'ନିର୍ଦ୍ଧାରିତ କଲ୍';
+
+  @override
+  String get call_incomingCall => 'ଆସୁଥିବା କଲ୍';
+
+  @override
+  String get call_resume => 'ପୁନଃଆରମ୍ଭ';
+
+  @override
+  String get call_hold => 'ହୋଲ୍ଡ';
+
+  @override
+  String get call_shareScreenAfterAnswer =>
+      'କଲ୍ ଉଠାଇବା ପରେ ଆପଣ ସ୍କ୍ରିନ୍ ସେୟାର୍ କରିପାରିବେ।';
+
+  @override
+  String get call_switchToVideoAfterAnswer =>
+      'କଲ୍ ଉଠାଇବା ପରେ ଆପଣ ଭିଡିଓକୁ ଯାଇପାରିବେ।';
+
+  @override
+  String get att_activating => 'ସକ୍ରିୟ ହେଉଛି...';
+
+  @override
+  String att_activeDays(int days) {
+    return 'ସକ୍ରିୟ ($daysଦି)';
+  }
+
+  @override
+  String get att_addSeat => 'ସିଟ୍ ଯୋଡ଼ନ୍ତୁ';
+
+  @override
+  String get att_assignAttendanceMembers => 'ଉପସ୍ଥାନ ସଦସ୍ୟ ନିଯୁକ୍ତ କରନ୍ତୁ';
+
+  @override
+  String get att_assignManageMembers => 'ସଦସ୍ୟ ନିଯୁକ୍ତ / ପରିଚାଳନା କରନ୍ତୁ';
+
+  @override
+  String get att_assignToAnyGroupMembersAfterPayment =>
+      'ପେମେଣ୍ଟ ପରେ ଯେକୌଣସି ଗ୍ରୁପ୍ ସଦସ୍ୟଙ୍କୁ ନିଯୁକ୍ତ କରନ୍ତୁ';
+
+  @override
+  String get att_assigned => 'ନିଯୁକ୍ତ';
+
+  @override
+  String att_assignedBy(String name) {
+    return '$name ନିଯୁକ୍ତ କରିଛନ୍ତି';
+  }
+
+  @override
+  String get att_assignedCanMark => 'ନିଯୁକ୍ତ · ଉପସ୍ଥାନ ଚିହ୍ନଟ କରିପାରିବେ';
+
+  @override
+  String att_assignedCount(int count) {
+    return 'ନିଯୁକ୍ତ ($count)';
+  }
+
+  @override
+  String get att_assignedToMe => 'ମୋତେ ନିଯୁକ୍ତ';
+
+  @override
+  String get att_attendancePlanAndTrial => 'ଉପସ୍ଥାନ ପ୍ଲାନ୍ ଓ ଟ୍ରାଏଲ୍';
+
+  @override
+  String get att_attendancePlans => 'ଉପସ୍ଥାନ ପ୍ଲାନ୍';
+
+  @override
+  String get att_attendancePlusSafeZone => 'ଉପସ୍ଥାନ + ସୁରକ୍ଷିତ ଜୋନ୍';
+
+  @override
+  String get att_attendanceSafeZoneBundle => 'ଉପସ୍ଥାନ + ସୁରକ୍ଷିତ ଜୋନ୍ ବଣ୍ଡଲ୍';
+
+  @override
+  String get att_attendanceSafeZoneBundleDesc =>
+      'GPS ସୁରକ୍ଷିତ ଜୋନ୍ ଜିଓଫେନ୍ସିଂ ଅନ୍ତର୍ଭୁକ୍ତ କରେ ଯାହାଫଳରେ ସଦସ୍ୟମାନେ କେବଳ ଅନୁମୋଦିତ ଜୋନ୍ ଭିତରେ ଉପସ୍ଥାନ ଦେଇପାରିବେ।';
+
+  @override
+  String get att_attendanceWithoutSafeZone => 'ସୁରକ୍ଷିତ ଜୋନ୍ ବିନା ଉପସ୍ଥାନ';
+
+  @override
+  String get att_attendanceWithoutSafeZoneDesc =>
+      'ଯେଉଁ ଟିମ୍ କେବଳ ଯେକୌଣସି ସ୍ଥାନରୁ ଦୈନିକ ଉପସ୍ଥାନ ଟ୍ରାକିଂ ଚାହାଁନ୍ତି ସେମାନଙ୍କ ପାଇଁ ସର୍ବୋତ୍ତମ।';
+
+  @override
+  String get att_basePlans => 'ମୂଳ ପ୍ଲାନ୍';
+
+  @override
+  String get att_buyPlanFirstToAssign =>
+      'ସିଟ୍ ନିଯୁକ୍ତ କରିବାକୁ ପ୍ରଥମେ ଏକ ପ୍ଲାନ୍ କିଣନ୍ତୁ';
+
+  @override
+  String get att_buySeats => 'ସିଟ୍ କିଣନ୍ତୁ';
+
+  @override
+  String get att_buySeatsToAddTeam => 'ଆପଣଙ୍କ ଟିମ୍ ଯୋଡ଼ିବାକୁ ସିଟ୍ କିଣନ୍ତୁ';
+
+  @override
+  String get att_buySeatsToStart => 'ଆରମ୍ଭ କରିବାକୁ ସିଟ୍ କିଣନ୍ତୁ';
+
+  @override
+  String get att_chooseSafeZoneGeofencing =>
+      'ସୁରକ୍ଷିତ ଜୋନ୍ ଜିଓଫେନ୍ସିଂ ଅନ୍ତର୍ଭୁକ୍ତ କରିବେ କି ନାହିଁ ବାଛନ୍ତୁ';
+
+  @override
+  String get att_daysUnit => 'ଦିନ';
+
+  @override
+  String get att_eachSeatLetsOnePerson =>
+      'ପ୍ରତ୍ୟେକ ସିଟ୍ ଆପଣଙ୍କ ଗୋଷ୍ଠୀର ଜଣେ ବ୍ୟକ୍ତିଙ୍କୁ ଉପସ୍ଥାନ ଦେବାକୁ ଅନୁମତି ଦିଏ।';
+
+  @override
+  String att_endedDate(String date) {
+    return '$date ରେ ଶେଷ ହୋଇଛି';
+  }
+
+  @override
+  String att_endsDate(String date) {
+    return '$date ରେ ଶେଷ ହେବ';
+  }
+
+  @override
+  String get att_expired => 'ମିଆଦ ଶେଷ';
+
+  @override
+  String att_expiredOnDate(String date) {
+    return '$date ରେ ମିଆଦ ଶେଷ ହୋଇଛି';
+  }
+
+  @override
+  String att_expiringDays(int days) {
+    return 'ମିଆଦ ଶେଷ ହେଉଛି ($daysଦି)';
+  }
+
+  @override
+  String get att_expiringSoon => 'ଶୀଘ୍ର ମିଆଦ ଶେଷ ହେବ';
+
+  @override
+  String get att_featureCompulsorySafeZone =>
+      'ବାଧ୍ୟତାମୂଳକ ସୁରକ୍ଷିତ ଜୋନ୍ ଜିଓଫେନ୍ସ୍ କଟକଣା';
+
+  @override
+  String get att_featureCreateAsAdmin => 'ଆଡମିନ୍ ଭାବେ ଉପସ୍ଥାନ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String get att_featureDailyCheckInOut => 'ଦୈନିକ ଚେକ୍-ଇନ୍ ଓ ଚେକ୍-ଆଉଟ୍ ଟ୍ରାକିଂ';
+
+  @override
+  String get att_featureDailyMonthlyReports => 'ଦୈନିକ ଓ ମାସିକ ରିପୋର୍ଟ';
+
+  @override
+  String get att_featureEverythingInBase => 'ମୂଳ ଉପସ୍ଥାନ ପ୍ଲାନର ସମସ୍ତ ସୁବିଧା';
+
+  @override
+  String get att_featureMembersCheckInOut => 'ସଦସ୍ୟମାନେ ଚେକ୍ ଇନ୍ ଓ ଆଉଟ୍ କରନ୍ତି';
+
+  @override
+  String get att_featureNoSafeZoneRestriction =>
+      'କୌଣସି GPS ସୁରକ୍ଷିତ ଜୋନ୍ ବ୍ୟାସାର୍ଦ୍ଧ କଟକଣା ନାହିଁ';
+
+  @override
+  String get att_featureRealtimeBoundary => 'ରିଅଲ୍-ଟାଇମ୍ ଲୋକେସନ୍ ସୀମା ଯାଞ୍ଚ';
+
+  @override
+  String get att_featureSheetsReports => 'ଉପସ୍ଥାନ ସିଟ୍ ଓ ରପ୍ତାନିଯୋଗ୍ୟ ରିପୋର୍ଟ';
+
+  @override
+  String att_firstMonthAtPrice(String price) {
+    return '1ମ ମାସ @ $price';
+  }
+
+  @override
+  String att_groupSeatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ଗ୍ରୁପ୍ ସିଟ୍',
+      one: '1 ଗ୍ରୁପ୍ ସିଟ୍',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_howMany => 'କେତେ?';
+
+  @override
+  String get att_included => 'ଅନ୍ତର୍ଭୁକ୍ତ';
+
+  @override
+  String get att_manageSeatsAndSubscription => 'ସିଟ୍ ଓ ସଦସ୍ୟତା ପରିଚାଳନା କରନ୍ତୁ';
+
+  @override
+  String get att_manageTeamSeats => 'ଟିମ୍ ସିଟ୍ ପରିଚାଳନା କରନ୍ତୁ';
+
+  @override
+  String get att_memberSeatsTitle => 'ସଦସ୍ୟ ସିଟ୍';
+
+  @override
+  String get att_membersFromAllGroupsAppear =>
+      'ଆପଣଙ୍କ ସମସ୍ତ ଗୋଷ୍ଠୀର ସଦସ୍ୟ ଏଠାରେ ଦେଖାଯିବେ।';
+
+  @override
+  String att_monthsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ମାସ',
+      one: '1 ମାସ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_myPlans => 'ମୋ ପ୍ଲାନ୍';
+
+  @override
+  String att_myPlansCount(int count) {
+    return 'ମୋ ପ୍ଲାନ୍ ($count)';
+  }
+
+  @override
+  String get att_myPurchasedSubscriptions => 'ମୋର କିଣାଯାଇଥିବା ସଦସ୍ୟତା';
+
+  @override
+  String get att_needMoreSeats => 'ଅଧିକ ସିଟ୍ ଦରକାର କି?';
+
+  @override
+  String get att_noActivePlans => 'କୌଣସି ସକ୍ରିୟ ପ୍ଲାନ୍ ନାହିଁ';
+
+  @override
+  String get att_noAssignedSeats => 'କୌଣସି ନିଯୁକ୍ତ ସିଟ୍ ନାହିଁ';
+
+  @override
+  String get att_noCoGroupMembersFound => 'କୌଣସି ସହ-ଗୋଷ୍ଠୀ ସଦସ୍ୟ ମିଳିଲେ ନାହିଁ।';
+
+  @override
+  String get att_noMembersAvailable => 'କୌଣସି ସଦସ୍ୟ ଉପଲବ୍ଧ ନାହାନ୍ତି';
+
+  @override
+  String get att_noPlansAssignedToYou =>
+      'ଆପଣଙ୍କୁ କୌଣସି ପ୍ଲାନ୍ ନିଯୁକ୍ତ ହୋଇନାହିଁ';
+
+  @override
+  String get att_noPlansAssignedToYouDesc =>
+      'ଯେତେବେଳେ ଜଣେ ଗ୍ରୁପ୍ ଆଡମିନ୍ ଆପଣଙ୍କୁ ଉପସ୍ଥାନ ସିଟ୍ ନିଯୁକ୍ତ କରିବେ, ଏହା ଆପଣଙ୍କ ବୈଧତା ଓ ଗ୍ରୁପ୍ ବିବରଣୀ ସହିତ ଏଠାରେ ଦେଖାଯିବ।';
+
+  @override
+  String att_noPlansConfiguredForCurrency(String currency) {
+    return '$currency ପାଇଁ କୌଣସି ଉପସ୍ଥାନ ପ୍ଲାନ୍ ସେଟ୍ ହୋଇନାହିଁ।';
+  }
+
+  @override
+  String get att_noPurchasedSubscriptions => 'କୌଣସି କିଣାଯାଇଥିବା ସଦସ୍ୟତା ନାହିଁ';
+
+  @override
+  String get att_noPurchasedSubscriptionsDesc =>
+      'ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ ଉପସ୍ଥାନ ପ୍ଲାନ୍ କିଣିନାହାଁନ୍ତି। ଆପଣଙ୍କ ଟିମ୍ ପାଇଁ ପ୍ଲାନ୍ ବାଛିବାକୁ ତଳେ ଥିବା \"ପ୍ୟାକେଜ୍ ଦେଖନ୍ତୁ ଓ ଅପଗ୍ରେଡ୍ କରନ୍ତୁ\" ରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।';
+
+  @override
+  String get att_notAssignedNoAccess => 'ନିଯୁକ୍ତ ନୁହେଁ · ଉପସ୍ଥାନ ଅନୁମତି ନାହିଁ';
+
+  @override
+  String get att_numberOfMemberSeats => 'ସଦସ୍ୟ ସିଟ୍ ସଂଖ୍ୟା';
+
+  @override
+  String get att_onlyAssignedCanMark =>
+      'କେବଳ ନିଯୁକ୍ତ ସଦସ୍ୟମାନେ ଉପସ୍ଥାନ ଦେଇପାରିବେ';
+
+  @override
+  String get att_overview => 'ସମୀକ୍ଷା';
+
+  @override
+  String att_paidExpiredBody(String planName) {
+    return 'ଆପଣଙ୍କ $planName ର ମିଆଦ ଶେଷ ହୋଇଛି। ଉପସ୍ଥାନ ସୃଷ୍ଟି ଓ ସଦସ୍ୟ ସିଟ୍ ପୁନଃସ୍ଥାପିତ କରିବାକୁ ଏବେ ନବୀକରଣ କରନ୍ତୁ।';
+  }
+
+  @override
+  String get att_perMemberSlash => '/ ସଦସ୍ୟ';
+
+  @override
+  String att_planActive(String planName) {
+    return '$planName ସକ୍ରିୟ';
+  }
+
+  @override
+  String att_planExpired(String planName) {
+    return '$planName ମିଆଦ ଶେଷ';
+  }
+
+  @override
+  String att_planExpiringSoon(String planName) {
+    return '$planName ଶୀଘ୍ର ଶେଷ ହେବ';
+  }
+
+  @override
+  String att_planPricePerMemberSemantics(String planName, String price) {
+    return '$planName ପ୍ରତି ସଦସ୍ୟ $price';
+  }
+
+  @override
+  String get att_plansAssignedToMe => 'ମୋତେ ନିଯୁକ୍ତ ପ୍ଲାନ୍';
+
+  @override
+  String get att_removeSeat => 'ସିଟ୍ ହଟାନ୍ତୁ';
+
+  @override
+  String get att_renewPlan => 'ପ୍ଲାନ୍ ନବୀକରଣ କରନ୍ତୁ';
+
+  @override
+  String get att_revoked => 'ପ୍ରତ୍ୟାହୃତ';
+
+  @override
+  String get att_safeZone => 'ସୁରକ୍ଷିତ ଜୋନ୍';
+
+  @override
+  String get att_safeZoneIncludedLabel => 'ସୁରକ୍ଷିତ ଜୋନ୍ ଅନ୍ତର୍ଭୁକ୍ତ';
+
+  @override
+  String get att_safeZoneIncludedPricePerMember =>
+      'ସୁରକ୍ଷିତ ଜୋନ୍ ଜିଓଫେନ୍ସ୍ ଅନ୍ତର୍ଭୁକ୍ତ · ପ୍ରତି ସଦସ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String att_saveMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ସଦସ୍ୟଙ୍କୁ ସେଭ୍ କରନ୍ତୁ',
+      one: '1 ସଦସ୍ୟଙ୍କୁ ସେଭ୍ କରନ୍ତୁ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_saveZeroRevokeAll =>
+      'ସେଭ୍ କରନ୍ତୁ (0 ସଦସ୍ୟ • ସବୁ ପ୍ରତ୍ୟାହାର କରନ୍ତୁ)';
+
+  @override
+  String get att_seatUsage => 'ସିଟ୍ ବ୍ୟବହାର';
+
+  @override
+  String att_seatsAssignedFree(int used, int free) {
+    return '$used ନିଯୁକ୍ତ · $free ଖାଲି';
+  }
+
+  @override
+  String att_seatsAssignedSummary(int used, int total) {
+    return 'ସିଟ୍: $used / $total ନିଯୁକ୍ତ';
+  }
+
+  @override
+  String att_seatsRange(int min, String max) {
+    return '$min–$max ସିଟ୍';
+  }
+
+  @override
+  String att_seatsUsedTotal(int used, int total) {
+    return '$used / $total ସିଟ୍';
+  }
+
+  @override
+  String get att_selectAttendancePlan => 'ଉପସ୍ଥାନ ପ୍ଲାନ୍ ବାଛନ୍ତୁ';
+
+  @override
+  String att_selectPlanSemantics(String name, String price) {
+    return '$name $price ବାଛନ୍ତୁ';
+  }
+
+  @override
+  String get att_selected => 'ବଛାଯାଇଛି';
+
+  @override
+  String get att_sevenDayFreeTrial => '7-ଦିନ ମାଗଣା ଟ୍ରାଏଲ୍';
+
+  @override
+  String get att_sevenDayFreeTrialActive => '7-ଦିନ ମାଗଣା ଟ୍ରାଏଲ୍ ସକ୍ରିୟ';
+
+  @override
+  String get att_sevenDayFreeTrialExpired => '7-ଦିନ ମାଗଣା ଟ୍ରାଏଲ୍ ମିଆଦ ଶେଷ';
+
+  @override
+  String get att_startAtNine => '₹9 ରେ ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String att_startFirstMonthAtPrice(String price) {
+    return '1ମ ମାସ @ $price ଆରମ୍ଭ କରନ୍ତୁ';
+  }
+
+  @override
+  String get att_startSevenDayFreeTrial => '7-ଦିନ ମାଗଣା ଟ୍ରାଏଲ୍ ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String att_starterOfferBody(String price) {
+    return 'ମାତ୍ର $price ରେ 1 ମାସ (1 ସିଟ୍) ପାଇଁ ଉପସ୍ଥାନ ଆରମ୍ଭ କରନ୍ତୁ। ଏହାପରେ ସାଧାରଣ ମୂଲ୍ୟରେ ମାସିକ ଅଟୋ-ନବୀକରଣ ହେବ।';
+  }
+
+  @override
+  String get att_startsOnlyWhenYouSubscribe => 'ଆପଣ ସଦସ୍ୟତା ନେଲେ ହିଁ ଆରମ୍ଭ ହେବ';
+
+  @override
+  String get att_subscribe => 'ସଦସ୍ୟତା ନିଅନ୍ତୁ';
+
+  @override
+  String att_subscriptionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ସଦସ୍ୟତା',
+      one: '1 ସଦସ୍ୟତା',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_thenRenewsMonthlyAt(String price) {
+    return 'ତାପରେ ମାସିକ $price ରେ ନବୀକରଣ ହେବ';
+  }
+
+  @override
+  String get att_trialActive => 'ଟ୍ରାଏଲ୍ ସକ୍ରିୟ';
+
+  @override
+  String get att_trialActiveBody =>
+      'ଆପଣଙ୍କ 7-ଦିନ ଟ୍ରାଏଲ୍ ସମୟରେ ଆପଣ ଆଡମିନ୍ ଭାବେ ଉପସ୍ଥାନ ତିଆରି ଓ ସଦସ୍ୟ ଭାବେ ଉପସ୍ଥାନ ଦେଇପାରିବେ। ଆପଣଙ୍କ ଟିମ୍ ପାଇଁ ଯେକୌଣସି ସମୟରେ ଅପଗ୍ରେଡ୍ କରନ୍ତୁ।';
+
+  @override
+  String att_trialDays(int days) {
+    return 'ଟ୍ରାଏଲ୍ ($daysଦି)';
+  }
+
+  @override
+  String get att_trialEndedBody =>
+      'ଆପଣଙ୍କ 7-ଦିନ ଟ୍ରାଏଲ୍ ଶେଷ ହୋଇଛି। ସଦସ୍ୟ-ଆଧାରିତ ପ୍ଲାନ୍ କିଣନ୍ତୁ କିମ୍ବା ଆପଣଙ୍କୁ ସିଟ୍ ନିଯୁକ୍ତ କରିବାକୁ ଗ୍ରୁପ୍ ଆଡମିନ୍ ଙ୍କୁ କୁହନ୍ତୁ।';
+
+  @override
+  String att_trialEndedWithAssignedSeat(String groupName, int days) {
+    return 'ଆପଣଙ୍କ 7-ଦିନ ଟ୍ରାଏଲ୍ ଶେଷ ହୋଇଛି, କିନ୍ତୁ $groupName ରେ ଆପଣଙ୍କର ଏକ ସକ୍ରିୟ ନିଯୁକ୍ତ ସିଟ୍ ଅଛି ($daysଦି ବାକି)।';
+  }
+
+  @override
+  String get att_trialNotStartedBody =>
+      '7 ଦିନ ପାଇଁ ମାଗଣାରେ ଉପସ୍ଥାନ ଚେଷ୍ଟା କରନ୍ତୁ! ଆଡମିନ୍ ଭାବେ ଉପସ୍ଥାନ ତିଆରି ଓ ସଦସ୍ୟ ଭାବେ ଉପସ୍ଥାନ ଦିଅନ୍ତୁ।';
+
+  @override
+  String get att_unlimited => 'ଅସୀମିତ';
+
+  @override
+  String att_validTillDate(String date) {
+    return '$date ପର୍ଯ୍ୟନ୍ତ ବୈଧ';
+  }
+
+  @override
+  String get att_viewPackagesAndUpgrade => 'ପ୍ୟାକେଜ୍ ଦେଖନ୍ତୁ ଓ ଅପଗ୍ରେଡ୍ କରନ୍ତୁ';
+
+  @override
+  String get att_withSafeZone => 'ସୁରକ୍ଷିତ ଜୋନ୍ ସହିତ';
+
+  @override
+  String get att_withoutSafeZonePricePerMember =>
+      'ସୁରକ୍ଷିତ ଜୋନ୍ ବିନା · ପ୍ରତି ସଦସ୍ୟ ମୂଲ୍ୟ';
+
+  @override
+  String get safeRoute_addEndLocation => 'ଶେଷ ଲୋକେସନ୍ ଯୋଡ଼ନ୍ତୁ';
+
+  @override
+  String get safeRoute_alertEvery => 'ପ୍ରତିଥର ଆଲର୍ଟ କରନ୍ତୁ';
+
+  @override
+  String safeRoute_alertIfOffRoute(String deviation) {
+    return 'ଜଣେ ସଦସ୍ୟ ରାସ୍ତାରୁ $deviation ବାହାରକୁ ଗଲେ ଆଲର୍ଟ କରନ୍ତୁ';
+  }
+
+  @override
+  String get safeRoute_changeLocation => 'ଲୋକେସନ୍ ବଦଳାନ୍ତୁ';
+
+  @override
+  String get safeRoute_chooseGroup => 'ଏକ ଗୋଷ୍ଠୀ ବାଛନ୍ତୁ';
+
+  @override
+  String get safeRoute_choosePerson => 'ଜଣେ ବ୍ୟକ୍ତିଙ୍କୁ ବାଛନ୍ତୁ';
+
+  @override
+  String get safeRoute_confirmEndLocation => 'ଶେଷ ଲୋକେସନ୍ ନିଶ୍ଚିତ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_confirmLocation => 'ଲୋକେସନ୍ ନିଶ୍ଚିତ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_confirmStartLocation => 'ଆରମ୍ଭ ଲୋକେସନ୍ ନିଶ୍ଚିତ କରନ୍ତୁ';
+
+  @override
+  String safeRoute_continueMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ସଦସ୍ୟ',
+      one: '1 ସଦସ୍ୟ',
+    );
+    return 'ଆଗକୁ ବଢ଼ନ୍ତୁ · $_temp0';
+  }
+
+  @override
+  String safeRoute_continueWithName(String name) {
+    return 'ଆଗକୁ ବଢ଼ନ୍ତୁ · $name';
+  }
+
+  @override
+  String safeRoute_countSelected(int count) {
+    return '$count ବଛାଯାଇଛି';
+  }
+
+  @override
+  String get safeRoute_createAnother => 'ଆଉ ଗୋଟିଏ ତିଆରି କରନ୍ତୁ';
+
+  @override
+  String safeRoute_createStepOf4(int step) {
+    return 'ସୁରକ୍ଷିତ ରାସ୍ତା ତିଆରି କରନ୍ତୁ · ସୋପାନ $step/4';
+  }
+
+  @override
+  String get safeRoute_creating => 'ତିଆରି ହେଉଛି...';
+
+  @override
+  String get safeRoute_deviation => 'ବିଚ୍ୟୁତି';
+
+  @override
+  String get safeRoute_dropEndHint => 'ଡ୍ରପ୍ / ଶେଷ (ବିଲ୍ଡିଂ, ଚିହ୍ନ, ଅଞ୍ଚଳ...)';
+
+  @override
+  String safeRoute_editStepOf4(int step) {
+    return 'ସୁରକ୍ଷିତ ରାସ୍ତା ସମ୍ପାଦନ କରନ୍ତୁ · ସୋପାନ $step/4';
+  }
+
+  @override
+  String safeRoute_failedToLoadGroups(String error) {
+    return 'ଗୋଷ୍ଠୀଗୁଡ଼ିକ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ: $error';
+  }
+
+  @override
+  String safeRoute_groupNumber(int id) {
+    return 'ଗୋଷ୍ଠୀ #$id';
+  }
+
+  @override
+  String get safeRoute_liveGps => 'ଲାଇଭ୍ GPS';
+
+  @override
+  String get safeRoute_mapStyle => 'ମାନଚିତ୍ର ଶୈଳୀ';
+
+  @override
+  String safeRoute_membersSelectedSummary(int total, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total ସଦସ୍ୟ',
+      one: '1 ସଦସ୍ୟ',
+    );
+    return '$_temp0 · $selected ବଛାଯାଇଛି';
+  }
+
+  @override
+  String safeRoute_membersTapToView(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total ସଦସ୍ୟ',
+      one: '1 ସଦସ୍ୟ',
+    );
+    return '$_temp0 · ଦେଖିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+  }
+
+  @override
+  String safeRoute_minutesShort(int minutes) {
+    return '$minutes ମି';
+  }
+
+  @override
+  String get safeRoute_modeCycleShort => 'ସାଇକେଲ୍';
+
+  @override
+  String get safeRoute_modeDriveShort => 'ଡ୍ରାଇଭ୍';
+
+  @override
+  String get safeRoute_modeWalkShort => 'ଚାଲିବା';
+
+  @override
+  String get safeRoute_moveMapDropEndPin =>
+      'ଶେଷ ପିନ୍ ପକାଇବାକୁ ମାନଚିତ୍ର ଘୁଞ୍ଚାନ୍ତୁ କିମ୍ବା ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_moveMapDropStartPin =>
+      'ଆରମ୍ଭ ପିନ୍ ପକାଇବାକୁ ମାନଚିତ୍ର ଘୁଞ୍ଚାନ୍ତୁ କିମ୍ବା ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_moveMapOrTapEndPin =>
+      'ଶେଷ ପିନ୍ ପକାଇବାକୁ ମାନଚିତ୍ର ଘୁଞ୍ଚାନ୍ତୁ କିମ୍ବା ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_myLocation => 'ମୋ ଲୋକେସନ୍';
+
+  @override
+  String get safeRoute_noMatchingGroups =>
+      'କୌଣସି ମେଳ ଖାଉଥିବା ଗୋଷ୍ଠୀ ମିଳିଲା ନାହିଁ।';
+
+  @override
+  String get safeRoute_noMatchingMembers =>
+      'କୌଣସି ମେଳ ଖାଉଥିବା ସଦସ୍ୟ ମିଳିଲେ ନାହିଁ।';
+
+  @override
+  String get safeRoute_noMembersInGroup =>
+      'ଏହି ଗୋଷ୍ଠୀରେ କୌଣସି ସଦସ୍ୟ ମିଳିଲେ ନାହିଁ।';
+
+  @override
+  String get safeRoute_onePerson => 'ଜଣେ ବ୍ୟକ୍ତି';
+
+  @override
+  String get safeRoute_pickARoute => 'ଏକ ରାସ୍ତା ବାଛନ୍ତୁ';
+
+  @override
+  String get safeRoute_pickupStartHint => 'ପିକଅପ୍ / ଆରମ୍ଭ ଲୋକେସନ୍';
+
+  @override
+  String safeRoute_pinnedAddress(String address) {
+    return 'ପିନ୍ ହୋଇଛି: $address';
+  }
+
+  @override
+  String get safeRoute_privateMode => 'ବ୍ୟକ୍ତିଗତ ମୋଡ୍';
+
+  @override
+  String get safeRoute_refresh => 'ରିଫ୍ରେସ୍';
+
+  @override
+  String get safeRoute_resolvingPinnedLocation =>
+      'ପିନ୍ ହୋଇଥିବା ଲୋକେସନ୍ ଖୋଜାଯାଉଛି...';
+
+  @override
+  String get safeRoute_reviewAndAlerts => 'ସମୀକ୍ଷା ଓ ଆଲର୍ଟ';
+
+  @override
+  String get safeRoute_routeIsLive => 'ରାସ୍ତା ଲାଇଭ୍ ଅଛି';
+
+  @override
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes) {
+    return '$target · $startTime–$endTime · ପ୍ରତି $minutes ମି ରେ ଆଲର୍ଟ';
+  }
+
+  @override
+  String get safeRoute_routeUpdated => 'ରାସ୍ତା ଅପଡେଟ୍ ହୋଇଛି';
+
+  @override
+  String get safeRoute_saveChanges => 'ପରିବର୍ତ୍ତନ ସେଭ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_searchBuildingHint =>
+      'ବିଲ୍ଡିଂ ନାମ, ଆପାର୍ଟମେଣ୍ଟ, ଚିହ୍ନ, ଅଞ୍ଚଳ, ସହର କିମ୍ବା ପିନକୋଡ୍ ଖୋଜନ୍ତୁ';
+
+  @override
+  String get safeRoute_searchGroupOrMemberHint =>
+      'ଗୋଷ୍ଠୀ କିମ୍ବା ସଦସ୍ୟ ଖୋଜନ୍ତୁ...';
+
+  @override
+  String get safeRoute_searchPersonHint =>
+      'ନାମ କିମ୍ବା ଫୋନ୍ ଦ୍ୱାରା ବ୍ୟକ୍ତି ଖୋଜନ୍ତୁ...';
+
+  @override
+  String safeRoute_selectAllCount(int count) {
+    return 'ସବୁ ବାଛନ୍ତୁ ($count)';
+  }
+
+  @override
+  String get safeRoute_selectMembers => 'ସଦସ୍ୟ ବାଛନ୍ତୁ';
+
+  @override
+  String get safeRoute_selectOnMap => 'ମାନଚିତ୍ରରେ ବାଛନ୍ତୁ';
+
+  @override
+  String get safeRoute_selectPerson => 'ଜଣେ ବ୍ୟକ୍ତି ବାଛନ୍ତୁ';
+
+  @override
+  String get safeRoute_selectedPoint => 'ବଛାଯାଇଥିବା ବିନ୍ଦୁ';
+
+  @override
+  String get safeRoute_setTheRoute => 'ରାସ୍ତା ସେଟ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_swapStartEnd => 'ଆରମ୍ଭ ଓ ଶେଷ ବଦଳାନ୍ତୁ';
+
+  @override
+  String get safeRoute_tapMapDropEndPin =>
+      'ଶେଷ ପିନ୍ ପକାଇବାକୁ ମାନଚିତ୍ରରେ ଯେକୌଣସି ସ୍ଥାନରେ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_tapMapDropStartPin =>
+      'ଆରମ୍ଭ ପିନ୍ ପକାଇବାକୁ ମାନଚିତ୍ରରେ ଯେକୌଣସି ସ୍ଥାନରେ ଟ୍ୟାପ୍ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_verifyLocationBeforeSaving =>
+      'ସେଭ୍ କରିବା ପୂର୍ବରୁ ଦୟାକରି ଏହି ଲୋକେସନ୍ ଯାଞ୍ଚ କରନ୍ତୁ';
+
+  @override
+  String get safeRoute_whereShouldItEnd => 'ଏହା କେଉଁଠାରେ ଶେଷ ହେବା ଉଚିତ?';
+
+  @override
+  String get safeRoute_whoIsRouteFor => 'ଏହି ରାସ୍ତା କାହା ପାଇଁ?';
+
+  @override
+  String safeRoute_wholeGroupSelected(int selected) {
+    return 'ସମ୍ପୂର୍ଣ୍ଣ ଗୋଷ୍ଠୀ କିମ୍ବା ସଦସ୍ୟ · $selected ବଛାଯାଇଛି';
+  }
+
+  @override
+  String safeRoute_wholeGroupWithCap(int selected, int cap) {
+    return 'ସମ୍ପୂର୍ଣ୍ଣ ଗୋଷ୍ଠୀ କିମ୍ବା ସଦସ୍ୟ · $selected/$cap ସିଟ୍';
+  }
 }

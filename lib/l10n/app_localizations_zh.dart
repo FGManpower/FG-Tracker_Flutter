@@ -10987,6 +10987,1377 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widget_userFallback => '用户';
+
+  @override
+  String get comingSoon_attendanceTitle => '考勤';
+
+  @override
+  String get comingSoon_attendanceDescription =>
+      '智能 GPS 打卡、班次追踪以及实时团队考勤报告即将推出。';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsTitle => 'GPS 打卡';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsSubtitle => '已验证的位置与班次记录';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsTitle => '团队报告';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsSubtitle => '每日与每月汇总';
+
+  @override
+  String get comingSoon_bannerTitle => '付费横幅';
+
+  @override
+  String get comingSoon_bannerDescription => '通过主页赞助横幅、本地定向投放以及实时点击数据推广您的业务。';
+
+  @override
+  String get comingSoon_bannerFeatureAdsTitle => '赞助广告';
+
+  @override
+  String get comingSoon_bannerFeatureAdsSubtitle => '全球及按位置定向触达';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsTitle => '实时分析';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsSubtitle => '展示次数与 CTA 追踪';
+
+  @override
+  String get comingSoon_safeKidsTitle => '儿童安全';
+
+  @override
+  String get comingSoon_safeKidsDescription => '儿童位置签到、学校与到家提醒以及可靠的家庭安全工具即将推出。';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsTitle => '到达提醒';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsSubtitle => '学校与到家签到';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldTitle => '家庭守护';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldSubtitle => '儿童安全区域保护';
+
+  @override
+  String get voiceTyping_micAccessTitle => '麦克风权限';
+
+  @override
+  String get voiceTyping_micPermissionMessage => '需要麦克风权限才能使用语音输入。';
+
+  @override
+  String get voiceTyping_speakToTypeSemantics => '说话输入';
+
+  @override
+  String get voiceTyping_didntCatchTitle => '未听清';
+
+  @override
+  String get voiceTyping_tryAgain => '重试';
+
+  @override
+  String get voiceTyping_somethingWentWrongTitle => '出错了';
+
+  @override
+  String get voiceTyping_unavailableError => '此设备不支持语音输入。';
+
+  @override
+  String get voiceTyping_cancelSemantics => '取消语音输入';
+
+  @override
+  String get voiceTyping_stopRecordingSemantics => '轻点停止录音';
+
+  @override
+  String get voiceTyping_toggleLanguageSemantics => '切换语音识别语言';
+
+  @override
+  String get voiceTyping_yourVoiceTitle => '您的语音';
+
+  @override
+  String get voiceTyping_doneSemantics => '完成语音输入';
+
+  @override
+  String get voiceTyping_pauseVoiceSemantics => '暂停语音';
+
+  @override
+  String get voiceTyping_playVoiceSemantics => '播放语音';
+
+  @override
+  String get voiceTyping_reviewHint => '再次试听您的语音。文字已填入输入框中，您可以在发送前进行编辑。';
+
+  @override
+  String get voiceTyping_reRecordSemantics => '重新录制语音消息';
+
+  @override
+  String get voiceTyping_deleteSemantics => '删除语音文字';
+
+  @override
+  String get payHistory_allPlans => '全部套餐';
+
+  @override
+  String get payHistory_applyRange => '应用范围';
+
+  @override
+  String get payHistory_clear => '清除';
+
+  @override
+  String get payHistory_clearAll => '全部清除';
+
+  @override
+  String get payHistory_clearFilters => '清除筛选';
+
+  @override
+  String get payHistory_contactSupport => '联系支持';
+
+  @override
+  String get payHistory_dateCustomRange => '自定义范围';
+
+  @override
+  String get payHistory_dateLast30Days => '最近 30 天';
+
+  @override
+  String get payHistory_dateLast3Months => '最近 3 个月';
+
+  @override
+  String get payHistory_dateLast7Days => '最近 7 天';
+
+  @override
+  String get payHistory_dateThisYear => '今年';
+
+  @override
+  String payHistory_daysCount(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String get payHistory_detailsTitle => '付款详情';
+
+  @override
+  String get payHistory_download => '下载';
+
+  @override
+  String get payHistory_downloadPdf => '下载 PDF';
+
+  @override
+  String get payHistory_downloading => '正在下载...';
+
+  @override
+  String get payHistory_fieldAdTitle => '广告标题';
+
+  @override
+  String get payHistory_fieldBilling => '计费';
+
+  @override
+  String get payHistory_fieldCoupon => '优惠券';
+
+  @override
+  String get payHistory_fieldGroup => '群组';
+
+  @override
+  String payHistory_fieldGst(String percent) {
+    return 'GST（$percent%）';
+  }
+
+  @override
+  String get payHistory_fieldPaidVia => '支付方式';
+
+  @override
+  String get payHistory_fieldPaymentId => '付款 ID';
+
+  @override
+  String get payHistory_fieldPlan => '套餐';
+
+  @override
+  String get payHistory_fieldPlanPrice => '套餐价格';
+
+  @override
+  String get payHistory_fieldRuns => '有效期';
+
+  @override
+  String get payHistory_fieldSeats => '席位';
+
+  @override
+  String get payHistory_fieldSlot => '展位';
+
+  @override
+  String get payHistory_fieldType => '类型';
+
+  @override
+  String get payHistory_fieldValid => '有效';
+
+  @override
+  String get payHistory_filter => '筛选';
+
+  @override
+  String payHistory_filterCount(int count) {
+    return '筛选 · $count';
+  }
+
+  @override
+  String get payHistory_from => '从';
+
+  @override
+  String get payHistory_fullDetails => '完整详情';
+
+  @override
+  String get payHistory_generatingPdf => '正在生成 PDF...';
+
+  @override
+  String get payHistory_invoice => '发票';
+
+  @override
+  String get payHistory_invoiceDownloadError => '无法下载发票 PDF';
+
+  @override
+  String get payHistory_invoicePdf => '发票 PDF';
+
+  @override
+  String get payHistory_needHelp => '这笔付款需要帮助吗？';
+
+  @override
+  String get payHistory_noPaymentsFound => '未找到付款记录';
+
+  @override
+  String get payHistory_noPaymentsYet => '暂无付款记录';
+
+  @override
+  String get payHistory_otherMonth => '其他';
+
+  @override
+  String payHistory_paymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 笔付款',
+      one: '1 笔付款',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_pdf => 'PDF';
+
+  @override
+  String get payHistory_pdfGenerateError => '无法生成 PDF';
+
+  @override
+  String get payHistory_pdfInvoicesSubtitle => '将各单笔收据合并为一个 PDF';
+
+  @override
+  String get payHistory_pdfInvoicesTitle => '所有发票';
+
+  @override
+  String get payHistory_pdfStatementSubtitle => '将列出的所有付款合并为一个 PDF';
+
+  @override
+  String get payHistory_pdfStatementTitle => '对账单';
+
+  @override
+  String get payHistory_planAttendance => '考勤';
+
+  @override
+  String get payHistory_planBanner => '横幅广告';
+
+  @override
+  String get payHistory_planSafeRoute => '安全路线';
+
+  @override
+  String get payHistory_planSafeZone => '安全区域';
+
+  @override
+  String get payHistory_planWalkieTalkie => '对讲机';
+
+  @override
+  String get payHistory_planWalkieTalkieTeam => '对讲机团队';
+
+  @override
+  String get payHistory_searchHint => '搜索套餐、金额或 ID';
+
+  @override
+  String payHistory_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个席位',
+      one: '1 个席位',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_sectionDate => '日期';
+
+  @override
+  String get payHistory_sectionPlan => '套餐';
+
+  @override
+  String get payHistory_sectionStatus => '状态';
+
+  @override
+  String get payHistory_selectDate => '选择';
+
+  @override
+  String payHistory_shareAmount(String amount) {
+    return '金额：$amount';
+  }
+
+  @override
+  String payHistory_shareDate(String date) {
+    return '日期：$date';
+  }
+
+  @override
+  String payHistory_sharePlan(String plan) {
+    return '套餐：$plan';
+  }
+
+  @override
+  String get payHistory_shareReceiptHeader => 'FG Tracker - 付款收据';
+
+  @override
+  String payHistory_shareStatus(String status) {
+    return '状态：$status';
+  }
+
+  @override
+  String payHistory_showPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 笔付款',
+      one: '1 笔付款',
+    );
+    return '显示 $_temp0';
+  }
+
+  @override
+  String payHistory_slideNumber(String number) {
+    return '幻灯片 $number';
+  }
+
+  @override
+  String payHistory_slotNumber(String number) {
+    return '展位 $number';
+  }
+
+  @override
+  String get payHistory_sortAmountHighToLow => '金额：从高到低';
+
+  @override
+  String get payHistory_sortAmountLowToHigh => '金额：从低到高';
+
+  @override
+  String get payHistory_sortBy => '排序方式';
+
+  @override
+  String get payHistory_sortNewestFirst => '最新优先';
+
+  @override
+  String get payHistory_sortOldestFirst => '最早优先';
+
+  @override
+  String get payHistory_sortPillHighLow => '高–低';
+
+  @override
+  String get payHistory_sortPillLowHigh => '低–高';
+
+  @override
+  String get payHistory_sortPillNewest => '最新';
+
+  @override
+  String get payHistory_sortPillOldest => '最早';
+
+  @override
+  String get payHistory_statusAll => '全部';
+
+  @override
+  String get payHistory_statusFailed => '失败';
+
+  @override
+  String get payHistory_statusPaid => '已支付';
+
+  @override
+  String get payHistory_statusPending => '待处理';
+
+  @override
+  String get payHistory_statusRefunded => '已退款';
+
+  @override
+  String get payHistory_title => '付款记录';
+
+  @override
+  String get payHistory_to => '至';
+
+  @override
+  String get payHistory_typeIndividual => '个人';
+
+  @override
+  String get payHistory_usesCurrentFilter => '使用您当前的筛选条件';
+
+  @override
+  String get payHistory_weekdayFri => '五';
+
+  @override
+  String get payHistory_weekdayMon => '一';
+
+  @override
+  String get payHistory_weekdaySat => '六';
+
+  @override
+  String get payHistory_weekdaySun => '日';
+
+  @override
+  String get payHistory_weekdayThu => '四';
+
+  @override
+  String get payHistory_weekdayTue => '二';
+
+  @override
+  String get payHistory_weekdayWed => '三';
+
+  @override
+  String get storage_title => '数据与存储';
+
+  @override
+  String get storage_sectionCalls => '通话';
+
+  @override
+  String get storage_useLessDataForCalls => '通话时使用较少流量';
+
+  @override
+  String get storage_useLessDataOnSubtitle => '开启（默认）— 针对低速网络优化';
+
+  @override
+  String get storage_useLessDataOffSubtitle => '关闭 — 高清音视频（消耗更多移动流量）';
+
+  @override
+  String get storage_sectionMediaUploadQuality => '媒体上传画质';
+
+  @override
+  String get storage_photoUploadQuality => '图片上传画质';
+
+  @override
+  String get storage_videoUploadQuality => '视频上传画质';
+
+  @override
+  String get storage_sectionAutoDownloadMobile => '媒体自动下载（使用移动数据时）';
+
+  @override
+  String get storage_photosOnMobileData => '移动数据下自动下载图片';
+
+  @override
+  String get storage_videosOnMobileData => '移动数据下自动下载视频';
+
+  @override
+  String get storage_documentsOnMobileData => '移动数据下自动下载文档';
+
+  @override
+  String get storage_autoDownloadEnabled => '已启用自动下载';
+
+  @override
+  String get storage_autoDownloadOffSubtitle => '关闭（默认）— 点击下载';
+
+  @override
+  String get storage_sectionAutoDownloadWifi => '媒体自动下载（连接 Wi-Fi 时）';
+
+  @override
+  String get storage_photosOnWifi => 'Wi-Fi 下自动下载图片';
+
+  @override
+  String get storage_videosOnWifi => 'Wi-Fi 下自动下载视频';
+
+  @override
+  String get storage_autoDownloadEnabledWifi => '已启用 Wi-Fi 下自动下载';
+
+  @override
+  String get storage_sectionLocationSync => '位置与后台同步';
+
+  @override
+  String get storage_liveLocationSyncFrequency => '实时位置同步频率';
+
+  @override
+  String get storage_backgroundPreloading => '后台预加载';
+
+  @override
+  String get storage_backgroundPreloadingOnSubtitle => '在后台预加载联系人和动态';
+
+  @override
+  String get storage_backgroundPreloadingOffSubtitle => '关闭（默认）— 节省流量与电量';
+
+  @override
+  String get storage_restoredDefaultsToast => '已恢复为低流量 / 省流模式默认设置';
+
+  @override
+  String get storage_resetToDefaults => '重置为低流量 / 省流模式默认设置';
+
+  @override
+  String get storage_qualityLow => '省流模式（低画质 — 推荐用于慢速网络）';
+
+  @override
+  String get storage_qualityStandard => '标准（均衡）';
+
+  @override
+  String get storage_qualityHigh => '最佳画质（消耗更多移动流量）';
+
+  @override
+  String get storage_locationSuperSaver => '超级省流（每 1 分钟 / 100 米）';
+
+  @override
+  String get storage_locationLow => '省流省电（低 — 每 30 秒 / 50 米）';
+
+  @override
+  String get storage_locationBalanced => '均衡（每 15 秒 / 25 米）';
+
+  @override
+  String get storage_locationHigh => '实时（高 — 每 5 秒 / 10 米）';
+
+  @override
+  String get chat_unableToPlayVideo => '无法播放视频';
+
+  @override
+  String get chat_opening => '正在打开...';
+
+  @override
+  String get chat_openInExternalPlayer => '在外部播放器中打开';
+
+  @override
+  String get chat_optimizingVideo => '正在优化视频...';
+
+  @override
+  String get chat_editPhoto => '编辑图片';
+
+  @override
+  String get chat_typeSomethingHint => '输入内容...';
+
+  @override
+  String chat_maxMediaLimit(int count) {
+    return '最多只能分享 $count 个媒体文件';
+  }
+
+  @override
+  String chat_sendingTo(String name) {
+    return '正在发送给 $name';
+  }
+
+  @override
+  String get chat_tapToRetry => '点击重试';
+
+  @override
+  String chat_uploadingProgress(int current, int total, int percent) {
+    return '正在上传第 $current / $total 个 • $percent%';
+  }
+
+  @override
+  String get chat_translationLanguageTitle => '聊天翻译语言';
+
+  @override
+  String get chat_translationLanguageSubtitle => '在任意消息上向左滑动即可翻译为该语言';
+
+  @override
+  String get chat_searchLanguageHint => '搜索语言';
+
+  @override
+  String get chat_noLanguageFound => '未找到语言';
+
+  @override
+  String chat_languageDefaultToHindi(String language) {
+    return '$language（默认 → 印地语）';
+  }
+
+  @override
+  String get chat_tapToDownload => '点击下载';
+
+  @override
+  String get chat_disappearingMessages => '限时消息';
+
+  @override
+  String get chat_disappearingMessagesDesc =>
+      '为保护隐私和节省存储空间，此聊天中的所有新消息将在所选时长后自动消失。';
+
+  @override
+  String get chat_messageTimer => '消息计时器';
+
+  @override
+  String get chat_disappearingOff => '已关闭限时消息';
+
+  @override
+  String chat_disappearingSetTo(String duration) {
+    return '限时消息已设为 $duration';
+  }
+
+  @override
+  String chat_disappearingBanner(String duration) {
+    return '限时消息已开启 · 新消息将在 $duration 后消失。点击更改。';
+  }
+
+  @override
+  String get chat_tapToDownloadVideo => '点击下载视频';
+
+  @override
+  String get call_maxParticipantsToast => '通话最多支持 32 位参与者';
+
+  @override
+  String get call_selectAtLeastOne => '请至少选择一人';
+
+  @override
+  String get call_newGroupCall => '发起群组通话';
+
+  @override
+  String get call_selectUpTo31 => '最多选择 31 位联系人或群成员';
+
+  @override
+  String call_selectedCountLower(int count) {
+    return '已选 $count 人';
+  }
+
+  @override
+  String get call_searchContactsOrGroupMembers => '搜索联系人或群成员';
+
+  @override
+  String get call_noContactsOrGroupMembers => '暂无可用联系人或群成员';
+
+  @override
+  String get call_voiceCall => '语音通话';
+
+  @override
+  String call_groupSyncDefaultTitle(String groupName) {
+    return '$groupName 同步会议';
+  }
+
+  @override
+  String get call_selectParticipants => '选择参与者';
+
+  @override
+  String get call_scheduledCall => '预约通话';
+
+  @override
+  String get call_noLinkOrParticipants => '此通话未配置通话链接或参与者';
+
+  @override
+  String get call_enterCallTitle => '请输入通话标题';
+
+  @override
+  String get call_callScheduled => '通话已预约';
+
+  @override
+  String get call_couldNotScheduleCall => '无法预约通话';
+
+  @override
+  String get call_scheduleCall => '预约通话';
+
+  @override
+  String get call_scheduleCallSubtitle => '规划即将进行的群组通话并设置提醒';
+
+  @override
+  String get call_callTitleHint => '通话标题（例如：每日站会）';
+
+  @override
+  String get call_inviteParticipantsOptional => '邀请参与者（可选 · 或分享链接）';
+
+  @override
+  String call_participantsInvitedCount(int count) {
+    return '已邀请 $count 位参与者';
+  }
+
+  @override
+  String get call_voice => '语音';
+
+  @override
+  String get call_upcomingScheduledCalls => '即将开始的预约通话';
+
+  @override
+  String get call_noUpcomingScheduledCalls => '暂无即将开始的预约通话';
+
+  @override
+  String get call_start => '开始';
+
+  @override
+  String get call_scheduledCalls => '预约通话';
+
+  @override
+  String get call_incomingCall => '来电';
+
+  @override
+  String get call_resume => '恢复';
+
+  @override
+  String get call_hold => '保持';
+
+  @override
+  String get call_shareScreenAfterAnswer => '接听通话后即可共享屏幕。';
+
+  @override
+  String get call_switchToVideoAfterAnswer => '接听通话后即可切换为视频通话。';
+
+  @override
+  String get att_activating => '正在激活...';
+
+  @override
+  String att_activeDays(int days) {
+    return '生效中（$days天）';
+  }
+
+  @override
+  String get att_addSeat => '添加席位';
+
+  @override
+  String get att_assignAttendanceMembers => '分配考勤成员';
+
+  @override
+  String get att_assignManageMembers => '分配 / 管理成员';
+
+  @override
+  String get att_assignToAnyGroupMembersAfterPayment => '付款后可分配给任意群成员';
+
+  @override
+  String get att_assigned => '已分配';
+
+  @override
+  String att_assignedBy(String name) {
+    return '由 $name 分配';
+  }
+
+  @override
+  String get att_assignedCanMark => '已分配 · 可打卡考勤';
+
+  @override
+  String att_assignedCount(int count) {
+    return '已分配（$count）';
+  }
+
+  @override
+  String get att_assignedToMe => '分配给我的';
+
+  @override
+  String get att_attendancePlanAndTrial => '考勤方案与试用';
+
+  @override
+  String get att_attendancePlans => '考勤方案';
+
+  @override
+  String get att_attendancePlusSafeZone => '考勤 + 安全区域';
+
+  @override
+  String get att_attendanceSafeZoneBundle => '考勤 + 安全区域套餐';
+
+  @override
+  String get att_attendanceSafeZoneBundleDesc =>
+      '包含 GPS 安全区域地理围栏，成员只能在已批准的区域内打卡考勤。';
+
+  @override
+  String get att_attendanceWithoutSafeZone => '不含安全区域的考勤';
+
+  @override
+  String get att_attendanceWithoutSafeZoneDesc => '最适合只需随时随地记录每日考勤的团队。';
+
+  @override
+  String get att_basePlans => '基础方案';
+
+  @override
+  String get att_buyPlanFirstToAssign => '请先购买方案再分配席位';
+
+  @override
+  String get att_buySeats => '购买席位';
+
+  @override
+  String get att_buySeatsToAddTeam => '购买席位以添加您的团队';
+
+  @override
+  String get att_buySeatsToStart => '购买席位以开始使用';
+
+  @override
+  String get att_chooseSafeZoneGeofencing => '选择是否包含安全区域地理围栏';
+
+  @override
+  String get att_daysUnit => '天';
+
+  @override
+  String get att_eachSeatLetsOnePerson => '每个席位允许您群组中的一名成员进行考勤打卡。';
+
+  @override
+  String att_endedDate(String date) {
+    return '结束于 $date';
+  }
+
+  @override
+  String att_endsDate(String date) {
+    return '截止至 $date';
+  }
+
+  @override
+  String get att_expired => '已过期';
+
+  @override
+  String att_expiredOnDate(String date) {
+    return '已于 $date 过期';
+  }
+
+  @override
+  String att_expiringDays(int days) {
+    return '即将到期（$days天）';
+  }
+
+  @override
+  String get att_expiringSoon => '即将到期';
+
+  @override
+  String get att_featureCompulsorySafeZone => '强制安全区域地理围栏限制';
+
+  @override
+  String get att_featureCreateAsAdmin => '作为管理员创建考勤';
+
+  @override
+  String get att_featureDailyCheckInOut => '每日签到与签退追踪';
+
+  @override
+  String get att_featureDailyMonthlyReports => '日报与月报';
+
+  @override
+  String get att_featureEverythingInBase => '包含基础考勤方案的全部功能';
+
+  @override
+  String get att_featureMembersCheckInOut => '成员签到与签退';
+
+  @override
+  String get att_featureNoSafeZoneRestriction => '无 GPS 安全区域半径限制';
+
+  @override
+  String get att_featureRealtimeBoundary => '实时位置边界验证';
+
+  @override
+  String get att_featureSheetsReports => '考勤表与可导出报告';
+
+  @override
+  String att_firstMonthAtPrice(String price) {
+    return '首月 $price';
+  }
+
+  @override
+  String att_groupSeatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个群组席位',
+      one: '1 个群组席位',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_howMany => '需要多少个？';
+
+  @override
+  String get att_included => '已包含';
+
+  @override
+  String get att_manageSeatsAndSubscription => '管理席位与订阅';
+
+  @override
+  String get att_manageTeamSeats => '管理团队席位';
+
+  @override
+  String get att_memberSeatsTitle => '成员席位';
+
+  @override
+  String get att_membersFromAllGroupsAppear => '您所有群组中的成员都会显示在此处。';
+
+  @override
+  String att_monthsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个月',
+      one: '1 个月',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_myPlans => '我的方案';
+
+  @override
+  String att_myPlansCount(int count) {
+    return '我的方案（$count）';
+  }
+
+  @override
+  String get att_myPurchasedSubscriptions => '我购买的订阅';
+
+  @override
+  String get att_needMoreSeats => '需要更多席位？';
+
+  @override
+  String get att_noActivePlans => '暂无生效方案';
+
+  @override
+  String get att_noAssignedSeats => '暂无已分配席位';
+
+  @override
+  String get att_noCoGroupMembersFound => '未找到同群组成员。';
+
+  @override
+  String get att_noMembersAvailable => '暂无可用成员';
+
+  @override
+  String get att_noPlansAssignedToYou => '暂无分配给您的方案';
+
+  @override
+  String get att_noPlansAssignedToYouDesc =>
+      '当群组管理员为您分配考勤席位后，它将连同有效期和群组详情一起显示在这里。';
+
+  @override
+  String att_noPlansConfiguredForCurrency(String currency) {
+    return '未针对 $currency 配置考勤方案。';
+  }
+
+  @override
+  String get att_noPurchasedSubscriptions => '暂无已购买的订阅';
+
+  @override
+  String get att_noPurchasedSubscriptionsDesc =>
+      '您尚未购买考勤方案。点击下方的“查看套餐并升级”为您的团队选择方案。';
+
+  @override
+  String get att_notAssignedNoAccess => '未分配 · 无考勤权限';
+
+  @override
+  String get att_numberOfMemberSeats => '成员席位数量';
+
+  @override
+  String get att_onlyAssignedCanMark => '仅已分配的成员可打卡考勤';
+
+  @override
+  String get att_overview => '概览';
+
+  @override
+  String att_paidExpiredBody(String planName) {
+    return '您的 $planName 已过期。立即续订以恢复创建考勤和成员席位。';
+  }
+
+  @override
+  String get att_perMemberSlash => '/ 成员';
+
+  @override
+  String att_planActive(String planName) {
+    return '$planName 生效中';
+  }
+
+  @override
+  String att_planExpired(String planName) {
+    return '$planName 已过期';
+  }
+
+  @override
+  String att_planExpiringSoon(String planName) {
+    return '$planName 即将到期';
+  }
+
+  @override
+  String att_planPricePerMemberSemantics(String planName, String price) {
+    return '$planName 每位成员 $price';
+  }
+
+  @override
+  String get att_plansAssignedToMe => '分配给我的方案';
+
+  @override
+  String get att_removeSeat => '移除席位';
+
+  @override
+  String get att_renewPlan => '续订方案';
+
+  @override
+  String get att_revoked => '已撤销';
+
+  @override
+  String get att_safeZone => '安全区域';
+
+  @override
+  String get att_safeZoneIncludedLabel => '含安全区域';
+
+  @override
+  String get att_safeZoneIncludedPricePerMember => '含安全区域地理围栏 · 按成员计价';
+
+  @override
+  String att_saveMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 位成员',
+      one: '1 位成员',
+    );
+    return '保存 $_temp0';
+  }
+
+  @override
+  String get att_saveZeroRevokeAll => '保存（0 位成员 • 全部撤销）';
+
+  @override
+  String get att_seatUsage => '席位使用情况';
+
+  @override
+  String att_seatsAssignedFree(int used, int free) {
+    return '已分配 $used · 空闲 $free';
+  }
+
+  @override
+  String att_seatsAssignedSummary(int used, int total) {
+    return '席位：已分配 $used / $total';
+  }
+
+  @override
+  String att_seatsRange(int min, String max) {
+    return '$min–$max 个席位';
+  }
+
+  @override
+  String att_seatsUsedTotal(int used, int total) {
+    return '$used / $total 个席位';
+  }
+
+  @override
+  String get att_selectAttendancePlan => '选择考勤方案';
+
+  @override
+  String att_selectPlanSemantics(String name, String price) {
+    return '选择 $name $price';
+  }
+
+  @override
+  String get att_selected => '已选择';
+
+  @override
+  String get att_sevenDayFreeTrial => '7 天免费试用';
+
+  @override
+  String get att_sevenDayFreeTrialActive => '7 天免费试用生效中';
+
+  @override
+  String get att_sevenDayFreeTrialExpired => '7 天免费试用已结束';
+
+  @override
+  String get att_startAtNine => '仅需 ₹9 开启';
+
+  @override
+  String att_startFirstMonthAtPrice(String price) {
+    return '首月 $price 开启';
+  }
+
+  @override
+  String get att_startSevenDayFreeTrial => '开始 7 天免费试用';
+
+  @override
+  String att_starterOfferBody(String price) {
+    return '只需 $price 即可开启 1 个月考勤（1 个席位）。之后每月按原价自动续订。';
+  }
+
+  @override
+  String get att_startsOnlyWhenYouSubscribe => '仅在您订阅后开始计算';
+
+  @override
+  String get att_subscribe => '订阅';
+
+  @override
+  String att_subscriptionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项订阅',
+      one: '1 项订阅',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_thenRenewsMonthlyAt(String price) {
+    return '之后每月按 $price 自动续订';
+  }
+
+  @override
+  String get att_trialActive => '试用生效中';
+
+  @override
+  String get att_trialActiveBody =>
+      '在 7 天试用期内，您可以作为管理员创建考勤并作为成员打卡考勤。随时为您的团队升级。';
+
+  @override
+  String att_trialDays(int days) {
+    return '试用（$days天）';
+  }
+
+  @override
+  String get att_trialEndedBody => '您的 7 天试用已结束。请购买按成员计费的方案，或联系群组管理员为您分配席位。';
+
+  @override
+  String att_trialEndedWithAssignedSeat(String groupName, int days) {
+    return '您的 7 天试用已结束，但您在 $groupName 拥有有效的已分配席位（剩余 $days 天）。';
+  }
+
+  @override
+  String get att_trialNotStartedBody => '免费试用考勤功能 7 天！您可以作为管理员创建考勤并作为成员打卡。';
+
+  @override
+  String get att_unlimited => '无限制';
+
+  @override
+  String att_validTillDate(String date) {
+    return '有效期至 $date';
+  }
+
+  @override
+  String get att_viewPackagesAndUpgrade => '查看套餐并升级';
+
+  @override
+  String get att_withSafeZone => '含安全区域';
+
+  @override
+  String get att_withoutSafeZonePricePerMember => '不含安全区域 · 按成员计价';
+
+  @override
+  String get safeRoute_addEndLocation => '添加终点位置';
+
+  @override
+  String get safeRoute_alertEvery => '提醒间隔';
+
+  @override
+  String safeRoute_alertIfOffRoute(String deviation) {
+    return '若成员偏离路线 $deviation 则发出警报';
+  }
+
+  @override
+  String get safeRoute_changeLocation => '更改位置';
+
+  @override
+  String get safeRoute_chooseGroup => '选择一个群组';
+
+  @override
+  String get safeRoute_choosePerson => '选择一个人';
+
+  @override
+  String get safeRoute_confirmEndLocation => '确认终点位置';
+
+  @override
+  String get safeRoute_confirmLocation => '确认位置';
+
+  @override
+  String get safeRoute_confirmStartLocation => '确认起点位置';
+
+  @override
+  String safeRoute_continueMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 位成员',
+      one: '1 位成员',
+    );
+    return '继续 · $_temp0';
+  }
+
+  @override
+  String safeRoute_continueWithName(String name) {
+    return '继续 · $name';
+  }
+
+  @override
+  String safeRoute_countSelected(int count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get safeRoute_createAnother => '再创建一条';
+
+  @override
+  String safeRoute_createStepOf4(int step) {
+    return '创建安全路线 · 第 $step/4 步';
+  }
+
+  @override
+  String get safeRoute_creating => '正在创建...';
+
+  @override
+  String get safeRoute_deviation => '偏离距离';
+
+  @override
+  String get safeRoute_dropEndHint => '下车点 / 终点（建筑、地标、区域...）';
+
+  @override
+  String safeRoute_editStepOf4(int step) {
+    return '编辑安全路线 · 第 $step/4 步';
+  }
+
+  @override
+  String safeRoute_failedToLoadGroups(String error) {
+    return '加载群组失败：$error';
+  }
+
+  @override
+  String safeRoute_groupNumber(int id) {
+    return '群组 #$id';
+  }
+
+  @override
+  String get safeRoute_liveGps => '实时 GPS';
+
+  @override
+  String get safeRoute_mapStyle => '地图样式';
+
+  @override
+  String safeRoute_membersSelectedSummary(int total, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total 位成员',
+      one: '1 位成员',
+    );
+    return '$_temp0 · 已选 $selected 位';
+  }
+
+  @override
+  String safeRoute_membersTapToView(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total 位成员',
+      one: '1 位成员',
+    );
+    return '$_temp0 · 点击查看';
+  }
+
+  @override
+  String safeRoute_minutesShort(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get safeRoute_modeCycleShort => '骑行';
+
+  @override
+  String get safeRoute_modeDriveShort => '驾车';
+
+  @override
+  String get safeRoute_modeWalkShort => '步行';
+
+  @override
+  String get safeRoute_moveMapDropEndPin => '移动地图或点击以放置终点图钉';
+
+  @override
+  String get safeRoute_moveMapDropStartPin => '移动地图或点击以放置起点图钉';
+
+  @override
+  String get safeRoute_moveMapOrTapEndPin => '移动地图或点击以放置终点图钉';
+
+  @override
+  String get safeRoute_myLocation => '我的位置';
+
+  @override
+  String get safeRoute_noMatchingGroups => '未找到匹配的群组。';
+
+  @override
+  String get safeRoute_noMatchingMembers => '未找到匹配的成员。';
+
+  @override
+  String get safeRoute_noMembersInGroup => '此群组中未找到成员。';
+
+  @override
+  String get safeRoute_onePerson => '单人';
+
+  @override
+  String get safeRoute_pickARoute => '选择一条路线';
+
+  @override
+  String get safeRoute_pickupStartHint => '上车点 / 起点位置';
+
+  @override
+  String safeRoute_pinnedAddress(String address) {
+    return '已标记：$address';
+  }
+
+  @override
+  String get safeRoute_privateMode => '私密模式';
+
+  @override
+  String get safeRoute_refresh => '刷新';
+
+  @override
+  String get safeRoute_resolvingPinnedLocation => '正在解析标记的位置...';
+
+  @override
+  String get safeRoute_reviewAndAlerts => '查看与提醒';
+
+  @override
+  String get safeRoute_routeIsLive => '路线已启用';
+
+  @override
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes) {
+    return '$target · $startTime–$endTime · 每 $minutes 分钟提醒一次';
+  }
+
+  @override
+  String get safeRoute_routeUpdated => '路线已更新';
+
+  @override
+  String get safeRoute_saveChanges => '保存更改';
+
+  @override
+  String get safeRoute_searchBuildingHint => '搜索建筑名称、公寓、地标、区域、城市或邮编';
+
+  @override
+  String get safeRoute_searchGroupOrMemberHint => '搜索群组或成员...';
+
+  @override
+  String get safeRoute_searchPersonHint => '按姓名或手机号搜索人员...';
+
+  @override
+  String safeRoute_selectAllCount(int count) {
+    return '全选（$count）';
+  }
+
+  @override
+  String get safeRoute_selectMembers => '选择成员';
+
+  @override
+  String get safeRoute_selectOnMap => '在地图上选择';
+
+  @override
+  String get safeRoute_selectPerson => '选择人员';
+
+  @override
+  String get safeRoute_selectedPoint => '已选地点';
+
+  @override
+  String get safeRoute_setTheRoute => '设置路线';
+
+  @override
+  String get safeRoute_swapStartEnd => '互换起点与终点';
+
+  @override
+  String get safeRoute_tapMapDropEndPin => '点击地图任意位置以放置终点图钉';
+
+  @override
+  String get safeRoute_tapMapDropStartPin => '点击地图任意位置以放置起点图钉';
+
+  @override
+  String get safeRoute_verifyLocationBeforeSaving => '保存前请核实此位置';
+
+  @override
+  String get safeRoute_whereShouldItEnd => '终点设在哪里？';
+
+  @override
+  String get safeRoute_whoIsRouteFor => '这条路线是为谁设置的？';
+
+  @override
+  String safeRoute_wholeGroupSelected(int selected) {
+    return '整个群组或成员 · 已选 $selected 位';
+  }
+
+  @override
+  String safeRoute_wholeGroupWithCap(int selected, int cap) {
+    return '整个群组或成员 · $selected/$cap 个席位';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -22127,4 +23498,1376 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widget_userFallback => '使用者';
+
+  @override
+  String get comingSoon_attendanceTitle => '考勤';
+
+  @override
+  String get comingSoon_attendanceDescription =>
+      '智慧 GPS 打卡、班次追蹤以及即時團隊考勤報告即將推出。';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsTitle => 'GPS 打卡';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsSubtitle => '已驗證的位置與班次紀錄';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsTitle => '團隊報告';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsSubtitle => '每日與每月摘要';
+
+  @override
+  String get comingSoon_bannerTitle => '付費橫幅';
+
+  @override
+  String get comingSoon_bannerDescription => '透過主畫面贊助橫幅、在地精準投放以及即時點擊洞察推廣您的業務。';
+
+  @override
+  String get comingSoon_bannerFeatureAdsTitle => '贊助廣告';
+
+  @override
+  String get comingSoon_bannerFeatureAdsSubtitle => '全球及按位置精準觸及';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsTitle => '即時分析';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsSubtitle => '曝光次數與 CTA 追蹤';
+
+  @override
+  String get comingSoon_safeKidsTitle => '兒童安全';
+
+  @override
+  String get comingSoon_safeKidsDescription =>
+      '兒童位置簽到、學校與到家抵達通知以及可靠的家庭安全工具即將推出。';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsTitle => '抵達警報';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsSubtitle => '學校與到家簽到';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldTitle => '家庭守護';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldSubtitle => '兒童安全區保護';
+
+  @override
+  String get voiceTyping_micAccessTitle => '麥克風權限';
+
+  @override
+  String get voiceTyping_micPermissionMessage => '需要麥克風權限才能使用語音輸入。';
+
+  @override
+  String get voiceTyping_speakToTypeSemantics => '說話輸入';
+
+  @override
+  String get voiceTyping_didntCatchTitle => '沒聽清楚';
+
+  @override
+  String get voiceTyping_tryAgain => '再試一次';
+
+  @override
+  String get voiceTyping_somethingWentWrongTitle => '發生錯誤';
+
+  @override
+  String get voiceTyping_unavailableError => '此裝置不支援語音輸入。';
+
+  @override
+  String get voiceTyping_cancelSemantics => '取消語音輸入';
+
+  @override
+  String get voiceTyping_stopRecordingSemantics => '輕觸停止錄音';
+
+  @override
+  String get voiceTyping_toggleLanguageSemantics => '切換語音辨識語言';
+
+  @override
+  String get voiceTyping_yourVoiceTitle => '您的語音';
+
+  @override
+  String get voiceTyping_doneSemantics => '完成語音輸入';
+
+  @override
+  String get voiceTyping_pauseVoiceSemantics => '暫停語音';
+
+  @override
+  String get voiceTyping_playVoiceSemantics => '播放語音';
+
+  @override
+  String get voiceTyping_reviewHint => '再次聆聽您的語音。文字已填入訊息欄中，您可以在傳送前編輯。';
+
+  @override
+  String get voiceTyping_reRecordSemantics => '重新錄製語音訊息';
+
+  @override
+  String get voiceTyping_deleteSemantics => '刪除語音文字';
+
+  @override
+  String get payHistory_allPlans => '所有方案';
+
+  @override
+  String get payHistory_applyRange => '套用範圍';
+
+  @override
+  String get payHistory_clear => '清除';
+
+  @override
+  String get payHistory_clearAll => '全部清除';
+
+  @override
+  String get payHistory_clearFilters => '清除篩選';
+
+  @override
+  String get payHistory_contactSupport => '聯絡支援';
+
+  @override
+  String get payHistory_dateCustomRange => '自訂範圍';
+
+  @override
+  String get payHistory_dateLast30Days => '最近 30 天';
+
+  @override
+  String get payHistory_dateLast3Months => '最近 3 個月';
+
+  @override
+  String get payHistory_dateLast7Days => '最近 7 天';
+
+  @override
+  String get payHistory_dateThisYear => '今年';
+
+  @override
+  String payHistory_daysCount(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String get payHistory_detailsTitle => '付款詳情';
+
+  @override
+  String get payHistory_download => '下載';
+
+  @override
+  String get payHistory_downloadPdf => '下載 PDF';
+
+  @override
+  String get payHistory_downloading => '正在下載...';
+
+  @override
+  String get payHistory_fieldAdTitle => '廣告標題';
+
+  @override
+  String get payHistory_fieldBilling => '帳單';
+
+  @override
+  String get payHistory_fieldCoupon => '優惠券';
+
+  @override
+  String get payHistory_fieldGroup => '群組';
+
+  @override
+  String payHistory_fieldGst(String percent) {
+    return 'GST（$percent%）';
+  }
+
+  @override
+  String get payHistory_fieldPaidVia => '付款方式';
+
+  @override
+  String get payHistory_fieldPaymentId => '付款 ID';
+
+  @override
+  String get payHistory_fieldPlan => '方案';
+
+  @override
+  String get payHistory_fieldPlanPrice => '方案價格';
+
+  @override
+  String get payHistory_fieldRuns => '有效期間';
+
+  @override
+  String get payHistory_fieldSeats => '席位';
+
+  @override
+  String get payHistory_fieldSlot => '版位';
+
+  @override
+  String get payHistory_fieldType => '類型';
+
+  @override
+  String get payHistory_fieldValid => '有效';
+
+  @override
+  String get payHistory_filter => '篩選';
+
+  @override
+  String payHistory_filterCount(int count) {
+    return '篩選 · $count';
+  }
+
+  @override
+  String get payHistory_from => '從';
+
+  @override
+  String get payHistory_fullDetails => '完整詳情';
+
+  @override
+  String get payHistory_generatingPdf => '正在產生 PDF...';
+
+  @override
+  String get payHistory_invoice => '發票';
+
+  @override
+  String get payHistory_invoiceDownloadError => '無法下載發票 PDF';
+
+  @override
+  String get payHistory_invoicePdf => '發票 PDF';
+
+  @override
+  String get payHistory_needHelp => '這筆付款需要協助嗎？';
+
+  @override
+  String get payHistory_noPaymentsFound => '找不到付款紀錄';
+
+  @override
+  String get payHistory_noPaymentsYet => '尚無付款紀錄';
+
+  @override
+  String get payHistory_otherMonth => '其他';
+
+  @override
+  String payHistory_paymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 筆付款',
+      one: '1 筆付款',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_pdf => 'PDF';
+
+  @override
+  String get payHistory_pdfGenerateError => '無法產生 PDF';
+
+  @override
+  String get payHistory_pdfInvoicesSubtitle => '將個別收據合併為一個 PDF';
+
+  @override
+  String get payHistory_pdfInvoicesTitle => '所有發票';
+
+  @override
+  String get payHistory_pdfStatementSubtitle => '將列出的所有付款合併為一個 PDF';
+
+  @override
+  String get payHistory_pdfStatementTitle => '對帳單';
+
+  @override
+  String get payHistory_planAttendance => '考勤';
+
+  @override
+  String get payHistory_planBanner => '橫幅廣告';
+
+  @override
+  String get payHistory_planSafeRoute => '安全路線';
+
+  @override
+  String get payHistory_planSafeZone => '安全區';
+
+  @override
+  String get payHistory_planWalkieTalkie => '對講機';
+
+  @override
+  String get payHistory_planWalkieTalkieTeam => '對講機團隊';
+
+  @override
+  String get payHistory_searchHint => '搜尋方案、金額或 ID';
+
+  @override
+  String payHistory_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個席位',
+      one: '1 個席位',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_sectionDate => '日期';
+
+  @override
+  String get payHistory_sectionPlan => '方案';
+
+  @override
+  String get payHistory_sectionStatus => '狀態';
+
+  @override
+  String get payHistory_selectDate => '選擇';
+
+  @override
+  String payHistory_shareAmount(String amount) {
+    return '金額：$amount';
+  }
+
+  @override
+  String payHistory_shareDate(String date) {
+    return '日期：$date';
+  }
+
+  @override
+  String payHistory_sharePlan(String plan) {
+    return '方案：$plan';
+  }
+
+  @override
+  String get payHistory_shareReceiptHeader => 'FG Tracker - 付款收據';
+
+  @override
+  String payHistory_shareStatus(String status) {
+    return '狀態：$status';
+  }
+
+  @override
+  String payHistory_showPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 筆付款',
+      one: '1 筆付款',
+    );
+    return '顯示 $_temp0';
+  }
+
+  @override
+  String payHistory_slideNumber(String number) {
+    return '投影片 $number';
+  }
+
+  @override
+  String payHistory_slotNumber(String number) {
+    return '版位 $number';
+  }
+
+  @override
+  String get payHistory_sortAmountHighToLow => '金額：由高到低';
+
+  @override
+  String get payHistory_sortAmountLowToHigh => '金額：由低到高';
+
+  @override
+  String get payHistory_sortBy => '排序方式';
+
+  @override
+  String get payHistory_sortNewestFirst => '最新優先';
+
+  @override
+  String get payHistory_sortOldestFirst => '最舊優先';
+
+  @override
+  String get payHistory_sortPillHighLow => '高–低';
+
+  @override
+  String get payHistory_sortPillLowHigh => '低–高';
+
+  @override
+  String get payHistory_sortPillNewest => '最新';
+
+  @override
+  String get payHistory_sortPillOldest => '最舊';
+
+  @override
+  String get payHistory_statusAll => '全部';
+
+  @override
+  String get payHistory_statusFailed => '失敗';
+
+  @override
+  String get payHistory_statusPaid => '已付款';
+
+  @override
+  String get payHistory_statusPending => '待處理';
+
+  @override
+  String get payHistory_statusRefunded => '已退款';
+
+  @override
+  String get payHistory_title => '付款紀錄';
+
+  @override
+  String get payHistory_to => '至';
+
+  @override
+  String get payHistory_typeIndividual => '個人';
+
+  @override
+  String get payHistory_usesCurrentFilter => '套用您目前的篩選條件';
+
+  @override
+  String get payHistory_weekdayFri => '五';
+
+  @override
+  String get payHistory_weekdayMon => '一';
+
+  @override
+  String get payHistory_weekdaySat => '六';
+
+  @override
+  String get payHistory_weekdaySun => '日';
+
+  @override
+  String get payHistory_weekdayThu => '四';
+
+  @override
+  String get payHistory_weekdayTue => '二';
+
+  @override
+  String get payHistory_weekdayWed => '三';
+
+  @override
+  String get storage_title => '資料與儲存空間';
+
+  @override
+  String get storage_sectionCalls => '通話';
+
+  @override
+  String get storage_useLessDataForCalls => '通話時減少數據用量';
+
+  @override
+  String get storage_useLessDataOnSubtitle => '開啟（預設）— 針對低速網路最佳化';
+
+  @override
+  String get storage_useLessDataOffSubtitle => '關閉 — HD 音訊與視訊（會消耗更多行動數據）';
+
+  @override
+  String get storage_sectionMediaUploadQuality => '媒體上傳畫質';
+
+  @override
+  String get storage_photoUploadQuality => '照片上傳畫質';
+
+  @override
+  String get storage_videoUploadQuality => '影片上傳畫質';
+
+  @override
+  String get storage_sectionAutoDownloadMobile => '媒體自動下載（使用行動數據時）';
+
+  @override
+  String get storage_photosOnMobileData => '行動數據時自動下載照片';
+
+  @override
+  String get storage_videosOnMobileData => '行動數據時自動下載影片';
+
+  @override
+  String get storage_documentsOnMobileData => '行動數據時自動下載文件';
+
+  @override
+  String get storage_autoDownloadEnabled => '已啟用自動下載';
+
+  @override
+  String get storage_autoDownloadOffSubtitle => '關閉（預設）— 點擊下載';
+
+  @override
+  String get storage_sectionAutoDownloadWifi => '媒體自動下載（連線至 Wi-Fi 時）';
+
+  @override
+  String get storage_photosOnWifi => 'Wi-Fi 下自動下載照片';
+
+  @override
+  String get storage_videosOnWifi => 'Wi-Fi 下自動下載影片';
+
+  @override
+  String get storage_autoDownloadEnabledWifi => '已啟用 Wi-Fi 自動下載';
+
+  @override
+  String get storage_sectionLocationSync => '位置與背景同步';
+
+  @override
+  String get storage_liveLocationSyncFrequency => '即時位置同步頻率';
+
+  @override
+  String get storage_backgroundPreloading => '背景預先載入';
+
+  @override
+  String get storage_backgroundPreloadingOnSubtitle => '在背景預先載入聯絡人與動態';
+
+  @override
+  String get storage_backgroundPreloadingOffSubtitle => '關閉（預設）— 節省數據與電量';
+
+  @override
+  String get storage_restoredDefaultsToast => '已還原為低用量 / 數據節省預設值';
+
+  @override
+  String get storage_resetToDefaults => '重設為低用量 / 數據節省預設值';
+
+  @override
+  String get storage_qualityLow => '數據節省（低畫質 — 建議用於慢速網路）';
+
+  @override
+  String get storage_qualityStandard => '標準（平衡）';
+
+  @override
+  String get storage_qualityHigh => '最佳畫質（消耗更多行動數據）';
+
+  @override
+  String get storage_locationSuperSaver => '超級省流（每 1 分鐘 / 100 公尺）';
+
+  @override
+  String get storage_locationLow => '數據與電量節省（低 — 每 30 秒 / 50 公尺）';
+
+  @override
+  String get storage_locationBalanced => '平衡（每 15 秒 / 25 公尺）';
+
+  @override
+  String get storage_locationHigh => '即時（高 — 每 5 秒 / 10 公尺）';
+
+  @override
+  String get chat_unableToPlayVideo => '無法播放影片';
+
+  @override
+  String get chat_opening => '正在開啟...';
+
+  @override
+  String get chat_openInExternalPlayer => '在外部播放器中開啟';
+
+  @override
+  String get chat_optimizingVideo => '正在最佳化影片...';
+
+  @override
+  String get chat_editPhoto => '編輯照片';
+
+  @override
+  String get chat_typeSomethingHint => '輸入內容...';
+
+  @override
+  String chat_maxMediaLimit(int count) {
+    return '最多只能分享 $count 個媒體項目';
+  }
+
+  @override
+  String chat_sendingTo(String name) {
+    return '正在傳送給 $name';
+  }
+
+  @override
+  String get chat_tapToRetry => '點擊重試';
+
+  @override
+  String chat_uploadingProgress(int current, int total, int percent) {
+    return '正在上傳第 $current / $total 個 • $percent%';
+  }
+
+  @override
+  String get chat_translationLanguageTitle => '聊天翻譯語言';
+
+  @override
+  String get chat_translationLanguageSubtitle => '在任何訊息上向左滑動即可翻譯成此語言';
+
+  @override
+  String get chat_searchLanguageHint => '搜尋語言';
+
+  @override
+  String get chat_noLanguageFound => '找不到語言';
+
+  @override
+  String chat_languageDefaultToHindi(String language) {
+    return '$language（預設 → 印地語）';
+  }
+
+  @override
+  String get chat_tapToDownload => '點擊下載';
+
+  @override
+  String get chat_disappearingMessages => '限時訊息';
+
+  @override
+  String get chat_disappearingMessagesDesc =>
+      '為了提升隱私保護與節省儲存空間，此聊天中的所有新訊息將在所選時間後自動消失。';
+
+  @override
+  String get chat_messageTimer => '訊息計時器';
+
+  @override
+  String get chat_disappearingOff => '已關閉限時訊息';
+
+  @override
+  String chat_disappearingSetTo(String duration) {
+    return '限時訊息已設為 $duration';
+  }
+
+  @override
+  String chat_disappearingBanner(String duration) {
+    return '限時訊息已開啟 · 新訊息將於 $duration 後消失。點擊變更。';
+  }
+
+  @override
+  String get chat_tapToDownloadVideo => '點擊下載影片';
+
+  @override
+  String get call_maxParticipantsToast => '通話最多支援 32 位參與者';
+
+  @override
+  String get call_selectAtLeastOne => '請至少選擇一人';
+
+  @override
+  String get call_newGroupCall => '發起群組通話';
+
+  @override
+  String get call_selectUpTo31 => '最多選擇 31 位聯絡人或群組成員';
+
+  @override
+  String call_selectedCountLower(int count) {
+    return '已選 $count 人';
+  }
+
+  @override
+  String get call_searchContactsOrGroupMembers => '搜尋聯絡人或群組成員';
+
+  @override
+  String get call_noContactsOrGroupMembers => '沒有可用的聯絡人或群組成員';
+
+  @override
+  String get call_voiceCall => '語音通話';
+
+  @override
+  String call_groupSyncDefaultTitle(String groupName) {
+    return '$groupName 同步會議';
+  }
+
+  @override
+  String get call_selectParticipants => '選擇參與者';
+
+  @override
+  String get call_scheduledCall => '排程通話';
+
+  @override
+  String get call_noLinkOrParticipants => '此通話未設定通話連結或參與者';
+
+  @override
+  String get call_enterCallTitle => '請輸入通話標題';
+
+  @override
+  String get call_callScheduled => '通話已排程';
+
+  @override
+  String get call_couldNotScheduleCall => '無法排程通話';
+
+  @override
+  String get call_scheduleCall => '排程通話';
+
+  @override
+  String get call_scheduleCallSubtitle => '規劃即將進行的群組通話並設定提醒';
+
+  @override
+  String get call_callTitleHint => '通話標題（例如：每日站會）';
+
+  @override
+  String get call_inviteParticipantsOptional => '邀請參與者（選填 · 或分享連結）';
+
+  @override
+  String call_participantsInvitedCount(int count) {
+    return '已邀請 $count 位參與者';
+  }
+
+  @override
+  String get call_voice => '語音';
+
+  @override
+  String get call_upcomingScheduledCalls => '即將開始的排程通話';
+
+  @override
+  String get call_noUpcomingScheduledCalls => '沒有即將開始的排程通話';
+
+  @override
+  String get call_start => '開始';
+
+  @override
+  String get call_scheduledCalls => '排程通話';
+
+  @override
+  String get call_incomingCall => '來電';
+
+  @override
+  String get call_resume => '繼續';
+
+  @override
+  String get call_hold => '保留';
+
+  @override
+  String get call_shareScreenAfterAnswer => '接聽通話後即可分享螢幕。';
+
+  @override
+  String get call_switchToVideoAfterAnswer => '接聽通話後即可切換至視訊通話。';
+
+  @override
+  String get att_activating => '正在啟用...';
+
+  @override
+  String att_activeDays(int days) {
+    return '生效中（$days天）';
+  }
+
+  @override
+  String get att_addSeat => '新增席位';
+
+  @override
+  String get att_assignAttendanceMembers => '指派考勤成員';
+
+  @override
+  String get att_assignManageMembers => '指派 / 管理成員';
+
+  @override
+  String get att_assignToAnyGroupMembersAfterPayment => '付款後可指派給任何群組成員';
+
+  @override
+  String get att_assigned => '已指派';
+
+  @override
+  String att_assignedBy(String name) {
+    return '由 $name 指派';
+  }
+
+  @override
+  String get att_assignedCanMark => '已指派 · 可打卡考勤';
+
+  @override
+  String att_assignedCount(int count) {
+    return '已指派（$count）';
+  }
+
+  @override
+  String get att_assignedToMe => '指派給我的';
+
+  @override
+  String get att_attendancePlanAndTrial => '考勤方案與試用';
+
+  @override
+  String get att_attendancePlans => '考勤方案';
+
+  @override
+  String get att_attendancePlusSafeZone => '考勤 + 安全區';
+
+  @override
+  String get att_attendanceSafeZoneBundle => '考勤 + 安全區組合方案';
+
+  @override
+  String get att_attendanceSafeZoneBundleDesc =>
+      '包含 GPS 安全區地理圍欄，成員只能在核准的區域內打卡考勤。';
+
+  @override
+  String get att_attendanceWithoutSafeZone => '不含安全區的考勤';
+
+  @override
+  String get att_attendanceWithoutSafeZoneDesc => '最適合僅需隨時隨地記錄每日考勤的團隊。';
+
+  @override
+  String get att_basePlans => '基礎方案';
+
+  @override
+  String get att_buyPlanFirstToAssign => '請先購買方案再指派席位';
+
+  @override
+  String get att_buySeats => '購買席位';
+
+  @override
+  String get att_buySeatsToAddTeam => '購買席位以新增您的團隊';
+
+  @override
+  String get att_buySeatsToStart => '購買席位以開始使用';
+
+  @override
+  String get att_chooseSafeZoneGeofencing => '選擇是否包含安全區地理圍欄';
+
+  @override
+  String get att_daysUnit => '天';
+
+  @override
+  String get att_eachSeatLetsOnePerson => '每個席位可讓您群組中的一位成員進行考勤打卡。';
+
+  @override
+  String att_endedDate(String date) {
+    return '結束於 $date';
+  }
+
+  @override
+  String att_endsDate(String date) {
+    return '截止至 $date';
+  }
+
+  @override
+  String get att_expired => '已過期';
+
+  @override
+  String att_expiredOnDate(String date) {
+    return '已於 $date 過期';
+  }
+
+  @override
+  String att_expiringDays(int days) {
+    return '即將到期（$days天）';
+  }
+
+  @override
+  String get att_expiringSoon => '即將到期';
+
+  @override
+  String get att_featureCompulsorySafeZone => '強制安全區地理圍欄限制';
+
+  @override
+  String get att_featureCreateAsAdmin => '以管理員身分建立考勤';
+
+  @override
+  String get att_featureDailyCheckInOut => '每日簽到與簽退追蹤';
+
+  @override
+  String get att_featureDailyMonthlyReports => '每日與每月報告';
+
+  @override
+  String get att_featureEverythingInBase => '包含基礎考勤方案的所有功能';
+
+  @override
+  String get att_featureMembersCheckInOut => '成員簽到與簽退';
+
+  @override
+  String get att_featureNoSafeZoneRestriction => '無 GPS 安全區半徑限制';
+
+  @override
+  String get att_featureRealtimeBoundary => '即時位置邊界驗證';
+
+  @override
+  String get att_featureSheetsReports => '考勤表與可匯出報告';
+
+  @override
+  String att_firstMonthAtPrice(String price) {
+    return '首月 $price';
+  }
+
+  @override
+  String att_groupSeatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個群組席位',
+      one: '1 個群組席位',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_howMany => '需要多少個？';
+
+  @override
+  String get att_included => '已包含';
+
+  @override
+  String get att_manageSeatsAndSubscription => '管理席位與訂閱';
+
+  @override
+  String get att_manageTeamSeats => '管理團隊席位';
+
+  @override
+  String get att_memberSeatsTitle => '成員席位';
+
+  @override
+  String get att_membersFromAllGroupsAppear => '您所有群組的成員都會顯示在此處。';
+
+  @override
+  String att_monthsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個月',
+      one: '1 個月',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_myPlans => '我的方案';
+
+  @override
+  String att_myPlansCount(int count) {
+    return '我的方案（$count）';
+  }
+
+  @override
+  String get att_myPurchasedSubscriptions => '我購買的訂閱';
+
+  @override
+  String get att_needMoreSeats => '需要更多席位？';
+
+  @override
+  String get att_noActivePlans => '目前沒有生效方案';
+
+  @override
+  String get att_noAssignedSeats => '沒有已指派的席位';
+
+  @override
+  String get att_noCoGroupMembersFound => '找不到同群組成員。';
+
+  @override
+  String get att_noMembersAvailable => '沒有可用成員';
+
+  @override
+  String get att_noPlansAssignedToYou => '沒有指派給您的方案';
+
+  @override
+  String get att_noPlansAssignedToYouDesc =>
+      '當群組管理員為您指派考勤席位後，它將連同有效期限與群組詳情顯示在此處。';
+
+  @override
+  String att_noPlansConfiguredForCurrency(String currency) {
+    return '未針對 $currency 設定考勤方案。';
+  }
+
+  @override
+  String get att_noPurchasedSubscriptions => '沒有已購買的訂閱';
+
+  @override
+  String get att_noPurchasedSubscriptionsDesc =>
+      '您尚未購買考勤方案。點擊下方的「查看方案並升級」為您的團隊選擇方案。';
+
+  @override
+  String get att_notAssignedNoAccess => '未指派 · 無考勤權限';
+
+  @override
+  String get att_numberOfMemberSeats => '成員席位數量';
+
+  @override
+  String get att_onlyAssignedCanMark => '僅已指派的成員可打卡考勤';
+
+  @override
+  String get att_overview => '總覽';
+
+  @override
+  String att_paidExpiredBody(String planName) {
+    return '您的 $planName 已過期。立即續訂以恢復建立考勤與成員席位。';
+  }
+
+  @override
+  String get att_perMemberSlash => '/ 成員';
+
+  @override
+  String att_planActive(String planName) {
+    return '$planName 生效中';
+  }
+
+  @override
+  String att_planExpired(String planName) {
+    return '$planName 已過期';
+  }
+
+  @override
+  String att_planExpiringSoon(String planName) {
+    return '$planName 即將到期';
+  }
+
+  @override
+  String att_planPricePerMemberSemantics(String planName, String price) {
+    return '$planName 每位成員 $price';
+  }
+
+  @override
+  String get att_plansAssignedToMe => '指派給我的方案';
+
+  @override
+  String get att_removeSeat => '移除席位';
+
+  @override
+  String get att_renewPlan => '續訂方案';
+
+  @override
+  String get att_revoked => '已撤銷';
+
+  @override
+  String get att_safeZone => '安全區';
+
+  @override
+  String get att_safeZoneIncludedLabel => '含安全區';
+
+  @override
+  String get att_safeZoneIncludedPricePerMember => '含安全區地理圍欄 · 按成員計價';
+
+  @override
+  String att_saveMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 位成員',
+      one: '1 位成員',
+    );
+    return '儲存 $_temp0';
+  }
+
+  @override
+  String get att_saveZeroRevokeAll => '儲存（0 位成員 • 全部撤銷）';
+
+  @override
+  String get att_seatUsage => '席位使用情況';
+
+  @override
+  String att_seatsAssignedFree(int used, int free) {
+    return '已指派 $used · 空閒 $free';
+  }
+
+  @override
+  String att_seatsAssignedSummary(int used, int total) {
+    return '席位：已指派 $used / $total';
+  }
+
+  @override
+  String att_seatsRange(int min, String max) {
+    return '$min–$max 個席位';
+  }
+
+  @override
+  String att_seatsUsedTotal(int used, int total) {
+    return '$used / $total 個席位';
+  }
+
+  @override
+  String get att_selectAttendancePlan => '選擇考勤方案';
+
+  @override
+  String att_selectPlanSemantics(String name, String price) {
+    return '選擇 $name $price';
+  }
+
+  @override
+  String get att_selected => '已選擇';
+
+  @override
+  String get att_sevenDayFreeTrial => '7 天免費試用';
+
+  @override
+  String get att_sevenDayFreeTrialActive => '7 天免費試用生效中';
+
+  @override
+  String get att_sevenDayFreeTrialExpired => '7 天免費試用已結束';
+
+  @override
+  String get att_startAtNine => '僅需 ₹9 開始';
+
+  @override
+  String att_startFirstMonthAtPrice(String price) {
+    return '首月 $price 開始';
+  }
+
+  @override
+  String get att_startSevenDayFreeTrial => '開始 7 天免費試用';
+
+  @override
+  String att_starterOfferBody(String price) {
+    return '只需 $price 即可開始 1 個月考勤（1 個席位）。之後每月按原價自動續訂。';
+  }
+
+  @override
+  String get att_startsOnlyWhenYouSubscribe => '僅在您訂閱後才開始計算';
+
+  @override
+  String get att_subscribe => '訂閱';
+
+  @override
+  String att_subscriptionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 項訂閱',
+      one: '1 項訂閱',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_thenRenewsMonthlyAt(String price) {
+    return '之後每月按 $price 自動續訂';
+  }
+
+  @override
+  String get att_trialActive => '試用生效中';
+
+  @override
+  String get att_trialActiveBody =>
+      '在 7 天試用期間，您可以作為管理員建立考勤並作為成員打卡考勤。隨時為您的團隊升級。';
+
+  @override
+  String att_trialDays(int days) {
+    return '試用（$days天）';
+  }
+
+  @override
+  String get att_trialEndedBody => '您的 7 天試用已結束。請購買按成員計費的方案，或請群組管理員為您指派席位。';
+
+  @override
+  String att_trialEndedWithAssignedSeat(String groupName, int days) {
+    return '您的 7 天試用已結束，但您在 $groupName 擁有有效的已指派席位（剩餘 $days 天）。';
+  }
+
+  @override
+  String get att_trialNotStartedBody => '免費試用考勤功能 7 天！您可以作為管理員建立考勤並作為成員打卡。';
+
+  @override
+  String get att_unlimited => '無限制';
+
+  @override
+  String att_validTillDate(String date) {
+    return '有效期限至 $date';
+  }
+
+  @override
+  String get att_viewPackagesAndUpgrade => '查看方案並升級';
+
+  @override
+  String get att_withSafeZone => '含安全區';
+
+  @override
+  String get att_withoutSafeZonePricePerMember => '不含安全區 · 按成員計價';
+
+  @override
+  String get safeRoute_addEndLocation => '新增終點位置';
+
+  @override
+  String get safeRoute_alertEvery => '警報間隔';
+
+  @override
+  String safeRoute_alertIfOffRoute(String deviation) {
+    return '若成員偏離路線 $deviation 則發出警報';
+  }
+
+  @override
+  String get safeRoute_changeLocation => '變更位置';
+
+  @override
+  String get safeRoute_chooseGroup => '選擇群組';
+
+  @override
+  String get safeRoute_choosePerson => '選擇人員';
+
+  @override
+  String get safeRoute_confirmEndLocation => '確認終點位置';
+
+  @override
+  String get safeRoute_confirmLocation => '確認位置';
+
+  @override
+  String get safeRoute_confirmStartLocation => '確認起點位置';
+
+  @override
+  String safeRoute_continueMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 位成員',
+      one: '1 位成員',
+    );
+    return '繼續 · $_temp0';
+  }
+
+  @override
+  String safeRoute_continueWithName(String name) {
+    return '繼續 · $name';
+  }
+
+  @override
+  String safeRoute_countSelected(int count) {
+    return '已選 $count 項';
+  }
+
+  @override
+  String get safeRoute_createAnother => '再建立一條';
+
+  @override
+  String safeRoute_createStepOf4(int step) {
+    return '建立安全路線 · 第 $step/4 步';
+  }
+
+  @override
+  String get safeRoute_creating => '正在建立...';
+
+  @override
+  String get safeRoute_deviation => '偏離距離';
+
+  @override
+  String get safeRoute_dropEndHint => '下車點 / 終點（建築、地標、區域...）';
+
+  @override
+  String safeRoute_editStepOf4(int step) {
+    return '編輯安全路線 · 第 $step/4 步';
+  }
+
+  @override
+  String safeRoute_failedToLoadGroups(String error) {
+    return '載入群組失敗：$error';
+  }
+
+  @override
+  String safeRoute_groupNumber(int id) {
+    return '群組 #$id';
+  }
+
+  @override
+  String get safeRoute_liveGps => '即時 GPS';
+
+  @override
+  String get safeRoute_mapStyle => '地圖樣式';
+
+  @override
+  String safeRoute_membersSelectedSummary(int total, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total 位成員',
+      one: '1 位成員',
+    );
+    return '$_temp0 · 已選 $selected 位';
+  }
+
+  @override
+  String safeRoute_membersTapToView(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total 位成員',
+      one: '1 位成員',
+    );
+    return '$_temp0 · 點擊查看';
+  }
+
+  @override
+  String safeRoute_minutesShort(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String get safeRoute_modeCycleShort => '騎行';
+
+  @override
+  String get safeRoute_modeDriveShort => '開車';
+
+  @override
+  String get safeRoute_modeWalkShort => '步行';
+
+  @override
+  String get safeRoute_moveMapDropEndPin => '移動地圖或點擊以放置終點圖釘';
+
+  @override
+  String get safeRoute_moveMapDropStartPin => '移動地圖或點擊以放置起點圖釘';
+
+  @override
+  String get safeRoute_moveMapOrTapEndPin => '移動地圖或點擊以放置終點圖釘';
+
+  @override
+  String get safeRoute_myLocation => '我的位置';
+
+  @override
+  String get safeRoute_noMatchingGroups => '找不到符合的群組。';
+
+  @override
+  String get safeRoute_noMatchingMembers => '找不到符合的成員。';
+
+  @override
+  String get safeRoute_noMembersInGroup => '此群組中找不到成員。';
+
+  @override
+  String get safeRoute_onePerson => '單人';
+
+  @override
+  String get safeRoute_pickARoute => '選擇路線';
+
+  @override
+  String get safeRoute_pickupStartHint => '上車點 / 起點位置';
+
+  @override
+  String safeRoute_pinnedAddress(String address) {
+    return '已標記：$address';
+  }
+
+  @override
+  String get safeRoute_privateMode => '隱私模式';
+
+  @override
+  String get safeRoute_refresh => '重新整理';
+
+  @override
+  String get safeRoute_resolvingPinnedLocation => '正在解析標記的位置...';
+
+  @override
+  String get safeRoute_reviewAndAlerts => '檢視與警報';
+
+  @override
+  String get safeRoute_routeIsLive => '路線已啟用';
+
+  @override
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes) {
+    return '$target · $startTime–$endTime · 每 $minutes 分鐘警報一次';
+  }
+
+  @override
+  String get safeRoute_routeUpdated => '路線已更新';
+
+  @override
+  String get safeRoute_saveChanges => '儲存變更';
+
+  @override
+  String get safeRoute_searchBuildingHint => '搜尋建築名稱、公寓、地標、區域、城市或郵遞區號';
+
+  @override
+  String get safeRoute_searchGroupOrMemberHint => '搜尋群組或成員...';
+
+  @override
+  String get safeRoute_searchPersonHint => '按姓名或電話搜尋人員...';
+
+  @override
+  String safeRoute_selectAllCount(int count) {
+    return '全選（$count）';
+  }
+
+  @override
+  String get safeRoute_selectMembers => '選擇成員';
+
+  @override
+  String get safeRoute_selectOnMap => '在地圖上選擇';
+
+  @override
+  String get safeRoute_selectPerson => '選擇人員';
+
+  @override
+  String get safeRoute_selectedPoint => '已選地點';
+
+  @override
+  String get safeRoute_setTheRoute => '設定路線';
+
+  @override
+  String get safeRoute_swapStartEnd => '互換起點與終點';
+
+  @override
+  String get safeRoute_tapMapDropEndPin => '點擊地圖任意位置以放置終點圖釘';
+
+  @override
+  String get safeRoute_tapMapDropStartPin => '點擊地圖任意位置以放置起點圖釘';
+
+  @override
+  String get safeRoute_verifyLocationBeforeSaving => '儲存前請確認此位置';
+
+  @override
+  String get safeRoute_whereShouldItEnd => '終點應該設在哪裡？';
+
+  @override
+  String get safeRoute_whoIsRouteFor => '這條路線是為誰設定的？';
+
+  @override
+  String safeRoute_wholeGroupSelected(int selected) {
+    return '整個群組或成員 · 已選 $selected 位';
+  }
+
+  @override
+  String safeRoute_wholeGroupWithCap(int selected, int cap) {
+    return '整個群組或成員 · $selected/$cap 個席位';
+  }
 }

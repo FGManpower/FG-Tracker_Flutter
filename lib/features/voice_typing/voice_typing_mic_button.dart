@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/features/voice_typing/voice_typing_sheet.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -71,7 +72,7 @@ class VoiceTypingMicButton extends StatelessWidget {
             SizedBox(width: 10.w),
             Expanded(
               child: Text(
-                "Microphone Access",
+                ctx.l10n.voiceTyping_micAccessTitle,
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
@@ -82,7 +83,7 @@ class VoiceTypingMicButton extends StatelessWidget {
           ],
         ),
         content: Text(
-          "Microphone permission is needed to type with your voice.",
+          ctx.l10n.voiceTyping_micPermissionMessage,
           style: TextStyle(
             fontSize: 14.sp,
             color: AppColors.primarySecondaryElementText,
@@ -92,7 +93,7 @@ class VoiceTypingMicButton extends StatelessWidget {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text(
-              "Cancel",
+              ctx.l10n.common_cancel,
               style: TextStyle(
                 fontSize: 14.sp,
                 color: AppColors.primarySecondaryElementText,
@@ -111,7 +112,7 @@ class VoiceTypingMicButton extends StatelessWidget {
               ),
             ),
             child: Text(
-              "Open settings",
+              ctx.l10n.voice_openSettings,
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
@@ -127,7 +128,7 @@ class VoiceTypingMicButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: "Speak to type",
+      label: context.l10n.voiceTyping_speakToTypeSemantics,
       button: true,
       child: GestureDetector(
         onTap: () => _handleTap(context),

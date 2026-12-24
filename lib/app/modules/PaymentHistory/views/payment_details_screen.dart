@@ -6,6 +6,7 @@ import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item
 import 'package:fgtracker/app/modules/PaymentHistory/widgets/payment_history_widgets.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 class PaymentDetailsScreen extends StatefulWidget {
   final PaymentHistoryItem item;
@@ -38,7 +39,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not download invoice PDF')),
+        SnackBar(content: Text(context.l10n.payHistory_invoiceDownloadError)),
       );
     } finally {
       if (mounted) setState(() => _isDownloadingPdf = false);
@@ -46,12 +47,13 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
   }
 
   void _shareReceipt() {
+    final l10n = context.l10n;
     final lines = <String>[
-      'FG Tracker - Payment Receipt',
-      'Plan: ${item.planDisplayName}',
-      'Amount: ${item.formattedAmount}',
-      'Status: ${item.status.label}',
-      'Date: ${PaymentHistoryItem.formatDateTime(item.date)}',
+      l10n.payHistory_shareReceiptHeader,
+      l10n.payHistory_sharePlan(item.planDisplayName),
+      l10n.payHistory_shareAmount(item.formattedAmount),
+      l10n.payHistory_shareStatus(item.status.label),
+      l10n.payHistory_shareDate(PaymentHistoryItem.formatDateTime(item.date)),
       for (final f in item.detailFields) '${f.label}: ${f.value}',
     ];
     SharePlus.instance.share(ShareParams(text: lines.join('\n')));
@@ -91,9 +93,9 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Payment details',
-                style: TextStyle(
+              Text(
+                context.l10n.payHistory_detailsTitle,
+                style: const TextStyle(
                   fontSize: 16,
                   fontFamily: FontFamily.interBold,
                   fontWeight: FontWeight.w700,
@@ -115,7 +117,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
               padding: const EdgeInsets.only(right: 12),
               child: IconButton(
                 onPressed: _shareReceipt,
-                tooltip: 'Share',
+                tooltip: context.l10n.common_share,
                 icon: Container(
                   width: 34,
                   height: 34,
@@ -244,7 +246,9 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                               )
                             : const Icon(Icons.download_rounded, size: 18),
                         label: Text(
-                          _isDownloadingPdf ? 'Downloading...' : 'Invoice PDF',
+                          _isDownloadingPdf
+                              ? context.l10n.payHistory_downloading
+                              : context.l10n.payHistory_invoicePdf,
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontFamily: FontFamily.interSemiBold,
@@ -267,7 +271,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: PaymentGradientButton(
-                        label: 'Share',
+                        label: context.l10n.common_share,
                         icon: Icons.share_rounded,
                         onPressed: _shareReceipt,
                       ),
@@ -280,9 +284,9 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                   style: TextButton.styleFrom(
                     foregroundColor: PaymentHistoryColors.primary,
                   ),
-                  child: const Text(
-                    'Need help with this payment?',
-                    style: TextStyle(
+                  child: Text(
+                    context.l10n.payHistory_needHelp,
+                    style: const TextStyle(
                       fontSize: 13,
                       fontFamily: FontFamily.interSemiBold,
                       fontWeight: FontWeight.w600,

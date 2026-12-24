@@ -4,6 +4,7 @@ import 'package:fgtracker/app/modules/call/Views/call_contacts_tab.dart';
 import 'package:fgtracker/app/modules/call/widget/call_dial_pad.dart';
 import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -74,7 +75,7 @@ class _CallContactsPageState extends State<CallContactsPage> {
                 AppBackButton(onTap: _handleBack),
                 SizedBox(width: 12.w),
                 Text(
-                  'Contacts',
+                  context.l10n.call_tabContacts,
                   style: TextStyle(
                     fontSize: 18.sp,
                     fontFamily: FontFamily.interBold,
@@ -99,7 +100,7 @@ class _CallContactsPageState extends State<CallContactsPage> {
                             label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'New Group Call',
+                                context.l10n.call_newGroupCall,
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 12.5.sp,
@@ -137,7 +138,7 @@ class _CallContactsPageState extends State<CallContactsPage> {
                             label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'Scheduled Calls',
+                                context.l10n.call_scheduledCalls,
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 12.5.sp,

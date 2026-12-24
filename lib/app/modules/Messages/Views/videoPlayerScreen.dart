@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/modules/Messages/Controller/VideoController.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -42,7 +43,7 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
                                   child: Text(
                                     c.errorMessage.value.isNotEmpty
                                         ? c.errorMessage.value
-                                        : "Unable to play video",
+                                        : context.l10n.chat_unableToPlayVideo,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: Colors.white70,
@@ -57,9 +58,9 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
                                     Icons.refresh_rounded,
                                     color: Colors.white,
                                   ),
-                                  label: const Text(
-                                    "Retry",
-                                    style: TextStyle(color: Colors.white),
+                                  label: Text(
+                                    context.l10n.common_retry,
+                                    style: const TextStyle(color: Colors.white),
                                   ),
                                 ),
                                 SizedBox(height: 4.h),
@@ -83,8 +84,8 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
                                         ),
                                   label: Text(
                                     c.isOpeningExternal.value
-                                        ? "Opening..."
-                                        : "Open in External Player",
+                                        ? context.l10n.chat_opening
+                                        : context.l10n.chat_openInExternalPlayer,
                                     style: const TextStyle(color: Colors.white),
                                   ),
                                 ),
@@ -104,7 +105,7 @@ class VideoPlayerScreen extends GetView<VideoControllerX> {
                                 if (c.isOptimizing.value) ...[
                                   SizedBox(height: 12.h),
                                   Text(
-                                    "Optimizing video...",
+                                    context.l10n.chat_optimizingVideo,
                                     style: TextStyle(
                                       color: Colors.white70,
                                       fontSize: 13.sp,

@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/Model/walkie_talkie_trial_details_model.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 /// Reference colours from the Payment History design specification.
 class PaymentHistoryColors {
@@ -48,15 +49,15 @@ extension PaymentPlanTypeX on PaymentPlanType {
   String get label {
     switch (this) {
       case PaymentPlanType.banner:
-        return 'Banner';
+        return appL10n.payHistory_planBanner;
       case PaymentPlanType.attendance:
-        return 'Attendance';
+        return appL10n.payHistory_planAttendance;
       case PaymentPlanType.walkieTalkie:
-        return 'Walkie-Talkie';
+        return appL10n.payHistory_planWalkieTalkie;
       case PaymentPlanType.safeZone:
-        return 'Safe Zone';
+        return appL10n.payHistory_planSafeZone;
       case PaymentPlanType.safeRoute:
-        return 'Safe Route';
+        return appL10n.payHistory_planSafeRoute;
     }
   }
 
@@ -102,13 +103,13 @@ extension PaymentStatusX on PaymentStatus {
   String get label {
     switch (this) {
       case PaymentStatus.paid:
-        return 'Paid';
+        return appL10n.payHistory_statusPaid;
       case PaymentStatus.failed:
-        return 'Failed';
+        return appL10n.payHistory_statusFailed;
       case PaymentStatus.refunded:
-        return 'Refunded';
+        return appL10n.payHistory_statusRefunded;
       case PaymentStatus.pending:
-        return 'Pending';
+        return appL10n.payHistory_statusPending;
     }
   }
 
@@ -150,26 +151,26 @@ extension PaymentSortOptionX on PaymentSortOption {
   String get label {
     switch (this) {
       case PaymentSortOption.newestFirst:
-        return 'Newest first';
+        return appL10n.payHistory_sortNewestFirst;
       case PaymentSortOption.oldestFirst:
-        return 'Oldest first';
+        return appL10n.payHistory_sortOldestFirst;
       case PaymentSortOption.amountHighToLow:
-        return 'Amount: high to low';
+        return appL10n.payHistory_sortAmountHighToLow;
       case PaymentSortOption.amountLowToHigh:
-        return 'Amount: low to high';
+        return appL10n.payHistory_sortAmountLowToHigh;
     }
   }
 
   String get pillLabel {
     switch (this) {
       case PaymentSortOption.newestFirst:
-        return 'Newest';
+        return appL10n.payHistory_sortPillNewest;
       case PaymentSortOption.oldestFirst:
-        return 'Oldest';
+        return appL10n.payHistory_sortPillOldest;
       case PaymentSortOption.amountHighToLow:
-        return 'High–Low';
+        return appL10n.payHistory_sortPillHighLow;
       case PaymentSortOption.amountLowToHigh:
-        return 'Low–High';
+        return appL10n.payHistory_sortPillLowHigh;
     }
   }
 }
@@ -186,15 +187,15 @@ extension PaymentDatePresetX on PaymentDatePreset {
   String get label {
     switch (this) {
       case PaymentDatePreset.last7Days:
-        return 'Last 7 days';
+        return appL10n.payHistory_dateLast7Days;
       case PaymentDatePreset.last30Days:
-        return 'Last 30 days';
+        return appL10n.payHistory_dateLast30Days;
       case PaymentDatePreset.last3Months:
-        return 'Last 3 months';
+        return appL10n.payHistory_dateLast3Months;
       case PaymentDatePreset.thisYear:
-        return 'This year';
+        return appL10n.payHistory_dateThisYear;
       case PaymentDatePreset.customRange:
-        return 'Custom range';
+        return appL10n.payHistory_dateCustomRange;
     }
   }
 }
@@ -336,40 +337,43 @@ class PaymentHistoryItem {
     final starts = _parseDate(b.startsAt);
     final expires = _parseDate(b.expiresAt);
     final durationLabel = b.planDurationDays != null
-        ? '${b.planDurationDays} days'
-        : (b.planName ?? 'Banner');
-    final title = 'Banner · $durationLabel · Slide ${b.slotNumber}';
+        ? appL10n.payHistory_daysCount(b.planDurationDays!)
+        : (b.planName ?? appL10n.payHistory_planBanner);
+    final slotText = appL10n.payHistory_slideNumber(b.slotNumber.toString());
+    final title = '${appL10n.payHistory_planBanner} · $durationLabel · $slotText';
     final runs = _formatRange(starts, expires);
     final currency = (b.currency ?? 'INR').toUpperCase();
     final status = _parseStatus(b.paymentStatus ?? b.status);
-    final slotText = 'Slide ${b.slotNumber}';
 
     return PaymentHistoryItem(
       id: 'banner_${b.id}',
       planType: PaymentPlanType.banner,
       title: title,
-      planDisplayName: 'Banner · $durationLabel',
+      planDisplayName: '${appL10n.payHistory_planBanner} · $durationLabel',
       date: starts ?? expires,
       amount: b.totalPaid,
       currency: currency,
       status: status,
       subtitleMeta: slotText,
       previewFields: [
-        PaymentDetailField(label: 'Slot', value: slotText),
-        PaymentDetailField(label: 'Runs', value: runs),
-        PaymentDetailField(label: 'Ad Title', value: b.title),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldSlot, value: slotText),
+        PaymentDetailField(label: appL10n.payHistory_fieldRuns, value: runs),
+        PaymentDetailField(label: appL10n.payHistory_fieldAdTitle, value: b.title),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
       ],
       detailFields: [
-        PaymentDetailField(label: 'Plan', value: 'Banner · $durationLabel'),
-        PaymentDetailField(label: 'Slot', value: slotText),
-        PaymentDetailField(label: 'Runs', value: runs),
         PaymentDetailField(
-          label: 'Plan price',
+          label: appL10n.payHistory_fieldPlan,
+          value: '${appL10n.payHistory_planBanner} · $durationLabel',
+        ),
+        PaymentDetailField(label: appL10n.payHistory_fieldSlot, value: slotText),
+        PaymentDetailField(label: appL10n.payHistory_fieldRuns, value: runs),
+        PaymentDetailField(
+          label: appL10n.payHistory_fieldPlanPrice,
           value: formatAmount(b.totalPaid, currency),
         ),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
-        const PaymentDetailField(label: 'Payment ID', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaymentId, value: '—'),
       ],
     );
   }
@@ -380,8 +384,7 @@ class PaymentHistoryItem {
     final starts = _parseDate(sub.startsAt);
     final expires = _parseDate(sub.expiresAt);
     final interval = _capitalize(sub.billingInterval);
-    final seatsText =
-        '${sub.purchasedSeats} ${sub.purchasedSeats == 1 ? 'seat' : 'seats'}';
+    final seatsText = appL10n.payHistory_seatsCount(sub.purchasedSeats);
     final validText = _formatRange(starts, expires);
     final total = sub.pricePerMember > 0
         ? sub.pricePerMember * sub.purchasedSeats
@@ -391,7 +394,7 @@ class PaymentHistoryItem {
     return PaymentHistoryItem(
       id: 'attendance_${sub.id}',
       planType: PaymentPlanType.attendance,
-      title: 'Attendance · $interval · $seatsText',
+      title: '${appL10n.payHistory_planAttendance} · $interval · $seatsText',
       planDisplayName: '${sub.planName} · $interval',
       date: starts ?? expires,
       amount: total,
@@ -399,23 +402,23 @@ class PaymentHistoryItem {
       status: _parseStatus(sub.status),
       subtitleMeta: seatsText,
       previewFields: [
-        PaymentDetailField(label: 'Group', value: sub.groupName),
-        PaymentDetailField(label: 'Seats', value: seatsText),
-        PaymentDetailField(label: 'Valid', value: validText),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldGroup, value: sub.groupName),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsText),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
       ],
       detailFields: [
         PaymentDetailField(
-            label: 'Plan', value: '${sub.planName} · $interval'),
-        PaymentDetailField(label: 'Group', value: sub.groupName),
-        PaymentDetailField(label: 'Seats', value: seatsText),
-        PaymentDetailField(label: 'Valid', value: validText),
+            label: appL10n.payHistory_fieldPlan, value: '${sub.planName} · $interval'),
+        PaymentDetailField(label: appL10n.payHistory_fieldGroup, value: sub.groupName),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsText),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
         PaymentDetailField(
-          label: 'Plan price',
+          label: appL10n.payHistory_fieldPlanPrice,
           value: formatAmount(total, currency),
         ),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
-        const PaymentDetailField(label: 'Payment ID', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaymentId, value: '—'),
       ],
     );
   }
@@ -430,30 +433,36 @@ class PaymentHistoryItem {
     return PaymentHistoryItem(
       id: 'walkie_ind_${sub.subscriptionId}',
       planType: PaymentPlanType.walkieTalkie,
-      title: 'Walkie-Talkie · $interval',
+      title: '${appL10n.payHistory_planWalkieTalkie} · $interval',
       planDisplayName: '${sub.planName} · $interval',
       date: sub.startsAt ?? sub.expiresAt,
       amount: sub.price,
       currency: currency,
       status: _parseStatus(sub.status),
-      subtitleMeta: 'Individual',
+      subtitleMeta: appL10n.payHistory_typeIndividual,
       previewFields: [
-        const PaymentDetailField(label: 'Type', value: 'Individual'),
-        PaymentDetailField(label: 'Valid', value: validText),
-        PaymentDetailField(label: 'Billing', value: interval),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
+        PaymentDetailField(
+          label: appL10n.payHistory_fieldType,
+          value: appL10n.payHistory_typeIndividual,
+        ),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
+        PaymentDetailField(label: appL10n.payHistory_fieldBilling, value: interval),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
       ],
       detailFields: [
         PaymentDetailField(
-            label: 'Plan', value: '${sub.planName} · $interval'),
-        const PaymentDetailField(label: 'Type', value: 'Individual'),
-        PaymentDetailField(label: 'Valid', value: validText),
+            label: appL10n.payHistory_fieldPlan, value: '${sub.planName} · $interval'),
         PaymentDetailField(
-          label: 'Plan price',
+          label: appL10n.payHistory_fieldType,
+          value: appL10n.payHistory_typeIndividual,
+        ),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
+        PaymentDetailField(
+          label: appL10n.payHistory_fieldPlanPrice,
           value: formatAmount(sub.price, currency),
         ),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
-        const PaymentDetailField(label: 'Payment ID', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaymentId, value: '—'),
       ],
     );
   }
@@ -462,15 +471,14 @@ class PaymentHistoryItem {
     WalkieTeamSubscriptionDetails sub,
   ) {
     final interval = _capitalize(sub.billingInterval);
-    final seatsText =
-        '${sub.purchasedSeats} ${sub.purchasedSeats == 1 ? 'seat' : 'seats'}';
+    final seatsText = appL10n.payHistory_seatsCount(sub.purchasedSeats);
     final validText = _formatRange(sub.startsAt, sub.expiresAt);
     final currency = sub.currency.toUpperCase();
 
     return PaymentHistoryItem(
       id: 'walkie_team_${sub.subscriptionId}',
       planType: PaymentPlanType.walkieTalkie,
-      title: 'Walkie-Talkie Team · $interval',
+      title: '${appL10n.payHistory_planWalkieTalkieTeam} · $interval',
       planDisplayName: '${sub.planName} · $interval',
       date: sub.purchasedAt ?? sub.startsAt ?? sub.expiresAt,
       amount: sub.price,
@@ -478,22 +486,22 @@ class PaymentHistoryItem {
       status: _parseStatus(sub.status),
       subtitleMeta: seatsText,
       previewFields: [
-        PaymentDetailField(label: 'Seats', value: seatsText),
-        PaymentDetailField(label: 'Valid', value: validText),
-        PaymentDetailField(label: 'Billing', value: interval),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsText),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
+        PaymentDetailField(label: appL10n.payHistory_fieldBilling, value: interval),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
       ],
       detailFields: [
         PaymentDetailField(
-            label: 'Plan', value: '${sub.planName} · $interval'),
-        PaymentDetailField(label: 'Seats', value: seatsText),
-        PaymentDetailField(label: 'Valid', value: validText),
+            label: appL10n.payHistory_fieldPlan, value: '${sub.planName} · $interval'),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsText),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
         PaymentDetailField(
-          label: 'Plan price',
+          label: appL10n.payHistory_fieldPlanPrice,
           value: formatAmount(sub.price, currency),
         ),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
-        const PaymentDetailField(label: 'Payment ID', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaymentId, value: '—'),
       ],
     );
   }
@@ -502,10 +510,11 @@ class PaymentHistoryItem {
     final isRoute = sub.featureType == 'safe_route';
     final planType =
         isRoute ? PaymentPlanType.safeRoute : PaymentPlanType.safeZone;
-    final prefix = isRoute ? 'Safe Route' : 'Safe Zone';
+    final prefix = isRoute
+        ? appL10n.payHistory_planSafeRoute
+        : appL10n.payHistory_planSafeZone;
     final typeLabel = _capitalize(sub.planType);
-    final seatsText =
-        '${sub.purchasedSeats} ${sub.purchasedSeats == 1 ? 'seat' : 'seats'}';
+    final seatsText = appL10n.payHistory_seatsCount(sub.purchasedSeats);
     final validText = _formatRange(sub.startsAt, sub.expiresAt);
     final titleName = (sub.planName != null && sub.planName!.trim().isNotEmpty)
         ? sub.planName!.trim()
@@ -522,18 +531,18 @@ class PaymentHistoryItem {
       status: _parseStatus(sub.status),
       subtitleMeta: seatsText,
       previewFields: [
-        PaymentDetailField(label: 'Type', value: typeLabel),
-        PaymentDetailField(label: 'Seats', value: seatsText),
-        PaymentDetailField(label: 'Valid', value: validText),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldType, value: typeLabel),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsText),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
       ],
       detailFields: [
-        PaymentDetailField(label: 'Plan', value: titleName),
-        PaymentDetailField(label: 'Seats', value: seatsText),
-        PaymentDetailField(label: 'Valid', value: validText),
-        const PaymentDetailField(label: 'Plan price', value: '—'),
-        const PaymentDetailField(label: 'Paid via', value: '—'),
-        const PaymentDetailField(label: 'Payment ID', value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPlan, value: titleName),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsText),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validText),
+        PaymentDetailField(label: appL10n.payHistory_fieldPlanPrice, value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: '—'),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaymentId, value: '—'),
       ],
     );
   }
@@ -598,12 +607,17 @@ class PaymentHistoryItem {
 
     final previewFields = <PaymentDetailField>[];
     final detailFields = <PaymentDetailField>[
-      PaymentDetailField(label: 'Plan', value: '${planType.label} · $planDisplayName'),
+      PaymentDetailField(
+        label: appL10n.payHistory_fieldPlan,
+        value: '${planType.label} · $planDisplayName',
+      ),
     ];
 
     if (planType == PaymentPlanType.banner) {
       final slotLabel = details['slotLabel']?.toString() ??
-          (details['slotNumber'] != null ? 'Slot ${details['slotNumber']}' : '—');
+          (details['slotNumber'] != null
+              ? appL10n.payHistory_slotNumber(details['slotNumber'].toString())
+              : '—');
       final runs = details['runs']?.toString() ?? '—';
       final couponText = (couponCode != null && couponCode.isNotEmpty)
           ? (discountAmount > 0
@@ -612,34 +626,39 @@ class PaymentHistoryItem {
           : '—';
 
       previewFields.addAll([
-        PaymentDetailField(label: 'Slot', value: slotLabel),
-        PaymentDetailField(label: 'Runs', value: runs),
+        PaymentDetailField(label: appL10n.payHistory_fieldSlot, value: slotLabel),
+        PaymentDetailField(label: appL10n.payHistory_fieldRuns, value: runs),
         PaymentDetailField(
-          label: 'Coupon',
+          label: appL10n.payHistory_fieldCoupon,
           value: couponText,
           isDiscount: discountAmount > 0,
         ),
-        PaymentDetailField(label: 'Paid via', value: paidVia),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: paidVia),
       ]);
 
       detailFields.addAll([
-        PaymentDetailField(label: 'Slot', value: slotLabel),
-        PaymentDetailField(label: 'Runs', value: runs),
+        PaymentDetailField(label: appL10n.payHistory_fieldSlot, value: slotLabel),
+        PaymentDetailField(label: appL10n.payHistory_fieldRuns, value: runs),
       ]);
     } else {
+      final parsedSeats = details['seats'] != null
+          ? int.tryParse(details['seats'].toString())
+          : null;
       final seatsLabel = details['seatsLabel']?.toString() ??
-          (details['seats'] != null ? '${details['seats']} seats' : '—');
+          (parsedSeats != null
+              ? appL10n.payHistory_seatsCount(parsedSeats)
+              : (details['seats'] != null ? '${details['seats']}' : '—'));
       final validity = details['validity']?.toString() ?? '—';
       final groupName = details['groupName']?.toString();
 
       previewFields.addAll([
-        PaymentDetailField(label: 'Seats', value: seatsLabel),
-        PaymentDetailField(label: 'Valid', value: validity),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsLabel),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validity),
         if (groupName != null && groupName.isNotEmpty)
-          PaymentDetailField(label: 'Group', value: groupName)
+          PaymentDetailField(label: appL10n.payHistory_fieldGroup, value: groupName)
         else if (couponCode != null && couponCode.isNotEmpty)
           PaymentDetailField(
-            label: 'Coupon',
+            label: appL10n.payHistory_fieldCoupon,
             value: discountAmount > 0
                 ? '$couponCode (-${formatAmount(discountAmount, currency)})'
                 : couponCode,
@@ -647,23 +666,23 @@ class PaymentHistoryItem {
           )
         else
           PaymentDetailField(
-            label: 'Plan',
+            label: appL10n.payHistory_fieldPlan,
             value: planDisplayName,
           ),
-        PaymentDetailField(label: 'Paid via', value: paidVia),
+        PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: paidVia),
       ]);
 
       detailFields.addAll([
-        PaymentDetailField(label: 'Seats', value: seatsLabel),
-        PaymentDetailField(label: 'Valid', value: validity),
+        PaymentDetailField(label: appL10n.payHistory_fieldSeats, value: seatsLabel),
+        PaymentDetailField(label: appL10n.payHistory_fieldValid, value: validity),
         if (groupName != null && groupName.isNotEmpty)
-          PaymentDetailField(label: 'Group', value: groupName),
+          PaymentDetailField(label: appL10n.payHistory_fieldGroup, value: groupName),
       ]);
     }
 
     detailFields.add(
       PaymentDetailField(
-        label: 'Plan price',
+        label: appL10n.payHistory_fieldPlanPrice,
         value: formatAmount(planPrice ?? amount, currency),
       ),
     );
@@ -671,7 +690,7 @@ class PaymentHistoryItem {
       final suffix = (couponCode != null && couponCode.isNotEmpty) ? ' ($couponCode)' : '';
       detailFields.add(
         PaymentDetailField(
-          label: 'Coupon$suffix',
+          label: '${appL10n.payHistory_fieldCoupon}$suffix',
           value: '-${formatAmount(discountAmount, currency)}',
           isDiscount: true,
         ),
@@ -679,11 +698,14 @@ class PaymentHistoryItem {
     }
     detailFields.addAll([
       PaymentDetailField(
-        label: 'GST (${gstPercent.toStringAsFixed(0)}%)',
+        label: appL10n.payHistory_fieldGst(gstPercent.toStringAsFixed(0)),
         value: formatAmount(gstAmount, currency),
       ),
-      PaymentDetailField(label: 'Paid via', value: paidVia),
-      PaymentDetailField(label: 'Payment ID', value: paymentId ?? '—'),
+      PaymentDetailField(label: appL10n.payHistory_fieldPaidVia, value: paidVia),
+      PaymentDetailField(
+        label: appL10n.payHistory_fieldPaymentId,
+        value: paymentId ?? '—',
+      ),
     ]);
 
     final subtitleMeta = planType == PaymentPlanType.banner

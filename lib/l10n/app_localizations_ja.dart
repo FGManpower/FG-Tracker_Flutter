@@ -11070,4 +11070,1385 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'ユーザー';
+
+  @override
+  String get comingSoon_attendanceTitle => '出席';
+
+  @override
+  String get comingSoon_attendanceDescription =>
+      'スマートGPSチェックイン、シフト管理、リアルタイムのチーム出席レポートがまもなく登場します。';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsTitle => 'GPSチェックイン';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsSubtitle => '認証済み位置情報・シフト履歴';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsTitle => 'チームレポート';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsSubtitle => '日次・月次サマリー';
+
+  @override
+  String get comingSoon_bannerTitle => '有料バナー';
+
+  @override
+  String get comingSoon_bannerDescription =>
+      'ホーム画面のスポンサーバナー、地域ターゲティング、リアルタイムのクリック分析でビジネスを宣伝しましょう。';
+
+  @override
+  String get comingSoon_bannerFeatureAdsTitle => 'スポンサー広告';
+
+  @override
+  String get comingSoon_bannerFeatureAdsSubtitle => 'グローバル・地域別の配信';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsTitle => 'ライブ分析';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsSubtitle => '表示回数・CTA計測';
+
+  @override
+  String get comingSoon_safeKidsTitle => 'セーフキッズ';
+
+  @override
+  String get comingSoon_safeKidsDescription =>
+      'お子様の位置チェックイン、学校・自宅への到着通知、安心の家族見守り機能がまもなく登場します。';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsTitle => '到着通知';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsSubtitle => '学校・自宅チェックイン';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldTitle => 'ファミリーシールド';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldSubtitle => 'お子様向けのセーフゾーン保護';
+
+  @override
+  String get voiceTyping_micAccessTitle => 'マイクへのアクセス';
+
+  @override
+  String get voiceTyping_micPermissionMessage => '音声で入力するにはマイクの権限が必要です。';
+
+  @override
+  String get voiceTyping_speakToTypeSemantics => '話して入力';
+
+  @override
+  String get voiceTyping_didntCatchTitle => '聞き取れませんでした';
+
+  @override
+  String get voiceTyping_tryAgain => 'もう一度試す';
+
+  @override
+  String get voiceTyping_somethingWentWrongTitle => 'エラーが発生しました';
+
+  @override
+  String get voiceTyping_unavailableError => 'この端末では音声入力を利用できません。';
+
+  @override
+  String get voiceTyping_cancelSemantics => '音声入力をキャンセル';
+
+  @override
+  String get voiceTyping_stopRecordingSemantics => 'タップして録音を停止';
+
+  @override
+  String get voiceTyping_toggleLanguageSemantics => '音声言語を切り替え';
+
+  @override
+  String get voiceTyping_yourVoiceTitle => '録音した音声';
+
+  @override
+  String get voiceTyping_doneSemantics => '音声入力を完了';
+
+  @override
+  String get voiceTyping_pauseVoiceSemantics => '音声を一時停止';
+
+  @override
+  String get voiceTyping_playVoiceSemantics => '音声を再生';
+
+  @override
+  String get voiceTyping_reviewHint =>
+      '音声をもう一度確認できます。テキストはメッセージ欄に入力されており、送信前に編集できます。';
+
+  @override
+  String get voiceTyping_reRecordSemantics => '音声メッセージを再録音';
+
+  @override
+  String get voiceTyping_deleteSemantics => '音声テキストを削除';
+
+  @override
+  String get payHistory_allPlans => 'すべてのプラン';
+
+  @override
+  String get payHistory_applyRange => '期間を適用';
+
+  @override
+  String get payHistory_clear => 'クリア';
+
+  @override
+  String get payHistory_clearAll => 'すべてクリア';
+
+  @override
+  String get payHistory_clearFilters => 'フィルターをクリア';
+
+  @override
+  String get payHistory_contactSupport => 'サポートに問い合わせ';
+
+  @override
+  String get payHistory_dateCustomRange => 'カスタム期間';
+
+  @override
+  String get payHistory_dateLast30Days => '過去30日間';
+
+  @override
+  String get payHistory_dateLast3Months => '過去3か月間';
+
+  @override
+  String get payHistory_dateLast7Days => '過去7日間';
+
+  @override
+  String get payHistory_dateThisYear => '今年';
+
+  @override
+  String payHistory_daysCount(int count) {
+    return '$count日間';
+  }
+
+  @override
+  String get payHistory_detailsTitle => '支払い詳細';
+
+  @override
+  String get payHistory_download => 'ダウンロード';
+
+  @override
+  String get payHistory_downloadPdf => 'PDFをダウンロード';
+
+  @override
+  String get payHistory_downloading => 'ダウンロード中...';
+
+  @override
+  String get payHistory_fieldAdTitle => '広告タイトル';
+
+  @override
+  String get payHistory_fieldBilling => '請求';
+
+  @override
+  String get payHistory_fieldCoupon => 'クーポン';
+
+  @override
+  String get payHistory_fieldGroup => 'グループ';
+
+  @override
+  String payHistory_fieldGst(String percent) {
+    return 'GST（$percent%）';
+  }
+
+  @override
+  String get payHistory_fieldPaidVia => '支払い方法';
+
+  @override
+  String get payHistory_fieldPaymentId => '支払いID';
+
+  @override
+  String get payHistory_fieldPlan => 'プラン';
+
+  @override
+  String get payHistory_fieldPlanPrice => 'プラン料金';
+
+  @override
+  String get payHistory_fieldRuns => '掲載期間';
+
+  @override
+  String get payHistory_fieldSeats => '席数';
+
+  @override
+  String get payHistory_fieldSlot => '枠';
+
+  @override
+  String get payHistory_fieldType => '種類';
+
+  @override
+  String get payHistory_fieldValid => '有効期間';
+
+  @override
+  String get payHistory_filter => 'フィルター';
+
+  @override
+  String payHistory_filterCount(int count) {
+    return 'フィルター · $count';
+  }
+
+  @override
+  String get payHistory_from => '開始';
+
+  @override
+  String get payHistory_fullDetails => '詳細情報';
+
+  @override
+  String get payHistory_generatingPdf => 'PDFを生成中...';
+
+  @override
+  String get payHistory_invoice => '請求書';
+
+  @override
+  String get payHistory_invoiceDownloadError => '請求書PDFをダウンロードできませんでした';
+
+  @override
+  String get payHistory_invoicePdf => '請求書PDF';
+
+  @override
+  String get payHistory_needHelp => 'この支払いについてお困りですか？';
+
+  @override
+  String get payHistory_noPaymentsFound => '支払いが見つかりません';
+
+  @override
+  String get payHistory_noPaymentsYet => 'まだ支払いはありません';
+
+  @override
+  String get payHistory_otherMonth => 'その他';
+
+  @override
+  String payHistory_paymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の支払い',
+      one: '1件の支払い',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_pdf => 'PDF';
+
+  @override
+  String get payHistory_pdfGenerateError => 'PDFを生成できませんでした';
+
+  @override
+  String get payHistory_pdfInvoicesSubtitle => '個別の領収書を1つのPDFに統合';
+
+  @override
+  String get payHistory_pdfInvoicesTitle => 'すべての請求書';
+
+  @override
+  String get payHistory_pdfStatementSubtitle => '表示中の全支払いを1つのPDFに出力';
+
+  @override
+  String get payHistory_pdfStatementTitle => '明細';
+
+  @override
+  String get payHistory_planAttendance => '出席';
+
+  @override
+  String get payHistory_planBanner => 'バナー';
+
+  @override
+  String get payHistory_planSafeRoute => 'セーフルート';
+
+  @override
+  String get payHistory_planSafeZone => 'セーフゾーン';
+
+  @override
+  String get payHistory_planWalkieTalkie => 'トランシーバー';
+
+  @override
+  String get payHistory_planWalkieTalkieTeam => 'トランシーバー チーム';
+
+  @override
+  String get payHistory_searchHint => 'プラン、金額、IDで検索';
+
+  @override
+  String payHistory_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count席',
+      one: '1席',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_sectionDate => '日付';
+
+  @override
+  String get payHistory_sectionPlan => 'プラン';
+
+  @override
+  String get payHistory_sectionStatus => 'ステータス';
+
+  @override
+  String get payHistory_selectDate => '選択';
+
+  @override
+  String payHistory_shareAmount(String amount) {
+    return '金額: $amount';
+  }
+
+  @override
+  String payHistory_shareDate(String date) {
+    return '日付: $date';
+  }
+
+  @override
+  String payHistory_sharePlan(String plan) {
+    return 'プラン: $plan';
+  }
+
+  @override
+  String get payHistory_shareReceiptHeader => 'FG Tracker - 支払い領収書';
+
+  @override
+  String payHistory_shareStatus(String status) {
+    return 'ステータス: $status';
+  }
+
+  @override
+  String payHistory_showPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の支払いを表示',
+      one: '1件の支払いを表示',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payHistory_slideNumber(String number) {
+    return 'スライド $number';
+  }
+
+  @override
+  String payHistory_slotNumber(String number) {
+    return '枠 $number';
+  }
+
+  @override
+  String get payHistory_sortAmountHighToLow => '金額: 高い順';
+
+  @override
+  String get payHistory_sortAmountLowToHigh => '金額: 低い順';
+
+  @override
+  String get payHistory_sortBy => '並び替え';
+
+  @override
+  String get payHistory_sortNewestFirst => '新しい順';
+
+  @override
+  String get payHistory_sortOldestFirst => '古い順';
+
+  @override
+  String get payHistory_sortPillHighLow => '高い順';
+
+  @override
+  String get payHistory_sortPillLowHigh => '低い順';
+
+  @override
+  String get payHistory_sortPillNewest => '新しい順';
+
+  @override
+  String get payHistory_sortPillOldest => '古い順';
+
+  @override
+  String get payHistory_statusAll => 'すべて';
+
+  @override
+  String get payHistory_statusFailed => '失敗';
+
+  @override
+  String get payHistory_statusPaid => '支払済み';
+
+  @override
+  String get payHistory_statusPending => '保留中';
+
+  @override
+  String get payHistory_statusRefunded => '返金済み';
+
+  @override
+  String get payHistory_title => '支払い履歴';
+
+  @override
+  String get payHistory_to => '終了';
+
+  @override
+  String get payHistory_typeIndividual => '個人';
+
+  @override
+  String get payHistory_usesCurrentFilter => '現在のフィルターが適用されます';
+
+  @override
+  String get payHistory_weekdayFri => '金';
+
+  @override
+  String get payHistory_weekdayMon => '月';
+
+  @override
+  String get payHistory_weekdaySat => '土';
+
+  @override
+  String get payHistory_weekdaySun => '日';
+
+  @override
+  String get payHistory_weekdayThu => '木';
+
+  @override
+  String get payHistory_weekdayTue => '火';
+
+  @override
+  String get payHistory_weekdayWed => '水';
+
+  @override
+  String get storage_title => 'データとストレージ';
+
+  @override
+  String get storage_sectionCalls => '通話';
+
+  @override
+  String get storage_useLessDataForCalls => '通話のデータ通信量を節約';
+
+  @override
+  String get storage_useLessDataOnSubtitle => 'オン（初期設定）— 低速回線向けに最適化';
+
+  @override
+  String get storage_useLessDataOffSubtitle => 'オフ — HD音声・ビデオ（モバイルデータを多く消費）';
+
+  @override
+  String get storage_sectionMediaUploadQuality => 'メディアのアップロード画質';
+
+  @override
+  String get storage_photoUploadQuality => '写真のアップロード画質';
+
+  @override
+  String get storage_videoUploadQuality => '動画のアップロード画質';
+
+  @override
+  String get storage_sectionAutoDownloadMobile => 'メディアの自動ダウンロード（モバイルデータ使用時）';
+
+  @override
+  String get storage_photosOnMobileData => 'モバイルデータ通信時の写真';
+
+  @override
+  String get storage_videosOnMobileData => 'モバイルデータ通信時の動画';
+
+  @override
+  String get storage_documentsOnMobileData => 'モバイルデータ通信時のドキュメント';
+
+  @override
+  String get storage_autoDownloadEnabled => '自動ダウンロードが有効';
+
+  @override
+  String get storage_autoDownloadOffSubtitle => 'オフ（初期設定）— タップしてダウンロード';
+
+  @override
+  String get storage_sectionAutoDownloadWifi => 'メディアの自動ダウンロード（Wi-Fi接続時）';
+
+  @override
+  String get storage_photosOnWifi => 'Wi-Fi接続時の写真';
+
+  @override
+  String get storage_videosOnWifi => 'Wi-Fi接続時の動画';
+
+  @override
+  String get storage_autoDownloadEnabledWifi => 'Wi-Fi接続時の自動ダウンロードが有効';
+
+  @override
+  String get storage_sectionLocationSync => '位置情報とバックグラウンド同期';
+
+  @override
+  String get storage_liveLocationSyncFrequency => 'リアルタイム位置情報の同期頻度';
+
+  @override
+  String get storage_backgroundPreloading => 'バックグラウンド事前読み込み';
+
+  @override
+  String get storage_backgroundPreloadingOnSubtitle =>
+      'バックグラウンドで連絡先とフィードを事前読み込み';
+
+  @override
+  String get storage_backgroundPreloadingOffSubtitle =>
+      'オフ（初期設定）— データとバッテリーを節約';
+
+  @override
+  String get storage_restoredDefaultsToast => '低速・データ節約の初期設定に戻しました';
+
+  @override
+  String get storage_resetToDefaults => '低速・データ節約の初期設定にリセット';
+
+  @override
+  String get storage_qualityLow => 'データ節約（低画質 — 低速回線におすすめ）';
+
+  @override
+  String get storage_qualityStandard => '標準（バランス）';
+
+  @override
+  String get storage_qualityHigh => '最高画質（モバイルデータを多く消費）';
+
+  @override
+  String get storage_locationSuperSaver => 'スーパー節約（1分ごと / 100m）';
+
+  @override
+  String get storage_locationLow => 'データ＆バッテリー節約（低 — 30秒ごと / 50m）';
+
+  @override
+  String get storage_locationBalanced => 'バランス（15秒ごと / 25m）';
+
+  @override
+  String get storage_locationHigh => 'リアルタイム（高 — 5秒ごと / 10m）';
+
+  @override
+  String get chat_unableToPlayVideo => '動画を再生できません';
+
+  @override
+  String get chat_opening => '開いています...';
+
+  @override
+  String get chat_openInExternalPlayer => '外部プレーヤーで開く';
+
+  @override
+  String get chat_optimizingVideo => '動画を最適化中...';
+
+  @override
+  String get chat_editPhoto => '写真を編集';
+
+  @override
+  String get chat_typeSomethingHint => 'メッセージを入力...';
+
+  @override
+  String chat_maxMediaLimit(int count) {
+    return '$count件を超えるメディアは共有できません';
+  }
+
+  @override
+  String chat_sendingTo(String name) {
+    return '$nameに送信中';
+  }
+
+  @override
+  String get chat_tapToRetry => 'タップして再試行';
+
+  @override
+  String chat_uploadingProgress(int current, int total, int percent) {
+    return '$total件中$current件目をアップロード中 • $percent%';
+  }
+
+  @override
+  String get chat_translationLanguageTitle => 'チャット翻訳言語';
+
+  @override
+  String get chat_translationLanguageSubtitle => 'メッセージを左にスワイプすると、この言語に翻訳されます';
+
+  @override
+  String get chat_searchLanguageHint => '言語を検索';
+
+  @override
+  String get chat_noLanguageFound => '言語が見つかりません';
+
+  @override
+  String chat_languageDefaultToHindi(String language) {
+    return '$language（デフォルト → ヒンディー語）';
+  }
+
+  @override
+  String get chat_tapToDownload => 'タップしてダウンロード';
+
+  @override
+  String get chat_disappearingMessages => '消えるメッセージ';
+
+  @override
+  String get chat_disappearingMessagesDesc =>
+      'プライバシー保護と容量節約のため、選択した期間が経過するとこのチャットの新しいメッセージはすべて削除されます。';
+
+  @override
+  String get chat_messageTimer => 'メッセージタイマー';
+
+  @override
+  String get chat_disappearingOff => '消えるメッセージをオフにしました';
+
+  @override
+  String chat_disappearingSetTo(String duration) {
+    return '消えるメッセージを$durationに設定しました';
+  }
+
+  @override
+  String chat_disappearingBanner(String duration) {
+    return '消えるメッセージがオン · 新しいメッセージは$duration後に消えます。タップして変更。';
+  }
+
+  @override
+  String get chat_tapToDownloadVideo => 'タップして動画をダウンロード';
+
+  @override
+  String get call_maxParticipantsToast => '1回の通話で最大32人まで参加できます';
+
+  @override
+  String get call_selectAtLeastOne => '少なくとも1人選択してください';
+
+  @override
+  String get call_newGroupCall => '新しいグループ通話';
+
+  @override
+  String get call_selectUpTo31 => '連絡先またはグループメンバーを最大31人選択';
+
+  @override
+  String call_selectedCountLower(int count) {
+    return '$count人選択中';
+  }
+
+  @override
+  String get call_searchContactsOrGroupMembers => '連絡先やグループメンバーを検索';
+
+  @override
+  String get call_noContactsOrGroupMembers => '連絡先やグループメンバーがいません';
+
+  @override
+  String get call_voiceCall => '音声通話';
+
+  @override
+  String call_groupSyncDefaultTitle(String groupName) {
+    return '$groupName ミーティング';
+  }
+
+  @override
+  String get call_selectParticipants => '参加者を選択';
+
+  @override
+  String get call_scheduledCall => '予定された通話';
+
+  @override
+  String get call_noLinkOrParticipants => 'この通話には通話リンクまたは参加者が設定されていません';
+
+  @override
+  String get call_enterCallTitle => '通話タイトルを入力してください';
+
+  @override
+  String get call_callScheduled => '通話を予定しました';
+
+  @override
+  String get call_couldNotScheduleCall => '通話を予定できませんでした';
+
+  @override
+  String get call_scheduleCall => '通話を予定';
+
+  @override
+  String get call_scheduleCallSubtitle => 'リマインダー付きでグループ通話を予約';
+
+  @override
+  String get call_callTitleHint => '通話タイトル（例：朝のスタンドアップ）';
+
+  @override
+  String get call_inviteParticipantsOptional => '参加者を招待（任意 · またはリンクを共有）';
+
+  @override
+  String call_participantsInvitedCount(int count) {
+    return '$count人を招待済み';
+  }
+
+  @override
+  String get call_voice => '音声';
+
+  @override
+  String get call_upcomingScheduledCalls => '今後の予定された通話';
+
+  @override
+  String get call_noUpcomingScheduledCalls => '今後の予定された通話はありません';
+
+  @override
+  String get call_start => '開始';
+
+  @override
+  String get call_scheduledCalls => '予定された通話';
+
+  @override
+  String get call_incomingCall => '着信';
+
+  @override
+  String get call_resume => '再開';
+
+  @override
+  String get call_hold => '保留';
+
+  @override
+  String get call_shareScreenAfterAnswer => '通話に応答した後に画面共有できます。';
+
+  @override
+  String get call_switchToVideoAfterAnswer => '通話に応答した後にビデオ通話に切り替えられます。';
+
+  @override
+  String get att_activating => '有効化中...';
+
+  @override
+  String att_activeDays(int days) {
+    return '有効（$days日）';
+  }
+
+  @override
+  String get att_addSeat => '席を追加';
+
+  @override
+  String get att_assignAttendanceMembers => '出席メンバーを割り当て';
+
+  @override
+  String get att_assignManageMembers => 'メンバーの割り当て / 管理';
+
+  @override
+  String get att_assignToAnyGroupMembersAfterPayment =>
+      '支払い後に任意のグループメンバーへ割り当て可能';
+
+  @override
+  String get att_assigned => '割り当て済み';
+
+  @override
+  String att_assignedBy(String name) {
+    return '$nameによる割り当て';
+  }
+
+  @override
+  String get att_assignedCanMark => '割り当て済み · 出席を記録可能';
+
+  @override
+  String att_assignedCount(int count) {
+    return '割り当て済み（$count）';
+  }
+
+  @override
+  String get att_assignedToMe => '自分への割り当て';
+
+  @override
+  String get att_attendancePlanAndTrial => '出席プランとトライアル';
+
+  @override
+  String get att_attendancePlans => '出席プラン';
+
+  @override
+  String get att_attendancePlusSafeZone => '出席 + セーフゾーン';
+
+  @override
+  String get att_attendanceSafeZoneBundle => '出席 + セーフゾーンバンドル';
+
+  @override
+  String get att_attendanceSafeZoneBundleDesc =>
+      'GPSセーフゾーンのジオフェンシングが含まれ、承認されたエリア内でのみ出席を記録できます。';
+
+  @override
+  String get att_attendanceWithoutSafeZone => 'セーフゾーンなしの出席';
+
+  @override
+  String get att_attendanceWithoutSafeZoneDesc =>
+      '場所を問わず毎日の出席管理のみが必要なチームに最適です。';
+
+  @override
+  String get att_basePlans => '基本プラン';
+
+  @override
+  String get att_buyPlanFirstToAssign => '席を割り当てるには先にプランを購入してください';
+
+  @override
+  String get att_buySeats => '席を購入';
+
+  @override
+  String get att_buySeatsToAddTeam => 'チームを追加するには席を購入してください';
+
+  @override
+  String get att_buySeatsToStart => '始めるには席を購入してください';
+
+  @override
+  String get att_chooseSafeZoneGeofencing => 'セーフゾーンのジオフェンシングを含めるか選択してください';
+
+  @override
+  String get att_daysUnit => '日';
+
+  @override
+  String get att_eachSeatLetsOnePerson => '1席につき、グループのメンバー1人が出席を記録できます。';
+
+  @override
+  String att_endedDate(String date) {
+    return '$dateに終了';
+  }
+
+  @override
+  String att_endsDate(String date) {
+    return '$dateまで';
+  }
+
+  @override
+  String get att_expired => '期限切れ';
+
+  @override
+  String att_expiredOnDate(String date) {
+    return '$dateに期限切れ';
+  }
+
+  @override
+  String att_expiringDays(int days) {
+    return 'まもなく期限切れ（$days日）';
+  }
+
+  @override
+  String get att_expiringSoon => 'まもなく期限切れ';
+
+  @override
+  String get att_featureCompulsorySafeZone => 'セーフゾーンのジオフェンス制限が必須';
+
+  @override
+  String get att_featureCreateAsAdmin => '管理者として出席を作成';
+
+  @override
+  String get att_featureDailyCheckInOut => '毎日のチェックイン・チェックアウト記録';
+
+  @override
+  String get att_featureDailyMonthlyReports => '日次・月次レポート';
+
+  @override
+  String get att_featureEverythingInBase => '基本出席プランのすべての機能';
+
+  @override
+  String get att_featureMembersCheckInOut => 'メンバーがチェックイン・アウト';
+
+  @override
+  String get att_featureNoSafeZoneRestriction => 'GPSセーフゾーンの半径制限なし';
+
+  @override
+  String get att_featureRealtimeBoundary => 'リアルタイムの位置境界チェック';
+
+  @override
+  String get att_featureSheetsReports => '出席シートと出力可能なレポート';
+
+  @override
+  String att_firstMonthAtPrice(String price) {
+    return '初月 $price';
+  }
+
+  @override
+  String att_groupSeatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count グループ席',
+      one: '1 グループ席',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_howMany => 'いくつ必要ですか？';
+
+  @override
+  String get att_included => '含まれています';
+
+  @override
+  String get att_manageSeatsAndSubscription => '席とサブスクリプションを管理';
+
+  @override
+  String get att_manageTeamSeats => 'チーム席を管理';
+
+  @override
+  String get att_memberSeatsTitle => 'メンバー席';
+
+  @override
+  String get att_membersFromAllGroupsAppear => '参加している全グループのメンバーがここに表示されます。';
+
+  @override
+  String att_monthsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countか月',
+      one: '1か月',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_myPlans => 'マイプラン';
+
+  @override
+  String att_myPlansCount(int count) {
+    return 'マイプラン（$count）';
+  }
+
+  @override
+  String get att_myPurchasedSubscriptions => '購入済みサブスクリプション';
+
+  @override
+  String get att_needMoreSeats => 'さらに席が必要ですか？';
+
+  @override
+  String get att_noActivePlans => '有効なプランがありません';
+
+  @override
+  String get att_noAssignedSeats => '割り当てられた席はありません';
+
+  @override
+  String get att_noCoGroupMembersFound => '同じグループのメンバーが見つかりませんでした。';
+
+  @override
+  String get att_noMembersAvailable => '利用可能なメンバーがいません';
+
+  @override
+  String get att_noPlansAssignedToYou => '割り当てられたプランはありません';
+
+  @override
+  String get att_noPlansAssignedToYouDesc =>
+      'グループ管理者があなたに出席席を割り当てると、有効期限とグループ詳細とともにここに表示されます。';
+
+  @override
+  String att_noPlansConfiguredForCurrency(String currency) {
+    return '$currency向けの出席プランが設定されていません。';
+  }
+
+  @override
+  String get att_noPurchasedSubscriptions => '購入済みサブスクリプションがありません';
+
+  @override
+  String get att_noPurchasedSubscriptionsDesc =>
+      'まだ出席プランを購入していません。下の「パッケージを表示してアップグレード」をタップしてチーム用のプランを選択してください。';
+
+  @override
+  String get att_notAssignedNoAccess => '未割り当て · 出席機能にアクセスできません';
+
+  @override
+  String get att_numberOfMemberSeats => 'メンバー席数';
+
+  @override
+  String get att_onlyAssignedCanMark => '割り当てられたメンバーのみ出席を記録できます';
+
+  @override
+  String get att_overview => '概要';
+
+  @override
+  String att_paidExpiredBody(String planName) {
+    return '$planNameの有効期限が切れました。出席の作成とメンバー席を復元するには更新してください。';
+  }
+
+  @override
+  String get att_perMemberSlash => '/ メンバー';
+
+  @override
+  String att_planActive(String planName) {
+    return '$planName 有効';
+  }
+
+  @override
+  String att_planExpired(String planName) {
+    return '$planName 期限切れ';
+  }
+
+  @override
+  String att_planExpiringSoon(String planName) {
+    return '$planName まもなく期限切れ';
+  }
+
+  @override
+  String att_planPricePerMemberSemantics(String planName, String price) {
+    return '$planName 1メンバーあたり $price';
+  }
+
+  @override
+  String get att_plansAssignedToMe => '自分に割り当てられたプラン';
+
+  @override
+  String get att_removeSeat => '席を削除';
+
+  @override
+  String get att_renewPlan => 'プランを更新';
+
+  @override
+  String get att_revoked => '取り消し済み';
+
+  @override
+  String get att_safeZone => 'セーフゾーン';
+
+  @override
+  String get att_safeZoneIncludedLabel => 'セーフゾーン込み';
+
+  @override
+  String get att_safeZoneIncludedPricePerMember => 'セーフゾーンジオフェンス込み · 1メンバーあたり';
+
+  @override
+  String att_saveMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count人のメンバーを保存',
+      one: '1人のメンバーを保存',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_saveZeroRevokeAll => '保存（0人 • すべて取り消す）';
+
+  @override
+  String get att_seatUsage => '席の利用状況';
+
+  @override
+  String att_seatsAssignedFree(int used, int free) {
+    return '$used 割り当て済み · $free 空き';
+  }
+
+  @override
+  String att_seatsAssignedSummary(int used, int total) {
+    return '席: $used / $total 割り当て済み';
+  }
+
+  @override
+  String att_seatsRange(int min, String max) {
+    return '$min〜$max席';
+  }
+
+  @override
+  String att_seatsUsedTotal(int used, int total) {
+    return '$used / $total席';
+  }
+
+  @override
+  String get att_selectAttendancePlan => '出席プランを選択';
+
+  @override
+  String att_selectPlanSemantics(String name, String price) {
+    return '$name $price を選択';
+  }
+
+  @override
+  String get att_selected => '選択済み';
+
+  @override
+  String get att_sevenDayFreeTrial => '7日間無料トライアル';
+
+  @override
+  String get att_sevenDayFreeTrialActive => '7日間無料トライアル有効';
+
+  @override
+  String get att_sevenDayFreeTrialExpired => '7日間無料トライアル終了';
+
+  @override
+  String get att_startAtNine => '₹9 で開始';
+
+  @override
+  String att_startFirstMonthAtPrice(String price) {
+    return '初月 $price で開始';
+  }
+
+  @override
+  String get att_startSevenDayFreeTrial => '7日間無料トライアルを開始';
+
+  @override
+  String att_starterOfferBody(String price) {
+    return 'わずか $price で1か月（1席）から出席機能を開始できます。以降は通常料金で毎月自動更新されます。';
+  }
+
+  @override
+  String get att_startsOnlyWhenYouSubscribe => 'サブスクリプション登録時にのみ開始されます';
+
+  @override
+  String get att_subscribe => '登録する';
+
+  @override
+  String att_subscriptionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件のサブスクリプション',
+      one: '1件のサブスクリプション',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_thenRenewsMonthlyAt(String price) {
+    return 'その後は毎月 $price で自動更新';
+  }
+
+  @override
+  String get att_trialActive => 'トライアル有効';
+
+  @override
+  String get att_trialActiveBody =>
+      '7日間のトライアル中は管理者として出席を作成でき、メンバーとして出席を記録できます。チーム用にいつでもアップグレード可能です。';
+
+  @override
+  String att_trialDays(int days) {
+    return 'トライアル（$days日）';
+  }
+
+  @override
+  String get att_trialEndedBody =>
+      '7日間のトライアルが終了しました。メンバー制プランを購入するか、グループ管理者に席の割り当てを依頼してください。';
+
+  @override
+  String att_trialEndedWithAssignedSeat(String groupName, int days) {
+    return '7日間のトライアルは終了しましたが、$groupName に有効な割り当て席があります（残り$days日）。';
+  }
+
+  @override
+  String get att_trialNotStartedBody =>
+      '7日間無料で出席機能をお試しください！管理者として出席を作成し、メンバーとして出席を記録できます。';
+
+  @override
+  String get att_unlimited => '無制限';
+
+  @override
+  String att_validTillDate(String date) {
+    return '$dateまで有効';
+  }
+
+  @override
+  String get att_viewPackagesAndUpgrade => 'パッケージを表示してアップグレード';
+
+  @override
+  String get att_withSafeZone => 'セーフゾーン付き';
+
+  @override
+  String get att_withoutSafeZonePricePerMember => 'セーフゾーンなし · 1メンバーあたり';
+
+  @override
+  String get safeRoute_addEndLocation => '目的地を追加';
+
+  @override
+  String get safeRoute_alertEvery => '通知間隔';
+
+  @override
+  String safeRoute_alertIfOffRoute(String deviation) {
+    return 'メンバーがルートから $deviation 以上外れたら通知';
+  }
+
+  @override
+  String get safeRoute_changeLocation => '場所を変更';
+
+  @override
+  String get safeRoute_chooseGroup => 'グループを選択';
+
+  @override
+  String get safeRoute_choosePerson => '対象者を選択';
+
+  @override
+  String get safeRoute_confirmEndLocation => '目的地を確定';
+
+  @override
+  String get safeRoute_confirmLocation => '場所を確定';
+
+  @override
+  String get safeRoute_confirmStartLocation => '出発地を確定';
+
+  @override
+  String safeRoute_continueMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count人のメンバー',
+      one: '1人のメンバー',
+    );
+    return '続行 · $_temp0';
+  }
+
+  @override
+  String safeRoute_continueWithName(String name) {
+    return '続行 · $name';
+  }
+
+  @override
+  String safeRoute_countSelected(int count) {
+    return '$count件選択';
+  }
+
+  @override
+  String get safeRoute_createAnother => '別のルートを作成';
+
+  @override
+  String safeRoute_createStepOf4(int step) {
+    return 'セーフルートを作成 · ステップ $step/4';
+  }
+
+  @override
+  String get safeRoute_creating => '作成中...';
+
+  @override
+  String get safeRoute_deviation => '逸脱許容';
+
+  @override
+  String get safeRoute_dropEndHint => '降車 / 目的地（建物、ランドマーク、エリア...）';
+
+  @override
+  String safeRoute_editStepOf4(int step) {
+    return 'セーフルートを編集 · ステップ $step/4';
+  }
+
+  @override
+  String safeRoute_failedToLoadGroups(String error) {
+    return 'グループの読み込みに失敗しました: $error';
+  }
+
+  @override
+  String safeRoute_groupNumber(int id) {
+    return 'グループ #$id';
+  }
+
+  @override
+  String get safeRoute_liveGps => 'ライブGPS';
+
+  @override
+  String get safeRoute_mapStyle => '地図スタイル';
+
+  @override
+  String safeRoute_membersSelectedSummary(int total, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total人のメンバー',
+      one: '1人のメンバー',
+    );
+    return '$_temp0 · $selected人選択';
+  }
+
+  @override
+  String safeRoute_membersTapToView(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total人のメンバー',
+      one: '1人のメンバー',
+    );
+    return '$_temp0 · タップして表示';
+  }
+
+  @override
+  String safeRoute_minutesShort(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String get safeRoute_modeCycleShort => '自転車';
+
+  @override
+  String get safeRoute_modeDriveShort => '車';
+
+  @override
+  String get safeRoute_modeWalkShort => '徒歩';
+
+  @override
+  String get safeRoute_moveMapDropEndPin => '地図を動かすかタップして目的地ピンを配置';
+
+  @override
+  String get safeRoute_moveMapDropStartPin => '地図を動かすかタップして出発地ピンを配置';
+
+  @override
+  String get safeRoute_moveMapOrTapEndPin => '地図を動かすかタップして目的地のピンを配置してください';
+
+  @override
+  String get safeRoute_myLocation => '現在地';
+
+  @override
+  String get safeRoute_noMatchingGroups => '一致するグループが見つかりません。';
+
+  @override
+  String get safeRoute_noMatchingMembers => '一致するメンバーが見つかりません。';
+
+  @override
+  String get safeRoute_noMembersInGroup => 'このグループにメンバーが見つかりません。';
+
+  @override
+  String get safeRoute_onePerson => '個人';
+
+  @override
+  String get safeRoute_pickARoute => 'ルートを選択';
+
+  @override
+  String get safeRoute_pickupStartHint => '乗車 / 出発地';
+
+  @override
+  String safeRoute_pinnedAddress(String address) {
+    return 'ピン留め: $address';
+  }
+
+  @override
+  String get safeRoute_privateMode => 'プライベートモード';
+
+  @override
+  String get safeRoute_refresh => '更新';
+
+  @override
+  String get safeRoute_resolvingPinnedLocation => 'ピン留めされた場所を取得中...';
+
+  @override
+  String get safeRoute_reviewAndAlerts => '確認と通知';
+
+  @override
+  String get safeRoute_routeIsLive => 'ルートは有効です';
+
+  @override
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes) {
+    return '$target · $startTime〜$endTime · $minutes分ごとに通知';
+  }
+
+  @override
+  String get safeRoute_routeUpdated => 'ルートを更新しました';
+
+  @override
+  String get safeRoute_saveChanges => '変更を保存';
+
+  @override
+  String get safeRoute_searchBuildingHint =>
+      '建物名、マンション、ランドマーク、エリア、市区町村、郵便番号を検索';
+
+  @override
+  String get safeRoute_searchGroupOrMemberHint => 'グループまたはメンバーを検索...';
+
+  @override
+  String get safeRoute_searchPersonHint => '名前または電話番号で検索...';
+
+  @override
+  String safeRoute_selectAllCount(int count) {
+    return 'すべて選択 ($count)';
+  }
+
+  @override
+  String get safeRoute_selectMembers => 'メンバーを選択';
+
+  @override
+  String get safeRoute_selectOnMap => '地図上で選択';
+
+  @override
+  String get safeRoute_selectPerson => '対象者を選択';
+
+  @override
+  String get safeRoute_selectedPoint => '選択した地点';
+
+  @override
+  String get safeRoute_setTheRoute => 'ルートを設定';
+
+  @override
+  String get safeRoute_swapStartEnd => '出発地と目的地を入れ替え';
+
+  @override
+  String get safeRoute_tapMapDropEndPin => '地図上の任意の場所をタップして目的地ピンを配置';
+
+  @override
+  String get safeRoute_tapMapDropStartPin => '地図上の任意の場所をタップして出発地ピンを配置';
+
+  @override
+  String get safeRoute_verifyLocationBeforeSaving => '保存する前にこの場所を確認してください';
+
+  @override
+  String get safeRoute_whereShouldItEnd => '目的地はどこですか？';
+
+  @override
+  String get safeRoute_whoIsRouteFor => '誰のためのルートですか？';
+
+  @override
+  String safeRoute_wholeGroupSelected(int selected) {
+    return 'グループ全体またはメンバー · $selected人選択';
+  }
+
+  @override
+  String safeRoute_wholeGroupWithCap(int selected, int cap) {
+    return 'グループ全体またはメンバー · $selected/$cap席';
+  }
 }

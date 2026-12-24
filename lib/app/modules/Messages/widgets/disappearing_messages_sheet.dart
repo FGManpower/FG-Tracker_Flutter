@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -69,7 +70,7 @@ class DisappearingMessagesSheet {
                   SizedBox(height: 12.h),
                   Center(
                     child: Text(
-                      'Disappearing messages',
+                      sheetCtx.l10n.chat_disappearingMessages,
                       style: TextStyle(
                         fontFamily: FontFamily.interBold,
                         fontSize: 17.sp.clamp(15.5, 19.0),
@@ -95,7 +96,7 @@ class DisappearingMessagesSheet {
                   ],
                   SizedBox(height: 8.h),
                   Text(
-                    'For more privacy and storage, all new messages will disappear from this chat after the selected duration.',
+                    sheetCtx.l10n.chat_disappearingMessagesDesc,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: FontFamily.interRegular,
@@ -106,7 +107,7 @@ class DisappearingMessagesSheet {
                   ),
                   SizedBox(height: 18.h),
                   Text(
-                    'Message timer',
+                    sheetCtx.l10n.chat_messageTimer,
                     style: TextStyle(
                       fontFamily: FontFamily.interSemiBold,
                       fontSize: 12.5.sp,
@@ -126,8 +127,8 @@ class DisappearingMessagesSheet {
                           if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
                           Utils().fluttertoast(
                             opt.seconds == 0
-                                ? 'Disappearing messages turned off'
-                                : 'Disappearing messages set to ${opt.label}',
+                                ? appL10n.chat_disappearingOff
+                                : appL10n.chat_disappearingSetTo(opt.label),
                           );
                         },
                         borderRadius: BorderRadius.circular(14.r),
@@ -238,7 +239,7 @@ class DisappearingMessagesBanner extends StatelessWidget {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  'Disappearing messages on · New messages disappear after $label. Tap to change.',
+                  context.l10n.chat_disappearingBanner(label),
                   style: TextStyle(
                     fontFamily: FontFamily.interMedium,
                     fontSize: 11.5.sp,

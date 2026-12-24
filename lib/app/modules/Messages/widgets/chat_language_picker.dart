@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Data/Services/chat_translation_service.dart';
 import 'package:fgtracker/features/language/language_options.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -92,7 +93,7 @@ class _ChatTranslationLanguageSheetState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Chat Translation Language',
+                            ctx.l10n.chat_translationLanguageTitle,
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontFamily: FontFamily.interSemiBold,
@@ -101,7 +102,7 @@ class _ChatTranslationLanguageSheetState
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            'Swipe left on any message to translate into this language',
+                            ctx.l10n.chat_translationLanguageSubtitle,
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               fontFamily: FontFamily.interRegular,
@@ -120,7 +121,7 @@ class _ChatTranslationLanguageSheetState
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    hintText: 'Search language',
+                    hintText: ctx.l10n.chat_searchLanguageHint,
                     hintStyle: TextStyle(
                       fontSize: 13.sp,
                       color: Colors.grey.shade500,
@@ -144,7 +145,7 @@ class _ChatTranslationLanguageSheetState
                 child: filtered.isEmpty
                     ? Center(
                         child: Text(
-                          'No language found',
+                          ctx.l10n.chat_noLanguageFound,
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: Colors.grey.shade500,
@@ -197,7 +198,9 @@ class _ChatTranslationLanguageSheetState
                               ),
                               title: Text(
                                 isEnglishDefault
-                                    ? '${lang.englishName} (Default → Hindi)'
+                                    ? ctx.l10n.chat_languageDefaultToHindi(
+                                        lang.englishName,
+                                      )
                                     : lang.englishName,
                                 style: TextStyle(
                                   fontSize: 14.sp,

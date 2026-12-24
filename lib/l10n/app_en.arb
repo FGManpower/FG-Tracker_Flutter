@@ -7435,5 +7435,906 @@
     }
   },
   "widget_somethingWentWrongTitle": "Something went wrong",
-  "widget_userFallback": "User"
+  "widget_userFallback": "User",
+  "comingSoon_attendanceTitle": "Attendance",
+  "comingSoon_attendanceDescription": "Smart GPS check-in, shift tracking, and real-time team attendance reports are arriving soon.",
+  "comingSoon_attendanceFeatureGpsTitle": "GPS Check-In",
+  "comingSoon_attendanceFeatureGpsSubtitle": "Verified location & shift logs",
+  "comingSoon_attendanceFeatureReportsTitle": "Team Reports",
+  "comingSoon_attendanceFeatureReportsSubtitle": "Daily & monthly summaries",
+  "comingSoon_bannerTitle": "Paid Banner",
+  "comingSoon_bannerDescription": "Promote your business with sponsored home-screen banners, local targeting, and live click insights.",
+  "comingSoon_bannerFeatureAdsTitle": "Sponsored Ads",
+  "comingSoon_bannerFeatureAdsSubtitle": "Global & location-wise reach",
+  "comingSoon_bannerFeatureAnalyticsTitle": "Live Analytics",
+  "comingSoon_bannerFeatureAnalyticsSubtitle": "Impressions & CTA tracking",
+  "comingSoon_safeKidsTitle": "Safe Kids",
+  "comingSoon_safeKidsDescription": "Child location check-ins, school & home arrival alerts, and trusted family safety tools are arriving soon.",
+  "comingSoon_safeKidsFeatureAlertsTitle": "Arrival Alerts",
+  "comingSoon_safeKidsFeatureAlertsSubtitle": "School & home check-ins",
+  "comingSoon_safeKidsFeatureShieldTitle": "Family Shield",
+  "comingSoon_safeKidsFeatureShieldSubtitle": "Safe zone protection for kids",
+  "voiceTyping_micAccessTitle": "Microphone Access",
+  "voiceTyping_micPermissionMessage": "Microphone permission is needed to type with your voice.",
+  "voiceTyping_speakToTypeSemantics": "Speak to type",
+  "voiceTyping_didntCatchTitle": "Didn't catch that",
+  "voiceTyping_tryAgain": "Try Again",
+  "voiceTyping_somethingWentWrongTitle": "Something went wrong",
+  "voiceTyping_unavailableError": "Voice typing isn't available on this device.",
+  "voiceTyping_cancelSemantics": "Cancel voice typing",
+  "voiceTyping_stopRecordingSemantics": "Tap to stop recording",
+  "voiceTyping_toggleLanguageSemantics": "Toggle speech language",
+  "voiceTyping_yourVoiceTitle": "Your voice",
+  "voiceTyping_doneSemantics": "Done voice typing",
+  "voiceTyping_pauseVoiceSemantics": "Pause voice",
+  "voiceTyping_playVoiceSemantics": "Play voice",
+  "voiceTyping_reviewHint": "Listen to your voice again. The text is in the message box – you can edit it before sending.",
+  "voiceTyping_reRecordSemantics": "Re-record voice message",
+  "voiceTyping_deleteSemantics": "Delete voice text",
+  "payHistory_allPlans": "All plans",
+  "payHistory_applyRange": "Apply range",
+  "payHistory_clear": "Clear",
+  "payHistory_clearAll": "Clear all",
+  "payHistory_clearFilters": "Clear filters",
+  "payHistory_contactSupport": "Contact support",
+  "payHistory_dateCustomRange": "Custom range",
+  "payHistory_dateLast30Days": "Last 30 days",
+  "payHistory_dateLast3Months": "Last 3 months",
+  "payHistory_dateLast7Days": "Last 7 days",
+  "payHistory_dateThisYear": "This year",
+  "payHistory_daysCount": "{count} days",
+  "@payHistory_daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payHistory_detailsTitle": "Payment details",
+  "payHistory_download": "Download",
+  "payHistory_downloadPdf": "Download PDF",
+  "payHistory_downloading": "Downloading...",
+  "payHistory_fieldAdTitle": "Ad Title",
+  "payHistory_fieldBilling": "Billing",
+  "payHistory_fieldCoupon": "Coupon",
+  "payHistory_fieldGroup": "Group",
+  "payHistory_fieldGst": "GST ({percent}%)",
+  "@payHistory_fieldGst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_fieldPaidVia": "Paid via",
+  "payHistory_fieldPaymentId": "Payment ID",
+  "payHistory_fieldPlan": "Plan",
+  "payHistory_fieldPlanPrice": "Plan price",
+  "payHistory_fieldRuns": "Runs",
+  "payHistory_fieldSeats": "Seats",
+  "payHistory_fieldSlot": "Slot",
+  "payHistory_fieldType": "Type",
+  "payHistory_fieldValid": "Valid",
+  "payHistory_filter": "Filter",
+  "payHistory_filterCount": "Filter · {count}",
+  "@payHistory_filterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payHistory_from": "FROM",
+  "payHistory_fullDetails": "Full details",
+  "payHistory_generatingPdf": "Generating PDF...",
+  "payHistory_invoice": "Invoice",
+  "payHistory_invoiceDownloadError": "Could not download invoice PDF",
+  "payHistory_invoicePdf": "Invoice PDF",
+  "payHistory_needHelp": "Need help with this payment?",
+  "payHistory_noPaymentsFound": "No payments found",
+  "payHistory_noPaymentsYet": "No payments yet",
+  "payHistory_otherMonth": "OTHER",
+  "payHistory_paymentsCount": "{count, plural, =1{1 payment} other{{count} payments}}",
+  "@payHistory_paymentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payHistory_pdf": "PDF",
+  "payHistory_pdfGenerateError": "Could not generate PDF",
+  "payHistory_pdfInvoicesSubtitle": "Individual receipts combined in one PDF",
+  "payHistory_pdfInvoicesTitle": "All invoices",
+  "payHistory_pdfStatementSubtitle": "All listed payments in one PDF",
+  "payHistory_pdfStatementTitle": "Statement",
+  "payHistory_planAttendance": "Attendance",
+  "payHistory_planBanner": "Banner",
+  "payHistory_planSafeRoute": "Safe Route",
+  "payHistory_planSafeZone": "Safe Zone",
+  "payHistory_planWalkieTalkie": "Walkie-Talkie",
+  "payHistory_planWalkieTalkieTeam": "Walkie-Talkie Team",
+  "payHistory_searchHint": "Search plan, amount or ID",
+  "payHistory_seatsCount": "{count, plural, =1{1 seat} other{{count} seats}}",
+  "@payHistory_seatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payHistory_sectionDate": "DATE",
+  "payHistory_sectionPlan": "PLAN",
+  "payHistory_sectionStatus": "STATUS",
+  "payHistory_selectDate": "Select",
+  "payHistory_shareAmount": "Amount: {amount}",
+  "@payHistory_shareAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_shareDate": "Date: {date}",
+  "@payHistory_shareDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_sharePlan": "Plan: {plan}",
+  "@payHistory_sharePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_shareReceiptHeader": "FG Tracker - Payment Receipt",
+  "payHistory_shareStatus": "Status: {status}",
+  "@payHistory_shareStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_showPaymentsCount": "Show {count, plural, =1{1 payment} other{{count} payments}}",
+  "@payHistory_showPaymentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payHistory_slideNumber": "Slide {number}",
+  "@payHistory_slideNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_slotNumber": "Slot {number}",
+  "@payHistory_slotNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "payHistory_sortAmountHighToLow": "Amount: high to low",
+  "payHistory_sortAmountLowToHigh": "Amount: low to high",
+  "payHistory_sortBy": "Sort by",
+  "payHistory_sortNewestFirst": "Newest first",
+  "payHistory_sortOldestFirst": "Oldest first",
+  "payHistory_sortPillHighLow": "High–Low",
+  "payHistory_sortPillLowHigh": "Low–High",
+  "payHistory_sortPillNewest": "Newest",
+  "payHistory_sortPillOldest": "Oldest",
+  "payHistory_statusAll": "All",
+  "payHistory_statusFailed": "Failed",
+  "payHistory_statusPaid": "Paid",
+  "payHistory_statusPending": "Pending",
+  "payHistory_statusRefunded": "Refunded",
+  "payHistory_title": "Payment history",
+  "payHistory_to": "TO",
+  "payHistory_typeIndividual": "Individual",
+  "payHistory_usesCurrentFilter": "Uses your current filter",
+  "payHistory_weekdayFri": "F",
+  "payHistory_weekdayMon": "M",
+  "payHistory_weekdaySat": "S",
+  "payHistory_weekdaySun": "S",
+  "payHistory_weekdayThu": "T",
+  "payHistory_weekdayTue": "T",
+  "payHistory_weekdayWed": "W",
+  "storage_title": "Data & Storage",
+  "storage_sectionCalls": "Calls",
+  "storage_useLessDataForCalls": "Use less data for calls",
+  "storage_useLessDataOnSubtitle": "On (Default) — Optimized for low-speed internet",
+  "storage_useLessDataOffSubtitle": "Off — HD audio & video (uses more mobile data)",
+  "storage_sectionMediaUploadQuality": "Media Upload Quality",
+  "storage_photoUploadQuality": "Photo upload quality",
+  "storage_videoUploadQuality": "Video upload quality",
+  "storage_sectionAutoDownloadMobile": "Media Auto-Download (When Using Mobile Data)",
+  "storage_photosOnMobileData": "Photos on mobile data",
+  "storage_videosOnMobileData": "Videos on mobile data",
+  "storage_documentsOnMobileData": "Documents on mobile data",
+  "storage_autoDownloadEnabled": "Auto-download enabled",
+  "storage_autoDownloadOffSubtitle": "Off (Default) — Tap to download",
+  "storage_sectionAutoDownloadWifi": "Media Auto-Download (When Connected to Wi-Fi)",
+  "storage_photosOnWifi": "Photos on Wi-Fi",
+  "storage_videosOnWifi": "Videos on Wi-Fi",
+  "storage_autoDownloadEnabledWifi": "Auto-download enabled on Wi-Fi",
+  "storage_sectionLocationSync": "Location & Background Sync",
+  "storage_liveLocationSyncFrequency": "Live location sync frequency",
+  "storage_backgroundPreloading": "Background preloading",
+  "storage_backgroundPreloadingOnSubtitle": "Preloads contacts & feeds in background",
+  "storage_backgroundPreloadingOffSubtitle": "Off (Default) — Saves data & battery",
+  "storage_restoredDefaultsToast": "Restored to Low / Data Saver defaults",
+  "storage_resetToDefaults": "Reset to Low / Data Saver defaults",
+  "storage_qualityLow": "Data Saver (Low — Recommended for slow internet)",
+  "storage_qualityStandard": "Standard (Balanced)",
+  "storage_qualityHigh": "Best Quality (Uses more mobile data)",
+  "storage_locationSuperSaver": "Super Saver (Every 1m / 100m)",
+  "storage_locationLow": "Data & Battery Saver (Low — Every 30s / 50m)",
+  "storage_locationBalanced": "Balanced (Every 15s / 25m)",
+  "storage_locationHigh": "Real-Time (High — Every 5s / 10m)",
+  "chat_unableToPlayVideo": "Unable to play video",
+  "chat_opening": "Opening...",
+  "chat_openInExternalPlayer": "Open in External Player",
+  "chat_optimizingVideo": "Optimizing video...",
+  "chat_editPhoto": "Edit Photo",
+  "chat_typeSomethingHint": "Type something...",
+  "chat_maxMediaLimit": "Can't share more than {count} media items",
+  "@chat_maxMediaLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chat_sendingTo": "Sending to {name}",
+  "@chat_sendingTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_tapToRetry": "Tap to retry",
+  "chat_uploadingProgress": "Uploading {current} of {total} • {percent}%",
+  "@chat_uploadingProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "chat_translationLanguageTitle": "Chat Translation Language",
+  "chat_translationLanguageSubtitle": "Swipe left on any message to translate into this language",
+  "chat_searchLanguageHint": "Search language",
+  "chat_noLanguageFound": "No language found",
+  "chat_languageDefaultToHindi": "{language} (Default → Hindi)",
+  "@chat_languageDefaultToHindi": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_tapToDownload": "Tap to download",
+  "chat_disappearingMessages": "Disappearing messages",
+  "chat_disappearingMessagesDesc": "For more privacy and storage, all new messages will disappear from this chat after the selected duration.",
+  "chat_messageTimer": "Message timer",
+  "chat_disappearingOff": "Disappearing messages turned off",
+  "chat_disappearingSetTo": "Disappearing messages set to {duration}",
+  "@chat_disappearingSetTo": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_disappearingBanner": "Disappearing messages on · New messages disappear after {duration}. Tap to change.",
+  "@chat_disappearingBanner": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_tapToDownloadVideo": "Tap to download video",
+  "call_maxParticipantsToast": "Maximum 32 participants supported in a call",
+  "call_selectAtLeastOne": "Select at least one person",
+  "call_newGroupCall": "New Group Call",
+  "call_selectUpTo31": "Select up to 31 contacts or group members",
+  "call_selectedCountLower": "{count} selected",
+  "@call_selectedCountLower": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "call_searchContactsOrGroupMembers": "Search contacts or group members",
+  "call_noContactsOrGroupMembers": "No contacts or group members available",
+  "call_voiceCall": "Voice Call",
+  "call_groupSyncDefaultTitle": "{groupName} Sync",
+  "@call_groupSyncDefaultTitle": {
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "call_selectParticipants": "Select Participants",
+  "call_scheduledCall": "Scheduled Call",
+  "call_noLinkOrParticipants": "No call link or participants configured for this call",
+  "call_enterCallTitle": "Please enter a call title",
+  "call_callScheduled": "Call scheduled",
+  "call_couldNotScheduleCall": "Could not schedule call",
+  "call_scheduleCall": "Schedule Call",
+  "call_scheduleCallSubtitle": "Plan an upcoming group call with reminders",
+  "call_callTitleHint": "Call title (e.g., Daily Standup)",
+  "call_inviteParticipantsOptional": "Invite participants (optional · or share link)",
+  "call_participantsInvitedCount": "{count} participant(s) invited",
+  "@call_participantsInvitedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "call_voice": "Voice",
+  "call_upcomingScheduledCalls": "Upcoming Scheduled Calls",
+  "call_noUpcomingScheduledCalls": "No upcoming scheduled calls",
+  "call_start": "Start",
+  "call_scheduledCalls": "Scheduled Calls",
+  "call_incomingCall": "Incoming call",
+  "call_resume": "Resume",
+  "call_hold": "Hold",
+  "call_shareScreenAfterAnswer": "You can share screen after the call is answered.",
+  "call_switchToVideoAfterAnswer": "You can switch to video after the call is answered.",
+  "att_activating": "Activating...",
+  "att_activeDays": "Active ({days}d)",
+  "@att_activeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "att_addSeat": "Add seat",
+  "att_assignAttendanceMembers": "Assign Attendance Members",
+  "att_assignManageMembers": "Assign / Manage Members",
+  "att_assignToAnyGroupMembersAfterPayment": "Assign to any group members after payment",
+  "att_assigned": "Assigned",
+  "att_assignedBy": "Assigned by {name}",
+  "@att_assignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "att_assignedCanMark": "Assigned · Can mark attendance",
+  "att_assignedCount": "Assigned ({count})",
+  "@att_assignedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_assignedToMe": "Assigned to Me",
+  "att_attendancePlanAndTrial": "Attendance Plan & Trial",
+  "att_attendancePlans": "Attendance Plans",
+  "att_attendancePlusSafeZone": "Attendance + Safe Zone",
+  "att_attendanceSafeZoneBundle": "Attendance + Safe Zone Bundle",
+  "att_attendanceSafeZoneBundleDesc": "Includes GPS Safe Zone geofencing so members can only mark attendance inside approved zones.",
+  "att_attendanceWithoutSafeZone": "Attendance Without Safe Zone",
+  "att_attendanceWithoutSafeZoneDesc": "Best for teams who only need daily attendance tracking from anywhere.",
+  "att_basePlans": "Base Plans",
+  "att_buyPlanFirstToAssign": "Buy a Plan First to Assign Seats",
+  "att_buySeats": "Buy Seats",
+  "att_buySeatsToAddTeam": "Buy seats to add your team",
+  "att_buySeatsToStart": "Buy seats to start",
+  "att_chooseSafeZoneGeofencing": "Choose whether to include Safe Zone geofencing",
+  "att_daysUnit": "days",
+  "att_eachSeatLetsOnePerson": "Each seat lets one person from your groups mark attendance.",
+  "att_endedDate": "Ended {date}",
+  "@att_endedDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "att_endsDate": "Ends {date}",
+  "@att_endsDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "att_expired": "Expired",
+  "att_expiredOnDate": "Expired on {date}",
+  "@att_expiredOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "att_expiringDays": "Expiring ({days}d)",
+  "@att_expiringDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "att_expiringSoon": "Expiring Soon",
+  "att_featureCompulsorySafeZone": "Compulsory Safe Zone geofence restriction",
+  "att_featureCreateAsAdmin": "Create attendance as admin",
+  "att_featureDailyCheckInOut": "Daily check-in & check-out tracking",
+  "att_featureDailyMonthlyReports": "Daily & monthly reports",
+  "att_featureEverythingInBase": "Everything in Base Attendance plans",
+  "att_featureMembersCheckInOut": "Members check in & out",
+  "att_featureNoSafeZoneRestriction": "No GPS Safe Zone radius restriction",
+  "att_featureRealtimeBoundary": "Real-time location boundary verification",
+  "att_featureSheetsReports": "Attendance sheets & exportable reports",
+  "att_firstMonthAtPrice": "1st Month @ {price}",
+  "@att_firstMonthAtPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_groupSeatsCount": "{count, plural, =1{1 group seat} other{{count} group seats}}",
+  "@att_groupSeatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_howMany": "How many?",
+  "att_included": "Included",
+  "att_manageSeatsAndSubscription": "Manage seats & subscription",
+  "att_manageTeamSeats": "Manage team seats",
+  "att_memberSeatsTitle": "Member seats",
+  "att_membersFromAllGroupsAppear": "Members from all your groups appear here.",
+  "att_monthsCount": "{count, plural, =1{1 month} other{{count} months}}",
+  "@att_monthsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_myPlans": "My Plans",
+  "att_myPlansCount": "My Plans ({count})",
+  "@att_myPlansCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_myPurchasedSubscriptions": "My Purchased Subscriptions",
+  "att_needMoreSeats": "Need more seats?",
+  "att_noActivePlans": "No active plans",
+  "att_noAssignedSeats": "No assigned seats",
+  "att_noCoGroupMembersFound": "No co-group members found.",
+  "att_noMembersAvailable": "No Members Available",
+  "att_noPlansAssignedToYou": "No Plans Assigned to You",
+  "att_noPlansAssignedToYouDesc": "When a Group Admin assigns an Attendance seat to you, it will appear here with your validity and group details.",
+  "att_noPlansConfiguredForCurrency": "No Attendance plans configured for {currency}.",
+  "@att_noPlansConfiguredForCurrency": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "att_noPurchasedSubscriptions": "No Purchased Subscriptions",
+  "att_noPurchasedSubscriptionsDesc": "You haven't purchased an Attendance plan yet. Tap \"View Packages & Upgrade\" below to choose a plan for your team.",
+  "att_notAssignedNoAccess": "Not assigned · No attendance access",
+  "att_numberOfMemberSeats": "Number of Member Seats",
+  "att_onlyAssignedCanMark": "Only assigned members can mark attendance",
+  "att_overview": "Overview",
+  "att_paidExpiredBody": "Your {planName} has expired. Renew now to restore Attendance creation & member seats.",
+  "@att_paidExpiredBody": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      }
+    }
+  },
+  "att_perMemberSlash": "/ member",
+  "att_planActive": "{planName} Active",
+  "@att_planActive": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      }
+    }
+  },
+  "att_planExpired": "{planName} Expired",
+  "@att_planExpired": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      }
+    }
+  },
+  "att_planExpiringSoon": "{planName} Expiring Soon",
+  "@att_planExpiringSoon": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      }
+    }
+  },
+  "att_planPricePerMemberSemantics": "{planName} {price} per member",
+  "@att_planPricePerMemberSemantics": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_plansAssignedToMe": "Plans Assigned to Me",
+  "att_removeSeat": "Remove seat",
+  "att_renewPlan": "Renew Plan",
+  "att_revoked": "Revoked",
+  "att_safeZone": "Safe Zone",
+  "att_safeZoneIncludedLabel": "Safe Zone Included",
+  "att_safeZoneIncludedPricePerMember": "Safe Zone geofence included · Price per member",
+  "att_saveMembersCount": "Save {count, plural, =1{1 Member} other{{count} Members}}",
+  "@att_saveMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_saveZeroRevokeAll": "Save (0 Members • Revoke All)",
+  "att_seatUsage": "Seat Usage",
+  "att_seatsAssignedFree": "{used} assigned · {free} free",
+  "@att_seatsAssignedFree": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "free": {
+        "type": "int"
+      }
+    }
+  },
+  "att_seatsAssignedSummary": "Seats: {used} / {total} assigned",
+  "@att_seatsAssignedSummary": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "att_seatsRange": "{min}–{max} seats",
+  "@att_seatsRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "att_seatsUsedTotal": "{used} / {total} seats",
+  "@att_seatsUsedTotal": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "att_selectAttendancePlan": "Select Attendance Plan",
+  "att_selectPlanSemantics": "Select {name} {price}",
+  "@att_selectPlanSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_selected": "Selected",
+  "att_sevenDayFreeTrial": "7-Day Free Trial",
+  "att_sevenDayFreeTrialActive": "7-Day Free Trial Active",
+  "att_sevenDayFreeTrialExpired": "7-Day Free Trial Expired",
+  "att_startAtNine": "Start @ ₹9",
+  "att_startFirstMonthAtPrice": "Start 1st Month @ {price}",
+  "@att_startFirstMonthAtPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_startSevenDayFreeTrial": "Start 7-Day Free Trial",
+  "att_starterOfferBody": "Start Attendance for 1 month (1 seat) at just {price}. Auto-renews monthly at normal price afterwards.",
+  "@att_starterOfferBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_startsOnlyWhenYouSubscribe": "Starts only when you subscribe",
+  "att_subscribe": "Subscribe",
+  "att_subscriptionsCount": "{count, plural, =1{1 subscription} other{{count} subscriptions}}",
+  "@att_subscriptionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "att_thenRenewsMonthlyAt": "Then renews monthly at {price}",
+  "@att_thenRenewsMonthlyAt": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "att_trialActive": "Trial Active",
+  "att_trialActiveBody": "During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.",
+  "att_trialDays": "Trial ({days}d)",
+  "@att_trialDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "att_trialEndedBody": "Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.",
+  "att_trialEndedWithAssignedSeat": "Your 7-day trial has ended, but you have an active assigned seat in {groupName} ({days}d left).",
+  "@att_trialEndedWithAssignedSeat": {
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "att_trialNotStartedBody": "Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.",
+  "att_unlimited": "Unlimited",
+  "att_validTillDate": "Valid till {date}",
+  "@att_validTillDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "att_viewPackagesAndUpgrade": "View Packages & Upgrade",
+  "att_withSafeZone": "With Safe Zone",
+  "att_withoutSafeZonePricePerMember": "Without Safe Zone · Price per member",
+  "safeRoute_addEndLocation": "Add end location",
+  "safeRoute_alertEvery": "Alert every",
+  "safeRoute_alertIfOffRoute": "Alert if a member goes {deviation} off the route",
+  "@safeRoute_alertIfOffRoute": {
+    "placeholders": {
+      "deviation": {
+        "type": "String"
+      }
+    }
+  },
+  "safeRoute_changeLocation": "Change Location",
+  "safeRoute_chooseGroup": "Choose a group",
+  "safeRoute_choosePerson": "Choose a person",
+  "safeRoute_confirmEndLocation": "Confirm End Location",
+  "safeRoute_confirmLocation": "Confirm Location",
+  "safeRoute_confirmStartLocation": "Confirm Start Location",
+  "safeRoute_continueMembersCount": "Continue · {count, plural, =1{1 member} other{{count} members}}",
+  "@safeRoute_continueMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_continueWithName": "Continue · {name}",
+  "@safeRoute_continueWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safeRoute_countSelected": "{count} selected",
+  "@safeRoute_countSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_createAnother": "Create another",
+  "safeRoute_createStepOf4": "Create Safe Route · Step {step}/4",
+  "@safeRoute_createStepOf4": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_creating": "Creating...",
+  "safeRoute_deviation": "Deviation",
+  "safeRoute_dropEndHint": "Drop / End (building, landmark, area...)",
+  "safeRoute_editStepOf4": "Edit Safe Route · Step {step}/4",
+  "@safeRoute_editStepOf4": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_failedToLoadGroups": "Failed to load groups: {error}",
+  "@safeRoute_failedToLoadGroups": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "safeRoute_groupNumber": "Group #{id}",
+  "@safeRoute_groupNumber": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_liveGps": "Live GPS",
+  "safeRoute_mapStyle": "Map style",
+  "safeRoute_membersSelectedSummary": "{total, plural, =1{1 member} other{{total} members}} · {selected} selected",
+  "@safeRoute_membersSelectedSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "selected": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_membersTapToView": "{total, plural, =1{1 member} other{{total} members}} · Tap to view",
+  "@safeRoute_membersTapToView": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_minutesShort": "{minutes} min",
+  "@safeRoute_minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_modeCycleShort": "Cycle",
+  "safeRoute_modeDriveShort": "Drive",
+  "safeRoute_modeWalkShort": "Walk",
+  "safeRoute_moveMapDropEndPin": "Move map or tap to drop End pin",
+  "safeRoute_moveMapDropStartPin": "Move map or tap to drop Start pin",
+  "safeRoute_moveMapOrTapEndPin": "Move the map or tap to drop the end pin",
+  "safeRoute_myLocation": "My location",
+  "safeRoute_noMatchingGroups": "No matching groups found.",
+  "safeRoute_noMatchingMembers": "No matching members found.",
+  "safeRoute_noMembersInGroup": "No members found in this group.",
+  "safeRoute_onePerson": "One person",
+  "safeRoute_pickARoute": "Pick a route",
+  "safeRoute_pickupStartHint": "Pickup / Start location",
+  "safeRoute_pinnedAddress": "Pinned: {address}",
+  "@safeRoute_pinnedAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "safeRoute_privateMode": "Private mode",
+  "safeRoute_refresh": "Refresh",
+  "safeRoute_resolvingPinnedLocation": "Resolving pinned location...",
+  "safeRoute_reviewAndAlerts": "Review & alerts",
+  "safeRoute_routeIsLive": "Route is live",
+  "safeRoute_routeLiveSummary": "{target} · {startTime}–{endTime} · alerts every {minutes} min",
+  "@safeRoute_routeLiveSummary": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "startTime": {
+        "type": "String"
+      },
+      "endTime": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_routeUpdated": "Route updated",
+  "safeRoute_saveChanges": "Save Changes",
+  "safeRoute_searchBuildingHint": "Search building name, apartment, landmark, area, city, or pincode",
+  "safeRoute_searchGroupOrMemberHint": "Search group or member...",
+  "safeRoute_searchPersonHint": "Search person by name or phone...",
+  "safeRoute_selectAllCount": "Select all ({count})",
+  "@safeRoute_selectAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_selectMembers": "Select members",
+  "safeRoute_selectOnMap": "Select on map",
+  "safeRoute_selectPerson": "Select a person",
+  "safeRoute_selectedPoint": "Selected point",
+  "safeRoute_setTheRoute": "Set the route",
+  "safeRoute_swapStartEnd": "Swap Start & End",
+  "safeRoute_tapMapDropEndPin": "Tap anywhere on the map to drop End pin",
+  "safeRoute_tapMapDropStartPin": "Tap anywhere on the map to drop Start pin",
+  "safeRoute_verifyLocationBeforeSaving": "Please verify this location before saving",
+  "safeRoute_whereShouldItEnd": "Where should it end?",
+  "safeRoute_whoIsRouteFor": "Who is this route for?",
+  "safeRoute_wholeGroupSelected": "Whole group or members · {selected} selected",
+  "@safeRoute_wholeGroupSelected": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      }
+    }
+  },
+  "safeRoute_wholeGroupWithCap": "Whole group or members · {selected}/{cap} seats",
+  "@safeRoute_wholeGroupWithCap": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  }
 }

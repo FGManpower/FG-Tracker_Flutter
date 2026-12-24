@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dar
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_plan_select_v2_body.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
@@ -193,7 +194,7 @@ class _AttendancePlanDetailsScreenState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Attendance Plans',
+                              context.l10n.att_attendancePlans,
                               style: TextStyle(
                                 fontSize: 18.sp,
                                 fontWeight: FontWeight.w700,
@@ -201,7 +202,7 @@ class _AttendancePlanDetailsScreenState
                               ),
                             ),
                             Text(
-                              'Choose whether to include Safe Zone geofencing',
+                              context.l10n.att_chooseSafeZoneGeofencing,
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 color: AttendanceV2Theme.textSecondary,
@@ -218,29 +219,29 @@ class _AttendancePlanDetailsScreenState
                     padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
                     children: [
                       _modeCard(
-                        title: 'Attendance Without Safe Zone',
+                        title: context.l10n.att_attendanceWithoutSafeZone,
                         subtitle:
-                            'Best for teams who only need daily attendance tracking from anywhere.',
-                        badge: 'Base Plans',
+                            context.l10n.att_attendanceWithoutSafeZoneDesc,
+                        badge: context.l10n.att_basePlans,
                         icon: Icons.event_available_rounded,
-                        bullets: const [
-                          'Daily check-in & check-out tracking',
-                          'Attendance sheets & exportable reports',
-                          'No GPS Safe Zone radius restriction',
+                        bullets: [
+                          context.l10n.att_featureDailyCheckInOut,
+                          context.l10n.att_featureSheetsReports,
+                          context.l10n.att_featureNoSafeZoneRestriction,
                         ],
                         onTap: () => _selectMode(false),
                       ),
                       SizedBox(height: 16.h),
                       _modeCard(
-                        title: 'Attendance + Safe Zone Bundle',
+                        title: context.l10n.att_attendanceSafeZoneBundle,
                         subtitle:
-                            'Includes GPS Safe Zone geofencing so members can only mark attendance inside approved zones.',
-                        badge: 'With Safe Zone',
+                            context.l10n.att_attendanceSafeZoneBundleDesc,
+                        badge: context.l10n.att_withSafeZone,
                         icon: Icons.radar_rounded,
-                        bullets: const [
-                          'Everything in Base Attendance plans',
-                          'Compulsory Safe Zone geofence restriction',
-                          'Real-time location boundary verification',
+                        bullets: [
+                          context.l10n.att_featureEverythingInBase,
+                          context.l10n.att_featureCompulsorySafeZone,
+                          context.l10n.att_featureRealtimeBoundary,
                         ],
                         onTap: () => _selectMode(true),
                       ),

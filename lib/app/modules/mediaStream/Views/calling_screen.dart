@@ -548,7 +548,9 @@ class CallingScreen extends StatelessWidget {
                 icon: c.isOnHold.value
                     ? Icons.play_arrow_rounded
                     : Icons.pause_rounded,
-                label: c.isOnHold.value ? 'Resume' : 'Hold',
+                label: c.isOnHold.value
+                    ? context.l10n.call_resume
+                    : context.l10n.call_hold,
                 onDark: onDark,
                 onTap: () {
                   c.toggleHold();
@@ -664,7 +666,10 @@ class CallingScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK', style: TextStyle(color: Colors.white)),
+            child: Text(
+              ctx.l10n.common_ok,
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -771,7 +776,7 @@ class CallingScreen extends StatelessWidget {
           onTap: () {
             if (!connected) {
               Utils().fluttertoast(
-                "You can share screen after the call is answered.",
+                context.l10n.call_shareScreenAfterAnswer,
               );
               return;
             }
@@ -1401,7 +1406,7 @@ class CallingScreen extends StatelessWidget {
   }) {
     if (!isCallConnected(c)) {
       Utils().fluttertoast(
-        "You can share screen after the call is answered.",
+        context.l10n.call_shareScreenAfterAnswer,
       );
       return;
     }
@@ -1455,7 +1460,7 @@ class CallingScreen extends StatelessWidget {
         onTap: () {
           if (!connected) {
             Utils().fluttertoast(
-              "You can share screen after the call is answered.",
+              context.l10n.call_shareScreenAfterAnswer,
             );
             return;
           }
@@ -1611,7 +1616,7 @@ class CallingScreen extends StatelessWidget {
         onTap: () {
           if (!connected) {
             Utils().fluttertoast(
-              "You can switch to video after the call is answered.",
+              appL10n.call_switchToVideoAfterAnswer,
             );
             return;
           }

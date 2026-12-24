@@ -10,8 +10,12 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
+import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 class FileServices {
+  /// WhatsApp-style maximum media items per attachment batch.
+  static const int maxMediaSelectionLimit = 30;
+
   final ImagePicker _picker = ImagePicker();
 
   Future<List<File>> pickMultipleImagesFromGallery() async {
@@ -83,17 +87,36 @@ class FileServices {
     }
   }
 
-  Future<List<XFile>> pickMultipleMediaFromGallery() async {
+  Future<List<XFile>> pickMultipleMediaFromGallery({int? limit}) async {
     try {
+      final int effectiveLimit =
+          (limit ?? maxMediaSelectionLimit).clamp(1, maxMediaSelectionLimit);
+
       final ImagePickerPlatform impl = ImagePickerPlatform.instance;
       if (impl is ImagePickerAndroid) {
         impl.useAndroidPhotoPicker = true;
       }
 
       final picker = ImagePicker();
-      final media = await picker.pickMultipleMedia(
-        imageQuality: AppDataSettings.imageCompressQuality,
-      );
+      List<XFile> media;
+      if (effectiveLimit == 1) {
+        final single = await picker.pickMedia(
+          imageQuality: AppDataSettings.imageCompressQuality,
+        );
+        media = single != null ? [single] : [];
+      } else {
+        media = await picker.pickMultipleMedia(
+          imageQuality: AppDataSettings.imageCompressQuality,
+          limit: effectiveLimit,
+        );
+      }
+
+      if (media.length > effectiveLimit) {
+        media = media.take(effectiveLimit).toList();
+        Utils().fluttertoast(
+          "Can't share more than $maxMediaSelectionLimit media items",
+        );
+      }
 
       for (var f in media) {
         final ext = f.path.split('.').last;

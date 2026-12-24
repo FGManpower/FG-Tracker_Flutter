@@ -9,6 +9,7 @@ import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
@@ -158,7 +159,7 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
         _selectedIds.remove(uid);
       } else {
         if (_selectedIds.length >= 31) {
-          Utils().fluttertoast('Maximum 32 participants supported in a call');
+          Utils().fluttertoast(context.l10n.call_maxParticipantsToast);
           return;
         }
         _selectedIds.add(uid);
@@ -168,7 +169,7 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
 
   Future<void> _start({required bool isVideo}) async {
     if (_selectedIds.isEmpty) {
-      Utils().fluttertoast('Select at least one person');
+      Utils().fluttertoast(context.l10n.call_selectAtLeastOne);
       return;
     }
     final ids = _selectedIds.toList();
@@ -188,10 +189,10 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
       child: Column(
         children: [
           ConnectedMemberPickerHeader(
-            title: 'New Group Call',
+            title: context.l10n.call_newGroupCall,
             subtitle: _selectedIds.isEmpty
-                ? 'Select up to 31 contacts or group members'
-                : '${_selectedIds.length} selected',
+                ? context.l10n.call_selectUpTo31
+                : context.l10n.call_selectedCountLower(_selectedIds.length),
             onClose: () => Navigator.of(context).pop(),
           ),
           Padding(
@@ -200,7 +201,7 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: 'Search contacts or group members',
+                hintText: context.l10n.call_searchContactsOrGroupMembers,
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
                 fillColor: const Color(0xFFF3F4F8),
@@ -222,7 +223,7 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
                 : filtered.isEmpty
                     ? Center(
                         child: Text(
-                          'No contacts or group members available',
+                          context.l10n.call_noContactsOrGroupMembers,
                           style: TextStyle(color: Colors.grey.shade600),
                         ),
                       )
@@ -255,7 +256,7 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
                       onPressed:
                           _selectedIds.isEmpty ? null : () => _start(isVideo: false),
                       icon: const Icon(Icons.call_rounded),
-                      label: const Text('Voice Call'),
+                      label: Text(context.l10n.call_voiceCall),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: ConnectedMemberPickerStyles.primaryPurple,
                         padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -271,7 +272,7 @@ class _DirectGroupCallSheetState extends State<_DirectGroupCallSheet>
                       onPressed:
                           _selectedIds.isEmpty ? null : () => _start(isVideo: true),
                       icon: const Icon(Icons.videocam_rounded),
-                      label: const Text('Video Call'),
+                      label: Text(context.l10n.call_kindVideo),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ConnectedMemberPickerStyles.primaryPurple,
                         foregroundColor: Colors.white,
@@ -338,7 +339,8 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
   void initState() {
     super.initState();
     if (widget.groupName != null && widget.groupName!.isNotEmpty) {
-      _titleCtrl.text = '${widget.groupName} Sync';
+      _titleCtrl.text =
+          appL10n.call_groupSyncDefaultTitle(widget.groupName!);
     }
     _fetchList();
     if (widget.groupId == null || widget.groupId!.isEmpty) {
@@ -399,8 +401,9 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
               child: Column(
                 children: [
                   ConnectedMemberPickerHeader(
-                    title: 'Select Participants',
-                    subtitle: '${_selectedParticipantIds.length} selected',
+                    title: ctx.l10n.call_selectParticipants,
+                    subtitle: ctx.l10n
+                        .call_selectedCountLower(_selectedParticipantIds.length),
                     onClose: () => Navigator.of(pickerCtx).pop(),
                   ),
                   Padding(
@@ -408,7 +411,7 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                     child: TextField(
                       onChanged: (v) => setPickerState(() => q = v),
                       decoration: InputDecoration(
-                        hintText: 'Search contacts or group members',
+                        hintText: ctx.l10n.call_searchContactsOrGroupMembers,
                         prefixIcon: const Icon(Icons.search_rounded),
                         filled: true,
                         fillColor: const Color(0xFFF3F4F8),
@@ -423,7 +426,7 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                     child: filtered.isEmpty
                         ? Center(
                             child: Text(
-                              'No contacts or group members available',
+                              ctx.l10n.call_noContactsOrGroupMembers,
                               style: TextStyle(color: Colors.grey.shade600),
                             ),
                           )
@@ -476,7 +479,7 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                             padding: EdgeInsets.symmetric(vertical: 12.h),
                           ),
                           onPressed: () => Navigator.of(pickerCtx).pop(),
-                          child: const Text('Done'),
+                          child: Text(ctx.l10n.common_done),
                         ),
                       ),
                     ),
@@ -505,7 +508,10 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
       await GroupCallService.instance.startGroupCall(
         parentCtx,
         groupId: gId,
-        groupName: (started['groupName'] ?? started['title'] ?? 'Scheduled Call').toString(),
+        groupName: (started['groupName'] ??
+                started['title'] ??
+                appL10n.call_scheduledCall)
+            .toString(),
         isVideo: isVid,
       );
       return;
@@ -528,7 +534,7 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
         callName: started['title']?.toString(),
       );
     } else {
-      Utils().fluttertoast('No call link or participants configured for this call');
+      Utils().fluttertoast(appL10n.call_noLinkOrParticipants);
     }
   }
 
@@ -562,7 +568,7 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
   Future<void> _create() async {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      Utils().fluttertoast('Please enter a call title');
+      Utils().fluttertoast(context.l10n.call_enterCallTitle);
       return;
     }
     setState(() => _submitting = true);
@@ -578,12 +584,14 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     if (resp['status'] == true) {
-      Utils().fluttertoast('Call scheduled');
+      Utils().fluttertoast(context.l10n.call_callScheduled);
       _titleCtrl.clear();
       _selectedParticipantIds.clear();
       await _fetchList();
     } else {
-      Utils().fluttertoast(resp['message']?.toString() ?? 'Could not schedule call');
+      Utils().fluttertoast(
+        resp['message']?.toString() ?? context.l10n.call_couldNotScheduleCall,
+      );
     }
   }
 
@@ -598,17 +606,17 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ConnectedMemberPickerHeader(
-              title: 'Schedule Call',
+              title: context.l10n.call_scheduleCall,
               subtitle: widget.groupName?.isNotEmpty == true
                   ? widget.groupName!
-                  : 'Plan an upcoming group call with reminders',
+                  : context.l10n.call_scheduleCallSubtitle,
               onClose: () => Navigator.of(context).pop(),
             ),
             SizedBox(height: 8.h),
             TextField(
               controller: _titleCtrl,
               decoration: InputDecoration(
-                hintText: 'Call title (e.g., Daily Standup)',
+                hintText: context.l10n.call_callTitleHint,
                 filled: true,
                 fillColor: const Color(0xFFF3F4F8),
                 border: OutlineInputBorder(
@@ -639,8 +647,10 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                       Expanded(
                         child: Text(
                           _selectedParticipantIds.isEmpty
-                              ? 'Invite participants (optional · or share link)'
-                              : '${_selectedParticipantIds.length} participant(s) invited',
+                              ? context.l10n.call_inviteParticipantsOptional
+                              : context.l10n.call_participantsInvitedCount(
+                                  _selectedParticipantIds.length,
+                                ),
                           style: TextStyle(
                             fontSize: 13.sp,
                             color: const Color(0xFF1E1B4B),
@@ -669,7 +679,9 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                 ),
                 SizedBox(width: 8.w),
                 ChoiceChip(
-                  label: Text(_isVideo ? 'Video' : 'Voice'),
+                  label: Text(
+                    _isVideo ? context.l10n.call_video : context.l10n.call_voice,
+                  ),
                   selected: _isVideo,
                   onSelected: (v) => setState(() => _isVideo = v),
                 ),
@@ -689,13 +701,13 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text('Save'),
+                      : Text(context.l10n.common_save),
                 ),
               ],
             ),
             SizedBox(height: 12.h),
             Text(
-              'Upcoming Scheduled Calls',
+              context.l10n.call_upcomingScheduledCalls,
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w700,
@@ -709,7 +721,7 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                   : _items.isEmpty
                       ? Center(
                           child: Text(
-                            'No upcoming scheduled calls',
+                            context.l10n.call_noUpcomingScheduledCalls,
                             style: TextStyle(color: Colors.grey.shade600),
                           ),
                         )
@@ -738,7 +750,8 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                                 ),
                               ),
                               title: Text(
-                                item['title']?.toString() ?? 'Scheduled Call',
+                                item['title']?.toString() ??
+                                    context.l10n.call_scheduledCall,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -753,7 +766,9 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
                                       padding: EdgeInsets.symmetric(horizontal: 10.w),
                                     ),
                                     child: Text(
-                                      canCancel ? 'Start' : 'Join',
+                                      canCancel
+                                          ? context.l10n.call_start
+                                          : context.l10n.call_join,
                                       style: const TextStyle(fontWeight: FontWeight.w700),
                                     ),
                                   ),

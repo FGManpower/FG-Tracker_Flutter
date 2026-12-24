@@ -8,6 +8,7 @@ import 'package:fgtracker/app/modules/PaymentHistory/views/payment_details_scree
 import 'package:fgtracker/app/modules/PaymentHistory/widgets/payment_history_widgets.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 
 class PaymentHistoryScreen extends StatefulWidget {
   const PaymentHistoryScreen({super.key});
@@ -103,7 +104,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     for (final item in items) {
       final key = item.date != null
           ? DateFormat('MMMM yyyy').format(item.date!).toUpperCase()
-          : 'OTHER';
+          : context.l10n.payHistory_otherMonth;
       if (!map.containsKey(key)) {
         map[key] = [];
         order.add(key);
@@ -187,7 +188,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not download invoice PDF')),
+        SnackBar(content: Text(context.l10n.payHistory_invoiceDownloadError)),
       );
     }
   }
@@ -209,7 +210,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           } catch (_) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Could not generate PDF')),
+              SnackBar(content: Text(context.l10n.payHistory_pdfGenerateError)),
             );
           }
         },
@@ -322,9 +323,9 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                 fontFamily: FontFamily.interMedium,
                 color: PaymentHistoryColors.textDark,
               ),
-              decoration: const InputDecoration(
-                hintText: 'Search plan, amount or ID',
-                hintStyle: TextStyle(
+              decoration: InputDecoration(
+                hintText: context.l10n.payHistory_searchHint,
+                hintStyle: const TextStyle(
                   fontSize: 14,
                   fontFamily: FontFamily.interRegular,
                   color: PaymentHistoryColors.textSecondary,
@@ -336,9 +337,9 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Payment history',
-                  style: TextStyle(
+                Text(
+                  context.l10n.payHistory_title,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontFamily: FontFamily.interBold,
                     fontWeight: FontWeight.w700,
@@ -348,7 +349,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                 Text(
                   _filter.hasActiveFilters
                       ? _filter.summaryLabel()
-                      : 'All plans',
+                      : context.l10n.payHistory_allPlans,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -444,7 +445,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
             ),
           ),
           Text(
-            '${items.length} ${items.length == 1 ? 'payment' : 'payments'}',
+            context.l10n.payHistory_paymentsCount(items.length),
             style: const TextStyle(
               fontSize: 12.5,
               fontFamily: FontFamily.interSemiBold,
@@ -526,20 +527,20 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   Widget _buildEmptyAllState() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: const [
-        SizedBox(height: 140),
+      children: [
+        const SizedBox(height: 140),
         Center(
           child: Column(
             children: [
-              Icon(
+              const Icon(
                 Icons.receipt_long_outlined,
                 size: 46,
                 color: PaymentHistoryColors.textSecondary,
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
-                'No payments yet',
-                style: TextStyle(
+                context.l10n.payHistory_noPaymentsYet,
+                style: const TextStyle(
                   fontSize: 15,
                   fontFamily: FontFamily.interSemiBold,
                   fontWeight: FontWeight.w600,
@@ -567,9 +568,9 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                 color: PaymentHistoryColors.textSecondary,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'No payments found',
-                style: TextStyle(
+              Text(
+                context.l10n.payHistory_noPaymentsFound,
+                style: const TextStyle(
                   fontSize: 15.5,
                   fontFamily: FontFamily.interSemiBold,
                   fontWeight: FontWeight.w600,
@@ -591,9 +592,9 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                     borderRadius: BorderRadius.circular(22),
                   ),
                 ),
-                child: const Text(
-                  'Clear filters',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.payHistory_clearFilters,
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontFamily: FontFamily.interSemiBold,
                     fontWeight: FontWeight.w600,
