@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/values/colorPool.dart';
 import 'package:fgtracker/app/Model/GroupChatListModel.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
+import 'package:fgtracker/app/modules/home/Views/LiveStatus/components/live_status_empty_state.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -130,26 +131,24 @@ class totalGroup extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          size: 45.sp,
-                          color: Colors.grey.shade400,
-                        ),
-                        SizedBox(height: 10.h),
-                        Text(
-                          controller.errorMessage.value.isNotEmpty
+                        LiveStatusEmptyState(
+                          icon: Icons.error_outline_rounded,
+                          title: appL10n.common_somethingWentWrong,
+                          subtitle: controller.errorMessage.value.isNotEmpty
                               ? controller.errorMessage.value
-                              : appL10n.common_somethingWentWrong,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: Colors.grey.shade600,
-                            fontFamily: FontFamily.interRegular,
-                          ),
+                              : null,
+                          compact: true,
                         ),
-                        SizedBox(height: 12.h),
                         ElevatedButton(
                           onPressed: controller.refreshGroups,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF5D47F1),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
+                          ),
                           child: Text(appL10n.common_retry),
                         ),
                       ],
@@ -165,33 +164,17 @@ class totalGroup extends StatelessWidget {
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        SizedBox(
-                          height: 250.h,
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  controller.searchText.value.isNotEmpty
-                                      ? Icons.search_off_rounded
-                                      : Icons.groups_outlined,
-                                  size: 45.sp,
-                                  color: Colors.grey.shade400,
-                                ),
-                                SizedBox(height: 10.h),
-                                Text(
-                                  controller.searchText.value.isNotEmpty
-                                      ? appL10n.home_noGroupsFound
-                                      : appL10n.home_noGroupsAvailable,
-                                  style: TextStyle(
-                                    fontSize: 13.sp,
-                                    color: Colors.grey.shade600,
-                                    fontFamily: FontFamily.interRegular,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        SizedBox(height: 36.h),
+                        LiveStatusEmptyState(
+                          icon: controller.searchText.value.isNotEmpty
+                              ? Icons.search_off_rounded
+                              : Icons.groups_rounded,
+                          title: controller.searchText.value.isNotEmpty
+                              ? appL10n.home_noGroupsFound
+                              : appL10n.home_noGroupsAvailable,
+                          subtitle: controller.searchText.value.isNotEmpty
+                              ? 'Try a different group name.'
+                              : 'Create or join a group to see it listed here.',
                         ),
                       ],
                     ),

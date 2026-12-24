@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Core/values/Dialog/DialogBox.dart';
 import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/modules/home/Controller/LiveStatus_controller.dart';
+import 'package:fgtracker/app/modules/home/Views/LiveStatus/components/live_status_empty_state.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
@@ -411,18 +412,11 @@ class _OnlineMemberState extends State<OnlineMember> {
           ),
           SizedBox(height: 10.h),
           if (list.isEmpty)
-            Container(
-              padding: EdgeInsets.symmetric(
-                vertical: 16.h,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                appL10n.home_noMembersOnline,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontFamily: FontFamily.interRegular,
-                  color: Colors.grey.shade500,
-                ),
+            Center(
+              child: LiveStatusEmptyState(
+                icon: Icons.wifi_tethering_off_rounded,
+                title: appL10n.home_noMembersOnline,
+                compact: true,
               ),
             )
           else
@@ -490,18 +484,11 @@ class _OnlineMemberState extends State<OnlineMember> {
           ),
           SizedBox(height: 10.h),
           if (list.isEmpty)
-            Container(
-              padding: EdgeInsets.symmetric(
-                vertical: 16.h,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                appL10n.home_noRecentlyActiveMembers,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontFamily: FontFamily.interRegular,
-                  color: Colors.grey.shade500,
-                ),
+            Center(
+              child: LiveStatusEmptyState(
+                icon: Icons.history_toggle_off_rounded,
+                title: appL10n.home_noRecentlyActiveMembers,
+                compact: true,
               ),
             )
           else

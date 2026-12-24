@@ -7,6 +7,7 @@ import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/home/Controller/LiveStatus_controller.dart';
+import 'package:fgtracker/app/modules/home/Views/LiveStatus/components/live_status_empty_state.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
@@ -482,28 +483,17 @@ class _TotalMemberState extends State<TotalMember> {
     final list = controller.filteredAllMemberList;
 
     if (list.isEmpty) {
-      return Container(
-        padding: EdgeInsets.symmetric(vertical: 40.h),
-        alignment: Alignment.center,
-        child: Column(
-          children: [
-            Icon(
-              Icons.person_off_rounded,
-              size: 48.sp,
-              color: Colors.grey.shade300,
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              controller.searchQuery.value.isNotEmpty
-                  ? appL10n.home_noMembersMatch(controller.searchQuery.value)
-                  : appL10n.home_noMembersFound,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontFamily: FontFamily.interMedium,
-                color: Colors.grey.shade500,
-              ),
-            ),
-          ],
+      return Center(
+        child: LiveStatusEmptyState(
+          icon: controller.searchQuery.value.isNotEmpty
+              ? Icons.search_off_rounded
+              : Icons.person_off_rounded,
+          title: controller.searchQuery.value.isNotEmpty
+              ? appL10n.home_noMembersMatch(controller.searchQuery.value)
+              : appL10n.home_noMembersFound,
+          subtitle: controller.searchQuery.value.isNotEmpty
+              ? 'Try searching with a different name or phone.'
+              : 'Members from your groups will appear here.',
         ),
       );
     }

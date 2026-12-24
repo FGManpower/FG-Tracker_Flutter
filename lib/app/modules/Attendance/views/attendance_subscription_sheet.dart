@@ -7,9 +7,11 @@ import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart
     if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
+import 'package:fgtracker/app/modules/Walkie-talkie/Views/walkie_talkie_payment_failed_screen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 Future<bool?> showAttendanceSubscriptionSheet({
@@ -217,11 +219,33 @@ class _AttendanceSubscriptionSheetState
       } catch (e) {
         if (mounted) {
           setState(() => _busy = false);
-          AttendanceFeedbackDialog.showError(
-            context: context,
-            title: context.l10n.att_purchaseFailed,
-            message: e,
+          final plan = _selectedPlan;
+          final seats = isTopup
+              ? _topupSeats
+              : (isRenew ? (_status?.purchasedSeats ?? _seats) : _seats);
+          final amountPaid = (plan?.pricePerMember ?? 0) * seats;
+          final retry = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => WalkieTalkiePaymentFailedScreen(
+                source: 'attendance',
+                isTeam: true,
+                planTitle: plan?.name ?? 'Attendance Plan',
+                durationName: plan?.billingInterval ?? 'monthly',
+                memberCount: seats,
+                amountPaid: amountPaid,
+                currency: _currency,
+                transactionTime:
+                    DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+                errorMessage: e
+                    .toString()
+                    .replaceFirst(RegExp(r'^Exception:\s*'), '')
+                    .trim(),
+              ),
+            ),
           );
+          if (retry == true && mounted) {
+            _startCheckout(isTopup: isTopup, isRenew: isRenew);
+          }
         }
       }
       return;

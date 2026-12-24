@@ -525,83 +525,104 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   }
 
   Widget _buildEmptyAllState() {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        const SizedBox(height: 140),
-        Center(
-          child: Column(
-            children: [
-              const Icon(
-                Icons.receipt_long_outlined,
-                size: 46,
-                color: PaymentHistoryColors.textSecondary,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                context.l10n.payHistory_noPaymentsYet,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontFamily: FontFamily.interSemiBold,
-                  fontWeight: FontWeight.w600,
-                  color: PaymentHistoryColors.textDark,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return _buildEmptyState(
+      icon: Icons.receipt_long_rounded,
+      title: context.l10n.payHistory_noPaymentsYet,
+      message: 'Your plan purchases and subscription renewals will appear here.',
+      actionLabel: 'Refresh',
+      actionIcon: Icons.refresh_rounded,
+      onAction: _loadPayments,
     );
   }
 
   Widget _buildEmptyFilteredState() {
+    return _buildEmptyState(
+      icon: Icons.search_off_rounded,
+      title: context.l10n.payHistory_noPaymentsFound,
+      message: 'Try adjusting your filters or search query to find payments.',
+      actionLabel: context.l10n.payHistory_clearFilters,
+      actionIcon: Icons.close_rounded,
+      onAction: _clearAllFilters,
+    );
+  }
+
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String title,
+    required String message,
+    required String actionLabel,
+    required IconData actionIcon,
+    required VoidCallback onAction,
+  }) {
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 28),
       children: [
-        const SizedBox(height: 130),
+        const SizedBox(height: 110),
         Center(
-          child: Column(
-            children: [
-              const Icon(
-                Icons.search_off_rounded,
-                size: 46,
-                color: PaymentHistoryColors.textSecondary,
+          child: Container(
+            width: 68,
+            height: 68,
+            decoration: const BoxDecoration(
+              color: PaymentHistoryColors.summaryBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              size: 30,
+              color: PaymentHistoryColors.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 16,
+            fontFamily: FontFamily.interBold,
+            fontWeight: FontWeight.w700,
+            color: PaymentHistoryColors.textDark,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 13,
+            fontFamily: FontFamily.interRegular,
+            color: PaymentHistoryColors.textSecondary,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: ElevatedButton.icon(
+            onPressed: onAction,
+            icon: Icon(actionIcon, size: 17),
+            label: Text(
+              actionLabel,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontFamily: FontFamily.interSemiBold,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 12),
-              Text(
-                context.l10n.payHistory_noPaymentsFound,
-                style: const TextStyle(
-                  fontSize: 15.5,
-                  fontFamily: FontFamily.interSemiBold,
-                  fontWeight: FontWeight.w600,
-                  color: PaymentHistoryColors.textDark,
-                ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: PaymentHistoryColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 22,
+                vertical: 11,
               ),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                onPressed: _clearAllFilters,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: PaymentHistoryColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 11,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                ),
-                child: Text(
-                  context.l10n.payHistory_clearFilters,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontFamily: FontFamily.interSemiBold,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
               ),
-            ],
+            ),
           ),
         ),
       ],

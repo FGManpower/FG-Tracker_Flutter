@@ -12,6 +12,7 @@ import 'package:fgtracker/app/modules/Group/Views/QrScreen.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/MemberController.dart';
 import 'package:fgtracker/app/modules/Group/widgets/group_membership_sheet.dart';
+import 'package:fgtracker/app/modules/home/Views/LiveStatus/components/live_status_empty_state.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/cupertino.dart';
@@ -121,17 +122,31 @@ class _GroupsListScreenState extends State<GroupsListScreen> {
                 final bool refreshFailed = groupController.refreshFailed.value;
 
                 if (!isLoading && data.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(20.w),
-                      child: reausabletext(
-                        _searchQuery.value.isNotEmpty
-                            ? context.l10n.groupInfo_noGroupFound(_searchQuery.value)
-                            : context.l10n.groupInfo_noGroupsYet,
-                        align: TextAlign.center,
-                        color: Colors.grey[600],
-                        fontsize: 14,
+                  final bool isSearching = _searchQuery.value.isNotEmpty;
+                  return RefreshIndicator(
+                    color: const Color(0xff5045B9),
+                    onRefresh: () async {
+                      await groupController.getGroupData();
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
+                      children: [
+                        SizedBox(height: 60.h),
+                        LiveStatusEmptyState(
+                          icon: isSearching
+                              ? Icons.search_off_rounded
+                              : Icons.groups_rounded,
+                          title: isSearching
+                              ? context.l10n
+                                  .groupInfo_noGroupFound(_searchQuery.value)
+                              : context.l10n.groupInfo_noGroupsYet,
+                          subtitle: isSearching
+                              ? 'Try searching with a different group name.'
+                              : 'Create or join a group to start messaging.',
+                        ),
+                      ],
                     ),
                   );
                 }

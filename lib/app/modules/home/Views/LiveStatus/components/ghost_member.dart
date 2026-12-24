@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Core/values/Dialog/DialogBox.dart';
 import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/home/Controller/LiveStatus_controller.dart';
+import 'package:fgtracker/app/modules/home/Views/LiveStatus/components/live_status_empty_state.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -316,26 +317,11 @@ class _GhostMemberState extends State<GhostMember> {
     final list = controller.filteredPrivateMemberList;
 
     if (list.isEmpty) {
-      return Container(
-        padding: EdgeInsets.symmetric(vertical: 40.h),
-        alignment: Alignment.center,
-        child: Column(
-          children: [
-            Icon(
-              Icons.shield_outlined,
-              size: 48.sp,
-              color: Colors.grey.shade300,
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              appL10n.home_noActivePrivateSessions,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontFamily: FontFamily.interMedium,
-                color: Colors.grey.shade500,
-              ),
-            ),
-          ],
+      return Center(
+        child: LiveStatusEmptyState(
+          icon: Icons.shield_outlined,
+          title: appL10n.home_noActivePrivateSessions,
+          subtitle: 'Members with an active private session will appear here.',
         ),
       );
     }
