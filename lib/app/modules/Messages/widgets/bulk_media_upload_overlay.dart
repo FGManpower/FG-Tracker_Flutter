@@ -1,3 +1,4 @@
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -70,7 +71,7 @@ class BulkMediaUploadOverlay extends StatelessWidget {
                                 ),
                                 SizedBox(width: 6.w),
                                 Text(
-                                  'Tap to retry',
+                                  context.l10n.chat_tapToRetry,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 12.sp,
@@ -132,7 +133,11 @@ class BulkMediaUploadOverlay extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(12.r),
                                 ),
                                 child: Text(
-                                  'Uploading ${state.currentFileIndex} of ${state.totalFiles} • $pct%',
+                                  context.l10n.chat_uploadingProgress(
+                                    state.currentFileIndex,
+                                    state.totalFiles,
+                                    pct,
+                                  ),
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 10.5.sp,

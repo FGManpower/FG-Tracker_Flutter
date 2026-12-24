@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -88,8 +89,8 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
     return Scaffold(
       backgroundColor: AttendanceV2Theme.pageBg,
       appBar: SafeAppBar(
-        title: 'Attendance Plan & Trial',
-        subtitle: 'Manage seats & subscription',
+        title: context.l10n.att_attendancePlanAndTrial,
+        subtitle: context.l10n.att_manageSeatsAndSubscription,
         backgroundColor: AttendanceV2Theme.pageBg,
         onBack: () => Navigator.of(context).maybePop(),
       ),
@@ -129,16 +130,18 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
         ),
         child: Row(
           children: [
-            _tabItem(index: 0, label: 'Overview'),
+            _tabItem(index: 0, label: context.l10n.att_overview),
             _tabItem(
               index: 1,
-              label: ownedCount > 0 ? 'My Plans ($ownedCount)' : 'My Plans',
+              label: ownedCount > 0
+                  ? context.l10n.att_myPlansCount(ownedCount)
+                  : context.l10n.att_myPlans,
             ),
             _tabItem(
               index: 2,
               label: assignedCount > 0
-                  ? 'Assigned ($assignedCount)'
-                  : 'Assigned',
+                  ? context.l10n.att_assignedCount(assignedCount)
+                  : context.l10n.att_assigned,
             ),
           ],
         ),
@@ -208,9 +211,10 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Member seats', style: TextStyle(fontSize: 15.sp)),
+                    Text(context.l10n.att_memberSeatsTitle,
+                        style: TextStyle(fontSize: 15.sp)),
                     SizedBox(height: 4.h),
-                    Text('Manage team seats',
+                    Text(context.l10n.att_manageTeamSeats,
                         style: TextStyle(fontSize: 12.sp)),
                   ],
                 ),
@@ -255,7 +259,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
               ),
               SizedBox(height: 16.h),
               AttendanceV2PrimaryButton(
-                label: 'Retry',
+                label: context.l10n.common_retry,
                 onPressed: widget.onRetry,
               ),
             ],
@@ -321,10 +325,10 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
             icon: Icons.workspace_premium_rounded,
             iconBg: const Color(0xFFFEF3C7),
             iconColor: const Color(0xFFD97706),
-            title: 'My Plans',
+            title: context.l10n.att_myPlans,
             countLabel: ownedCount == 0
-                ? 'No active plans'
-                : '$ownedCount ${ownedCount == 1 ? 'subscription' : 'subscriptions'}',
+                ? context.l10n.att_noActivePlans
+                : context.l10n.att_subscriptionsCount(ownedCount),
             onTap: () => setState(() => _selectedTab = 1),
           ),
         ),
@@ -334,10 +338,10 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
             icon: Icons.verified_user_outlined,
             iconBg: const Color(0xFFE9FBF3),
             iconColor: AttendanceV2Theme.successHero,
-            title: 'Assigned to Me',
+            title: context.l10n.att_assignedToMe,
             countLabel: assignedCount == 0
-                ? 'No assigned seats'
-                : '$assignedCount ${assignedCount == 1 ? 'group seat' : 'group seats'}',
+                ? context.l10n.att_noAssignedSeats
+                : context.l10n.att_groupSeatsCount(assignedCount),
             onTap: () => setState(() => _selectedTab = 2),
           ),
         ),
@@ -417,9 +421,8 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
     if (owned.isEmpty) {
       return _buildEmptyState(
         icon: Icons.workspace_premium_outlined,
-        title: 'No Purchased Subscriptions',
-        subtitle:
-            'You haven\'t purchased an Attendance plan yet. Tap "View Packages & Upgrade" below to choose a plan for your team.',
+        title: context.l10n.att_noPurchasedSubscriptions,
+        subtitle: context.l10n.att_noPurchasedSubscriptionsDesc,
       );
     }
     return Column(
@@ -428,7 +431,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
         Padding(
           padding: EdgeInsets.only(bottom: 10.h),
           child: Text(
-            'My Purchased Subscriptions',
+            context.l10n.att_myPurchasedSubscriptions,
             style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 15.sp,
@@ -446,9 +449,8 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
     if (assigned.isEmpty) {
       return _buildEmptyState(
         icon: Icons.badge_outlined,
-        title: 'No Plans Assigned to You',
-        subtitle:
-            'When a Group Admin assigns an Attendance seat to you, it will appear here with your validity and group details.',
+        title: context.l10n.att_noPlansAssignedToYou,
+        subtitle: context.l10n.att_noPlansAssignedToYouDesc,
       );
     }
     return Column(
@@ -457,7 +459,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
         Padding(
           padding: EdgeInsets.only(bottom: 10.h),
           child: Text(
-            'Plans Assigned to Me',
+            context.l10n.att_plansAssignedToMe,
             style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 15.sp,
@@ -543,42 +545,56 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
 
     final String headline = hasActiveSub
         ? (isExpiringSoon
-            ? '${activeSub.planName} Expiring Soon'
-            : '${activeSub.planName} Active')
+            ? context.l10n.att_planExpiringSoon(activeSub.planName)
+            : context.l10n.att_planActive(activeSub.planName))
         : (widget.trialActive
-            ? '7-Day Free Trial Active'
+            ? context.l10n.att_sevenDayFreeTrialActive
             : (isStarterEligible
-                ? '1st Month @ ${starterOffer!.formattedPrice}'
+                ? context.l10n
+                    .att_firstMonthAtPrice(starterOffer!.formattedPrice)
                 : (isNotStarted
-                    ? '7-Day Free Trial Available'
+                    ? context.l10n.att_freeTrialAvailable
                     : (isPaidExpired
-                        ? '${expiredSub.planName} Expired'
-                        : '7-Day Free Trial Expired'))));
+                        ? context.l10n.att_planExpired(expiredSub.planName)
+                        : context.l10n.att_sevenDayFreeTrialExpired))));
 
     final String? dateSubline = hasActiveSub
-        ? 'Valid till ${widget.formatDate(activeSub.expiresAt)}'
+        ? context.l10n.att_validTillDate(widget.formatDate(activeSub.expiresAt))
         : (isPaidExpired
-            ? 'Expired on ${widget.formatDate(expiredSub.expiresAt)}'
+            ? context.l10n
+                .att_expiredOnDate(widget.formatDate(expiredSub.expiresAt))
             : (widget.myPlan?.trialExpiresAt != null &&
                     widget.myPlan!.trialExpiresAt!.isNotEmpty
-                ? '${widget.trialActive ? 'Ends' : 'Ended'} ${widget.formatDate(widget.myPlan!.trialExpiresAt)}'
+                ? (widget.trialActive
+                    ? context.l10n
+                        .att_endsDate(widget.formatDate(widget.myPlan!.trialExpiresAt))
+                    : context.l10n.att_endedDate(
+                        widget.formatDate(widget.myPlan!.trialExpiresAt)))
                 : (isStarterEligible && starterOffer?.renewalPlan != null
-                    ? 'Then renews monthly at ${starterOffer!.renewalPlan!.formattedPrice}'
-                    : (isNotStarted ? 'Starts only when you subscribe' : null))));
+                    ? context.l10n.att_thenRenewsMonthlyAt(
+                        starterOffer!.renewalPlan!.formattedPrice)
+                    : (isNotStarted
+                        ? context.l10n.att_startsOnlyWhenYouSubscribe
+                        : null))));
 
     final String bodyText = hasActiveSub
-        ? 'Seats: ${activeSub.seatsUsed} / ${activeSub.purchasedSeats} assigned'
+        ? context.l10n.att_seatsAssignedSummary(
+            activeSub.seatsUsed, activeSub.purchasedSeats)
         : (widget.trialActive
-            ? 'During your 7-day trial you can create Attendance as Admin & mark Attendance as Member. Upgrade anytime for your team.'
+            ? context.l10n.att_trialActiveBody
             : (isStarterEligible
-                ? 'Start Attendance for 1 month (1 seat) at just ${starterOffer!.formattedPrice}. Auto-renews monthly at normal price afterwards.'
+                ? context.l10n
+                    .att_starterOfferBody(starterOffer!.formattedPrice)
                 : (isNotStarted
-                    ? 'Try Attendance free for 7 days! Create Attendance as Admin & mark Attendance as Member.'
+                    ? context.l10n.att_trialNotStartedBody
                     : (isPaidExpired
-                        ? 'Your ${expiredSub.planName} has expired. Renew now to restore Attendance creation & member seats.'
+                        ? context.l10n.att_paidExpiredBody(expiredSub.planName)
                         : (activeAssigned != null
-                            ? 'Your 7-day trial has ended, but you have an active assigned seat in ${activeAssigned.groupName} (${activeAssigned.daysRemaining}d left).'
-                            : 'Your 7-day trial has ended. Purchase a member-wise plan or ask your Group Admin to assign you a seat.')))));
+                            ? context.l10n.att_trialEndedWithAssignedSeat(
+                                activeAssigned.groupName,
+                                activeAssigned.daysRemaining,
+                              )
+                            : context.l10n.att_trialEndedBody)))));
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -604,7 +620,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
               AttendanceV2RingIndicator(
                 days: ringDays,
                 maxDays: ringMax,
-                unitLabel: 'days',
+                unitLabel: context.l10n.att_daysUnit,
               ),
               SizedBox(width: 16.w),
               Expanded(
@@ -612,7 +628,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Attendance',
+                      context.l10n.attendance_title,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 12.sp,
@@ -682,10 +698,11 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                     : const Icon(Icons.play_arrow_rounded, size: 20),
                 label: Text(
                   widget.startingTrial
-                      ? 'Activating...'
+                      ? context.l10n.att_activating
                       : (isStarterEligible
-                          ? 'Start 1st Month @ ${starterOffer!.formattedPrice}'
-                          : 'Start 7-Day Free Trial'),
+                          ? context.l10n.att_startFirstMonthAtPrice(
+                              starterOffer!.formattedPrice)
+                          : context.l10n.att_startSevenDayFreeTrial),
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
@@ -716,7 +733,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                 ),
                 icon: const Icon(Icons.autorenew_rounded, size: 20),
                 label: Text(
-                  'Renew Plan',
+                  context.l10n.att_renewPlan,
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
@@ -760,7 +777,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Member seats',
+                      context.l10n.att_memberSeatsTitle,
                       style: TextStyle(
                         fontSize: 14.5.sp,
                         fontWeight: FontWeight.w600,
@@ -770,8 +787,12 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                     SizedBox(height: 2.h),
                     Text(
                       purchasedSeats > 0
-                          ? '$seatsUsed assigned · ${(purchasedSeats - seatsUsed).clamp(0, purchasedSeats)} free'
-                          : 'Buy seats to add your team',
+                          ? context.l10n.att_seatsAssignedFree(
+                              seatsUsed,
+                              (purchasedSeats - seatsUsed)
+                                  .clamp(0, purchasedSeats),
+                            )
+                          : context.l10n.att_buySeatsToAddTeam,
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w400,
@@ -812,10 +833,10 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
   }
 
   Widget _buildFeaturesCard() {
-    const items = [
-      'Create attendance as admin',
-      'Members check in & out',
-      'Daily & monthly reports',
+    final items = [
+      context.l10n.att_featureCreateAsAdmin,
+      context.l10n.att_featureMembersCheckInOut,
+      context.l10n.att_featureDailyMonthlyReports,
     ];
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -900,7 +921,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
             ),
             SizedBox(height: 8.h),
             Text(
-              'Seats: ${sub.seatsUsed} / ${sub.purchasedSeats} assigned • Valid till ${widget.formatDate(sub.expiresAt)}',
+              '${context.l10n.att_seatsAssignedSummary(sub.seatsUsed, sub.purchasedSeats)} • ${context.l10n.att_validTillDate(widget.formatDate(sub.expiresAt))}',
               style: TextStyle(
                 color: AttendanceV2Theme.textSecondary,
                 fontSize: 12.sp,
@@ -928,7 +949,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
               SizedBox(
                 width: double.infinity,
                 child: AttendanceV2PrimaryButton(
-                  label: 'Renew Plan',
+                  label: context.l10n.att_renewPlan,
                   onPressed: () => widget.onRenewSub(sub),
                 ),
               ),
@@ -973,7 +994,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
           ),
           SizedBox(height: 6.h),
           Text(
-            'Assigned by ${seat.assignedByName} • Valid till ${widget.formatDate(seat.expiresAt)}',
+            '${context.l10n.att_assignedBy(seat.assignedByName)} • ${context.l10n.att_validTillDate(widget.formatDate(seat.expiresAt))}',
             style: TextStyle(
               color: AttendanceV2Theme.textSecondary,
               fontSize: 12.sp,
@@ -994,7 +1015,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
             width: double.infinity,
             child: AttendanceV2OutlineButton(
               icon: Icons.group_add_outlined,
-              label: 'Assign / Manage Members',
+              label: context.l10n.att_assignManageMembers,
               onPressed: widget.onOpenAssignMembers,
             ),
           ),
@@ -1002,7 +1023,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
           SizedBox(
             width: double.infinity,
             child: AttendanceV2PrimaryButton(
-              label: 'View Packages & Upgrade',
+              label: context.l10n.att_viewPackagesAndUpgrade,
               trailingIcon: Icons.arrow_forward_rounded,
               onPressed: widget.onOpenPlans,
             ),

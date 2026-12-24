@@ -159,9 +159,10 @@ class GroupCallingScreen extends StatelessWidget {
                     final c = _maybeController;
                     final w = c?.waitingCall.value;
                     if (c == null || w == null) return const SizedBox.shrink();
-                    final callerName =
-                        (w['callerName'] ?? w['groupName'] ?? 'Incoming call')
-                            .toString();
+                    final callerName = (w['callerName'] ??
+                            w['groupName'] ??
+                            context.l10n.call_incomingCall)
+                        .toString();
                     return Material(
                       color: const Color(0xFF1F1738),
                       elevation: 8,
@@ -174,7 +175,7 @@ class GroupCallingScreen extends StatelessWidget {
                             SizedBox(width: 8.w),
                             Expanded(
                               child: Text(
-                                '$callerName is calling...',
+                                context.l10n.call_waitingCall(callerName),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -186,8 +187,10 @@ class GroupCallingScreen extends StatelessWidget {
                             ),
                             TextButton(
                               onPressed: c.declineWaitingCall,
-                              child: const Text('Decline',
-                                  style: TextStyle(color: Colors.redAccent)),
+                              child: Text(
+                                context.l10n.call_decline,
+                                style: const TextStyle(color: Colors.redAccent),
+                              ),
                             ),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
@@ -196,7 +199,7 @@ class GroupCallingScreen extends StatelessWidget {
                                 padding: EdgeInsets.symmetric(horizontal: 10.w),
                               ),
                               onPressed: c.acceptWaitingCall,
-                              child: const Text('Switch'),
+                              child: Text(context.l10n.call_switch),
                             ),
                           ],
                         ),

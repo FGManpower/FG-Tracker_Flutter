@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/features/voice_typing/voice_typing_controller.dart';
 import 'package:fgtracker/features/voice_typing/widgets/waveform_bars.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -84,7 +85,7 @@ class _ListeningViewState extends State<ListeningView>
             ),
             SizedBox(width: 8.w),
             Text(
-              "Listening…",
+              context.l10n.voice_listening,
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w600,
@@ -132,7 +133,7 @@ class _ListeningViewState extends State<ListeningView>
           children: [
             // Cancel Button
             Semantics(
-              label: "Cancel voice typing",
+              label: context.l10n.voiceTyping_cancelSemantics,
               button: true,
               child: InkWell(
                 onTap: widget.onCancel,
@@ -157,7 +158,7 @@ class _ListeningViewState extends State<ListeningView>
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        "Cancel",
+                        context.l10n.common_cancel,
                         style: TextStyle(
                           fontSize: 12.sp,
                           color: AppColors.primarySecondaryElementText,
@@ -172,7 +173,7 @@ class _ListeningViewState extends State<ListeningView>
 
             // Center: Tap to Stop with Pulsing Ring
             Semantics(
-              label: "Tap to stop recording",
+              label: context.l10n.voiceTyping_stopRecordingSemantics,
               button: true,
               child: InkWell(
                 onTap: () {
@@ -232,7 +233,7 @@ class _ListeningViewState extends State<ListeningView>
                       ),
                       SizedBox(height: 4.h),
                       Text(
-                        "Tap to stop",
+                        context.l10n.voice_tapToStop,
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
@@ -247,7 +248,7 @@ class _ListeningViewState extends State<ListeningView>
 
             // Right: Language Chip
             Semantics(
-              label: "Toggle speech language",
+              label: context.l10n.voiceTyping_toggleLanguageSemantics,
               button: true,
               child: InkWell(
                 onTap: () => widget.controller.toggleLanguage(),
@@ -278,7 +279,7 @@ class _ListeningViewState extends State<ListeningView>
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        "Language",
+                        context.l10n.voice_language,
                         style: TextStyle(
                           fontSize: 12.sp,
                           color: AppColors.primarySecondaryElementText,

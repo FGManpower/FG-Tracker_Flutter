@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:fgtracker/features/coming_soon/coming_soon_bottom_card.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -153,7 +154,7 @@ class _SafeKidsComingSoonScreenState extends State<SafeKidsComingSoonScreen>
               top: topBarTop,
               left: 16.w,
               right: 16.w,
-              child: const ComingSoonTopBar(title: 'Safe Kids'),
+              child: ComingSoonTopBar(title: context.l10n.comingSoon_safeKidsTitle),
             ),
             Positioned(
               left: 16.w,
@@ -161,20 +162,19 @@ class _SafeKidsComingSoonScreenState extends State<SafeKidsComingSoonScreen>
               bottom: cardBottom,
               child: ComingSoonBottomCard(
                 chipPulseAnimation: _chipPulseController,
-                description:
-                    'Child location check-ins, school & home arrival alerts, and trusted family safety tools are arriving soon.',
-                features: const [
+                description: context.l10n.comingSoon_safeKidsDescription,
+                features: [
                   ComingSoonFeatureItem(
-                    title: 'Arrival Alerts',
-                    subtitle: 'School & home check-ins',
+                    title: context.l10n.comingSoon_safeKidsFeatureAlertsTitle,
+                    subtitle: context.l10n.comingSoon_safeKidsFeatureAlertsSubtitle,
                     icon: Icons.notifications_active_rounded,
-                    iconColor: Color(0xFF704AFA),
+                    iconColor: const Color(0xFF704AFA),
                   ),
                   ComingSoonFeatureItem(
-                    title: 'Family Shield',
-                    subtitle: 'Safe zone protection for kids',
+                    title: context.l10n.comingSoon_safeKidsFeatureShieldTitle,
+                    subtitle: context.l10n.comingSoon_safeKidsFeatureShieldSubtitle,
                     icon: Icons.shield_rounded,
-                    iconColor: Color(0xFF5B5FEF),
+                    iconColor: const Color(0xFF5B5FEF),
                   ),
                 ],
               ),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:fgtracker/features/coming_soon/coming_soon_bottom_card.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -152,7 +153,7 @@ class _BannerComingSoonScreenState extends State<BannerComingSoonScreen>
               top: topBarTop,
               left: 16.w,
               right: 16.w,
-              child: const ComingSoonTopBar(title: 'Paid Banner'),
+              child: ComingSoonTopBar(title: context.l10n.comingSoon_bannerTitle),
             ),
             Positioned(
               left: 16.w,
@@ -160,20 +161,19 @@ class _BannerComingSoonScreenState extends State<BannerComingSoonScreen>
               bottom: cardBottom,
               child: ComingSoonBottomCard(
                 chipPulseAnimation: _chipPulseController,
-                description:
-                    'Promote your business with sponsored home-screen banners, local targeting, and live click insights.',
-                features: const [
+                description: context.l10n.comingSoon_bannerDescription,
+                features: [
                   ComingSoonFeatureItem(
-                    title: 'Sponsored Ads',
-                    subtitle: 'Global & location-wise reach',
+                    title: context.l10n.comingSoon_bannerFeatureAdsTitle,
+                    subtitle: context.l10n.comingSoon_bannerFeatureAdsSubtitle,
                     icon: Icons.public_rounded,
-                    iconColor: Color(0xFFDB2777),
+                    iconColor: const Color(0xFFDB2777),
                   ),
                   ComingSoonFeatureItem(
-                    title: 'Live Analytics',
-                    subtitle: 'Impressions & CTA tracking',
+                    title: context.l10n.comingSoon_bannerFeatureAnalyticsTitle,
+                    subtitle: context.l10n.comingSoon_bannerFeatureAnalyticsSubtitle,
                     icon: Icons.insights_rounded,
-                    iconColor: Color(0xFF704AFA),
+                    iconColor: const Color(0xFF704AFA),
                   ),
                 ],
               ),

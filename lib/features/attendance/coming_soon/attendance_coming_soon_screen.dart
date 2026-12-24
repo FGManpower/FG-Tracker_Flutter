@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:fgtracker/features/coming_soon/coming_soon_bottom_card.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -153,7 +154,7 @@ class _AttendanceComingSoonScreenState extends State<AttendanceComingSoonScreen>
               top: topBarTop,
               left: 16.w,
               right: 16.w,
-              child: const ComingSoonTopBar(title: 'Attendance'),
+              child: ComingSoonTopBar(title: context.l10n.comingSoon_attendanceTitle),
             ),
             Positioned(
               left: 16.w,
@@ -161,20 +162,19 @@ class _AttendanceComingSoonScreenState extends State<AttendanceComingSoonScreen>
               bottom: cardBottom,
               child: ComingSoonBottomCard(
                 chipPulseAnimation: _chipPulseController,
-                description:
-                    'Smart GPS check-in, shift tracking, and real-time team attendance reports are arriving soon.',
-                features: const [
+                description: context.l10n.comingSoon_attendanceDescription,
+                features: [
                   ComingSoonFeatureItem(
-                    title: 'GPS Check-In',
-                    subtitle: 'Verified location & shift logs',
+                    title: context.l10n.comingSoon_attendanceFeatureGpsTitle,
+                    subtitle: context.l10n.comingSoon_attendanceFeatureGpsSubtitle,
                     icon: Icons.verified_user_rounded,
-                    iconColor: Color(0xFF704AFA),
+                    iconColor: const Color(0xFF704AFA),
                   ),
                   ComingSoonFeatureItem(
-                    title: 'Team Reports',
-                    subtitle: 'Daily & monthly summaries',
+                    title: context.l10n.comingSoon_attendanceFeatureReportsTitle,
+                    subtitle: context.l10n.comingSoon_attendanceFeatureReportsSubtitle,
                     icon: Icons.bar_chart_rounded,
-                    iconColor: Color(0xFF5B5FEF),
+                    iconColor: const Color(0xFF5B5FEF),
                   ),
                 ],
               ),

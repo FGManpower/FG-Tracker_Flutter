@@ -11767,4 +11767,1451 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get widget_userFallback => 'Usuário';
+
+  @override
+  String get comingSoon_attendanceTitle => 'Presença';
+
+  @override
+  String get comingSoon_attendanceDescription =>
+      'Check-in inteligente por GPS, acompanhamento de turnos e relatórios de presença da equipe em tempo real chegam em breve.';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsTitle => 'Check-in por GPS';
+
+  @override
+  String get comingSoon_attendanceFeatureGpsSubtitle =>
+      'Localização verificada e registros de turnos';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsTitle => 'Relatórios da equipe';
+
+  @override
+  String get comingSoon_attendanceFeatureReportsSubtitle =>
+      'Resumos diários e mensais';
+
+  @override
+  String get comingSoon_bannerTitle => 'Banner pago';
+
+  @override
+  String get comingSoon_bannerDescription =>
+      'Divulgue seu negócio com banners patrocinados na tela inicial, segmentação local e métricas de cliques ao vivo.';
+
+  @override
+  String get comingSoon_bannerFeatureAdsTitle => 'Anúncios patrocinados';
+
+  @override
+  String get comingSoon_bannerFeatureAdsSubtitle =>
+      'Alcance global e por localização';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsTitle => 'Análises ao vivo';
+
+  @override
+  String get comingSoon_bannerFeatureAnalyticsSubtitle =>
+      'Acompanhamento de impressões e CTA';
+
+  @override
+  String get comingSoon_safeKidsTitle => 'Safe Kids';
+
+  @override
+  String get comingSoon_safeKidsDescription =>
+      'Check-ins de localização infantil, alertas de chegada à escola e em casa e ferramentas confiáveis de segurança familiar chegam em breve.';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsTitle => 'Alertas de chegada';
+
+  @override
+  String get comingSoon_safeKidsFeatureAlertsSubtitle =>
+      'Check-ins na escola e em casa';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldTitle => 'Escudo familiar';
+
+  @override
+  String get comingSoon_safeKidsFeatureShieldSubtitle =>
+      'Proteção de zona segura para crianças';
+
+  @override
+  String get voiceTyping_micAccessTitle => 'Acesso ao microfone';
+
+  @override
+  String get voiceTyping_micPermissionMessage =>
+      'A permissão do microfone é necessária para digitar com sua voz.';
+
+  @override
+  String get voiceTyping_speakToTypeSemantics => 'Falar para digitar';
+
+  @override
+  String get voiceTyping_didntCatchTitle => 'Não entendi';
+
+  @override
+  String get voiceTyping_tryAgain => 'Tentar novamente';
+
+  @override
+  String get voiceTyping_somethingWentWrongTitle => 'Algo deu errado';
+
+  @override
+  String get voiceTyping_unavailableError =>
+      'A digitação por voz não está disponível neste dispositivo.';
+
+  @override
+  String get voiceTyping_cancelSemantics => 'Cancelar digitação por voz';
+
+  @override
+  String get voiceTyping_stopRecordingSemantics =>
+      'Toque para parar a gravação';
+
+  @override
+  String get voiceTyping_toggleLanguageSemantics => 'Alternar idioma de voz';
+
+  @override
+  String get voiceTyping_yourVoiceTitle => 'Sua voz';
+
+  @override
+  String get voiceTyping_doneSemantics => 'Concluir digitação por voz';
+
+  @override
+  String get voiceTyping_pauseVoiceSemantics => 'Pausar voz';
+
+  @override
+  String get voiceTyping_playVoiceSemantics => 'Reproduzir voz';
+
+  @override
+  String get voiceTyping_reviewHint =>
+      'Ouça sua voz novamente. O texto está na caixa de mensagem – você pode editá-lo antes de enviar.';
+
+  @override
+  String get voiceTyping_reRecordSemantics => 'Regravar mensagem de voz';
+
+  @override
+  String get voiceTyping_deleteSemantics => 'Excluir texto de voz';
+
+  @override
+  String get payHistory_allPlans => 'Todos os planos';
+
+  @override
+  String get payHistory_applyRange => 'Aplicar período';
+
+  @override
+  String get payHistory_clear => 'Limpar';
+
+  @override
+  String get payHistory_clearAll => 'Limpar tudo';
+
+  @override
+  String get payHistory_clearFilters => 'Limpar filtros';
+
+  @override
+  String get payHistory_contactSupport => 'Falar com o suporte';
+
+  @override
+  String get payHistory_dateCustomRange => 'Período personalizado';
+
+  @override
+  String get payHistory_dateLast30Days => 'Últimos 30 dias';
+
+  @override
+  String get payHistory_dateLast3Months => 'Últimos 3 meses';
+
+  @override
+  String get payHistory_dateLast7Days => 'Últimos 7 dias';
+
+  @override
+  String get payHistory_dateThisYear => 'Este ano';
+
+  @override
+  String payHistory_daysCount(int count) {
+    return '$count dias';
+  }
+
+  @override
+  String get payHistory_detailsTitle => 'Detalhes do pagamento';
+
+  @override
+  String get payHistory_download => 'Baixar';
+
+  @override
+  String get payHistory_downloadPdf => 'Baixar PDF';
+
+  @override
+  String get payHistory_downloading => 'Baixando...';
+
+  @override
+  String get payHistory_fieldAdTitle => 'Título do anúncio';
+
+  @override
+  String get payHistory_fieldBilling => 'Cobrança';
+
+  @override
+  String get payHistory_fieldCoupon => 'Cupom';
+
+  @override
+  String get payHistory_fieldGroup => 'Grupo';
+
+  @override
+  String payHistory_fieldGst(String percent) {
+    return 'GST ($percent%)';
+  }
+
+  @override
+  String get payHistory_fieldPaidVia => 'Pago via';
+
+  @override
+  String get payHistory_fieldPaymentId => 'ID do pagamento';
+
+  @override
+  String get payHistory_fieldPlan => 'Plano';
+
+  @override
+  String get payHistory_fieldPlanPrice => 'Preço do plano';
+
+  @override
+  String get payHistory_fieldRuns => 'Veiculação';
+
+  @override
+  String get payHistory_fieldSeats => 'Vagas';
+
+  @override
+  String get payHistory_fieldSlot => 'Espaço';
+
+  @override
+  String get payHistory_fieldType => 'Tipo';
+
+  @override
+  String get payHistory_fieldValid => 'Válido';
+
+  @override
+  String get payHistory_filter => 'Filtrar';
+
+  @override
+  String payHistory_filterCount(int count) {
+    return 'Filtrar · $count';
+  }
+
+  @override
+  String get payHistory_from => 'DE';
+
+  @override
+  String get payHistory_fullDetails => 'Detalhes completos';
+
+  @override
+  String get payHistory_generatingPdf => 'Gerando PDF...';
+
+  @override
+  String get payHistory_invoice => 'Fatura';
+
+  @override
+  String get payHistory_invoiceDownloadError =>
+      'Não foi possível baixar o PDF da fatura';
+
+  @override
+  String get payHistory_invoicePdf => 'Fatura PDF';
+
+  @override
+  String get payHistory_needHelp => 'Precisa de ajuda com este pagamento?';
+
+  @override
+  String get payHistory_noPaymentsFound => 'Nenhum pagamento encontrado';
+
+  @override
+  String get payHistory_noPaymentsYet => 'Ainda não há pagamentos';
+
+  @override
+  String get payHistory_otherMonth => 'OUTROS';
+
+  @override
+  String payHistory_paymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pagamentos',
+      one: '1 pagamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_pdf => 'PDF';
+
+  @override
+  String get payHistory_pdfGenerateError => 'Não foi possível gerar o PDF';
+
+  @override
+  String get payHistory_pdfInvoicesSubtitle =>
+      'Recibos individuais reunidos em um único PDF';
+
+  @override
+  String get payHistory_pdfInvoicesTitle => 'Todas as faturas';
+
+  @override
+  String get payHistory_pdfStatementSubtitle =>
+      'Todos os pagamentos listados em um único PDF';
+
+  @override
+  String get payHistory_pdfStatementTitle => 'Extrato';
+
+  @override
+  String get payHistory_planAttendance => 'Presença';
+
+  @override
+  String get payHistory_planBanner => 'Banner';
+
+  @override
+  String get payHistory_planSafeRoute => 'Rota Segura';
+
+  @override
+  String get payHistory_planSafeZone => 'Zona Segura';
+
+  @override
+  String get payHistory_planWalkieTalkie => 'Walkie-Talkie';
+
+  @override
+  String get payHistory_planWalkieTalkieTeam => 'Walkie-Talkie Equipe';
+
+  @override
+  String get payHistory_searchHint => 'Buscar plano, valor ou ID';
+
+  @override
+  String payHistory_seatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vagas',
+      one: '1 vaga',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payHistory_sectionDate => 'DATA';
+
+  @override
+  String get payHistory_sectionPlan => 'PLANO';
+
+  @override
+  String get payHistory_sectionStatus => 'STATUS';
+
+  @override
+  String get payHistory_selectDate => 'Selecionar';
+
+  @override
+  String payHistory_shareAmount(String amount) {
+    return 'Valor: $amount';
+  }
+
+  @override
+  String payHistory_shareDate(String date) {
+    return 'Data: $date';
+  }
+
+  @override
+  String payHistory_sharePlan(String plan) {
+    return 'Plano: $plan';
+  }
+
+  @override
+  String get payHistory_shareReceiptHeader =>
+      'FG Tracker - Comprovante de pagamento';
+
+  @override
+  String payHistory_shareStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String payHistory_showPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pagamentos',
+      one: '1 pagamento',
+    );
+    return 'Mostrar $_temp0';
+  }
+
+  @override
+  String payHistory_slideNumber(String number) {
+    return 'Slide $number';
+  }
+
+  @override
+  String payHistory_slotNumber(String number) {
+    return 'Espaço $number';
+  }
+
+  @override
+  String get payHistory_sortAmountHighToLow => 'Valor: maior para menor';
+
+  @override
+  String get payHistory_sortAmountLowToHigh => 'Valor: menor para maior';
+
+  @override
+  String get payHistory_sortBy => 'Ordenar por';
+
+  @override
+  String get payHistory_sortNewestFirst => 'Mais recentes primeiro';
+
+  @override
+  String get payHistory_sortOldestFirst => 'Mais antigos primeiro';
+
+  @override
+  String get payHistory_sortPillHighLow => 'Maior–Menor';
+
+  @override
+  String get payHistory_sortPillLowHigh => 'Menor–Maior';
+
+  @override
+  String get payHistory_sortPillNewest => 'Recentes';
+
+  @override
+  String get payHistory_sortPillOldest => 'Antigos';
+
+  @override
+  String get payHistory_statusAll => 'Todos';
+
+  @override
+  String get payHistory_statusFailed => 'Falhou';
+
+  @override
+  String get payHistory_statusPaid => 'Pago';
+
+  @override
+  String get payHistory_statusPending => 'Pendente';
+
+  @override
+  String get payHistory_statusRefunded => 'Reembolsado';
+
+  @override
+  String get payHistory_title => 'Histórico de pagamentos';
+
+  @override
+  String get payHistory_to => 'ATÉ';
+
+  @override
+  String get payHistory_typeIndividual => 'Individual';
+
+  @override
+  String get payHistory_usesCurrentFilter => 'Usa seu filtro atual';
+
+  @override
+  String get payHistory_weekdayFri => 'S';
+
+  @override
+  String get payHistory_weekdayMon => 'S';
+
+  @override
+  String get payHistory_weekdaySat => 'S';
+
+  @override
+  String get payHistory_weekdaySun => 'D';
+
+  @override
+  String get payHistory_weekdayThu => 'Q';
+
+  @override
+  String get payHistory_weekdayTue => 'T';
+
+  @override
+  String get payHistory_weekdayWed => 'Q';
+
+  @override
+  String get storage_title => 'Dados e armazenamento';
+
+  @override
+  String get storage_sectionCalls => 'Chamadas';
+
+  @override
+  String get storage_useLessDataForCalls => 'Usar menos dados em chamadas';
+
+  @override
+  String get storage_useLessDataOnSubtitle =>
+      'Ativado (padrão) — Otimizado para internet lenta';
+
+  @override
+  String get storage_useLessDataOffSubtitle =>
+      'Desativado — Áudio e vídeo HD (usa mais dados móveis)';
+
+  @override
+  String get storage_sectionMediaUploadQuality => 'Qualidade de envio de mídia';
+
+  @override
+  String get storage_photoUploadQuality => 'Qualidade de envio de fotos';
+
+  @override
+  String get storage_videoUploadQuality => 'Qualidade de envio de vídeos';
+
+  @override
+  String get storage_sectionAutoDownloadMobile =>
+      'Download automático de mídia (usando dados móveis)';
+
+  @override
+  String get storage_photosOnMobileData => 'Fotos nos dados móveis';
+
+  @override
+  String get storage_videosOnMobileData => 'Vídeos nos dados móveis';
+
+  @override
+  String get storage_documentsOnMobileData => 'Documentos nos dados móveis';
+
+  @override
+  String get storage_autoDownloadEnabled => 'Download automático ativado';
+
+  @override
+  String get storage_autoDownloadOffSubtitle =>
+      'Desativado (padrão) — Toque para baixar';
+
+  @override
+  String get storage_sectionAutoDownloadWifi =>
+      'Download automático de mídia (conectado ao Wi-Fi)';
+
+  @override
+  String get storage_photosOnWifi => 'Fotos no Wi-Fi';
+
+  @override
+  String get storage_videosOnWifi => 'Vídeos no Wi-Fi';
+
+  @override
+  String get storage_autoDownloadEnabledWifi =>
+      'Download automático ativado no Wi-Fi';
+
+  @override
+  String get storage_sectionLocationSync =>
+      'Localização e sincronização em segundo plano';
+
+  @override
+  String get storage_liveLocationSyncFrequency =>
+      'Frequência de sincronização de localização ao vivo';
+
+  @override
+  String get storage_backgroundPreloading =>
+      'Pré-carregamento em segundo plano';
+
+  @override
+  String get storage_backgroundPreloadingOnSubtitle =>
+      'Pré-carrega contatos e feeds em segundo plano';
+
+  @override
+  String get storage_backgroundPreloadingOffSubtitle =>
+      'Desativado (padrão) — Economiza dados e bateria';
+
+  @override
+  String get storage_restoredDefaultsToast =>
+      'Padrões de economia de dados restaurados';
+
+  @override
+  String get storage_resetToDefaults =>
+      'Restaurar padrões de economia de dados (Baixo)';
+
+  @override
+  String get storage_qualityLow =>
+      'Economia de dados (Baixo — Recomendado para internet lenta)';
+
+  @override
+  String get storage_qualityStandard => 'Padrão (Equilibrado)';
+
+  @override
+  String get storage_qualityHigh => 'Melhor qualidade (Usa mais dados móveis)';
+
+  @override
+  String get storage_locationSuperSaver =>
+      'Supereconomia (A cada 1 min / 100 m)';
+
+  @override
+  String get storage_locationLow =>
+      'Economia de dados e bateria (Baixo — A cada 30 s / 50 m)';
+
+  @override
+  String get storage_locationBalanced => 'Equilibrado (A cada 15 s / 25 m)';
+
+  @override
+  String get storage_locationHigh => 'Tempo real (Alto — A cada 5 s / 10 m)';
+
+  @override
+  String get chat_unableToPlayVideo => 'Não foi possível reproduzir o vídeo';
+
+  @override
+  String get chat_opening => 'Abrindo...';
+
+  @override
+  String get chat_openInExternalPlayer => 'Abrir em player externo';
+
+  @override
+  String get chat_optimizingVideo => 'Otimizando vídeo...';
+
+  @override
+  String get chat_editPhoto => 'Editar foto';
+
+  @override
+  String get chat_typeSomethingHint => 'Digite algo...';
+
+  @override
+  String chat_maxMediaLimit(int count) {
+    return 'Não é possível compartilhar mais de $count itens de mídia';
+  }
+
+  @override
+  String chat_sendingTo(String name) {
+    return 'Enviando para $name';
+  }
+
+  @override
+  String get chat_tapToRetry => 'Toque para tentar novamente';
+
+  @override
+  String chat_uploadingProgress(int current, int total, int percent) {
+    return 'Enviando $current de $total • $percent%';
+  }
+
+  @override
+  String get chat_translationLanguageTitle => 'Idioma de tradução do chat';
+
+  @override
+  String get chat_translationLanguageSubtitle =>
+      'Deslize para a esquerda em qualquer mensagem para traduzir para este idioma';
+
+  @override
+  String get chat_searchLanguageHint => 'Buscar idioma';
+
+  @override
+  String get chat_noLanguageFound => 'Nenhum idioma encontrado';
+
+  @override
+  String chat_languageDefaultToHindi(String language) {
+    return '$language (Padrão → hindi)';
+  }
+
+  @override
+  String get chat_tapToDownload => 'Toque para baixar';
+
+  @override
+  String get chat_disappearingMessages => 'Mensagens temporárias';
+
+  @override
+  String get chat_disappearingMessagesDesc =>
+      'Para mais privacidade e economia de espaço, todas as novas mensagens desaparecerão deste chat após a duração selecionada.';
+
+  @override
+  String get chat_messageTimer => 'Temporizador de mensagens';
+
+  @override
+  String get chat_disappearingOff => 'Mensagens temporárias desativadas';
+
+  @override
+  String chat_disappearingSetTo(String duration) {
+    return 'Mensagens temporárias definidas para $duration';
+  }
+
+  @override
+  String chat_disappearingBanner(String duration) {
+    return 'Mensagens temporárias ativadas · Novas mensagens desaparecem após $duration. Toque para alterar.';
+  }
+
+  @override
+  String get chat_tapToDownloadVideo => 'Toque para baixar o vídeo';
+
+  @override
+  String get call_maxParticipantsToast =>
+      'Máximo de 32 participantes suportados em uma chamada';
+
+  @override
+  String get call_selectAtLeastOne => 'Selecione pelo menos uma pessoa';
+
+  @override
+  String get call_newGroupCall => 'Nova chamada em grupo';
+
+  @override
+  String get call_selectUpTo31 =>
+      'Selecione até 31 contatos ou membros do grupo';
+
+  @override
+  String call_selectedCountLower(int count) {
+    return '$count selecionado(s)';
+  }
+
+  @override
+  String get call_searchContactsOrGroupMembers =>
+      'Buscar contatos ou membros do grupo';
+
+  @override
+  String get call_noContactsOrGroupMembers =>
+      'Nenhum contato ou membro do grupo disponível';
+
+  @override
+  String get call_voiceCall => 'Chamada de voz';
+
+  @override
+  String call_groupSyncDefaultTitle(String groupName) {
+    return 'Reunião de $groupName';
+  }
+
+  @override
+  String get call_selectParticipants => 'Selecionar participantes';
+
+  @override
+  String get call_scheduledCall => 'Chamada agendada';
+
+  @override
+  String get call_noLinkOrParticipants =>
+      'Nenhum link de chamada ou participante configurado para esta chamada';
+
+  @override
+  String get call_enterCallTitle => 'Insira um título para a chamada';
+
+  @override
+  String get call_callScheduled => 'Chamada agendada';
+
+  @override
+  String get call_couldNotScheduleCall => 'Não foi possível agendar a chamada';
+
+  @override
+  String get call_scheduleCall => 'Agendar chamada';
+
+  @override
+  String get call_scheduleCallSubtitle =>
+      'Planeje uma próxima chamada em grupo com lembretes';
+
+  @override
+  String get call_callTitleHint => 'Título da chamada (ex.: Reunião diária)';
+
+  @override
+  String get call_inviteParticipantsOptional =>
+      'Convidar participantes (opcional · ou compartilhar link)';
+
+  @override
+  String call_participantsInvitedCount(int count) {
+    return '$count participante(s) convidado(s)';
+  }
+
+  @override
+  String get call_voice => 'Voz';
+
+  @override
+  String get call_upcomingScheduledCalls => 'Próximas chamadas agendadas';
+
+  @override
+  String get call_noUpcomingScheduledCalls =>
+      'Nenhuma chamada agendada próxima';
+
+  @override
+  String get call_start => 'Iniciar';
+
+  @override
+  String get call_scheduledCalls => 'Chamadas agendadas';
+
+  @override
+  String get call_incomingCall => 'Chamada recebida';
+
+  @override
+  String get call_resume => 'Retomar';
+
+  @override
+  String get call_hold => 'Em espera';
+
+  @override
+  String get call_shareScreenAfterAnswer =>
+      'Você pode compartilhar a tela após atender a chamada.';
+
+  @override
+  String get call_switchToVideoAfterAnswer =>
+      'Você pode mudar para vídeo após atender a chamada.';
+
+  @override
+  String get att_activating => 'Ativando...';
+
+  @override
+  String att_activeDays(int days) {
+    return 'Ativo ($days d)';
+  }
+
+  @override
+  String get att_addSeat => 'Adicionar vaga';
+
+  @override
+  String get att_assignAttendanceMembers => 'Atribuir membros de presença';
+
+  @override
+  String get att_assignManageMembers => 'Atribuir / gerenciar membros';
+
+  @override
+  String get att_assignToAnyGroupMembersAfterPayment =>
+      'Atribua a qualquer membro do grupo após o pagamento';
+
+  @override
+  String get att_assigned => 'Atribuído';
+
+  @override
+  String att_assignedBy(String name) {
+    return 'Atribuído por $name';
+  }
+
+  @override
+  String get att_assignedCanMark => 'Atribuído · Pode registrar presença';
+
+  @override
+  String att_assignedCount(int count) {
+    return 'Atribuídos ($count)';
+  }
+
+  @override
+  String get att_assignedToMe => 'Atribuídos a mim';
+
+  @override
+  String get att_attendancePlanAndTrial => 'Plano de presença e teste';
+
+  @override
+  String get att_attendancePlans => 'Planos de presença';
+
+  @override
+  String get att_attendancePlusSafeZone => 'Presença + Zona Segura';
+
+  @override
+  String get att_attendanceSafeZoneBundle => 'Pacote Presença + Zona Segura';
+
+  @override
+  String get att_attendanceSafeZoneBundleDesc =>
+      'Inclui cerca geográfica de Zona Segura por GPS para que os membros só registrem presença dentro das zonas aprovadas.';
+
+  @override
+  String get att_attendanceWithoutSafeZone => 'Presença sem Zona Segura';
+
+  @override
+  String get att_attendanceWithoutSafeZoneDesc =>
+      'Ideal para equipes que só precisam de acompanhamento diário de presença de qualquer lugar.';
+
+  @override
+  String get att_basePlans => 'Planos básicos';
+
+  @override
+  String get att_buyPlanFirstToAssign =>
+      'Compre um plano primeiro para atribuir vagas';
+
+  @override
+  String get att_buySeats => 'Comprar vagas';
+
+  @override
+  String get att_buySeatsToAddTeam => 'Compre vagas para adicionar sua equipe';
+
+  @override
+  String get att_buySeatsToStart => 'Compre vagas para começar';
+
+  @override
+  String get att_chooseSafeZoneGeofencing =>
+      'Escolha se deseja incluir a cerca geográfica de Zona Segura';
+
+  @override
+  String get att_daysUnit => 'dias';
+
+  @override
+  String get att_eachSeatLetsOnePerson =>
+      'Cada vaga permite que uma pessoa dos seus grupos registre presença.';
+
+  @override
+  String att_endedDate(String date) {
+    return 'Encerrado em $date';
+  }
+
+  @override
+  String att_endsDate(String date) {
+    return 'Termina em $date';
+  }
+
+  @override
+  String get att_expired => 'Expirado';
+
+  @override
+  String att_expiredOnDate(String date) {
+    return 'Expirado em $date';
+  }
+
+  @override
+  String att_expiringDays(int days) {
+    return 'Expira em ($days d)';
+  }
+
+  @override
+  String get att_expiringSoon => 'Expirando em breve';
+
+  @override
+  String get att_featureCompulsorySafeZone =>
+      'Restrição obrigatória de cerca geográfica Zona Segura';
+
+  @override
+  String get att_featureCreateAsAdmin => 'Criar presença como administrador';
+
+  @override
+  String get att_featureDailyCheckInOut =>
+      'Acompanhamento diário de entrada e saída';
+
+  @override
+  String get att_featureDailyMonthlyReports => 'Relatórios diários e mensais';
+
+  @override
+  String get att_featureEverythingInBase =>
+      'Tudo nos planos básicos de Presença';
+
+  @override
+  String get att_featureMembersCheckInOut =>
+      'Membros registram entrada e saída';
+
+  @override
+  String get att_featureNoSafeZoneRestriction =>
+      'Sem restrição de raio da Zona Segura por GPS';
+
+  @override
+  String get att_featureRealtimeBoundary =>
+      'Verificação de limites de localização em tempo real';
+
+  @override
+  String get att_featureSheetsReports =>
+      'Planilhas de presença e relatórios exportáveis';
+
+  @override
+  String att_firstMonthAtPrice(String price) {
+    return '1º mês por $price';
+  }
+
+  @override
+  String att_groupSeatsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vagas do grupo',
+      one: '1 vaga do grupo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_howMany => 'Quantas?';
+
+  @override
+  String get att_included => 'Incluído';
+
+  @override
+  String get att_manageSeatsAndSubscription => 'Gerenciar vagas e assinatura';
+
+  @override
+  String get att_manageTeamSeats => 'Gerenciar vagas da equipe';
+
+  @override
+  String get att_memberSeatsTitle => 'Vagas de membros';
+
+  @override
+  String get att_membersFromAllGroupsAppear =>
+      'Membros de todos os seus grupos aparecem aqui.';
+
+  @override
+  String att_monthsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meses',
+      one: '1 mês',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get att_myPlans => 'Meus planos';
+
+  @override
+  String att_myPlansCount(int count) {
+    return 'Meus planos ($count)';
+  }
+
+  @override
+  String get att_myPurchasedSubscriptions => 'Minhas assinaturas compradas';
+
+  @override
+  String get att_needMoreSeats => 'Precisa de mais vagas?';
+
+  @override
+  String get att_noActivePlans => 'Nenhum plano ativo';
+
+  @override
+  String get att_noAssignedSeats => 'Nenhuma vaga atribuída';
+
+  @override
+  String get att_noCoGroupMembersFound =>
+      'Nenhum membro em grupos compartilhados encontrado.';
+
+  @override
+  String get att_noMembersAvailable => 'Nenhum membro disponível';
+
+  @override
+  String get att_noPlansAssignedToYou => 'Nenhum plano atribuído a você';
+
+  @override
+  String get att_noPlansAssignedToYouDesc =>
+      'Quando um administrador do grupo atribuir uma vaga de presença a você, ela aparecerá aqui com sua validade e detalhes do grupo.';
+
+  @override
+  String att_noPlansConfiguredForCurrency(String currency) {
+    return 'Nenhum plano de presença configurado para $currency.';
+  }
+
+  @override
+  String get att_noPurchasedSubscriptions => 'Nenhuma assinatura comprada';
+
+  @override
+  String get att_noPurchasedSubscriptionsDesc =>
+      'Você ainda não comprou um plano de presença. Toque em \"Ver pacotes e fazer upgrade\" abaixo para escolher um plano para sua equipe.';
+
+  @override
+  String get att_notAssignedNoAccess => 'Não atribuído · Sem acesso à presença';
+
+  @override
+  String get att_numberOfMemberSeats => 'Número de vagas de membros';
+
+  @override
+  String get att_onlyAssignedCanMark =>
+      'Apenas membros atribuídos podem registrar presença';
+
+  @override
+  String get att_overview => 'Visão geral';
+
+  @override
+  String att_paidExpiredBody(String planName) {
+    return 'Seu $planName expirou. Renove agora para restaurar a criação de presença e as vagas de membros.';
+  }
+
+  @override
+  String get att_perMemberSlash => '/ membro';
+
+  @override
+  String att_planActive(String planName) {
+    return '$planName ativo';
+  }
+
+  @override
+  String att_planExpired(String planName) {
+    return '$planName expirado';
+  }
+
+  @override
+  String att_planExpiringSoon(String planName) {
+    return '$planName expirando em breve';
+  }
+
+  @override
+  String att_planPricePerMemberSemantics(String planName, String price) {
+    return '$planName $price por membro';
+  }
+
+  @override
+  String get att_plansAssignedToMe => 'Planos atribuídos a mim';
+
+  @override
+  String get att_removeSeat => 'Remover vaga';
+
+  @override
+  String get att_renewPlan => 'Renovar plano';
+
+  @override
+  String get att_revoked => 'Revogado';
+
+  @override
+  String get att_safeZone => 'Zona Segura';
+
+  @override
+  String get att_safeZoneIncludedLabel => 'Zona Segura incluída';
+
+  @override
+  String get att_safeZoneIncludedPricePerMember =>
+      'Cerca geográfica Zona Segura incluída · Preço por membro';
+
+  @override
+  String att_saveMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count membros',
+      one: '1 membro',
+    );
+    return 'Salvar $_temp0';
+  }
+
+  @override
+  String get att_saveZeroRevokeAll => 'Salvar (0 membros • Revogar tudo)';
+
+  @override
+  String get att_seatUsage => 'Uso de vagas';
+
+  @override
+  String att_seatsAssignedFree(int used, int free) {
+    return '$used atribuídas · $free livres';
+  }
+
+  @override
+  String att_seatsAssignedSummary(int used, int total) {
+    return 'Vagas: $used / $total atribuídas';
+  }
+
+  @override
+  String att_seatsRange(int min, String max) {
+    return '$min–$max vagas';
+  }
+
+  @override
+  String att_seatsUsedTotal(int used, int total) {
+    return '$used / $total vagas';
+  }
+
+  @override
+  String get att_selectAttendancePlan => 'Selecionar plano de presença';
+
+  @override
+  String att_selectPlanSemantics(String name, String price) {
+    return 'Selecionar $name $price';
+  }
+
+  @override
+  String get att_selected => 'Selecionado';
+
+  @override
+  String get att_sevenDayFreeTrial => 'Teste grátis de 7 dias';
+
+  @override
+  String get att_sevenDayFreeTrialActive => 'Teste grátis de 7 dias ativo';
+
+  @override
+  String get att_sevenDayFreeTrialExpired => 'Teste grátis de 7 dias expirado';
+
+  @override
+  String get att_startAtNine => 'Comece por ₹9';
+
+  @override
+  String att_startFirstMonthAtPrice(String price) {
+    return 'Comece o 1º mês por $price';
+  }
+
+  @override
+  String get att_startSevenDayFreeTrial => 'Iniciar teste grátis de 7 dias';
+
+  @override
+  String att_starterOfferBody(String price) {
+    return 'Comece Presença por 1 mês (1 vaga) por apenas $price. Depois renova automaticamente todo mês pelo valor normal.';
+  }
+
+  @override
+  String get att_startsOnlyWhenYouSubscribe =>
+      'Começa apenas quando você assinar';
+
+  @override
+  String get att_subscribe => 'Assinar';
+
+  @override
+  String att_subscriptionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assinaturas',
+      one: '1 assinatura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String att_thenRenewsMonthlyAt(String price) {
+    return 'Depois renova mensalmente por $price';
+  }
+
+  @override
+  String get att_trialActive => 'Teste ativo';
+
+  @override
+  String get att_trialActiveBody =>
+      'Durante seu teste de 7 dias você pode criar presença como administrador e registrar presença como membro. Faça upgrade a qualquer momento para sua equipe.';
+
+  @override
+  String att_trialDays(int days) {
+    return 'Teste ($days d)';
+  }
+
+  @override
+  String get att_trialEndedBody =>
+      'Seu teste de 7 dias terminou. Compre um plano por membro ou peça ao administrador do seu grupo para atribuir uma vaga a você.';
+
+  @override
+  String att_trialEndedWithAssignedSeat(String groupName, int days) {
+    return 'Seu teste de 7 dias terminou, mas você tem uma vaga atribuída ativa em $groupName ($days d restantes).';
+  }
+
+  @override
+  String get att_trialNotStartedBody =>
+      'Experimente Presença grátis por 7 dias! Crie presença como administrador e registre presença como membro.';
+
+  @override
+  String get att_unlimited => 'Ilimitado';
+
+  @override
+  String att_validTillDate(String date) {
+    return 'Válido até $date';
+  }
+
+  @override
+  String get att_viewPackagesAndUpgrade => 'Ver pacotes e fazer upgrade';
+
+  @override
+  String get att_withSafeZone => 'Com Zona Segura';
+
+  @override
+  String get att_withoutSafeZonePricePerMember =>
+      'Sem Zona Segura · Preço por membro';
+
+  @override
+  String get safeRoute_addEndLocation => 'Adicionar local de destino';
+
+  @override
+  String get safeRoute_alertEvery => 'Alertar a cada';
+
+  @override
+  String safeRoute_alertIfOffRoute(String deviation) {
+    return 'Alertar se um membro sair $deviation da rota';
+  }
+
+  @override
+  String get safeRoute_changeLocation => 'Alterar localização';
+
+  @override
+  String get safeRoute_chooseGroup => 'Escolher um grupo';
+
+  @override
+  String get safeRoute_choosePerson => 'Escolher uma pessoa';
+
+  @override
+  String get safeRoute_confirmEndLocation => 'Confirmar local de destino';
+
+  @override
+  String get safeRoute_confirmLocation => 'Confirmar localização';
+
+  @override
+  String get safeRoute_confirmStartLocation => 'Confirmar local de partida';
+
+  @override
+  String safeRoute_continueMembersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count membros',
+      one: '1 membro',
+    );
+    return 'Continuar · $_temp0';
+  }
+
+  @override
+  String safeRoute_continueWithName(String name) {
+    return 'Continuar · $name';
+  }
+
+  @override
+  String safeRoute_countSelected(int count) {
+    return '$count selecionados';
+  }
+
+  @override
+  String get safeRoute_createAnother => 'Criar outra';
+
+  @override
+  String safeRoute_createStepOf4(int step) {
+    return 'Criar Rota Segura · Etapa $step/4';
+  }
+
+  @override
+  String get safeRoute_creating => 'Criando...';
+
+  @override
+  String get safeRoute_deviation => 'Desvio';
+
+  @override
+  String get safeRoute_dropEndHint =>
+      'Destino / Chegada (edifício, ponto de referência, área...)';
+
+  @override
+  String safeRoute_editStepOf4(int step) {
+    return 'Editar Rota Segura · Etapa $step/4';
+  }
+
+  @override
+  String safeRoute_failedToLoadGroups(String error) {
+    return 'Falha ao carregar grupos: $error';
+  }
+
+  @override
+  String safeRoute_groupNumber(int id) {
+    return 'Grupo #$id';
+  }
+
+  @override
+  String get safeRoute_liveGps => 'GPS ao vivo';
+
+  @override
+  String get safeRoute_mapStyle => 'Estilo do mapa';
+
+  @override
+  String safeRoute_membersSelectedSummary(int total, int selected) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total membros',
+      one: '1 membro',
+    );
+    return '$_temp0 · $selected selecionados';
+  }
+
+  @override
+  String safeRoute_membersTapToView(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total membros',
+      one: '1 membro',
+    );
+    return '$_temp0 · Toque para ver';
+  }
+
+  @override
+  String safeRoute_minutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get safeRoute_modeCycleShort => 'Bike';
+
+  @override
+  String get safeRoute_modeDriveShort => 'Carro';
+
+  @override
+  String get safeRoute_modeWalkShort => 'A pé';
+
+  @override
+  String get safeRoute_moveMapDropEndPin =>
+      'Mova o mapa ou toque para marcar o destino';
+
+  @override
+  String get safeRoute_moveMapDropStartPin =>
+      'Mova o mapa ou toque para marcar a partida';
+
+  @override
+  String get safeRoute_moveMapOrTapEndPin =>
+      'Mova o mapa ou toque para soltar o pino de destino';
+
+  @override
+  String get safeRoute_myLocation => 'Minha localização';
+
+  @override
+  String get safeRoute_noMatchingGroups =>
+      'Nenhum grupo correspondente encontrado.';
+
+  @override
+  String get safeRoute_noMatchingMembers =>
+      'Nenhum membro correspondente encontrado.';
+
+  @override
+  String get safeRoute_noMembersInGroup =>
+      'Nenhum membro encontrado neste grupo.';
+
+  @override
+  String get safeRoute_onePerson => 'Uma pessoa';
+
+  @override
+  String get safeRoute_pickARoute => 'Escolha uma rota';
+
+  @override
+  String get safeRoute_pickupStartHint => 'Embarque / Local de partida';
+
+  @override
+  String safeRoute_pinnedAddress(String address) {
+    return 'Marcado: $address';
+  }
+
+  @override
+  String get safeRoute_privateMode => 'Modo privado';
+
+  @override
+  String get safeRoute_refresh => 'Atualizar';
+
+  @override
+  String get safeRoute_resolvingPinnedLocation =>
+      'Obtendo localização marcada...';
+
+  @override
+  String get safeRoute_reviewAndAlerts => 'Revisão e alertas';
+
+  @override
+  String get safeRoute_routeIsLive => 'A rota está ativa';
+
+  @override
+  String safeRoute_routeLiveSummary(
+      String target, String startTime, String endTime, int minutes) {
+    return '$target · $startTime–$endTime · alertas a cada $minutes min';
+  }
+
+  @override
+  String get safeRoute_routeUpdated => 'Rota atualizada';
+
+  @override
+  String get safeRoute_saveChanges => 'Salvar alterações';
+
+  @override
+  String get safeRoute_searchBuildingHint =>
+      'Buscar nome do edifício, apartamento, ponto de referência, bairro, cidade ou CEP';
+
+  @override
+  String get safeRoute_searchGroupOrMemberHint => 'Buscar grupo ou membro...';
+
+  @override
+  String get safeRoute_searchPersonHint =>
+      'Buscar pessoa por nome ou telefone...';
+
+  @override
+  String safeRoute_selectAllCount(int count) {
+    return 'Selecionar tudo ($count)';
+  }
+
+  @override
+  String get safeRoute_selectMembers => 'Selecionar membros';
+
+  @override
+  String get safeRoute_selectOnMap => 'Selecionar no mapa';
+
+  @override
+  String get safeRoute_selectPerson => 'Selecionar uma pessoa';
+
+  @override
+  String get safeRoute_selectedPoint => 'Ponto selecionado';
+
+  @override
+  String get safeRoute_setTheRoute => 'Definir a rota';
+
+  @override
+  String get safeRoute_swapStartEnd => 'Inverter partida e destino';
+
+  @override
+  String get safeRoute_tapMapDropEndPin =>
+      'Toque em qualquer lugar no mapa para marcar o destino';
+
+  @override
+  String get safeRoute_tapMapDropStartPin =>
+      'Toque em qualquer lugar no mapa para marcar a partida';
+
+  @override
+  String get safeRoute_verifyLocationBeforeSaving =>
+      'Verifique esta localização antes de salvar';
+
+  @override
+  String get safeRoute_whereShouldItEnd => 'Onde deve terminar?';
+
+  @override
+  String get safeRoute_whoIsRouteFor => 'Para quem é esta rota?';
+
+  @override
+  String safeRoute_wholeGroupSelected(int selected) {
+    return 'Todo o grupo ou membros · $selected selecionados';
+  }
+
+  @override
+  String safeRoute_wholeGroupWithCap(int selected, int cap) {
+    return 'Todo o grupo ou membros · $selected/$cap vagas';
+  }
 }

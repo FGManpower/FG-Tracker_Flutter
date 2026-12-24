@@ -1,3 +1,4 @@
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -41,17 +42,18 @@ class AppPlanStatusInfo {
     int daysRemaining = 0,
   }) {
     if (isRevoked) {
-      return const AppPlanStatusInfo(
+      return AppPlanStatusInfo(
         type: AppPlanStatusType.revoked,
-        label: 'Revoked',
-        color: Color(0xFFDC2626),
-        bgColor: Color(0xFFFEE2E2),
+        label: appL10n.att_revoked,
+        color: const Color(0xFFDC2626),
+        bgColor: const Color(0xFFFEE2E2),
         icon: Icons.block_rounded,
       );
     }
     if (hasActiveSubscription && isExpiringSoon) {
-      final label =
-          daysRemaining > 0 ? 'Expiring (${daysRemaining}d)' : 'Expiring Soon';
+      final label = daysRemaining > 0
+          ? appL10n.att_expiringDays(daysRemaining)
+          : appL10n.att_expiringSoon;
       return AppPlanStatusInfo(
         type: AppPlanStatusType.expiringSoon,
         label: label,
@@ -61,7 +63,9 @@ class AppPlanStatusInfo {
       );
     }
     if (hasActiveSubscription) {
-      final label = daysRemaining > 0 ? 'Active (${daysRemaining}d)' : 'Active';
+      final label = daysRemaining > 0
+          ? appL10n.att_activeDays(daysRemaining)
+          : appL10n.att_active;
       return AppPlanStatusInfo(
         type: AppPlanStatusType.active,
         label: label,
@@ -71,8 +75,9 @@ class AppPlanStatusInfo {
       );
     }
     if (isTrialActive) {
-      final label =
-          daysRemaining > 0 ? 'Trial (${daysRemaining}d)' : 'Trial Active';
+      final label = daysRemaining > 0
+          ? appL10n.att_trialDays(daysRemaining)
+          : appL10n.att_trialActive;
       return AppPlanStatusInfo(
         type: AppPlanStatusType.trialActive,
         label: label,
@@ -82,37 +87,37 @@ class AppPlanStatusInfo {
       );
     }
     if (isExpired) {
-      return const AppPlanStatusInfo(
+      return AppPlanStatusInfo(
         type: AppPlanStatusType.expired,
-        label: 'Expired',
-        color: Color(0xFFDC2626),
-        bgColor: Color(0xFFFEE2E2),
+        label: appL10n.att_expired,
+        color: const Color(0xFFDC2626),
+        bgColor: const Color(0xFFFEE2E2),
         icon: Icons.history_toggle_off_rounded,
       );
     }
     if (isStarterAvailable) {
       return AppPlanStatusInfo(
         type: AppPlanStatusType.starterAvailable,
-        label: starterLabel ?? 'Start @ ₹9',
+        label: starterLabel ?? appL10n.att_startAtNine,
         color: const Color(0xFF5A3EFE),
         bgColor: const Color(0xFFEDE9FE),
         icon: Icons.auto_awesome_rounded,
       );
     }
     if (canStartTrial) {
-      return const AppPlanStatusInfo(
+      return AppPlanStatusInfo(
         type: AppPlanStatusType.trialAvailable,
-        label: '7-Day Free Trial',
-        color: Color(0xFF5A3EFE),
-        bgColor: Color(0xFFEDE9FE),
+        label: appL10n.att_sevenDayFreeTrial,
+        color: const Color(0xFF5A3EFE),
+        bgColor: const Color(0xFFEDE9FE),
         icon: Icons.auto_awesome_rounded,
       );
     }
-    return const AppPlanStatusInfo(
+    return AppPlanStatusInfo(
       type: AppPlanStatusType.subscribe,
-      label: 'Subscribe',
-      color: Color(0xFF5A3EFE),
-      bgColor: Color(0xFFEDE9FE),
+      label: appL10n.att_subscribe,
+      color: const Color(0xFF5A3EFE),
+      bgColor: const Color(0xFFEDE9FE),
       icon: Icons.workspace_premium_rounded,
     );
   }

@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_period_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -29,8 +30,10 @@ class PlanSwipeCard extends StatelessWidget {
     final palette = PlanPeriodPalette.of(plan.billingInterval);
     final dur =
         disableAnimations ? Duration.zero : const Duration(milliseconds: 500);
-    final seatsLabel =
-        '${plan.minMembers}–${plan.maxMembers?.toString() ?? 'Unlimited'} seats';
+    final seatsLabel = context.l10n.att_seatsRange(
+      plan.minMembers,
+      plan.maxMembers?.toString() ?? context.l10n.att_unlimited,
+    );
     final effectiveUnitPrice = (includeSafeZoneMode && plan.safeZoneAddonEnabled)
         ? (plan.pricePerMember + plan.safeZoneAddonPrice)
         : plan.pricePerMember;
@@ -39,7 +42,7 @@ class PlanSwipeCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${plan.name} $price per member',
+      label: context.l10n.att_planPricePerMemberSemantics(plan.name, price),
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedScale(
@@ -77,7 +80,7 @@ class PlanSwipeCard extends StatelessWidget {
                       Positioned(
                         top: isSelected ? 58.w : 20.w,
                         right: 16.w,
-                        child: _safeZoneBadge(plan, palette.dark),
+                        child: _safeZoneBadge(context, plan, palette.dark),
                       ),
                     Padding(
                       padding: EdgeInsets.all(20.w),
@@ -134,7 +137,7 @@ class PlanSwipeCard extends StatelessWidget {
                                 ),
                                 SizedBox(width: 6.w),
                                 Text(
-                                  '/ member',
+                                  context.l10n.att_perMemberSlash,
                                   style: planInter(
                                     size: planFs(12, 11, 13),
                                     color: Colors.white.withValues(alpha: 0.85),
@@ -151,8 +154,10 @@ class PlanSwipeCard extends StatelessWidget {
                               _infoPill(
                                 (plan.billingInterval == 'days' &&
                                         (plan.durationDays ?? 0) > 0)
-                                    ? '${plan.durationDays} ${plan.durationDays == 1 ? 'day' : 'days'}'
-                                    : '${plan.durationMonths} ${plan.durationMonths == 1 ? 'month' : 'months'}',
+                                    ? context.l10n.att_daysCount(
+                                        plan.durationDays ?? 0)
+                                    : context.l10n.att_monthsCount(
+                                        plan.durationMonths),
                               ),
                               _infoPill(seatsLabel),
                             ],
@@ -170,11 +175,12 @@ class PlanSwipeCard extends StatelessWidget {
     );
   }
 
-  Widget _safeZoneBadge(AttendancePlanModel plan, Color accentColor) {
+  Widget _safeZoneBadge(
+      BuildContext context, AttendancePlanModel plan, Color accentColor) {
     final hasPrice = plan.safeZoneAddonPrice > 0;
     final priceText = hasPrice
         ? '+${formatAttendanceCurrency(plan.safeZoneAddonPrice, plan.currency)}'
-        : 'Included';
+        : context.l10n.att_included;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
@@ -202,7 +208,7 @@ class PlanSwipeCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Safe Zone',
+                context.l10n.att_safeZone,
                 style: planInter(
                   size: planFs(10, 9, 11),
                   weight: FontWeight.w700,

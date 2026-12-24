@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -58,8 +59,8 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
     return Scaffold(
       backgroundColor: AttendanceV2Theme.pageBg,
       appBar: SafeAppBar(
-        title: 'Assign Attendance Members',
-        subtitle: 'Only assigned members can mark attendance',
+        title: context.l10n.att_assignAttendanceMembers,
+        subtitle: context.l10n.att_onlyAssignedCanMark,
         backgroundColor: AttendanceV2Theme.pageBg,
         onBack: () => Navigator.of(context).maybePop(),
       ),
@@ -85,7 +86,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                                     child: ChoiceChip(
                                       selected: selected,
                                       label: Text(
-                                        '${s['planName'] ?? 'Plan'} (${s['seatsUsed'] ?? 0}/${s['purchasedSeats'] ?? 0})',
+                                        '${s['planName'] ?? context.l10n.att_plan} (${s['seatsUsed'] ?? 0}/${s['purchasedSeats'] ?? 0})',
                                         style: TextStyle(fontSize: 11.5.sp),
                                       ),
                                       onSelected: sid != null
@@ -99,12 +100,12 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                           Padding(
                             padding:
                                 EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 10.h),
-                            child: _buildSeatUsageCard(),
+                            child: _buildSeatUsageCard(context),
                           ),
                           Expanded(
                             child: members.isEmpty
-                                ? _buildEmptyState()
-                                : _buildMembersList(),
+                                ? _buildEmptyState(context)
+                                : _buildMembersList(context),
                           ),
                           _buildBottomBar(context),
                         ],
@@ -171,7 +172,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                   ),
                   SizedBox(height: 24.h),
                   Text(
-                    'Buy seats to start',
+                    context.l10n.att_buySeatsToStart,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 20.sp,
@@ -183,7 +184,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12.w),
                     child: Text(
-                      'Each seat lets one person from your groups mark attendance.',
+                      context.l10n.att_eachSeatLetsOnePerson,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.sp,
@@ -204,7 +205,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'How many?',
+                                context.l10n.att_howMany,
                                 style: TextStyle(
                                   fontSize: 15.sp,
                                   fontWeight: FontWeight.w600,
@@ -295,7 +296,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Selected',
+                      context.l10n.att_selected,
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         color: AttendanceV2Theme.textSecondary,
@@ -304,7 +305,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      '$topupSeats ${topupSeats == 1 ? 'seat' : 'seats'}',
+                      context.l10n.att_seatsCount(topupSeats),
                       style: TextStyle(
                         fontSize: 17.sp,
                         fontWeight: FontWeight.w600,
@@ -318,7 +319,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
               Expanded(
                 flex: 6,
                 child: AttendanceV2PrimaryButton(
-                  label: 'Continue',
+                  label: context.l10n.common_continue,
                   trailingIcon: Icons.arrow_forward_rounded,
                   onPressed: onOpenTopupSummary,
                 ),
@@ -398,7 +399,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
     );
   }
 
-  Widget _buildSeatUsageCard() {
+  Widget _buildSeatUsageCard(BuildContext context) {
     final double ratio = purchasedSeats > 0
         ? (assignedIds.length / purchasedSeats).clamp(0.0, 1.0)
         : 0.0;
@@ -417,7 +418,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Seat Usage',
+                      context.l10n.att_seatUsage,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14.5.sp,
@@ -426,7 +427,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Only assigned members can mark attendance',
+                      context.l10n.att_onlyAssignedCanMark,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -450,7 +451,10 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20.r),
                     ),
                     child: Text(
-                      '${assignedIds.length} / $purchasedSeats seats',
+                      context.l10n.att_seatsUsedTotal(
+                        assignedIds.length,
+                        purchasedSeats,
+                      ),
                       style: TextStyle(
                         color: AttendanceV2Theme.primary,
                         fontWeight: FontWeight.w600,
@@ -479,7 +483,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     if (purchasedSeats == 0) {
       return Center(
         child: SingleChildScrollView(
@@ -519,7 +523,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
               ),
               SizedBox(height: 20.h),
               Text(
-                'Buy seats to start',
+                context.l10n.att_buySeatsToStart,
                 style: TextStyle(
                   fontSize: 17.sp,
                   fontWeight: FontWeight.w600,
@@ -528,7 +532,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
               ),
               SizedBox(height: 6.h),
               Text(
-                'Each seat lets one person from your groups mark attendance.',
+                context.l10n.att_eachSeatLetsOnePerson,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.5.sp,
@@ -554,7 +558,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
             ),
             SizedBox(height: 10.h),
             Text(
-              'No co-group members found.',
+              context.l10n.att_noCoGroupMembersFound,
               style: TextStyle(
                 color: AttendanceV2Theme.textPrimary,
                 fontWeight: FontWeight.w600,
@@ -563,7 +567,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
             ),
             SizedBox(height: 4.h),
             Text(
-              'Members from all your groups appear here.',
+              context.l10n.att_membersFromAllGroupsAppear,
               style: TextStyle(
                 color: AttendanceV2Theme.textSecondary,
                 fontSize: 12.sp,
@@ -575,7 +579,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
     );
   }
 
-  Widget _buildMembersList() {
+  Widget _buildMembersList(BuildContext context) {
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 12.h),
@@ -618,8 +622,8 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
             ),
             subtitle: Text(
               assigned
-                  ? 'Assigned · Can mark attendance'
-                  : 'Not assigned · No attendance access',
+                  ? context.l10n.att_assignedCanMark
+                  : context.l10n.att_notAssignedNoAccess,
               style: TextStyle(
                 fontSize: 11.5.sp,
                 color: assigned
@@ -644,7 +648,7 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Need more seats?',
+                  context.l10n.att_needMoreSeats,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 12.5.sp,
@@ -685,7 +689,9 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
               SizedBox(width: 4.w),
               AttendanceV2OutlineButton(
                 height: 38,
-                label: subscriptionId == null ? 'Buy Seats' : 'Top Up',
+                label: subscriptionId == null
+                    ? context.l10n.att_buySeats
+                    : context.l10n.att_topUp,
                 onPressed: onOpenTopupSummary,
               ),
             ],
@@ -695,14 +701,15 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
             width: double.infinity,
             child: AttendanceV2PrimaryButton(
               label: saving
-                  ? 'Saving...'
+                  ? context.l10n.att_saving
                   : purchasedSeats == 0
-                      ? 'Buy a Plan First to Assign Seats'
+                      ? context.l10n.att_buyPlanFirstToAssign
                       : members.isEmpty
-                          ? 'No Members Available'
+                          ? context.l10n.att_noMembersAvailable
                           : assignedIds.isEmpty
-                              ? 'Save (0 Members • Revoke All)'
-                              : 'Save ${assignedIds.length} ${assignedIds.length == 1 ? 'Member' : 'Members'}',
+                              ? context.l10n.att_saveZeroRevokeAll
+                              : context.l10n
+                                  .att_saveMembersCount(assignedIds.length),
               onPressed: saving
                   ? null
                   : purchasedSeats == 0

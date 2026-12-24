@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/file_services.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -217,7 +219,7 @@ class _WhatsAppMediaPreviewScreenState
         sourcePath: item.path,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Edit Photo',
+            toolbarTitle: context.l10n.chat_editPhoto,
             toolbarColor: Colors.black,
             toolbarWidgetColor: Colors.white,
             activeControlsWidgetColor: _accent,
@@ -225,7 +227,7 @@ class _WhatsAppMediaPreviewScreenState
             lockAspectRatio: false,
           ),
           IOSUiSettings(
-            title: 'Edit Photo',
+            title: context.l10n.chat_editPhoto,
             aspectRatioLockEnabled: false,
           ),
         ],
@@ -286,7 +288,7 @@ class _WhatsAppMediaPreviewScreenState
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: Text(
-                                'Done',
+                                ctx.l10n.common_done,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13.sp,
@@ -326,7 +328,7 @@ class _WhatsAppMediaPreviewScreenState
                                 fontWeight: FontWeight.w700,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'Type something...',
+                                hintText: ctx.l10n.chat_typeSomethingHint,
                                 hintStyle: TextStyle(
                                   color: chosenColor.withValues(alpha: 0.5),
                                   fontSize: 22.sp,
@@ -457,7 +459,17 @@ class _WhatsAppMediaPreviewScreenState
   }
 
   Future<void> _addMoreMedia() async {
-    final picked = await FileServices().pickMultipleMediaFromGallery();
+    final remaining = FileServices.maxMediaSelectionLimit - _items.length;
+    if (remaining <= 0) {
+      Utils().fluttertoast(
+        context.l10n.chat_maxMediaLimit(
+          FileServices.maxMediaSelectionLimit,
+        ),
+      );
+      return;
+    }
+    final picked =
+        await FileServices().pickMultipleMediaFromGallery(limit: remaining);
     if (!mounted || picked.isEmpty) return;
     final added = WhatsAppMediaPreviewScreen.itemsFromXFiles(picked);
     if (added.isEmpty) return;
@@ -660,7 +672,7 @@ class _WhatsAppMediaPreviewScreenState
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: Text(
-                                'Done',
+                                context.l10n.common_done,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13.sp,
@@ -798,25 +810,30 @@ class _WhatsAppMediaPreviewScreenState
                                   SizedBox(width: 8.w),
                               itemBuilder: (context, idx) {
                                 if (idx == _items.length) {
+                                  final atLimit = _items.length >=
+                                      FileServices.maxMediaSelectionLimit;
                                   return GestureDetector(
                                     onTap: _addMoreMedia,
-                                    child: Container(
-                                      width: 54.w,
-                                      height: 54.w,
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.14),
-                                        borderRadius:
-                                            BorderRadius.circular(10.r),
-                                        border: Border.all(
+                                    child: Opacity(
+                                      opacity: atLimit ? 0.45 : 1.0,
+                                      child: Container(
+                                        width: 54.w,
+                                        height: 54.w,
+                                        decoration: BoxDecoration(
                                           color: Colors.white
-                                              .withValues(alpha: 0.35),
+                                              .withValues(alpha: 0.14),
+                                          borderRadius:
+                                              BorderRadius.circular(10.r),
+                                          border: Border.all(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.35),
+                                          ),
                                         ),
-                                      ),
-                                      child: Icon(
-                                        Icons.add_photo_alternate_outlined,
-                                        color: Colors.white,
-                                        size: 24.sp,
+                                        child: Icon(
+                                          Icons.add_photo_alternate_outlined,
+                                          color: Colors.white,
+                                          size: 24.sp,
+                                        ),
                                       ),
                                     ),
                                   );
@@ -925,7 +942,8 @@ class _WhatsAppMediaPreviewScreenState
                                       textCapitalization:
                                           TextCapitalization.sentences,
                                       decoration: InputDecoration(
-                                        hintText: 'Add a caption...',
+                                        hintText:
+                                            context.l10n.chat_addCaptionHint,
                                         hintStyle: TextStyle(
                                           color: Colors.white
                                               .withValues(alpha: 0.65),
@@ -1002,7 +1020,7 @@ class _WhatsAppMediaPreviewScreenState
                             Padding(
                               padding: EdgeInsets.only(bottom: 8.h),
                               child: Text(
-                                'Sending to $recipient',
+                                context.l10n.chat_sendingTo(recipient),
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.72),
                                   fontSize: 11.5.sp,

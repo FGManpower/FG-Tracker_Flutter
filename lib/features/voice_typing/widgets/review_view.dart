@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/features/voice_typing/voice_typing_controller.dart';
 import 'package:fgtracker/features/voice_typing/widgets/waveform_bars.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -30,7 +31,7 @@ class ReviewView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
-              "Your voice",
+              context.l10n.voiceTyping_yourVoiceTitle,
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.bold,
@@ -66,7 +67,7 @@ class ReviewView extends StatelessWidget {
             ),
             const Spacer(),
             Semantics(
-              label: "Done voice typing",
+              label: context.l10n.voiceTyping_doneSemantics,
               button: true,
               child: TextButton(
                 onPressed: onDone,
@@ -75,7 +76,7 @@ class ReviewView extends StatelessWidget {
                   minimumSize: Size(44.w, 44.h),
                 ),
                 child: Text(
-                  "Done",
+                  context.l10n.common_done,
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.bold,
@@ -106,7 +107,9 @@ class ReviewView extends StatelessWidget {
               children: [
                 // Play / Pause Circle
                 Semantics(
-                  label: controller.isPlayingAudio.value ? "Pause voice" : "Play voice",
+                  label: controller.isPlayingAudio.value
+                      ? context.l10n.voiceTyping_pauseVoiceSemantics
+                      : context.l10n.voiceTyping_playVoiceSemantics,
                   button: true,
                   child: InkWell(
                     onTap: () => controller.togglePlayPause(),
@@ -156,7 +159,7 @@ class ReviewView extends StatelessWidget {
 
         // 3. Hint Text
         Text(
-          "Listen to your voice again. The text is in the message box – you can edit it before sending.",
+          context.l10n.voiceTyping_reviewHint,
           style: TextStyle(
             fontSize: 13.sp,
             color: AppColors.primarySecondaryElementText,
@@ -171,7 +174,7 @@ class ReviewView extends StatelessWidget {
             // Re-record Button
             Expanded(
               child: Semantics(
-                label: "Re-record voice message",
+                label: context.l10n.voiceTyping_reRecordSemantics,
                 button: true,
                 child: SizedBox(
                   height: 50.h,
@@ -183,7 +186,7 @@ class ReviewView extends StatelessWidget {
                       size: 20,
                     ),
                     label: Text(
-                      "Re-record",
+                      context.l10n.voice_reRecord,
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
@@ -208,7 +211,7 @@ class ReviewView extends StatelessWidget {
             // Delete Button
             Expanded(
               child: Semantics(
-                label: "Delete voice text",
+                label: context.l10n.voiceTyping_deleteSemantics,
                 button: true,
                 child: SizedBox(
                   height: 50.h,
@@ -220,7 +223,7 @@ class ReviewView extends StatelessWidget {
                       size: 20,
                     ),
                     label: Text(
-                      "Delete",
+                      context.l10n.common_delete,
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,

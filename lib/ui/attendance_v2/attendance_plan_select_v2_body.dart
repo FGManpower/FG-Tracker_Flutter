@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
 import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_page_dots.dart';
 import 'package:fgtracker/ui/attendance_v2/plan_swipe/plan_period_colors.dart';
@@ -236,8 +237,8 @@ class _AttendancePlanSelectV2BodyState
               children: [
                 Text(
                   widget.includeSafeZoneMode
-                      ? 'Attendance + Safe Zone'
-                      : 'Select Attendance Plan',
+                      ? context.l10n.att_attendancePlusSafeZone
+                      : context.l10n.att_selectAttendancePlan,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: planInter(
@@ -246,8 +247,8 @@ class _AttendancePlanSelectV2BodyState
                 const SizedBox(height: 2),
                 Text(
                   widget.includeSafeZoneMode
-                      ? 'Safe Zone geofence included · Price per member'
-                      : 'Without Safe Zone · Price per member',
+                      ? context.l10n.att_safeZoneIncludedPricePerMember
+                      : context.l10n.att_withoutSafeZonePricePerMember,
                   style: planInter(
                     size: planFs(11, 10, 13),
                     color: PlanSwipeColors.textSecondary,
@@ -328,8 +329,10 @@ class _AttendancePlanSelectV2BodyState
                   ).main,
                   semanticLabel: (i) {
                     final p = widget.plans[i];
-                    return 'Select ${p.name} '
-                        '${formatAttendanceCurrency(p.pricePerMember, p.currency)}';
+                    return context.l10n.att_selectPlanSemantics(
+                      p.name,
+                      formatAttendanceCurrency(p.pricePerMember, p.currency),
+                    );
                   },
                   onTapDot: _goToPlan,
                   disableAnimations: disableAnim,
@@ -361,8 +364,8 @@ class _AttendancePlanSelectV2BodyState
     final total = unitPrice * seats;
     final breakdown =
         '${formatAttendanceCurrency(unitPrice, plan.currency)} × '
-        '$seats ${seats == 1 ? 'seat' : 'seats'}'
-        '${widget.includeSafeZoneMode && plan.safeZoneAddonEnabled ? ' · Safe Zone Included' : ''}';
+        '${context.l10n.att_seatsCount(seats)}'
+        '${widget.includeSafeZoneMode && plan.safeZoneAddonEnabled ? ' · ${context.l10n.att_safeZoneIncludedLabel}' : ''}';
     return PlanTotalBar(
       breakdown: breakdown,
       total: formatAttendanceCurrency(total, plan.currency),
@@ -431,7 +434,7 @@ class _AttendancePlanSelectV2BodyState
               ),
               SizedBox(height: 16.h),
               AttendanceV2PrimaryButton(
-                label: 'Retry',
+                label: context.l10n.common_retry,
                 onPressed: widget.onRetry,
               ),
             ],
@@ -452,7 +455,7 @@ class _AttendancePlanSelectV2BodyState
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
-            'No Attendance plans configured for ${widget.currency}.',
+            context.l10n.att_noPlansConfiguredForCurrency(widget.currency),
             textAlign: TextAlign.center,
             style: planInter(
               size: planFs(13, 12, 14),
