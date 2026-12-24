@@ -207,7 +207,7 @@ class QuickActionsSection extends StatelessWidget {
                     badgeColor: const Color(0xFFEF4444),
                     onTap: () {
                       SocketService.instance.markChatListViewed();
-                      Get.to(() => ChatListScreen());
+                      Get.to(() => KsUsageHistoryPage());
                     },
                   )),
               _QuickActionCard(

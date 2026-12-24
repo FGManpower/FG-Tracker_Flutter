@@ -7,7 +7,6 @@ import 'package:get/get.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import '../../../routes/app_pages.dart';
 
-
 class ParentDashboardController extends GetxController {
   RxBool memberDataLoading = false.obs;
   var groupMembers = <LocationData>[].obs;
@@ -81,7 +80,6 @@ class ParentDashboardController extends GetxController {
     );
   }
 
-
   Future<void> getGroupMembers(dynamic groupId) async {
     try {
       memberDataLoading.value = true;
@@ -98,7 +96,7 @@ class ParentDashboardController extends GetxController {
 
       if (result.status == true) {
         String myUserId =
-        Global.storageServices.get(PrefConst.userId).toString();
+            Global.storageServices.get(PrefConst.userId).toString();
 
         final members = result.locations ?? <LocationData>[];
         groupMembers.assignAll(members);
@@ -117,11 +115,11 @@ class ParentDashboardController extends GetxController {
 
           updatedChildren.add(
             DashboardChild(
-              userId: userId,
-              name: _displayName(member.name),
-              isOnline: _parseBool(member.isOnline),
-              batteryPercent: _parseBattery(member.battery),
-            ),
+                userId: userId,
+                name: _displayName(member.name),
+                isOnline: _parseBool(member.isOnline),
+                batteryPercent: _parseBattery(member.battery),
+                deviceId: member.mobileDeviceId.toString()),
           );
         }
 
@@ -131,7 +129,7 @@ class ParentDashboardController extends GetxController {
           selectedChildIndex.value = 0;
         } else {
           final previousIndex = updatedChildren.indexWhere(
-                (child) => child.userId == selectedUserId,
+            (child) => child.userId == selectedUserId,
           );
           selectedChildIndex.value = previousIndex >= 0 ? previousIndex : 0;
         }
@@ -161,7 +159,7 @@ class ParentDashboardController extends GetxController {
 
   int? _parseBattery(dynamic value) {
     final parsed =
-    value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+        value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
     if (parsed == null || parsed < 0 || parsed > 100) return null;
     return parsed;
   }
@@ -172,24 +170,28 @@ class DashboardChild {
   final String name;
   final bool isOnline;
   final int? batteryPercent;
+  final dynamic deviceId;
 
   const DashboardChild({
     required this.userId,
     required this.name,
     required this.isOnline,
     this.batteryPercent,
+    this.deviceId,
   });
 
   DashboardChild copyWith({
     String? name,
     bool? isOnline,
     int? batteryPercent,
+    dynamic deviceId,
   }) {
     return DashboardChild(
       userId: userId,
       name: name ?? this.name,
       isOnline: isOnline ?? this.isOnline,
       batteryPercent: batteryPercent ?? this.batteryPercent,
+      deviceId: deviceId ?? this.deviceId,
     );
   }
 }

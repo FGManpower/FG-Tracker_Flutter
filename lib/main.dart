@@ -10,6 +10,9 @@ import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dar
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/call_kit_handlers.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_permissions.dart';
 import 'package:fgtracker/app/modules/mediaStream/Widget/call_permission_sheet.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:socket_io_client/socket_io_client.dart' show Socket;
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
 import 'package:fgtracker/app/Data/Services/app_cache.dart';
@@ -227,6 +230,8 @@ Future<void> main() async {
     SocketDashboardService.instance.init();
 
     StatusBinding().dependencies();
+
+    initializeUsageActivity();
   }
   ScreenShareForegroundService.init();
 
@@ -244,6 +249,7 @@ Future<void> main() async {
 
   await CallKitService.instance.init();
 
+
   runApp(const MyApp());
 }
 
@@ -253,6 +259,30 @@ groupWalkieInitialize(userId) async {
       websocketUrl: ConstRes.socketUrl,
       selfUserId: userId,
     );
+  }
+}
+
+Future<void> initializeUsageActivity() async {
+  try {
+    final timezone = await FlutterTimezone.getLocalTimezone();
+    final packageInfo = await PackageInfo.fromPlatform();
+
+    final String actualDeviceTimezone = timezone.identifier;
+    final String actualAppVersion = packageInfo.version;
+
+    await Shareusageactivity().initializeUsageData(
+      deviceIanaTimezone: actualDeviceTimezone,
+      fcmToken: Global.storageServices.get(PrefConst.DEVICE_ID).toString(),
+      appVersion: actualAppVersion,
+      groupIdOf: (group) {
+        return int.tryParse('${group.id}');
+      },
+      isSharingEnabled: () async {
+        return true;
+      },
+    );
+  } catch (e) {
+    debugPrint('initializeUsageActivity error: $e');
   }
 }
 
