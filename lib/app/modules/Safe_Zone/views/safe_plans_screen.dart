@@ -45,7 +45,6 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   late String _featureType;
   final int _seats = 5;
   bool _isLoading = true;
-  bool _isStartingTrial = false;
   List<SafePlanModel> _plans = [];
   List<dynamic> _trials = [];
   String? _error;
@@ -84,33 +83,6 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         _error = e.toString();
         _isLoading = false;
       });
-    }
-  }
-
-  Future<void> _startFreeTrial() async {
-    if (_isStartingTrial) return;
-    setState(() => _isStartingTrial = true);
-    try {
-      await SafeModuleRepo.startTrial(featureType: _featureType);
-      await _loadPlans();
-      await SafeFeedbackDialog.showSuccess(
-        context.l10n.safety_trialStartedTitle,
-        context.l10n.safety_trialStartedMsg(
-          _featureType == 'safe_route'
-              ? context.l10n.safeRoute_title
-              : context.l10n.safeZone_title,
-        ),
-      );
-      if (Get.isRegistered<SafetyDashboardController>()) {
-        Get.find<SafetyDashboardController>().loadDashboardData();
-      }
-    } catch (e) {
-      await SafeFeedbackDialog.showError(
-        context.l10n.safety_freeTrialTitle,
-        e,
-      );
-    } finally {
-      if (mounted) setState(() => _isStartingTrial = false);
     }
   }
 
@@ -265,7 +237,6 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                                     EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
                                 children: [
                                   _buildTrialBanner(),
-                                  SizedBox(height: 12.h),
                                   Text(
                                     'CHOOSE A PLAN',
                                     style: TextStyle(
@@ -533,111 +504,65 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       final daysLeft =
           isActive ? expiresAt.difference(DateTime.now()).inDays + 1 : 0;
 
-      return Container(
-        padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFDCFCE7) : Colors.grey.shade200,
-          borderRadius: BorderRadius.circular(14.r),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              isActive ? Icons.check_circle_outline : Icons.history_toggle_off,
-              color: isActive ? Colors.green.shade700 : Colors.grey.shade700,
-            ),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: Text(
-                isActive
-                    ? context.l10n.safety_trialActiveDays(daysLeft)
-                    : context.l10n.safety_trialUsed,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                  color: isActive ? Colors.green.shade900 : Colors.grey.shade800,
-                ),
+      return Padding(
+        padding: EdgeInsets.only(bottom: 12.h),
+        child: Container(
+          padding: EdgeInsets.all(12.w),
+          decoration: BoxDecoration(
+            color: isActive ? const Color(0xFFDCFCE7) : Colors.grey.shade200,
+            borderRadius: BorderRadius.circular(14.r),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isActive ? Icons.check_circle_outline : Icons.history_toggle_off,
+                color: isActive ? Colors.green.shade700 : Colors.grey.shade700,
               ),
-            ),
-            if (isActive && widget.showContinueToDashboard) ...[
-              SizedBox(width: 8.w),
-              TextButton(
-                onPressed: () {
-                  Get.off(() => SafetyDashboardView());
-                },
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.green.shade700,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                ),
+              SizedBox(width: 10.w),
+              Expanded(
                 child: Text(
-                  context.l10n.common_open,
+                  isActive
+                      ? context.l10n.safety_trialActiveDays(daysLeft)
+                      : context.l10n.safety_trialUsed,
                   style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: isActive ? Colors.green.shade900 : Colors.grey.shade800,
                   ),
                 ),
               ),
+              if (isActive && widget.showContinueToDashboard) ...[
+                SizedBox(width: 8.w),
+                TextButton(
+                  onPressed: () {
+                    Get.off(() => SafetyDashboardView());
+                  },
+                  style: TextButton.styleFrom(
+                    backgroundColor: Colors.green.shade700,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                  child: Text(
+                    context.l10n.common_open,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       );
     }
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: SafetyA4Colors.primarySoft,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: SafetyA4Colors.plansBorder),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.verified_outlined,
-            size: 18.sp,
-            color: SafetyA4Colors.primary,
-          ),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Text(
-              context.l10n.safety_sevenDayFreeTrialCta,
-              style: TextStyle(
-                fontFamily: FontFamily.interSemiBold,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-                color: SafetyA4Colors.primaryDark,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: _isStartingTrial ? null : _startFreeTrial,
-            style: TextButton.styleFrom(
-              backgroundColor: SafetyA4Colors.primary,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-            ),
-            child: Text(
-              _isStartingTrial ? '...' : 'Start',
-              style: TextStyle(
-                fontFamily: FontFamily.interBold,
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return const SizedBox.shrink();
   }
 
   Widget _buildPlanCard(SafePlanModel plan) {

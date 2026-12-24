@@ -117,6 +117,8 @@ class StarterCheckoutService {
         final sub = data['subscription'] is Map
             ? Map<String, dynamic>.from(data['subscription'])
             : null;
+        final chargedAmount = (data['amountPaid'] as num?) ?? offer.price;
+        final chargedCurrency = data['currency']?.toString() ?? offer.currency;
         if (context != null && context.mounted) {
           await Navigator.of(context).push<bool>(
             MaterialPageRoute(
@@ -128,10 +130,10 @@ class StarterCheckoutService {
                 validTill: sub?['expiresAt']?.toString() ?? '',
                 paymentId: txId,
                 orderId: txId,
-                amountPaid: offer.price,
+                amountPaid: chargedAmount,
                 paymentMethod: 'Apple IAP',
                 transactionTime: nowFormatted,
-                currency: offer.currency,
+                currency: chargedCurrency,
                 groupId: groupId,
               ),
             ),
