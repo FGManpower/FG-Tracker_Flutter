@@ -142,67 +142,11 @@ class _AttendanceOrderSummaryScreenState
   void _selectCoupon(String code) {
     _couponController.text = code;
     _loadSummary();
-    if (Platform.isIOS) {
-      _loadAppleStorePrice();
-    }
-  }
-
-  Future<void> _loadAppleStorePrice() async {
-    try {
-      final productId = AppleIapService.instance.resolveAttendanceProductId(
-        billingInterval: widget.plan.billingInterval,
-        durationMonths: widget.plan.durationMonths,
-        orderPurpose: widget.orderPurpose,
-        includeSafeZone: _includeSafeZone,
-        purchasedSeats: widget.purchasedSeats,
-      );
-      final prod = await AppleIapService.instance.fetchProduct(productId);
-      if (mounted && prod != null && prod.price.trim().isNotEmpty) {
-        final isConsumableTopup = widget.orderPurpose == 'topup_seats';
-        final qty = (isConsumableTopup && widget.purchasedSeats > 1)
-            ? widget.purchasedSeats
-            : 1;
-        setState(() {
-          _appleStorePrice =
-              qty > 1 ? '${prod.price} × $qty' : prod.price;
-          _appleStoreRawPrice = prod.rawPrice * qty;
-          _appleStoreCurrency = prod.currencyCode;
-        });
-      }
-    } catch (_) {}
   }
 
   void _removeCoupon() {
     _couponController.clear();
     _loadSummary();
-    if (Platform.isIOS) {
-      _loadAppleStorePrice();
-    }
-  }
-
-  Future<void> _loadAppleStorePrice() async {
-    try {
-      final productId = AppleIapService.instance.resolveAttendanceProductId(
-        billingInterval: widget.plan.billingInterval,
-        durationMonths: widget.plan.durationMonths,
-        orderPurpose: widget.orderPurpose,
-        includeSafeZone: _includeSafeZone,
-        purchasedSeats: widget.purchasedSeats,
-      );
-      final prod = await AppleIapService.instance.fetchProduct(productId);
-      if (mounted && prod != null && prod.price.trim().isNotEmpty) {
-        final isConsumableTopup = widget.orderPurpose == 'topup_seats';
-        final qty = (isConsumableTopup && widget.purchasedSeats > 1)
-            ? widget.purchasedSeats
-            : 1;
-        setState(() {
-          _appleStorePrice =
-              qty > 1 ? '${prod.price} × $qty' : prod.price;
-          _appleStoreRawPrice = prod.rawPrice * qty;
-          _appleStoreCurrency = prod.currencyCode;
-        });
-      }
-    } catch (_) {}
   }
 
   Future<void> _proceedToPay() async {
