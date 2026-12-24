@@ -1,5 +1,10 @@
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../controller/Child/ChildDashboard_controller.dart';
 
 class SafeKidsChildDashboard extends StatelessWidget {
@@ -492,19 +497,37 @@ class SafeKidsChildDashboard extends StatelessWidget {
     );
   }
 
+
+  Future<void> initializeUsageActivity() async {
+    try {
+      final timezone = await FlutterTimezone.getLocalTimezone();
+      final packageInfo = await PackageInfo.fromPlatform();
+
+      final String actualDeviceTimezone = timezone.identifier;
+      final String actualAppVersion = packageInfo.version;
+
+      await Shareusageactivity().initializeUsageData(
+        deviceIanaTimezone: actualDeviceTimezone,
+        fcmToken: Global.storageServices.get(PrefConst.DEVICE_ID).toString(),
+        appVersion: actualAppVersion,
+        groupIdOf: (group) {
+          return int.tryParse('${group.id}');
+        },
+        isSharingEnabled: () async {
+          return true;
+        },
+      );
+    } catch (e) {
+      debugPrint('initializeUsageActivity error: $e');
+    }
+  }
   Widget _buildSOSButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
       height: 48,
       child: ElevatedButton(
         onPressed: () {
-          controller.sendSOSAlert();
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('SOS API integration pending'),
-            ),
-          );
+          initializeUsageActivity();
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFE04848),

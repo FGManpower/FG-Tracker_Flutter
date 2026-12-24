@@ -1,12 +1,17 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Model/usage_history_model.dart';
 import 'package:fgtracker/app/modules/safe-kids/controller/usage_history_controller.dart';
-import 'package:fgtracker/app/modules/safe-kids/services/usage_local_services.dart'
-    show UsageLocalService;
+
 import 'package:fgtracker/app/modules/safe-kids/widgets/parent_dashboard_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../services/usage_and_history.dart';
 
 class KsUsageHistoryTab extends StatefulWidget {
   const KsUsageHistoryTab({
@@ -629,6 +634,15 @@ class _AppRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconPath = app.iconUrl?.trim();
+
+    print("======IconPath:${iconPath}");
+
+    final imageUrl =
+    iconPath == null || iconPath.isEmpty
+        ? null
+        : '${ConstRes.aImageBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/'
+        '${iconPath.replaceFirst(RegExp(r'^/+'), '')}';
     final color = _colorFor(app.categoryKey);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -641,7 +655,28 @@ class _AppRow extends StatelessWidget {
               color: color.withOpacity(0.12),
               borderRadius: BorderRadius.circular(7),
             ),
-            child: Icon(Icons.apps_rounded, size: 15, color: color),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: imageUrl == null
+                  ? Icon(
+                Icons.apps_rounded,
+                size: 15,
+                color: color,
+              )
+                  : Image.network(
+                imageUrl,
+                width: 28,
+                height: 28,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Icon(
+                    Icons.apps_rounded,
+                    size: 15,
+                    color: color,
+                  );
+                },
+              ),
+            ),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -702,7 +737,326 @@ class _AppRow extends StatelessWidget {
     );
   }
 }
+class _UsageAppIcon extends StatefulWidget {
+  const _UsageAppIcon({
+    required this.iconUrl,
+    required this.packageName,
+    required this.color,
+  });
 
+  final String? iconUrl;
+  final String packageName;
+  final Color color;
+
+  @override
+  State<_UsageAppIcon> createState() =>
+      _UsageAppIconState();
+}
+
+class _UsageAppIconState
+    extends State<_UsageAppIcon> {
+  late Future<Uint8List?> _iconFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _iconFuture = _loadIcon();
+  }
+
+  @override
+  void didUpdateWidget(
+      covariant _UsageAppIcon oldWidget,
+      ) {
+    super.didUpdateWidget(oldWidget);
+
+    if (
+    oldWidget.iconUrl != widget.iconUrl ||
+        oldWidget.packageName != widget.packageName
+    ) {
+      _iconFuture = _loadIcon();
+    }
+  }
+
+  Uri? _resolveIconUri() {
+    final rawPath = widget.iconUrl?.trim();
+
+    if (rawPath == null || rawPath.isEmpty) {
+      debugPrint(
+        '[UsageIcon] No iconUrl in usage response',
+      );
+      return null;
+    }
+
+    final base = Uri.tryParse(
+      ConstRes.aImageBaseUrl.trim(),
+    );
+
+    final relative = Uri.tryParse(rawPath);
+
+    if (base == null || base.host.isEmpty) {
+      debugPrint(
+        '[UsageIcon] Invalid image base URL',
+      );
+      return null;
+    }
+
+    if (base.scheme != 'https') {
+      debugPrint(
+        '[UsageIcon] Request blocked: '
+            'image base URL must use HTTPS. '
+            'Current scheme=${base.scheme}',
+      );
+      return null;
+    }
+
+    if (
+    relative == null ||
+        relative.hasScheme ||
+        relative.hasAuthority ||
+        relative.fragment.isNotEmpty
+    ) {
+      debugPrint(
+        '[UsageIcon] Invalid relative icon path',
+      );
+      return null;
+    }
+
+    final segments = relative.pathSegments;
+
+    final isNewRoute =
+        segments.length == 5 &&
+            segments[0] == 'api' &&
+            segments[1] == 'kidsafe' &&
+            segments[2] == 'apps' &&
+            segments[3] == widget.packageName &&
+            segments[4] == 'icon';
+
+    final isOldRoute =
+        segments.length == 5 &&
+            segments[0] == 'api' &&
+            segments[1] == 'kidsafe' &&
+            segments[2] == 'apps' &&
+            segments[3] == 'icons' &&
+            segments[4] == widget.packageName;
+
+    if (!isNewRoute && !isOldRoute) {
+      debugPrint(
+        '[UsageIcon] Icon path does not match '
+            'the expected package and route',
+      );
+      return null;
+    }
+
+    final groupId = relative.queryParameters['groupId'];
+    final childId = relative.queryParameters['childId'];
+
+    if (
+    groupId == null ||
+        groupId.isEmpty ||
+        childId == null ||
+        childId.isEmpty
+    ) {
+      debugPrint(
+        '[UsageIcon] Missing groupId or childId',
+      );
+      return null;
+    }
+
+    // Normalize the old response path to the actual GET route.
+    final correctedPath =
+        '/api/kidsafe/apps/'
+        '${Uri.encodeComponent(widget.packageName)}/icon';
+
+    final correctedRelative = Uri.parse(
+      relative.hasQuery
+          ? '$correctedPath?${relative.query}'
+          : correctedPath,
+    );
+
+    final resolved = base.resolveUri(
+      correctedRelative,
+    );
+
+    if (
+    resolved.scheme != base.scheme ||
+        resolved.host != base.host ||
+        resolved.port != base.port
+    ) {
+      debugPrint(
+        '[UsageIcon] Icon origin does not match API origin',
+      );
+      return null;
+    }
+
+    debugPrint(
+      '[UsageIcon] URL accepted; '
+          'oldRouteCorrected=$isOldRoute',
+    );
+
+    return resolved;
+  }
+
+  Future<Uint8List?> _loadIcon() async {
+    final uri = _resolveIconUri();
+
+    if (uri == null) {
+      return null;
+    }
+
+    final dynamic rawToken =
+    Global.storageServices.getaccesstoken();
+
+    final token =
+        rawToken?.toString().trim() ?? '';
+
+    if (
+    token.isEmpty ||
+        token.toLowerCase() == 'null'
+    ) {
+      debugPrint(
+        '[UsageIcon] Authentication token missing',
+      );
+      return null;
+    }
+
+    final dio = Dio();
+
+    try {
+      debugPrint(
+        '[UsageIcon] Sending authenticated request',
+      );
+
+      final response = await dio.get<List<int>>(
+        uri.toString(),
+        options: Options(
+          responseType: ResponseType.bytes,
+          followRedirects: false,
+          validateStatus: (_) => true,
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+
+      final bytes = response.data;
+      final status = response.statusCode;
+
+      debugPrint(
+        '[UsageIcon] Response: '
+            'status=$status, '
+            'bytes=${bytes?.length ?? 0}, '
+            'contentType=${response.headers.value('content-type')}',
+      );
+
+      if (status == 401 || status == 403) {
+        debugPrint(
+          '[UsageIcon] Authentication or access denied',
+        );
+        return null;
+      }
+
+      if (status == 404) {
+        debugPrint(
+          '[UsageIcon] Route, icon record, '
+              'usage session, or file was not found',
+        );
+        return null;
+      }
+
+      if (
+      status != 200 ||
+          bytes == null ||
+          bytes.length < 8 ||
+          bytes.length > 102400
+      ) {
+        debugPrint(
+          '[UsageIcon] Invalid response or image size',
+        );
+        return null;
+      }
+
+      const pngSignature = <int>[
+        137, 80, 78, 71, 13, 10, 26, 10,
+      ];
+
+      for (var i = 0; i < pngSignature.length; i++) {
+        if (bytes[i] != pngSignature[i]) {
+          debugPrint(
+            '[UsageIcon] Response is not a PNG',
+          );
+          return null;
+        }
+      }
+
+      debugPrint(
+        '[UsageIcon] PNG loaded successfully',
+      );
+
+      return Uint8List.fromList(bytes);
+    } on DioException catch (error) {
+      debugPrint(
+        '[UsageIcon] Dio failure: '
+            'type=${error.type}, '
+            'status=${error.response?.statusCode}',
+      );
+
+      return null;
+    } catch (error) {
+      debugPrint(
+        '[UsageIcon] Unexpected failure: '
+            '${error.runtimeType}',
+      );
+
+      return null;
+    } finally {
+      dio.close(force: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: widget.color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(7),
+        child: FutureBuilder<Uint8List?>(
+          future: _iconFuture,
+          builder: (context, snapshot) {
+            final bytes = snapshot.data;
+
+            if (bytes == null) {
+              return Icon(
+                Icons.apps_rounded,
+                size: 15,
+                color: widget.color,
+              );
+            }
+
+            return Image.memory(
+              bytes,
+              width: 28,
+              height: 28,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) {
+                return Icon(
+                  Icons.apps_rounded,
+                  size: 15,
+                  color: widget.color,
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
 class _Progress extends StatelessWidget {
   const _Progress({required this.percent, required this.color});
 
