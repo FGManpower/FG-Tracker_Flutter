@@ -1616,6 +1616,9 @@ PODS:
     - Flutter
   - permission_handler_apple (9.4.8):
     - Flutter
+  - photo_manager (3.12.0):
+    - Flutter
+    - FlutterMacOS
   - PromisesObjC (2.4.1)
   - proximity_screen_lock_ios (0.0.1):
     - Flutter
@@ -1707,6 +1710,7 @@ DEPENDENCIES:
   - otp_autofill (from `.symlinks/plugins/otp_autofill/ios`)
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
+  - photo_manager (from `.symlinks/plugins/photo_manager/darwin`)
   - proximity_screen_lock_ios (from `.symlinks/plugins/proximity_screen_lock_ios/ios`)
   - record_ios (from `.symlinks/plugins/record_ios/ios`)
   - share_plus (from `.symlinks/plugins/share_plus/ios`)
@@ -1866,6 +1870,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/package_info_plus/ios"
   permission_handler_apple:
     :path: ".symlinks/plugins/permission_handler_apple/ios"
+  photo_manager:
+    :path: ".symlinks/plugins/photo_manager/darwin"
   proximity_screen_lock_ios:
     :path: ".symlinks/plugins/proximity_screen_lock_ios/ios"
   record_ios:
@@ -1984,6 +1990,7 @@ SPEC CHECKSUMS:
   otp_autofill: 93bcc21475705d35445927cb9aef24e818bbf083
   package_info_plus: c0502532a26c7662a62a356cebe2692ec5fe4ec4
   permission_handler_apple: ee2fe0fd04551b304eb002714ff067c371c822ed
+  photo_manager: 3d7c9d321e7bfeb8630ddcbf02cd3f0ff82deaaf
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   proximity_screen_lock_ios: 7eea8c0f9af7c70bd13e42b7477de8f0853f0254
   record_ios: 3b171007ae5de51221a3a76d2b379a7105ca98b5

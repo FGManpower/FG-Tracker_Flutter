@@ -245,7 +245,30 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      SafeFeedbackDialog.showError(context.l10n.safety_paymentErrorTitle, e);
+      if (!mounted) return;
+      setState(() => _isPaying = false);
+      final retry = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => WalkieTalkiePaymentFailedScreen(
+            source: 'safe_zone',
+            isTeam: _isGroup,
+            planTitle: widget.plan.name,
+            durationName: widget.plan.billingInterval,
+            memberCount: _seats,
+            amountPaid:
+                _summary?.finalAmount ?? widget.plan.pricePerMember * _seats,
+            currency: _summary?.currency ?? widget.plan.currency,
+            transactionTime:
+                DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
+            errorMessage: _cleanErrorMessage(e.toString(), null),
+            retryResult: true,
+            bannerTitle: _featureLabel,
+          ),
+        ),
+      );
+      if (retry == true && mounted) {
+        _proceedWithAppleIap();
+      }
     } finally {
       if (mounted) setState(() => _isPaying = false);
     }

@@ -36,14 +36,19 @@ class SafetyDashboardView extends StatelessWidget {
               children: [
                 _buildHeader(context, controller),
                 Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      14.w.clamp(12.0, 18.0),
-                      0,
-                      14.w.clamp(12.0, 18.0),
-                      16.h,
-                    ),
+                  child: RefreshIndicator(
+                    color: SafetyA4Colors.primary,
+                    onRefresh: controller.loadDashboardData,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: EdgeInsets.fromLTRB(
+                        14.w.clamp(12.0, 18.0),
+                        0,
+                        14.w.clamp(12.0, 18.0),
+                        16.h,
+                      ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -110,6 +115,7 @@ class SafetyDashboardView extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
                 ),
                 Container(
                   padding: EdgeInsets.fromLTRB(

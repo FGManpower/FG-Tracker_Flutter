@@ -404,13 +404,28 @@ class _AttendanceOrderSummaryScreenState
       );
       if (mounted) Navigator.pop(context, done == true);
     } catch (e) {
-      if (mounted) {
-        setState(() => _paying = false);
-        AttendanceFeedbackDialog.showError(
-          context: context,
-          title: 'Purchase Failed',
-          message: e,
-        );
+      if (!mounted) return;
+      setState(() => _paying = false);
+      final retry = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => WalkieTalkiePaymentFailedScreen(
+            source: 'attendance',
+            isTeam: true,
+            planTitle: widget.plan.name,
+            durationName: widget.plan.billingInterval,
+            memberCount: widget.purchasedSeats,
+            amountPaid: _appleStoreRawPrice ??
+                _summary?.pricing.finalAmount ??
+                widget.plan.pricePerMember * widget.purchasedSeats,
+            transactionTime: _nowFormatted(),
+            errorMessage:
+                e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim(),
+            currency: _appleStoreCurrency ?? _summary?.currency ?? 'INR',
+          ),
+        ),
+      );
+      if (retry == true && mounted) {
+        _proceedWithAppleIap();
       }
     }
   }

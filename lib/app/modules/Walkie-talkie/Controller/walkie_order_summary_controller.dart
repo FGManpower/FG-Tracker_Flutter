@@ -814,19 +814,35 @@ class WalkieOrderSummaryController extends GetxController {
           ));
     } catch (e) {
       isProcessingPayment.value = false;
-      final msg = e.toString().replaceFirst('Exception: ', '');
-      if (msg.toLowerCase().contains('cancel')) {
-        showTopWhiteMessage('Purchase cancelled');
-        return;
-      }
+      final msg = e.toString().replaceFirst('Exception: ', '').trim();
+      final isCancelled = msg.toLowerCase().contains('cancel');
+      final String planTypeStr = (summaryData.value?.plan?.planType ??
+              order.value.plan?.planType ??
+              (order.value.isTeam ? 'team' : 'individual'))
+          .toString();
+      final bool isTeamPlan =
+          planTypeStr.toLowerCase().contains('team') ||
+              planTypeStr.toLowerCase().contains('group') ||
+              order.value.isTeam;
+      final double receiptAmount = appleStoreRawPrice.value != null
+          ? (appleStoreRawPrice.value! * (isTeamPlan ? purchasedSeats : 1))
+          : totalPayable.toDouble();
+      final String duration = (summaryData.value?.plan?.billingInterval ??
+              order.value.durationName)
+          .toString();
+
       Get.off(() => WalkieTalkiePaymentFailedScreen(
-            isTeam: order.value.isTeam || purchasedSeats > 1,
+            isTeam: isTeamPlan || purchasedSeats > 1,
             planTitle: planName,
+            durationName: duration,
             memberCount: purchasedSeats,
-            amountPaid: totalPayable,
+            amountPaid: receiptAmount,
+            currency: currencyCode,
             transactionTime:
                 appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
-            errorMessage: msg,
+            errorMessage: isCancelled
+                ? appL10n.walkiePlan_payCancelledByUser
+                : (msg.isNotEmpty ? msg : appL10n.walkiePlan_payNotCompleted),
             orderId: '',
             source: 'walkie',
           ));

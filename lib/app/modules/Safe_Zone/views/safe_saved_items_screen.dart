@@ -32,6 +32,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   final TextEditingController _searchCtrl = TextEditingController();
 
   bool _isLoading = true;
+  bool _isRefreshing = false;
   int _activeTabIndex = 0;
   String _roleFilter = 'all'; // 'all' | 'created_by_me' | 'assigned_to_me'
   String _searchQuery = '';
@@ -42,6 +43,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   List<SafeAlertModel> _alerts = [];
   final Map<int, String> _zoneAddresses = {};
   final Set<int> _silentZoneIds = <int>{};
+  final Set<int> _togglingZoneIds = <int>{};
   static const String _silentZoneIdsKey = 'safe_zone_silent_ids_v1';
 
   @override
@@ -116,8 +118,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     super.dispose();
   }
 
-  Future<void> _loadAll() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadAll({bool showSkeleton = true}) async {
+    if (showSkeleton) {
+      setState(() => _isLoading = true);
+    } else {
+      setState(() => _isRefreshing = true);
+    }
     try {
       final results = await Future.wait([
         SafeModuleRepo.getSafeZones().catchError((_) => <SafeZoneModel>[]),
@@ -133,10 +139,16 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         _routes = routes;
         _alerts = results[2] as List<SafeAlertModel>;
         _isLoading = false;
+        _isRefreshing = false;
       });
       unawaited(_resolveZoneAddresses(zones));
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isRefreshing = false;
+        });
+      }
     }
   }
 
@@ -158,6 +170,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   }
 
   Future<void> _toggleZone(SafeZoneModel z) async {
+    if (_togglingZoneIds.contains(z.id)) return;
+    setState(() => _togglingZoneIds.add(z.id));
     try {
       await SafeModuleRepo.updateSafeZone(z.id, {'isActive': !z.isActive});
       await _loadAll();
@@ -171,6 +185,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     } catch (e) {
       if (mounted) {
         await SafeFeedbackDialog.showError(context.l10n.common_error, e);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _togglingZoneIds.remove(z.id));
       }
     }
   }
@@ -475,17 +493,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 Expanded(
                   child: _isLoading
                       ? _buildSavedItemsSkeleton()
-                      : RefreshIndicator(
-                          color: SafetyA4Colors.primary,
-                          onRefresh: _loadAll,
-                          child: TabBarView(
-                            controller: _tabController,
-                            children: [
-                              _buildZonesList(),
-                              _buildRoutesList(),
-                              _buildAlertsList(),
-                            ],
-                          ),
+                      : TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildZonesList(),
+                            _buildRoutesList(),
+                            _buildAlertsList(),
+                          ],
                         ),
                 ),
               ],
@@ -563,6 +577,41 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   ),
                 ),
               ],
+            ),
+          ),
+          SizedBox(width: 8.w),
+          Material(
+            color: SafetyA4Colors.surface,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: (_isLoading || _isRefreshing)
+                  ? null
+                  : () => _loadAll(showSkeleton: false),
+              child: Container(
+                width: 34.w,
+                height: 34.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: SafetyA4Colors.border),
+                ),
+                child: (_isLoading || _isRefreshing)
+                    ? Center(
+                        child: SizedBox(
+                          width: 15.w,
+                          height: 15.w,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SafetyA4Colors.primary,
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        Icons.refresh_rounded,
+                        size: 18.sp,
+                        color: SafetyA4Colors.primary,
+                      ),
+              ),
             ),
           ),
           if (trailingAction != null) ...[
@@ -1212,25 +1261,32 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           pendingCount: pendingCount,
         ),
         Expanded(
-          child: filtered.isEmpty
-              ? _emptyState(
-                  icon: Icons.shield_outlined,
-                  title: _searchQuery.isNotEmpty
-                      ? 'No matching zones'
-                      : 'No Safe Zones yet',
-                  message: _searchQuery.isNotEmpty
-                      ? 'Try clearing your search or switching the filter.'
-                      : context.l10n.safeZone_noneForFilter,
-                  actionLabel:
-                      _searchQuery.isEmpty ? 'Create Safe Zone' : null,
-                  onAction: _searchQuery.isEmpty ? _openCreateZone : null,
-                )
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 20.h),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                  itemBuilder: (_, i) => _buildZoneCard(filtered[i]),
-                ),
+          child: RefreshIndicator(
+            color: SafetyA4Colors.primary,
+            onRefresh: () => _loadAll(showSkeleton: false),
+            child: filtered.isEmpty
+                ? _emptyState(
+                    icon: Icons.shield_outlined,
+                    title: _searchQuery.isNotEmpty
+                        ? 'No matching zones'
+                        : 'No Safe Zones yet',
+                    message: _searchQuery.isNotEmpty
+                        ? 'Try clearing your search or switching the filter.'
+                        : context.l10n.safeZone_noneForFilter,
+                    actionLabel:
+                        _searchQuery.isEmpty ? 'Create Safe Zone' : null,
+                    onAction: _searchQuery.isEmpty ? _openCreateZone : null,
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 20.h),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                    itemBuilder: (_, i) => _buildZoneCard(filtered[i]),
+                  ),
+          ),
         ),
       ],
     );
@@ -1433,15 +1489,29 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                               SizedBox(width: 4.w),
                               SizedBox(
                                 height: 28.h,
-                                child: Transform.scale(
-                                  scale: 0.82,
-                                  alignment: Alignment.centerRight,
-                                  child: Switch.adaptive(
-                                    value: z.isActive,
-                                    activeThumbColor: SafetyA4Colors.primary,
-                                    onChanged: (_) => _toggleZone(z),
-                                  ),
-                                ),
+                                width: 44.w,
+                                child: _togglingZoneIds.contains(z.id)
+                                    ? Center(
+                                        child: SizedBox(
+                                          width: 18.w,
+                                          height: 18.w,
+                                          child:
+                                              const CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: SafetyA4Colors.primary,
+                                          ),
+                                        ),
+                                      )
+                                    : Transform.scale(
+                                        scale: 0.82,
+                                        alignment: Alignment.centerRight,
+                                        child: Switch.adaptive(
+                                          value: z.isActive,
+                                          activeThumbColor:
+                                              SafetyA4Colors.primary,
+                                          onChanged: (_) => _toggleZone(z),
+                                        ),
+                                      ),
                               ),
                             ],
                           ),
@@ -1617,25 +1687,32 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           pendingCount: pendingCount,
         ),
         Expanded(
-          child: filtered.isEmpty
-              ? _emptyState(
-                  icon: Icons.alt_route_rounded,
-                  title: _searchQuery.isNotEmpty
-                      ? 'No matching routes'
-                      : 'No Safe Routes yet',
-                  message: _searchQuery.isNotEmpty
-                      ? 'Try clearing your search or switching the filter.'
-                      : context.l10n.safety_noRoutesForFilter,
-                  actionLabel:
-                      _searchQuery.isEmpty ? 'Create Safe Route' : null,
-                  onAction: _searchQuery.isEmpty ? _openCreateRoute : null,
-                )
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 20.h),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                  itemBuilder: (_, i) => _buildRouteCard(filtered[i]),
-                ),
+          child: RefreshIndicator(
+            color: SafetyA4Colors.primary,
+            onRefresh: () => _loadAll(showSkeleton: false),
+            child: filtered.isEmpty
+                ? _emptyState(
+                    icon: Icons.alt_route_rounded,
+                    title: _searchQuery.isNotEmpty
+                        ? 'No matching routes'
+                        : 'No Safe Routes yet',
+                    message: _searchQuery.isNotEmpty
+                        ? 'Try clearing your search or switching the filter.'
+                        : context.l10n.safety_noRoutesForFilter,
+                    actionLabel:
+                        _searchQuery.isEmpty ? 'Create Safe Route' : null,
+                    onAction: _searchQuery.isEmpty ? _openCreateRoute : null,
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 20.h),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                    itemBuilder: (_, i) => _buildRouteCard(filtered[i]),
+                  ),
+          ),
         ),
       ],
     );
@@ -2167,17 +2244,23 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           ),
         ),
         Expanded(
-          child: filtered.isEmpty
-              ? _emptyState(
-                  icon: Icons.mark_email_read_outlined,
-                  title: 'All caught up',
-                  message: 'You have no unread safety alerts.',
-                )
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 16.h),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 9.h),
-                  itemBuilder: (_, i) {
+          child: RefreshIndicator(
+            color: SafetyA4Colors.primary,
+            onRefresh: () => _loadAll(showSkeleton: false),
+            child: filtered.isEmpty
+                ? _emptyState(
+                    icon: Icons.mark_email_read_outlined,
+                    title: 'All caught up',
+                    message: 'You have no unread safety alerts.',
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 16.h),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 9.h),
+                    itemBuilder: (_, i) {
                     final a = filtered[i];
                     final isZone = a.alertCategory == 'safe_zone';
                     final isDanger = a.alertType.contains('exit') ||
@@ -2340,6 +2423,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     );
                   },
                 ),
+          ),
         ),
       ],
     );

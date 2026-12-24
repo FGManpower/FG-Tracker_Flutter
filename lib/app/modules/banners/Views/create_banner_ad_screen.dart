@@ -460,45 +460,54 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       _pendingBannerId = bannerId;
 
       if (Platform.isIOS) {
-        final iapRes = await AppleIapService.instance.purchaseAndVerify(
-          productId: AppleIapService.instance.resolveBannerProductId(
-            targetScope: _targetScope,
-            durationDays: widget.plan.durationDays,
-          ),
-          module: 'banner',
-          consumable: true,
-          quantity: _locationCount,
-          verifyPayload: {
-            'bannerId': bannerId,
-          },
-        );
-        if (mounted) {
-          setState(() => _isSubmitting = false);
-          final txId = iapRes['data']?['transactionId']?.toString() ?? '';
-          final locCount = _locationCount;
-          final pricing = widget.plan.pricing;
-          final baseForLocs = pricing.baseAmount * locCount;
-          final gstForLocs = baseForLocs * (pricing.gstPercent / 100.0);
-          final computedTotal = _appliedCoupon != null
-              ? _appliedCoupon!.totalAmount
-              : (baseForLocs + gstForLocs);
-          Get.offAll(
-            () => WalkieTalkiePurchaseSuccessScreen(
-              source: 'banner',
-              isTeam: true,
-              planTitle: widget.plan.name,
-              memberCount: locCount,
-              validTill: '$_formattedDateDisplay – $_endDateDisplay',
-              paymentId: txId,
-              orderId: txId,
-              amountPaid: computedTotal,
-              paymentMethod: 'Apple In-App Purchase',
-              transactionTime: _nowFormatted(),
-              currency: widget.plan.pricing.currency,
-              bannerSlot: _selectedSlot,
-              bannerTitle: _bannerTitleForReceipt,
+        try {
+          final iapRes = await AppleIapService.instance.purchaseAndVerify(
+            productId: AppleIapService.instance.resolveBannerProductId(
+              targetScope: _targetScope,
+              durationDays: widget.plan.durationDays,
             ),
+            module: 'banner',
+            consumable: true,
+            quantity: _locationCount,
+            verifyPayload: {
+              'bannerId': bannerId,
+            },
           );
+          if (mounted) {
+            setState(() => _isSubmitting = false);
+            final txId = iapRes['data']?['transactionId']?.toString() ?? '';
+            final locCount = _locationCount;
+            final pricing = widget.plan.pricing;
+            final baseForLocs = pricing.baseAmount * locCount;
+            final gstForLocs = baseForLocs * (pricing.gstPercent / 100.0);
+            final computedTotal = _appliedCoupon != null
+                ? _appliedCoupon!.totalAmount
+                : (baseForLocs + gstForLocs);
+            Get.offAll(
+              () => WalkieTalkiePurchaseSuccessScreen(
+                source: 'banner',
+                isTeam: true,
+                planTitle: widget.plan.name,
+                memberCount: locCount,
+                validTill: '$_formattedDateDisplay – $_endDateDisplay',
+                paymentId: txId,
+                orderId: txId,
+                amountPaid: computedTotal,
+                paymentMethod: 'Apple In-App Purchase',
+                transactionTime: _nowFormatted(),
+                currency: widget.plan.pricing.currency,
+                bannerSlot: _selectedSlot,
+                bannerTitle: _bannerTitleForReceipt,
+              ),
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            setState(() => _isSubmitting = false);
+            await _openBannerFailedScreen(
+              e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim(),
+            );
+          }
         }
         return;
       }
@@ -2033,7 +2042,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                   ),
                   child: Container(
                     width: double.infinity,
-                    height: 148.h,
+                    constraints: BoxConstraints(minHeight: 148.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 14.h,
+                    ),
                     decoration: BoxDecoration(
                       color: hasImageError
                           ? AppColors.darkRed.withValues(alpha: 0.05)
@@ -2069,11 +2082,13 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                             color: AppColors.authTextNavy,
                           ),
                         ),
-                        SizedBox(height: 2.h),
+                        SizedBox(height: 4.h),
                         Text(
-                          'Landscape 2:1, at least 1200 × 600 px',
+                          '1005×480 px (or 670×320 px) • Ratio 2.09:1\nPNG/JPG • Keep text away from 16px corners',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11.5.sp,
+                            fontSize: 11.sp,
+                            height: 1.35,
                             fontFamily: FontFamily.interRegular,
                             color: AppColors.primarySecondaryElementText,
                           ),

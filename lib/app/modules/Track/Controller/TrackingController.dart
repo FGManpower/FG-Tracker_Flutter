@@ -1745,7 +1745,16 @@ class TrackController extends GetxController with WidgetsBindingObserver {
         } catch (_) {}
       }
 
-      // 3. Request high accuracy fresh position
+      // 3. If fast check already gave valid coordinates, fetch users immediately
+      // while refreshing fresh GPS position in parallel.
+      final bool hasFastCoords =
+          currentLat.value != 0.0 && currentLong.value != 0.0;
+      Future<void>? initialFetchFuture;
+      if (hasFastCoords) {
+        initialFetchFuture = getUsersWithinRadius();
+      }
+
+      // 4. Request fresh position (non-blocking for list if fast coords exist)
       try {
         bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
         if (serviceEnabled) {
@@ -1766,8 +1775,12 @@ class TrackController extends GetxController with WidgetsBindingObserver {
         }
       } catch (_) {}
 
-      // 4. Fetch users within radius API strictly
-      await getUsersWithinRadius();
+      // 5. Ensure users within radius API runs if we didn't have fast coords
+      if (initialFetchFuture != null) {
+        await initialFetchFuture;
+      } else {
+        await getUsersWithinRadius();
+      }
     } finally {
       _isFetchingInitialLocation = false;
     }
@@ -1909,8 +1922,8 @@ class TrackController extends GetxController with WidgetsBindingObserver {
 
       final int radiusParam = getApiRadiusParam(radius);
 
-      // Ensure device contacts are synced to backend before querying nearby contacts
-      await ContactService().syncContactsToServer();
+      // Sync device contacts in background without blocking the nearby users list
+      ContactService().syncContactsToServer().then((_) {}, onError: (_) {});
 
       final result = await TrackRepo.getUsersWithinRadius(
         userId: userId,
@@ -1987,7 +2000,8 @@ class TrackController extends GetxController with WidgetsBindingObserver {
           return true;
         }).toList();
         radiusUsers.assignAll(validData);
-        await _resolveAllMembersAddresses();
+        // Resolve missing addresses in background so list renders immediately
+        _resolveAllMembersAddresses();
       } else {
         AppLog.d("⚠️ /users-within-radius returned: ${result.message}");
         if (result.message != null && result.message!.isNotEmpty) {

@@ -37,6 +37,19 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   bool _locationPicked = false;
   bool _isCameraMoving = false;
   bool _suppressNextCameraIdle = false;
+  bool _isLocating = false;
+
+  Future<void> _useCurrentLocationWithLoader() async {
+    if (_isLocating) return;
+    setState(() => _isLocating = true);
+    try {
+      _suppressNextCameraIdle = true;
+      await controller.useCurrentLocation(isGroup: _isGroup);
+      if (mounted) setState(() => _locationPicked = true);
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
+    }
+  }
 
   @override
   void initState() {
@@ -460,11 +473,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             icon: Icons.my_location_rounded,
             tooltip: 'Current location',
             color: SafetyA4Colors.primary,
-            onTap: () async {
-              _suppressNextCameraIdle = true;
-              await controller.useCurrentLocation(isGroup: _isGroup);
-              if (mounted) setState(() => _locationPicked = true);
-            },
+            isLoading: _isLocating,
+            onTap: _useCurrentLocationWithLoader,
           ),
         ],
       ),
@@ -476,18 +486,30 @@ class _SafeZoneViewState extends State<SafeZoneView> {
     required String tooltip,
     required VoidCallback onTap,
     Color color = SafetyA4Colors.textPrimary,
+    bool isLoading = false,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onTap,
+        onTap: isLoading ? null : onTap,
         borderRadius: BorderRadius.circular(12.r),
         child: Tooltip(
           message: tooltip,
           child: SizedBox(
             width: 40.w,
             height: 40.w,
-            child: Icon(icon, size: 20.sp, color: color),
+            child: isLoading
+                ? Center(
+                    child: SizedBox(
+                      width: 16.w,
+                      height: 16.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: SafetyA4Colors.primary,
+                      ),
+                    ),
+                  )
+                : Icon(icon, size: 20.sp, color: color),
           ),
         ),
       ),
@@ -594,7 +616,17 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Choose a group', style: _sheetTitleStyle()),
-                _textAction('Back', () => setState(() => _targetSubStep = 0)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _sheetRefreshButton(
+                      isLoading: controller.isLoadingTargets.value,
+                      onTap: controller.loadMonitorTargets,
+                    ),
+                    SizedBox(width: 10.w),
+                    _textAction('Back', () => setState(() => _targetSubStep = 0)),
+                  ],
+                ),
               ],
             ),
             SizedBox(height: 10.h),
@@ -637,9 +669,13 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                 ),
                               ],
                             )
-                          : ListView.separated(
-                              shrinkWrap: true,
-                              itemCount: groups.length,
+                          : RefreshIndicator(
+                              color: SafetyA4Colors.primary,
+                              onRefresh: controller.loadMonitorTargets,
+                              child: ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                shrinkWrap: true,
+                                itemCount: groups.length,
                               separatorBuilder: (_, __) =>
                                   SizedBox(height: 8.h),
                               itemBuilder: (_, i) {
@@ -843,6 +879,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                 );
                               },
                             ),
+                          ),
             ),
             SizedBox(height: 14.h),
             _primaryButton(
@@ -877,7 +914,17 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Choose a person', style: _sheetTitleStyle()),
-                _textAction('Back', () => setState(() => _targetSubStep = 0)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _sheetRefreshButton(
+                      isLoading: controller.isLoadingTargets.value,
+                      onTap: controller.loadMonitorTargets,
+                    ),
+                    SizedBox(width: 10.w),
+                    _textAction('Back', () => setState(() => _targetSubStep = 0)),
+                  ],
+                ),
               ],
             ),
             SizedBox(height: 12.h),
@@ -896,27 +943,32 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   ? const Center(child: CircularProgressIndicator())
                   : members.isEmpty
                       ? _emptyInline('No matching contacts found')
-                      : ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: members.length,
-                          separatorBuilder: (_, __) => SizedBox(height: 8.h),
-                          itemBuilder: (_, i) {
-                            final m = members[i];
-                            final selected =
-                                controller.selectedTargetUserId.value ==
-                                    m.userId;
-                            return _targetOptionTile(
-                              title: m.name,
-                              subtitle: m.locationSharing
-                                  ? m.mobileNo
-                                  : 'Private mode · location off',
-                              subtitleWarning: !m.locationSharing,
-                              imageUrl: m.profileImage,
-                              selected: selected,
-                              isCheckbox: false,
-                              onTap: () => controller.selectMember(m),
-                            );
-                          },
+                      : RefreshIndicator(
+                          color: SafetyA4Colors.primary,
+                          onRefresh: controller.loadMonitorTargets,
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            shrinkWrap: true,
+                            itemCount: members.length,
+                            separatorBuilder: (_, __) => SizedBox(height: 8.h),
+                            itemBuilder: (_, i) {
+                              final m = members[i];
+                              final selected =
+                                  controller.selectedTargetUserId.value ==
+                                      m.userId;
+                              return _targetOptionTile(
+                                title: m.name,
+                                subtitle: m.locationSharing
+                                    ? m.mobileNo
+                                    : 'Private mode · location off',
+                                subtitleWarning: !m.locationSharing,
+                                imageUrl: m.profileImage,
+                                selected: selected,
+                                isCheckbox: false,
+                                onTap: () => controller.selectMember(m),
+                              );
+                            },
+                          ),
                         ),
             ),
             SizedBox(height: 14.h),
@@ -982,11 +1034,8 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 Expanded(
                   child: _quickChipButton(
                     icon: Icons.my_location_rounded,
-                    label: 'Current',
-                    onTap: () async {
-                      await controller.useCurrentLocation(isGroup: _isGroup);
-                      if (mounted) setState(() => _locationPicked = true);
-                    },
+                    label: _isLocating ? 'Locating...' : 'Current',
+                    onTap: _useCurrentLocationWithLoader,
                   ),
                 ),
                 SizedBox(width: 10.w),
@@ -1029,6 +1078,17 @@ class _SafeZoneViewState extends State<SafeZoneView> {
           children: [
             Row(
               children: [
+                if (!isPoly && controller.isResolvingPinAddress.value) ...[
+                  SizedBox(
+                    width: 14.w,
+                    height: 14.w,
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: SafetyA4Colors.primary,
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                ],
                 Expanded(
                   child: Text(
                     isPoly ? 'Draw the zone' : placeTitle,
@@ -1079,9 +1139,9 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 SizedBox(width: 8.w),
                 _modePill(
                   icon: Icons.my_location_rounded,
-                  label: 'Current',
+                  label: _isLocating ? 'Locating...' : 'Current',
                   active: false,
-                  onTap: () => controller.useCurrentLocation(isGroup: _isGroup),
+                  onTap: _useCurrentLocationWithLoader,
                 ),
               ],
             ),
@@ -1714,6 +1774,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   : (widget.editingZone != null
                       ? 'Save Changes'
                       : 'Create Safe Zone'),
+              isLoading: controller.isSaving.value,
               onPressed: controller.isSaving.value ? null : _saveZone,
             ),
           ],
@@ -1872,9 +1933,37 @@ class _SafeZoneViewState extends State<SafeZoneView> {
     );
   }
 
+  Widget _sheetRefreshButton({
+    required bool isLoading,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: isLoading ? null : onTap,
+      borderRadius: BorderRadius.circular(10.r),
+      child: Padding(
+        padding: EdgeInsets.all(4.w),
+        child: isLoading
+            ? SizedBox(
+                width: 16.w,
+                height: 16.w,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: SafetyA4Colors.primary,
+                ),
+              )
+            : Icon(
+                Icons.refresh_rounded,
+                size: 19.sp,
+                color: SafetyA4Colors.primary,
+              ),
+      ),
+    );
+  }
+
   Widget _primaryButton({
     required String label,
     required VoidCallback? onPressed,
+    bool isLoading = false,
   }) {
     return SizedBox(
       width: double.infinity,
@@ -1890,15 +1979,34 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             borderRadius: BorderRadius.circular(14.r),
           ),
         ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: FontFamily.interBold,
-            fontSize: 14.sp.clamp(13.0, 15.0),
-            fontWeight: FontWeight.w700,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isLoading) ...[
+              SizedBox(
+                width: 16.w,
+                height: 16.w,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Colors.white,
+                ),
+              ),
+              SizedBox(width: 8.w),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 14.sp.clamp(13.0, 15.0),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
