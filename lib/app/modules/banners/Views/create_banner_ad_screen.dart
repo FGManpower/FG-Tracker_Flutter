@@ -475,16 +475,23 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
         if (mounted) {
           setState(() => _isSubmitting = false);
           final txId = iapRes['data']?['transactionId']?.toString() ?? '';
+          final locCount = _locationCount;
+          final pricing = widget.plan.pricing;
+          final baseForLocs = pricing.baseAmount * locCount;
+          final gstForLocs = baseForLocs * (pricing.gstPercent / 100.0);
+          final computedTotal = _appliedCoupon != null
+              ? _appliedCoupon!.totalAmount
+              : (baseForLocs + gstForLocs);
           Get.offAll(
             () => WalkieTalkiePurchaseSuccessScreen(
               source: 'banner',
               isTeam: true,
               planTitle: widget.plan.name,
-              memberCount: 1,
+              memberCount: locCount,
               validTill: '$_formattedDateDisplay – $_endDateDisplay',
               paymentId: txId,
               orderId: txId,
-              amountPaid: widget.plan.pricing.totalAmount,
+              amountPaid: computedTotal,
               paymentMethod: 'Apple In-App Purchase',
               transactionTime: _nowFormatted(),
               currency: widget.plan.pricing.currency,
@@ -838,19 +845,44 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _PayConfirmSheet(
-        plan: widget.plan,
-        selectedSlot: _selectedSlot!,
-        startDate: _formattedDateDisplay,
-        endDate: _endDateDisplay,
-        pickedImage: _pickedImage,
-        renewBanner: widget.renewBanner,
-        isSubmitting: _isSubmitting,
-        onPay: () {
-          Navigator.pop(context);
-          _startCheckout();
-        },
-      ),
+      builder: (_) {
+        final pricing = widget.plan.pricing;
+        final int locCount = _locationCount;
+        final double baseForLocations = pricing.baseAmount * locCount;
+        final double gstForLocations =
+            baseForLocations * (pricing.gstPercent / 100.0);
+        final double computedTotal = _appliedCoupon != null
+            ? _appliedCoupon!.totalAmount
+            : (baseForLocations + gstForLocations);
+        final appleProductId = Platform.isIOS
+            ? AppleIapService.instance.resolveBannerProductId(
+                targetScope: _targetScope,
+                durationDays: widget.plan.durationDays,
+              )
+            : null;
+        return _PayConfirmSheet(
+          plan: widget.plan,
+          selectedSlot: _selectedSlot!,
+          locationCount: locCount,
+          baseAmount: _appliedCoupon != null
+              ? _appliedCoupon!.taxableAmount
+              : baseForLocations,
+          gstAmount: _appliedCoupon != null
+              ? _appliedCoupon!.gstAmount
+              : gstForLocations,
+          totalPayable: computedTotal,
+          appleProductId: appleProductId,
+          startDate: _formattedDateDisplay,
+          endDate: _endDateDisplay,
+          pickedImage: _pickedImage,
+          renewBanner: widget.renewBanner,
+          isSubmitting: _isSubmitting,
+          onPay: () {
+            Navigator.pop(context);
+            _startCheckout();
+          },
+        );
+      },
     );
   }
 
@@ -3006,6 +3038,11 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 class _PayConfirmSheet extends StatefulWidget {
   final BannerPlanModel plan;
   final int selectedSlot;
+  final int locationCount;
+  final double baseAmount;
+  final double gstAmount;
+  final double totalPayable;
+  final String? appleProductId;
   final String startDate;
   final String endDate;
   final File? pickedImage;
@@ -3016,6 +3053,11 @@ class _PayConfirmSheet extends StatefulWidget {
   const _PayConfirmSheet({
     required this.plan,
     required this.selectedSlot,
+    required this.locationCount,
+    required this.baseAmount,
+    required this.gstAmount,
+    required this.totalPayable,
+    this.appleProductId,
     required this.startDate,
     required this.endDate,
     this.pickedImage,
@@ -3042,8 +3084,9 @@ class _PayConfirmSheetState extends State<_PayConfirmSheet> {
 
   Future<void> _loadAppleStorePrice() async {
     try {
-      final prod = await AppleIapService.instance
-          .fetchProduct('com.fg.fgtracker.banner.ad');
+      final prod = await AppleIapService.instance.fetchProduct(
+        widget.appleProductId ?? 'com.fg.fgtracker.banner.ad',
+      );
       if (mounted && prod != null && prod.price.trim().isNotEmpty) {
         setState(() => _appleStorePrice = prod.price);
       }
@@ -3088,8 +3131,12 @@ class _PayConfirmSheetState extends State<_PayConfirmSheet> {
   Widget build(BuildContext context) {
     final p = widget.plan.pricing;
     final String displayTotal = Platform.isIOS
-        ? (_appleStorePrice ?? p.formatAmount(p.totalAmount))
-        : p.formatAmount(p.totalAmount);
+        ? (_appleStorePrice != null
+            ? (widget.locationCount > 1
+                ? '$_appleStorePrice × ${widget.locationCount}'
+                : _appleStorePrice!)
+            : p.formatAmount(widget.totalPayable))
+        : p.formatAmount(widget.totalPayable);
 
     return Container(
       decoration: BoxDecoration(
@@ -3265,15 +3312,17 @@ class _PayConfirmSheetState extends State<_PayConfirmSheet> {
               ] else ...[
                 // Payment rows (Android / Razorpay)
                 _summaryRow(
-                  context.l10n.banner_planSubtotal,
-                  p.formatAmount(p.baseAmount),
+                  widget.locationCount > 1
+                      ? '${context.l10n.banner_planSubtotal} (×${widget.locationCount})'
+                      : context.l10n.banner_planSubtotal,
+                  p.formatAmount(widget.baseAmount),
                 ),
                 SizedBox(height: 6.h),
                 _summaryRow(
                   context.l10n.banner_gstPercentLabel(
                     p.gstPercent.toStringAsFixed(0),
                   ),
-                  p.formatAmount(p.gstAmount),
+                  p.formatAmount(widget.gstAmount),
                 ),
                 SizedBox(height: 10.h),
               ],
