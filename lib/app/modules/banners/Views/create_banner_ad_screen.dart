@@ -461,9 +461,13 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
 
       if (Platform.isIOS) {
         final iapRes = await AppleIapService.instance.purchaseAndVerify(
-          productId: 'com.fg.fgtracker.banner.ad',
+          productId: AppleIapService.instance.resolveBannerProductId(
+            targetScope: _targetScope,
+            durationDays: widget.plan.durationDays,
+          ),
           module: 'banner',
           consumable: true,
+          quantity: _locationCount,
           verifyPayload: {
             'bannerId': bannerId,
           },

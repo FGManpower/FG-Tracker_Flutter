@@ -214,7 +214,7 @@ class OtpChargesController extends GetxController {
       final config = await OtpChargeRepo.getConfig();
       if (config.status != true) return;
       _gatewayConfig = config;
-      isPaymentEnabled.value = config.isPaymentEnabled;
+      isPaymentEnabled.value = Platform.isIOS ? true : config.isPaymentEnabled;
       if (kDebugMode) {
         AppLog.d('[OtpCharges] gateway mode=${config.mode} live=${config.isLive}');
       }

@@ -84,6 +84,32 @@ class AppleIapService {
         : 'com.fg.tracker.walkie.individual.$interval';
   }
 
+  String resolveBannerProductId({
+    required String targetScope,
+    required int durationDays,
+  }) {
+    final scope = targetScope.toLowerCase().trim();
+    final is7Days = durationDays <= 10;
+    if (scope == 'pincode') {
+      return is7Days
+          ? 'com.fg.fgtracker.banner.pincode.7d'
+          : 'com.fg.fgtracker.banner.pincode';
+    }
+    if (scope == 'city') {
+      return is7Days
+          ? 'com.fg.fgtracker.banner.city'
+          : 'com.fg.fgtracker.banner.cities';
+    }
+    if (scope == 'state') {
+      return is7Days
+          ? 'com.fg.fgtracker.banner.state.7d'
+          : 'com.fg.fgtracker.banner.state.1m';
+    }
+    return is7Days
+        ? 'com.fg.fgtracker.banner.all.7d'
+        : 'com.fg.fgtracker.banner.all.1m';
+  }
+
   String resolveAttendanceProductId({
     required String billingInterval,
     int durationMonths = 1,
@@ -93,11 +119,6 @@ class AppleIapService {
   }) {
     if (orderPurpose == 'topup_safezone') {
       return 'com.fg.fgtracker.attendance.safezone.monthly';
-    }
-    if (orderPurpose == 'topup_seats') {
-      return purchasedSeats >= 10
-          ? 'com.fg.fgtracker.attendance.seats.10'
-          : 'com.fg.fgtracker.attendance.seats.5';
     }
     final lower = billingInterval.toLowerCase();
     final String base;
