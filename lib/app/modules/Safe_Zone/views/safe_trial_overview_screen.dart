@@ -124,39 +124,43 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
 
   bool get _canOpenDashboard => _hasActiveSubscription || _hasAnyActiveTrial;
 
-  Future<void> _activateFreeTrials() async {
+  Future<void> _activateStarterFor(String featureType) async {
     if (_activating) return;
+    final overviewItem = featureType == 'safe_route' ? _srOverview : _szOverview;
+    if (overviewItem == null || !overviewItem.isStarterEligible) return;
     setState(() => _activating = true);
     try {
-      if (_szOverview?.isStarterEligible ?? false) {
-        await StarterCheckoutService.instance.startFirstMonthStarter(
-          module: 'safe_zone',
-          offer: _szOverview!.starterOffer,
-          context: context,
-        );
-        await _loadState();
-        if (Get.isRegistered<SafetyDashboardController>()) {
-          Get.find<SafetyDashboardController>().loadDashboardData();
-        }
-        return;
-      } else if (_srOverview?.isStarterEligible ?? false) {
-        await StarterCheckoutService.instance.startFirstMonthStarter(
-          module: 'safe_route',
-          offer: _srOverview!.starterOffer,
-          context: context,
-        );
-        await _loadState();
-        if (Get.isRegistered<SafetyDashboardController>()) {
-          Get.find<SafetyDashboardController>().loadDashboardData();
-        }
-        return;
-      } else {
-        if (_trialFor('safe_zone') == null) {
-          await SafeModuleRepo.startTrial(featureType: 'safe_zone');
-        }
-        if (_trialFor('safe_route') == null) {
-          await SafeModuleRepo.startTrial(featureType: 'safe_route');
-        }
+      await StarterCheckoutService.instance.startFirstMonthStarter(
+        module: featureType,
+        offer: overviewItem.starterOffer,
+        context: context,
+      );
+      await _loadState();
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        Get.find<SafetyDashboardController>().loadDashboardData();
+      }
+    } finally {
+      if (mounted) setState(() => _activating = false);
+    }
+  }
+
+  Future<void> _activateFreeTrials() async {
+    if (_activating) return;
+    if (_szOverview?.isStarterEligible ?? false) {
+      await _activateStarterFor('safe_zone');
+      return;
+    }
+    if (_srOverview?.isStarterEligible ?? false) {
+      await _activateStarterFor('safe_route');
+      return;
+    }
+    setState(() => _activating = true);
+    try {
+      if (_trialFor('safe_zone') == null) {
+        await SafeModuleRepo.startTrial(featureType: 'safe_zone');
+      }
+      if (_trialFor('safe_route') == null) {
+        await SafeModuleRepo.startTrial(featureType: 'safe_route');
       }
       await _loadState();
       if (Get.isRegistered<SafetyDashboardController>()) {
@@ -501,7 +505,46 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
           _bullet(context.l10n.safety_trialBullet1),
           _bullet(context.l10n.safety_trialBullet2),
           _bullet(context.l10n.safety_trialBullet3),
-          if (_canStartAnyTrial) ...[
+          if (_hasStarterOffer) ...[
+            if (_szOverview?.isStarterEligible ?? false) ...[
+              SizedBox(height: 12.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _activating ? null : () => _activateStarterFor('safe_zone'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafeColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    'Start Safe Zone @ ${_szOverview!.starterOffer.formattedPrice} (1st Month)',
+                  ),
+                ),
+              ),
+            ],
+            if (_srOverview?.isStarterEligible ?? false) ...[
+              SizedBox(height: 10.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _activating ? null : () => _activateStarterFor('safe_route'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafeColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    'Start Safe Route @ ${_srOverview!.starterOffer.formattedPrice} (1st Month)',
+                  ),
+                ),
+              ),
+            ],
+          ] else if (_canStartAnyTrial) ...[
             SizedBox(height: 12.h),
             SizedBox(
               width: double.infinity,
@@ -516,9 +559,7 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: Text(_activating
                     ? context.l10n.safety_activating
-                    : (_hasStarterOffer
-                        ? 'Start 1st Month @ ${_primaryStarterOffer?.formattedPrice ?? "₹9"}'
-                        : context.l10n.safety_startSevenDayTrial)),
+                    : context.l10n.safety_startSevenDayTrial),
               ),
             ),
           ],

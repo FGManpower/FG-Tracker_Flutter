@@ -555,6 +555,31 @@
           "codeOffers" : [
 
           ],
+          "displayPrice" : "249",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "200307",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Zone single user quarterly",
+              "displayName" : "Safe Zone Single Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safezone.single.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Safe Zone Single Quarterly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
           "displayPrice" : "899",
           "familyShareable" : false,
           "groupNumber" : 2,
@@ -651,6 +676,31 @@
           "productID" : "com.fg.fgtracker.saferoute.single.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Safe Route Single Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "249",
+          "familyShareable" : false,
+          "groupNumber" : 6,
+          "internalID" : "200308",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Route single user quarterly",
+              "displayName" : "Safe Route Single Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.saferoute.single.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Safe Route Single Quarterly",
           "subscriptionGroupID" : "2003",
           "type" : "RecurringSubscription"
         },
