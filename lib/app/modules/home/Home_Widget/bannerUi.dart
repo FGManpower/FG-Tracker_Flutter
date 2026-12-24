@@ -88,6 +88,7 @@ class _BannerSliderState extends State<BannerSlider>
   Timer? _timer;
   int _currentIndex = 0;
   bool _isUserInteracting = false;
+  bool _tickerEnabled = true;
   static const int _initialPageFactor = 1000;
 
   File? _localBannerFile;
@@ -109,7 +110,6 @@ class _BannerSliderState extends State<BannerSlider>
     final int count = _totalSlides;
     final initialPage = count > 1 ? (count * _initialPageFactor) : 0;
     _pageController = PageController(initialPage: initialPage);
-    _startAutoPlay();
   }
 
   Future<void> _loadLocalBanner() async {
@@ -152,10 +152,36 @@ class _BannerSliderState extends State<BannerSlider>
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tickerEnabled = TickerMode.valuesOf(context).enabled;
+    if (_tickerEnabled) {
+      _startAutoPlay();
+    } else {
+      _stopAutoPlay();
+    }
+  }
+
+  @override
+  void deactivate() {
+    _stopAutoPlay();
+    super.deactivate();
+  }
+
   void _startAutoPlay() {
-    if (_totalSlides <= 1 || _isUserInteracting) return;
+    if (!mounted ||
+        !_tickerEnabled ||
+        _totalSlides <= 1 ||
+        _isUserInteracting) {
+      return;
+    }
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 3800), (timer) {
+      if (!mounted || !_tickerEnabled) {
+        timer.cancel();
+        return;
+      }
       if (_pageController.hasClients && !_isUserInteracting) {
         _pageController.nextPage(
           duration: const Duration(milliseconds: 700),
