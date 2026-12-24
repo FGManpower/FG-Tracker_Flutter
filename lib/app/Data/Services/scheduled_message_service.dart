@@ -182,7 +182,7 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
       if (token == null || token.isEmpty) return;
       final res = await http
           .get(
-            Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages'),
+            Uri.parse('${ConstRes.aBaseUrl}chat/scheduled-messages'),
             headers: {
               'Authorization': 'Bearer $token',
               'Content-Type': 'application/json',
@@ -335,7 +335,7 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
       if (token != null && token.isNotEmpty) {
         final res = await http
             .post(
-              Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages'),
+              Uri.parse('${ConstRes.aBaseUrl}chat/scheduled-messages'),
               headers: {
                 'Authorization': 'Bearer $token',
                 'Content-Type': 'application/json',
@@ -391,7 +391,7 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
         if (token != null && token.isNotEmpty) {
           await http
               .delete(
-                Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages/$id'),
+                Uri.parse('${ConstRes.aBaseUrl}chat/scheduled-messages/$id'),
                 headers: {
                   'Authorization': 'Bearer $token',
                   'Content-Type': 'application/json',
@@ -420,7 +420,7 @@ class ScheduledMessageService extends GetxService with WidgetsBindingObserver {
         if (token != null && token.isNotEmpty) {
           final res = await http
               .post(
-                Uri.parse('${ConstRes.aBaseUrl}api/chat/scheduled-messages/$id/send-now'),
+                Uri.parse('${ConstRes.aBaseUrl}chat/scheduled-messages/$id/send-now'),
                 headers: {
                   'Authorization': 'Bearer $token',
                   'Content-Type': 'application/json',
