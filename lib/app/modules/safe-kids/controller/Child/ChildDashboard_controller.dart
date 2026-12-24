@@ -4,6 +4,7 @@ import 'dart:developer';
 import 'package:fgtracker/app/Data/Services/Socket/safe_kid_camera_socket_service.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_child_webrtc_service.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_camera_manager.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
@@ -54,6 +55,7 @@ class SafeKidsChildDashboardController extends GetxController {
       surroundingSound.value = _prefs!.getBool(_kSurroundingSound) ?? true;
 
       await cameraManager.initialize();
+      await Shareusageactivity().openUsagePermissionSettings();
     } catch (error) {
       log('[CAM] Bootstrap failed: $error');
     }
