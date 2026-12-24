@@ -35,15 +35,31 @@ class SafeKidCameraSocketService {
       return;
     }
 
+    final userId = Global.storageServices
+        .get(PrefConst.userId)
+        ?.toString();
+
+    final token = Global.storageServices.getaccesstoken();
+
+    if (userId == null ||
+        userId.isEmpty ||
+        token == null ||
+        token.isEmpty) {
+      throw StateError(
+        'Safe Kid socket requires an authenticated user.',
+      );
+    }
+
     _socket = IO.io(
       "${ConstRes.socketUrl}/safeKidNamespace",
       IO.OptionBuilder()
           .setTransports(["websocket"])
           .setAuth({
-            "userId": Global.storageServices.get(PrefConst.userId) ?? '',
-            "token": Global.storageServices.getaccesstoken() ?? '',
-          })
+        "userId": userId,
+        "token": token,
+      })
           .disableAutoConnect()
+          .enableForceNew()
           .build(),
     );
 

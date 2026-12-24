@@ -4,6 +4,8 @@ import "package:fgtracker/app/Data/Services/safe_kid_webrtc_service.dart";
 import "package:fgtracker/app/Model/safe_kid_camera_session_model.dart";
 import "package:flutter_webrtc/flutter_webrtc.dart";
 import "package:get/get.dart";
+import 'parent_dashboard_controller.dart';
+import 'package:flutter/foundation.dart';
 
 class SafeKidCameraController extends GetxController {
   final int groupId;
@@ -195,6 +197,16 @@ class SafeKidCameraController extends GetxController {
   }
 
   Future<void> startCameraSession() async {
+    final dashboard = Get.find<ParentDashboardController>();
+
+    debugPrint(
+      '[SAFE KID] Current selected ID: '
+          '${dashboard.selectedChild?.userId}',
+    );
+
+    debugPrint(
+      '[SAFE KID] Controller stored ID: $childId',
+    );
     if (!isSocketConnected.value) {
       cameraError.value = "Camera socket is not connected";
       return;

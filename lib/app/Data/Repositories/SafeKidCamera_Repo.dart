@@ -1,6 +1,6 @@
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Model/safe_kid_camera_session_model.dart';
-
+import 'package:flutter/foundation.dart';
 
 class SafeKidCameraRepository {
   SafeKidCameraRepository._();
@@ -9,6 +9,8 @@ class SafeKidCameraRepository {
     required int groupId,
     required int childId,
   }) async {
+    debugPrint('[SAFE KID] groupId: $groupId');
+    debugPrint('[SAFE KID] childId: $childId');
     final response = await HttpUtil().Authpost(
       "/safe-kid/camera/sessions",
       data: {

@@ -25,6 +25,7 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
+import '../../../Data/Services/safe_kid_camera_manager.dart';
 import '../../../Model/banner_model.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
@@ -133,6 +134,14 @@ class HomeController extends GetxController {
     // /chat-list is open. Linked to the home route, so logout disposes it.
     if (userId != null && userId.toString().isNotEmpty) {
       Get.put(ChatListController());
+    }
+    if (token != null &&
+        token.isNotEmpty &&
+        userId != null &&
+        userId.toString().isNotEmpty) {
+      unawaited(
+        SafeKidCameraManager.register().initialize(),
+      );
     }
   }
 

@@ -21,7 +21,8 @@ import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 
 import '../../safe-kids/views/Child/childDashboard.dart';
-
+import '../../safe-kids/views/Parent/usage_history.dart';
+import '../../safe-kids/views/Parent/usgae_history_screen.dart';
 import '../../safe-kids/views/safe_kids_welcome_screen.dart';
 
 class QuickActionsSection extends StatelessWidget {
@@ -206,7 +207,7 @@ class QuickActionsSection extends StatelessWidget {
                     badgeColor: const Color(0xFFEF4444),
                     onTap: () {
                       SocketService.instance.markChatListViewed();
-
+                      Get.to(() => KsUsageHistoryPage());
                     },
                   )),
               _QuickActionCard(
