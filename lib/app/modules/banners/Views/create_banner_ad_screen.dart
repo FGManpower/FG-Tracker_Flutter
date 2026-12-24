@@ -865,7 +865,7 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           selectedSlot: _selectedSlot!,
           locationCount: locCount,
           baseAmount: _appliedCoupon != null
-              ? _appliedCoupon!.taxableAmount
+              ? _appliedCoupon!.finalBaseAmount
               : baseForLocations,
           gstAmount: _appliedCoupon != null
               ? _appliedCoupon!.gstAmount
