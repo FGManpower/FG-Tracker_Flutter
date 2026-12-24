@@ -215,9 +215,12 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         },
       );
       if (Get.isRegistered<SafetyDashboardController>()) {
-        await Get.find<SafetyDashboardController>().loadDashboardData();
+        await Get.find<SafetyDashboardController>()
+            .loadDashboardData()
+            .catchError((_) {});
       }
       if (!mounted) return;
+      setState(() => _isPaying = false);
       final txId = res['data']?['transactionId']?.toString() ?? '';
       final done = await Navigator.of(context).push<bool>(
         MaterialPageRoute(

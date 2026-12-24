@@ -158,7 +158,7 @@ class PackageListController extends GetxController {
     }
 
     if (overview == null) {
-      final info = AppPlanStatusInfo.resolve(canStartTrial: true);
+      final info = AppPlanStatusInfo.resolve(isStarterAvailable: true);
       return (text: info.label, color: info.color);
     }
 
@@ -207,7 +207,7 @@ class PackageListController extends GetxController {
 
   ({String text, Color color}) _statusFromModule(TrialModuleItem? item) {
     if (item == null) {
-      final info = AppPlanStatusInfo.resolve(canStartTrial: true);
+      final info = AppPlanStatusInfo.resolve(isStarterAvailable: true);
       return (text: info.label, color: info.color);
     }
     final info = AppPlanStatusInfo.resolve(

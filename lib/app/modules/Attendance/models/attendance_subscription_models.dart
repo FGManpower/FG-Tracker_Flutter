@@ -147,6 +147,7 @@ class AttendanceSubscriptionStatusModel {
   final bool hasSafeZone;
   final bool isExpired;
   final bool canStartTrial;
+  final StarterOfferModel starterOffer;
   final bool canCreateAttendance;
   final int groupMemberCount;
   final int seatsUsed;
@@ -166,6 +167,7 @@ class AttendanceSubscriptionStatusModel {
     this.hasSafeZone = false,
     this.isExpired = false,
     required this.canStartTrial,
+    this.starterOffer = const StarterOfferModel(),
     required this.canCreateAttendance,
     required this.groupMemberCount,
     required this.seatsUsed,
@@ -183,6 +185,7 @@ class AttendanceSubscriptionStatusModel {
       Map<String, dynamic> json) {
     final sub = json['subscription'] as Map<String, dynamic>?;
     final trial = json['trial'] as Map<String, dynamic>?;
+    final rawStarter = json['starterOffer'];
     final rawIds = (json['assignedMemberIds'] as List?) ?? const [];
     return AttendanceSubscriptionStatusModel(
       allowed: json['allowed'] == true,
@@ -191,6 +194,9 @@ class AttendanceSubscriptionStatusModel {
       hasSafeZone: json['hasSafeZone'] == true || sub?['hasSafeZone'] == true,
       isExpired: json['isExpired'] == true,
       canStartTrial: json['canStartTrial'] == true,
+      starterOffer: rawStarter is Map
+          ? StarterOfferModel.fromJson(Map<String, dynamic>.from(rawStarter))
+          : const StarterOfferModel(),
       canCreateAttendance: json['canCreateAttendance'] == true,
       groupMemberCount: (json['groupMemberCount'] as num?)?.toInt() ?? 1,
       seatsUsed: (json['seatsUsed'] as num?)?.toInt() ?? 0,

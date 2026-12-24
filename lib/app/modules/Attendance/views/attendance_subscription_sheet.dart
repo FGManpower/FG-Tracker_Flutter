@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
 import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/starter_checkout_service.dart';
 import 'package:fgtracker/app/Data/Services/Payment/platform_razorpay_gateway.dart';
 import 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_mobile.dart'
     if (dart.library.html) 'package:fgtracker/app/Data/Services/Payment/razorpay_gateway_stub.dart';
@@ -700,7 +701,7 @@ class _AttendanceSubscriptionSheetState
           ),
           SizedBox(height: 14.h),
         ],
-        if (_status?.canStartTrial == true) ...[
+        if (_status?.starterOffer.eligible == true || _status?.canStartTrial == true) ...[
           Container(
             padding: EdgeInsets.all(14.w),
             decoration: BoxDecoration(
@@ -716,7 +717,9 @@ class _AttendanceSubscriptionSheetState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.l10n.att_freeTrialAvailable,
+                        _status?.starterOffer.eligible == true
+                            ? '1st Month @ ${_status!.starterOffer.formattedPrice}'
+                            : context.l10n.att_freeTrialAvailable,
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -725,7 +728,9 @@ class _AttendanceSubscriptionSheetState
                       ),
                       SizedBox(height: 4.h),
                       Text(
-                        context.l10n.att_tryGroupAttendanceFree,
+                        _status?.starterOffer.eligible == true
+                            ? 'Start Attendance (1 seat) for 1 month, then renew monthly.'
+                            : context.l10n.att_tryGroupAttendanceFree,
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 12.sp,
@@ -735,12 +740,31 @@ class _AttendanceSubscriptionSheetState
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: _busy ? null : _startFreeTrial,
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          if (_status?.starterOffer.eligible == true) {
+                            await StarterCheckoutService.instance
+                                .startFirstMonthStarter(
+                              module: 'attendance',
+                              offer: _status!.starterOffer,
+                              groupId: widget.groupId,
+                              context: context,
+                            );
+                            await _loadData();
+                          } else {
+                            await _startFreeTrial();
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: const Color(0xFF4F46E5),
                   ),
-                  child: Text(context.l10n.att_startTrial),
+                  child: Text(
+                    _status?.starterOffer.eligible == true
+                        ? _status!.starterOffer.badgeLabel
+                        : context.l10n.att_startTrial,
+                  ),
                 ),
               ],
             ),

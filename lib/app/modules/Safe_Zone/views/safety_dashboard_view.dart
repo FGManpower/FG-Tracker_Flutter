@@ -550,10 +550,18 @@ class SafetyDashboardView extends StatelessWidget {
     final statusInfo = SafePlanStatusInfo.resolve(
       hasActiveSubscription: activeSubs.isNotEmpty,
       isTrialActive: activeTrials.isNotEmpty,
-      canStartTrial: activeSubs.isEmpty && activeTrials.isEmpty && !isExpired,
+      canStartTrial: false,
       isTrialExpired: isExpired,
       trialDaysLeft: maxTrialDays,
     );
+    final badgeInfo = (activeSubs.isEmpty && activeTrials.isEmpty && !isExpired)
+        ? SafePlanStatusInfo(
+            type: SafePlanStatusType.trialAvailable,
+            label: 'Start @ ₹9',
+            color: const Color(0xFF5A3EFE),
+            bgColor: const Color(0xFFEDE9FE),
+          )
+        : statusInfo;
 
     return Container(
       padding: EdgeInsets.all(14.w),
@@ -567,7 +575,7 @@ class SafetyDashboardView extends StatelessWidget {
         children: [
           Row(
             children: [
-              SafePlanStatusBadge(info: statusInfo),
+              SafePlanStatusBadge(info: badgeInfo),
               const Spacer(),
               InkWell(
                 onTap: () async {
@@ -584,7 +592,7 @@ class SafetyDashboardView extends StatelessWidget {
                     Text(
                       activeSubs.isNotEmpty
                           ? 'Manage Plans'
-                          : (isExpired ? 'Renew / Upgrade' : 'Upgrade / Trial'),
+                          : (isExpired ? 'Renew / Upgrade' : 'Start @ ₹9 / Plans'),
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
                         fontSize: 12.sp,
@@ -603,7 +611,7 @@ class SafetyDashboardView extends StatelessWidget {
             Text(
               statusInfo.type == SafePlanStatusType.expired
                   ? 'Your plan or free trial has expired. Renew or upgrade to a Single or Group plan to resume monitoring.'
-                  : 'Start your 7-day Free Trial or choose a Single / Group plan to monitor loved ones & staff.',
+                  : 'Start your 1st month at ₹9 or choose a Single / Group plan to monitor loved ones & staff.',
               style: TextStyle(fontSize: 12.sp, color: SafetyA4Colors.textSecondary, height: 1.35),
             ),
           ],

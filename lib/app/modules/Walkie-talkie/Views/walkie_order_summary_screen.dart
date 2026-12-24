@@ -952,153 +952,155 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
             ),
             SizedBox(height: 14.h),
 
-            // Row 1: Subtotal / Plan Amount
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.walkiePlan_orderSubtotal,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interRegular,
-                      color: _textSecondary,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  controller.money(planAmount),
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontFamily: FontFamily.interMedium,
-                    color: _textDark,
-                  ),
-                ),
-              ],
-            ),
-
-            // Row 2: Discount (if any)
-            if (hasDiscount) ...[
-              SizedBox(height: 8.h),
+            if (!Platform.isIOS) ...[
+              // Row 1: Subtotal / Plan Amount
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
                     child: Text(
-                      controller.currentPromoCode != null &&
-                              controller.currentPromoCode!.isNotEmpty
-                          ? context.l10n.walkiePlan_orderDiscountWithCode(
-                              controller.currentPromoCode!)
-                          : context.l10n.walkiePlan_orderDiscount,
+                      context.l10n.walkiePlan_orderSubtotal,
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontFamily: FontFamily.interRegular,
+                        color: _textSecondary,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Text(
+                    controller.money(planAmount),
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontFamily: FontFamily.interMedium,
+                      color: _textDark,
+                    ),
+                  ),
+                ],
+              ),
+
+              // Row 2: Discount (if any)
+              if (hasDiscount) ...[
+                SizedBox(height: 8.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        controller.currentPromoCode != null &&
+                                controller.currentPromoCode!.isNotEmpty
+                            ? context.l10n.walkiePlan_orderDiscountWithCode(
+                                controller.currentPromoCode!)
+                            : context.l10n.walkiePlan_orderDiscount,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontFamily: FontFamily.interRegular,
+                          color: _greenText,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    Text(
+                      "- ${controller.money(discount)}",
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontFamily: FontFamily.interBold,
                         color: _greenText,
                       ),
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    "- ${controller.money(discount)}",
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interBold,
-                      color: _greenText,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
 
-            // Row 3: Amount After Discount (if GST applies and there was discount)
-            if (hasDiscount && hasGst) ...[
-              SizedBox(height: 8.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.walkiePlan_orderAmountAfterDiscount,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontFamily: FontFamily.interRegular,
-                        color: _textSecondary,
+              // Row 3: Amount After Discount (if GST applies and there was discount)
+              if (hasDiscount && hasGst) ...[
+                SizedBox(height: 8.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.walkiePlan_orderAmountAfterDiscount,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontFamily: FontFamily.interRegular,
+                          color: _textSecondary,
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    controller.money(amountAfterDiscount),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interMedium,
-                      color: _textDark,
+                    SizedBox(width: 8.w),
+                    Text(
+                      controller.money(amountAfterDiscount),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: FontFamily.interMedium,
+                        color: _textDark,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
 
-            // Row 4: GST / Tax (if any)
-            if (hasGst) ...[
-              SizedBox(height: 8.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      controller.taxTitle,
+              // Row 4: GST / Tax (if any)
+              if (hasGst) ...[
+                SizedBox(height: 8.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        controller.taxTitle,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontFamily: FontFamily.interRegular,
+                          color: _textSecondary,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    Text(
+                      "+ ${controller.money(gstAmount)}",
                       style: TextStyle(
                         fontSize: 12.5.sp,
-                        fontFamily: FontFamily.interRegular,
-                        color: _textSecondary,
+                        fontFamily: FontFamily.interMedium,
+                        color: _textDark,
                       ),
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    "+ ${controller.money(gstAmount)}",
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontFamily: FontFamily.interMedium,
-                      color: _textDark,
+                  ],
+                ),
+              ] else if (!controller.isDomestic) ...[
+                SizedBox(height: 8.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.walkiePlan_orderTaxExport,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontFamily: FontFamily.interRegular,
+                          color: _textSecondary,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ] else if (!controller.isDomestic) ...[
-              SizedBox(height: 8.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.walkiePlan_orderTaxExport,
+                    SizedBox(width: 8.w),
+                    Text(
+                      controller.money(0),
                       style: TextStyle(
                         fontSize: 12.sp,
-                        fontFamily: FontFamily.interRegular,
-                        color: _textSecondary,
+                        fontFamily: FontFamily.interMedium,
+                        color: _greenText,
                       ),
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    controller.money(0),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontFamily: FontFamily.interMedium,
-                      color: _greenText,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
+              ],
+
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                child: const Divider(height: 1, color: Color(0xFFF1F5F9)),
               ),
             ],
-
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 12.h),
-              child: const Divider(height: 1, color: Color(0xFFF1F5F9)),
-            ),
 
             // Row 5: Total Payable
             Row(
@@ -1115,7 +1117,7 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
                   ),
                 ),
                 Text(
-                  controller.money(totalPayable),
+                  controller.displayAppleTotal,
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontFamily: FontFamily.interBold,
@@ -1166,7 +1168,9 @@ class _WalkieOrderSummaryScreenState extends State<WalkieOrderSummaryScreen> {
   }
 
   String _getDynamicPayButtonLabel(num totalPayable) {
-    final formattedAmt = controller.money(totalPayable);
+    final formattedAmt = Platform.isIOS
+        ? controller.displayAppleTotal
+        : controller.money(totalPayable);
     return context.l10n.walkiePlan_orderProceedToPay(formattedAmt);
   }
 

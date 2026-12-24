@@ -50,6 +50,8 @@ class WalkieOrderSummaryController extends GetxController {
   final RxDouble dynamicDiscount = 0.0.obs;
   final RxnString dynamicCouponCode = RxnString();
   final RxBool userExplicitlyAppliedCoupon = false.obs;
+  final RxnString appleStorePrice = RxnString();
+  final RxnDouble appleStoreRawPrice = RxnDouble();
 
   // Selected Payment Method & Sub-options
   final RxString selectedPaymentMethod = 'upi'.obs; // 'upi', 'card', 'netbanking', 'wallet'
@@ -89,6 +91,51 @@ class WalkieOrderSummaryController extends GetxController {
     }
     fetchOrderSummary();
     fetchCoupons();
+    if (Platform.isIOS) {
+      loadAppleStorePrice();
+    }
+  }
+
+  Future<void> loadAppleStorePrice() async {
+    if (!Platform.isIOS) return;
+    try {
+      final String planTypeStr = (summaryData.value?.plan?.planType ??
+              order.value.plan?.planType ??
+              (order.value.isTeam ? 'team' : 'individual'))
+          .toString();
+      final String intervalStr = (summaryData.value?.plan?.billingInterval ??
+              order.value.durationName)
+          .toString();
+      final productId = AppleIapService.instance.resolveWalkieProductId(
+        planType: planTypeStr,
+        billingInterval: intervalStr,
+      );
+      final prod = await AppleIapService.instance.fetchProduct(productId);
+      if (prod != null && prod.price.trim().isNotEmpty) {
+        appleStorePrice.value = prod.price;
+        appleStoreRawPrice.value = prod.rawPrice;
+      }
+    } catch (_) {
+      // Keep backend pricing fallback if StoreKit product metadata is unavailable
+    }
+  }
+
+  String get displayAppleTotal {
+    if (Platform.isIOS && appleStorePrice.value != null) {
+      final String planTypeStr = (summaryData.value?.plan?.planType ??
+              order.value.plan?.planType ??
+              (order.value.isTeam ? 'team' : 'individual'))
+          .toString();
+      final bool isTeamPlan =
+          planTypeStr.toLowerCase().contains('team') ||
+              planTypeStr.toLowerCase().contains('group') ||
+              order.value.isTeam;
+      if (isTeamPlan && purchasedSeats > 1) {
+        return '${appleStorePrice.value} × $purchasedSeats';
+      }
+      return appleStorePrice.value!;
+    }
+    return money(totalPayable);
   }
 
   String get planName => summaryData.value?.plan?.name ?? order.value.planTitle;
@@ -731,7 +778,9 @@ class WalkieOrderSummaryController extends GetxController {
       );
 
       final bool isTeamPlan =
-          planTypeStr.toLowerCase().contains('team') || order.value.isTeam;
+          planTypeStr.toLowerCase().contains('team') ||
+              planTypeStr.toLowerCase().contains('group') ||
+              order.value.isTeam;
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'walkie',
@@ -746,13 +795,16 @@ class WalkieOrderSummaryController extends GetxController {
       isProcessingPayment.value = false;
       HapticFeedback.heavyImpact();
       final txId = res['data']?['transactionId']?.toString() ?? '';
+      final double receiptAmount = appleStoreRawPrice.value != null
+          ? (appleStoreRawPrice.value! * (isTeamPlan ? purchasedSeats : 1))
+          : totalPayable.toDouble();
 
       Get.off(() => WalkieTalkiePurchaseSuccessScreen(
-            isTeam: order.value.isTeam || purchasedSeats > 1,
+            isTeam: isTeamPlan || purchasedSeats > 1,
             planTitle: planName,
             memberCount: purchasedSeats,
             validTill: intervalStr,
-            amountPaid: totalPayable,
+            amountPaid: receiptAmount,
             currency: currencyCode,
             paymentMethod: 'Apple In-App Purchase',
             transactionTime:

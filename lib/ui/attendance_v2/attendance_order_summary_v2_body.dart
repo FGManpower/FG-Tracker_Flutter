@@ -24,6 +24,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
   final ValueChanged<String>? onSelectCoupon;
   final VoidCallback? onRemoveCoupon;
   final VoidCallback? onRestorePurchases;
+  final String? appleStorePrice;
   final VoidCallback onProceedToPay;
 
   const AttendanceOrderSummaryV2Body({
@@ -42,6 +43,7 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
     this.onSelectCoupon,
     this.onRemoveCoupon,
     this.onRestorePurchases,
+    this.appleStorePrice,
     required this.onProceedToPay,
   });
 
@@ -456,7 +458,9 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                 ),
                 _row(
                   'Total Payable',
-                  formatAttendanceCurrency(pricing.finalAmount, curr),
+                  (Platform.isIOS && appleStorePrice != null)
+                      ? appleStorePrice!
+                      : formatAttendanceCurrency(pricing.finalAmount, curr),
                   bold: true,
                   valueColor: AttendanceV2Theme.primary,
                 ),
@@ -655,8 +659,10 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    final total =
-        formatAttendanceCurrency(summary!.pricing.finalAmount, summary!.currency);
+    final total = (Platform.isIOS && appleStorePrice != null)
+        ? appleStorePrice!
+        : formatAttendanceCurrency(
+            summary!.pricing.finalAmount, summary!.currency);
     return AttendanceV2BottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -46,6 +46,9 @@ class _AttendanceOrderSummaryScreenState
   bool _loading = true;
   bool _paying = false;
   bool _includeSafeZone = false;
+  String? _appleStorePrice;
+  double? _appleStoreRawPrice;
+  String? _appleStoreCurrency;
   AttendanceOrderSummaryModel? _summary;
   List<AttendanceCouponModel> _eligibleCoupons = [];
   AttendancePaymentOrderModel? _pendingOrder;
@@ -64,6 +67,34 @@ class _AttendanceOrderSummaryScreenState
       },
     );
     _loadSummary();
+    if (Platform.isIOS) {
+      _loadAppleStorePrice();
+    }
+  }
+
+  Future<void> _loadAppleStorePrice() async {
+    try {
+      final productId = AppleIapService.instance.resolveAttendanceProductId(
+        billingInterval: widget.plan.billingInterval,
+        durationMonths: widget.plan.durationMonths,
+        orderPurpose: widget.orderPurpose,
+        includeSafeZone: _includeSafeZone,
+        purchasedSeats: widget.purchasedSeats,
+      );
+      final prod = await AppleIapService.instance.fetchProduct(productId);
+      if (mounted && prod != null && prod.price.trim().isNotEmpty) {
+        final isConsumableTopup = widget.orderPurpose == 'topup_seats';
+        final qty = (isConsumableTopup && widget.purchasedSeats > 1)
+            ? widget.purchasedSeats
+            : 1;
+        setState(() {
+          _appleStorePrice =
+              qty > 1 ? '${prod.price} × $qty' : prod.price;
+          _appleStoreRawPrice = prod.rawPrice * qty;
+          _appleStoreCurrency = prod.currencyCode;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -111,11 +142,67 @@ class _AttendanceOrderSummaryScreenState
   void _selectCoupon(String code) {
     _couponController.text = code;
     _loadSummary();
+    if (Platform.isIOS) {
+      _loadAppleStorePrice();
+    }
+  }
+
+  Future<void> _loadAppleStorePrice() async {
+    try {
+      final productId = AppleIapService.instance.resolveAttendanceProductId(
+        billingInterval: widget.plan.billingInterval,
+        durationMonths: widget.plan.durationMonths,
+        orderPurpose: widget.orderPurpose,
+        includeSafeZone: _includeSafeZone,
+        purchasedSeats: widget.purchasedSeats,
+      );
+      final prod = await AppleIapService.instance.fetchProduct(productId);
+      if (mounted && prod != null && prod.price.trim().isNotEmpty) {
+        final isConsumableTopup = widget.orderPurpose == 'topup_seats';
+        final qty = (isConsumableTopup && widget.purchasedSeats > 1)
+            ? widget.purchasedSeats
+            : 1;
+        setState(() {
+          _appleStorePrice =
+              qty > 1 ? '${prod.price} × $qty' : prod.price;
+          _appleStoreRawPrice = prod.rawPrice * qty;
+          _appleStoreCurrency = prod.currencyCode;
+        });
+      }
+    } catch (_) {}
   }
 
   void _removeCoupon() {
     _couponController.clear();
     _loadSummary();
+    if (Platform.isIOS) {
+      _loadAppleStorePrice();
+    }
+  }
+
+  Future<void> _loadAppleStorePrice() async {
+    try {
+      final productId = AppleIapService.instance.resolveAttendanceProductId(
+        billingInterval: widget.plan.billingInterval,
+        durationMonths: widget.plan.durationMonths,
+        orderPurpose: widget.orderPurpose,
+        includeSafeZone: _includeSafeZone,
+        purchasedSeats: widget.purchasedSeats,
+      );
+      final prod = await AppleIapService.instance.fetchProduct(productId);
+      if (mounted && prod != null && prod.price.trim().isNotEmpty) {
+        final isConsumableTopup = widget.orderPurpose == 'topup_seats';
+        final qty = (isConsumableTopup && widget.purchasedSeats > 1)
+            ? widget.purchasedSeats
+            : 1;
+        setState(() {
+          _appleStorePrice =
+              qty > 1 ? '${prod.price} × $qty' : prod.price;
+          _appleStoreRawPrice = prod.rawPrice * qty;
+          _appleStoreCurrency = prod.currencyCode;
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _proceedToPay() async {
@@ -326,11 +413,15 @@ class _AttendanceOrderSummaryScreenState
         purchasedSeats: widget.purchasedSeats,
       );
       final bool isConsumableTopup = widget.orderPurpose == 'topup_seats';
+      final int qty =
+          (isConsumableTopup && widget.purchasedSeats > 1)
+              ? widget.purchasedSeats
+              : 1;
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'attendance',
         consumable: isConsumableTopup,
-        quantity: 1,
+        quantity: qty,
         verifyPayload: {
           'planId': widget.plan.id,
           'groupId': widget.groupId,
@@ -356,10 +447,12 @@ class _AttendanceOrderSummaryScreenState
             validTill: expiresAt,
             paymentId: txId,
             orderId: txId,
-            amountPaid: _summary?.pricing.finalAmount ?? widget.plan.pricePerMember,
+            amountPaid: _appleStoreRawPrice ??
+                _summary?.pricing.finalAmount ??
+                widget.plan.pricePerMember,
             paymentMethod: 'Apple In-App Purchase',
             transactionTime: _nowFormatted(),
-            currency: _summary?.currency ?? 'INR',
+            currency: _appleStoreCurrency ?? _summary?.currency ?? 'INR',
             groupId: widget.groupId,
             subscriptionId: subId,
           ),
@@ -507,7 +600,9 @@ class _AttendanceOrderSummaryScreenState
               : (val) {
                   setState(() => _includeSafeZone = val);
                   _loadSummary();
+                  if (Platform.isIOS) _loadAppleStorePrice();
                 },
+      appleStorePrice: _appleStorePrice,
       couponController: _couponController,
       onApplyCoupon: _loadSummary,
       onSelectCoupon: _selectCoupon,

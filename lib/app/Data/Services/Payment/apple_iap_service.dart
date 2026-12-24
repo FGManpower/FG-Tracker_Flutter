@@ -77,7 +77,8 @@ class AppleIapService {
     required String planType,
     required String billingInterval,
   }) {
-    final isTeam = planType.toLowerCase().contains('team');
+    final lower = planType.toLowerCase();
+    final isTeam = lower.contains('team') || lower.contains('group');
     final interval = _normalizeInterval(billingInterval);
     return isTeam
         ? 'com.fg.tracker.walkie.team.$interval.seat'
@@ -404,6 +405,13 @@ class AppleIapService {
             final dynamic resp = _isOtpChargeFlow
                 ? await HttpUtil().post(Urls.appleIapVerifyOtp, data: body)
                 : await HttpUtil().Authpost(Urls.appleIapVerify, data: body);
+
+            if (resp is Map && resp['status'] == false) {
+              throw Exception(
+                resp['message']?.toString() ??
+                    'Apple payment verification failed.',
+              );
+            }
 
             if (details.pendingCompletePurchase) {
               await _iap.completePurchase(details);
