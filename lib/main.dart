@@ -43,6 +43,7 @@ import 'app/Data/Services/NotificationServices.dart';
 import 'app/Data/Services/chat_notification_manager.dart';
 import 'app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart';
+import 'app/Data/Services/safe_kid_camera_manager.dart';
 import 'app/modules/Notification/Controller/cubit/notification_count_cubit.dart';
 import 'app/routes/app_pages.dart';
 import 'app/modules/Track/Controller/SocketServices.dart';
@@ -52,11 +53,10 @@ import 'app/modules/Track/Controller/LocationService.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
-// Always the CURRENT call socket (it is re-created on login, BUG-CALL-02).
-// Used by NotificationServices for the foreground "Ringing" status.
+
 Socket? get socket => SignallingService.instance.socket;
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-    FlutterLocalNotificationsPlugin();
+FlutterLocalNotificationsPlugin();
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -81,7 +81,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       if (appLanguage != null) {
         await shared.setString(PrefConst.appLanguage, appLanguage);
       }
-      await flutterLocalNotificationsPlugin.cancelAll();
+      await firebaseNotificationServices
+          .cancelNotificationsExceptCamera();
       try {
         await AwesomeNotifications().cancelAll();
       } catch (_) {}
@@ -125,17 +126,17 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         d['totalJoinedMembers'] ??
         d['membersJoined'];
     final int? joinedCount =
-        rawJoinedCount != null ? int.tryParse(rawJoinedCount.toString()) : null;
+    rawJoinedCount != null ? int.tryParse(rawJoinedCount.toString()) : null;
 
     final groupId = (d['groupId'] ?? d['group_id'] ?? d['id'] ?? '').toString();
     final groupName =
-        (d['groupName'] ?? d['group_name'] ?? d['title'] ?? 'Walkie-Talkie')
-            .toString();
+    (d['groupName'] ?? d['group_name'] ?? d['title'] ?? 'Walkie-Talkie')
+        .toString();
     final speakerName =
-        (d['speakerName'] ?? d['speaker_name'] ?? d['name'] ?? 'Someone')
-            .toString();
+    (d['speakerName'] ?? d['speaker_name'] ?? d['name'] ?? 'Someone')
+        .toString();
     final speakerImage =
-        (d['speakerImage'] ?? d['speaker_image'] ?? '').toString();
+    (d['speakerImage'] ?? d['speaker_image'] ?? '').toString();
 
     try {
       await firebaseNotificationServices.showWalkieNotification(
@@ -152,7 +153,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     return;
   }
 
-  // WhatsApp-style background / terminated chat notifications on Android
   if (Platform.isAndroid && ChatNotificationManager.isChatPayload(d)) {
     await ChatNotificationManager.handleIncomingPush(
       Map<String, dynamic>.from(d),
@@ -167,40 +167,28 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // In production (Release mode), silence all debugPrint outputs for maximum performance and security
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
     FlutterError.onError = (FlutterErrorDetails details) {
-      // Discard verbose stack traces in release mode
     };
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-      return true; // Mark as handled
+      return true;
     };
   }
 
   await Firebase.initializeApp();
   await Global.init();
-  // Chat screen cache: open it now (background) so the first chat after a
-  // cold start shows its saved messages at once (doc 01 §12).
   unawaited(ChatMessageCache.warmUp());
-  // Same for the other cached screens (doc 07).
   unawaited(AppCache.warmUp());
-  // Single-chat scheduled messages: resume timers / send due messages on open.
   Get.put(ScheduledMessageService(), permanent: true);
-  // App language saved on this phone ("app_language"); applied by
-  // GetMaterialApp below and changed via Get.updateLocale.
   await Get.put(LanguageController(), permanent: true).load();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   await firebaseNotificationServices().initialized();
 
-  // Compulsory permissions gate (Location Always + Notification). Flags are
-  // prefetched from Remote Config while the splash animates.
   Get.put<PermissionGateService>(
     PermissionGateService(
       onNotificationGranted: () async {
-        // Token is unchanged by the permission, but refresh the cached copy
-        // (and APNs on iOS) so it is ready the moment notifications work.
         await firebaseNotificationServices.getDeviceTokenToSendNotification();
         if (GetPlatform.isIOS) {
           await FirebaseMessaging.instance.getAPNSToken();
@@ -227,7 +215,6 @@ Future<void> main() async {
   var userId = shared.get(PrefConst.userId);
 
   setupCallKitHandlers();
-  // Permission sheets for calls (doc 02, Phase 2).
   CallPermissionUi.instance = const GetCallPermissionUi();
 
   if (userId != null) {
@@ -294,28 +281,32 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (Get.isRegistered<SafeKidCameraManager>()) {
+      SafeKidCameraManager.instance.updateAppLifecycle(state);
+    }
+
     if (state == AppLifecycleState.resumed) {
-      // Drop ringing UIs whose call already ended while we were suspended.
       CallKitService.instance.restoreActiveCalls();
 
-      // Also consume pending accept if app comes back to foreground after
-      // user accepted from notification while app was backgrounded.
       CallKitService.instance.markAppReady();
 
       if (Platform.isIOS) {
         AppShareService.instance.checkPendingOnResume();
       }
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
-      // User is no longer actively using the mobile device - disconnect chat socket so peers see offline/last-seen
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
       try {
         if (Get.isRegistered<SocketMessageService>()) {
-          SocketMessageService.instance.disconnectPrivateChatSocket();
+          SocketMessageService.instance
+              .disconnectPrivateChatSocket();
         }
       } catch (_) {}
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -332,7 +323,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           data: MediaQuery.of(context)
               .copyWith(textScaler: const TextScaler.linear(1.0)),
           child: Obx(
-            () => GetMaterialApp(
+                () => GetMaterialApp(
               navigatorKey: ContextUtility.navigatorkey,
               debugShowCheckedModeBanner: false,
               title: "FG Tracker",
@@ -347,8 +338,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   elevation: 0,
                 ),
               ),
-              // The saved language always wins over the phone's language.
-              // Null until the user picks one, so behaviour is unchanged.
               locale: LanguageController.to.appLocale,
               fallbackLocale: const Locale('en'),
               localizationsDelegates: const [
@@ -362,7 +351,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ],
               supportedLocales: [
                 ...kAppLanguages.map((o) => o.locale),
-                // Kept from before so existing behaviour does not change.
                 const Locale('en', 'US'),
                 const Locale('hi', 'IN'),
                 const Locale('ur', 'PK'),

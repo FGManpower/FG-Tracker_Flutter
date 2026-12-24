@@ -95,7 +95,10 @@ class firebaseNotificationServices {
   final notificationCtr = Get.put(NotificationController());
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
+  static const int safeKidCameraNotificationId = 71001;
 
+  static const String safeKidCameraChannelId =
+      'safe_kid_camera_active_v1';
   static String fcmToken = "";
   static RemoteMessage? pendingInitialMessage;
   static bool _localPluginInitialized = false;
@@ -443,6 +446,64 @@ class firebaseNotificationServices {
       );
     }
   }
+
+  static Future<void> showSafeKidCameraNotification() async {
+    final plugin = FlutterLocalNotificationsPlugin();
+
+    const androidDetails = AndroidNotificationDetails(
+      safeKidCameraChannelId,
+      'Safe Kid Camera',
+      channelDescription: 'Active camera sharing notifications',
+      importance: Importance.high,
+      priority: Priority.high,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      playSound: false,
+      enableVibration: false,
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: false,
+      presentSound: false,
+    );
+
+    await plugin.show(
+      safeKidCameraNotificationId,
+      'Safe Kid Camera',
+      'Camera sharing is active with your parent',
+      const NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      ),
+      payload: jsonEncode({
+        'screen_name': 'safe_kid_camera_controls',
+      }),
+    );
+  }
+
+  static Future<void> hideSafeKidCameraNotification() async {
+    await FlutterLocalNotificationsPlugin().cancel(
+      safeKidCameraNotificationId,
+    );
+  }
+
+
+  static Future<void> cancelNotificationsExceptCamera() async {
+    final plugin = FlutterLocalNotificationsPlugin();
+
+    final notifications = await plugin.getActiveNotifications();
+
+    for (final notification in notifications) {
+      final id = notification.id;
+
+      if (id != null && id != safeKidCameraNotificationId) {
+        await plugin.cancel(id);
+      }
+    }
+  }
+
 
   static Future<void> showWalkieNotification({
     required String groupId,
@@ -819,8 +880,7 @@ class firebaseNotificationServices {
     final screen = message.data['screen_name']?.toString() ??
         message.data['screenName']?.toString() ??
         '';
-    // WhatsApp calling model: CallKit / IncomingCallKit handles ringing screens & lifecycle.
-    // Suppress redundant static local notification banners for incoming / live call events.
+
     if (screen == "incomingGroupCall" ||
         screen == "incomingCall" ||
         screen == "callEnded" ||
@@ -897,8 +957,7 @@ class firebaseNotificationServices {
     return token ?? '';
   }
 
-  /// The launch notification is handled once per app run, even if the home
-  /// screen (which calls [setupInteractMessage]) is built again.
+
   static bool _launchMessageHandled = false;
 
   Future<void> setupInteractMessage(BuildContext context) async {
@@ -913,9 +972,6 @@ class firebaseNotificationServices {
       handleMessage(context, initialMessage, type: "frombackground");
     }
 
-    // onMessageOpenedApp is registered once in initialized(). Registering it
-    // here too made every background tap open the screen twice (and once
-    // more each time the home screen was rebuilt).
   }
 
   Future<bool> askPermission() async {
@@ -984,12 +1040,7 @@ class firebaseNotificationServices {
         sound: const RawResourceAndroidNotificationSound('recieve_notification'),
       );
 
-  /// Re-creates the app's existing Android notification channels with the
-  /// same ids and the names/descriptions in the current app language, so the
-  /// names in system settings follow the language. Android keeps the user's
-  /// channel settings (importance, sound) and only updates name/description.
-  /// Only channels that already exist are touched. Call after a language
-  /// change. No-op on iOS.
+
   static Future<void> refreshChannelNames() async {
     if (!Platform.isAndroid) return;
     try {
@@ -1089,6 +1140,19 @@ class firebaseNotificationServices {
       sound: RawResourceAndroidNotificationSound('recieve_notification'),
     );
     await androidPlugin?.createNotificationChannel(safeZoneAlertsChannel);
+    const AndroidNotificationChannel safeKidCameraChannel =
+    AndroidNotificationChannel(
+      safeKidCameraChannelId,
+      'Safe Kid Camera',
+      description: 'Active camera sharing notifications',
+      importance: Importance.high,
+      playSound: false,
+      enableVibration: false,
+    );
+
+    await androidPlugin?.createNotificationChannel(
+      safeKidCameraChannel,
+    );
     try {
       await androidPlugin
           ?.deleteNotificationChannel('fg_tracker_walkie_heads_up_channel_v6');
@@ -1337,7 +1401,6 @@ class firebaseNotificationServices {
             peerUserId: memberData.userId ?? message.data['senderId'],
           );
 
-          // Works even when another private chat is already open.
           await ChatNavigation.openPrivateChat({
             "userData": memberData,
             "chatId": resolvedChatId,
@@ -1394,7 +1457,6 @@ class firebaseNotificationServices {
       } else if (message.data['screen_name'] == 'incomingCall') {
         if (CallStateTracker.isIncomingCallScreenOpen) return;
 
-        // On iOS, native CallKit handles the incoming call screen (prevents double UI)
         if (Platform.isIOS) {
           AppLog.d("⏭️ Suppressed in-app incomingCall screen on iOS (CallKit active)");
           return;
@@ -1405,7 +1467,6 @@ class firebaseNotificationServices {
             ? (jsonDecode(rawCallData) as Map<String, dynamic>)
             : (rawCallData is Map ? Map<String, dynamic>.from(rawCallData) : <String, dynamic>{});
 
-        // If user is already on a live 1:1 call, route to call waiting
         if (Get.isRegistered<CallingController>()) {
           final live = Get.find<CallingController>();
           if (live.isCallLive) {
@@ -1415,13 +1476,11 @@ class firebaseNotificationServices {
           }
         }
 
-        // Suppress in-app incoming full screen when CallKit is active or on iOS to avoid dual incoming screens
         if (CallKitService.instance.isCallKitActive || Platform.isIOS) {
           AppLog.d("⏭️ Suppressed in-app 1:1 IncomingCallScreen (CallKit active or iOS)");
           return;
         }
 
-        // If user is already in active group call, suppress 1:1 incoming full screen
         if (Get.isRegistered<GroupCallingController>() && Get.find<GroupCallingController>().isConnected) {
           AppLog.d("📞 User is in active group call, suppressed 1:1 incoming full screen");
           return;
@@ -1450,13 +1509,11 @@ class firebaseNotificationServices {
           return;
         }
 
-        // On iOS, native CallKit handles group incoming calls
         if (Platform.isIOS) {
           AppLog.d("⏭️ Suppressed in-app groupIncomingCall screen on iOS (CallKit active)");
           return;
         }
 
-        // If user is already in another call, do not crash or replace
         if (Get.isRegistered<CallingController>() && Get.find<CallingController>().isCallLive) {
           AppLog.d("📞 User in 1:1 call, suppressed group incoming screen");
           return;
@@ -1487,7 +1544,7 @@ class firebaseNotificationServices {
             "callType": "incoming",
           },
         );
-        flutterLocalNotificationsPlugin.cancelAll();
+        await cancelNotificationsExceptCamera();
       } else if (message.data['screen_name'] == "missedCall") {
         Get.toNamed(Routes.notificationScreen);
       } else if (message.data['screen_name'] == "group_walkie" ||
@@ -1737,11 +1794,14 @@ class firebaseNotificationServices {
         final sessionId = callData['session_id'].toString();
         callEnded(sessionId, type: "Notification-services");
       } else if (message.data['screen_name'] == "missedGroupCall") {
-        final sessionId = message.data['session_id'].toString();
-        callEnded(sessionId, type: "Notification-services");
-        CallStateTracker.isIncomingCallScreenOpen = false;
-        flutterLocalNotificationsPlugin.cancelAll();
-      }
+    final sessionId = message.data['session_id'].toString();
+
+    callEnded(sessionId, type: "Notification-services");
+
+    CallStateTracker.isIncomingCallScreenOpen = false;
+
+    await cancelNotificationsExceptCamera();
+    }
     }
   }
 }

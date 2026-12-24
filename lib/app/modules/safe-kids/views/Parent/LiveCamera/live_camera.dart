@@ -339,9 +339,6 @@ class _KsLiveCameraTabState
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// REMOTE VIDEO FRAME
-// ═══════════════════════════════════════════════════════════════
 
 class _RemoteVideoFrame extends StatelessWidget {
   final SafeKidCameraController cameraController;
@@ -416,7 +413,7 @@ class _RemoteVideoFrame extends StatelessWidget {
                 ),
                 SizedBox(height: 14),
                 Text(
-                  'Waiting for child approval',
+                  'Connecting to camera',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -425,7 +422,7 @@ class _RemoteVideoFrame extends StatelessWidget {
                 ),
                 SizedBox(height: 5),
                 Text(
-                  'The child must accept the camera request',
+                  'Starting the camera on your child\'s device',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white54,
@@ -588,10 +585,6 @@ class _RemoteVideoFrame extends StatelessWidget {
     });
   }
 }
-
-// ═══════════════════════════════════════════════════════════════
-// FULLSCREEN REMOTE CAMERA
-// ═══════════════════════════════════════════════════════════════
 
 class _CameraFullscreenPage extends StatelessWidget {
   final SafeKidCameraController cameraController;
@@ -1009,10 +1002,6 @@ class _CameraFullscreenPage extends StatelessWidget {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// FULLSCREEN BUTTON
-// ═══════════════════════════════════════════════════════════════
-
 class _FullscreenIconButton
     extends StatelessWidget {
   final IconData icon;
@@ -1045,9 +1034,6 @@ class _FullscreenIconButton
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// FULLSCREEN STATUS ITEM
-// ═══════════════════════════════════════════════════════════════
 
 class _FullscreenStatusItem
     extends StatelessWidget {
@@ -1108,9 +1094,6 @@ class _FullscreenStatusItem
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// IDLE FRAME
-// ═══════════════════════════════════════════════════════════════
 
 class _IdleVideoFrame
     extends StatelessWidget {

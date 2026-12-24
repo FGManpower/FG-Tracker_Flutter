@@ -62,6 +62,8 @@ import '../modules/OtpCharges/Views/otp_charges_view.dart';
 import '../modules/PackagePricing/Binding/package_pricing_binding.dart';
 import '../modules/PackagePricing/Views/package_list_view.dart';
 import '../modules/safe-kids/Bindings/parent_dashboard_binding.dart';
+import '../modules/safe-kids/Bindings/safe_kids_child_dashboard_binding.dart';
+import '../modules/safe-kids/views/Child/childDashboard.dart';
 import '../modules/safe-kids/views/Parent/SafeKidBindingScreen.dart';
 import '../modules/safe-kids/views/Parent/parent_dashboard.dart';
 import '../modules/sos/SosBinding.dart';
@@ -408,6 +410,14 @@ class AppPages {
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 400),
 
+    ),
+
+    GetPage(
+      name: Routes.safeKidsChildDashboard,
+      page: () => SafeKidsChildDashboard(),
+      binding: SafeKidsChildDashboardBinding(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 400),
     ),
 
     // GetPage(

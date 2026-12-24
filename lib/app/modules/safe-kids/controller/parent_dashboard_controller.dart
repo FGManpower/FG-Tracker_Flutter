@@ -45,7 +45,16 @@ class ParentDashboardController extends GetxController {
 
   void selectChild(int index) {
     if (index < 0 || index >= children.length) return;
+
     selectedChildIndex.value = index;
+
+    debugPrint(
+      '[SAFE KID] Selected child: ${selectedChild?.name}',
+    );
+
+    debugPrint(
+      '[SAFE KID] Selected childId: ${selectedChild?.userId}',
+    );
   }
 
   void changeMonitoringTab(int index) {

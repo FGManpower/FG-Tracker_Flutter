@@ -333,9 +333,11 @@ class SafeKidsChildDashboard extends StatelessWidget {
                 () => _buildMonitoringRow(
               icon: Icons.camera_alt_outlined,
               title: 'Automatic Camera',
-              subtitle: controller.cameraActive.value
-                  ? 'Camera sharing is active'
-                  : 'Parent camera view allowed',
+                  subtitle: controller.cameraActive.value
+                      ? 'Camera sharing is active'
+                      : controller.automaticCamera.value
+                      ? 'Parent camera requests enabled'
+                      : 'Camera sharing disabled',
               value: controller.automaticCamera.value,
               onChanged: controller.toggleAutomaticCamera,
             ),

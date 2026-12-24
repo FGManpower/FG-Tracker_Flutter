@@ -1,4 +1,4 @@
-
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:fgtracker/app/Core/constant/urls.dart';
@@ -13,6 +13,21 @@ typedef ChildPeerStateCallback = void Function(
     );
 
 class SafeKidChildWebRtcService {
+  static final Map<String, dynamic> iceConfiguration = {
+    'sdpSemantics': 'unified-plan',
+    'iceServers': [
+      {
+        'urls': ['stun:stun.l.google.com:19302'],
+      },
+      {
+        'urls': Urls.rtcUrl,
+        'username': Urls.rtcUserName,
+        'credential': Urls.rtcCredential,
+      },
+    ],
+    'iceTransportPolicy': 'all',
+  };
+
   RTCPeerConnection? peerConnection;
   MediaStream? localStream;
 
@@ -24,97 +39,72 @@ class SafeKidChildWebRtcService {
   bool _hasLocalOffer = false;
   bool _isSettingRemoteAnswer = false;
   bool _rendererInitialized = false;
+
   int _pcGeneration = 0;
 
-  RTCPeerConnectionState? connectionState;
-  bool get isConnected =>
-      connectionState == RTCPeerConnectionState.RTCPeerConnectionStateConnected;
+  Future<void> _operationQueue = Future<void>.value();
 
-  Future<void> initialize() async {
+  RTCPeerConnectionState? connectionState;
+
+  bool get isConnected =>
+      connectionState ==
+          RTCPeerConnectionState.RTCPeerConnectionStateConnected;
+
+  Future<T> _enqueue<T>(Future<T> Function() operation) {
+    final result = _operationQueue.then((_) => operation());
+
+    _operationQueue = result.then<void>(
+          (_) {},
+      onError: (Object error, StackTrace stack) {
+        log('[WEBRTC] Operation failed: $error');
+      },
+    );
+
+    return result;
+  }
+
+  Future<void> initialize() => _enqueue(_initializeInternal);
+
+  Future<void> _initializeInternal() async {
     if (_rendererInitialized) return;
+
     await localRenderer.initialize();
     _rendererInitialized = true;
   }
 
-  Future<bool> startCamera({
-    required bool frontCamera,
-    required ChildIceCandidateCallback onIceCandidate,
-    required ChildPeerStateCallback onPeerState,
-  }) async {
-    await initialize();
-    await stopCamera();
+  Future<void> switchCamera() {
     final generation = _pcGeneration;
 
-    final facingMode = frontCamera ? "user" : "environment";
+    return _enqueue(() async {
+      final stream = localStream;
 
-    final stream = await navigator.mediaDevices.getUserMedia({
-      "audio": false,
-      "video": {
-        "facingMode": facingMode,
-        "width": {"ideal": 1280},
-        "height": {"ideal": 720},
-        "frameRate": {"ideal": 30},
-      },
+      if (generation != _pcGeneration ||
+          stream == null ||
+          peerConnection == null) {
+        throw StateError('Camera session is not active');
+      }
+
+      final tracks = stream.getVideoTracks();
+
+      if (tracks.isEmpty || !tracks.first.enabled) {
+        throw StateError('Camera video track is unavailable');
+      }
+
+      await Helper.switchCamera(tracks.first);
+
+      if (generation != _pcGeneration || localStream != stream) {
+        throw StateError('Camera session has ended');
+      }
     });
+  }
 
-    if (generation != _pcGeneration) {
-      await _disposeStream(stream);
-      return false;
+  Future<void> setCameraEnabled(bool enabled) async {
+    if (!enabled) {
+      await stopCamera();
+      return;
     }
 
-    localStream = stream;
-    localRenderer.srcObject = localStream;
-
-    final pc = await createPeerConnection({
-      "sdpSemantics": "unified-plan",
-      'iceServers': [
-        {
-          'urls': ['stun:stun.l.google.com:19302'],
-        },
-        {
-          'urls': Urls.rtcUrl,
-          'username': Urls.rtcUserName,
-          'credential': Urls.rtcCredential,
-        },
-      ],
-      'iceTransportPolicy': 'all',
-    });
-
-    if (generation != _pcGeneration) {
-      await pc.close();
-      await _cleanupLocalStream();
-      return false;
-    }
-
-    peerConnection = pc;
-
-    for (final track in localStream!.getTracks()) {
-      await peerConnection!.addTrack(track, localStream!);
-    }
-
-    peerConnection!.onIceCandidate = (RTCIceCandidate candidate) {
-      if (generation != _pcGeneration) return;
-      onIceCandidate(candidate);
-    };
-
-    peerConnection!.onConnectionState = (RTCPeerConnectionState state) {
-      if (generation != _pcGeneration) return;
-      connectionState = state;
-      onPeerState(state);
-    };
-
-    peerConnection!.onSignalingState = (RTCSignalingState state) {
-      if (generation != _pcGeneration) return;
-      log("[WEBRTC] signalingState: $state");
-    };
-
-    remoteDescriptionSet = false;
-    _hasLocalOffer = false;
-    _isSettingRemoteAnswer = false;
-    connectionState = RTCPeerConnectionState.RTCPeerConnectionStateNew;
-    pendingCandidates.clear();
-
-    return true;
+    throw StateError('A new consented camera session is required');
   }
 
   Future<Map<String, dynamic>> createOffer() async {
@@ -122,29 +112,29 @@ class SafeKidChildWebRtcService {
     final generation = _pcGeneration;
 
     if (pc == null) {
-      throw Exception("Child peer connection is not initialized");
+      throw StateError('Child peer connection is not initialized');
     }
 
     final offer = await pc.createOffer({
-      "offerToReceiveAudio": false,
-      "offerToReceiveVideo": false,
+      'offerToReceiveAudio': false,
+      'offerToReceiveVideo': false,
     });
 
     if (generation != _pcGeneration || peerConnection != pc) {
-      throw Exception("Peer connection was reset during createOffer");
-    }
-
-    await pc.setLocalDescription(offer);
-
-    if (generation != _pcGeneration || peerConnection != pc) {
-      throw Exception("Peer connection was reset during setLocalDescription");
+      throw StateError('Peer connection reset during createOffer');
     }
 
     remoteDescriptionSet = false;
     _isSettingRemoteAnswer = false;
     _hasLocalOffer = true;
 
-    return offer.toMap();
+    await pc.setLocalDescription(offer);
+
+    if (generation != _pcGeneration || peerConnection != pc) {
+      throw StateError('Peer connection reset during setLocalDescription');
+    }
+
+    return Map<String, dynamic>.from(offer.toMap() as Map);
   }
 
   Future<bool> setRemoteAnswer({
@@ -154,22 +144,14 @@ class SafeKidChildWebRtcService {
     final pc = peerConnection;
     final generation = _pcGeneration;
 
-    if (pc == null) {
-      log("[WEBRTC] Ignoring answer: peerConnection is null");
-      return false;
-    }
+    if (pc == null) return false;
 
-    // Prevent duplicate, stale, or concurrent setRemoteDescription calls
     if (!_hasLocalOffer || remoteDescriptionSet || _isSettingRemoteAnswer) {
-      log(
-        "[WEBRTC] Ignoring answer: hasLocalOffer=$_hasLocalOffer, "
-            "remoteDescriptionSet=$remoteDescriptionSet, "
-            "inFlight=$_isSettingRemoteAnswer",
-      );
       return false;
     }
 
     _isSettingRemoteAnswer = true;
+
     try {
       await pc.setRemoteDescription(RTCSessionDescription(sdp, type));
 
@@ -181,9 +163,10 @@ class SafeKidChildWebRtcService {
       _hasLocalOffer = false;
 
       await _flushPendingCandidates();
-      return true;
-    } catch (e) {
-      log("[WEBRTC] Failed to set remote answer: $e");
+
+      return generation == _pcGeneration && peerConnection == pc;
+    } catch (error) {
+      log('[WEBRTC] Remote answer failed: $error');
       return false;
     } finally {
       if (generation == _pcGeneration) {
@@ -193,77 +176,181 @@ class SafeKidChildWebRtcService {
   }
 
   Future<void> addIceCandidate(RTCIceCandidate candidate) async {
-    if (peerConnection == null || !remoteDescriptionSet) {
+    final pc = peerConnection;
+
+    if (pc == null) return;
+
+    if (!remoteDescriptionSet) {
       pendingCandidates.add(candidate);
       return;
     }
 
-    await peerConnection!.addCandidate(candidate);
+    await pc.addCandidate(candidate);
   }
 
   Future<void> _flushPendingCandidates() async {
     final pc = peerConnection;
+    final generation = _pcGeneration;
+
     if (pc == null) return;
 
     final candidates = List<RTCIceCandidate>.from(pendingCandidates);
     pendingCandidates.clear();
 
     for (final candidate in candidates) {
+      if (generation != _pcGeneration || peerConnection != pc) return;
       await pc.addCandidate(candidate);
     }
   }
 
-  Future<void> switchCamera() async {
-    final tracks = localStream?.getVideoTracks() ?? [];
-    if (tracks.isEmpty) return;
-    await Helper.switchCamera(tracks.first);
-  }
+  // Call only after the child has explicitly consented.
+  Future<bool> startCamera({
+    required bool frontCamera,
+    required ChildIceCandidateCallback onIceCandidate,
+    required ChildPeerStateCallback onPeerState,
+  }) {
+    final generation = _pcGeneration;
+    bool stale() => generation != _pcGeneration;
 
-  Future<void> setCameraEnabled(bool enabled) async {
-    final tracks = localStream?.getVideoTracks() ?? [];
-    for (final track in tracks) {
-      track.enabled = enabled;
-    }
+    return _enqueue(() async {
+      if (stale()) return false;
+
+      try {
+        await _initializeInternal();
+        await _stopCameraInternal();
+        if (stale()) return false;
+
+        final stream = await navigator.mediaDevices.getUserMedia({
+          'audio': false,
+          'video': {
+            'facingMode': frontCamera ? 'user' : 'environment',
+            'width': {'ideal': 640},
+            'height': {'ideal': 480},
+            'frameRate': {'ideal': 24},
+          },
+        });
+
+        if (stale()) {
+          await _disposeStream(stream);
+          return false;
+        }
+
+        localStream = stream;
+        localRenderer.srcObject = stream;
+
+        final pc = await createPeerConnection(iceConfiguration);
+
+        if (stale()) {
+          await pc.close();
+          await _stopCameraInternal();
+          return false;
+        }
+
+        peerConnection = pc;
+
+        pc.onIceCandidate = (candidate) {
+          if (!stale() && candidate.candidate != null) {
+            onIceCandidate(candidate);
+          }
+        };
+
+        pc.onConnectionState = (state) {
+          if (stale()) return;
+          connectionState = state;
+          onPeerState(state);
+        };
+
+        for (final track in stream.getVideoTracks()) {
+          await pc.addTrack(track, stream);
+        }
+
+        if (stale()) {
+          await _stopCameraInternal();
+          return false;
+        }
+
+        return true;
+      } catch (error) {
+        log('[WEBRTC] Camera start failed: $error');
+        await _stopCameraInternal();
+        return false;
+      }
+    });
   }
 
   Future<void> _disposeStream(MediaStream stream) async {
     for (final track in stream.getTracks()) {
-      await track.stop();
+      try {
+        track.enabled = false;
+        await track.stop();
+      } catch (error) {
+        log('[WEBRTC] Track stop failed: $error');
+      }
     }
+
     await stream.dispose();
   }
 
   Future<void> _cleanupLocalStream() async {
-    if (localStream != null) {
-      final stream = localStream!;
-      localStream = null;
+    final stream = localStream;
+    localStream = null;
+
+    if (_rendererInitialized) {
+      localRenderer.srcObject = null;
+    }
+
+    if (stream != null) {
       await _disposeStream(stream);
     }
-    localRenderer.srcObject = null;
   }
 
-  Future<void> stopCamera() async {
+  void _invalidate() {
     _pcGeneration++;
-    await _cleanupLocalStream();
 
-    if (peerConnection != null) {
-      final pc = peerConnection!;
-      peerConnection = null;
-      await pc.close();
+    for (final track in localStream?.getVideoTracks() ?? []) {
+      track.enabled = false;
     }
+  }
+
+  Future<void> stopCamera() {
+    _invalidate();
+    return _enqueue(_stopCameraInternal);
+  }
+
+  Future<void> _stopCameraInternal() async {
+    final pc = peerConnection;
+    peerConnection = null;
 
     remoteDescriptionSet = false;
     _hasLocalOffer = false;
     _isSettingRemoteAnswer = false;
     connectionState = null;
     pendingCandidates.clear();
+
+    try {
+      await _cleanupLocalStream();
+    } finally {
+      if (pc != null) {
+        await pc.close();
+        await pc.dispose();
+      }
+    }
+
+    log('[WEBRTC] Camera resources released');
   }
 
-  Future<void> dispose() async {
-    await stopCamera();
-    if (_rendererInitialized) {
-      await localRenderer.dispose();
-      _rendererInitialized = false;
-    }
+  Future<void> dispose() {
+    _invalidate();
+
+    return _enqueue(() async {
+      await _stopCameraInternal();
+
+      if (_rendererInitialized) {
+        await localRenderer.dispose();
+        _rendererInitialized = false;
+      }
+
+      log('[WEBRTC] Service disposed');
+    });
   }
 }

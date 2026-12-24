@@ -23,13 +23,13 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../Data/Services/safe_kid_camera_manager.dart';
 import 'global.dart';
 
 class LogoutUser {
   static bool _isLoggingOut = false;
   static DateTime? _lastLoginTime;
 
-  /// Call this immediately after a successful login/OTP verification
   static void recordLoginSuccess() {
     _lastLoginTime = DateTime.now();
     log('[LogoutUser] Login recorded at: $_lastLoginTime');
@@ -43,14 +43,12 @@ class LogoutUser {
   Future<void> handleForceLogout({String? message}) async {
     if (_isLoggingOut) return;
 
-    // 1. Guard: Check if the user is currently logged in
     final token = Global.storageServices.getaccesstoken();
     if (token == null || token.trim().isEmpty) {
       log('[LogoutUser] Ignored handleForceLogout: No active session/token.');
       return;
     }
 
-    // 2. Guard: Never force logout if the app is currently in the auth/login flow
     final currentRoute = Get.currentRoute;
     final authRoutes = [
       Routes.Login,
@@ -64,7 +62,6 @@ class LogoutUser {
       return;
     }
 
-    // 3. Guard: Grace period for a newly logged-in device (15 seconds)
     if (_lastLoginTime != null) {
       final elapsed = DateTime.now().difference(_lastLoginTime!);
       if (elapsed < const Duration(seconds: 15)) {
@@ -99,9 +96,11 @@ class LogoutUser {
   }
 
   Future<void> clearSessionAndSockets() async {
-    // 1. Destroy all SharedPreferences & local storage data
     try {
       log('[LogoutUser] Destroying all stored user preferences and local data...');
+      if (Get.isRegistered<SafeKidCameraManager>()) {
+        await SafeKidCameraManager.instance.shutdown();
+      }
       await Global.storageServices.clearAllUserData();
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
@@ -121,21 +120,18 @@ class LogoutUser {
     } catch (e) {
       log('[LogoutUser] Error clearing storage: $e');
     }
-    await ChatMessageCache.clearAll(); // chat screen cache: Hive boxes + AES key (never throws)
+    await ChatMessageCache.clearAll();
 
-    // 2. Reset Http authorization headers
     try {
       HttpUtil().api.sendRequest.options.headers.remove("authorization");
     } catch (_) {}
 
-    // 3. Stop running foreground services
     try {
       if (await FlutterForegroundTask.isRunningService) {
         await FlutterForegroundTask.stopService();
       }
     } catch (_) {}
 
-    // 4. Disconnect and dispose all sockets
     try {
       await GroupWalkieService.instance.dispose();
     } catch (_) {}
@@ -172,13 +168,11 @@ class LogoutUser {
       }
     } catch (_) {}
 
-    // 5. Dismiss all calls & reset call session
     try {
       await CallKitService.dismissAll();
       CallSessionState.reset();
     } catch (_) {}
 
-    // 6. Cancel all notifications (local & awesome)
     try {
       final plugin = FlutterLocalNotificationsPlugin();
       await plugin.cancelAll();
@@ -188,7 +182,6 @@ class LogoutUser {
       await AwesomeNotifications().cancelAll();
     } catch (_) {}
 
-    // 7. Reset in-memory services to clean slate
     try {
       if (Get.isRegistered<GroupCountService>()) {
         GroupCountService.instance.groupCount.value = const GroupCountDetail();
@@ -201,7 +194,6 @@ class LogoutUser {
       }
     } catch (_) {}
 
-    // 8. Delete user-specific GetX controllers to prevent stale data leaking
     try {
       Get.deleteAll(force: false);
     } catch (e) {
