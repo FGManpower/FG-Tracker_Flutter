@@ -6,7 +6,6 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
@@ -51,17 +50,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       _zones.where((z) => !z.isCombo).toList();
   List<SafeRouteModel> get _standaloneRoutes =>
       _routes.where((r) => !r.isCombo).toList();
-  List<SafeZoneModel> get _comboZones =>
-      _zones.where((z) => z.isCombo).toList();
-  List<SafeRouteModel> get _comboRoutes =>
-      _routes.where((r) => r.isCombo).toList();
 
   @override
   void initState() {
     super.initState();
-    _activeTabIndex = widget.initialTabIndex.clamp(0, 3);
+    _activeTabIndex = widget.initialTabIndex.clamp(0, 2);
     _tabController = TabController(
-      length: 4,
+      length: 3,
       vsync: this,
       initialIndex: _activeTabIndex,
     );
@@ -428,18 +423,14 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   }
 
   Future<void> _openZoneEditWizard(SafeZoneModel z) async {
-    final updated = await Get.to(
-      () => z.isCombo ? SafeComboView(editingZone: z) : SafeZoneView(editingZone: z),
-    );
+    final updated = await Get.to(() => SafeZoneView(editingZone: z));
     if (updated == true && mounted) {
       await _loadAll();
     }
   }
 
   Future<void> _openRouteEditWizard(SafeRouteModel r) async {
-    final updated = await Get.to(
-      () => r.isCombo ? SafeComboView(editingRoute: r) : SafeRouteView(editingRoute: r),
-    );
+    final updated = await Get.to(() => SafeRouteView(editingRoute: r));
     if (updated == true && mounted) {
       await _loadAll();
     }
@@ -452,11 +443,6 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   Future<void> _openCreateRoute() async {
     await Get.to(() => const SafeRouteView());
-    if (mounted) await _loadAll();
-  }
-
-  Future<void> _openCreateCombo() async {
-    await Get.to(() => const SafeComboView());
     if (mounted) await _loadAll();
   }
 
@@ -517,7 +503,6 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           children: [
                             _buildZonesList(),
                             _buildRoutesList(),
-                            _buildComboList(),
                             _buildAlertsList(),
                           ],
                         ),
@@ -548,15 +533,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         bgColor: SafetyA4Colors.routeSoft,
         onTap: _openCreateRoute,
       );
-    } else if (_activeTabIndex == 2) {
-      trailingAction = _headerActionPill(
-        icon: Icons.add_rounded,
-        label: 'Combo',
-        color: const Color(0xFF7C3AED),
-        bgColor: const Color(0xFFF3E8FF),
-        onTap: _openCreateCombo,
-      );
-    } else if (_activeTabIndex == 3 && unreadCount > 0) {
+    } else if (_activeTabIndex == 2 && unreadCount > 0) {
       trailingAction = _headerActionPill(
         icon: Icons.done_all_rounded,
         label: 'Read all',
@@ -729,8 +706,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.shield_outlined, size: 13.sp),
-                  SizedBox(width: 3.w),
+                  Icon(Icons.shield_outlined, size: 14.sp),
+                  SizedBox(width: 4.w),
                   Flexible(
                     child: Text(
                       context.l10n.safeZone_tabZonesCount(
@@ -748,8 +725,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.alt_route_rounded, size: 13.sp),
-                  SizedBox(width: 3.w),
+                  Icon(Icons.alt_route_rounded, size: 14.sp),
+                  SizedBox(width: 4.w),
                   Flexible(
                     child: Text(
                       context.l10n.safety_tabRoutesCount(
@@ -767,25 +744,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.layers_rounded, size: 13.sp),
-                  SizedBox(width: 3.w),
-                  Flexible(
-                    child: Text(
-                      'Combo (${_comboZones.length + _comboRoutes.length})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Tab(
-              height: 36,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.notifications_none_rounded, size: 13.sp),
-                  SizedBox(width: 3.w),
+                  Icon(Icons.notifications_none_rounded, size: 14.sp),
+                  SizedBox(width: 4.w),
                   Flexible(
                     child: Text(
                       context.l10n.safety_tabAlertsCount(unreadCount),
@@ -793,7 +753,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (unreadCount > 0 && _activeTabIndex != 3) ...[
+                  if (unreadCount > 0 && _activeTabIndex != 2) ...[
                     SizedBox(width: 4.w),
                     Container(
                       width: 6.w,
@@ -1705,85 +1665,6 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildComboList() {
-    final zones = _comboZones;
-    final routes = _comboRoutes;
-    final createdCount = zones.where((z) => z.isCreatedByMe).length +
-        routes.where((r) => r.isCreatedByMe).length;
-    final assignedCount = zones.where((z) => !z.isCreatedByMe).length +
-        routes.where((r) => !r.isCreatedByMe).length;
-    final pendingCount =
-        zones.where((z) => !z.isCreatedByMe && z.isConsentPending).length +
-            routes.where((r) => !r.isCreatedByMe && r.isConsentPending).length;
-
-    final q = _searchQuery.toLowerCase();
-    final filteredZones = zones.where((z) {
-      if (_roleFilter != 'all' && z.ownershipRole != _roleFilter) return false;
-      if (q.isEmpty) return true;
-      final addr = (_zoneAddresses[z.id] ?? '').toLowerCase();
-      return z.name.toLowerCase().contains(q) ||
-          (z.targetName ?? '').toLowerCase().contains(q) ||
-          (z.adminName ?? '').toLowerCase().contains(q) ||
-          addr.contains(q);
-    }).toList();
-    final filteredRoutes = routes.where((r) {
-      if (_roleFilter != 'all' && r.ownershipRole != _roleFilter) return false;
-      if (q.isEmpty) return true;
-      return r.name.toLowerCase().contains(q) ||
-          (r.targetName ?? '').toLowerCase().contains(q) ||
-          (r.adminName ?? '').toLowerCase().contains(q) ||
-          (r.originName ?? '').toLowerCase().contains(q) ||
-          (r.destinationName ?? '').toLowerCase().contains(q);
-    }).toList();
-    final totalCount = filteredZones.length + filteredRoutes.length;
-
-    return Column(
-      children: [
-        _buildSearchBar(hint: 'Search combo zones & routes...'),
-        _buildRoleFilterBar(
-          allCount: zones.length + routes.length,
-          createdCount: createdCount,
-          assignedCount: assignedCount,
-          pendingCount: pendingCount,
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            color: SafetyA4Colors.primary,
-            onRefresh: () => _loadAll(showSkeleton: false),
-            child: totalCount == 0
-                ? _emptyState(
-                    icon: Icons.layers_rounded,
-                    title: _searchQuery.isNotEmpty
-                        ? 'No matching combo items'
-                        : 'No Combo schedules yet',
-                    message: _searchQuery.isNotEmpty
-                        ? 'Try clearing your search or switching the filter.'
-                        : 'Create a Combo Zone + Route schedule to manage them here.',
-                    actionLabel: _searchQuery.isEmpty ? 'Create Combo' : null,
-                    onAction: _searchQuery.isEmpty ? _openCreateCombo : null,
-                  )
-                : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 20.h),
-                    itemCount: totalCount,
-                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                    itemBuilder: (_, i) {
-                      if (i < filteredZones.length) {
-                        return _buildZoneCard(filteredZones[i]);
-                      }
-                      return _buildRouteCard(
-                        filteredRoutes[i - filteredZones.length],
-                      );
-                    },
-                  ),
-          ),
-        ),
-      ],
     );
   }
 

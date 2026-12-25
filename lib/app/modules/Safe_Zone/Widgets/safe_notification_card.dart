@@ -129,9 +129,7 @@ class SafeNotificationOverlay {
         typeStr.contains('subscription') ||
         typeStr.contains('expiring')) {
       Get.to(() => SafePlansScreen(
-            initialFeatureType: cat == 'combo'
-                ? 'combo'
-                : (isRoute ? 'safe_route' : 'safe_zone'),
+            initialFeatureType: isRoute ? 'safe_route' : 'safe_zone',
           ));
       return;
     }
@@ -179,7 +177,7 @@ class SafeNotificationOverlay {
     }
 
     if (typeStr.contains('alert')) {
-      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 3));
+      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
       return;
     }
 

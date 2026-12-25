@@ -54,7 +54,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   @override
   void initState() {
     super.initState();
-    _featureType = widget.initialFeatureType;
+    _featureType = widget.initialFeatureType == 'combo'
+        ? 'safe_zone'
+        : widget.initialFeatureType;
     _loadPlans();
   }
 
@@ -382,7 +384,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
               ],
             ),
           ),
-          // 3 Tabs: Safe Zone | Safe Route | Combo
+          // 2 Tabs: Safe Zone | Safe Route
           Row(
             children: [
               _headerTab(
@@ -401,16 +403,6 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                 onTap: () {
                   if (_featureType != 'safe_route') {
                     setState(() => _featureType = 'safe_route');
-                    _loadPlans();
-                  }
-                },
-              ),
-              _headerTab(
-                label: 'Combo',
-                selected: _featureType == 'combo',
-                onTap: () {
-                  if (_featureType != 'combo') {
-                    setState(() => _featureType = 'combo');
                     _loadPlans();
                   }
                 },

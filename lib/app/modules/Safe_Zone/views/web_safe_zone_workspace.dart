@@ -133,8 +133,7 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace>
   Future<void> _openCreateZoneDialog() async {
     final nameCtrl = TextEditingController();
     final radiusCtrl = TextEditingController(text: '250');
-    final hasCombo = _subscriptions.any((s) => s['featureType'] == 'combo');
-    bool useCombo = hasCombo;
+    const bool useCombo = false;
     final center = _pickedCenter ?? const LatLng(20.5937, 78.9629);
 
     final created = await showDialog<bool>(
@@ -168,15 +167,6 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace>
                     border: OutlineInputBorder(),
                   ),
                 ),
-                if (hasCombo) ...[
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Use Combo Plan', style: TextStyle(fontSize: 13)),
-                    value: useCombo,
-                    onChanged: (v) => setDlgState(() => useCombo = v ?? false),
-                  ),
-                ],
               ],
             ),
           ),
@@ -455,33 +445,32 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace>
   }
 
   Widget _buildSubscriptionsList() {
-    if (_subscriptions.isEmpty) {
-      return const Center(child: Text('No active Safe Zone / Route / Combo plans'));
+    final visibleSubs = _subscriptions
+        .where((s) => (s['featureType'] ?? '').toString() != 'combo')
+        .toList();
+    if (visibleSubs.isEmpty) {
+      return const Center(child: Text('No active Safe Zone / Route plans'));
     }
     return ListView.separated(
       padding: const EdgeInsets.all(12),
-      itemCount: _subscriptions.length,
+      itemCount: visibleSubs.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
-        final s = _subscriptions[i];
+        final s = visibleSubs[i];
         final featureType = (s['featureType'] ?? '').toString();
-        final isCombo = featureType == 'combo';
-        final label = isCombo
-            ? 'Combo Plan (Zone + Route)'
-            : (featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone');
+        final label = featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone';
         return Card(
           child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: const Color(0xFFF3EEFD),
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFF3EEFD),
               child: Icon(
-                isCombo ? Icons.layers_rounded : Icons.shield_rounded,
-                color: const Color(0xFF7B61FF),
+                Icons.shield_rounded,
+                color: Color(0xFF7B61FF),
               ),
             ),
             title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(
-              'Plan: ${s['planType'] ?? 'single'} • Seats: ${s['purchasedSeats'] ?? 1}'
-              '${isCombo ? ' • Zones: ${s['maxZones'] ?? '-'} / Routes: ${s['maxRoutes'] ?? '-'}' : ''}',
+              'Plan: ${s['planType'] ?? 'single'} • Seats: ${s['purchasedSeats'] ?? 1}',
             ),
           ),
         );

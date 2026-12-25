@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
@@ -106,61 +105,6 @@ class SafetyDashboardView extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 12.h),
-                        SafetyStaggerReveal(
-                          delayMs: 240,
-                          child: SafetyPressableScale(
-                            onTap: () => Get.to(() => const SafeComboView()),
-                            child: Container(
-                              padding: EdgeInsets.all(14.w),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
-                                ),
-                                borderRadius: BorderRadius.circular(18.r),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 42.w,
-                                    height: 42.w,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(12.r),
-                                    ),
-                                    child: const Icon(Icons.layers_rounded, color: Colors.white),
-                                  ),
-                                  SizedBox(width: 12.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Combo (Zone + Route)',
-                                          style: TextStyle(
-                                            fontFamily: FontFamily.interBold,
-                                            fontSize: 14.sp,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        SizedBox(height: 2.h),
-                                        Text(
-                                          'Create & schedule Zones + Routes together in one plan',
-                                          style: TextStyle(
-                                            fontSize: 11.sp,
-                                            color: Colors.white.withValues(alpha: 0.88),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
-                                ],
-                              ),
                             ),
                           ),
                         ),
@@ -992,7 +936,7 @@ class SafetyDashboardView extends StatelessWidget {
                   child: InkWell(
                     onTap: () async {
                       await Get.to(
-                        () => const SafeSavedItemsScreen(initialTabIndex: 3),
+                        () => const SafeSavedItemsScreen(initialTabIndex: 2),
                       );
                       controller.loadDashboardData();
                     },
@@ -1238,7 +1182,7 @@ class SafetyDashboardView extends StatelessWidget {
             : null,
         onViewAllLogs: () {
           Get.back();
-          Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 3));
+          Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
         },
       ),
     );
