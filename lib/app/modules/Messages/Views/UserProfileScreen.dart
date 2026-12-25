@@ -300,7 +300,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 SizedBox(height: 12.h),
                 _buildAboutCard(data.user!),
                 SizedBox(height: 8.h),
-                _buildChatLanguageCard(),
+                _buildChatLanguageCard(data.user!),
                 SizedBox(height: 8.h),
                 _buildDisappearingMessagesCard(data.user!),
                 SizedBox(height: 8.h),
@@ -944,9 +944,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   //   );
   // }
 
-  Widget _buildChatLanguageCard() {
+  Widget _buildChatLanguageCard(UserDetails user) {
     final chatKey = DisappearingMessagesService.privateChatKey(
-      widget.userData?.userId,
+      user.userId ?? widget.userData?.userId,
     );
     ChatTranslationService.instance.loadSelectedLanguage();
     return Obx(() {

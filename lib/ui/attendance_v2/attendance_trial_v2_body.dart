@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/global_widget/auto_renew_manage_row.dart';
 import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
@@ -671,6 +672,18 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
               height: 1.4,
             ),
           ),
+          if (hasActiveSub && activeSub.autoRenew) ...[
+            SizedBox(height: 10.h),
+            AutoRenewManageRow(
+              module: 'attendance',
+              subscriptionId: activeSub.id,
+              autoRenew: activeSub.autoRenew,
+              lightOnDark: true,
+              onCancelled: () {
+                widget.onRefresh();
+              },
+            ),
+          ],
           if (isNotStarted && widget.onStartTrial != null) ...[
             SizedBox(height: 14.h),
             SizedBox(

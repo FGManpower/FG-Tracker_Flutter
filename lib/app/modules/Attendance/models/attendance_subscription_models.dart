@@ -276,6 +276,8 @@ class AttendanceOwnedSubscriptionModel {
   final String? expiresAt;
   final int daysRemaining;
   final String status;
+  final bool autoRenew;
+  final bool isStarterPlan;
 
   AttendanceOwnedSubscriptionModel({
     required this.id,
@@ -293,6 +295,8 @@ class AttendanceOwnedSubscriptionModel {
     this.expiresAt,
     required this.daysRemaining,
     required this.status,
+    this.autoRenew = false,
+    this.isStarterPlan = false,
   });
 
   factory AttendanceOwnedSubscriptionModel.fromJson(
@@ -313,6 +317,8 @@ class AttendanceOwnedSubscriptionModel {
       expiresAt: json['expiresAt']?.toString(),
       daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
       status: (json['status'] ?? 'active').toString(),
+      autoRenew: json['autoRenew'] == true,
+      isStarterPlan: json['isStarterPlan'] == true,
     );
   }
 }

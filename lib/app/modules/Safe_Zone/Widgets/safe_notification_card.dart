@@ -1,5 +1,7 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safety_dashboard_view.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -106,30 +108,82 @@ class SafeNotificationOverlay {
         },
         onViewMap: () {
           Get.closeCurrentSnackbar();
-          Get.to(() => SafeSavedItemsScreen(
-                initialTabIndex: isAssignment ? (isZone ? 0 : 1) : 2,
-              ));
+          openSafeScreenFromTap(Map<String, dynamic>.from(data));
         },
       ),
     );
   }
 
-  static void openSafeScreenFromTap(Map<String, dynamic> data) {
+  static Future<void> openSafeScreenFromTap(Map<String, dynamic> data) async {
+    final typeStr =
+        (data['type'] ?? data['event'] ?? '').toString().trim().toLowerCase();
+    final cat = (data['category'] ?? data['alertCategory'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
+    final isRoute = cat == 'safe_route' ||
+        typeStr.contains('route') ||
+        data['safeRouteId'] != null;
+
+    if (typeStr == 'safe_subscription_expiring' ||
+        typeStr.contains('subscription') ||
+        typeStr.contains('expiring')) {
+      Get.to(() => SafePlansScreen(
+            initialFeatureType: cat == 'combo'
+                ? 'combo'
+                : (isRoute ? 'safe_route' : 'safe_zone'),
+          ));
+      return;
+    }
+
     final isAssignment = data['isAssignment'] == 'true' ||
         data['isAssignment'] == true ||
-        data['type'] == 'safe-zone-assigned' ||
-        data['type'] == 'safe-route-assigned';
-    final isManualAlert = data['isManualAlert'] == 'true' ||
-        data['isManualAlert'] == true ||
-        data['type'] == 'safe_manual_ping';
-    final cat =
-        (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
-    final isRoute = cat == 'safe_route';
-    if (isAssignment || isManualAlert) {
+        typeStr == 'safe-zone-assigned' ||
+        typeStr == 'safe-route-assigned';
+
+    if (isAssignment) {
       Get.to(() => SafeSavedItemsScreen(initialTabIndex: isRoute ? 1 : 0));
-    } else {
-      Get.to(() => SafetyDashboardView());
+      return;
     }
+
+    final refId = int.tryParse((data['referenceId'] ??
+                data['safeZoneId'] ??
+                data['safeRouteId'] ??
+                '0')
+            .toString()) ??
+        0;
+
+    if (refId > 0) {
+      try {
+        if (isRoute) {
+          final routes = await SafeModuleRepo.getSafeRoutes();
+          for (final r in routes) {
+            if (r.id == refId) {
+              Get.to(() => SafeLiveTrackScreen(route: r));
+              return;
+            }
+          }
+        } else {
+          final zones = await SafeModuleRepo.getSafeZones();
+          for (final z in zones) {
+            if (z.id == refId) {
+              Get.to(() => SafeLiveTrackScreen(zone: z));
+              return;
+            }
+          }
+        }
+      } catch (_) {}
+
+      Get.to(() => SafeSavedItemsScreen(initialTabIndex: isRoute ? 1 : 0));
+      return;
+    }
+
+    if (typeStr.contains('alert')) {
+      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
+      return;
+    }
+
+    Get.to(() => SafetyDashboardView());
   }
 }
 

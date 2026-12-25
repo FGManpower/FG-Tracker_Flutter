@@ -389,6 +389,24 @@ class _BannerSliderState extends State<BannerSlider>
                           ),
                         ),
                       )
+                    else if (banner.advertiserType == 'politician')
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 8.w, vertical: 3.h),
+                        margin: EdgeInsets.only(right: 8.w),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          'POLITICAL AD',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFB45309),
+                          ),
+                        ),
+                      )
                     else if (banner.isSponsored)
                       Container(
                         padding: EdgeInsets.symmetric(

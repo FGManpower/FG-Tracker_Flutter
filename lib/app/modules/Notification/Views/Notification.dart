@@ -545,10 +545,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
               "groupImage": notificationData["groupImage"]?.toString() ?? "",
             });
           } else if (screenName == "safetyDashboard" ||
+              notificationData["module"]?.toString().toLowerCase() == "safe" ||
               itemType == "safe-zone-assigned" ||
               itemType == "safe-route-assigned" ||
               itemType.contains("safe_zone") ||
-              itemType.contains("safe_route")) {
+              itemType.contains("safe_route") ||
+              itemType.startsWith("safe_") ||
+              itemType.startsWith("safe-")) {
             SafeNotificationOverlay.openSafeScreenFromTap(
               Map<String, dynamic>.from(notificationData),
             );

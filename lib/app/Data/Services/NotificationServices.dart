@@ -167,9 +167,15 @@ String resolveNotificationModule(dynamic data) {
       type == 'WALKIE_ADMIN_ALERT') {
     return 'walkie';
   }
+  final safeCat = (data['category'] ?? data['alertCategory'] ?? '')
+      .toString()
+      .trim()
+      .toLowerCase();
   if (screen == 'safetyDashboard' ||
-      data['type']?.toString() == 'safe-zone-assigned' ||
-      data['type']?.toString() == 'safe-route-assigned') {
+      type.startsWith('SAFE_') ||
+      type.startsWith('SAFE-') ||
+      safeCat == 'safe_zone' ||
+      safeCat == 'safe_route') {
     return 'safe';
   }
   if (type == 'ATTENDANCE' || messageType == 'attendance') {
@@ -1199,6 +1205,12 @@ class firebaseNotificationServices {
       final channels = <AndroidNotificationChannel>[
         _walkieLiveChannel(l),
         _highImportanceChannel(l),
+        AndroidNotificationChannel(
+          'call_channel',
+          'Call Notifications',
+          description: 'Incoming and missed call notifications',
+          importance: Importance.max,
+        ),
         AndroidNotificationChannel(
           'walkie_call_channel',
           l.notif_channelWalkieCallsName,

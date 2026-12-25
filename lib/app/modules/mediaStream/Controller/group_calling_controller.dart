@@ -114,7 +114,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     isMinimized.value = true;
     InAppGroupCallOverlayService.instance.showOverlay(this);
     final NavigatorState? nav = Get.key.currentState;
-    if (nav != null && nav.canPop()) {
+    final String prev = Get.previousRoute.trim().toLowerCase();
+    final bool prevIsSplash = prev.isEmpty || prev == '/' || prev.contains('splash');
+    if (nav != null && nav.canPop() && !prevIsSplash) {
       nav.pop();
     } else {
       Get.offAllNamed(Routes.Home_Screen);
@@ -855,6 +857,19 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         screenTrack.onEnded = () {
           if (isScreenSharing.value) toggleScreenShare();
         };
+        if (Platform.isIOS) {
+          Timer.periodic(const Duration(seconds: 1), (t) {
+            if (!isScreenSharing.value || isClosed || _ending) {
+              t.cancel();
+              return;
+            }
+            final tracks = screenStream?.getVideoTracks() ?? const [];
+            if (tracks.isEmpty || tracks.first.readyState == 'ended') {
+              t.cancel();
+              if (isScreenSharing.value) toggleScreenShare();
+            }
+          });
+        }
         await Socket_GroupCallService.instance.replaceVideoTrack(screenTrack);
         localRenderer.srcObject = screenStream;
       } catch (e) {

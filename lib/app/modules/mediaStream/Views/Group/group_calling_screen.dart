@@ -250,6 +250,64 @@ class GroupCallingScreen extends StatelessWidget {
                   }),
                 ),
                 Positioned(
+                  bottom: 112.h,
+                  left: 0,
+                  right: 0,
+                  child: Obx(() {
+                    final c = _maybeController;
+                    if (c == null || !c.isScreenSharing.value) {
+                      return const SizedBox.shrink();
+                    }
+                    return Center(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.75),
+                            borderRadius: BorderRadius.circular(24.r),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.screen_share_rounded, color: Colors.white, size: 16.sp),
+                              SizedBox(width: 8.w),
+                              Text(
+                                context.l10n.call_youAreSharingScreen,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              SizedBox(width: 10.w),
+                              GestureDetector(
+                                onTap: c.toggleScreenShare,
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                                  decoration: BoxDecoration(
+                                    color: Colors.redAccent,
+                                    borderRadius: BorderRadius.circular(14.r),
+                                  ),
+                                  child: Text(
+                                    context.l10n.call_stopSharing,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.sp,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+                Positioned(
                   bottom: 0,
                   left: 0,
                   right: 0,

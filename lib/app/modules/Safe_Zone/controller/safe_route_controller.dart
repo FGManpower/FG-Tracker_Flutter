@@ -974,7 +974,7 @@ class SafeRouteController extends GetxController
   Future<void> loadSavedRoutes() async {
     try {
       final list = await SafeModuleRepo.getSafeRoutes();
-      savedRoutes.assignAll(list);
+      savedRoutes.assignAll(list.where((r) => !r.isCombo));
     } catch (e) {
       AppLog.e('loadSavedRoutes error: $e');
     }
@@ -1043,6 +1043,7 @@ class SafeRouteController extends GetxController
   Future<bool> saveAndActivateSafeRoute({
     required bool isGroup,
     int? editingRouteId,
+    bool isCombo = false,
   }) async {
     if (isSaving.value) return false;
     if (isGroup && selectedGroupId.value == null) {
@@ -1081,6 +1082,7 @@ class SafeRouteController extends GetxController
           'activeDays': activeDays.toList(),
         },
         'notificationTimerMinutes': notificationTimerMinutes.value,
+        if (isCombo) 'isCombo': true,
       };
 
       if (editingRouteId != null) {
@@ -1109,7 +1111,8 @@ class SafeRouteController extends GetxController
           'Plan Required',
           msg,
           buttonText: 'View Plans',
-          onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_route')),
+          onPressed: () => Get.to(() => SafePlansScreen(
+              initialFeatureType: isCombo ? 'combo' : 'safe_route')),
         );
       } else {
         await SafeFeedbackDialog.showError('Safe Route Error', msg);

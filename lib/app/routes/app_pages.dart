@@ -65,6 +65,8 @@ import '../modules/sos/SosBinding.dart';
 import '../modules/sos/sos_screen.dart';
 import '../modules/PaymentHistory/views/payment_history_screen.dart';
 
+import '../modules/auth/Views/linked_devices_screen.dart';
+import '../modules/auth/Views/web_qr_login_screen.dart';
 import '../modules/mediaStream/Views/incoming_call_screen.dart';
 part 'app_routes.dart';
 
@@ -417,6 +419,18 @@ class AppPages {
       page: () => const PaymentHistoryScreen(),
       transition: Transition.cupertino,
       transitionDuration: const Duration(milliseconds: 320),
+    ),
+    GetPage(
+      name: Routes.linkedDevices,
+      page: () => const LinkedDevicesScreen(),
+      transition: Transition.cupertino,
+      transitionDuration: const Duration(milliseconds: 320),
+    ),
+    GetPage(
+      name: Routes.webQrLogin,
+      page: () => const WebQrLoginScreen(),
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 250),
     ),
   ];
 }

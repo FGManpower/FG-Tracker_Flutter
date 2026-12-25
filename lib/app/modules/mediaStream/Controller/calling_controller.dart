@@ -877,7 +877,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     isMinimized.value = true;
     InAppCallOverlayService.instance.showOverlay(this);
     final NavigatorState? nav = Get.key.currentState;
-    if (nav != null && nav.canPop()) {
+    final String prev = Get.previousRoute.trim().toLowerCase();
+    final bool prevIsSplash = prev.isEmpty || prev == '/' || prev.contains('splash');
+    if (nav != null && nav.canPop() && !prevIsSplash) {
       nav.pop();
     } else {
       Get.offAllNamed(Routes.Home_Screen);
@@ -2664,23 +2666,31 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     waitingCall.value = null;
     _waitingTimer?.cancel();
 
-    final bool switchedOnServer = socket?.connected == true && callId != null;
-    if (switchedOnServer) {
-      socket!.emit("switchWaitingCall", <String, dynamic>{
-        "activeCallId": callId,
+    final String? prevCallId = callId?.toString();
+    final bool canSwitchOnServer = socket?.connected == true && prevCallId != null;
+
+    // 1. Clean up the current call FIRST (dispose old peer, stop old audio
+    //    session, dismiss old CallKit) BEFORE starting/accepting Call 2 so
+    //    Call 1's teardown never kills Call 2's peer or audio session.
+    await _finishCall(
+      notifyRemote: !canSwitchOnServer,
+      navigateBack: false,
+      type: "switchToWaitingCall",
+    );
+    CallingController.prepareForNewCall(notifyUser: false);
+
+    // 2. Tell the server to switch Call 1 -> Call 2 after Call 1 is torn down.
+    if (canSwitchOnServer) {
+      socket?.emit("switchWaitingCall", <String, dynamic>{
+        "activeCallId": prevCallId,
         "newCallId": w.callId,
         "callerId": w.callerId,
         "endCurrent": true,
       });
     }
 
-    await _finishCall(
-      notifyRemote: !switchedOnServer,
-      navigateBack: false,
-      type: "switchToWaitingCall",
-    );
-    CallingController.prepareForNewCall(notifyUser: false);
-
+    // 3. Open the new call with fromCallKit: true so CallingController
+    //    immediately answers w.offer without re-ringing.
     final Map<String, dynamic> nextArgs = incomingCallArgs(
       callerId: w.callerId,
       callId: w.callId,
@@ -2689,7 +2699,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       callerName: w.callerName,
       profileImage: w.avatar,
       offer: w.offer,
-      fromCallKit: false,
+      fromCallKit: true,
     );
 
     if (Get.currentRoute == Routes.callScreen) {
@@ -3242,6 +3252,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
 
       await _teardownScreenStream();
+      if (isVideoCall.value && isRemoteVideoOn) {
+        unawaited(_rebindRemoteForFirstFrames());
+      }
       update();
     });
 
@@ -4618,16 +4631,25 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
 
       if (live) {
-        stuckTicks++;
-        log("[SHARE] frames stalled (tick=$stuckTicks of 5) t=${i}s");
-        if (stuckTicks >= 5) {
-          log(
-            "[SHARE] frames stopped for 5s - broadcast ended or sender died, "
-            "stopping the share",
-          );
+        if (screenTracks.isEmpty ||
+            screenTracks.first.readyState == 'ended') {
+          log("[SHARE] screen track ended - stopping the share");
           await stopScreenShare();
           Utils().fluttertoast(appL10n.call_screenShareStopped);
           return;
+        }
+        if (!isIos) {
+          stuckTicks++;
+          log("[SHARE] frames stalled (tick=$stuckTicks of 5) t=${i}s");
+          if (stuckTicks >= 5) {
+            log(
+              "[SHARE] frames stopped for 5s - broadcast ended or sender died, "
+              "stopping the share",
+            );
+            await stopScreenShare();
+            Utils().fluttertoast(appL10n.call_screenShareStopped);
+            return;
+          }
         }
         continue;
       }
@@ -4661,7 +4683,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     log("[SHARE] stop requested announced=$_screenShareAnnounced");
 
     try {
-      if (_screenShareAnnounced) {
+      if ((_screenShareAnnounced || isScreenSharing.value) &&
+          callId != null &&
+          _screenPeerUserId.isNotEmpty) {
         socket?.emit("stop_screen_share", {
           "callId": callId,
           "remoteUserId": _screenPeerUserId,
@@ -4732,11 +4756,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
     final bool serviceUp = await _startScreenShareForeground();
     if (!serviceUp) {
-      log("[SHARE] android projection service failed - share aborted");
-      Utils().fluttertoast(appL10n.call_screenShareStartFailed);
-      _stopScreenShareForeground();
+      log("[SHARE] android projection service warning: continuing with capture permission");
     }
-    return serviceUp;
+    return true;
   }
 
   Future<bool> _startScreenShareForeground() async {
@@ -4771,13 +4793,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
         final ServiceRequestResult result =
             await FlutterForegroundTask.startService(
-          serviceId: 9911,
+          serviceId: 256,
           serviceTypes: const <ForegroundServiceTypes>[
             ForegroundServiceTypes.microphone,
             ForegroundServiceTypes.mediaProjection,
           ],
           notificationTitle: appL10n.call_screenSharingTitle,
           notificationText: appL10n.call_youAreSharingScreen,
+          notificationIcon: const NotificationIcon(
+            metaDataName: 'com.fg.fgtracker',
+          ),
         );
 
         log("[SHARE] foreground service attempt=$attempt result=$result");

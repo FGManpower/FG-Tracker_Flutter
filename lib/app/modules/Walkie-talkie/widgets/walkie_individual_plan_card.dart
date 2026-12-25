@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/global_widget/auto_renew_manage_row.dart';
 import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/plan_status_badge.dart';
 import 'package:fgtracker/app/Core/values/colors.dart';
@@ -304,6 +305,17 @@ class WalkieIndividualPlanCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                ],
+                if (isOwned && activePlan.autoRenew) ...[
+                  SizedBox(height: 10.h),
+                  AutoRenewManageRow(
+                    module: 'walkie',
+                    subscriptionId: activePlan.subscriptionId,
+                    autoRenew: activePlan.autoRenew,
+                    onCancelled: () {
+                      controller.fetchOverview(refresh: true);
+                    },
                   ),
                 ],
                 SizedBox(height: 12.h),

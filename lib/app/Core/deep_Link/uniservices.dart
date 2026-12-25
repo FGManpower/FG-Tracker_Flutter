@@ -132,8 +132,10 @@ class UniServices {
   }
 
   static Future<void> _openCallLinkAfterReady(String token) async {
-    for (int i = 0; i < 20; i++) {
-      if (Get.context != null) break;
+    for (int i = 0; i < 24; i++) {
+      final route = Get.currentRoute.trim().toLowerCase();
+      final onSplash = route.isEmpty || route == '/' || route.contains('splash');
+      if (Get.context != null && !onSplash) break;
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     try {

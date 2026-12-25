@@ -442,7 +442,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
   Future<void> loadSavedZones() async {
     try {
       final zones = await SafeModuleRepo.getSafeZones();
-      savedZones.assignAll(zones);
+      savedZones.assignAll(zones.where((z) => !z.isCombo));
     } catch (e) {
       AppLog.e('loadSavedZones error: $e');
     }
@@ -536,6 +536,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
     required bool isGroup,
     String? customName,
     int? editingZoneId,
+    bool isCombo = false,
   }) async {
     if (isSaving.value) return false;
     if (isGroup && selectedGroupId.value == null) {
@@ -581,6 +582,7 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
           'activeDays': activeDays.toList(),
         },
         'notificationTimerMinutes': notificationTimerMinutes.value,
+        if (isCombo) 'isCombo': true,
       };
 
       if (editingZoneId != null) {
@@ -609,7 +611,8 @@ class SafeZoneController extends GetxController with GetSingleTickerProviderStat
           appL10n.att_planRequired,
           msg,
           buttonText: appL10n.home_viewPlans,
-          onPressed: () => Get.to(() => const SafePlansScreen(initialFeatureType: 'safe_zone')),
+          onPressed: () => Get.to(() => SafePlansScreen(
+              initialFeatureType: isCombo ? 'combo' : 'safe_zone')),
         );
       } else {
         await SafeFeedbackDialog.showError(appL10n.safeZone_errorTitle, msg);

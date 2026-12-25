@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
@@ -252,10 +254,18 @@ class AppleIapService {
 
     await _clearPendingTransactionsForProduct(productId);
 
+    final appUserToken = _buildApplicationUserName();
     final safeQty = quantity < 1 ? 1 : quantity;
     final PurchaseParam param = (consumable && safeQty > 1)
-        ? AppStorePurchaseParam(productDetails: product, quantity: safeQty)
-        : PurchaseParam(productDetails: product);
+        ? AppStorePurchaseParam(
+            productDetails: product,
+            quantity: safeQty,
+            applicationUserName: appUserToken,
+          )
+        : PurchaseParam(
+            productDetails: product,
+            applicationUserName: appUserToken,
+          );
 
     bool started;
     try {
@@ -287,6 +297,20 @@ class AppleIapService {
     }
 
     return completer.future;
+  }
+
+  String? _buildApplicationUserName() {
+    try {
+      final rawId = Global.storageServices.get(PrefConst.userId)?.toString().trim();
+      if (rawId == null || rawId.isEmpty) return null;
+      final numeric = int.tryParse(rawId);
+      if (numeric == null || numeric <= 0) return rawId;
+      // Deterministic UUID format for StoreKit applicationUserName / appAccountToken
+      final hex = numeric.toRadixString(16).padLeft(12, '0');
+      return '00000000-0000-4000-8000-$hex';
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Finishes any stuck StoreKit transactions for [productId] so StoreKit does

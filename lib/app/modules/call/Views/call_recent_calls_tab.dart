@@ -103,20 +103,27 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
 
     if (isGroup) {
       final String gid = (callItem['groupId'] ?? '').trim();
+      final String myId =
+          Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
       if (gid.startsWith('direct_') || gid.isEmpty) {
-        final String cid = callItem['callerId'] ?? '';
-        if (cid.isNotEmpty &&
-            cid != Global.storageServices.get(PrefConst.userId)?.toString()) {
+        final String cid = (callItem['callerId'] ?? '').trim();
+        final String rid = (callItem['receiverId'] ?? callItem['remoteUserId'] ?? '').trim();
+        final String targetId = (cid.isNotEmpty && cid != myId)
+            ? cid
+            : (rid.isNotEmpty && rid != myId ? rid : '');
+        if (targetId.isNotEmpty) {
           CallService().startOutGoingCall(
             context,
-            callerId: Global.storageServices.get(PrefConst.userId).toString(),
-            remoteUserId: cid,
+            callerId: myId,
+            remoteUserId: targetId,
             is_video: isVideo,
             callerName: callItem['name'] ?? context.l10n.call_user,
             callerProfile: callItem['avatar'] ?? 'User',
           );
           return;
         }
+        Utils().fluttertoast(context.l10n.call_unableToStart);
+        return;
       }
       _startGroupCall(callItem, isVideo);
     } else {

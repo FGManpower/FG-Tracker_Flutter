@@ -109,65 +109,62 @@ class SafetyDashboardView extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(height: 14.h),
-                        Obx(() {
-                          final hasCombo = controller.subscriptions
-                              .any((s) => s.isActive && s.featureType == 'combo');
-                          if (!hasCombo) return const SizedBox.shrink();
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 14.h),
-                            child: SafetyPressableScale(
-                              onTap: () => Get.to(() => const SafeComboView()),
-                              child: Container(
-                                padding: EdgeInsets.all(14.w),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                        SizedBox(height: 12.h),
+                        SafetyStaggerReveal(
+                          delayMs: 240,
+                          child: SafetyPressableScale(
+                            onTap: () => Get.to(() => const SafeComboView()),
+                            child: Container(
+                              padding: EdgeInsets.all(14.w),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                                ),
+                                borderRadius: BorderRadius.circular(18.r),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 42.w,
+                                    height: 42.w,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                    child: const Icon(Icons.layers_rounded, color: Colors.white),
                                   ),
-                                  borderRadius: BorderRadius.circular(16.r),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 40.w,
-                                      height: 40.w,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.2),
-                                        borderRadius: BorderRadius.circular(12.r),
-                                      ),
-                                      child: const Icon(Icons.layers_rounded, color: Colors.white),
-                                    ),
-                                    SizedBox(width: 12.w),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Combo Commute & Stay Map',
-                                            style: TextStyle(
-                                              fontFamily: FontFamily.interBold,
-                                              fontSize: 13.5.sp,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
-                                            ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Combo (Zone + Route)',
+                                          style: TextStyle(
+                                            fontFamily: FontFamily.interBold,
+                                            fontSize: 14.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
                                           ),
-                                          Text(
-                                            'Manage scheduled Zones & Routes together',
-                                            style: TextStyle(
-                                              fontSize: 11.sp,
-                                              color: Colors.white.withValues(alpha: 0.85),
-                                            ),
+                                        ),
+                                        SizedBox(height: 2.h),
+                                        Text(
+                                          'Create & schedule Zones + Routes together in one plan',
+                                          style: TextStyle(
+                                            fontSize: 11.sp,
+                                            color: Colors.white.withValues(alpha: 0.88),
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
-                                    const Icon(Icons.chevron_right_rounded, color: Colors.white),
-                                  ],
-                                ),
+                                  ),
+                                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                                ],
                               ),
                             ),
-                          );
-                        }),
+                          ),
+                        ),
+                        SizedBox(height: 14.h),
                         SafetyStaggerReveal(
                           delayMs: 280,
                           child: _buildRecentAlertsList(context, controller),

@@ -53,6 +53,8 @@ abstract class Routes {
   static const settings = _Paths.settings;
   static const support = _Paths.support;
   static const paymentHistory = _Paths.paymentHistory;
+  static const linkedDevices = _Paths.linkedDevices;
+  static const webQrLogin = _Paths.webQrLogin;
 }
 
 abstract class _Paths {
@@ -108,4 +110,6 @@ abstract class _Paths {
   static const settings = '/settings';
   static const support = '/support';
   static const paymentHistory = '/payment-history';
+  static const linkedDevices = '/linked-devices';
+  static const webQrLogin = '/web-qr-login';
 }

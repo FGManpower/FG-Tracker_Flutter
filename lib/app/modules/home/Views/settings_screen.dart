@@ -12,6 +12,7 @@ import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/features/language/language_settings.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -81,6 +82,16 @@ class SettingsScreen extends StatelessWidget {
               subtitle: "Network usage, call data saver, auto-download & sync",
               onTap: () => Get.to(() => const DataStorageSettingsScreen()),
             ),
+
+            if (!kIsWeb) ...[
+              _buildDivider(),
+              _buildSettingsItem(
+                icon: Icons.devices_rounded,
+                title: "Linked Devices",
+                subtitle: "Scan QR to connect FG-Tracker Web",
+                onTap: () => Get.toNamed('/linked-devices'),
+              ),
+            ],
 
             _buildDivider(),
 

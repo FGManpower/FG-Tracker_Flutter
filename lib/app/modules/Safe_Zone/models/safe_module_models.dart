@@ -201,6 +201,7 @@ class SafeZoneModel {
   final String timezone;
   final int notificationTimerMinutes;
   final bool isActive;
+  final bool isCombo;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
   final String myConsentStatus; // 'pending' | 'accepted' | 'rejected'
@@ -230,6 +231,7 @@ class SafeZoneModel {
     this.timezone = 'Asia/Kolkata',
     this.notificationTimerMinutes = 5,
     this.isActive = true,
+    this.isCombo = false,
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
     this.myConsentStatus = 'accepted',
@@ -273,6 +275,7 @@ class SafeZoneModel {
       timezone: (json['timezone'] ?? 'Asia/Kolkata').toString(),
       notificationTimerMinutes: (json['notificationTimerMinutes'] as num?)?.toInt() ?? 5,
       isActive: json['isActive'] != false,
+      isCombo: json['isCombo'] == true,
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
       myConsentStatus: (json['myConsentStatus'] ?? json['consentStatus'] ?? 'accepted').toString(),
@@ -305,6 +308,7 @@ class SafeRouteModel {
   final List<int>? activeDays;
   final int notificationTimerMinutes;
   final String status;
+  final bool isCombo;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
   final String myConsentStatus; // 'pending' | 'accepted' | 'rejected'
@@ -337,6 +341,7 @@ class SafeRouteModel {
     this.activeDays,
     this.notificationTimerMinutes = 5,
     this.status = 'active',
+    this.isCombo = false,
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
     this.myConsentStatus = 'accepted',
@@ -372,6 +377,7 @@ class SafeRouteModel {
       activeDays: days,
       notificationTimerMinutes: (json['notificationTimerMinutes'] as num?)?.toInt() ?? 5,
       status: (json['status'] ?? 'active').toString(),
+      isCombo: json['isCombo'] == true,
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
       myConsentStatus: (json['myConsentStatus'] ?? json['consentStatus'] ?? 'accepted').toString(),
