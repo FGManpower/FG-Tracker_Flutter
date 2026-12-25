@@ -14,7 +14,14 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class SafeComboView extends StatefulWidget {
-  const SafeComboView({super.key});
+  final SafeZoneModel? editingZone;
+  final SafeRouteModel? editingRoute;
+
+  const SafeComboView({
+    super.key,
+    this.editingZone,
+    this.editingRoute,
+  });
 
   @override
   State<SafeComboView> createState() => _SafeComboViewState();
@@ -25,6 +32,7 @@ class _SafeComboViewState extends State<SafeComboView> {
   late final SafeRouteController _routeCtrl;
   late final SafetyDashboardController _dashCtrl;
 
+  GoogleMapController? _comboMapCtrl;
   final TextEditingController _zoneNameCtrl = TextEditingController();
   final TextEditingController _routeStartCtrl = TextEditingController();
   final TextEditingController _routeDestCtrl = TextEditingController();
@@ -32,6 +40,10 @@ class _SafeComboViewState extends State<SafeComboView> {
   int _step = 0; // 0: Select Single/Group & Target, 1: Unified Map Builder
   bool _isGroup = false;
   bool _builderIsRoute = false; // false = Zone, true = Route
+  bool _routePickingStart = true;
+
+  bool get _isEditing =>
+      widget.editingZone != null || widget.editingRoute != null;
 
   @override
   void initState() {
@@ -41,14 +53,54 @@ class _SafeComboViewState extends State<SafeComboView> {
     _routeCtrl = Get.put(SafeRouteController());
     _zoneCtrl.scheduleEnabled.value = true;
     _routeCtrl.scheduleEnabled.value = true;
+
+    if (widget.editingZone != null) {
+      final z = widget.editingZone!;
+      _step = 1;
+      _builderIsRoute = false;
+      _isGroup = z.targetType == 'group';
+      _zoneCtrl.prefillForEdit(z);
+      _zoneNameCtrl.text = z.name;
+    } else if (widget.editingRoute != null) {
+      final r = widget.editingRoute!;
+      _step = 1;
+      _builderIsRoute = true;
+      _isGroup = r.targetType == 'group';
+      _routeCtrl.prefillForEdit(r);
+      _routeStartCtrl.text = r.originName ?? '';
+      _routeDestCtrl.text = r.destinationName ?? '';
+    } else {
+      _zoneCtrl.resetForNewZone();
+      _routeCtrl.resetForNewRoute();
+    }
   }
 
   @override
   void dispose() {
+    _comboMapCtrl?.dispose();
     _zoneNameCtrl.dispose();
     _routeStartCtrl.dispose();
     _routeDestCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleMapTap(LatLng pt) async {
+    if (!_builderIsRoute) {
+      _zoneCtrl.selectMapTapLocation(pt, isGroup: _isGroup);
+    } else {
+      final label =
+          '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
+      if (_routePickingStart) {
+        await _routeCtrl.setStartPlace(label, pt.latitude, pt.longitude);
+        _routeStartCtrl.text = _routeCtrl.startLocation.value;
+        if (mounted) setState(() => _routePickingStart = false);
+      } else {
+        await _routeCtrl.setDestinationPlace(label, pt.latitude, pt.longitude);
+        _routeDestCtrl.text = _routeCtrl.destinationLocation.value;
+        if (mounted) setState(() => _routePickingStart = true);
+      }
+    }
+    _comboMapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
   }
 
   Future<void> _searchAndPickRoutePlace(
@@ -244,17 +296,27 @@ class _SafeComboViewState extends State<SafeComboView> {
   }
 
   Future<void> _saveCurrentItem() async {
-    _syncTargetToRouteCtrl();
+    if (!_isEditing) {
+      _syncTargetToRouteCtrl();
+    }
     if (_builderIsRoute) {
       final ok = await _routeCtrl.saveAndActivateSafeRoute(
         isGroup: _isGroup,
         isCombo: true,
       );
       if (ok && mounted) {
+        await _dashCtrl.loadDashboardData();
+        if (!mounted) return;
         await SafeFeedbackDialog.showSuccess(
-          'Combo Route Saved',
-          'Route added to your Combo schedule.',
+          _isEditing ? 'Combo Route Updated' : 'Combo Route Saved',
+          _isEditing
+              ? 'Your Combo route has been updated.'
+              : 'Route added to your Combo schedule.',
         );
+        if (_isEditing) {
+          Get.back(result: true);
+          return;
+        }
         _applyChainedSchedule(forRoute: false);
         setState(() => _builderIsRoute = false);
       }
@@ -267,11 +329,19 @@ class _SafeComboViewState extends State<SafeComboView> {
         isCombo: true,
       );
       if (ok && mounted) {
-        _zoneNameCtrl.clear();
+        await _dashCtrl.loadDashboardData();
+        if (!mounted) return;
+        if (!_isEditing) _zoneNameCtrl.clear();
         await SafeFeedbackDialog.showSuccess(
-          'Combo Zone Saved',
-          'Zone added to your Combo schedule.',
+          _isEditing ? 'Combo Zone Updated' : 'Combo Zone Saved',
+          _isEditing
+              ? 'Your Combo zone has been updated.'
+              : 'Zone added to your Combo schedule.',
         );
+        if (_isEditing) {
+          Get.back(result: true);
+          return;
+        }
         _applyChainedSchedule(forRoute: true);
         setState(() => _builderIsRoute = true);
       }
@@ -628,6 +698,18 @@ class _SafeComboViewState extends State<SafeComboView> {
             color: Colors.green,
             width: 5,
           ));
+          markers.add(Marker(
+            markerId: const MarkerId('draft_route_start'),
+            position: draftPts.first,
+            icon: BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueGreen),
+          ));
+          markers.add(Marker(
+            markerId: const MarkerId('draft_route_end'),
+            position: draftPts.last,
+            icon: BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueRed),
+          ));
         }
       }
 
@@ -676,7 +758,7 @@ class _SafeComboViewState extends State<SafeComboView> {
             ),
             SizedBox(height: 10.h),
             SizedBox(
-              height: 220.h,
+              height: 230.h,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18.r),
                 child: GoogleMap(
@@ -684,19 +766,40 @@ class _SafeComboViewState extends State<SafeComboView> {
                     target: _zoneCtrl.selectedLocation.value,
                     zoom: 13.5,
                   ),
+                  onMapCreated: (c) => _comboMapCtrl = c,
                   circles: circles,
                   polylines: polylines,
                   markers: markers,
-                  onTap: (pt) {
-                    if (!_builderIsRoute) {
-                      _zoneCtrl.selectMapTapLocation(pt, isGroup: _isGroup);
-                    }
-                  },
+                  onTap: _handleMapTap,
                   myLocationButtonEnabled: false,
                   zoomControlsEnabled: false,
                 ),
               ),
             ),
+            if (_builderIsRoute) ...[
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: _typeChip(
+                      label: 'Tap map: Start',
+                      icon: Icons.trip_origin_rounded,
+                      selected: _routePickingStart,
+                      onTap: () => setState(() => _routePickingStart = true),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: _typeChip(
+                      label: 'Tap map: Destination',
+                      icon: Icons.flag_rounded,
+                      selected: !_routePickingStart,
+                      onTap: () => setState(() => _routePickingStart = false),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             SizedBox(height: 12.h),
             if (!_builderIsRoute) ...[
               TextField(
@@ -873,6 +976,13 @@ class _SafeComboViewState extends State<SafeComboView> {
                     title: z.name,
                     subtitle: '${z.startTime ?? '--:--'} – ${z.endTime ?? '--:--'}',
                     onTap: () => Get.to(() => SafeLiveTrackScreen(zone: z)),
+                    onEdit: () async {
+                      final updated = await Get.to(
+                          () => SafeComboView(editingZone: z));
+                      if (updated == true && mounted) {
+                        _dashCtrl.loadDashboardData();
+                      }
+                    },
                   )),
               ...comboRoutes.map((r) => _comboItemTile(
                     icon: Icons.alt_route_rounded,
@@ -880,6 +990,13 @@ class _SafeComboViewState extends State<SafeComboView> {
                     title: r.name,
                     subtitle: '${r.startTime ?? '--:--'} – ${r.endTime ?? '--:--'}',
                     onTap: () => Get.to(() => SafeLiveTrackScreen(route: r)),
+                    onEdit: () async {
+                      final updated = await Get.to(
+                          () => SafeComboView(editingRoute: r));
+                      if (updated == true && mounted) {
+                        _dashCtrl.loadDashboardData();
+                      }
+                    },
                   )),
             ],
           ],
@@ -894,6 +1011,7 @@ class _SafeComboViewState extends State<SafeComboView> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    required VoidCallback onEdit,
   }) {
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
@@ -910,7 +1028,16 @@ class _SafeComboViewState extends State<SafeComboView> {
         ),
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
         subtitle: Text(subtitle, style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary)),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 19),
+              onPressed: onEdit,
+            ),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
       ),
     );
   }

@@ -992,7 +992,7 @@ class SafetyDashboardView extends StatelessWidget {
                   child: InkWell(
                     onTap: () async {
                       await Get.to(
-                        () => const SafeSavedItemsScreen(initialTabIndex: 2),
+                        () => const SafeSavedItemsScreen(initialTabIndex: 3),
                       );
                       controller.loadDashboardData();
                     },
@@ -1238,7 +1238,7 @@ class SafetyDashboardView extends StatelessWidget {
             : null,
         onViewAllLogs: () {
           Get.back();
-          Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
+          Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 3));
         },
       ),
     );

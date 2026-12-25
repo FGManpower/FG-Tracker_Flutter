@@ -179,7 +179,7 @@ class SafeNotificationOverlay {
     }
 
     if (typeStr.contains('alert')) {
-      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 2));
+      Get.to(() => const SafeSavedItemsScreen(initialTabIndex: 3));
       return;
     }
 
