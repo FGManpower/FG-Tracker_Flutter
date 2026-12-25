@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Model/CommonRes.dart';
 import 'package:fgtracker/app/Model/OtpVeriefy.dart';
 import 'package:http_parser/http_parser.dart';
@@ -57,9 +60,12 @@ class AuthRepo {
     }
 
     if (Utility.isNotNullEmptyOrFalse(controller.selectedImage.value)) {
+      final rawPath = controller.selectedImage.value.toString();
+      final compressed =
+          await AppDataSettings.compressImageForUpload(File(rawPath));
       formMap['ProfileImage'] = await MultipartFile.fromFile(
-        controller.selectedImage.value.toString(),
-        filename: controller.selectedImage.value.toString().split('/').last,
+        compressed.path,
+        filename: rawPath.split('/').last,
         contentType: MediaType('image', 'jpeg'),
       );
     }
@@ -95,9 +101,12 @@ class AuthRepo {
     }
 
     if (Utility.isNotNullEmptyOrFalse(controller.selectedImage.value)) {
+      final rawPath = controller.selectedImage.value.toString();
+      final compressed =
+          await AppDataSettings.compressImageForUpload(File(rawPath));
       formMap['ProfileImage'] = await MultipartFile.fromFile(
-        controller.selectedImage.value.toString(),
-        filename: controller.selectedImage.value.toString().split('/').last,
+        compressed.path,
+        filename: rawPath.split('/').last,
         contentType: MediaType('image', 'jpeg'),
       );
     }

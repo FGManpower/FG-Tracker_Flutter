@@ -1,9 +1,14 @@
 import 'dart:io';
 
 import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:get/get.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_compress/video_compress.dart';
 
 /// Photo / media upload quality levels (WhatsApp-style).
 enum MediaUploadQuality {
@@ -232,6 +237,69 @@ class AppDataSettings {
       case MediaUploadQuality.high:
         return 2048;
     }
+  }
+
+  static int _tempUploadCounter = 0;
+
+  /// Compresses an image file according to [photoUploadQuality].
+  static Future<File> compressImageForUpload(File imageFile) async {
+    try {
+      await load();
+      final tmpDir = await getTemporaryDirectory();
+      final targetPath = p.join(
+        tmpDir.path,
+        'fg_img_${DateTime.now().microsecondsSinceEpoch}_${_tempUploadCounter++}.jpg',
+      );
+      final compressed = await FlutterImageCompress.compressAndGetFile(
+        imageFile.absolute.path,
+        targetPath,
+        quality: imageCompressQuality,
+        minWidth: imageCompressMaxDimension,
+        minHeight: imageCompressMaxDimension,
+        format: CompressFormat.jpeg,
+      );
+      if (compressed != null) {
+        final f = File(compressed.path);
+        if (await f.exists() && await f.length() > 0) {
+          return f;
+        }
+      }
+    } catch (e) {
+      debugPrint('Image compression fallback (${imageFile.path}): $e');
+    }
+    return imageFile;
+  }
+
+  /// Compresses a video file according to [videoUploadQuality] (capped at 30fps).
+  static Future<String> compressVideoForUpload(String videoPath) async {
+    try {
+      await load();
+      final VideoQuality quality;
+      switch (videoUploadQuality.value) {
+        case MediaUploadQuality.low:
+          quality = VideoQuality.LowQuality;
+          break;
+        case MediaUploadQuality.standard:
+          quality = VideoQuality.MediumQuality;
+          break;
+        case MediaUploadQuality.high:
+          quality = VideoQuality.Res1280x720Quality;
+          break;
+      }
+      final info = await VideoCompress.compressVideo(
+        videoPath,
+        quality: quality,
+        deleteOrigin: false,
+        includeAudio: true,
+        frameRate: 30,
+      );
+      if (info?.file != null && await info!.file!.exists()) {
+        return info.file!.path;
+      }
+    } catch (e) {
+      debugPrint('Video compression fallback ($videoPath): $e');
+    }
+    return videoPath;
   }
 
   static final Set<String> _manuallyDownloadedUrls = <String>{};
