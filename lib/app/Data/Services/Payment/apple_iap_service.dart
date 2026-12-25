@@ -60,6 +60,10 @@ class AppleIapService {
     'com.fg.fgtracker.saferoute.single.yearly',
     'com.fg.fgtracker.saferoute.team.monthly',
     'com.fg.fgtracker.saferoute.team.yearly',
+    'com.fg.fgtracker.safecombo.single.monthly',
+    'com.fg.fgtracker.safecombo.single.yearly',
+    'com.fg.fgtracker.safecombo.team.monthly',
+    'com.fg.fgtracker.safecombo.team.yearly',
     'com.fg.fgtracker.banner.ad',
     'com.fg.fgtracker.otp.charge',
   };
@@ -147,8 +151,10 @@ class AppleIapService {
     required String planType,
     required String billingInterval,
   }) {
-    final feature =
-        featureType.toLowerCase().contains('route') ? 'saferoute' : 'safezone';
+    final lowerFeat = featureType.toLowerCase();
+    final feature = lowerFeat.contains('combo')
+        ? 'safecombo'
+        : (lowerFeat.contains('route') ? 'saferoute' : 'safezone');
     final type = (planType.toLowerCase().contains('team') ||
             planType.toLowerCase().contains('group'))
         ? 'team'

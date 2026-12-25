@@ -269,6 +269,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
 
   Widget _buildPurpleHeader(BuildContext context) {
     final isRoute = _featureType == 'safe_route';
+    final isCombo = _featureType == 'combo';
     return SafeArea(
       bottom: false,
       child: Column(
@@ -313,7 +314,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                     borderRadius: BorderRadius.circular(13.r),
                   ),
                   child: Icon(
-                    isRoute ? Icons.alt_route_rounded : Icons.shield_rounded,
+                    isCombo
+                        ? Icons.layers_rounded
+                        : (isRoute ? Icons.alt_route_rounded : Icons.shield_rounded),
                     color: Colors.white,
                     size: 23.sp,
                   ),
@@ -324,9 +327,11 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isRoute
-                            ? context.l10n.safeRoute_title
-                            : context.l10n.safeZone_title,
+                        isCombo
+                            ? 'Combo (Zone + Route)'
+                            : (isRoute
+                                ? context.l10n.safeRoute_title
+                                : context.l10n.safeZone_title),
                         style: TextStyle(
                           fontFamily: FontFamily.interBold,
                           fontSize: 18.sp,
@@ -336,9 +341,11 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        isRoute
-                            ? 'Alert when someone goes off the route'
-                            : 'Get alerts when someone leaves a zone',
+                        isCombo
+                            ? 'Manage Safe Zones & Safe Routes in one plan'
+                            : (isRoute
+                                ? 'Alert when someone goes off the route'
+                                : 'Get alerts when someone leaves a zone'),
                         style: TextStyle(
                           fontFamily: FontFamily.interRegular,
                           fontSize: 12.sp,
@@ -351,7 +358,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
               ],
             ),
           ),
-          // 2 Tabs: Safe Zone | Safe Route
+          // 3 Tabs: Safe Zone | Safe Route | Combo
           Row(
             children: [
               _headerTab(
@@ -370,6 +377,16 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                 onTap: () {
                   if (_featureType != 'safe_route') {
                     setState(() => _featureType = 'safe_route');
+                    _loadPlans();
+                  }
+                },
+              ),
+              _headerTab(
+                label: 'Combo',
+                selected: _featureType == 'combo',
+                onTap: () {
+                  if (_featureType != 'combo') {
+                    setState(() => _featureType = 'combo');
                     _loadPlans();
                   }
                 },
@@ -577,18 +594,24 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         : (isGroup
             ? '/member/${plan.billingInterval}'
             : '/${plan.billingInterval}');
-    final featureLabel =
-        _featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone';
-    final limitLine = plan.maxMonitors != null && plan.maxMonitors! > 0
-        ? 'Create up to ${plan.maxMonitors} $featureLabel${plan.maxMonitors == 1 ? '' : 's'}'
-        : 'Unlimited $featureLabel creations';
-    final defaultFeatures = _featureType == 'safe_route'
-        ? (isGroup
-            ? const ['Admin live view', 'Off-route group alerts']
-            : const ['Start → destination route', 'Off-route alerts'])
-        : (isGroup
-            ? const ['Admin live view', 'Group zone alerts']
-            : const ['Circle & polygon zones', 'Exit / entry alerts']);
+    final isCombo = _featureType == 'combo';
+    final featureLabel = isCombo
+        ? 'Zones & Routes'
+        : (_featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone');
+    final limitLine = isCombo
+        ? 'Up to ${plan.maxZones ?? 'Unlimited'} Zones & ${plan.maxRoutes ?? 'Unlimited'} Routes'
+        : (plan.maxMonitors != null && plan.maxMonitors! > 0
+            ? 'Create up to ${plan.maxMonitors} $featureLabel${plan.maxMonitors == 1 ? '' : 's'}'
+            : 'Unlimited $featureLabel creations');
+    final defaultFeatures = isCombo
+        ? const ['Scheduled Zones + Routes', 'Unified live tracking & alerts']
+        : (_featureType == 'safe_route'
+            ? (isGroup
+                ? const ['Admin live view', 'Off-route group alerts']
+                : const ['Start → destination route', 'Off-route alerts'])
+            : (isGroup
+                ? const ['Admin live view', 'Group zone alerts']
+                : const ['Circle & polygon zones', 'Exit / entry alerts']));
     final baseBullets =
         plan.features.isNotEmpty ? plan.features.take(2).toList() : defaultFeatures;
     final bullets = <String>[limitLine, ...baseBullets];

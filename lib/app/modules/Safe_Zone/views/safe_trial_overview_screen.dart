@@ -98,7 +98,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
   }
 
   bool _hasActiveSubscriptionFor(String featureType) =>
-      _owned.any((s) => s.featureType == featureType && s.isActive);
+      _owned.any((s) =>
+          s.isActive &&
+          (s.featureType == featureType || s.featureType == 'combo'));
 
   bool get _hasActiveSubscription =>
       _owned.any((s) => s.status == 'active' && (s.expiresAt == null || s.expiresAt!.isAfter(DateTime.now())));

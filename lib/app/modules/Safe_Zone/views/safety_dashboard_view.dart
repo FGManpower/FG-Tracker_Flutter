@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_saved_items_screen.dart';
@@ -109,6 +110,64 @@ class SafetyDashboardView extends StatelessWidget {
                           ),
                         ),
                         SizedBox(height: 14.h),
+                        Obx(() {
+                          final hasCombo = controller.subscriptions
+                              .any((s) => s.isActive && s.featureType == 'combo');
+                          if (!hasCombo) return const SizedBox.shrink();
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: 14.h),
+                            child: SafetyPressableScale(
+                              onTap: () => Get.to(() => const SafeComboView()),
+                              child: Container(
+                                padding: EdgeInsets.all(14.w),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(16.r),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 40.w,
+                                      height: 40.w,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.2),
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                      child: const Icon(Icons.layers_rounded, color: Colors.white),
+                                    ),
+                                    SizedBox(width: 12.w),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Combo Commute & Stay Map',
+                                            style: TextStyle(
+                                              fontFamily: FontFamily.interBold,
+                                              fontSize: 13.5.sp,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Manage scheduled Zones & Routes together',
+                                            style: TextStyle(
+                                              fontSize: 11.sp,
+                                              color: Colors.white.withValues(alpha: 0.85),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
                         SafetyStaggerReveal(
                           delayMs: 280,
                           child: _buildRecentAlertsList(context, controller),
@@ -626,9 +685,10 @@ class SafetyDashboardView extends StatelessWidget {
           if (activeSubs.isNotEmpty) ...[
             SizedBox(height: 10.h),
             ...activeSubs.map((sub) {
+              final isCombo = sub.featureType == 'combo';
               final isZone = sub.featureType == 'safe_zone';
               final title = sub.planName ??
-                  '${isZone ? 'Safe Zone' : 'Safe Route'} (${sub.planType.toUpperCase()})';
+                  '${isCombo ? 'Combo (Zone + Route)' : (isZone ? 'Safe Zone' : 'Safe Route')} (${sub.planType.toUpperCase()})';
               final usageText = sub.quotaSummary ??
                   (sub.planType == 'single'
                       ? 'Covers 1 User • ${sub.activeMonitorsCount} active'
@@ -638,9 +698,13 @@ class SafetyDashboardView extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      isZone ? Icons.shield_outlined : Icons.alt_route_rounded,
+                      isCombo
+                          ? Icons.layers_rounded
+                          : (isZone ? Icons.shield_outlined : Icons.alt_route_rounded),
                       size: 17.r,
-                      color: isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue,
+                      color: isCombo
+                          ? const Color(0xFF7C3AED)
+                          : (isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue),
                     ),
                     SizedBox(width: 8.w),
                     Expanded(

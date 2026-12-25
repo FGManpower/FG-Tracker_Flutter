@@ -308,6 +308,17 @@ class HomeController extends GetxController {
         lat = pos?.latitude;
         lng = pos?.longitude;
       }
+      if (lat == null || lng == null) {
+        final perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.always ||
+            perm == LocationPermission.whileInUse) {
+          final pos = await Geolocator.getCurrentPosition(
+            desiredAccuracy: LocationAccuracy.low,
+          ).timeout(const Duration(seconds: 3));
+          lat = pos.latitude;
+          lng = pos.longitude;
+        }
+      }
       if (lat == null || lng == null) return;
 
       final placemarks = await placemarkFromCoordinates(lat, lng)

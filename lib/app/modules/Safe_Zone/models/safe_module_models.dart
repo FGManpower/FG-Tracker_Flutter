@@ -14,6 +14,8 @@ class SafePlanModel {
   final int minMembers;
   final int? maxMembers;
   final int? maxMonitors;
+  final int? maxZones;
+  final int? maxRoutes;
   final List<String> features;
 
   SafePlanModel({
@@ -30,6 +32,8 @@ class SafePlanModel {
     required this.minMembers,
     this.maxMembers,
     this.maxMonitors,
+    this.maxZones,
+    this.maxRoutes,
     this.features = const [],
   });
 
@@ -52,6 +56,8 @@ class SafePlanModel {
       minMembers: (json['minMembers'] as num?)?.toInt() ?? 1,
       maxMembers: (json['maxMembers'] as num?)?.toInt(),
       maxMonitors: (json['maxMonitors'] as num?)?.toInt(),
+      maxZones: (json['maxZones'] as num?)?.toInt(),
+      maxRoutes: (json['maxRoutes'] as num?)?.toInt(),
       features: parsedFeatures,
     );
   }
@@ -107,7 +113,11 @@ class SafeSubscriptionModel {
   final DateTime? expiresAt;
   final String? planName;
   final int activeMonitorsCount;
+  final int zonesUsed;
+  final int routesUsed;
   final int? maxMonitors;
+  final int? maxZones;
+  final int? maxRoutes;
   final int? monitorsRemaining;
   final int seatsUsed;
   final int seatsRemaining;
@@ -126,7 +136,11 @@ class SafeSubscriptionModel {
     this.expiresAt,
     this.planName,
     this.activeMonitorsCount = 0,
+    this.zonesUsed = 0,
+    this.routesUsed = 0,
     this.maxMonitors,
+    this.maxZones,
+    this.maxRoutes,
     this.monitorsRemaining,
     this.seatsUsed = 0,
     this.seatsRemaining = 0,
@@ -153,7 +167,11 @@ class SafeSubscriptionModel {
       expiresAt: json['expiresAt'] != null ? DateTime.tryParse(json['expiresAt'].toString()) : null,
       planName: (json['planName'] ?? planMap?['name'])?.toString(),
       activeMonitorsCount: (json['activeMonitorsCount'] as num?)?.toInt() ?? 0,
+      zonesUsed: (json['zonesUsed'] as num?)?.toInt() ?? 0,
+      routesUsed: (json['routesUsed'] as num?)?.toInt() ?? 0,
       maxMonitors: (json['maxMonitors'] as num?)?.toInt() ?? (planMap?['maxMonitors'] as num?)?.toInt(),
+      maxZones: (json['maxZones'] as num?)?.toInt() ?? (planMap?['maxZones'] as num?)?.toInt(),
+      maxRoutes: (json['maxRoutes'] as num?)?.toInt() ?? (planMap?['maxRoutes'] as num?)?.toInt(),
       monitorsRemaining: (json['monitorsRemaining'] as num?)?.toInt(),
       seatsUsed: used,
       seatsRemaining: (json['seatsRemaining'] as num?)?.toInt() ?? (purchased - used).clamp(0, purchased),
