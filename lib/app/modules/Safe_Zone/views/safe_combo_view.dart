@@ -26,6 +26,8 @@ class _SafeComboViewState extends State<SafeComboView> {
   late final SafetyDashboardController _dashCtrl;
 
   final TextEditingController _zoneNameCtrl = TextEditingController();
+  final TextEditingController _routeStartCtrl = TextEditingController();
+  final TextEditingController _routeDestCtrl = TextEditingController();
 
   int _step = 0; // 0: Select Single/Group & Target, 1: Unified Map Builder
   bool _isGroup = false;
@@ -44,7 +46,31 @@ class _SafeComboViewState extends State<SafeComboView> {
   @override
   void dispose() {
     _zoneNameCtrl.dispose();
+    _routeStartCtrl.dispose();
+    _routeDestCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _searchAndPickRoutePlace(
+    String query, {
+    required bool isStart,
+  }) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    final results = await _routeCtrl.searchPlaces(q);
+    if (results.isEmpty) return;
+    await _routeCtrl.resolveAndSetPlace(results.first, isStart: isStart);
+    final label = isStart
+        ? _routeCtrl.startLocation.value
+        : _routeCtrl.destinationLocation.value;
+    if (label.isNotEmpty) {
+      if (isStart) {
+        _routeStartCtrl.text = label;
+      } else {
+        _routeDestCtrl.text = label;
+      }
+    }
+    if (mounted) setState(() {});
   }
 
   int? _toMinutes(String? hhmm) {
@@ -169,7 +195,7 @@ class _SafeComboViewState extends State<SafeComboView> {
     } else {
       _routeCtrl.selectedTargetUserId.value =
           _zoneCtrl.selectedTargetUserId.value;
-      _routeCtrl.selectedIndividualMember.value =
+      _routeCtrl.selectedMember.value =
           _zoneCtrl.selectedIndividualMember.value;
     }
   }
@@ -724,8 +750,9 @@ class _SafeComboViewState extends State<SafeComboView> {
               ),
             ] else ...[
               TextField(
-                controller: _routeCtrl.startCtrl,
-                onSubmitted: (q) => _routeCtrl.searchPlace(q, isStart: true),
+                controller: _routeStartCtrl,
+                onSubmitted: (q) =>
+                    _searchAndPickRoutePlace(q, isStart: true),
                 decoration: InputDecoration(
                   hintText: 'Start Location (e.g. Home)',
                   filled: true,
@@ -735,8 +762,9 @@ class _SafeComboViewState extends State<SafeComboView> {
               ),
               SizedBox(height: 8.h),
               TextField(
-                controller: _routeCtrl.destCtrl,
-                onSubmitted: (q) => _routeCtrl.searchPlace(q, isStart: false),
+                controller: _routeDestCtrl,
+                onSubmitted: (q) =>
+                    _searchAndPickRoutePlace(q, isStart: false),
                 decoration: InputDecoration(
                   hintText: 'Destination (e.g. Office)',
                   filled: true,

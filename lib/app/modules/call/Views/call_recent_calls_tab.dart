@@ -122,7 +122,7 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
           );
           return;
         }
-        Utils().fluttertoast(context.l10n.call_unableToStart);
+        Utils().fluttertoast('Unable to start call');
         return;
       }
       _startGroupCall(callItem, isVideo);
