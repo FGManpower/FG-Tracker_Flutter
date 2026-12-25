@@ -36,7 +36,8 @@ class WhatsAppMediaPickerScreen extends StatefulWidget {
 
 enum _MediaFilterTab { all, photos, videos }
 
-class _WhatsAppMediaPickerScreenState extends State<WhatsAppMediaPickerScreen> {
+class _WhatsAppMediaPickerScreenState extends State<WhatsAppMediaPickerScreen>
+    with WidgetsBindingObserver {
   static const Color _accent = Color(0xFF5045B9);
   static const int _pageSize = 60;
 
@@ -57,7 +58,22 @@ class _WhatsAppMediaPickerScreenState extends State<WhatsAppMediaPickerScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initGallery();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        (_permState == null || !_permState!.hasAccess)) {
+      _initGallery();
+    }
   }
 
   RequestType get _requestType {
@@ -445,9 +461,23 @@ class _WhatsAppMediaPickerScreenState extends State<WhatsAppMediaPickerScreen> {
                   ),
                 ),
                 onPressed: () async {
-                  await PhotoManager.openSetting();
+                  final ps = await PhotoManager.requestPermissionExtend(
+                    requestOption: const PermissionRequestOption(
+                      androidPermission: AndroidPermission(
+                        type: RequestType.common,
+                        mediaLocation: false,
+                      ),
+                    ),
+                  );
+                  if (!mounted) return;
+                  if (ps.hasAccess) {
+                    _permState = ps;
+                    await _loadAlbums();
+                  } else {
+                    await PhotoManager.openSetting();
+                  }
                 },
-                child: const Text('Open Settings'),
+                child: const Text('Allow Access / Settings'),
               ),
             ],
           ),
