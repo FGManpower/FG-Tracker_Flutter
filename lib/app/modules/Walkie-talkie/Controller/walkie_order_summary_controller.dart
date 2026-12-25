@@ -52,6 +52,7 @@ class WalkieOrderSummaryController extends GetxController {
   final RxBool userExplicitlyAppliedCoupon = false.obs;
   final RxnString appleStorePrice = RxnString();
   final RxnDouble appleStoreRawPrice = RxnDouble();
+  final RxnString appleStoreCurrency = RxnString();
 
   // Selected Payment Method & Sub-options
   final RxString selectedPaymentMethod = 'upi'.obs; // 'upi', 'card', 'netbanking', 'wallet'
@@ -114,6 +115,9 @@ class WalkieOrderSummaryController extends GetxController {
       if (prod != null && prod.price.trim().isNotEmpty) {
         appleStorePrice.value = prod.price;
         appleStoreRawPrice.value = prod.rawPrice;
+        if (prod.currencyCode.isNotEmpty) {
+          appleStoreCurrency.value = prod.currencyCode;
+        }
       }
     } catch (_) {
       // Keep backend pricing fallback if StoreKit product metadata is unavailable
@@ -805,7 +809,7 @@ class WalkieOrderSummaryController extends GetxController {
             memberCount: purchasedSeats,
             validTill: intervalStr,
             amountPaid: receiptAmount,
-            currency: currencyCode,
+            currency: appleStoreCurrency.value ?? currencyCode,
             paymentMethod: 'Apple In-App Purchase',
             transactionTime:
                 appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
@@ -837,7 +841,7 @@ class WalkieOrderSummaryController extends GetxController {
             durationName: duration,
             memberCount: purchasedSeats,
             amountPaid: receiptAmount,
-            currency: currencyCode,
+            currency: appleStoreCurrency.value ?? currencyCode,
             transactionTime:
                 appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),
             errorMessage: isCancelled

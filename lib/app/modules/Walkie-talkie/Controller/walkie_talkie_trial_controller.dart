@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/Data/Services/walkie_talkie_trial_service.dart';
 import 'package:fgtracker/app/Model/walkie_talkie_trial_details_model.dart';
 import 'package:flutter/widgets.dart';
@@ -19,6 +20,7 @@ class WalkieTalkieTrialController extends GetxController
   final RxBool isLoading = false.obs;
   final RxBool isRefreshing = false.obs;
   final RxString errorMessage = ''.obs;
+  final RxnString appleMonthlyStorePrice = RxnString();
 
   /// True when [errorMessage] is one of the app's own network errors (the
   /// views pick the offline icon/title from this, not from the text).
@@ -211,6 +213,9 @@ class WalkieTalkieTrialController extends GetxController
   // =====================================================
 
   String get priceLabel {
+    if (Platform.isIOS && appleMonthlyStorePrice.value != null) {
+      return appleMonthlyStorePrice.value!;
+    }
     if (availableIndividualPlans.isNotEmpty) {
       final p = availableIndividualPlans.first.pricePerMember;
       final currency = availableIndividualPlans.first.currency;
@@ -317,6 +322,18 @@ class WalkieTalkieTrialController extends GetxController
 
       // Authoritative countdown setup
       _configureCountdown(result);
+
+      if (Platform.isIOS) {
+        final productId = AppleIapService.instance.resolveWalkieProductId(
+          planType: 'individual',
+          billingInterval: 'monthly',
+        );
+        AppleIapService.instance.fetchProduct(productId).then((prod) {
+          if (!isClosed && prod != null && prod.price.trim().isNotEmpty) {
+            appleMonthlyStorePrice.value = prod.price;
+          }
+        }).catchError((_) {});
+      }
     } on WalkieTrialException catch (error) {
       if (isClosed || requestId != _requestVersion) return;
       errorMessage.value = error.message;

@@ -97,7 +97,9 @@ class _WalkieTalkiePurchaseSuccessScreenState
   int get memberCount => controller.memberCount.value;
   String get validTill => controller.validTill.value.isNotEmpty ? controller.validTill.value : widget.validTill;
   String get paymentId => controller.successPaymentId.value?.isNotEmpty == true ? controller.successPaymentId.value! : (widget.paymentId ?? "pay_SUCCESS");
-  num get amountPaid => controller.amountPaid.value > 0 ? controller.amountPaid.value : (widget.amountPaid ?? 0);
+  num get amountPaid =>
+      widget.amountPaid ??
+      (controller.amountPaid.value > 0 ? controller.amountPaid.value : 0);
   String get paymentMethod => controller.paymentMethod.value;
   String get formattedDateTime => controller.transactionTime.value.isNotEmpty ? controller.transactionTime.value : (widget.transactionTime ?? appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()));
 
@@ -125,9 +127,7 @@ class _WalkieTalkiePurchaseSuccessScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if ((_isAttendance || _isBanner || _isSafeZone) &&
-        widget.currency != null &&
-        widget.currency!.isNotEmpty) {
+    if (widget.currency != null && widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
     }
 

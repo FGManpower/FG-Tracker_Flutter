@@ -75,9 +75,7 @@ class _WalkieTalkiePaymentFailedScreenState
     controller = Get.isRegistered<RazorpayPaymentController>()
         ? Get.find<RazorpayPaymentController>()
         : Get.put(RazorpayPaymentController());
-    if ((_isAttendance || _isBanner || _isSafeZone) &&
-        widget.currency != null &&
-        widget.currency!.isNotEmpty) {
+    if (widget.currency != null && widget.currency!.isNotEmpty) {
       controller.currency.value = CurrencyFormat.code(widget.currency);
     }
 
