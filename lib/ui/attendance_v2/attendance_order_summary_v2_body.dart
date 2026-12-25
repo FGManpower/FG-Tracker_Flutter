@@ -211,20 +211,27 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Price Breakdown',
-                  style: TextStyle(
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AttendanceV2Theme.textPrimary,
+                if (Platform.isIOS && appleStorePrice != null) ...[
+                  _row(
+                    'App Store Price ($purchasedSeats ${purchasedSeats == 1 ? 'seat' : 'seats'})',
+                    appleStorePrice!,
                   ),
-                ),
-                SizedBox(height: 10.h),
-                _row(
-                  'Seats ($purchasedSeats × ${formatAttendanceCurrency(pricing.pricePerMember, curr)})',
-                  formatAttendanceCurrency(
-                      pricing.pricePerMember * purchasedSeats, curr),
-                ),
+                ],
+                if (!Platform.isIOS) ...[
+                  Text(
+                    'Price Breakdown',
+                    style: TextStyle(
+                      fontSize: 14.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AttendanceV2Theme.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  _row(
+                    'Seats ($purchasedSeats × ${formatAttendanceCurrency(pricing.pricePerMember, curr)})',
+                    formatAttendanceCurrency(
+                        pricing.pricePerMember * purchasedSeats, curr),
+                  ),
                 if (safeZoneCompulsory) ...[
                   SizedBox(height: 8.h),
                   Container(
@@ -357,10 +364,11 @@ class AttendanceOrderSummaryV2Body extends StatelessWidget {
                     '-${formatAttendanceCurrency(pricing.discountAmount, curr)}',
                     valueColor: AttendanceV2Theme.successHero,
                   ),
-                _row(
-                  '${pricing.taxName} (${pricing.gstPercent.toStringAsFixed(0)}%)',
-                  formatAttendanceCurrency(pricing.gstAmount, curr),
-                ),
+                  _row(
+                    '${pricing.taxName} (${pricing.gstPercent.toStringAsFixed(0)}%)',
+                    formatAttendanceCurrency(pricing.gstAmount, curr),
+                  ),
+                ],
                 if (!Platform.isIOS) ...[
                   SizedBox(height: 10.h),
                   Container(

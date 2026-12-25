@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
+import 'dart:io';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/ui/attendance_v2/attendance_v2_theme.dart';
@@ -358,14 +359,19 @@ class _AttendancePlanSelectV2BodyState
 
   Widget _buildFooter(AttendancePlanModel plan, bool disableAnim) {
     final seats = widget.seats;
-    final unitPrice = (widget.includeSafeZoneMode && plan.safeZoneAddonEnabled)
+    final bool isIos = Platform.isIOS;
+    final unitPrice = (!isIos &&
+            widget.includeSafeZoneMode &&
+            plan.safeZoneAddonEnabled)
         ? (plan.pricePerMember + plan.safeZoneAddonPrice)
         : plan.pricePerMember;
-    final total = unitPrice * seats;
-    final breakdown =
-        '${formatAttendanceCurrency(unitPrice, plan.currency)} × '
-        '${context.l10n.att_seatsCount(seats)}'
-        '${widget.includeSafeZoneMode && plan.safeZoneAddonEnabled ? ' · ${context.l10n.att_safeZoneIncludedLabel}' : ''}';
+    final total = isIos ? unitPrice : (unitPrice * seats);
+    final breakdown = isIos
+        ? '${context.l10n.att_seatsCount(seats)}'
+            '${widget.includeSafeZoneMode && plan.safeZoneAddonEnabled ? ' · ${context.l10n.att_safeZoneIncludedLabel}' : ''}'
+        : '${formatAttendanceCurrency(unitPrice, plan.currency)} × '
+            '${context.l10n.att_seatsCount(seats)}'
+            '${widget.includeSafeZoneMode && plan.safeZoneAddonEnabled ? ' · ${context.l10n.att_safeZoneIncludedLabel}' : ''}';
     return PlanTotalBar(
       breakdown: breakdown,
       total: formatAttendanceCurrency(total, plan.currency),

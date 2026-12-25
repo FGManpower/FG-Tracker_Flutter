@@ -1225,22 +1225,24 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       child: Column(
         children: [
           row('Max $featureLabel', limitVal),
-          row(
-            isSingle
-                ? context.l10n.safety_subtotalSingle
-                : context.l10n.safety_subtotalSeats(s.purchasedSeats),
-            '${formatSafeCurrencyPrefix(cur)}${s.subtotal.toStringAsFixed(2)}',
-          ),
-          if (s.discountAmount > 0)
+          if (!Platform.isIOS) ...[
             row(
-              context.l10n.safety_couponLabel(_appliedCoupon ?? '').trim(),
-              '- ${formatSafeCurrencyPrefix(cur)}${s.discountAmount.toStringAsFixed(2)}',
-              valColor: SafetyA4Colors.success,
+              isSingle
+                  ? context.l10n.safety_subtotalSingle
+                  : context.l10n.safety_subtotalSeats(s.purchasedSeats),
+              '${formatSafeCurrencyPrefix(cur)}${s.subtotal.toStringAsFixed(2)}',
             ),
-          row(
-            context.l10n.safety_gstPercent(s.gstPercent.toStringAsFixed(0)),
-            '${formatSafeCurrencyPrefix(cur)}${s.gstAmount.toStringAsFixed(2)}',
-          ),
+            if (s.discountAmount > 0)
+              row(
+                context.l10n.safety_couponLabel(_appliedCoupon ?? '').trim(),
+                '- ${formatSafeCurrencyPrefix(cur)}${s.discountAmount.toStringAsFixed(2)}',
+                valColor: SafetyA4Colors.success,
+              ),
+            row(
+              context.l10n.safety_gstPercent(s.gstPercent.toStringAsFixed(0)),
+              '${formatSafeCurrencyPrefix(cur)}${s.gstAmount.toStringAsFixed(2)}',
+            ),
+          ],
           const Divider(height: 14, color: SafetyA4Colors.divider),
           row(context.l10n.safety_total,
               '${formatSafeCurrencyPrefix(cur)}${s.finalAmount.toStringAsFixed(2)}',

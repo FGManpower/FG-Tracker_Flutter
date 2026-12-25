@@ -122,6 +122,17 @@ class WalkieOrderSummaryController extends GetxController {
 
   String get displayAppleTotal {
     if (Platform.isIOS && appleStorePrice.value != null) {
+      final String planTypeStr = (summaryData.value?.plan?.planType ??
+              order.value.plan?.planType ??
+              (order.value.isTeam ? 'team' : 'individual'))
+          .toString();
+      final bool isTeamPlan =
+          planTypeStr.toLowerCase().contains('team') ||
+              planTypeStr.toLowerCase().contains('group') ||
+              order.value.isTeam;
+      if (isTeamPlan && purchasedSeats > 1) {
+        return '${appleStorePrice.value} × $purchasedSeats';
+      }
       return appleStorePrice.value!;
     }
     return money(totalPayable);

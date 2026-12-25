@@ -1472,6 +1472,7 @@ class _WalkieTalkiePlanDetailsState extends State<WalkieTalkiePlanDetails> {
                   ],
                 ),
                 SizedBox(width: 8.w),
+                if (!Platform.isIOS)
                 Flexible(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
