@@ -124,8 +124,6 @@ class WalkieOrderSummaryController extends GetxController {
     if (Platform.isIOS && appleStorePrice.value != null) {
       return appleStorePrice.value!;
     }
-      return appleStorePrice.value!;
-    }
     return money(totalPayable);
   }
 
