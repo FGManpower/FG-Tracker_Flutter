@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/ForwardMessageController.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/LocationService.dart';
 import 'package:fgtracker/app/modules/Track/Controller/TrackingController.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_data_settings.dart';
@@ -139,7 +143,13 @@ class DataStorageSettingsScreen extends StatelessWidget {
                     ? context.l10n.storage_backgroundPreloadingOnSubtitle
                     : context.l10n.storage_backgroundPreloadingOffSubtitle,
                 value: AppDataSettings.backgroundPreload.value,
-                onChanged: AppDataSettings.setBackgroundPreload,
+                onChanged: (v) async {
+                  await AppDataSettings.setBackgroundPreload(v);
+                  if (v) {
+                    unawaited(ForwardMessageController.preWarm());
+                    unawaited(NewChatController.preWarm());
+                  }
+                },
               ),
 
               SizedBox(height: 20.h),

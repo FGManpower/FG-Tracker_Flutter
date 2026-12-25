@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:http_parser/http_parser.dart';
 import 'package:path/path.dart' as p;
 
@@ -100,7 +103,7 @@ class AttendanceRepo {
         "locationAccuracy": locationAccuracy.toString(),
       if (photoPath != null && photoPath.isNotEmpty)
         "attendancePhoto": await MultipartFile.fromFile(
-          photoPath,
+          (await AppDataSettings.compressImageForUpload(File(photoPath))).path,
           filename: p.basename(photoPath),
           contentType: MediaType("image", "jpeg"),
         ),

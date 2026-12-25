@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:fgtracker/app/Core/util/http/ApiErrorHandler.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Model/CommonRes.dart';
 import 'package:fgtracker/app/Model/status_model.dart';
 
@@ -83,11 +84,20 @@ class StatusRepo {
     };
 
     if (mediaFile != null) {
-      final fileName = _normalizeFileName(mediaFile.path, type);
-      final mediaType = _resolveMediaType(mediaFile.path, type);
+      File effectiveFile = mediaFile;
+      if (type == 'image') {
+        effectiveFile = await AppDataSettings.compressImageForUpload(mediaFile);
+      } else if (type == 'video') {
+        final compressedPath =
+            await AppDataSettings.compressVideoForUpload(mediaFile.path);
+        effectiveFile = File(compressedPath);
+      }
+
+      final fileName = _normalizeFileName(effectiveFile.path, type);
+      final mediaType = _resolveMediaType(effectiveFile.path, type);
 
       map['media'] = await MultipartFile.fromFile(
-        mediaFile.path,
+        effectiveFile.path,
         filename: fileName,
         contentType: mediaType,
       );

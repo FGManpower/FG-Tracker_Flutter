@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:fgtracker/app/Core/constant/urls.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
+import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Model/CommonRes.dart';
 import 'package:fgtracker/app/Model/GroupRes.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
@@ -14,9 +15,11 @@ class GroupRepo {
     String? imagePath,
   }) async {
     if (imagePath != null && imagePath.isNotEmpty) {
+      final compressed =
+          await AppDataSettings.compressImageForUpload(File(imagePath));
       final formData = FormData.fromMap({
         ...Map<String, dynamic>.from(data),
-        'groupProfile': await MultipartFile.fromFile(imagePath),
+        'groupProfile': await MultipartFile.fromFile(compressed.path),
       });
 
       final response = await HttpUtil().Authpost(
@@ -48,7 +51,10 @@ class GroupRepo {
     }
 
     if (imagePath != null && imagePath.isNotEmpty) {
-      formFields['groupProfile'] = await MultipartFile.fromFile(imagePath);
+      final compressed =
+          await AppDataSettings.compressImageForUpload(File(imagePath));
+      formFields['groupProfile'] =
+          await MultipartFile.fromFile(compressed.path);
     }
 
     if (imagePath != null && imagePath.isNotEmpty || removeProfile) {

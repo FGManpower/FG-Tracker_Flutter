@@ -18,7 +18,9 @@ import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/JoinGroup_Controller.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/ForwardMessageController.dart';
+import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:fgtracker/app/modules/Notification/Controller/Notification_Controller.dart';
+import 'package:fgtracker/app/modules/status/controller/status_feed_controller.dart';
 import 'package:fgtracker/app/modules/Track/Controller/GroupTrackController.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
@@ -120,6 +122,10 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted) return;
       if (AppDataSettings.backgroundPreload.value) {
         unawaited(ForwardMessageController.preWarm());
+        unawaited(NewChatController.preWarm());
+        if (Get.isRegistered<StatusFeedController>()) {
+          unawaited(Get.find<StatusFeedController>().refreshAll());
+        }
       }
     });
   }
