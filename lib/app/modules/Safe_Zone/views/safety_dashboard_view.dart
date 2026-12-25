@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
@@ -560,10 +561,11 @@ class SafetyDashboardView extends StatelessWidget {
       isTrialExpired: isExpired,
       trialDaysLeft: maxTrialDays,
     );
+    final starterLabel = Platform.isIOS ? '₹9' : '₹2';
     final badgeInfo = (activeSubs.isEmpty && activeTrials.isEmpty && !isExpired)
         ? SafePlanStatusInfo(
             type: SafePlanStatusType.trialAvailable,
-            label: 'Start @ ₹9',
+            label: 'Start @ $starterLabel',
             color: const Color(0xFF5A3EFE),
             bgColor: const Color(0xFFEDE9FE),
           )
@@ -598,7 +600,7 @@ class SafetyDashboardView extends StatelessWidget {
                     Text(
                       activeSubs.isNotEmpty
                           ? 'Manage Plans'
-                          : (isExpired ? 'Renew / Upgrade' : 'Start @ ₹9 / Plans'),
+                          : (isExpired ? 'Renew / Upgrade' : 'Start @ $starterLabel / Plans'),
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
                         fontSize: 12.sp,
@@ -617,7 +619,7 @@ class SafetyDashboardView extends StatelessWidget {
             Text(
               statusInfo.type == SafePlanStatusType.expired
                   ? 'Your plan or free trial has expired. Renew or upgrade to a Single or Group plan to resume monitoring.'
-                  : 'Start your 1st month at ₹9 or choose a Single / Group plan to monitor loved ones & staff.',
+                  : 'Start your 1st month at $starterLabel or choose a Single / Group plan to monitor loved ones & staff.',
               style: TextStyle(fontSize: 12.sp, color: SafetyA4Colors.textSecondary, height: 1.35),
             ),
           ],

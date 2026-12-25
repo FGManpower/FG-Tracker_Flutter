@@ -569,8 +569,14 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
     final isGroup = plan.planType == 'group';
     final prefix = _formatCurrencyPrefix(plan.currency);
     final priceText = '$prefix${plan.pricePerMember.toStringAsFixed(0)}';
-    final periodText =
-        isGroup ? '/member/${plan.billingInterval}' : '/${plan.billingInterval}';
+    final periodText = (plan.billingInterval == 'days' &&
+            (plan.durationDays ?? 0) > 0)
+        ? (isGroup
+            ? '/member/${plan.durationDays}d'
+            : '/${plan.durationDays} ${plan.durationDays == 1 ? 'day' : 'days'}')
+        : (isGroup
+            ? '/member/${plan.billingInterval}'
+            : '/${plan.billingInterval}');
     final featureLabel =
         _featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone';
     final limitLine = plan.maxMonitors != null && plan.maxMonitors! > 0
@@ -826,6 +832,9 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   }
 
   String _durationLabel(SafePlanModel p) {
+    if (p.billingInterval == 'days' && (p.durationDays ?? 0) > 0) {
+      return '${p.durationDays} ${p.durationDays == 1 ? 'Day' : 'Days'}';
+    }
     if (p.durationMonths == 1) return 'Monthly';
     if (p.durationMonths == 3) return 'Quarterly';
     if (p.durationMonths == 6) return 'Half-Yearly';

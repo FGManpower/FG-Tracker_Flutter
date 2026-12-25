@@ -1,3 +1,5 @@
+import 'dart:io';
+
 class StarterRenewalPlanModel {
   final int id;
   final String name;
@@ -38,6 +40,8 @@ class StarterRenewalPlanModel {
 class StarterOfferModel {
   final bool eligible;
   final num price;
+  final num androidPrice;
+  final num iosPrice;
   final String currency;
   final int durationDays;
   final String billingInterval;
@@ -47,7 +51,9 @@ class StarterOfferModel {
 
   const StarterOfferModel({
     this.eligible = false,
-    this.price = 9,
+    this.price = 2,
+    this.androidPrice = 2,
+    this.iosPrice = 9,
     this.currency = 'INR',
     this.durationDays = 30,
     this.billingInterval = 'monthly',
@@ -59,10 +65,16 @@ class StarterOfferModel {
   factory StarterOfferModel.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const StarterOfferModel();
     final rawRenewal = json['renewalPlan'];
+    final currency = json['currency']?.toString() ?? 'INR';
+    final androidP = (json['androidPrice'] as num?) ?? (currency == 'INR' ? 2 : 1);
+    final iosP = (json['iosPrice'] as num?) ?? (currency == 'INR' ? 9 : 1);
+    final platformPrice = Platform.isIOS ? iosP : androidP;
     return StarterOfferModel(
       eligible: json['eligible'] == true,
-      price: (json['price'] as num?) ?? 9,
-      currency: json['currency']?.toString() ?? 'INR',
+      price: platformPrice,
+      androidPrice: androidP,
+      iosPrice: iosP,
+      currency: currency,
       durationDays: (json['durationDays'] as num?)?.toInt() ?? 30,
       billingInterval: json['billingInterval']?.toString() ?? 'monthly',
       seats: (json['seats'] as num?)?.toInt() ?? 1,

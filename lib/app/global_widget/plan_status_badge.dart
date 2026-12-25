@@ -1,4 +1,5 @@
 import 'package:fgtracker/l10n/l10n.dart';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -98,7 +99,7 @@ class AppPlanStatusInfo {
     if (isStarterAvailable) {
       return AppPlanStatusInfo(
         type: AppPlanStatusType.starterAvailable,
-        label: starterLabel ?? appL10n.att_startAtNine,
+        label: starterLabel ?? (Platform.isIOS ? appL10n.att_startAtNine : 'Start @ ₹2'),
         color: const Color(0xFF5A3EFE),
         bgColor: const Color(0xFFEDE9FE),
         icon: Icons.auto_awesome_rounded,

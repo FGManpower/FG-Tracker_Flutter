@@ -8,6 +8,7 @@ class SafePlanModel {
   final String planType; // 'single' | 'group'
   final String billingInterval;
   final int durationMonths;
+  final int? durationDays;
   final double pricePerMember;
   final String currency;
   final int minMembers;
@@ -23,6 +24,7 @@ class SafePlanModel {
     required this.planType,
     required this.billingInterval,
     required this.durationMonths,
+    this.durationDays,
     required this.pricePerMember,
     required this.currency,
     required this.minMembers,
@@ -44,6 +46,7 @@ class SafePlanModel {
       planType: (json['planType'] ?? 'single').toString(),
       billingInterval: (json['billingInterval'] ?? 'monthly').toString(),
       durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 1,
+      durationDays: (json['durationDays'] as num?)?.toInt(),
       pricePerMember: double.tryParse(json['pricePerMember']?.toString() ?? '0') ?? 0.0,
       currency: (json['currency'] ?? 'INR').toString().toUpperCase(),
       minMembers: (json['minMembers'] as num?)?.toInt() ?? 1,
