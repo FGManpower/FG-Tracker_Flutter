@@ -106,10 +106,14 @@ class RateAppService {
     return !kIsWeb && Platform.isIOS;
   }
 
-  /// Opens the native Play Store / App Store in-app review sheet so ratings
-  /// sync directly to the store, falling back to [openStoreForRating] if
-  /// in-app review is unavailable.
+  /// Opens the native Play Store in-app review sheet on Android (falling back
+  /// to [openStoreForRating] if unavailable) and opens the App Store review
+  /// page directly on iOS (since `SKStoreReviewController` is silently ignored
+  /// in TestFlight and when throttled).
   Future<bool> rateApp() async {
+    if (_onIOS) {
+      return openStoreForRating();
+    }
     try {
       if (await _isInAppReviewAvailable()) {
         await _requestInAppReview();
