@@ -86,11 +86,33 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       _couponError = null;
     });
     try {
-      final res = await SafeModuleRepo.getOrderSummary(
+      var res = await SafeModuleRepo.getOrderSummary(
         planId: widget.plan.id,
         purchasedSeats: _seats,
-        couponCode: couponOverride ?? _appliedCoupon,
+        couponCode: Platform.isIOS ? null : (couponOverride ?? _appliedCoupon),
       );
+      if (Platform.isIOS) {
+        final productId = AppleIapService.instance.resolveSafeProductId(
+          featureType: widget.plan.featureType,
+          planType: widget.plan.planType,
+          billingInterval: widget.plan.billingInterval,
+        );
+        final prod = await AppleIapService.instance.fetchProduct(productId);
+        if (prod != null) {
+          res = SafeOrderSummaryModel(
+            plan: res.plan,
+            purchasedSeats: res.purchasedSeats,
+            subtotal: prod.rawPrice,
+            discountAmount: 0,
+            amountAfterDiscount: prod.rawPrice,
+            gstPercent: 0,
+            gstAmount: 0,
+            finalAmount: prod.rawPrice,
+            currency: prod.currencyCode.isNotEmpty ? prod.currencyCode : res.currency,
+            couponCode: null,
+          );
+        }
+      }
       if (!mounted) return;
       setState(() {
         _summary = res;
@@ -887,7 +909,7 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
           ),
         ),
         SizedBox(height: 12.h),
-        _buildCouponCard(s, cur),
+        if (!Platform.isIOS) _buildCouponCard(s, cur),
         SizedBox(height: 12.h),
         _buildPriceBreakdownCard(s, cur),
         if (Platform.isIOS) ...[

@@ -225,6 +225,10 @@ class WebSocketSyncService extends GetxService {
       'walkie_speaker_stopped',
       'walkie_access_denied',
       'walkie_trial_update',
+      'walkie_device_handoff',
+      'walkie_webrtc_offer',
+      'walkie_webrtc_answer',
+      'walkie_webrtc_ice',
     ]) {
       _walkieSocket!.on(evt, (data) {
         if (data is Map && !_walkieEventCtrl.isClosed) {

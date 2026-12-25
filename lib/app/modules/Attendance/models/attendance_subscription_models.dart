@@ -55,6 +55,26 @@ class AttendancePlanModel {
     }
     return '$durationMonths ${durationMonths == 1 ? 'month' : 'months'}';
   }
+
+  AttendancePlanModel copyWithPrice({
+    required double pricePerMember,
+    required String currency,
+  }) {
+    return AttendancePlanModel(
+      id: id,
+      name: name,
+      description: description,
+      billingInterval: billingInterval,
+      durationMonths: durationMonths,
+      durationDays: durationDays,
+      pricePerMember: pricePerMember,
+      safeZoneAddonEnabled: safeZoneAddonEnabled,
+      safeZoneAddonPrice: safeZoneAddonPrice,
+      currency: currency,
+      minMembers: minMembers,
+      maxMembers: maxMembers,
+    );
+  }
 }
 
 class AttendancePricingModel {

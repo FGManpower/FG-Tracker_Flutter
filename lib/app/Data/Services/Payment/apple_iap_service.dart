@@ -18,6 +18,9 @@ class AppleIapService {
 
   final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
+  final Map<String, ProductDetails> _productCache = {};
+
+  ProductDetails? getCachedProduct(String productId) => _productCache[productId];
 
   // Pending purchase completion context
   Completer<Map<String, dynamic>>? _pendingPurchaseCompleter;
@@ -197,7 +200,35 @@ class AppleIapService {
     if (resp.productDetails.isEmpty) {
       return null;
     }
-    return resp.productDetails.first;
+    final first = resp.productDetails.first;
+    _productCache[first.id] = first;
+    return first;
+  }
+
+  /// Batch-fetches StoreKit ProductDetails for multiple product IDs and caches them.
+  Future<Map<String, ProductDetails>> fetchProducts(Set<String> productIds) async {
+    if (!Platform.isIOS || productIds.isEmpty) return const {};
+    ensureListening();
+    final missing = productIds.where((id) => !_productCache.containsKey(id)).toSet();
+    if (missing.isNotEmpty) {
+      try {
+        final available = await _iap.isAvailable();
+        if (available) {
+          final resp = await _iap.queryProductDetails(missing);
+          if (resp.error == null) {
+            for (final p in resp.productDetails) {
+              _productCache[p.id] = p;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    final result = <String, ProductDetails>{};
+    for (final id in productIds) {
+      final p = _productCache[id];
+      if (p != null) result[id] = p;
+    }
+    return result;
   }
 
   /// Launches Apple IAP checkout and verifies the completed transaction on the Node.js backend.

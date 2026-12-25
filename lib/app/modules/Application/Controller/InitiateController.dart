@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
@@ -80,17 +81,19 @@ class InitiateController extends GetxController
     animationController.forward();
     _prefetchUserProfileIfLoggedIn();
 
-    // Non-blocking background check for Shorebird OTA patch
-    try {
-      final updater = ShorebirdUpdater();
-      if (updater.isAvailable) {
-        updater.checkForUpdate().then((status) {
-          if (status == UpdateStatus.outdated) {
-            updater.update().catchError((_) {});
-          }
-        }).catchError((_) {});
-      }
-    } catch (_) {}
+    // Non-blocking background check for Shorebird OTA patch (Mobile only)
+    if (!kIsWeb) {
+      try {
+        final updater = ShorebirdUpdater();
+        if (updater.isAvailable) {
+          updater.checkForUpdate().then((status) {
+            if (status == UpdateStatus.outdated) {
+              updater.update().catchError((_) {});
+            }
+          }).catchError((_) {});
+        }
+      } catch (_) {}
+    }
 
     if (_isCallOrWalkieActive) {
       _splashTimer?.cancel();
@@ -105,7 +108,7 @@ class InitiateController extends GetxController
         return;
       }
 
-      if (Platform.isIOS) {
+      if (!kIsWeb && Platform.isIOS) {
         _splashTimer = Timer(const Duration(milliseconds: 350), () {
           if (AppShareService.instance.hasPendingShare) {
             checkLoginStatus();
@@ -146,6 +149,17 @@ class InitiateController extends GetxController
       return;
     }
 
+    if (kIsWeb) {
+      final token = Global.storageServices.getaccesstoken();
+      final isRegistered = Global.storageServices.get(PrefConst.isRegistered);
+      if (Utility.isNotNullEmptyOrFalse(token) && isRegistered == "true") {
+        Get.offAllNamed(Routes.Home_Screen);
+      } else {
+        Get.offAllNamed(Routes.webQrLogin);
+      }
+      return;
+    }
+
     // 1. Force update check: If installed version < minVersion and forceUpdate is true, block app
     try {
       final isBlocked = await AppVersionService.instance.checkAndPromptUpdate();
@@ -157,7 +171,7 @@ class InitiateController extends GetxController
       debugPrint('[InitiateController] Version check error: $e');
     }
 
-    if (!(Platform.isIOS && AppShareService.instance.hasPendingShare)) {
+    if (!(!kIsWeb && Platform.isIOS && AppShareService.instance.hasPendingShare)) {
       await Future.delayed(const Duration(seconds: 1));
     }
 

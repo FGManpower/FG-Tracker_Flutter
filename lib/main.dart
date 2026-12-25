@@ -207,7 +207,9 @@ Future<void> main() async {
   // App language saved on this phone ("app_language"); applied by
   // GetMaterialApp below and changed via Get.updateLocale.
   await Get.put(LanguageController(), permanent: true).load();
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
 
   await firebaseNotificationServices().initialized();
 
@@ -237,8 +239,10 @@ Future<void> main() async {
   Get.put<SocketService>(SocketService());
   Get.put<GroupCountService>(GroupCountService(), permanent: true);
   Get.put<NotificationMarkerService>(NotificationMarkerService(), permanent: true);
-  FacebookAppEvents().setAutoLogAppEventsEnabled(true);
-  await FacebookAppEvents().setAdvertiserIdCollectionEnabled(true);
+  if (!kIsWeb) {
+    FacebookAppEvents().setAutoLogAppEventsEnabled(true);
+    await FacebookAppEvents().setAdvertiserIdCollectionEnabled(true);
+  }
   final shared = await SharedPreferences.getInstance();
   await shared.setString(
     'native_api_base_url',
@@ -247,7 +251,9 @@ Future<void> main() async {
 
   var userId = shared.get(PrefConst.userId);
 
-  setupCallKitHandlers();
+  if (!kIsWeb) {
+    setupCallKitHandlers();
+  }
   // Permission sheets for calls (doc 02, Phase 2).
   CallPermissionUi.instance = const GetCallPermissionUi();
 
@@ -262,7 +268,9 @@ Future<void> main() async {
 
     StatusBinding().dependencies();
   }
-  ScreenShareForegroundService.init();
+  if (!kIsWeb) {
+    ScreenShareForegroundService.init();
+  }
 
   FirebaseMessaging.onMessage.listen((m) {
     if (m.data['type'] == 'FORCE_LOGOUT' ||
@@ -273,10 +281,14 @@ Future<void> main() async {
       );
       return;
     }
-    CallKitService.handlePush(m.data);
+    if (!kIsWeb) {
+      CallKitService.handlePush(m.data);
+    }
   });
 
-  await CallKitService.instance.init();
+  if (!kIsWeb) {
+    await CallKitService.instance.init();
+  }
 
   runApp(const MyApp());
 }
@@ -304,9 +316,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      CallKitService.instance.markAppReady();
-      AppShareService.instance.initIntake();
-      UniServices.init();
+      if (!kIsWeb) {
+        CallKitService.instance.markAppReady();
+        AppShareService.instance.initIntake();
+        UniServices.init();
+      }
     });
   }
 
@@ -318,6 +332,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (kIsWeb) return;
     if (state == AppLifecycleState.resumed) {
       // Drop ringing UIs whose call already ended while we were suspended.
       CallKitService.instance.restoreActiveCalls();

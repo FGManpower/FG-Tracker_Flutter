@@ -61,6 +61,30 @@ class SafePlanModel {
       features: parsedFeatures,
     );
   }
+
+  SafePlanModel copyWithPrice({
+    required double pricePerMember,
+    required String currency,
+  }) {
+    return SafePlanModel(
+      id: id,
+      name: name,
+      description: description,
+      featureType: featureType,
+      planType: planType,
+      billingInterval: billingInterval,
+      durationMonths: durationMonths,
+      durationDays: durationDays,
+      pricePerMember: pricePerMember,
+      currency: currency,
+      minMembers: minMembers,
+      maxMembers: maxMembers,
+      maxMonitors: maxMonitors,
+      maxZones: maxZones,
+      maxRoutes: maxRoutes,
+      features: features,
+    );
+  }
 }
 
 class SafeOrderSummaryModel {

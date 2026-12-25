@@ -88,6 +88,16 @@ class _WebWalkieWorkspaceState extends State<WebWalkieWorkspace> {
         _activeSpeakerName = null;
         _isTransmitting = false;
       });
+    } else if (evt == 'walkie_device_handoff') {
+      setState(() {
+        _isTransmitting = false;
+        _activeSpeakerName = null;
+        _selectedChannel = null;
+        _statusMessage = (event['message'] ?? 'Walkie-Talkie moved to another device.').toString();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_statusMessage!)),
+      );
     }
   }
 

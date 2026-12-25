@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/web_permission_service.dart';
 
@@ -88,6 +89,30 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
     final ok = await WebPermissionService.instance.requestMicAndCamera(video: true);
     if (mounted) {
       setState(() => _mediaStatus = ok ? 'Granted' : 'Denied or unavailable');
+    }
+  }
+
+  Future<void> _openDigiLockerKyc() async {
+    try {
+      final res = await _dio().post('banners/kyc/personal/digilocker/create-url');
+      final raw = res.data;
+      final url = (raw is Map ? (raw['url'] ?? raw['data']?['url']) : null)?.toString();
+      if (url != null && url.isNotEmpty) {
+        await launchUrl(
+          Uri.parse(url),
+          webOnlyWindowName: '_blank',
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('KYC URL unavailable or already verified')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to start DigiLocker KYC')),
+        );
+      }
     }
   }
 
@@ -209,7 +234,18 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Active Banners (${_banners.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Active Banners (${_banners.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _openDigiLockerKyc,
+                        icon: const Icon(Icons.verified_user_rounded, size: 18),
+                        label: const Text('DigiLocker KYC (New Tab)'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   if (_banners.isEmpty)
                     const Text('No banners loaded', style: TextStyle(color: Colors.black54))

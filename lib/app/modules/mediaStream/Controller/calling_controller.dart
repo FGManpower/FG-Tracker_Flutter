@@ -4631,9 +4631,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
 
       if (live) {
-        if (screenTracks.isEmpty ||
-            screenTracks.first.readyState == 'ended') {
-          log("[SHARE] screen track ended - stopping the share");
+        if (screenTracks.isEmpty) {
+          log("[SHARE] screen track removed - stopping the share");
           await stopScreenShare();
           Utils().fluttertoast(appL10n.call_screenShareStopped);
           return;

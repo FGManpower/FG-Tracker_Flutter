@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
@@ -69,7 +71,29 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         ),
       ]);
       if (!mounted) return;
-      final list = results[0] as List<SafePlanModel>;
+      var list = results[0] as List<SafePlanModel>;
+      if (Platform.isIOS && list.isNotEmpty) {
+        final idByPlanId = <int, String>{};
+        for (final p in list) {
+          idByPlanId[p.id] = AppleIapService.instance.resolveSafeProductId(
+            featureType: p.featureType,
+            planType: p.planType,
+            billingInterval: p.billingInterval,
+          );
+        }
+        final storeProducts =
+            await AppleIapService.instance.fetchProducts(idByPlanId.values.toSet());
+        if (storeProducts.isNotEmpty) {
+          list = list.map((p) {
+            final prod = storeProducts[idByPlanId[p.id]];
+            if (prod == null) return p;
+            return p.copyWithPrice(
+              pricePerMember: prod.rawPrice,
+              currency: prod.currencyCode.isNotEmpty ? prod.currencyCode : p.currency,
+            );
+          }).toList();
+        }
+      }
       final subs =
           results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
       setState(() {

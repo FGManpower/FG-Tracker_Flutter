@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Attendance/models/attendance_subscription_models.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_order_summary_screen.dart';
@@ -84,10 +86,39 @@ class _AttendancePlanDetailsScreenState
     try {
       // Currency is auto-detected by backend from user's country code & Admin Panel packages
       final res = await AttendanceSubscriptionRepo.getPlans();
+      var loadedPlans = res.plans;
+      var loadedCurrency = res.currency;
+
+      if (Platform.isIOS && loadedPlans.isNotEmpty) {
+        final idByPlanId = <int, String>{};
+        for (final p in loadedPlans) {
+          idByPlanId[p.id] = AppleIapService.instance.resolveAttendanceProductId(
+            billingInterval: p.billingInterval,
+            durationMonths: p.durationMonths,
+            orderPurpose: widget.orderPurpose,
+            includeSafeZone: p.safeZoneAddonEnabled,
+            purchasedSeats: _seats,
+          );
+        }
+        final storeProducts =
+            await AppleIapService.instance.fetchProducts(idByPlanId.values.toSet());
+        if (storeProducts.isNotEmpty) {
+          loadedPlans = loadedPlans.map((p) {
+            final prod = storeProducts[idByPlanId[p.id]];
+            if (prod == null) return p;
+            if (prod.currencyCode.isNotEmpty) loadedCurrency = prod.currencyCode;
+            return p.copyWithPrice(
+              pricePerMember: prod.rawPrice,
+              currency: prod.currencyCode.isNotEmpty ? prod.currencyCode : p.currency,
+            );
+          }).toList();
+        }
+      }
+
       if (!mounted) return;
       setState(() {
-        _currency = res.currency;
-        _plans = res.plans;
+        _currency = loadedCurrency;
+        _plans = loadedPlans;
         final list = _visiblePlans;
         _selectedPlan = list.isNotEmpty ? list.first : null;
         if (_selectedPlan != null) {

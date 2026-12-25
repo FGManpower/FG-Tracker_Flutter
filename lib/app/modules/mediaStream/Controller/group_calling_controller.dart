@@ -854,7 +854,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         pinnedUserId.value = myUserId;
         Socket_GroupCallService.instance.emitStartScreenShare();
 
+        bool screenTrackEnded = false;
         screenTrack.onEnded = () {
+          screenTrackEnded = true;
           if (isScreenSharing.value) toggleScreenShare();
         };
         if (Platform.isIOS) {
@@ -864,7 +866,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
               return;
             }
             final tracks = screenStream?.getVideoTracks() ?? const [];
-            if (tracks.isEmpty || tracks.first.readyState == 'ended') {
+            if (screenTrackEnded || tracks.isEmpty) {
               t.cancel();
               if (isScreenSharing.value) toggleScreenShare();
             }

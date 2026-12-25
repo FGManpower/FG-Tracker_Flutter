@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:fgtracker/app/Core/util/currency_format.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/walkie_plan_repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/Model/walkie_plan_model.dart';
 import 'package:fgtracker/app/Model/walkie_coupon_model.dart';
 import 'package:fgtracker/app/Model/walkie_payment_order_model.dart';
@@ -371,6 +372,30 @@ class WalkieTalkiePlanController extends GetxController {
     return str;
   }
 
+  Future<void> _applyIosStoreKitPrices(
+      List<WalkiePlanItem> plans, String planType) async {
+    if (!Platform.isIOS || plans.isEmpty) return;
+    final idByPlan = <WalkiePlanItem, String>{};
+    for (final p in plans) {
+      idByPlan[p] = AppleIapService.instance.resolveWalkieProductId(
+        planType: planType,
+        billingInterval: p.billingInterval ?? 'monthly',
+      );
+    }
+    final storeProducts =
+        await AppleIapService.instance.fetchProducts(idByPlan.values.toSet());
+    if (storeProducts.isEmpty) return;
+    for (final p in plans) {
+      final prod = storeProducts[idByPlan[p]];
+      if (prod != null) {
+        p.pricePerMember = prod.rawPrice;
+        if (prod.currencyCode.isNotEmpty) {
+          p.currency = prod.currencyCode;
+        }
+      }
+    }
+  }
+
   Future<void> fetchBothPlans() async {
     errorMessage.value = '';
     await Future.wait([
@@ -384,7 +409,9 @@ class WalkieTalkiePlanController extends GetxController {
       isLoadingIndividual.value = true;
       final res = await WalkiePlanRepo.getPlans(planType: "individual");
       if (res.status == true && res.data?.plans != null) {
-        individualPlans.assignAll(res.data!.plans!);
+        final plans = res.data!.plans!;
+        await _applyIosStoreKitPrices(plans, "individual");
+        individualPlans.assignAll(plans);
         if (selectedIndividualPlan.value >= individualPlans.length) {
           selectedIndividualPlan.value = 0;
         }
@@ -411,7 +438,9 @@ class WalkieTalkiePlanController extends GetxController {
       isLoadingGroup.value = true;
       final res = await WalkiePlanRepo.getPlans(planType: "group");
       if (res.status == true && res.data?.plans != null) {
-        groupPlans.assignAll(res.data!.plans!);
+        final plans = res.data!.plans!;
+        await _applyIosStoreKitPrices(plans, "team");
+        groupPlans.assignAll(plans);
         if (selectedTeamDuration.value >= groupPlans.length) {
           selectedTeamDuration.value = 0;
         }

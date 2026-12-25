@@ -134,6 +134,62 @@ class _WebHomeShellState extends State<WebHomeShell> {
     await _clearAndRedirectToQr();
   }
 
+  Future<void> _openNotificationsDialog() async {
+    List<Map<String, dynamic>> items = [];
+    try {
+      final dio = ConstRes().sendRequest;
+      dio.options.headers['Authorization'] = 'Bearer $_webToken';
+      final res = await dio.get('notifications');
+      final raw = res.data;
+      final list = raw is Map && raw['data'] is List
+          ? raw['data'] as List
+          : (raw is List ? raw : <dynamic>[]);
+      items = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Notifications & Legal'),
+        content: SizedBox(
+          width: 440,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: items.isEmpty
+                    ? const Center(child: Text('No recent notifications'))
+                    : ListView.separated(
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final n = items[i];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.notifications_rounded, color: Color(0xFF7B61FF)),
+                            title: Text((n['title'] ?? 'Notification').toString()),
+                            subtitle: Text((n['body'] ?? n['message'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+                          );
+                        },
+                      ),
+              ),
+              const Divider(),
+              const Text(
+                'Legal: FG-Tracker Web operates as a linked companion session under your primary Mobile account and Global Privacy Policy.',
+                style: TextStyle(fontSize: 11, color: Colors.black54),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _revokedSub?.cancel();
@@ -173,10 +229,20 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 alignment: Alignment.bottomCenter,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: IconButton(
-                    tooltip: 'Log out Web session',
-                    icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-                    onPressed: _logoutWebOnly,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Notifications & Legal',
+                        icon: const Icon(Icons.notifications_outlined, color: Colors.white70),
+                        onPressed: _openNotificationsDialog,
+                      ),
+                      IconButton(
+                        tooltip: 'Log out Web session',
+                        icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                        onPressed: _logoutWebOnly,
+                      ),
+                    ],
                   ),
                 ),
               ),
