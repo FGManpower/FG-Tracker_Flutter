@@ -101,15 +101,15 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         if (prod != null) {
           res = SafeOrderSummaryModel(
             plan: res.plan,
+            orderPurpose: res.orderPurpose,
             purchasedSeats: res.purchasedSeats,
             subtotal: prod.rawPrice,
             discountAmount: 0,
-            amountAfterDiscount: prod.rawPrice,
             gstPercent: 0,
             gstAmount: 0,
             finalAmount: prod.rawPrice,
-            currency: prod.currencyCode.isNotEmpty ? prod.currencyCode : res.currency,
-            couponCode: null,
+            currency:
+                prod.currencyCode.isNotEmpty ? prod.currencyCode : res.currency,
           );
         }
       }
@@ -185,7 +185,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         'description': widget.plan.name,
       });
     } catch (e) {
-      if (mounted) setState(() => _isPaying = false);
+      if (!mounted) return;
+      setState(() => _isPaying = false);
       SafeFeedbackDialog.showError(context.l10n.safety_paymentErrorTitle, e);
     }
   }
