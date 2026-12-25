@@ -96,12 +96,12 @@ class ChatScreen extends GetView<MessageController> {
                   onUnpin: () => controller.unpinMessage(),
                 );
               }),
-              DisappearingMessagesBanner(
-                chatKey: DisappearingMessagesService.privateChatKey(
-                  userData.userId,
-                ),
-                chatTitle: userData.name?.toString(),
-              ),
+              // DisappearingMessagesBanner(
+              //   chatKey: DisappearingMessagesService.privateChatKey(
+              //     userData.userId,
+              //   ),
+              //   chatTitle: userData.name?.toString(),
+              // ),
               Expanded(
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
