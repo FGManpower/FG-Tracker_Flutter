@@ -376,10 +376,15 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
   }
 
   Future<void> _pickParticipants() async {
-    if (_candidates.isEmpty) {
-      await _loadCandidates();
-    }
     if (!mounted) return;
+    final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+    final initialCandidates = _candidates.isNotEmpty
+        ? _candidates
+        : ConnectedMembersHelper.getCachedCandidates(
+            myUserId: myId,
+            excludeUserIds: {if (myId.isNotEmpty) myId},
+          );
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -387,109 +392,17 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
-      builder: (pickerCtx) {
-        String q = '';
-        return StatefulBuilder(
-          builder: (ctx, setPickerState) {
-            final filtered = q.trim().isEmpty
-                ? _candidates
-                : _candidates.where((c) =>
-                    c.displayName.toLowerCase().contains(q.toLowerCase()) ||
-                    c.phone.toLowerCase().contains(q.toLowerCase())).toList();
-            return KeyboardAwareModalSheet(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
-              child: Column(
-                children: [
-                  ConnectedMemberPickerHeader(
-                    title: ctx.l10n.call_selectParticipants,
-                    subtitle: ctx.l10n
-                        .call_selectedCountLower(_selectedParticipantIds.length),
-                    onClose: () => Navigator.of(pickerCtx).pop(),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-                    child: TextField(
-                      onChanged: (v) => setPickerState(() => q = v),
-                      decoration: InputDecoration(
-                        hintText: ctx.l10n.call_searchContactsOrGroupMembers,
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        filled: true,
-                        fillColor: const Color(0xFFF3F4F8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: filtered.isEmpty
-                        ? Center(
-                            child: Text(
-                              ctx.l10n.call_noContactsOrGroupMembers,
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: EdgeInsets.symmetric(horizontal: 12.w),
-                            itemCount: filtered.length,
-                            itemBuilder: (_, idx) {
-                              final c = filtered[idx];
-                              final sel = _selectedParticipantIds.contains(c.userId);
-                              return ConnectedMemberRowTile(
-                                candidate: c,
-                                onTap: () {
-                                  setPickerState(() {
-                                    if (sel) {
-                                      _selectedParticipantIds.remove(c.userId);
-                                    } else {
-                                      _selectedParticipantIds.add(c.userId);
-                                    }
-                                  });
-                                  if (mounted) setState(() {});
-                                },
-                                trailing: Checkbox(
-                                  value: sel,
-                                  activeColor: ConnectedMemberPickerStyles.primaryPurple,
-                                  onChanged: (_) {
-                                    setPickerState(() {
-                                      if (sel) {
-                                        _selectedParticipantIds.remove(c.userId);
-                                      } else {
-                                        _selectedParticipantIds.add(c.userId);
-                                      }
-                                    });
-                                    if (mounted) setState(() {});
-                                  },
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: EdgeInsets.all(14.w),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ConnectedMemberPickerStyles.primaryPurple,
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.symmetric(vertical: 12.h),
-                          ),
-                          onPressed: () => Navigator.of(pickerCtx).pop(),
-                          child: Text(ctx.l10n.common_done),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _ScheduleParticipantsPickerSheet(
+        myUserId: myId,
+        initialCandidates: initialCandidates,
+        selectedParticipantIds: _selectedParticipantIds,
+        onSelectionChanged: () {
+          if (mounted) setState(() {});
+        },
+        onCandidatesLoaded: (loaded) {
+          if (mounted) setState(() => _candidates = loaded);
+        },
+      ),
     );
   }
 
@@ -790,6 +703,247 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ScheduleParticipantsPickerSheet extends StatefulWidget {
+  const _ScheduleParticipantsPickerSheet({
+    required this.myUserId,
+    required this.initialCandidates,
+    required this.selectedParticipantIds,
+    required this.onSelectionChanged,
+    required this.onCandidatesLoaded,
+  });
+
+  final String myUserId;
+  final List<ConnectedMemberCandidate> initialCandidates;
+  final Set<String> selectedParticipantIds;
+  final VoidCallback onSelectionChanged;
+  final ValueChanged<List<ConnectedMemberCandidate>> onCandidatesLoaded;
+
+  @override
+  State<_ScheduleParticipantsPickerSheet> createState() =>
+      _ScheduleParticipantsPickerSheetState();
+}
+
+class _ScheduleParticipantsPickerSheetState
+    extends State<_ScheduleParticipantsPickerSheet> with WidgetsBindingObserver {
+  late List<ConnectedMemberCandidate> _candidates;
+  bool _loading = false;
+  bool _loadFailed = false;
+  bool _contactPermissionGranted = true;
+  bool _waitingForSettings = false;
+  int _loadSeq = 0;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _candidates = List<ConnectedMemberCandidate>.from(widget.initialCandidates);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (_waitingForSettings || !_contactPermissionGranted) {
+      _recheckOnResume();
+    }
+  }
+
+  Future<void> _recheckOnResume() async {
+    final bool wasWaiting = _waitingForSettings;
+    _waitingForSettings = false;
+    final bool hasAccess = await ConnectedMembersHelper.hasContactsPermission();
+    if (!mounted) return;
+    if (hasAccess || wasWaiting) {
+      if (hasAccess) ContactService.clearCache();
+      await _load(
+        requestContactPermission: false,
+        forceRefreshContacts: hasAccess,
+      );
+    }
+  }
+
+  Future<void> _onEnableContacts() async {
+    final outcome =
+        await ConnectedMembersHelper.requestOrOpenContactsSettings();
+    if (!mounted) return;
+    if (outcome.granted) {
+      _waitingForSettings = false;
+      ContactService.clearCache();
+      await _load(
+        requestContactPermission: false,
+        forceRefreshContacts: true,
+      );
+    } else if (outcome.openedSettings) {
+      _waitingForSettings = true;
+    }
+  }
+
+  Future<void> _load({
+    bool requestContactPermission = true,
+    bool forceRefreshContacts = false,
+  }) async {
+    final int seq = ++_loadSeq;
+    if (_candidates.isEmpty) {
+      setState(() {
+        _loading = true;
+        _loadFailed = false;
+      });
+    }
+    try {
+      final res = await ConnectedMembersHelper.fetchConnectedMembers(
+        myUserId: widget.myUserId,
+        excludeUserIds: {if (widget.myUserId.isNotEmpty) widget.myUserId},
+        requestContactPermission: requestContactPermission,
+        forceRefreshContacts: forceRefreshContacts,
+      );
+      if (!mounted || seq != _loadSeq) return;
+      setState(() {
+        _contactPermissionGranted = res.contactPermissionGranted;
+        _candidates = res.candidates;
+        _loading = false;
+        _loadFailed = false;
+      });
+      widget.onCandidatesLoaded(res.candidates);
+    } catch (_) {
+      if (!mounted || seq != _loadSeq) return;
+      setState(() {
+        _loading = false;
+        _loadFailed = _candidates.isEmpty;
+      });
+    }
+  }
+
+  void _toggle(String userId) {
+    setState(() {
+      if (widget.selectedParticipantIds.contains(userId)) {
+        widget.selectedParticipantIds.remove(userId);
+      } else {
+        widget.selectedParticipantIds.add(userId);
+      }
+    });
+    widget.onSelectionChanged();
+  }
+
+  List<ConnectedMemberCandidate> get _filtered {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _candidates;
+    return _candidates
+        .where((c) =>
+            c.displayName.toLowerCase().contains(q) ||
+            c.phone.toLowerCase().contains(q))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _filtered;
+    return KeyboardAwareModalSheet(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+      child: Column(
+        children: [
+          ConnectedMemberPickerHeader(
+            title: context.l10n.call_selectParticipants,
+            subtitle: context.l10n
+                .call_selectedCountLower(widget.selectedParticipantIds.length),
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: context.l10n.call_searchContactsOrGroupMembers,
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: const Color(0xFFF3F4F8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          if (!_contactPermissionGranted && !_loading)
+            ConnectedMemberPermissionBanner(
+              onEnablePressed: _onEnableContacts,
+            ),
+          Expanded(
+            child: _loading && filtered.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : filtered.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.l10n.call_noContactsOrGroupMembers,
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                            if (_loadFailed) ...[
+                              SizedBox(height: 10.h),
+                              TextButton.icon(
+                                onPressed: () => _load(
+                                  requestContactPermission: false,
+                                  forceRefreshContacts: true,
+                                ),
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: Text(context.l10n.common_retry),
+                              ),
+                            ],
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.symmetric(horizontal: 12.w),
+                        itemCount: filtered.length,
+                        itemBuilder: (_, idx) {
+                          final c = filtered[idx];
+                          final sel =
+                              widget.selectedParticipantIds.contains(c.userId);
+                          return ConnectedMemberRowTile(
+                            candidate: c,
+                            onTap: () => _toggle(c.userId),
+                            trailing: Checkbox(
+                              value: sel,
+                              activeColor:
+                                  ConnectedMemberPickerStyles.primaryPurple,
+                              onChanged: (_) => _toggle(c.userId),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.all(14.w),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ConnectedMemberPickerStyles.primaryPurple,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(context.l10n.common_done),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

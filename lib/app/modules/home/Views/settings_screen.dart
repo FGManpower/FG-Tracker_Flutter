@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/values/Context_Utility.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
+import 'package:fgtracker/app/Data/Services/rate_app_service.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/auth/Controller/account_deletion_controller.dart';
 import 'package:fgtracker/app/modules/auth/Controller/logout_controller.dart';
@@ -148,6 +149,15 @@ class SettingsScreen extends StatelessWidget {
               subtitle: context.l10n.share_appSubtitle,
               onTap: () =>
                   AppShareService.instance.shareAppLink(context: context),
+            ),
+            _buildDivider(),
+
+            // Rate App
+            _buildSettingsItem(
+              icon: Icons.star_rate_rounded,
+              title: 'Rate App',
+              subtitle: 'Rate us on Play Store or App Store',
+              onTap: () => RateAppService.instance.rateApp(),
             ),
           ],
         ),
