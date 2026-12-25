@@ -5,7 +5,6 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-all groups wa
 def localProperties = new Properties()
 def localPropertiesFile = rootProject.file('local.properties')
 if (localPropertiesFile.exists()) {
@@ -19,7 +18,7 @@ if (flutterRoot == null) {
     throw new GradleException("Flutter SDK not found. Define location with flutter.sdk in the local.properties file.")
 }
 
-def flutterVersionCode = localProperties.getProperty('flutter.versionCode', '362')
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode', '389')
 def flutterVersionName = localProperties.getProperty('flutter.versionName', '2.0.8')
 
 

@@ -83,10 +83,8 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     final pendingUploads =
         MediaUploadTracker.instance.pendingMessagesForChat(chatKey);
     if (pendingUploads.isNotEmpty) {
-      final existingClientIds = _messages
-          .map((m) => m.clientMessageId)
-          .whereType<String>()
-          .toSet();
+      final existingClientIds =
+          _messages.map((m) => m.clientMessageId).whereType<String>().toSet();
       for (final pending in pendingUploads) {
         final cid = pending.clientMessageId;
         if (cid != null && !existingClientIds.contains(cid)) {
@@ -96,11 +94,19 @@ class MessageController extends GetxController with WidgetsBindingObserver {
       }
     }
 
+    final visible = _messages
+        .where((m) => !DisappearingMessagesService.instance
+            .isMessageExpired(chatKey, m.timestamp))
+        .toList();
+
     _messageStreamController.add(
-      List.unmodifiable(_messages),
+      List.unmodifiable(visible),
     );
     _scheduleCacheSave();
   }
+
+  Worker? _disappearingWorker;
+  Timer? _disappearingExpiryTimer;
 
   // ---- Multi-message selection (WhatsApp-style forward/select) ----
   final RxBool isSelectionMode = false.obs;
@@ -343,6 +349,24 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     log("CHAT ROUTE chatId => ${arguments?['chatId']}");
     log("CHAT ROUTE userData => ${arguments?['userData']}");
 
+    _disappearingWorker = ever<Map<String, int>>(
+      DisappearingMessagesService.instance.durations,
+      (_) {
+        if (!isClosed) updateMessageStream();
+      },
+    );
+    _disappearingExpiryTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (isClosed) return;
+        final chatKey =
+            DisappearingMessagesService.privateChatKey(memberData.userId);
+        if (DisappearingMessagesService.instance.durationFor(chatKey) > 0) {
+          updateMessageStream();
+        }
+      },
+    );
+
     log("========== CHAT DEBUG 1: onInit START ==========");
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -371,6 +395,12 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     log("CHAT ARGUMENTS => $arguments");
 
     memberData = arguments?['userData'];
+
+    unawaited(
+      DisappearingMessagesService.instance.syncFromServer(
+        DisappearingMessagesService.privateChatKey(memberData.userId),
+      ),
+    );
 
     if (Get.isRegistered<ChatListController>()) {
       Get.find<ChatListController>().clearManualUnreadForPrivate(
@@ -543,6 +573,8 @@ class MessageController extends GetxController with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _disappearingWorker?.dispose();
+    _disappearingExpiryTimer?.cancel();
     _liveLocationTimer?.cancel();
     // Everything shown in this chat has been read: send it once more (covers
     // a pending debounce) and clear the list badge locally.

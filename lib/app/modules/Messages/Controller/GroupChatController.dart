@@ -98,11 +98,19 @@ class GroupMessageController extends GetxController
       }
     }
 
+    final visible = _messages
+        .where((m) => !DisappearingMessagesService.instance
+            .isMessageExpired(chatKey, m.timestamp))
+        .toList();
+
     _messageStreamController.add(
-      List.unmodifiable(_messages),
+      List.unmodifiable(visible),
     );
     _scheduleCacheSave();
   }
+
+  Worker? _disappearingWorker;
+  Timer? _disappearingExpiryTimer;
 
   // ---- Multi-message selection (WhatsApp-style forward/select) ----
   final RxBool isSelectionMode = false.obs;
@@ -414,6 +422,24 @@ class GroupMessageController extends GetxController
     // build, so no Rx change happens mid-build). The API runs in parallel.
     _perf = ChatOpenPerf('group_$groupId')..mark('open');
     _showCachedMessages();
+
+    final dKey = DisappearingMessagesService.groupChatKey(groupId);
+    unawaited(DisappearingMessagesService.instance.syncFromServer(dKey));
+    _disappearingWorker = ever<Map<String, int>>(
+      DisappearingMessagesService.instance.durations,
+      (_) {
+        if (!isClosed) updateMessageStream();
+      },
+    );
+    _disappearingExpiryTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (isClosed) return;
+        if (DisappearingMessagesService.instance.durationFor(dKey) > 0) {
+          updateMessageStream();
+        }
+      },
+    );
 
     WidgetsBinding.instance.addObserver(this);
     // The binding is lazyPut, so this controller is created while
@@ -2977,6 +3003,8 @@ class GroupMessageController extends GetxController
 
   @override
   void onClose() {
+    _disappearingWorker?.dispose();
+    _disappearingExpiryTimer?.cancel();
     _liveLocationTimer?.cancel();
     // Everything shown in this chat has been read: tell the server once more
     // (covers a debounce still pending) and clear the list badge locally.

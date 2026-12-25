@@ -756,12 +756,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                       groupId: controller.groupId.toString(),
                       currentImage: controller.groupImage,
                     );
-                  } else if (value == 2) {
-                    showScheduleCallSheet(
-                      context,
-                      groupId: controller.groupId.toString(),
-                      groupName: controller.groupName.value,
-                    );
+                  // } else if (value == 2) {
+                  //   showScheduleCallSheet(
+                  //     context,
+                  //     groupId: controller.groupId.toString(),
+                  //     groupName: controller.groupName.value,
+                  //   );
                   } else if (value == 3) {
                     DisappearingMessagesSheet.show(
                       context,
@@ -780,12 +780,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                       iconColor: const Color(0xFF5045B9),
                       title: context.l10n.chat_searchMessages,
                     ),
-                    _buildPopupMenuItem(
-                      value: 2,
-                      icon: Icons.event_available_rounded,
-                      iconColor: const Color(0xFF5045B9),
-                      title: "Schedule Call",
-                    ),
+                    // _buildPopupMenuItem(
+                    //   value: 2,
+                    //   icon: Icons.event_available_rounded,
+                    //   iconColor: const Color(0xFF5045B9),
+                    //   title: "Schedule Call",
+                    // ),
                     _buildPopupMenuItem(
                       value: 3,
                       icon: Icons.av_timer_rounded,

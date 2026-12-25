@@ -108,6 +108,12 @@ class DisappearingMessagesService extends GetxService {
   }
 
   Future<String?> _authToken() async {
+    final accessToken = Global.storageServices.getaccesstoken();
+    if (accessToken != null &&
+        accessToken.isNotEmpty &&
+        accessToken != 'null') {
+      return accessToken;
+    }
     final fromStorage =
         Global.storageServices.get(PrefConst.STORAGE_USER_TOKEN_KEY)?.toString();
     if (fromStorage != null && fromStorage.isNotEmpty && fromStorage != 'null') {
@@ -139,9 +145,22 @@ class DisappearingMessagesService extends GetxService {
       ).timeout(const Duration(seconds: 8));
       if (res.statusCode < 200 || res.statusCode >= 300) return;
       final decoded = jsonDecode(res.body);
-      final secs = int.tryParse('${decoded?['data']?['seconds'] ?? -1}');
+      final data = decoded?['data'];
+      final secs = int.tryParse('${data?['seconds'] ?? -1}');
       if (secs != null && secs >= 0) {
         durations[chatKey] = secs;
+        if (secs == 0) {
+          _enabledAtMs[chatKey] = 0;
+        } else {
+          final serverEnabledAt = _parseTimestampMs(
+            data?['enabledAtMs'] ?? data?['enabledAt'] ?? data?['updatedAt'],
+          );
+          if (serverEnabledAt != null) {
+            _enabledAtMs[chatKey] = serverEnabledAt;
+          } else {
+            _enabledAtMs[chatKey] ??= DateTime.now().millisecondsSinceEpoch;
+          }
+        }
         await _saveToDisk();
       }
     } catch (_) {}
