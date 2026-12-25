@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Data/Repositories/banner_Repo.dart';
+import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/Model/paid_banner_models.dart';
 import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
@@ -126,7 +128,7 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
         targetScope: target,
       );
       final seenIds = <int>{};
-      final plans = rawPlans.where((p) {
+      var plans = rawPlans.where((p) {
         if (!seenIds.add(p.id)) return false;
         return _effectivePlanScope(p) == target;
       }).toList()
@@ -135,6 +137,24 @@ class _BannerPlansScreenState extends State<BannerPlansScreen> {
           if (priceCmp != 0) return priceCmp;
           return a.durationDays.compareTo(b.durationDays);
         });
+      if (Platform.isIOS && plans.isNotEmpty) {
+        final idByPlanId = <int, String>{};
+        for (final p in plans) {
+          idByPlanId[p.id] = AppleIapService.instance.resolveBannerProductId(
+            targetScope: _effectivePlanScope(p),
+            durationDays: p.durationDays,
+          );
+        }
+        final storeProducts =
+            await AppleIapService.instance.fetchProducts(idByPlanId.values.toSet());
+        if (storeProducts.isNotEmpty) {
+          plans = plans.map((p) {
+            final prod = storeProducts[idByPlanId[p.id]];
+            if (prod == null) return p;
+            return p.copyWithStorePrice(prod.rawPrice, prod.currencyCode);
+          }).toList();
+        }
+      }
       if (kDebugMode) {
         debugPrint(
           '[BannerPlans] scope=$target raw=${rawPlans.length} filtered=${plans.length} ids=${plans.map((e) => '${e.id}:${e.targetScope}:${e.durationDays}d').toList()}',

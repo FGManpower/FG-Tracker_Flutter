@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
@@ -54,13 +55,21 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   @override
   void initState() {
     super.initState();
-    _featureType = widget.initialFeatureType == 'combo'
-        ? 'safe_zone'
-        : widget.initialFeatureType;
+    _featureType = widget.initialFeatureType;
     _loadPlans();
   }
 
   Future<void> _loadPlans() async {
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        _featureType == 'combo') {
+      setState(() {
+        _plans = [];
+        _isLoading = false;
+        _error = null;
+      });
+      return;
+    }
     setState(() {
       _isLoading = true;
       _error = null;
@@ -98,14 +107,34 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       }
       final subs =
           results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
+      if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        _featureType == 'combo') {
       setState(() {
+        _plans = [];
+        _isLoading = false;
+        _error = null;
+      });
+      return;
+    }
+    setState(() {
         _plans = list;
         _trials = subs.trials;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
+      if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        _featureType == 'combo') {
       setState(() {
+        _plans = [];
+        _isLoading = false;
+        _error = null;
+      });
+      return;
+    }
+    setState(() {
         _error = e.toString();
         _isLoading = false;
       });
@@ -242,7 +271,52 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                             ),
                           ),
                         )
-                      : displayPlans.isEmpty
+                      : (!kIsWeb &&
+                              defaultTargetPlatform == TargetPlatform.iOS &&
+                              _featureType == 'combo')
+                          ? Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(24.w),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 60.w,
+                                      height: 60.w,
+                                      decoration: BoxDecoration(
+                                        color: SafetyA4Colors.primarySoft,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.layers_rounded,
+                                        size: 28.sp,
+                                        color: SafetyA4Colors.primary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 14.h),
+                                    Text(
+                                      'Coming Soon on iOS',
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interBold,
+                                        fontSize: 16.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: SafetyA4Colors.textPrimary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 6.h),
+                                    Text(
+                                      'Combo (Zone + Route) plans are currently coming soon for iOS devices.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: SafetyA4Colors.textSecondary,
+                                        fontSize: 12.5.sp,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : displayPlans.isEmpty
                           ? Center(
                               child: Text(
                                 'No plans available for this selection.',
@@ -384,7 +458,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
               ],
             ),
           ),
-          // 2 Tabs: Safe Zone | Safe Route
+          // 3 Tabs: Safe Zone | Safe Route | Combo
           Row(
             children: [
               _headerTab(
@@ -403,6 +477,16 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                 onTap: () {
                   if (_featureType != 'safe_route') {
                     setState(() => _featureType = 'safe_route');
+                    _loadPlans();
+                  }
+                },
+              ),
+              _headerTab(
+                label: 'Combo',
+                selected: _featureType == 'combo',
+                onTap: () {
+                  if (_featureType != 'combo') {
+                    setState(() => _featureType = 'combo');
                     _loadPlans();
                   }
                 },

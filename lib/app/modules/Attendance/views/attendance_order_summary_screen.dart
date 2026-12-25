@@ -57,7 +57,8 @@ class _AttendanceOrderSummaryScreenState
   void initState() {
     super.initState();
     _includeSafeZone = widget.orderPurpose == 'topup_safezone' ||
-        widget.initialIncludeSafeZone;
+        widget.initialIncludeSafeZone ||
+        widget.plan.safeZoneAddonEnabled;
     _razorpay = createPlatformRazorpayGateway();
     _razorpay.init(
       onSuccess: _onRazorpaySuccess,

@@ -102,13 +102,39 @@ class _AttendanceSubscriptionSheetState
             widget.groupId!);
       }
       final plansRes = await AttendanceSubscriptionRepo.getPlans();
+      var loadedPlans = plansRes.plans;
+      var loadedCurrency = plansRes.currency;
+
+      if (Platform.isIOS && loadedPlans.isNotEmpty) {
+        final idByPlanId = <int, String>{};
+        for (final p in loadedPlans) {
+          idByPlanId[p.id] = AppleIapService.instance.resolveAttendanceProductId(
+            billingInterval: p.billingInterval,
+            durationMonths: p.durationMonths,
+            includeSafeZone: p.safeZoneAddonEnabled,
+          );
+        }
+        final storeProducts =
+            await AppleIapService.instance.fetchProducts(idByPlanId.values.toSet());
+        if (storeProducts.isNotEmpty) {
+          loadedPlans = loadedPlans.map((p) {
+            final prod = storeProducts[idByPlanId[p.id]];
+            if (prod == null) return p;
+            if (prod.currencyCode.isNotEmpty) loadedCurrency = prod.currencyCode;
+            return p.copyWithPrice(
+              pricePerMember: prod.rawPrice,
+              currency: prod.currencyCode.isNotEmpty ? prod.currencyCode : p.currency,
+            );
+          }).toList();
+        }
+      }
 
       if (!mounted) return;
       setState(() {
         _status = status;
         _assignedIds = Set<int>.from(status?.assignedMemberIds ?? const []);
-        _currency = plansRes.currency;
-        _plans = plansRes.plans;
+        _currency = loadedCurrency;
+        _plans = loadedPlans;
         if (_plans.isNotEmpty) {
           _selectedPlan = _plans.first;
           final minM = _selectedPlan!.minMembers;

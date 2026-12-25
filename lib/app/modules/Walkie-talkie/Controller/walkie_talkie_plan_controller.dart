@@ -83,10 +83,13 @@ class WalkieTalkiePlanController extends GetxController {
   // English stable value (order model, Razorpay notes); shown through
   // walkieDurationText()
   String get durationName {
-    if (activeGroupPlan != null) {
-      return activeGroupPlan!.durationLabel;
+    final plan = activePlan;
+    if (plan != null) {
+      return plan.durationLabel;
     }
-    switch (selectedTeamDuration.value) {
+    final idx =
+        isTeam ? selectedTeamDuration.value : selectedIndividualPlan.value;
+    switch (idx) {
       case 0:
         return "Monthly";
       case 1:
@@ -99,10 +102,13 @@ class WalkieTalkiePlanController extends GetxController {
   }
 
   num get ratePerMember {
-    if (activeGroupPlan != null) {
-      return activeGroupPlan!.safePrice;
+    final plan = activePlan;
+    if (plan != null) {
+      return plan.safePrice;
     }
-    switch (selectedTeamDuration.value) {
+    final idx =
+        isTeam ? selectedTeamDuration.value : selectedIndividualPlan.value;
+    switch (idx) {
       case 0:
         return 500;
       case 1:

@@ -91,6 +91,30 @@ class BannerPlanModel {
       pricing: pricingObj,
     );
   }
+
+  BannerPlanModel copyWithStorePrice(double rawPrice, String currencyCode) {
+    final cur = currencyCode.isNotEmpty ? currencyCode.toUpperCase() : currency;
+    return BannerPlanModel(
+      id: id,
+      name: name,
+      description: description,
+      durationDays: durationDays,
+      slotNumber: slotNumber,
+      advertiserType: advertiserType,
+      targetScope: targetScope,
+      maxLocations: maxLocations,
+      price: rawPrice,
+      currency: cur,
+      pricing: BannerPlanPricing(
+        currency: cur,
+        baseAmount: rawPrice,
+        gstPercent: 0,
+        gstAmount: 0,
+        totalAmount: rawPrice,
+        amountInMinorUnits: (rawPrice * 100).round(),
+      ),
+    );
+  }
 }
 
 class BannerKycProfile {

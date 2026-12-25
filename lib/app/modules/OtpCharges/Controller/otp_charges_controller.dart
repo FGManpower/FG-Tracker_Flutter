@@ -164,6 +164,7 @@ class OtpChargesController extends GetxController {
       otpCharge.value = rate.baseAmount ??
           (total / (1 + gstPercent.value / 100) * 100).roundToDouble() / 100;
       rateState.value = OtpRateState.charged;
+      await _applyIosOtpStorePrice();
     } catch (e) {
       if (kDebugMode) AppLog.d('[OtpCharges] my-rate failed: $e');
       rateState.value = OtpRateState.unknown;
@@ -206,6 +207,23 @@ class OtpChargesController extends GetxController {
     _email = (masked == null || masked.contains('*')) ? null : masked;
 
     _configLoad = _loadGatewayConfig();
+    _applyIosOtpStorePrice();
+  }
+
+  Future<void> _applyIosOtpStorePrice() async {
+    if (!Platform.isIOS) return;
+    try {
+      final prod = await AppleIapService.instance
+          .fetchProduct('com.fg.fgtracker.otp.charge');
+      if (prod != null) {
+        if (prod.currencyCode.isNotEmpty) {
+          currency.value = CurrencyFormat.code(prod.currencyCode);
+        }
+        gstPercent.value = 0;
+        _backendTotal.value = prod.rawPrice;
+        otpCharge.value = prod.rawPrice;
+      }
+    } catch (_) {}
   }
 
   /// Fetched when the screen opens, before payment can start
