@@ -20,6 +20,7 @@ class DisappearingMessagesSheet {
     String? chatTitle,
   }) async {
     await DisappearingMessagesService.instance.ensureLoaded();
+    DisappearingMessagesService.instance.syncFromServer(chatKey);
     if (!context.mounted) return;
 
     await showModalBottomSheet<void>(

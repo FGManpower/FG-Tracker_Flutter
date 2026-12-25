@@ -396,9 +396,12 @@ class MessageController extends GetxController with WidgetsBindingObserver {
 
     memberData = arguments?['userData'];
 
+    final privateChatKey =
+        DisappearingMessagesService.privateChatKey(memberData.userId);
+    ChatTranslationService.instance.setActiveChatKey(privateChatKey);
     unawaited(
       DisappearingMessagesService.instance.syncFromServer(
-        DisappearingMessagesService.privateChatKey(memberData.userId),
+        privateChatKey,
       ),
     );
 

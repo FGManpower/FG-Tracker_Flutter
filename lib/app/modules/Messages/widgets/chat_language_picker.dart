@@ -13,15 +13,16 @@ import 'package:get/get.dart';
 /// to Hindi; selecting any other language translates left-swiped messages to
 /// that language.
 class ChatTranslationLanguageSheet extends StatefulWidget {
-  const ChatTranslationLanguageSheet({super.key});
+  final String? chatKey;
+  const ChatTranslationLanguageSheet({super.key, this.chatKey});
 
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(BuildContext context, {String? chatKey}) {
     ChatTranslationService.instance.loadSelectedLanguage();
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const ChatTranslationLanguageSheet(),
+      builder: (_) => ChatTranslationLanguageSheet(chatKey: chatKey),
     );
   }
 
@@ -154,7 +155,8 @@ class _ChatTranslationLanguageSheetState
                       )
                     : Obx(() {
                         final selectedCode = ChatTranslationService
-                            .instance.selectedChatLanguage.value;
+                            .instance
+                            .languageForChat(widget.chatKey);
                         return ListView.separated(
                           controller: scrollController,
                           padding: EdgeInsets.symmetric(
@@ -226,7 +228,10 @@ class _ChatTranslationLanguageSheetState
                                   : null,
                               onTap: () async {
                                 await ChatTranslationService.instance
-                                    .setChatTranslationLanguage(lang.code);
+                                    .setChatTranslationLanguage(
+                                  lang.code,
+                                  chatKey: widget.chatKey,
+                                );
                                 if (ctx.mounted) Navigator.pop(ctx);
                               },
                             );

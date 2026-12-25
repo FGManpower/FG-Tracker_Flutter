@@ -380,8 +380,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
 
     final gid = groupId.isNotEmpty ? groupId : (args["groupId"]?.toString() ?? "");
-    if (gid.isNotEmpty &&
-        !gid.startsWith("direct_") &&
+    if (!isCallLink &&
+        gid.isNotEmpty &&
+        int.tryParse(gid) != null &&
         !(isEscalated && gid == callId)) {
       getGroupMembersData(gid);
     }
@@ -1410,6 +1411,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   }
 
   Future<void> getGroupMembersData(String groupId) async {
+    if (isCallLink || int.tryParse(groupId.trim()) == null) {
+      return;
+    }
     try {
       memberDataLoading.value = true;
       var result = await GroupRepo.getMemberData(groupId);

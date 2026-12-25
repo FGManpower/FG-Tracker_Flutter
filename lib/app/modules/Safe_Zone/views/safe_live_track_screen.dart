@@ -156,6 +156,146 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
     });
   }
 
+  Future<void> _triggerSos() async {
+    if (_sendingManualAlert) return;
+    setState(() => _sendingManualAlert = true);
+    try {
+      final firstLoc = _members.firstWhereOrNull((m) => m.latitude != null && m.longitude != null);
+      await SafeModuleRepo.triggerSos(
+        isZone: _isZone,
+        id: _refId,
+        latitude: firstLoc?.latitude,
+        longitude: firstLoc?.longitude,
+      );
+      if (!mounted) return;
+      await SafeFeedbackDialog.showSuccess(
+        'SOS Sent',
+        'Emergency SOS alert with your location has been sent to the creator.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await SafeFeedbackDialog.showError('SOS Failed', e);
+    } finally {
+      if (mounted) setState(() => _sendingManualAlert = false);
+    }
+  }
+
+  Future<void> _markReachedSafely() async {
+    if (_sendingManualAlert) return;
+    setState(() => _sendingManualAlert = true);
+    try {
+      final firstLoc = _members.firstWhereOrNull((m) => m.latitude != null && m.longitude != null);
+      await SafeModuleRepo.markReachedSafely(
+        isZone: _isZone,
+        id: _refId,
+        latitude: firstLoc?.latitude,
+        longitude: firstLoc?.longitude,
+      );
+      if (!mounted) return;
+      await SafeFeedbackDialog.showSuccess(
+        'Confirmed',
+        'Your safe arrival / check-in has been sent to the creator.',
+      );
+      _fetchLiveDetails();
+    } catch (e) {
+      if (!mounted) return;
+      await SafeFeedbackDialog.showError('Confirmation Failed', e);
+    } finally {
+      if (mounted) setState(() => _sendingManualAlert = false);
+    }
+  }
+
+  Future<void> _openSummarySheet() async {
+    try {
+      final data = await SafeModuleRepo.getMonitorSummary(isZone: _isZone, id: _refId);
+      if (!mounted) return;
+      final alerts = (data['alerts'] as List?) ?? const [];
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => Container(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${_isZone ? 'Safe Zone' : 'Safe Route'} Summary',
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
+              ),
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: _summaryStat('Total Alerts', '${data['totalAlerts'] ?? 0}'),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: _summaryStat('Exits / Deviations', '${data['exitOrDeviationCount'] ?? 0}'),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: _summaryStat('Max Off', '${data['maxDistanceMeters'] ?? 0} m'),
+                  ),
+                ],
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                'Recent Timeline (${data['acceptedCount'] ?? 0}/${data['memberCount'] ?? 0} accepted)',
+                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: SafetyA4Colors.textSecondary),
+              ),
+              SizedBox(height: 8.h),
+              Expanded(
+                child: alerts.isEmpty
+                    ? Center(child: Text('No alerts recorded yet.', style: TextStyle(fontSize: 12.sp, color: SafetyA4Colors.textSecondary)))
+                    : ListView.separated(
+                        itemCount: alerts.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final a = Map<String, dynamic>.from(alerts[i] as Map);
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.notifications_none_rounded, size: 18, color: SafetyA4Colors.primary),
+                            title: Text((a['message'] ?? '').toString(), style: TextStyle(fontSize: 12.sp)),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) await SafeFeedbackDialog.showError('Summary Error', e);
+    }
+  }
+
+  Widget _summaryStat(String label, String val) {
+    return Container(
+      padding: EdgeInsets.all(10.w),
+      decoration: BoxDecoration(
+        color: SafetyA4Colors.background,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: SafetyA4Colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(fontSize: 10.sp, color: SafetyA4Colors.textSecondary)),
+          SizedBox(height: 3.h),
+          Text(val, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: SafetyA4Colors.textPrimary)),
+        ],
+      ),
+    );
+  }
+
   Future<void> _triggerManualAlert() async {
     if (_sendingManualAlert) return;
     setState(() => _sendingManualAlert = true);
@@ -617,6 +757,67 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                                                 ),
                                               ],
                                             ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                            ],
+                            if (!_isCreatedByMe && _isRecordActive && _hasAcceptedMember) ...[
+                              Material(
+                                color: SafetyA4Colors.danger,
+                                borderRadius: BorderRadius.circular(10.r),
+                                child: InkWell(
+                                  onTap: _sendingManualAlert ? null : _triggerSos,
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8),
+                                    child: Text(
+                                      'SOS',
+                                      style: TextStyle(
+                                        fontFamily: FontFamily.interBold,
+                                        fontSize: 11.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                              Material(
+                                color: SafetyA4Colors.success.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(10.r),
+                                child: InkWell(
+                                  onTap: _sendingManualAlert ? null : _markReachedSafely,
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Icon(
+                                      Icons.check_circle_outline_rounded,
+                                      color: SafetyA4Colors.success,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                            ],
+                            if (_isCreatedByMe) ...[
+                              Material(
+                                color: SafetyA4Colors.background,
+                                borderRadius: BorderRadius.circular(10.r),
+                                child: InkWell(
+                                  onTap: _openSummarySheet,
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Icon(
+                                      Icons.analytics_outlined,
+                                      color: SafetyA4Colors.textPrimary,
+                                      size: 18,
                                     ),
                                   ),
                                 ),

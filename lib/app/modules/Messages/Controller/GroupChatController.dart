@@ -424,6 +424,7 @@ class GroupMessageController extends GetxController
     _showCachedMessages();
 
     final dKey = DisappearingMessagesService.groupChatKey(groupId);
+    ChatTranslationService.instance.setActiveChatKey(dKey);
     unawaited(DisappearingMessagesService.instance.syncFromServer(dKey));
     _disappearingWorker = ever<Map<String, int>>(
       DisappearingMessagesService.instance.durations,

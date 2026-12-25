@@ -194,6 +194,49 @@ class SafeModuleRepo {
     return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
   }
 
+  static Future<Map<String, dynamic>> triggerSos({
+    required bool isZone,
+    required int id,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final path = isZone ? '/safe-zones/$id/sos' : '/safe-routes/$id/sos';
+    final response = await HttpUtil().Authpost(
+      path,
+      data: {
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
+      },
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> markReachedSafely({
+    required bool isZone,
+    required int id,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final path = isZone ? '/safe-zones/$id/reached' : '/safe-routes/$id/reached';
+    final response = await HttpUtil().Authpost(
+      path,
+      data: {
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
+      },
+    );
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> getMonitorSummary({
+    required bool isZone,
+    required int id,
+  }) async {
+    final path = isZone ? '/safe-zones/$id/summary' : '/safe-routes/$id/summary';
+    final response = await HttpUtil().get(path);
+    return Map<String, dynamic>.from((response['data'] as Map?) ?? const {});
+  }
+
   static Future<({List<SafeTargetGroupModel> groups, List<SafeTargetMemberModel> members})>
       getMonitorTargets() async {
     final response = await HttpUtil().get('/safe/targets');

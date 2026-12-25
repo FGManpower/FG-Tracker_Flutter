@@ -26,8 +26,11 @@ class ChatTranslationService extends GetxService {
   };
 
   static const String _chatLangPrefKey = 'chat_translation_language';
+  static const String _perChatLangPrefKey = 'chat_translation_languages_v1';
 
   final RxString selectedChatLanguage = 'en'.obs;
+  final RxMap<String, String> chatLanguages = <String, String>{}.obs;
+  final RxString activeChatKey = ''.obs;
   final RxMap<String, String> translations = <String, String>{}.obs;
   final RxMap<String, bool> isTranslating = <String, bool>{}.obs;
   final RxMap<String, bool> showTranslated = <String, bool>{}.obs;
@@ -63,18 +66,55 @@ class ChatTranslationService extends GetxService {
       } else {
         selectedChatLanguage.value = 'en';
       }
+      final rawMap = (prefs.getString(_perChatLangPrefKey) ?? '').trim();
+      if (rawMap.isNotEmpty) {
+        final decoded = jsonDecode(rawMap);
+        if (decoded is Map) {
+          final next = <String, String>{};
+          decoded.forEach((k, v) {
+            final code = (v ?? '').toString().trim();
+            if (code.isNotEmpty && kAppLanguages.any((l) => l.code == code)) {
+              next[k.toString()] = code;
+            }
+          });
+          chatLanguages.assignAll(next);
+        }
+      }
     } catch (_) {
       selectedChatLanguage.value = 'en';
     }
   }
 
-  Future<void> setChatTranslationLanguage(String code) async {
+  void setActiveChatKey(String chatKey) {
+    activeChatKey.value = chatKey.trim();
+  }
+
+  String languageForChat([String? chatKey]) {
+    final key = (chatKey ?? activeChatKey.value).trim();
+    if (key.isNotEmpty) {
+      final perChat = chatLanguages[key];
+      if (perChat != null && perChat.isNotEmpty) {
+        return perChat;
+      }
+      return 'en';
+    }
+    return selectedChatLanguage.value;
+  }
+
+  Future<void> setChatTranslationLanguage(String code, {String? chatKey}) async {
     final normalized = code.trim();
     if (normalized.isEmpty) return;
-    selectedChatLanguage.value = normalized;
+    final key = (chatKey ?? '').trim();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_chatLangPrefKey, normalized);
+      if (key.isNotEmpty) {
+        chatLanguages[key] = normalized;
+        chatLanguages.refresh();
+        await prefs.setString(_perChatLangPrefKey, jsonEncode(Map<String, String>.from(chatLanguages)));
+      } else {
+        selectedChatLanguage.value = normalized;
+        await prefs.setString(_chatLangPrefKey, normalized);
+      }
     } catch (_) {}
     resetVisibility();
   }
@@ -325,17 +365,18 @@ class ChatTranslationService extends GetxService {
     return selectedCode;
   }
 
-  /// Target language for translation using the current chat-only language setting.
-  static String detectTargetLang(String text) =>
-      resolveTargetLangFor(text, instance.selectedChatLanguage.value);
+  /// Target language for translation using the per-chat (or active chat) language setting.
+  static String detectTargetLang(String text, {String? chatKey}) =>
+      resolveTargetLangFor(text, instance.languageForChat(chatKey));
 
   /// Left swipe on a received message: translate it (Hindi <-> English, the
   /// same rule as the "Translate" link under the bubble), or hide/show the
   /// translation if it was already fetched.
-  Future<void> toggleForSwipe(String messageId, String text) async {
+  Future<void> toggleForSwipe(String messageId, String text,
+      {String? chatKey}) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
-    final targetLang = detectTargetLang(clean);
+    final targetLang = detectTargetLang(clean, chatKey: chatKey);
     if (translations.containsKey('${messageId}_$targetLang')) {
       toggleTranslationVisibility(messageId, targetLang: targetLang);
       return;

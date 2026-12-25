@@ -945,9 +945,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   // }
 
   Widget _buildChatLanguageCard() {
+    final chatKey = DisappearingMessagesService.privateChatKey(
+      widget.userData?.userId,
+    );
     ChatTranslationService.instance.loadSelectedLanguage();
     return Obx(() {
-      final code = ChatTranslationService.instance.selectedChatLanguage.value;
+      final code = ChatTranslationService.instance.languageForChat(chatKey);
       final opt = ChatTranslationService.languageOptionFor(code);
       final subtitle = code == 'en'
           ? '${opt.englishName} (Default → Hindi)'
@@ -958,7 +961,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         iconColor: _lightPurple,
         title: 'Chat Translation Language',
         subtitle: subtitle,
-        onTap: () => ChatTranslationLanguageSheet.show(context),
+        onTap: () => ChatTranslationLanguageSheet.show(
+          context,
+          chatKey: chatKey,
+        ),
       );
     });
   }

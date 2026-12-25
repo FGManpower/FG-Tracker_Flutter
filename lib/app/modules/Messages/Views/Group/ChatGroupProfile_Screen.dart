@@ -695,8 +695,11 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
           ),
           _divider(),
           Obx(() {
+            final chatKey = DisappearingMessagesService.groupChatKey(
+                chatController.groupId);
             ChatTranslationService.instance.loadSelectedLanguage();
-            final code = ChatTranslationService.instance.selectedChatLanguage.value;
+            final code =
+                ChatTranslationService.instance.languageForChat(chatKey);
             final opt = ChatTranslationService.languageOptionFor(code);
             final subtitle = code == 'en'
                 ? '${opt.englishName} (Default → Hindi)'
@@ -706,7 +709,10 @@ class _GroupProfileScreenState extends State<GroupProfileScreen> {
               iconColor: _purple,
               title: 'Chat Translation Language',
               subtitle: subtitle,
-              onTap: () => ChatTranslationLanguageSheet.show(context),
+              onTap: () => ChatTranslationLanguageSheet.show(
+                context,
+                chatKey: chatKey,
+              ),
             );
           }),
           _divider(),

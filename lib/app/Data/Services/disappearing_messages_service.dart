@@ -166,6 +166,34 @@ class DisappearingMessagesService extends GetxService {
     } catch (_) {}
   }
 
+  void applyRemoteUpdate(dynamic rawData) {
+    if (rawData is! Map) return;
+    final data = Map<String, dynamic>.from(rawData);
+    final isGroup = data['isGroup'] == true;
+    final secs = int.tryParse('${data['seconds'] ?? -1}') ?? -1;
+    if (secs < 0) return;
+    final enabledAtMs = _parseTimestampMs(
+          data['enabledAtMs'] ?? data['enabledAt'] ?? data['updatedAt'],
+        ) ??
+        DateTime.now().millisecondsSinceEpoch;
+
+    final String chatKey;
+    if (isGroup) {
+      final gid = data['groupId']?.toString() ?? '';
+      if (gid.isEmpty) return;
+      chatKey = groupChatKey(gid);
+    } else {
+      final peerId =
+          data['updatedBy']?.toString() ?? data['peerUserId']?.toString() ?? '';
+      if (peerId.isEmpty) return;
+      chatKey = privateChatKey(peerId);
+    }
+
+    durations[chatKey] = secs;
+    _enabledAtMs[chatKey] = secs > 0 ? enabledAtMs : 0;
+    unawaited(_saveToDisk());
+  }
+
   Future<void> setDuration(String chatKey, int seconds) async {
     await ensureLoaded();
     if (seconds <= 0) {

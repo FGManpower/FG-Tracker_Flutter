@@ -19,6 +19,7 @@ import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Core/util/rt_attachment_log.dart'; // TODO(rt-diagnostics)
 import 'package:fgtracker/app/modules/Messages/Controller/message_receipts.dart';
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 
 void log(String message,
     {Object? error, StackTrace? stackTrace, String? name}) {
@@ -147,6 +148,12 @@ class SocketMessageService extends GetxService {
       s.off(ev, _onAnyGroupMessage);
       s.on(ev, _onAnyGroupMessage);
     }
+    s.off("disappearing_setting_updated", _onDisappearingSettingUpdated);
+    s.on("disappearing_setting_updated", _onDisappearingSettingUpdated);
+  }
+
+  void _onDisappearingSettingUpdated(dynamic data) {
+    DisappearingMessagesService.instance.applyRemoteUpdate(data);
   }
 
   void _onAnyGroupMessage(dynamic data) {
@@ -1053,6 +1060,8 @@ class SocketMessageService extends GetxService {
     _activePrivateReceiverId = receiverId;
 
     // Reuse existing connected socket.
+    _privateChatSocket?.off("disappearing_setting_updated", _onDisappearingSettingUpdated);
+    _privateChatSocket?.on("disappearing_setting_updated", _onDisappearingSettingUpdated);
     if (_privateChatSocket != null && _privateChatSocket!.connected) {
       log("PRIVATE CHAT SOCKET ALREADY CONNECTED");
 
