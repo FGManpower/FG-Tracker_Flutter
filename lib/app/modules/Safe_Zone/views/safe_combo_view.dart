@@ -34,6 +34,38 @@ class SafeComboView extends StatelessWidget {
     return '$h:$m';
   }
 
+  List<LatLng> _decodeRoutePolyline(SafeRouteModel r) {
+    final encoded = r.encodedPolyline;
+    if (encoded != null && encoded.isNotEmpty) {
+      final pts = <LatLng>[];
+      int index = 0, lat = 0, lng = 0;
+      while (index < encoded.length) {
+        int b, shift = 0, result = 0;
+        do {
+          b = encoded.codeUnitAt(index++) - 63;
+          result |= (b & 0x1f) << shift;
+          shift += 5;
+        } while (b >= 0x20 && index < encoded.length);
+        lat += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+        shift = 0;
+        result = 0;
+        do {
+          if (index >= encoded.length) break;
+          b = encoded.codeUnitAt(index++) - 63;
+          result |= (b & 0x1f) << shift;
+          shift += 5;
+        } while (b >= 0x20 && index < encoded.length);
+        lng += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+        pts.add(LatLng(lat / 1e5, lng / 1e5));
+      }
+      if (pts.length >= 2) return pts;
+    }
+    return [
+      LatLng(r.originLat, r.originLng),
+      LatLng(r.destinationLat, r.destinationLng),
+    ];
+  }
+
   /// Suggests the next non-overlapping time window chained from existing zones/routes.
   ({String start, String end}) _suggestNextWindow(
     List<SafeZoneModel> zones,
@@ -145,8 +177,8 @@ class SafeComboView extends StatelessWidget {
           }
 
           for (final r in routes) {
-            if (r.waypoints.length >= 2) {
-              final pts = r.waypoints.map((w) => LatLng(w.lat, w.lng)).toList();
+            final pts = _decodeRoutePolyline(r);
+            if (pts.length >= 2) {
               initialCenter = pts.first;
               polylines.add(Polyline(
                 polylineId: PolylineId('combo_route_${r.id}'),
