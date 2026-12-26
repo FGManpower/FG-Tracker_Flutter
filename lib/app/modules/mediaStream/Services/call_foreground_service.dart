@@ -1,5 +1,6 @@
-import 'dart:developer';
 
+import 'dart:developer';
+import 'package:fgtracker/app/Data/Services/surrounding_audio_resource_coordinator.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,9 @@ class CallForegroundService {
   CallForegroundService._();
 
   static bool _owned = false;
+  static Future<void> _operationLock = Future<void>.value();
+  static final SurroundingAudioResourceCoordinator _coordinator =
+      SurroundingAudioResourceCoordinator.instance;
 
   /// Called when the user taps Hang up in the ongoing-call notification.
   static VoidCallback? onHangUp;
@@ -78,9 +82,17 @@ class CallForegroundService {
     }
   }
 
-  static Future<void> start({required bool video}) async {
+  static Future<void> _startLocked(bool video) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
+
     try {
+      if (_coordinator.isOccupiedByOther(
+        ForegroundResourceOwner.calling,
+      )) {
+        log('[CALL] Another media resource is active');
+        return;
+      }
+
       // Same check the old call code used. Calling init() again would
       // overwrite the walkie-talkie channel options.
       // ignore: invalid_use_of_visible_for_testing_member
@@ -113,41 +125,55 @@ class CallForegroundService {
       if (await FlutterForegroundTask.isRunningService) {
         // Walkie-talkie or screen share already runs the service; it keeps
         // the process alive. Do not take it over and do not stop it later.
-        if (kDebugMode) log('[CALL] FGS already running (not owned by call)');
+        if (kDebugMode) {
+          log('[CALL] FGS already running (not owned by call)');
+        }
         return;
       }
 
-      final bool cameraGranted = video && await Permission.camera.isGranted;
-      final List<ForegroundServiceTypes> types = callForegroundServiceTypes(
+      final bool cameraGranted =
+          video && await Permission.camera.isGranted;
+
+      final List<ForegroundServiceTypes> types =
+      callForegroundServiceTypes(
         video: video,
         cameraGranted: cameraGranted,
       );
 
       ServiceRequestResult result = await _startWith(video, types);
+
       if (result is ServiceRequestFailure && types.length > 1) {
         if (kDebugMode) {
           log('[CALL] FGS with camera failed, retry microphone only');
         }
+
         result = await _startWith(
           video,
-          const <ForegroundServiceTypes>[ForegroundServiceTypes.microphone],
+          const <ForegroundServiceTypes>[
+            ForegroundServiceTypes.microphone,
+          ],
         );
       }
+
       _owned = result is ServiceRequestSuccess;
-      if (kDebugMode) log('[CALL] FGS start types=$types result=$result');
+
+      if (kDebugMode) {
+        log('[CALL] FGS start types=$types result=$result');
+      }
     } catch (e) {
       if (kDebugMode) log('[CALL] FGS start error: $e');
     }
   }
 
   static Future<ServiceRequestResult> _startWith(
-    bool video,
-    List<ForegroundServiceTypes> types,
-  ) {
+      bool video,
+      List<ForegroundServiceTypes> types,
+      ) {
     return FlutterForegroundTask.startService(
       serviceId: 9910,
       serviceTypes: types,
-      notificationTitle: video ? appL10n.call_kindVideo : appL10n.call_kindAudio,
+      notificationTitle:
+      video ? appL10n.call_kindVideo : appL10n.call_kindAudio,
       notificationText: appL10n.call_inCall,
       notificationButtons: <NotificationButton>[
         NotificationButton(
@@ -163,16 +189,38 @@ class CallForegroundService {
   /// Screen share replaces the service with its own (mediaProjection).
   static void yieldToScreenShare() => _owned = false;
 
-  static Future<void> stop() async {
+  static Future<void> _stopLocked() async {
     FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
+
     if (!_owned) return;
-    _owned = false;
+
     try {
       if (await FlutterForegroundTask.isRunningService) {
-        await FlutterForegroundTask.stopService();
+        final result = await FlutterForegroundTask.stopService();
+
+        if (result is! ServiceRequestSuccess) {
+          log('[CALL] FGS stop failed: $result');
+          return;
+        }
       }
+
+      _owned = false;
     } catch (e) {
-      if (kDebugMode) log('[CALL] FGS stop error: $e');
+      log('[CALL] FGS stop error: $e');
     }
+  }
+
+
+  static Future<void> start({required bool video}) {
+    final Future<void> queued =
+    _operationLock.then((_) => _startLocked(video));
+    _operationLock = queued.catchError((_) {});
+    return queued;
+  }
+
+  static Future<void> stop() {
+    final Future<void> queued = _operationLock.then((_) => _stopLocked());
+    _operationLock = queued.catchError((_) {});
+    return queued;
   }
 }
