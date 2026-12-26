@@ -1,12 +1,14 @@
 import UIKit
 import Foundation
 import Flutter
+import Network
 import Firebase
 import GoogleMaps
 import PushKit
 import CallKit
 import AVFAudio
 import AVFoundation
+import AVKit
 import UserNotifications
 import Intents
 import CryptoKit
@@ -14,8 +16,8 @@ import WebRTC
 import flutter_callkit_incoming
 
 // private let apiBaseUrl = "http://10.57.204.163:4000/api"
-// VPS Testing Server host as the Dart app (ConstRes.aBaseUrl).
-private let apiBaseUrl = "http://89.116.23.2:3000/api"
+// Production AWS default (runtime resolves push payload apiBaseUrl -> UserDefaults flutter.native_api_base_url)
+private let apiBaseUrl = "https://api.fgtracker.fgmanpower.co.in/api"
 private let callingStatusEndpoints = ["/calling-status"]
 private let candidateTokenPrefKeys = [
     "flutter.user_token_key",
@@ -26,11 +28,14 @@ private let candidateTokenPrefKeys = [
 ]
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, PKPushRegistryDelegate, CallkitIncomingAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, PKPushRegistryDelegate, CallkitIncomingAppDelegate, CXCallObserverDelegate {
 
     private var voipRegistry: PKPushRegistry?
     private var audioRouteChannel: FlutterMethodChannel?
     private var activeChatChannel: FlutterMethodChannel?
+    private var networkTypeChannel: FlutterMethodChannel?
+    private var currentIsWifi = false
+    private var pathMonitor: Any?
     /// Chat open on screen + my user id, sent by Dart ActiveChatTracker.
     private var activeChat: [String: String] = [:]
     private var hasLaunchedIntoForeground = false
@@ -55,7 +60,12 @@ private let candidateTokenPrefKeys = [
     private var handledDeclineCallIds = Set<String>()
     private var handledRingingCallIds = Set<String>()
     private var callDisplayNames: [String: String] = [:]
+    private var callApiBaseUrls: [String: String] = [:]
+    private var callActionTokens: [String: String] = [:]
     private var pendingRecentsCallback: [String: Any]?
+    private var nativePendingIncomingExtras: [String: [String: Any]] = [:]
+    private var nativeAcceptedPendingCall: [String: Any]?
+    private let nativePendingAcceptDefaultsKey = "pending_native_callkit_accept"
     private var deferredRouteCheck: DispatchWorkItem?
     private var nativeCallKitProvider: CXProvider?
     private var shareIntakeChannel: FlutterMethodChannel?
@@ -66,6 +76,15 @@ private let candidateTokenPrefKeys = [
     private let shareDefaultsKey = "pending_share_payload"
     private let sharePendingFileName = "pending_payload.json"
     private let staleAppGroupShareMaxAgeMs: Double = 90_000
+    private var pipChannel: FlutterMethodChannel?
+    private var isAutoPipEnabled = false
+    private var pipControllerObj: AnyObject?
+    private let systemCallObserver = CXCallObserver()
+    private var ownCallUuids = Set<String>()
+    private var interruptionObserverToken: NSObjectProtocol?
+    private var isCallInterruptionMonitoring = false
+    private var lastExternalCallHold = false
+    private var audioSessionInterrupted = false
 
     override func application(
         _ application: UIApplication,
@@ -75,13 +94,17 @@ private let candidateTokenPrefKeys = [
         GMSServices.provideAPIKey("AIzaSyAgt-V8kmcQJb_6Cj6LHArWfhWjVPh7N_Q")
         GeneratedPluginRegistrant.register(with: self)
 
-        configureDefaultWebRTCAudio(isVideo: false)
+        if let registrar = self.registrar(forPlugin: "ScreenTimeChannel") {
+                   ScreenTimeChannel.register(messenger: registrar.messenger())
+               }
 
+        configureDefaultWebRTCAudio(isVideo: false)
         let mainQueue = DispatchQueue.main
         let registry = PKPushRegistry(queue: mainQueue)
         registry.delegate = self
         registry.desiredPushTypes = [PKPushType.voIP]
         self.voipRegistry = registry
+        systemCallObserver.setDelegate(self, queue: mainQueue)
 
         if #available(iOS 10.0, *) {
             UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
@@ -100,7 +123,9 @@ private let candidateTokenPrefKeys = [
 
         let launched = super.application(application, didFinishLaunchingWithOptions: effectiveLaunchOptions)
         setupAudioRouteChannelIfNeeded()
+        setupPipChannelIfNeeded()
         setupActiveChatChannel()
+        setupNetworkTypeChannel()
         setupShareIntakeChannelsIfNeeded()
         if pendingShareFromLaunchUrl {
             deliverAppGroupShareIfPresent(ignoreAge: true)
@@ -111,10 +136,40 @@ private let candidateTokenPrefKeys = [
         return launched
     }
 
+    private func setupNetworkTypeChannel() {
+        guard let vc = window?.rootViewController as? FlutterViewController else { return }
+        if #available(iOS 12.0, *) {
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { [weak self] path in
+                self?.currentIsWifi = path.usesInterfaceType(.wifi)
+            }
+            monitor.start(queue: DispatchQueue.global(qos: .utility))
+            self.pathMonitor = monitor
+        }
+        let ch = FlutterMethodChannel(
+            name: "com.fgtracker/network_type",
+            binaryMessenger: vc.binaryMessenger
+        )
+        ch.setMethodCallHandler { [weak self] call, result in
+            if call.method == "isOnWifi" {
+                result(self?.currentIsWifi ?? false)
+            } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+        networkTypeChannel = ch
+    }
+
     override func applicationDidBecomeActive(_ application: UIApplication) {
         hasLaunchedIntoForeground = true
         enteredBackgroundAt = nil
         setupAudioRouteChannelIfNeeded()
+        setupPipChannelIfNeeded()
+        stopIosPipIfActive()
+        if isCallInterruptionMonitoring && !hasActiveExternalSystemCall() && audioSessionInterrupted {
+            audioSessionInterrupted = false
+            evaluateNativeCallInterruption(source: "ios_did_become_active")
+        }
         setupShareIntakeChannelsIfNeeded()
         deliverAppGroupShareIfPresent(ignoreAge: pendingShareFromLaunchUrl)
         pendingShareFromLaunchUrl = false
@@ -126,7 +181,99 @@ private let candidateTokenPrefKeys = [
 
     override func applicationDidEnterBackground(_ application: UIApplication) {
         enteredBackgroundAt = Date()
+        startIosPipIfNeeded()
         super.applicationDidEnterBackground(application)
+    }
+
+    override func applicationWillEnterForeground(_ application: UIApplication) {
+        stopIosPipIfActive()
+        super.applicationWillEnterForeground(application)
+    }
+
+    private func setupPipChannelIfNeeded() {
+        guard pipChannel == nil,
+              let vc = window?.rootViewController as? FlutterViewController else {
+            return
+        }
+        let channel = FlutterMethodChannel(
+            name: "com.fgtracker/pip",
+            binaryMessenger: vc.binaryMessenger
+        )
+        channel.setMethodCallHandler { [weak self] call, result in
+            guard let self = self else {
+                result(nil)
+                return
+            }
+            switch call.method {
+            case "setAutoPip":
+                let args = call.arguments as? [String: Any]
+                let enabled = (args?["enabled"] as? Bool) ?? false
+                self.isAutoPipEnabled = enabled
+                self.configureIosPipControllerIfSupported(enabled: enabled)
+                result(true)
+            case "enterPip":
+                let started = self.startIosPipIfNeeded(force: true)
+                result(started)
+            case "stopPip":
+                self.stopIosPipIfActive()
+                result(true)
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
+        pipChannel = channel
+    }
+
+    private func configureIosPipControllerIfSupported(enabled: Bool) {
+        if #available(iOS 15.0, *),
+           AVPictureInPictureController.isPictureInPictureSupported() {
+            if !enabled {
+                stopIosPipIfActive()
+                if let pip = pipControllerObj as? AVPictureInPictureController {
+                    pip.canStartPictureInPictureAutomaticallyFromInline = false
+                }
+                pipControllerObj = nil
+                return
+            }
+            guard let sourceView = window?.rootViewController?.view else { return }
+            if pipControllerObj == nil {
+                let pipVideoVC = AVPictureInPictureVideoCallViewController()
+                pipVideoVC.preferredContentSize = CGSize(width: 180, height: 320)
+                let contentSource = AVPictureInPictureController.ContentSource(
+                    activeVideoCallSourceView: sourceView,
+                    contentViewController: pipVideoVC
+                )
+                let pip = AVPictureInPictureController(contentSource: contentSource)
+                pip.canStartPictureInPictureAutomaticallyFromInline = true
+                pip.delegate = self
+                pipControllerObj = pip
+            } else if let pip = pipControllerObj as? AVPictureInPictureController {
+                pip.canStartPictureInPictureAutomaticallyFromInline = true
+            }
+        }
+    }
+
+    @discardableResult
+    private func startIosPipIfNeeded(force: Bool = false) -> Bool {
+        guard force || isAutoPipEnabled else { return false }
+        if #available(iOS 15.0, *),
+           AVPictureInPictureController.isPictureInPictureSupported() {
+            configureIosPipControllerIfSupported(enabled: true)
+            if let pip = pipControllerObj as? AVPictureInPictureController,
+               !pip.isPictureInPictureActive {
+                pip.startPictureInPicture()
+                return true
+            }
+        }
+        return false
+    }
+
+    private func stopIosPipIfActive() {
+        if #available(iOS 15.0, *),
+           let pip = pipControllerObj as? AVPictureInPictureController,
+           pip.isPictureInPictureActive {
+            pip.stopPictureInPicture()
+        }
     }
 
     override func applicationWillTerminate(_ application: UIApplication) {
@@ -235,6 +382,24 @@ private let candidateTokenPrefKeys = [
                 let callIdStr = (args?["callId"] as? String) ?? ""
                 self.setMicrophoneMuteOnCallKit(muted: muted, callId: callIdStr)
                 result(true)
+            case "startCallInterruptionMonitor":
+                self.startCallInterruptionMonitor()
+                result(true)
+            case "stopCallInterruptionMonitor":
+                self.stopCallInterruptionMonitor()
+                result(nil)
+            case "registerOwnCallUuid":
+                let args = call.arguments as? [String: Any]
+                let uuid = (args?["uuid"] as? String) ?? ""
+                self.registerOwnCallUuid(uuid)
+                result(true)
+            case "clearOwnCallUuid":
+                let args = call.arguments as? [String: Any]
+                let uuid = (args?["uuid"] as? String) ?? ""
+                self.clearOwnCallUuid(uuid)
+                result(true)
+            case "consumePendingNativeAccept":
+                result(self.consumePendingNativeAccept())
             default:
                 result(FlutterMethodNotImplemented)
             }
@@ -299,15 +464,6 @@ private let candidateTokenPrefKeys = [
         if handleRecentsCallback(userActivity) {
             return true
         }
-        if let url = userActivity.webpageURL,
-           let vc = window?.rootViewController as? FlutterViewController {
-            let channel = FlutterMethodChannel(
-                name: "com.yourapp.notifications",
-                binaryMessenger: vc.binaryMessenger
-            )
-            channel.invokeMethod("handleDeepLink", arguments: url.absoluteString)
-            return true
-        }
         return super.application(
             application,
             continue: userActivity,
@@ -354,6 +510,16 @@ private let candidateTokenPrefKeys = [
 
             // In foreground on iOS, suppress system .banner because Flutter's WalkieInviteDialog renders the rich custom UI.
             // Play custom ringtone sound and update badge.
+            completionHandler([.sound, .badge])
+            return
+        }
+
+        let msgType = (userInfo["type"] as? String) ?? (dataDict?["type"] as? String)
+        let isSafe = categoryId == "SAFE_ASSIGNMENT" || categoryId == "SAFE_ALERT"
+            || screenName == "safetyDashboard"
+            || msgType == "safe-zone-assigned" || msgType == "safe-route-assigned"
+        if isSafe {
+            // In foreground on iOS, Flutter's SafeNotificationOverlay renders the interactive card.
             completionHandler([.sound, .badge])
             return
         }
@@ -531,18 +697,18 @@ private let candidateTokenPrefKeys = [
             if let screen = data["screen_name"] as? String, screen == "group_walkie" {
                 isWalkie = true
             }
-            walkieGroupId = (data["groupId"] as? String) ?? (data["group_id"] as? String) ?? ""
-            walkieGroupName = (data["groupName"] as? String) ?? (data["group_name"] as? String) ?? ""
-            walkieSpeakerName = (data["speakerName"] as? String) ?? (data["speaker_name"] as? String) ?? ""
+            walkieGroupId = Self.stringValue(data["groupId"]) ?? Self.stringValue(data["group_id"]) ?? ""
+            walkieGroupName = Self.stringValue(data["groupName"]) ?? Self.stringValue(data["group_name"]) ?? ""
+            walkieSpeakerName = Self.stringValue(data["speakerName"]) ?? Self.stringValue(data["speaker_name"]) ?? ""
         }
         if walkieGroupId.isEmpty {
-            walkieGroupId = (userInfo["groupId"] as? String) ?? (userInfo["group_id"] as? String) ?? ""
+            walkieGroupId = Self.stringValue(userInfo["groupId"]) ?? Self.stringValue(userInfo["group_id"]) ?? ""
         }
         if walkieGroupName.isEmpty {
-            walkieGroupName = (userInfo["groupName"] as? String) ?? (userInfo["group_name"] as? String) ?? ""
+            walkieGroupName = Self.stringValue(userInfo["groupName"]) ?? Self.stringValue(userInfo["group_name"]) ?? ""
         }
         if walkieSpeakerName.isEmpty {
-            walkieSpeakerName = (userInfo["speakerName"] as? String) ?? (userInfo["speaker_name"] as? String) ?? ""
+            walkieSpeakerName = Self.stringValue(userInfo["speakerName"]) ?? Self.stringValue(userInfo["speaker_name"]) ?? ""
         }
 
         if action == "CHAT_REPLY" || action == "CHAT_MARK_READ" {
@@ -616,6 +782,28 @@ private let candidateTokenPrefKeys = [
 
         let screen = (dict["screen_name"] as? String) ?? (userInfo["screen_name"] as? String)
         let type = (dict["type"] as? String) ?? (userInfo["type"] as? String)
+        let signalType = (dict["signal_type"] as? String) ?? (userInfo["signal_type"] as? String)
+
+        let bgEndSignals: Set<String> = [
+            "endCall", "callEnded", "call_ended", "cancelCall", "callRejected",
+            "callCancelled", "call_cancelled", "callCanceled", "call_canceled",
+        ]
+        if bgEndSignals.contains(type ?? "") || bgEndSignals.contains(signalType ?? "") || bgEndSignals.contains(screen ?? "") {
+            let sidRaw = Self.stringValue(dict["sessionId"])
+                ?? Self.stringValue(dict["session_id"])
+                ?? Self.stringValue(dict["id"])
+                ?? Self.stringValue(userInfo["sessionId"])
+                ?? Self.stringValue(userInfo["session_id"])
+                ?? ""
+            if !sidRaw.isEmpty {
+                let uuid = Self.ensureValidUuid(sidRaw)
+                releaseCallKitManualAudio()
+                let endData = flutter_callkit_incoming.Data(id: uuid, nameCaller: "Call", handle: "FG Tracker", type: 0)
+                endData.appName = "FG Tracker"
+                SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(endData)
+                nativeEndCall(uuidString: uuid)
+            }
+        }
 
         var isWalkie = screen == "group_walkie" || screen == "walkie" || type == "WALKIE_INVITE" || type == "WALKIE_ADMIN_ALERT"
 
@@ -731,6 +919,38 @@ private let candidateTokenPrefKeys = [
                 intentIdentifiers: [],
                 options: [.customDismissAction]
             )
+            let safeAcceptAction = UNNotificationAction(
+                identifier: "SAFE_ACCEPT",
+                title: "Accept",
+                options: [.foreground]
+            )
+            let safeRejectAction = UNNotificationAction(
+                identifier: "SAFE_REJECT",
+                title: "Reject",
+                options: [.destructive]
+            )
+            let safeAssignCat = UNNotificationCategory(
+                identifier: "SAFE_ASSIGNMENT",
+                actions: [safeAcceptAction, safeRejectAction],
+                intentIdentifiers: [],
+                options: [.customDismissAction]
+            )
+            let safeViewMapAction = UNNotificationAction(
+                identifier: "SAFE_VIEW_MAP",
+                title: "View Live Map",
+                options: [.foreground]
+            )
+            let safeDismissAction = UNNotificationAction(
+                identifier: "SAFE_DISMISS",
+                title: "Dismiss",
+                options: []
+            )
+            let safeAlertCat = UNNotificationCategory(
+                identifier: "SAFE_ALERT",
+                actions: [safeViewMapAction, safeDismissAction],
+                intentIdentifiers: [],
+                options: [.customDismissAction]
+            )
             UNUserNotificationCenter.current().getNotificationCategories { existing in
                 var updated = existing
                 updated.insert(cat1)
@@ -739,6 +959,8 @@ private let candidateTokenPrefKeys = [
                 updated.insert(cat4)
                 updated.insert(chatCat)
                 updated.insert(groupChatCat)
+                updated.insert(safeAssignCat)
+                updated.insert(safeAlertCat)
                 UNUserNotificationCenter.current().setNotificationCategories(updated)
             }
         }
@@ -916,7 +1138,7 @@ private let candidateTokenPrefKeys = [
                   let parsed = (try? JSONSerialization.jsonObject(with: jsonData)) as? [String: Any] {
             extraDict.merge(parsed) { _, new in new }
         }
-        for key in ["callId", "call_id", "caller_id", "groupId", "group_id", "sessionId", "session_id", "callerId", "callerPhone", "caller_phone", "phone", "mobile"] {
+        for key in ["callId", "call_id", "caller_id", "groupId", "group_id", "sessionId", "session_id", "callerId", "callerPhone", "caller_phone", "phone", "mobile", "apiBaseUrl", "api_base_url", "callActionToken", "call_action_token", "userId", "user_id"] {
             if extraDict[key] == nil, let topVal = p[key] {
                 extraDict[key] = topVal
             }
@@ -935,6 +1157,7 @@ private let candidateTokenPrefKeys = [
             "endCall", "callEnded", "call_ended", "cancelCall", "callRejected",
             "missedCall", "missCall",
             "callCancelled", "call_cancelled", "callCanceled", "call_canceled",
+            "groupCallEnded", "group_call_ended", "end_group_call", "missedGroupCall",
         ]
         // The backend may send the cancel as `type: "call_cancelled"`.
         // `type` only counts when it is an end signal.
@@ -960,11 +1183,33 @@ private let candidateTokenPrefKeys = [
             real.normalHandle = isPhone ? 1 : 0
             real.appName = "FG Tracker"
 
-            print("[AppDelegate] endCall push received for id=\(id) name=\(name), ending CallKit call")
-            SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
-            SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endAllCalls()
-            nativeEndCall(uuidString: id)
-            completion()
+            let hasLiveCall = CXCallController().callObserver.calls.contains {
+                $0.uuid.uuidString.caseInsensitiveCompare(id) == .orderedSame
+            }
+            print("[AppDelegate] endCall push received for id=\(id) name=\(name) hasLiveCall=\(hasLiveCall)")
+            if hasLiveCall {
+                SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
+                nativeEndCall(uuidString: id)
+                completion()
+            } else {
+                // iOS 13+ PushKit requirement: every .voIP push wakeup must report a CallKit call
+                // before finishing or the OS terminates the app and revokes VoIP pushes.
+                let provider = getNativeCallKitProvider(isVideo: isVideo)
+                if let uuid = UUID(uuidString: id) {
+                    let update = CXCallUpdate()
+                    update.remoteHandle = CXHandle(type: isPhone ? .phoneNumber : .generic, value: handleValue)
+                    update.localizedCallerName = name
+                    update.hasVideo = isVideo
+                    provider.reportNewIncomingCall(with: uuid, update: update) { _ in
+                        provider.reportCall(with: uuid, endedAt: Date(), reason: .remoteEnded)
+                        SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
+                        completion()
+                    }
+                } else {
+                    SwiftFlutterCallkitIncomingPlugin.sharedInstance?.endCall(real)
+                    completion()
+                }
+            }
         } else {
             manualAudioRoute = nil
             currentCallIsVideo = isVideo
@@ -974,6 +1219,15 @@ private let candidateTokenPrefKeys = [
                 ?? ""
             if incomingCallId.isEmpty || incomingCallId == "null" {
                 incomingCallId = id
+            }
+            if let pushBase = Self.stringValue(extraDict["apiBaseUrl"]) ?? Self.stringValue(extraDict["api_base_url"]), !pushBase.isEmpty {
+                let cleanBase = pushBase.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+                callApiBaseUrls[incomingCallId] = cleanBase
+                callApiBaseUrls[id] = cleanBase
+            }
+            if let pushActionToken = Self.stringValue(extraDict["callActionToken"]) ?? Self.stringValue(extraDict["call_action_token"]), !pushActionToken.isEmpty {
+                callActionTokens[incomingCallId] = pushActionToken
+                callActionTokens[id] = pushActionToken
             }
             let callerIdInt = Int(
                 Self.stringValue(extraDict["callerId"])
@@ -1026,6 +1280,8 @@ private let candidateTokenPrefKeys = [
                     native.invalidate()
                     self.nativeCallKitProvider = nil
                 }
+                self.registerOwnCallUuid(id)
+                self.registerOwnCallUuid(data.uuid)
                 plugin.showCallkitIncoming(
                     data,
                     fromPushKit: true
@@ -1052,6 +1308,8 @@ private let candidateTokenPrefKeys = [
 
     func onAccept(_ call: Call, _ action: CXAnswerCallAction) {
         print("[AppDelegate] onAccept")
+        registerOwnCallUuid(call.uuid.uuidString)
+        registerOwnCallUuid(call.data.uuid)
         let isVideo = call.data.type == 1
         currentCallIsVideo = isVideo
         configureDefaultWebRTCAudio(isVideo: isVideo)
@@ -1080,15 +1338,27 @@ private let candidateTokenPrefKeys = [
     }
 
     func onDecline(_ call: Call, _ action: CXEndCallAction) {
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        registerOwnCallUuid(call.uuid.uuidString)
+        registerOwnCallUuid(call.data.uuid)
+        let declinedUuid = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+        if !hasOtherActiveCallKitCall(excludingUuid: declinedUuid) {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] onDecline: preserving manual audio for remaining active CallKit call")
+        }
 
         let extra = call.data.extra as? [String: Any] ?? [:]
+        let cachedExtra = nativePendingIncomingExtras[call.uuid.uuidString.uppercased()]
+            ?? nativePendingIncomingExtras[declinedUuid.uppercased()]
+            ?? [:]
         var callId = Self.stringValue(extra["callId"])
             ?? Self.stringValue(extra["call_id"])
+            ?? Self.stringValue(cachedExtra["callId"])
+            ?? Self.stringValue(cachedExtra["call_id"])
             ?? ""
         if callId.isEmpty {
-            callId = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+            callId = declinedUuid
         }
         let groupId = Self.stringValue(extra["groupId"])
             ?? Self.stringValue(extra["group_id"])
@@ -1107,6 +1377,9 @@ private let candidateTokenPrefKeys = [
 
     func onEnd(_ call: Call, _ action: CXEndCallAction) {
         print("[AppDelegate] onEnd")
+        registerOwnCallUuid(call.uuid.uuidString)
+        let endedUuid = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+        let hasOtherCall = hasOtherActiveCallKitCall(excludingUuid: endedUuid)
         var bgTask: UIBackgroundTaskIdentifier = .invalid
         bgTask = UIApplication.shared.beginBackgroundTask(withName: "CallEndCleanup") {
             if bgTask != .invalid {
@@ -1114,8 +1387,12 @@ private let candidateTokenPrefKeys = [
                 bgTask = .invalid
             }
         }
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        if !hasOtherCall {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] onEnd: preserving manual audio for remaining active CallKit call")
+        }
         action.fulfill()
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
             if bgTask != .invalid {
@@ -1127,8 +1404,14 @@ private let candidateTokenPrefKeys = [
 
     func onTimeOut(_ call: Call) {
         print("[AppDelegate] onTimeOut")
-        audioGeneration += 1
-        releaseCallKitManualAudio()
+        registerOwnCallUuid(call.uuid.uuidString)
+        let timedOutUuid = !call.data.uuid.isEmpty ? call.data.uuid : call.uuid.uuidString
+        if !hasOtherActiveCallKitCall(excludingUuid: timedOutUuid) {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] onTimeOut: preserving manual audio for remaining active CallKit call")
+        }
     }
 
     func didActivateAudioSession(_ audioSession: AVAudioSession) {
@@ -1447,6 +1730,99 @@ private let candidateTokenPrefKeys = [
         deferredRouteCheck = nil
     }
 
+    private func registerOwnCallUuid(_ uuid: String) {
+        let normalized = uuid.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        ownCallUuids.insert(normalized)
+    }
+
+    private func clearOwnCallUuid(_ uuid: String) {
+        let normalized = uuid.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        ownCallUuids.remove(normalized)
+    }
+
+    private func hasActiveExternalSystemCall() -> Bool {
+        return systemCallObserver.calls.contains { call in
+            !call.hasEnded && !ownCallUuids.contains(call.uuid.uuidString.lowercased())
+        }
+    }
+
+    private func startCallInterruptionMonitor() {
+        isCallInterruptionMonitoring = true
+        lastExternalCallHold = false
+        audioSessionInterrupted = false
+        if let token = interruptionObserverToken {
+            NotificationCenter.default.removeObserver(token)
+            interruptionObserverToken = nil
+        }
+        interruptionObserverToken = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            self?.handleAudioSessionInterruption(notification)
+        }
+        evaluateNativeCallInterruption(source: "ios_monitor_start")
+    }
+
+    private func stopCallInterruptionMonitor() {
+        isCallInterruptionMonitoring = false
+        audioSessionInterrupted = false
+        lastExternalCallHold = false
+        if let token = interruptionObserverToken {
+            NotificationCenter.default.removeObserver(token)
+            interruptionObserverToken = nil
+        }
+    }
+
+    private func handleAudioSessionInterruption(_ notification: Notification) {
+        guard isCallInterruptionMonitoring else { return }
+        guard let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: rawType) else {
+            return
+        }
+        switch type {
+        case .began:
+            let ownActiveCount = systemCallObserver.calls.filter {
+                !$0.hasEnded && ownCallUuids.contains($0.uuid.uuidString.lowercased())
+            }.count
+            if ownActiveCount < 2 || hasActiveExternalSystemCall() {
+                audioSessionInterrupted = true
+                evaluateNativeCallInterruption(source: "ios_audio_interruption_began")
+            }
+        case .ended:
+            audioSessionInterrupted = false
+            evaluateNativeCallInterruption(source: "ios_audio_interruption_ended")
+        @unknown default:
+            break
+        }
+    }
+
+    private func evaluateNativeCallInterruption(source: String) {
+        guard isCallInterruptionMonitoring else { return }
+        let shouldHold = hasActiveExternalSystemCall() || audioSessionInterrupted
+        guard shouldHold != lastExternalCallHold else { return }
+        lastExternalCallHold = shouldHold
+        audioRouteChannel?.invokeMethod(
+            "onNativeCallHoldChanged",
+            arguments: ["held": shouldHold, "source": source]
+        )
+    }
+
+    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
+        let callUuid = call.uuid.uuidString.lowercased()
+        let isOwn = ownCallUuids.contains(callUuid)
+        print("[AppDelegate] CXCallObserver callChanged uuid=\(callUuid) isOutgoing=\(call.isOutgoing) hasConnected=\(call.hasConnected) hasEnded=\(call.hasEnded) isOnHold=\(call.isOnHold) isOwn=\(isOwn)")
+        if call.hasEnded && !isOwn && !hasActiveExternalSystemCall() {
+            audioSessionInterrupted = false
+        }
+        evaluateNativeCallInterruption(source: "ios_cx_call_observer")
+        if call.hasEnded {
+            ownCallUuids.remove(callUuid)
+        }
+    }
+
     private func pushAudioState() {
         guard let channel = audioRouteChannel else { return }
         channel.invokeMethod("onAudioRouteChanged", arguments: readAudioState())
@@ -1730,6 +2106,17 @@ private let candidateTokenPrefKeys = [
         rtcAudio.isAudioEnabled = false
     }
 
+    private func hasOtherActiveCallKitCall(excludingUuid: String?) -> Bool {
+        let target = (excludingUuid ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return CXCallController().callObserver.calls.contains { call in
+            if call.hasEnded { return false }
+            if !target.isEmpty && call.uuid.uuidString.caseInsensitiveCompare(target) == .orderedSame {
+                return false
+            }
+            return true
+        }
+    }
+
     private func releaseCallKitManualAudio() {
         stopAudioRouteMonitoring()
         isApplyingAudioRoute = false
@@ -1775,18 +2162,23 @@ private let candidateTokenPrefKeys = [
         }
 
         let token = Self.readAccessToken() ?? ""
+        let resolvedBase = resolveApiBaseUrl(for: callId)
+        let actionToken = resolveCallActionToken(for: callId)
 
         let path = callingStatusEndpoints[endpointIndex]
-        guard let url = URL(string: "\(apiBaseUrl)\(path)") else {
+        guard let url = URL(string: "\(resolvedBase)\(path)") else {
             return
         }
 
-        let bodyDict: [String: Any] = [
+        var bodyDict: [String: Any] = [
             "callId": callId,
             "remoteUserId": remoteUserId,
             "callerId": remoteUserId,
             "callingStatus": callingStatus
         ]
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            bodyDict["actionToken"] = actionToken
+        }
 
         guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict, options: []) else {
             return
@@ -1799,6 +2191,9 @@ private let candidateTokenPrefKeys = [
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            req.setValue(actionToken, forHTTPHeaderField: "X-Call-Action-Token")
         }
 
         let taskKey = UUID()
@@ -1858,8 +2253,10 @@ private let candidateTokenPrefKeys = [
         handledDeclineCallIds.insert(deDupeKey)
 
         let token = Self.readAccessToken()
+        let resolvedBase = resolveApiBaseUrl(for: cleanCallId)
+        let actionToken = resolveCallActionToken(for: cleanCallId)
 
-        var comps = URLComponents(string: "\(apiBaseUrl)/callRejected")
+        var comps = URLComponents(string: "\(resolvedBase)/callRejected")
         var items: [URLQueryItem] = []
         if !cleanCallId.isEmpty && cleanCallId != "null" {
             items.append(URLQueryItem(name: "callId", value: cleanCallId))
@@ -1875,6 +2272,9 @@ private let candidateTokenPrefKeys = [
         if let u = effectiveUserId, !u.isEmpty, u != "null" {
             items.append(URLQueryItem(name: "userId", value: u))
         }
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            items.append(URLQueryItem(name: "actionToken", value: actionToken))
+        }
         comps?.queryItems = items
 
         guard let url = comps?.url else {
@@ -1889,6 +2289,9 @@ private let candidateTokenPrefKeys = [
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let auth = token, !auth.isEmpty {
             req.setValue("Bearer \(auth)", forHTTPHeaderField: "Authorization")
+        }
+        if let actionToken = actionToken, !actionToken.isEmpty {
+            req.setValue(actionToken, forHTTPHeaderField: "X-Call-Action-Token")
         }
 
         let taskKey = UUID()
@@ -2076,6 +2479,39 @@ private let candidateTokenPrefKeys = [
         return provider
     }
 
+    private func saveNativeIncomingExtra(id: String, callerName: String, isVideo: Bool, extra: [String: Any]) {
+        var stored = extra
+        stored["uuid"] = id
+        stored["sessionId"] = Self.stringValue(extra["sessionId"]) ?? Self.stringValue(extra["session_id"]) ?? id
+        stored["callId"] = Self.stringValue(extra["callId"]) ?? Self.stringValue(extra["call_id"]) ?? id
+        stored["callerName"] = callerName
+        stored["isVideo"] = isVideo
+        nativePendingIncomingExtras[id.uppercased()] = stored
+    }
+
+    private func consumePendingNativeAccept() -> [String: Any]? {
+        var payload = nativeAcceptedPendingCall
+        nativeAcceptedPendingCall = nil
+        if let raw = UserDefaults.standard.string(forKey: nativePendingAcceptDefaultsKey),
+           !raw.isEmpty {
+            UserDefaults.standard.removeObject(forKey: nativePendingAcceptDefaultsKey)
+            UserDefaults.standard.synchronize()
+            if payload == nil,
+               let data = raw.data(using: .utf8),
+               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                payload = dict
+            }
+        }
+        guard let resultPayload = payload else { return nil }
+        if let acceptedAt = resultPayload["acceptedAtMs"] as? Double {
+            let nowMs = Date().timeIntervalSince1970 * 1000.0
+            if (nowMs - acceptedAt) > 45_000 {
+                return nil
+            }
+        }
+        return resultPayload
+    }
+
     private func showNativeCallKitIncoming(
         id: String,
         callerName: String,
@@ -2084,7 +2520,9 @@ private let candidateTokenPrefKeys = [
         extra: [String: Any],
         completion: @escaping () -> Void
     ) {
+        saveNativeIncomingExtra(id: id, callerName: callerName, isVideo: isVideo, extra: extra)
         let provider = getNativeCallKitProvider(isVideo: isVideo)
+        registerOwnCallUuid(id)
         guard let uuid = UUID(uuidString: id) else {
             print("[AppDelegate][VoIP] Invalid UUID for native CallKit: \(id)")
             completion()
@@ -2098,7 +2536,7 @@ private let candidateTokenPrefKeys = [
         update.localizedCallerName = callerName
         update.hasVideo = isVideo
         update.supportsDTMF = false
-        update.supportsHolding = false
+        update.supportsHolding = true
         update.supportsGrouping = false
         update.supportsUngrouping = false
 
@@ -2134,9 +2572,36 @@ private let candidateTokenPrefKeys = [
         }
     }
 
+    private func resolveApiBaseUrl(for callId: String? = nil) -> String {
+        if let cid = callId?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !cid.isEmpty,
+           let mapped = callApiBaseUrls[cid],
+           !mapped.isEmpty {
+            return mapped.hasSuffix("/api") ? mapped : "\(mapped)/api"
+        }
+        let defaults = UserDefaults.standard
+        for key in ["flutter.native_api_base_url", "native_api_base_url"] {
+            if let saved = defaults.string(forKey: key)?
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/ ")),
+               !saved.isEmpty {
+                return saved.hasSuffix("/api") ? saved : "\(saved)/api"
+            }
+        }
+        return apiBaseUrl
+    }
+
+    private func resolveCallActionToken(for callId: String? = nil) -> String? {
+        guard let cid = callId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !cid.isEmpty else {
+            return nil
+        }
+        return callActionTokens[cid]
+    }
+
     private func uploadVoipTokenViaApi(token: String) {
         guard !token.isEmpty else { return }
-        guard let url = URL(string: "\(apiBaseUrl)/update-voip-token") else { return }
+        let resolvedBase = resolveApiBaseUrl(for: nil)
+        guard let url = URL(string: "\(resolvedBase)/update-voip-token") else { return }
 
         var req = URLRequest(url: url, timeoutInterval: 10)
         req.httpMethod = "POST"
@@ -2322,6 +2787,7 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
+        registerOwnCallUuid(action.callUUID.uuidString)
         let handle = action.handle.value
         let isVideo = action.isVideo
         print("[AppDelegate] native CXProvider perform CXStartCallAction uuid=\(action.callUUID.uuidString) handle=\(handle) isVideo=\(isVideo)")
@@ -2333,7 +2799,25 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
-        print("[AppDelegate] native CXProvider perform CXAnswerCallAction")
+        let uuidStr = action.callUUID.uuidString
+        registerOwnCallUuid(uuidStr)
+        print("[AppDelegate] native CXProvider perform CXAnswerCallAction uuid=\(uuidStr)")
+        var acceptPayload = nativePendingIncomingExtras.removeValue(forKey: uuidStr.uppercased()) ?? [:]
+        if acceptPayload.isEmpty {
+            acceptPayload = [
+                "uuid": uuidStr,
+                "sessionId": uuidStr,
+                "callId": uuidStr,
+                "isVideo": currentCallIsVideo
+            ]
+        }
+        acceptPayload["acceptedAtMs"] = Date().timeIntervalSince1970 * 1000.0
+        nativeAcceptedPendingCall = acceptPayload
+        if let jsonData = try? JSONSerialization.data(withJSONObject: sanitizedExtra(acceptPayload)),
+           let jsonStr = String(data: jsonData, encoding: .utf8) {
+            UserDefaults.standard.set(jsonStr, forKey: nativePendingAcceptDefaultsKey)
+            UserDefaults.standard.synchronize()
+        }
         configureDefaultWebRTCAudio(isVideo: currentCallIsVideo)
         audioGeneration += 1
         RTCAudioSession.sharedInstance().useManualAudio = true
@@ -2341,12 +2825,26 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
-        print("[AppDelegate] native CXProvider perform CXEndCallAction")
-        audioGeneration += 1
-        releaseCallKitManualAudio()
-        let callId = action.callUUID.uuidString
-        let userId = Self.readUserId()
-        rejectCallViaApi(callId: callId, groupId: nil, callerId: nil, userId: userId)
+        let uuidStr = action.callUUID.uuidString
+        print("[AppDelegate] native CXProvider perform CXEndCallAction uuid=\(uuidStr)")
+        if !hasOtherActiveCallKitCall(excludingUuid: uuidStr) {
+            audioGeneration += 1
+            releaseCallKitManualAudio()
+        } else {
+            print("[AppDelegate] native CXEndCallAction: preserving manual audio for remaining active CallKit call")
+        }
+        let extra = nativePendingIncomingExtras.removeValue(forKey: uuidStr.uppercased()) ?? [:]
+        if let pending = nativeAcceptedPendingCall,
+           Self.stringValue(pending["uuid"])?.caseInsensitiveCompare(uuidStr) == .orderedSame {
+            nativeAcceptedPendingCall = nil
+            UserDefaults.standard.removeObject(forKey: nativePendingAcceptDefaultsKey)
+            UserDefaults.standard.synchronize()
+        }
+        let callId = Self.stringValue(extra["callId"]) ?? Self.stringValue(extra["call_id"]) ?? uuidStr
+        let groupId = Self.stringValue(extra["groupId"]) ?? Self.stringValue(extra["group_id"])
+        let callerId = Self.stringValue(extra["callerId"]) ?? Self.stringValue(extra["caller_id"])
+        let userId = Self.stringValue(extra["userId"]) ?? Self.readUserId()
+        rejectCallViaApi(callId: callId, groupId: groupId, callerId: callerId, userId: userId)
         action.fulfill()
     }
 
@@ -2360,6 +2858,16 @@ extension AppDelegate: CXProviderDelegate {
         action.fulfill()
     }
 
+    func provider(_ provider: CXProvider, perform action: CXSetHeldCallAction) {
+        print("[AppDelegate] native CXProvider perform CXSetHeldCallAction: onHold=\(action.isOnHold)")
+        let isOnHold = action.isOnHold
+        if let vc = window?.rootViewController as? FlutterViewController {
+            let channel = FlutterMethodChannel(name: "com.fgtracker.audio_route", binaryMessenger: vc.binaryMessenger)
+            channel.invokeMethod("onCallKitHoldChanged", arguments: ["held": isOnHold, "callId": action.callUUID.uuidString])
+        }
+        action.fulfill()
+    }
+
     func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         print("[AppDelegate] native CXProvider didActivate audioSession")
         didActivateAudioSession(audioSession)
@@ -2368,5 +2876,16 @@ extension AppDelegate: CXProviderDelegate {
     func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
         print("[AppDelegate] native CXProvider didDeactivate audioSession")
         didDeactivateAudioSession(audioSession)
+    }
+}
+
+@available(iOS 15.0, *)
+extension AppDelegate: AVPictureInPictureControllerDelegate {
+    func pictureInPictureControllerDidStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
+        pipChannel?.invokeMethod("onPipChanged", arguments: true)
+    }
+
+    func pictureInPictureControllerDidStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
+        pipChannel?.invokeMethod("onPipChanged", arguments: false)
     }
 }

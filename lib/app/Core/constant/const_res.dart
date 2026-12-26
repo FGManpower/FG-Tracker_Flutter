@@ -22,23 +22,22 @@ class ConstRes {
   static const String _awsDeepLinkUrl = 'https://fgtracker.fgmanpower.co.in';
 
   // Local Server (Testing / Staging - HTTP & WS)
-  static const String _vpsServerUrl = 'http://10.128.191.163:4000/';
-  static const String _vpsSocketUrl = 'http://10.128.191.163:4000';
-  static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
-
-
-  // Hostinger VPS Server (Testing / Staging - HTTP & WS)
-  // static const String _vpsServerUrl = 'http://fgtracker.in:3000/';
-  // static const String _vpsSocketUrl = 'http://fgtracker.in:3000';
+  // static const String _vpsServerUrl = 'http://10.128.191.163:4000/';
+  // static const String _vpsSocketUrl = 'http://10.128.191.163:4000';
   // static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
 
+  // Hostinger VPS Server (Testing / Staging - HTTP & WS)
+  static const String _vpsServerUrl = 'http://fgtracker.in:3000/';
+  static const String _vpsSocketUrl = 'http://fgtracker.in:3000';
+  static const String _vpsDeepLinkUrl = 'http://fgtracker.in';
 
   ///------------------------ Active Backend URLs & Keys ------------------------///
   static const String production = isProduction ? _awsServerUrl : _vpsServerUrl;
   static const String aBaseUrl = '${production}api/';
   static const String aImageBaseUrl = production;
   static const String socketUrl = isProduction ? _awsSocketUrl : _vpsSocketUrl;
-  static const String DeepLink_Url = isProduction ? _awsDeepLinkUrl : _vpsDeepLinkUrl;
+  static const String DeepLink_Url =
+      isProduction ? _awsDeepLinkUrl : _vpsDeepLinkUrl;
   static String gMapApiKey = "AIzaSyAgt-V8kmcQJb_6Cj6LHArWfhWjVPh7N_Q";
 
   ///------------------------ Payment Gateway Credentials ------------------------///
@@ -65,13 +64,14 @@ class ConstRes {
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
 
-
       // Declares support for attendance polls; without it the backend sends
       // attendance messages as plain text.
       headers: {"x-attendance-supported": "1"},
     );
     _dio.options = options;
-    _dio.interceptors.add(PrettyDioLogger(enabled: true),);
+    _dio.interceptors.add(
+      PrettyDioLogger(enabled: true),
+    );
   }
   Dio get sendRequest => _dio;
 }

@@ -20,6 +20,18 @@ class Shareusageactivity {
 
   static bool _running = false;
 
+  static const String _logTag = '[Shareusageactivity]';
+
+  void _log(String message) {
+    if (kDebugMode) debugPrint('$_logTag $message');
+  }
+
+  void _logError(String operation, Object error, [StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
+    debugPrint('$_logTag ERROR in $operation: $error');
+    if (stackTrace != null) debugPrintStack(stackTrace: stackTrace);
+  }
+
   static const Set<String> _excludedPackages = {
     'android',
     'com.android.systemui',
@@ -30,32 +42,46 @@ class Shareusageactivity {
     try {
       final raw = Global.storageServices.get(PrefConst.userId);
 
-      if (raw == null) return null;
+      if (raw == null) {
+        _log('No saved account ID found.');
+        return null;
+      }
 
       final id = int.tryParse(raw.toString().trim());
 
-      if (id == null || id <= 0) return null;
+      if (id == null || id <= 0) {
+        _log('Saved account ID is invalid.');
+        return null;
+      }
 
+      _log('Account ID loaded successfully.');
       return id.toString();
-    } catch (_) {
+    } catch (error, stackTrace) {
+      _logError('_currentAccountId', error, stackTrace);
       return null;
     }
   }
 
   Future<bool> hasUsagePermission() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      _log('Usage permission check skipped: platform is not Android.');
       return false;
     }
 
-    return await UsageStats.checkUsagePermission() == true;
+    final granted = await UsageStats.checkUsagePermission() == true;
+    _log('Usage permission status: $granted');
+    return granted;
   }
 
   Future<void> openUsagePermissionSettings() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      _log('Opening usage settings skipped: platform is not Android.');
       return;
     }
 
+    _log('Opening Android usage access settings.');
     await UsageStats.grantUsagePermission();
+    _log('Usage access settings request completed.');
   }
 
   Future<void> initializeUsageData({
@@ -65,12 +91,16 @@ class Shareusageactivity {
     required SharingEnabledReader isSharingEnabled,
     String? appVersion,
   }) async {
+    _log('initializeUsageData started.');
     final accountId = _currentAccountId();
 
     if (accountId == null || deviceIanaTimezone.trim().isEmpty) {
+      _log(
+          'Initialization stopped: account ID or timezone is missing/invalid.');
       return;
     }
 
+    _log('Initialization validated; starting group usage sync.');
     await getGroupData(
       accountKey: accountId,
       timezone: deviceIanaTimezone,
@@ -96,10 +126,13 @@ class Shareusageactivity {
         defaultTargetPlatform != TargetPlatform.android ||
         accountKey.trim().isEmpty ||
         timezone.trim().isEmpty) {
+      _log(
+          'Group sync skipped: already running, unsupported platform, or required input missing.');
       return;
     }
 
     _running = true;
+    _log('Group sync started.');
 
     try {
       final allowed = await _canShare(
@@ -108,15 +141,23 @@ class Shareusageactivity {
         currentAccount: currentAccount,
       );
 
-      if (!allowed) return;
+      if (!allowed) {
+        _log('Group sync stopped: sharing conditions are not satisfied.');
+        return;
+      }
 
+      _log('Fetching groups from GroupRepo.');
       final result = await GroupRepo.getGroupData().timeout(
         const Duration(seconds: 10),
       );
 
-      if (result.status != true) return;
+      if (result.status != true) {
+        _log('Group fetch returned unsuccessful status.');
+        return;
+      }
 
       final groups = result.data?.groupData ?? <GroupsResData>[];
+      _log('Group fetch completed. Groups received: ${groups.length}.');
 
       for (final group in groups) {
         if (!await _canShare(
@@ -124,17 +165,23 @@ class Shareusageactivity {
           isSharingEnabled: isSharingEnabled,
           currentAccount: currentAccount,
         )) {
+          _log('Group iteration stopped: sharing conditions changed.');
           return;
         }
 
         if (group.isSafeKid != true || group.isCreator != false) {
+          _log('Skipping group: it is not a child Safe-Kids group.');
           continue;
         }
 
         final groupId = groupIdOf(group);
 
-        if (groupId == null || groupId <= 0) continue;
+        if (groupId == null || groupId <= 0) {
+          _log('Skipping Safe-Kids group because its group ID is invalid.');
+          continue;
+        }
 
+        _log('Starting usage sync for groupId=$groupId.');
         try {
           await _shareForGroup(
             accountKey: accountKey,
@@ -145,14 +192,17 @@ class Shareusageactivity {
             isSharingEnabled: isSharingEnabled,
             currentAccount: currentAccount,
           );
-        } catch (_) {
+        } catch (error, stackTrace) {
+          _logError('group sync for groupId=$groupId', error, stackTrace);
           continue;
         }
       }
-    } catch (_) {
-      // Sync failures should not interrupt the application.
+    } catch (error, stackTrace) {
+      _logError('getGroupData', error, stackTrace);
+// Sync failures should not interrupt the application.
     } finally {
       _running = false;
+      _log('Group sync finished; running flag reset.');
     }
   }
 
@@ -165,6 +215,8 @@ class Shareusageactivity {
     required CurrentAccountReader currentAccount,
     String? appVersion,
   }) async {
+    _log(
+        'Preparing child device registration and usage sync for groupId=$groupId.');
     final deviceInfo = DeviceInfoPlugin();
 
     String deviceId = '';
@@ -177,16 +229,23 @@ class Shareusageactivity {
       deviceId = ios.identifierForVendor ?? '';
     }
 
-    if (deviceId.isEmpty) return;
+    if (deviceId.isEmpty) {
+      _log('Device registration skipped: device identifier is unavailable.');
+      return;
+    }
+    _log('Device identifier obtained (value intentionally not logged).');
 
     if (!await _canShare(
       accountKey: accountKey,
       isSharingEnabled: isSharingEnabled,
       currentAccount: currentAccount,
     )) {
+      _log(
+          'Device registration stopped: sharing conditions are not satisfied.');
       return;
     }
 
+    _log('Registering child device for groupId=$groupId.');
     await UsageHistoryRepo.registerChildDevice(
       groupId: groupId,
       deviceId: deviceId,
@@ -194,6 +253,7 @@ class Shareusageactivity {
       fcmToken: fcmToken,
       appVersion: appVersion,
     );
+    _log('Child device registration completed for groupId=$groupId.');
 
     final capturedAt = DateTime.now();
 
@@ -209,12 +269,14 @@ class Shareusageactivity {
       today.day - 1,
     );
 
+    _log('Preparing usage snapshots for yesterday and today.');
     for (final day in <DateTime>[yesterday, today]) {
       if (!await _canShare(
         accountKey: accountKey,
         isSharingEnabled: isSharingEnabled,
         currentAccount: currentAccount,
       )) {
+        _log('Daily sync stopped: sharing conditions changed.');
         return;
       }
 
@@ -226,14 +288,22 @@ class Shareusageactivity {
 
       final end = nextDay.isAfter(capturedAt) ? capturedAt : nextDay;
 
+      _log('Building usage snapshot for ${_formatDate(day)}.');
       final snapshot = await _buildSnapshot(
         start: day,
         end: end,
       );
 
-      if (snapshot == null) continue;
+      if (snapshot == null) {
+        _log('No usage snapshot available for ${_formatDate(day)}.');
+        continue;
+      }
+      _log(
+          'Snapshot built for ${_formatDate(day)}: ${snapshot.apps.length} apps, ${snapshot.sessions.length} sessions.');
 
       if (snapshot.apps.length > 200 || snapshot.sessions.length > 2000) {
+        _log(
+            'Snapshot skipped for ${_formatDate(day)}: configured app/session limit exceeded.');
         continue;
       }
 
@@ -242,9 +312,12 @@ class Shareusageactivity {
         isSharingEnabled: isSharingEnabled,
         currentAccount: currentAccount,
       )) {
+        _log(
+            'Usage upload stopped: sharing conditions changed before API call.');
         return;
       }
 
+      _log('Uploading usage data for ${_formatDate(day)}.');
       final syncResult = await UsageHistoryRepo.syncChildUsage(
         deviceId: deviceId,
         date: _formatDate(day),
@@ -254,7 +327,10 @@ class Shareusageactivity {
         sessions: snapshot.sessions,
       );
 
+      _log(
+          'Usage sync response for ${_formatDate(day)}: ignored=${syncResult.ignored}, missingIconsAvailable=${syncResult.missingIconsAvailable}, missingIcons=${syncResult.missingIcons.length}.');
       if (syncResult.ignored || !syncResult.missingIconsAvailable) {
+        _log('Missing icon upload skipped for ${_formatDate(day)}.');
         continue;
       }
 
@@ -277,7 +353,11 @@ class Shareusageactivity {
     required SharingEnabledReader isSharingEnabled,
     required CurrentAccountReader currentAccount,
   }) async {
-    if (missingIcons.isEmpty) return;
+    if (missingIcons.isEmpty) {
+      _log('No missing app icons to upload.');
+      return;
+    }
+    _log('Starting missing app icon upload. Count: ${missingIcons.length}.');
 
     final snapshotPackages = snapshot.apps
         .map((app) => app['packageName'])
@@ -286,19 +366,24 @@ class Shareusageactivity {
 
     final packages = missingIcons.where(snapshotPackages.contains).toSet();
 
+    _log('Validated missing app icon packages: ${packages.length}.');
     for (final packageName in packages) {
       if (!await _canShare(
         accountKey: accountKey,
         isSharingEnabled: isSharingEnabled,
         currentAccount: currentAccount,
       )) {
+        _log('Icon upload stopped: sharing conditions changed.');
         return;
       }
 
       try {
+        _log('Fetching app icon for package=$packageName.');
         final icon = await UsageStats.getAppIcon(packageName);
 
         if (icon == null || !_isValidIconHeader(icon)) {
+          _log(
+              'Skipping invalid or unavailable icon for package=$packageName.');
           continue;
         }
 
@@ -307,15 +392,21 @@ class Shareusageactivity {
           isSharingEnabled: isSharingEnabled,
           currentAccount: currentAccount,
         )) {
+          _log(
+              'Icon upload cancelled before API call for package=$packageName.');
           return;
         }
 
+        _log('Uploading app icon for package=$packageName.');
         await UsageHistoryRepo.uploadAppIcon(
           deviceId: deviceId,
           packageName: packageName,
           icon: icon,
         );
-      } catch (_) {
+        _log('App icon upload completed for package=$packageName.');
+      } catch (error, stackTrace) {
+        _logError(
+            'app icon upload for package=$packageName', error, stackTrace);
         continue;
       }
     }
@@ -323,6 +414,8 @@ class Shareusageactivity {
 
   bool _isValidIconHeader(Uint8List bytes) {
     if (bytes.lengthInBytes < 33 || bytes.lengthInBytes > 102400) {
+      _log(
+          'Icon rejected: byte length outside allowed range (${bytes.lengthInBytes}).');
       return false;
     }
 
@@ -338,13 +431,17 @@ class Shareusageactivity {
     ];
 
     for (var i = 0; i < signature.length; i++) {
-      if (bytes[i] != signature[i]) return false;
+      if (bytes[i] != signature[i]) {
+        _log('Icon rejected: PNG signature is invalid.');
+        return false;
+      }
     }
 
     if (bytes[12] != 73 ||
         bytes[13] != 72 ||
         bytes[14] != 68 ||
         bytes[15] != 82) {
+      _log('Icon rejected: PNG IHDR header is invalid.');
       return false;
     }
 
@@ -354,7 +451,9 @@ class Shareusageactivity {
     final height =
         (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
 
-    return width > 0 && height > 0 && width <= 512 && height <= 512;
+    final valid = width > 0 && height > 0 && width <= 512 && height <= 512;
+    if (!valid) _log('Icon rejected: invalid dimensions ${width}x$height.');
+    return valid;
   }
 
   Future<bool> _canShare({
@@ -365,21 +464,30 @@ class Shareusageactivity {
     final current = await currentAccount();
 
     if (current == null || current.trim() != accountKey.trim()) {
+      _log(
+          'Sharing check failed: current account does not match the sync account.');
       return false;
     }
 
     if (!await isSharingEnabled()) {
+      _log('Sharing check failed: child sharing toggle is disabled.');
       return false;
     }
 
-    return await hasUsagePermission();
+    final permissionGranted = await hasUsagePermission();
+    if (!permissionGranted)
+      _log('Sharing check failed: usage access permission is not granted.');
+    return permissionGranted;
   }
 
   Future<UsageSnapshot?> _buildSnapshot({
     required DateTime start,
     required DateTime end,
   }) async {
-    if (!end.isAfter(start)) return null;
+    if (!end.isAfter(start)) {
+      _log('Snapshot skipped: end time is not after start time.');
+      return null;
+    }
 
     final lookback = DateTime(
       start.year,
@@ -387,9 +495,14 @@ class Shareusageactivity {
       start.day - 1,
     );
 
+    _log('Querying Android usage events from $lookback to $end.');
     final events = await UsageStats.queryEvents(lookback, end);
 
-    if (events.isEmpty) return null;
+    if (events.isEmpty) {
+      _log('Android usage query returned no events.');
+      return null;
+    }
+    _log('Android usage events received: ${events.length}.');
 
     final ordered = <IndexedEvent>[];
 
@@ -492,7 +605,11 @@ class Shareusageactivity {
 
     closeCurrent(dayEnd);
 
-    if (rawSessions.isEmpty) return null;
+    if (rawSessions.isEmpty) {
+      _log('Snapshot contains no app sessions after event processing.');
+      return null;
+    }
+    _log('Raw usage sessions generated: ${rawSessions.length}.');
 
     final packageNames =
         rawSessions.map((session) => session['packageName'] as String).toSet();
@@ -506,21 +623,37 @@ class Shareusageactivity {
         continue;
       }
 
-      final appInfo = await UsageStats.getAppInfo(packageName);
+      try {
+        final appInfo = await UsageStats.getAppInfo(packageName);
 
-      if (appInfo == null) {
-        throw StateError('Some app metadata is unavailable');
-      }
+        if (appInfo == null) {
+          _log(
+            'App metadata unavailable for package=$packageName. '
+            'Skipping this package and continuing with the next one.',
+          );
+          excludedPackages.add(packageName);
+          continue;
+        }
 
-      if (appInfo.isSystemApp) {
+        if (appInfo.isSystemApp) {
+          _log('System app excluded from usage snapshot: $packageName.');
+          excludedPackages.add(packageName);
+          continue;
+        }
+
+        final label = appInfo.appName?.trim();
+
+// Keep the package even if Android does not provide its app label.
+        appNames[packageName] =
+            label == null || label.isEmpty ? packageName : label;
+      } catch (error, stackTrace) {
+        _logError('getAppInfo for package=$packageName', error, stackTrace);
+        _log(
+          'Skipping package=$packageName because app metadata lookup failed.',
+        );
         excludedPackages.add(packageName);
         continue;
       }
-
-      final label = appInfo.appName?.trim();
-
-      appNames[packageName] =
-          label == null || label.isEmpty ? packageName : label;
     }
 
     final sessions = rawSessions
@@ -531,7 +664,10 @@ class Shareusageactivity {
         )
         .toList();
 
-    if (sessions.isEmpty) return null;
+    if (sessions.isEmpty) {
+      _log('Snapshot contains no eligible non-system app sessions.');
+      return null;
+    }
 
     final usedPackages =
         sessions.map((session) => session['packageName'] as String).toSet();
@@ -545,6 +681,8 @@ class Shareusageactivity {
         )
         .toList();
 
+    _log(
+        'Final snapshot ready: ${apps.length} apps, ${sessions.length} sessions.');
     return UsageSnapshot(
       apps: apps,
       sessions: sessions,

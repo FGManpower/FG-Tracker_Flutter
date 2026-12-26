@@ -1,7 +1,9 @@
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/modules/safe-kids/services/ScreenTimeService.dart';
 import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -11,7 +13,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
   SafeKidsChildDashboard({super.key});
 
   final SafeKidsChildDashboardController controller =
-  Get.find<SafeKidsChildDashboardController>();
+      Get.find<SafeKidsChildDashboardController>();
 
   static const Color primary = Color(0xFF7770D9);
   static const Color accent = Color(0xFF5141C9);
@@ -84,11 +86,32 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     const SizedBox(height: 10),
                     _buildMonitoringCard(),
                     const SizedBox(height: 16),
-
                     _buildLiveIndicators(),
                   ],
                 ),
               ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                String message;
+                try {
+                  message = await ScreenTimeService.request() ?? 'unknown';
+
+                  try {
+                    debugPrint(
+                        'ScreenTime before: ${await ScreenTimeService.status()}');
+                    debugPrint(
+                        'ScreenTime after: ${await ScreenTimeService.request()}');
+
+                  } catch (e) {
+                    debugPrint('ScreenTime error: $e');
+                  }
+                } on PlatformException catch (e) {
+                  message = e.message ?? e.code;
+                }
+                Get.snackbar('Screen Time', message);
+              },
+              child: const Text('Allow Screen Time access'),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
@@ -335,12 +358,12 @@ class SafeKidsChildDashboard extends StatelessWidget {
       child: Column(
         children: [
           Obx(
-                () => _buildMonitoringRow(
+            () => _buildMonitoringRow(
               icon: Icons.camera_alt_outlined,
               title: 'Automatic Camera',
-                  subtitle: controller.cameraActive.value
-                      ? 'Camera sharing is active'
-                      : controller.automaticCamera.value
+              subtitle: controller.cameraActive.value
+                  ? 'Camera sharing is active'
+                  : controller.automaticCamera.value
                       ? 'Parent camera requests enabled'
                       : 'Camera sharing disabled',
               value: controller.automaticCamera.value,
@@ -371,9 +394,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
       ),
     );
   }
-
-
-
 
   Widget _rowDivider() {
     return const Divider(
@@ -499,7 +519,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
     );
   }
 
-
   Future<void> initializeUsageActivity() async {
     try {
       final timezone = await FlutterTimezone.getLocalTimezone();
@@ -523,6 +542,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
       debugPrint('initializeUsageActivity error: $e');
     }
   }
+
   Widget _buildSOSButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
