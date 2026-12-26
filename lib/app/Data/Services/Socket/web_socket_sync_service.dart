@@ -49,6 +49,7 @@ class WebSocketSyncService extends GetxService {
   Stream<Map<String, dynamic>> get onWalkieEvent => _walkieEventCtrl.stream;
 
   String? _activeUserId;
+  String? _activeWebToken;
 
   void connectAll({
     required String webToken,
@@ -56,6 +57,7 @@ class WebSocketSyncService extends GetxService {
   }) {
     disconnectAll();
     _activeUserId = userId;
+    _activeWebToken = webToken;
 
     final baseOpts = io.OptionBuilder()
         .setTransports(['websocket', 'polling'])
@@ -70,17 +72,24 @@ class WebSocketSyncService extends GetxService {
     _chatSocket!.onConnect((_) {
       isChatConnected.value = true;
       _chatSocket!.emit('register', {'userId': userId});
+      _chatSocket!.emit('join_user', {'userId': userId});
       _chatSocket!.emit('join_group_chat_list', {'userId': userId});
     });
     _chatSocket!.onDisconnect((_) => isChatConnected.value = false);
-    _chatSocket!.on('receive_group_message', (data) {
-      if (data is Map) {
-        _messageCtrl.add({
-          ...Map<String, dynamic>.from(data),
-          '_scope': 'group',
-        });
-      }
-    });
+    for (final evt in ['receive_group_message', 'receive_message']) {
+      _chatSocket!.on(evt, (data) {
+        if (data is Map && !_messageCtrl.isClosed) {
+          final raw = Map<String, dynamic>.from(data);
+          final payload = raw['data'] is Map
+              ? Map<String, dynamic>.from(raw['data'] as Map)
+              : raw;
+          _messageCtrl.add({
+            ...payload,
+            '_scope': 'group',
+          });
+        }
+      });
+    }
     _chatSocket!.on('group_chat_list_updated', (_) {
       _chatListUpdatedCtrl.add(null);
     });
@@ -92,16 +101,23 @@ class WebSocketSyncService extends GetxService {
     _privateSocket!.onConnect((_) {
       isPrivateConnected.value = true;
       _privateSocket!.emit('register', {'userId': userId});
+      _privateSocket!.emit('join_user', {'userId': userId});
     });
     _privateSocket!.onDisconnect((_) => isPrivateConnected.value = false);
-    _privateSocket!.on('receive_private_message', (data) {
-      if (data is Map) {
-        _messageCtrl.add({
-          ...Map<String, dynamic>.from(data),
-          '_scope': 'private',
-        });
-      }
-    });
+    for (final evt in ['receive_private_message', 'receive_message']) {
+      _privateSocket!.on(evt, (data) {
+        if (data is Map && !_messageCtrl.isClosed) {
+          final raw = Map<String, dynamic>.from(data);
+          final payload = raw['data'] is Map
+              ? Map<String, dynamic>.from(raw['data'] as Map)
+              : raw;
+          _messageCtrl.add({
+            ...payload,
+            '_scope': 'private',
+          });
+        }
+      });
+    }
     _privateSocket!.on('private_chat_updated', (_) {
       _chatListUpdatedCtrl.add(null);
     });
@@ -213,9 +229,28 @@ class WebSocketSyncService extends GetxService {
     }
     _attachRevocationListener(_groupCallSocket!);
     _groupCallSocket!.connect();
+  }
 
-    // 6. Group Walkie-Talkie (/groupWalkie)
-    _walkieSocket = io.io('${ConstRes.socketUrl}/groupWalkie', baseOpts);
+  /// Connects /groupWalkie on-demand only when user opens the Walkie tab
+  /// so Mobile Walkie-Talkie is never disturbed during normal Web browsing.
+  void connectWalkie() {
+    if (_walkieSocket != null && _walkieSocket!.connected) return;
+    if (_activeWebToken == null || _activeUserId == null) return;
+
+    final walkieOpts = io.OptionBuilder()
+        .setTransports(['websocket', 'polling'])
+        .setAuth({'token': _activeWebToken, 'clientType': 'web'})
+        .setQuery({
+          'token': _activeWebToken,
+          'userId': _activeUserId,
+          'clientType': 'web',
+        })
+        .disableAutoConnect()
+        .enableReconnection()
+        .build();
+
+    _walkieSocket?.dispose();
+    _walkieSocket = io.io('${ConstRes.socketUrl}/groupWalkie', walkieOpts);
     _walkieSocket!.onConnect((_) => isWalkieConnected.value = true);
     _walkieSocket!.onDisconnect((_) => isWalkieConnected.value = false);
     for (final evt in [
@@ -242,6 +277,14 @@ class WebSocketSyncService extends GetxService {
     }
     _attachRevocationListener(_walkieSocket!);
     _walkieSocket!.connect();
+  }
+
+  void disconnectWalkie() {
+    try {
+      _walkieSocket?.dispose();
+    } catch (_) {}
+    _walkieSocket = null;
+    isWalkieConnected.value = false;
   }
 
   void joinWalkieSession(String groupId) {

@@ -147,8 +147,21 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
     final incomingGroupId = msg['groupId']?.toString() ?? msg['group_id']?.toString();
     final incomingChatId = msg['chatId']?.toString() ?? msg['privateChatId']?.toString();
     if (incomingGroupId == selectedId || incomingChatId == selectedId) {
+      final incomingSender = (msg['senderId'] ?? msg['userId'] ?? '').toString();
+      final incomingText = (msg['message'] ?? msg['text'] ?? msg['content'] ?? '').toString();
+      final isDuplicateEcho = _messages.isNotEmpty &&
+          _messages.last['_optimistic'] == true &&
+          (_messages.last['senderId']?.toString() == incomingSender) &&
+          (_messages.last['message']?.toString() == incomingText);
+
       if (mounted) {
-        setState(() => _messages.add(msg));
+        setState(() {
+          if (isDuplicateEcho) {
+            _messages[_messages.length - 1] = msg;
+          } else {
+            _messages.add(msg);
+          }
+        });
         _scrollToBottom();
       }
     }
@@ -179,6 +192,7 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
         'senderId': widget.currentUserId,
         'message': text,
         'messageType': 'text',
+        '_optimistic': true,
       });
     });
     _scrollToBottom();

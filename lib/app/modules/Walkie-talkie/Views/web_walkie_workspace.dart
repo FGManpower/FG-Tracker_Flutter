@@ -29,6 +29,7 @@ class _WebWalkieWorkspaceState extends State<WebWalkieWorkspace> {
   @override
   void initState() {
     super.initState();
+    WebSocketSyncService.instance.connectWalkie();
     _loadChannels();
     _walkieSub = WebSocketSyncService.instance.onWalkieEvent.listen(_onWalkieEvent);
   }
@@ -140,6 +141,7 @@ class _WebWalkieWorkspaceState extends State<WebWalkieWorkspace> {
     if (gid.isNotEmpty) {
       WebSocketSyncService.instance.leaveWalkieSession(gid);
     }
+    WebSocketSyncService.instance.disconnectWalkie();
     _walkieSub?.cancel();
     super.dispose();
   }
