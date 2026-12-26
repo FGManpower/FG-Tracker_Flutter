@@ -66,9 +66,10 @@ class ConstRes {
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
       sendTimeout: const Duration(seconds: 20),
-      // Declares support for attendance polls; without it the backend sends
-      // attendance messages as plain text.
-      headers: {"x-attendance-supported": "1"},
+      // Declares support for attendance polls on Mobile; omit on Web to keep CORS headers minimal.
+      headers: {
+        if (!kIsWeb) "x-attendance-supported": "1",
+      },
     );
     _dio.options = options;
     _dio.interceptors.add(PrettyDioLogger(enabled: false));

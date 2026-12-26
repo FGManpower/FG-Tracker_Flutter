@@ -58,7 +58,7 @@ class WebSocketSyncService extends GetxService {
     _activeUserId = userId;
 
     final baseOpts = io.OptionBuilder()
-        .setTransports(['websocket'])
+        .setTransports(['websocket', 'polling'])
         .setAuth({'token': webToken, 'clientType': 'web'})
         .setQuery({'token': webToken, 'userId': userId, 'clientType': 'web'})
         .disableAutoConnect()
@@ -70,6 +70,7 @@ class WebSocketSyncService extends GetxService {
     _chatSocket!.onConnect((_) {
       isChatConnected.value = true;
       _chatSocket!.emit('register', {'userId': userId});
+      _chatSocket!.emit('join_group_chat_list', {'userId': userId});
     });
     _chatSocket!.onDisconnect((_) => isChatConnected.value = false);
     _chatSocket!.on('receive_group_message', (data) {
@@ -151,7 +152,7 @@ class WebSocketSyncService extends GetxService {
 
     // 4. 1-to-1 Call & Screen Share Signaling (root namespace)
     final callOpts = io.OptionBuilder()
-        .setTransports(['websocket'])
+        .setTransports(['websocket', 'polling'])
         .setAuth({'token': webToken, 'clientType': 'web'})
         .setQuery({
           'token': webToken,

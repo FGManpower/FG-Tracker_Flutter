@@ -27,6 +27,7 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
 
   bool _loadingChats = true;
   bool _loadingMessages = false;
+  String? _chatError;
   List<Map<String, dynamic>> _chats = [];
   Map<String, dynamic>? _selectedChat;
   List<Map<String, dynamic>> _messages = [];
@@ -51,7 +52,12 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
   }
 
   Future<void> _loadChatList({bool silent = false}) async {
-    if (!silent && mounted) setState(() => _loadingChats = true);
+    if (!silent && mounted) {
+      setState(() {
+        _loadingChats = true;
+        _chatError = null;
+      });
+    }
     try {
       final res = await _dio().get(
         'chat-list',
@@ -78,8 +84,13 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
           _loadingChats = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _loadingChats = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loadingChats = false;
+          if (!silent) _chatError = e.toString();
+        });
+      }
     }
   }
 
@@ -163,6 +174,14 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
         message: text,
       );
     }
+    setState(() {
+      _messages.add({
+        'senderId': widget.currentUserId,
+        'message': text,
+        'messageType': 'text',
+      });
+    });
+    _scrollToBottom();
     _msgCtrl.clear();
   }
 
@@ -277,8 +296,22 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
               Expanded(
                 child: _loadingChats
                     ? const Center(child: CircularProgressIndicator())
-                    : _chats.isEmpty
-                        ? const Center(child: Text('No chats found'))
+                    : _chatError != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(_chatError!, style: const TextStyle(color: Colors.red, fontSize: 12), textAlign: TextAlign.center),
+                                  const SizedBox(height: 8),
+                                  ElevatedButton(onPressed: _loadChatList, child: const Text('Retry')),
+                                ],
+                              ),
+                            ),
+                          )
+                        : _chats.isEmpty
+                            ? const Center(child: Text('No chats found'))
                         : ListView.separated(
                             itemCount: _chats.length,
                             separatorBuilder: (_, __) => const Divider(height: 1),
