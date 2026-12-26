@@ -502,9 +502,14 @@ class _SafeComboViewState extends State<SafeComboView> {
       } else {
         _items.add(item);
       }
-      _editingLocalId = null;
-      _sheetMode = _ComboSheetMode.list;
+      if (!_isSingleEditMode) {
+        _editingLocalId = null;
+        _sheetMode = _ComboSheetMode.list;
+      }
     });
+    if (_isSingleEditMode) {
+      await _activateCombo();
+    }
   }
 
   Future<void> _saveRouteFromSheet() async {
@@ -571,9 +576,14 @@ class _SafeComboViewState extends State<SafeComboView> {
       } else {
         _items.add(item);
       }
-      _editingLocalId = null;
-      _sheetMode = _ComboSheetMode.list;
+      if (!_isSingleEditMode) {
+        _editingLocalId = null;
+        _sheetMode = _ComboSheetMode.list;
+      }
     });
+    if (_isSingleEditMode) {
+      await _activateCombo();
+    }
   }
 
   void _deleteEditingItem() {
@@ -615,6 +625,14 @@ class _SafeComboViewState extends State<SafeComboView> {
             await SafeModuleRepo.createSafeZone(payload);
           }
         } else {
+          final routePts = item.routePoints.length >= 2
+              ? item.routePoints
+              : <LatLng>[
+                  if (item.originLat != null && item.originLng != null)
+                    LatLng(item.originLat!, item.originLng!),
+                  if (item.destLat != null && item.destLng != null)
+                    LatLng(item.destLat!, item.destLng!),
+                ];
           final payload = <String, dynamic>{
             'name': item.name,
             'targetType': _isGroup ? 'group' : 'single',
@@ -628,7 +646,11 @@ class _SafeComboViewState extends State<SafeComboView> {
             'destinationName': item.destName,
             'destinationLat': item.destLat,
             'destinationLng': item.destLng,
-            'deviationThresholdMeters': item.corridorWidthMeters,
+            'waypoints': routePts
+                .map((p) => {'lat': p.latitude, 'lng': p.longitude})
+                .toList(),
+            'corridorRadiusMeters': item.corridorWidthMeters,
+            'routeMode': 'driving',
             'scheduleEnabled': item.scheduleEnabled,
             'startTime': item.startTime,
             'endTime': item.endTime,
