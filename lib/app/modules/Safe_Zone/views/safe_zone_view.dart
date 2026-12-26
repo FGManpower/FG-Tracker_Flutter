@@ -4,7 +4,9 @@ import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_zone_controller.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -571,10 +573,80 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                 selected: _isGroup,
                 onTap: () => setState(() => _isGroup = true),
               ),
+              if (widget.editingZone == null &&
+                  Get.isRegistered<SafetyDashboardController>()) ...[
+                SizedBox(height: 10.h),
+                Builder(
+                  builder: (_) {
+                    final quota = Get.find<SafetyDashboardController>()
+                        .checkPlanQuota(
+                      featureType: 'safe_zone',
+                      planType: _isGroup ? 'group' : 'single',
+                    );
+                    return Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(10.w),
+                      decoration: BoxDecoration(
+                        color: quota.isBlocked
+                            ? SafetyA4Colors.dangerSoft
+                            : SafetyA4Colors.primarySoft,
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            quota.isBlocked
+                                ? Icons.warning_amber_rounded
+                                : Icons.verified_outlined,
+                            size: 17,
+                            color: quota.isBlocked
+                                ? SafetyA4Colors.danger
+                                : SafetyA4Colors.primary,
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              quota.isBlocked
+                                  ? (quota.blockingReason ?? quota.summaryText)
+                                  : quota.summaryText,
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                fontWeight: FontWeight.w600,
+                                color: quota.isBlocked
+                                    ? SafetyA4Colors.danger
+                                    : SafetyA4Colors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
               SizedBox(height: 16.h),
               _primaryButton(
                 label: 'Continue',
-                onPressed: () {
+                onPressed: () async {
+                  if (widget.editingZone == null &&
+                      Get.isRegistered<SafetyDashboardController>()) {
+                    final quota = Get.find<SafetyDashboardController>()
+                        .checkPlanQuota(
+                      featureType: 'safe_zone',
+                      planType: _isGroup ? 'group' : 'single',
+                    );
+                    if (quota.isBlocked) {
+                      await SafeFeedbackDialog.showError(
+                        'Plan Limit Reached',
+                        quota.blockingReason ?? quota.summaryText,
+                      );
+                      if (!quota.hasEntitlement) {
+                        Get.to(() => const SafePlansScreen(
+                            initialFeatureType: 'safe_zone'));
+                      }
+                      return;
+                    }
+                  }
                   controller.clearTargetSearch();
                   _groupSearchCtrl.clear();
                   _memberSearchCtrl.clear();

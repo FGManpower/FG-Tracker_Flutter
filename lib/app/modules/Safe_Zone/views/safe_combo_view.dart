@@ -290,7 +290,38 @@ class _SafeComboViewState extends State<SafeComboView> {
     return sorted.map((d) => names[d] ?? '').where((s) => s.isNotEmpty).join(', ');
   }
 
+  int get _draftNewZonesCount =>
+      _items.where((e) => !e.isRoute && e.existingId == null).length;
+  int get _draftNewRoutesCount =>
+      _items.where((e) => e.isRoute && e.existingId == null).length;
+
+  Future<void> _promptQuotaBlocked(
+    SafeQuotaCheckResult quota, {
+    String title = 'Plan Limit Reached',
+  }) async {
+    await SafeFeedbackDialog.showError(
+      title,
+      quota.blockingReason ?? 'Plan limit reached.',
+    );
+    if (!quota.hasEntitlement && mounted) {
+      Get.to(() => const SafePlansScreen(initialFeatureType: 'combo'));
+    }
+  }
+
   void _openNewZoneSheet() {
+    if (!_isSingleEditMode) {
+      final quota = _dashCtrl.checkPlanQuota(
+        featureType: 'combo',
+        planType: _isGroup ? 'group' : 'single',
+        groupId: _zoneCtrl.selectedGroupId.value,
+        extraZones: _draftNewZonesCount + 1,
+        extraRoutes: _draftNewRoutesCount,
+      );
+      if (quota.isBlocked) {
+        _promptQuotaBlocked(quota, title: 'Zone Limit Reached');
+        return;
+      }
+    }
     final lastEnd = _items.isNotEmpty ? _items.last.endTime : '09:00';
     _editingLocalId = null;
     _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
@@ -305,6 +336,19 @@ class _SafeComboViewState extends State<SafeComboView> {
   }
 
   void _openNewRouteSheet() {
+    if (!_isSingleEditMode) {
+      final quota = _dashCtrl.checkPlanQuota(
+        featureType: 'combo',
+        planType: _isGroup ? 'group' : 'single',
+        groupId: _zoneCtrl.selectedGroupId.value,
+        extraZones: _draftNewZonesCount,
+        extraRoutes: _draftNewRoutesCount + 1,
+      );
+      if (quota.isBlocked) {
+        _promptQuotaBlocked(quota, title: 'Route Limit Reached');
+        return;
+      }
+    }
     final lastEnd = _items.isNotEmpty ? _items.last.endTime : '08:15';
     _editingLocalId = null;
     _draftFromLatLng = null;
@@ -822,58 +866,116 @@ class _SafeComboViewState extends State<SafeComboView> {
 
   // Screen 2: Step 1 · Who
   Widget _buildWhoStep() {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'WHO IS THIS COMBO FOR?',
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-              color: SafetyA4Colors.textSecondary,
+    return Obx(() {
+      final quota = _dashCtrl.checkPlanQuota(
+        featureType: 'combo',
+        planType: _isGroup ? 'group' : 'single',
+        isEditing: _isSingleEditMode,
+      );
+      return Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'WHO IS THIS COMBO FOR?',
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: SafetyA4Colors.textSecondary,
+              ),
             ),
-          ),
-          SizedBox(height: 12.h),
-          _whoOptionCard(
-            icon: Icons.person_outline_rounded,
-            title: 'Single person',
-            subtitle: 'One member, their own zones and routes',
-            selected: !_isGroup,
-            onTap: () => setState(() => _isGroup = false),
-          ),
-          SizedBox(height: 10.h),
-          _whoOptionCard(
-            icon: Icons.groups_rounded,
-            title: 'Group',
-            subtitle: 'Same zones and routes for everyone in a group',
-            selected: _isGroup,
-            onTap: () => setState(() => _isGroup = true),
-          ),
-          const Spacer(),
-          SizedBox(
-            width: double.infinity,
-            height: 48.h,
-            child: ElevatedButton(
-              onPressed: () => setState(() => _step = 1),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SafetyA4Colors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14.r),
+            SizedBox(height: 12.h),
+            _whoOptionCard(
+              icon: Icons.person_outline_rounded,
+              title: 'Single person',
+              subtitle: 'One member, their own zones and routes',
+              selected: !_isGroup,
+              onTap: () => setState(() => _isGroup = false),
+            ),
+            SizedBox(height: 10.h),
+            _whoOptionCard(
+              icon: Icons.groups_rounded,
+              title: 'Group',
+              subtitle: 'Same zones and routes for everyone in a group',
+              selected: _isGroup,
+              onTap: () => setState(() => _isGroup = true),
+            ),
+            SizedBox(height: 12.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: quota.isBlocked
+                    ? SafetyA4Colors.dangerSoft
+                    : SafetyA4Colors.primarySoft,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    quota.isBlocked
+                        ? Icons.warning_amber_rounded
+                        : Icons.verified_outlined,
+                    size: 18,
+                    color: quota.isBlocked
+                        ? SafetyA4Colors.danger
+                        : SafetyA4Colors.primary,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      quota.isBlocked
+                          ? (quota.blockingReason ?? quota.summaryText)
+                          : quota.summaryText,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: quota.isBlocked
+                            ? SafetyA4Colors.danger
+                            : SafetyA4Colors.primary,
+                      ),
+                    ),
+                  ),
+                  if (!quota.hasEntitlement)
+                    TextButton(
+                      onPressed: () => Get.to(
+                          () => const SafePlansScreen(initialFeatureType: 'combo')),
+                      child: const Text('Plans'),
+                    ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            SizedBox(
+              width: double.infinity,
+              height: 48.h,
+              child: ElevatedButton(
+                onPressed: () {
+                  if (quota.isBlocked) {
+                    _promptQuotaBlocked(quota, title: 'Combo Plan Required');
+                    return;
+                  }
+                  setState(() => _step = 1);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SafetyA4Colors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                ),
+                child: Text(
+                  'Next',
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
                 ),
               ),
-              child: Text(
-                'Next',
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
-              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 
   Widget _whoOptionCard({
@@ -1033,6 +1135,22 @@ class _SafeComboViewState extends State<SafeComboView> {
           final hasSelection = _isGroup
               ? _zoneCtrl.selectedGroupId.value != null
               : _zoneCtrl.selectedTargetUserId.value != null;
+          final groupMemberCount = _isGroup && _zoneCtrl.selectedGroupId.value != null
+              ? _zoneCtrl.availableMembers
+                  .where((m) =>
+                      m.groupId == _zoneCtrl.selectedGroupId.value ||
+                      m.groupIds.contains(_zoneCtrl.selectedGroupId.value))
+                  .length
+              : 1;
+          final targetQuota = hasSelection
+              ? _dashCtrl.checkPlanQuota(
+                  featureType: 'combo',
+                  planType: _isGroup ? 'group' : 'single',
+                  groupId: _zoneCtrl.selectedGroupId.value,
+                  selectedMembersCount: groupMemberCount,
+                  isEditing: _isSingleEditMode,
+                )
+              : null;
           return Container(
             padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 14.h),
             decoration: BoxDecoration(
@@ -1044,11 +1162,16 @@ class _SafeComboViewState extends State<SafeComboView> {
               children: [
                 if (hasSelection) ...[
                   Text(
-                    '✓ $_selectedTargetSummary selected',
+                    targetQuota?.isBlocked == true
+                        ? (targetQuota!.blockingReason ?? '')
+                        : '✓ $_selectedTargetSummary selected · ${targetQuota?.summaryText ?? ''}',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 11.5.sp,
                       fontWeight: FontWeight.w600,
-                      color: SafetyA4Colors.primary,
+                      color: targetQuota?.isBlocked == true
+                          ? SafetyA4Colors.danger
+                          : SafetyA4Colors.primary,
                     ),
                   ),
                   SizedBox(height: 8.h),
@@ -1078,6 +1201,10 @@ class _SafeComboViewState extends State<SafeComboView> {
                                   ? 'Please select a group to continue.'
                                   : 'Please select a member to continue.',
                             );
+                            return;
+                          }
+                          if (targetQuota != null && targetQuota.isBlocked) {
+                            _promptQuotaBlocked(targetQuota);
                             return;
                           }
                           setState(() => _step = 2);
