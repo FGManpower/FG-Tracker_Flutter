@@ -27,10 +27,16 @@ class ConstRes {
   static const String _vpsDeepLinkUrl = 'https://fgtracker.in';
 
   ///------------------------ Active Backend URLs & Keys ------------------------///
-  static const String production = isProduction ? _awsServerUrl : _vpsServerUrl;
+  static const String _webApiOverride = String.fromEnvironment('WEB_API_URL', defaultValue: '');
+  static const String _webSocketOverride = String.fromEnvironment('WEB_SOCKET_URL', defaultValue: '');
+  static const String production = _webApiOverride != ''
+      ? _webApiOverride
+      : (isProduction ? _awsServerUrl : _vpsServerUrl);
   static const String aBaseUrl = '${production}api/';
   static const String aImageBaseUrl = production;
-  static const String socketUrl = isProduction ? _awsSocketUrl : _vpsSocketUrl;
+  static const String socketUrl = _webSocketOverride != ''
+      ? _webSocketOverride
+      : (isProduction ? _awsSocketUrl : _vpsSocketUrl);
   static const String DeepLink_Url = isProduction ? _awsDeepLinkUrl : _vpsDeepLinkUrl;
   static String gMapApiKey = "AIzaSyAgt-V8kmcQJb_6Cj6LHArWfhWjVPh7N_Q";
 
