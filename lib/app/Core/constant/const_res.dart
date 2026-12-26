@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 class ConstRes {
@@ -21,9 +22,9 @@ class ConstRes {
   static const String _awsSocketUrl = 'https://api.fgtracker.fgmanpower.co.in';
   static const String _awsDeepLinkUrl = 'https://fgtracker.fgmanpower.co.in';
 
-  // Hostinger VPS Server (Testing / Staging - HTTP & WS)
-  static const String _vpsServerUrl = 'http://89.116.23.2:3000/';
-  static const String _vpsSocketUrl = 'http://89.116.23.2:3000';
+  // Hostinger VPS Server (Testing / Staging)
+  static const String _vpsServerUrl = kIsWeb ? 'https://fgtracker.in/' : 'http://89.116.23.2:3000/';
+  static const String _vpsSocketUrl = kIsWeb ? 'https://fgtracker.in' : 'http://89.116.23.2:3000';
   static const String _vpsDeepLinkUrl = 'https://fgtracker.in';
 
   ///------------------------ Active Backend URLs & Keys ------------------------///
