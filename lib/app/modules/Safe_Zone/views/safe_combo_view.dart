@@ -998,7 +998,7 @@ class _SafeComboViewState extends State<SafeComboView> {
                     title: m.name,
                     subtitle: m.mobileNo,
                     selected: sel,
-                    onTap: () => _zoneCtrl.selectIndividualMember(m),
+                    onTap: () => _zoneCtrl.selectMember(m),
                   );
                 },
               );
