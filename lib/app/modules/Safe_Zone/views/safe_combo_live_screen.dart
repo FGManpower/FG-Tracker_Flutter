@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
@@ -168,11 +169,20 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
     try {
       if (_selectedZone != null) {
         final z = _selectedZone!;
-        await SafeModuleRepo.updateSafeZone(z.id, {'isActive': !z.isActive});
+        await SafeModuleRepo.updateSafeZone(z.id, {
+          'isActive': !z.isActive,
+          'isCombo': true,
+        });
       } else if (_selectedRoute != null) {
         final r = _selectedRoute!;
         final nextStatus = r.status == 'active' ? 'paused' : 'active';
-        await SafeModuleRepo.updateSafeRoute(r.id, {'status': nextStatus});
+        await SafeModuleRepo.updateSafeRoute(r.id, {
+          'status': nextStatus,
+          'isCombo': true,
+        });
+      }
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        await Get.find<SafetyDashboardController>().loadDashboardData();
       }
       await _loadComboItems();
     } catch (e) {

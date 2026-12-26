@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Repositories/trial_overview_repo.dart';
 import 'package:fgtracker/app/Data/Services/Payment/apple_iap_service.dart';
+import 'package:fgtracker/app/Data/Services/Payment/starter_checkout_service.dart';
+import 'package:fgtracker/app/Model/trial_overview_model.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
@@ -48,8 +51,10 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   late String _featureType;
   final int _seats = 5;
   bool _isLoading = true;
+  bool _activatingStarter = false;
   List<SafePlanModel> _plans = [];
   List<dynamic> _trials = [];
+  StarterOfferModel? _starterOffer;
   String? _error;
 
   @override
@@ -60,16 +65,6 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   }
 
   Future<void> _loadPlans() async {
-    if (!kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        _featureType == 'combo') {
-      setState(() {
-        _plans = [];
-        _isLoading = false;
-        _error = null;
-      });
-      return;
-    }
     setState(() {
       _isLoading = true;
       _error = null;
@@ -80,6 +75,15 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         SafeModuleRepo.getMySubscriptions().catchError(
           (_) => (owned: <SafeSubscriptionModel>[], trials: <dynamic>[]),
         ),
+        TrialOverviewRepo.getTrialOverview().catchError((_) => TrialOverviewModel(
+              trialDays: 7,
+              hasAnyActiveTrial: false,
+              hasAnyEligibleTrial: false,
+              activeTrialCount: 0,
+              maxRemainingDays: 0,
+              shouldShowTrialOverview: false,
+              modules: const [],
+            )),
       ]);
       if (!mounted) return;
       var list = results[0] as List<SafePlanModel>;
@@ -107,37 +111,40 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       }
       final subs =
           results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
-      if (!kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        _featureType == 'combo') {
+      final overview = results[2] as TrialOverviewModel;
+      final moduleItem = overview.moduleByKey(_featureType);
       setState(() {
-        _plans = [];
-        _isLoading = false;
-        _error = null;
-      });
-      return;
-    }
-    setState(() {
         _plans = list;
         _trials = subs.trials;
+        _starterOffer =
+            (moduleItem?.isStarterEligible ?? false) ? moduleItem!.starterOffer : null;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      if (!kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        _featureType == 'combo') {
       setState(() {
-        _plans = [];
-        _isLoading = false;
-        _error = null;
-      });
-      return;
-    }
-    setState(() {
         _error = e.toString();
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _startFirstMonthStarter() async {
+    final offer = _starterOffer;
+    if (offer == null || !offer.eligible || _activatingStarter) return;
+    setState(() => _activatingStarter = true);
+    try {
+      await StarterCheckoutService.instance.startFirstMonthStarter(
+        module: _featureType,
+        offer: offer,
+        context: context,
+      );
+      await _loadPlans();
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        Get.find<SafetyDashboardController>().loadDashboardData();
+      }
+    } finally {
+      if (mounted) setState(() => _activatingStarter = false);
     }
   }
 
@@ -271,52 +278,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                             ),
                           ),
                         )
-                      : (!kIsWeb &&
-                              defaultTargetPlatform == TargetPlatform.iOS &&
-                              _featureType == 'combo')
-                          ? Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24.w),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 60.w,
-                                      height: 60.w,
-                                      decoration: BoxDecoration(
-                                        color: SafetyA4Colors.primarySoft,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        Icons.layers_rounded,
-                                        size: 28.sp,
-                                        color: SafetyA4Colors.primary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 14.h),
-                                    Text(
-                                      'Coming Soon on iOS',
-                                      style: TextStyle(
-                                        fontFamily: FontFamily.interBold,
-                                        fontSize: 16.sp,
-                                        fontWeight: FontWeight.w700,
-                                        color: SafetyA4Colors.textPrimary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 6.h),
-                                    Text(
-                                      'Combo (Zone + Route) plans are currently coming soon for iOS devices.',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: SafetyA4Colors.textSecondary,
-                                        fontSize: 12.5.sp,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : displayPlans.isEmpty
+                      : displayPlans.isEmpty
                           ? Center(
                               child: Text(
                                 'No plans available for this selection.',
@@ -673,6 +635,90 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
                   ),
                 ),
               ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_starterOffer != null && _starterOffer!.eligible) {
+      final offer = _starterOffer!;
+      final featureLabel = _featureType == 'combo'
+          ? 'Combo (Zone + Route)'
+          : (_featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone');
+      final renewalText = offer.renewalPlan != null
+          ? 'Then ${offer.renewalPlan!.formattedPrice}/month'
+          : 'Auto-renews monthly at standard single price';
+      return Padding(
+        padding: EdgeInsets.only(bottom: 14.h),
+        child: Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16.r),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: const Icon(Icons.bolt_rounded, color: Colors.white),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$featureLabel • 1st Month @ ${offer.formattedPrice}',
+                      style: TextStyle(
+                        fontFamily: FontFamily.interBold,
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Single seat • $renewalText',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: Colors.white.withValues(alpha: 0.88),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              ElevatedButton(
+                onPressed: _activatingStarter ? null : _startFirstMonthStarter,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF4F46E5),
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                ),
+                child: Text(
+                  _activatingStarter ? '...' : 'Start @ ${offer.formattedPrice}',
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

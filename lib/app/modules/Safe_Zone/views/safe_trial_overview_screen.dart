@@ -109,13 +109,17 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
 
   TrialModuleItem? get _szOverview => _trialOverview?.moduleByKey('safe_zone');
   TrialModuleItem? get _srOverview => _trialOverview?.moduleByKey('safe_route');
+  TrialModuleItem? get _comboOverview => _trialOverview?.moduleByKey('combo');
 
   bool get _hasStarterOffer =>
-      (_szOverview?.isStarterEligible ?? false) || (_srOverview?.isStarterEligible ?? false);
+      (_szOverview?.isStarterEligible ?? false) ||
+      (_srOverview?.isStarterEligible ?? false) ||
+      (_comboOverview?.isStarterEligible ?? false);
 
   StarterOfferModel? get _primaryStarterOffer {
     if (_szOverview?.isStarterEligible ?? false) return _szOverview!.starterOffer;
     if (_srOverview?.isStarterEligible ?? false) return _srOverview!.starterOffer;
+    if (_comboOverview?.isStarterEligible ?? false) return _comboOverview!.starterOffer;
     return null;
   }
 
@@ -128,7 +132,9 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
 
   Future<void> _activateStarterFor(String featureType) async {
     if (_activating) return;
-    final overviewItem = featureType == 'safe_route' ? _srOverview : _szOverview;
+    final overviewItem = featureType == 'combo'
+        ? _comboOverview
+        : (featureType == 'safe_route' ? _srOverview : _szOverview);
     if (overviewItem == null || !overviewItem.isStarterEligible) return;
     setState(() => _activating = true);
     try {
@@ -542,6 +548,25 @@ class _SafeTrialOverviewScreenState extends State<SafeTrialOverviewScreen> {
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: Text(
                     'Start Safe Route @ ${_srOverview!.starterOffer.formattedPrice} (1st Month)',
+                  ),
+                ),
+              ),
+            ],
+            if (_comboOverview?.isStarterEligible ?? false) ...[
+              SizedBox(height: 10.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _activating ? null : () => _activateStarterFor('combo'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4F46E5),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                  ),
+                  icon: const Icon(Icons.layers_rounded),
+                  label: Text(
+                    'Start Combo (Zone + Route) @ ${_comboOverview!.starterOffer.formattedPrice} (1st Month)',
                   ),
                 ),
               ),

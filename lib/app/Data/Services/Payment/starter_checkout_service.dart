@@ -318,13 +318,17 @@ class StarterCheckoutService {
   }
 
   String _screenSource(String module) {
-    if (module == 'safe_zone' || module == 'safe_route') return 'safe_zone';
+    if (module == 'safe_zone' || module == 'safe_route' || module == 'combo') {
+      return 'safe_zone';
+    }
     if (module == 'attendance') return 'attendance';
     return 'walkie';
   }
 
   String _appleBackendModule(String module) {
-    if (module == 'safe_zone' || module == 'safe_route') return 'safe';
+    if (module == 'safe_zone' || module == 'safe_route' || module == 'combo') {
+      return 'safe';
+    }
     return module;
   }
 
@@ -338,6 +342,8 @@ class StarterCheckoutService {
         return 'com.fg.fgtracker.safezone.single.monthly';
       case 'safe_route':
         return 'com.fg.fgtracker.saferoute.single.monthly';
+      case 'combo':
+        return 'com.fg.fgtracker.safecombo.single.monthly';
       default:
         return 'com.fg.fgtracker.walkie.individual.monthly';
     }

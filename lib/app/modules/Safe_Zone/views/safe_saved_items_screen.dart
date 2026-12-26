@@ -183,10 +183,31 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   Future<void> _toggleZone(SafeZoneModel z) async {
     if (_togglingZoneIds.contains(z.id)) return;
+    if (!z.isActive && Get.isRegistered<SafetyDashboardController>()) {
+      final quota = Get.find<SafetyDashboardController>().checkPlanQuota(
+        featureType: z.isCombo ? 'combo' : 'safe_zone',
+        planType: z.targetType,
+        groupId: z.groupId,
+        extraZones: z.isCombo ? 1 : 0,
+      );
+      if (quota.isBlocked) {
+        await SafeFeedbackDialog.showError(
+          'Plan Limit Reached',
+          quota.blockingReason ?? quota.summaryText,
+        );
+        return;
+      }
+    }
     setState(() => _togglingZoneIds.add(z.id));
     try {
-      await SafeModuleRepo.updateSafeZone(z.id, {'isActive': !z.isActive});
+      await SafeModuleRepo.updateSafeZone(z.id, {
+        'isActive': !z.isActive,
+        if (z.isCombo) 'isCombo': true,
+      });
       await _loadAll();
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        await Get.find<SafetyDashboardController>().loadDashboardData();
+      }
       if (!mounted) return;
       await SafeFeedbackDialog.showSuccess(
         context.l10n.safeZone_updatedTitle,
@@ -356,9 +377,32 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   }
 
   Future<void> _updateRouteStatus(SafeRouteModel r, String status) async {
+    if (status == 'active' &&
+        r.status != 'active' &&
+        Get.isRegistered<SafetyDashboardController>()) {
+      final quota = Get.find<SafetyDashboardController>().checkPlanQuota(
+        featureType: r.isCombo ? 'combo' : 'safe_route',
+        planType: r.targetType,
+        groupId: r.groupId,
+        extraRoutes: r.isCombo ? 1 : 0,
+      );
+      if (quota.isBlocked) {
+        await SafeFeedbackDialog.showError(
+          'Plan Limit Reached',
+          quota.blockingReason ?? quota.summaryText,
+        );
+        return;
+      }
+    }
     try {
-      await SafeModuleRepo.updateSafeRoute(r.id, {'status': status});
+      await SafeModuleRepo.updateSafeRoute(r.id, {
+        'status': status,
+        if (r.isCombo) 'isCombo': true,
+      });
       await _loadAll();
+      if (Get.isRegistered<SafetyDashboardController>()) {
+        await Get.find<SafetyDashboardController>().loadDashboardData();
+      }
       if (!mounted) return;
       await SafeFeedbackDialog.showSuccess(
         context.l10n.safety_routeUpdatedTitle,
@@ -458,13 +502,6 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   }
 
   Future<void> _openCreateCombo() async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      await SafeFeedbackDialog.showSuccess(
-        'Coming Soon',
-        'Combo (Zone + Route) is coming soon on iOS.',
-      );
-      return;
-    }
     await Get.to(() => const SafeComboView());
     if (mounted) await _loadAll();
   }
@@ -1789,10 +1826,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         : 'No Combo schedules yet',
                     message: _searchQuery.isNotEmpty
                         ? 'Try clearing your search or switching the filter.'
-                        : (!kIsWeb &&
-                                defaultTargetPlatform == TargetPlatform.iOS)
-                            ? 'Combo (Zone + Route) is coming soon on iOS.'
-                            : 'Create a Combo Zone + Route schedule to manage them here.',
+                        : 'Create a Combo Zone + Route schedule to manage them here.',
                     actionLabel: _searchQuery.isEmpty ? 'Create Combo' : null,
                     onAction: _searchQuery.isEmpty ? _openCreateCombo : null,
                   )

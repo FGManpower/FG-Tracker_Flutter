@@ -113,19 +113,10 @@ class SafetyDashboardView extends StatelessWidget {
                         SizedBox(height: 12.h),
                         Builder(
                           builder: (context) {
-                            final isIosDevice = !kIsWeb &&
-                                defaultTargetPlatform == TargetPlatform.iOS;
                             return SafetyStaggerReveal(
                               delayMs: 240,
                               child: SafetyPressableScale(
                                 onTap: () {
-                                  if (isIosDevice) {
-                                    SafeFeedbackDialog.showSuccess(
-                                      'Coming Soon',
-                                      'Combo (Zone + Route) is coming soon on iOS.',
-                                    );
-                                    return;
-                                  }
                                   Get.to(() => const SafeComboView());
                                 },
                                 child: Container(
@@ -176,40 +167,11 @@ class SafetyDashboardView extends StatelessWidget {
                                                     ),
                                                   ),
                                                 ),
-                                                if (isIosDevice) ...[
-                                                  SizedBox(width: 6.w),
-                                                  Container(
-                                                    padding: EdgeInsets
-                                                        .symmetric(
-                                                      horizontal: 7.w,
-                                                      vertical: 2.h,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.white
-                                                          .withValues(
-                                                              alpha: 0.22),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              10.r),
-                                                    ),
-                                                    child: Text(
-                                                      'Coming Soon',
-                                                      style: TextStyle(
-                                                        fontSize: 9.5.sp,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: Colors.white,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
                                               ],
                                             ),
                                             SizedBox(height: 2.h),
                                             Text(
-                                              isIosDevice
-                                                  ? 'Coming soon on iOS — Zones + Routes in one plan'
-                                                  : 'Create & schedule Zones + Routes together in one plan',
+                                              'Create & schedule Zones + Routes together in one plan',
                                               style: TextStyle(
                                                 fontSize: 11.sp,
                                                 color: Colors.white

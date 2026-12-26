@@ -778,6 +778,112 @@
           "referenceName" : "Safe Route Team Yearly",
           "subscriptionGroupID" : "2003",
           "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "149",
+          "familyShareable" : false,
+          "groupNumber" : 9,
+          "internalID" : "200309",
+          "introductoryOffer" : {
+            "displayPrice" : "9",
+            "internalID" : "20030901",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payAsYouGo",
+            "subscriptionPeriod" : "P1M"
+          },
+          "localizations" : [
+            {
+              "description" : "Safe Combo (Zone + Route) single monthly with 1st month starter offer",
+              "displayName" : "Safe Combo Single Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safecombo.single.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Safe Combo Single Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "1499",
+          "familyShareable" : false,
+          "groupNumber" : 10,
+          "internalID" : "200310",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Combo (Zone + Route) single yearly",
+              "displayName" : "Safe Combo Single Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safecombo.single.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Safe Combo Single Yearly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "349",
+          "familyShareable" : false,
+          "groupNumber" : 11,
+          "internalID" : "200311",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Combo (Zone + Route) team monthly",
+              "displayName" : "Safe Combo Team Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safecombo.team.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Safe Combo Team Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "3499",
+          "familyShareable" : false,
+          "groupNumber" : 12,
+          "internalID" : "200312",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Combo (Zone + Route) team yearly",
+              "displayName" : "Safe Combo Team Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safecombo.team.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Safe Combo Team Yearly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
         }
       ]
     }
