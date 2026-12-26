@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
@@ -5,13 +6,64 @@ import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_route_controller
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_zone_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_live_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+enum _ComboSheetMode { empty, zone, route, list }
+
+class _ComboDraftItem {
+  final String localId;
+  final int? existingId;
+  final bool isRoute;
+  String name;
+  // Zone fields
+  double? lat;
+  double? lng;
+  String? placeLabel;
+  int radiusMeters;
+  // Route fields
+  String? originName;
+  double? originLat;
+  double? originLng;
+  String? destName;
+  double? destLat;
+  double? destLng;
+  int corridorWidthMeters;
+  List<LatLng> routePoints;
+  // Schedule fields
+  bool scheduleEnabled;
+  List<int> activeDays; // 0=Sun..6=Sat
+  String startTime;
+  String endTime;
+
+  _ComboDraftItem({
+    required this.localId,
+    this.existingId,
+    required this.isRoute,
+    required this.name,
+    this.lat,
+    this.lng,
+    this.placeLabel,
+    this.radiusMeters = 500,
+    this.originName,
+    this.originLat,
+    this.originLng,
+    this.destName,
+    this.destLat,
+    this.destLng,
+    this.corridorWidthMeters = 100,
+    this.routePoints = const [],
+    this.scheduleEnabled = true,
+    List<int>? activeDays,
+    this.startTime = '09:00',
+    this.endTime = '18:00',
+  }) : activeDays = activeDays ?? [1, 2, 3, 4, 5, 6];
+}
 
 class SafeComboView extends StatefulWidget {
   final SafeZoneModel? editingZone;
@@ -32,17 +84,43 @@ class _SafeComboViewState extends State<SafeComboView> {
   late final SafeRouteController _routeCtrl;
   late final SafetyDashboardController _dashCtrl;
 
-  GoogleMapController? _comboMapCtrl;
+  GoogleMapController? _mapCtrl;
+
+  // Steps: 0 = Target (Who), 1 = Target (Pick), 2 = Map + Time, 3 = Review, 4 = Combo Active
+  int _step = 0;
+  bool _isGroup = true;
+  String _targetSearch = '';
+  final TextEditingController _targetSearchCtrl = TextEditingController();
+
+  // Step 2 state
+  _ComboSheetMode _sheetMode = _ComboSheetMode.empty;
+  final List<_ComboDraftItem> _items = [];
+  String? _editingLocalId;
+
+  // Zone form state
+  final TextEditingController _zoneSearchCtrl = TextEditingController();
   final TextEditingController _zoneNameCtrl = TextEditingController();
-  final TextEditingController _routeStartCtrl = TextEditingController();
-  final TextEditingController _routeDestCtrl = TextEditingController();
+  LatLng _draftZoneLatLng = const LatLng(19.0522, 72.8973);
+  int _draftZoneRadius = 500;
 
-  int _step = 0; // 0: Select Single/Group & Target, 1: Unified Map Builder
-  bool _isGroup = false;
-  bool _builderIsRoute = false; // false = Zone, true = Route
+  // Route form state
+  final TextEditingController _routeFromCtrl = TextEditingController();
+  final TextEditingController _routeToCtrl = TextEditingController();
   bool _routePickingStart = true;
+  LatLng? _draftFromLatLng;
+  LatLng? _draftToLatLng;
+  int _draftCorridorWidth = 100;
 
-  bool get _isEditing =>
+  // Shared schedule form state for current sheet
+  bool _formScheduleEnabled = true;
+  List<int> _formActiveDays = [1, 2, 3, 4, 5, 6];
+  String _formStartTime = '09:00';
+  String _formEndTime = '18:00';
+
+  bool _isActivating = false;
+  int _alertIntervalMinutes = 5;
+
+  bool get _isSingleEditMode =>
       widget.editingZone != null || widget.editingRoute != null;
 
   @override
@@ -51,82 +129,127 @@ class _SafeComboViewState extends State<SafeComboView> {
     _dashCtrl = Get.find<SafetyDashboardController>();
     _zoneCtrl = Get.put(SafeZoneController());
     _routeCtrl = Get.put(SafeRouteController());
-    _zoneCtrl.scheduleEnabled.value = true;
-    _routeCtrl.scheduleEnabled.value = true;
+    _zoneCtrl.loadMonitorTargets();
+    _routeCtrl.loadMonitorTargets();
 
     if (widget.editingZone != null) {
       final z = widget.editingZone!;
-      _step = 1;
-      _builderIsRoute = false;
       _isGroup = z.targetType == 'group';
-      _zoneCtrl.prefillForEdit(z);
-      _zoneNameCtrl.text = z.name;
+      if (_isGroup && z.groupId != null) {
+        _zoneCtrl.selectedGroupId.value = z.groupId;
+        _zoneCtrl.selectedGroup.value = z.targetName ?? 'Group';
+      } else if (z.targetUserId != null) {
+        _zoneCtrl.selectedTargetUserId.value = z.targetUserId;
+        _zoneCtrl.selectedIndividualMember.value = z.targetName ?? 'Member';
+      }
+      final draft = _ComboDraftItem(
+        localId: 'edit_z_${z.id}',
+        existingId: z.id,
+        isRoute: false,
+        name: z.name,
+        lat: z.centerLat ?? _zoneCtrl.selectedLocation.value.latitude,
+        lng: z.centerLng ?? _zoneCtrl.selectedLocation.value.longitude,
+        placeLabel: z.name,
+        radiusMeters: z.radiusMeters ?? 500,
+        scheduleEnabled: z.scheduleEnabled,
+        activeDays: z.activeDays.isEmpty ? [1, 2, 3, 4, 5, 6] : List<int>.from(z.activeDays),
+        startTime: z.startTime ?? '09:00',
+        endTime: z.endTime ?? '18:00',
+      );
+      _items.add(draft);
+      _step = 2;
+      _openEditSheet(draft);
     } else if (widget.editingRoute != null) {
       final r = widget.editingRoute!;
-      _step = 1;
-      _builderIsRoute = true;
       _isGroup = r.targetType == 'group';
-      _routeCtrl.prefillForEdit(r);
-      _routeStartCtrl.text = r.originName ?? '';
-      _routeDestCtrl.text = r.destinationName ?? '';
+      if (_isGroup && r.groupId != null) {
+        _zoneCtrl.selectedGroupId.value = r.groupId;
+        _zoneCtrl.selectedGroup.value = r.targetName ?? 'Group';
+      } else if (r.targetUserId != null) {
+        _zoneCtrl.selectedTargetUserId.value = r.targetUserId;
+        _zoneCtrl.selectedIndividualMember.value = r.targetName ?? 'Member';
+      }
+      final pts = _decodeRoutePolyline(r);
+      final draft = _ComboDraftItem(
+        localId: 'edit_r_${r.id}',
+        existingId: r.id,
+        isRoute: true,
+        name: r.name,
+        originName: r.originName ?? 'Start',
+        originLat: r.originLat,
+        originLng: r.originLng,
+        destName: r.destinationName ?? 'Destination',
+        destLat: r.destinationLat,
+        destLng: r.destinationLng,
+        corridorWidthMeters: r.deviationThresholdMeters ?? 100,
+        routePoints: pts,
+        scheduleEnabled: r.scheduleEnabled,
+        activeDays: r.activeDays.isEmpty ? [1, 2, 3, 4, 5, 6] : List<int>.from(r.activeDays),
+        startTime: r.startTime ?? '08:15',
+        endTime: r.endTime ?? '09:00',
+      );
+      _items.add(draft);
+      _step = 2;
+      _openEditSheet(draft);
     } else {
-      _zoneCtrl.resetForNewZone();
-      _routeCtrl.resetForNewRoute();
+      _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
     }
   }
 
   @override
   void dispose() {
-    _comboMapCtrl?.dispose();
+    _mapCtrl?.dispose();
+    _targetSearchCtrl.dispose();
+    _zoneSearchCtrl.dispose();
     _zoneNameCtrl.dispose();
-    _routeStartCtrl.dispose();
-    _routeDestCtrl.dispose();
+    _routeFromCtrl.dispose();
+    _routeToCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _handleMapTap(LatLng pt) async {
-    if (!_builderIsRoute) {
-      _zoneCtrl.selectMapTapLocation(pt, isGroup: _isGroup);
-    } else {
-      final label =
-          '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
-      if (_routePickingStart) {
-        await _routeCtrl.setStartPlace(label, pt.latitude, pt.longitude);
-        _routeStartCtrl.text = _routeCtrl.startLocation.value;
-        if (mounted) setState(() => _routePickingStart = false);
-      } else {
-        await _routeCtrl.setDestinationPlace(label, pt.latitude, pt.longitude);
-        _routeDestCtrl.text = _routeCtrl.destinationLocation.value;
-        if (mounted) setState(() => _routePickingStart = true);
+  List<LatLng> _decodeRoutePolyline(SafeRouteModel r) {
+    if (r.encodedPolyline != null && r.encodedPolyline!.isNotEmpty) {
+      final pts = <LatLng>[];
+      final encoded = r.encodedPolyline!;
+      int index = 0, len = encoded.length;
+      int lat = 0, lng = 0;
+      while (index < len) {
+        int b, shift = 0, result = 0;
+        do {
+          b = encoded.codeUnitAt(index++) - 63;
+          result |= (b & 0x1f) << shift;
+          shift += 5;
+        } while (b >= 0x20 && index < len);
+        int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+        lat += dlat;
+
+        shift = 0;
+        result = 0;
+        while (index < len) {
+          b = encoded.codeUnitAt(index++) - 63;
+          result |= (b & 0x1f) << shift;
+          shift += 5;
+        }
+        int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+        lng += dlng;
+
+        pts.add(LatLng(lat / 1E5, lng / 1E5));
       }
+      if (pts.length >= 2) return pts;
     }
-    _comboMapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+    if (r.originLat != null &&
+        r.originLng != null &&
+        r.destinationLat != null &&
+        r.destinationLng != null) {
+      return [
+        LatLng(r.originLat!, r.originLng!),
+        LatLng(r.destinationLat!, r.destinationLng!),
+      ];
+    }
+    return const [];
   }
 
-  Future<void> _searchAndPickRoutePlace(
-    String query, {
-    required bool isStart,
-  }) async {
-    final q = query.trim();
-    if (q.isEmpty) return;
-    final results = await _routeCtrl.searchPlaces(q);
-    if (results.isEmpty) return;
-    await _routeCtrl.resolveAndSetPlace(results.first, isStart: isStart);
-    final label = isStart
-        ? _routeCtrl.startLocation.value
-        : _routeCtrl.destinationLocation.value;
-    if (label.isNotEmpty) {
-      if (isStart) {
-        _routeStartCtrl.text = label;
-      } else {
-        _routeDestCtrl.text = label;
-      }
-    }
-    if (mounted) setState(() {});
-  }
-
-  int? _toMinutes(String? hhmm) {
-    if (hhmm == null) return null;
+  int? _toMinutes(String hhmm) {
     final parts = hhmm.trim().split(':');
     if (parts.length != 2) return null;
     final h = int.tryParse(parts[0]);
@@ -143,135 +266,371 @@ class _SafeComboViewState extends State<SafeComboView> {
     return '$h:$m';
   }
 
-  ({String start, String end}) _suggestNextWindow(
-    List<SafeZoneModel> zones,
-    List<SafeRouteModel> routes, {
-    required bool forRoute,
-  }) {
-    final items = <({int startMin, String? endStr})>[];
-    for (final r in routes) {
-      if (r.scheduleEnabled && r.startTime != null && r.endTime != null) {
-        final s = _toMinutes(r.startTime);
-        if (s != null) items.add((startMin: s, endStr: r.endTime));
-      }
+  String _formatDays(List<int> days) {
+    if (days.length >= 7) return 'Every day';
+    const names = {
+      0: 'Sun',
+      1: 'Mon',
+      2: 'Tue',
+      3: 'Wed',
+      4: 'Thu',
+      5: 'Fri',
+      6: 'Sat',
+    };
+    if (days.isEmpty) return 'Daily';
+    final sorted = days.toSet().toList()..sort();
+    if (sorted.length == 6 && !sorted.contains(0)) return 'Mon–Sat';
+    if (sorted.length == 5 && sorted.first == 1 && sorted.last == 5) {
+      return 'Mon–Fri';
     }
-    for (final z in zones) {
-      if (z.scheduleEnabled && z.startTime != null && z.endTime != null) {
-        final s = _toMinutes(z.startTime);
-        if (s != null) items.add((startMin: s, endStr: z.endTime));
-      }
-    }
-    if (items.isEmpty) {
-      return forRoute
-          ? (start: '08:30', end: '09:30')
-          : (start: '09:30', end: '18:00');
-    }
-    items.sort((a, b) => a.startMin.compareTo(b.startMin));
-    final lastEnd = items.last.endStr ?? '09:30';
-    final dur = forRoute ? 60 : (8 * 60 + 30);
-    return (start: lastEnd, end: _addMinutes(lastEnd, dur));
+    return sorted.map((d) => names[d] ?? '').where((s) => s.isNotEmpty).join(', ');
   }
 
-  List<String> _findOverlaps(
-    List<SafeZoneModel> zones,
-    List<SafeRouteModel> routes,
-  ) {
-    final slots = <({String label, int start, int end})>[];
-    for (final z in zones) {
-      if (!z.scheduleEnabled) continue;
-      final s = _toMinutes(z.startTime);
-      final e = _toMinutes(z.endTime);
-      if (s != null && e != null && s < e) {
-        slots.add((label: 'Zone: ${z.name}', start: s, end: e));
+  void _openNewZoneSheet() {
+    final lastEnd = _items.isNotEmpty ? _items.last.endTime : '09:00';
+    _editingLocalId = null;
+    _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
+    _draftZoneRadius = 500;
+    _zoneSearchCtrl.text = '';
+    _zoneNameCtrl.text = '';
+    _formScheduleEnabled = true;
+    _formActiveDays = [1, 2, 3, 4, 5, 6];
+    _formStartTime = _items.isEmpty ? '09:00' : lastEnd;
+    _formEndTime = _items.isEmpty ? '18:00' : _addMinutes(lastEnd, 480);
+    setState(() => _sheetMode = _ComboSheetMode.zone);
+  }
+
+  void _openNewRouteSheet() {
+    final lastEnd = _items.isNotEmpty ? _items.last.endTime : '08:15';
+    _editingLocalId = null;
+    _draftFromLatLng = null;
+    _draftToLatLng = null;
+    _draftCorridorWidth = 100;
+    _routeFromCtrl.text = '';
+    _routeToCtrl.text = '';
+    _routePickingStart = true;
+    _formScheduleEnabled = true;
+    _formActiveDays = [1, 2, 3, 4, 5, 6];
+    _formStartTime = _items.isEmpty ? '08:15' : lastEnd;
+    _formEndTime = _items.isEmpty ? '09:00' : _addMinutes(lastEnd, 45);
+    setState(() => _sheetMode = _ComboSheetMode.route);
+  }
+
+  void _openEditSheet(_ComboDraftItem item) {
+    _editingLocalId = item.localId;
+    _formScheduleEnabled = item.scheduleEnabled;
+    _formActiveDays = List<int>.from(item.activeDays);
+    _formStartTime = item.startTime;
+    _formEndTime = item.endTime;
+
+    if (!item.isRoute) {
+      _draftZoneLatLng = LatLng(
+        item.lat ?? _zoneCtrl.selectedLocation.value.latitude,
+        item.lng ?? _zoneCtrl.selectedLocation.value.longitude,
+      );
+      _draftZoneRadius = item.radiusMeters;
+      _zoneSearchCtrl.text = item.placeLabel ?? item.name;
+      _zoneNameCtrl.text = item.name;
+      setState(() => _sheetMode = _ComboSheetMode.zone);
+      _mapCtrl?.animateCamera(CameraUpdate.newLatLng(_draftZoneLatLng));
+    } else {
+      _draftFromLatLng = (item.originLat != null && item.originLng != null)
+          ? LatLng(item.originLat!, item.originLng!)
+          : null;
+      _draftToLatLng = (item.destLat != null && item.destLng != null)
+          ? LatLng(item.destLat!, item.destLng!)
+          : null;
+      _draftCorridorWidth = item.corridorWidthMeters;
+      _routeFromCtrl.text = item.originName ?? '';
+      _routeToCtrl.text = item.destName ?? '';
+      _routePickingStart = true;
+      setState(() => _sheetMode = _ComboSheetMode.route);
+      if (_draftFromLatLng != null) {
+        _mapCtrl?.animateCamera(CameraUpdate.newLatLng(_draftFromLatLng!));
       }
     }
-    for (final r in routes) {
-      if (!r.scheduleEnabled) continue;
-      final s = _toMinutes(r.startTime);
-      final e = _toMinutes(r.endTime);
-      if (s != null && e != null && s < e) {
-        slots.add((label: 'Route: ${r.name}', start: s, end: e));
+  }
+
+  Future<void> _searchZonePlace(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    final list = await SafeModuleRepo.searchPlaces(q).catchError((_) => <Map<String, dynamic>>[]);
+    if (list.isNotEmpty) {
+      final resolved = await _routeCtrl.resolvePlaceCandidate(list.first);
+      if (resolved != null && mounted) {
+        final pt = LatLng(
+          (resolved['lat'] as num).toDouble(),
+          (resolved['lng'] as num).toDouble(),
+        );
+        setState(() {
+          _draftZoneLatLng = pt;
+          if (_zoneNameCtrl.text.trim().isEmpty) {
+            _zoneNameCtrl.text = (resolved['name'] ?? q).toString();
+          }
+        });
+        _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
       }
     }
-    final warnings = <String>[];
-    for (int i = 0; i < slots.length; i++) {
-      for (int j = i + 1; j < slots.length; j++) {
-        final a = slots[i];
-        final b = slots[j];
-        if (a.start < b.end && b.start < a.end) {
-          warnings.add('${a.label} overlaps with ${b.label}');
+  }
+
+  Future<void> _searchRoutePlace(String query, {required bool isStart}) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    final list = await SafeModuleRepo.searchPlaces(q).catchError((_) => <Map<String, dynamic>>[]);
+    if (list.isNotEmpty) {
+      final resolved = await _routeCtrl.resolvePlaceCandidate(list.first);
+      if (resolved != null && mounted) {
+        final pt = LatLng(
+          (resolved['lat'] as num).toDouble(),
+          (resolved['lng'] as num).toDouble(),
+        );
+        final label = (resolved['name'] ?? q).toString();
+        setState(() {
+          if (isStart) {
+            _draftFromLatLng = pt;
+            _routeFromCtrl.text = label;
+            _routePickingStart = false;
+          } else {
+            _draftToLatLng = pt;
+            _routeToCtrl.text = label;
+            _routePickingStart = true;
+          }
+        });
+        _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+      }
+    }
+  }
+
+  Future<void> _handleMapTap(LatLng pt) async {
+    if (_sheetMode == _ComboSheetMode.zone) {
+      setState(() => _draftZoneLatLng = pt);
+      _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+    } else if (_sheetMode == _ComboSheetMode.route) {
+      final label =
+          '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
+      setState(() {
+        if (_routePickingStart) {
+          _draftFromLatLng = pt;
+          if (_routeFromCtrl.text.trim().isEmpty) _routeFromCtrl.text = label;
+          _routePickingStart = false;
+        } else {
+          _draftToLatLng = pt;
+          if (_routeToCtrl.text.trim().isEmpty) _routeToCtrl.text = label;
+          _routePickingStart = true;
+        }
+      });
+      _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+    }
+  }
+
+  Future<void> _saveZoneFromSheet() async {
+    final name = _zoneNameCtrl.text.trim().isEmpty
+        ? (_zoneSearchCtrl.text.trim().isEmpty
+            ? 'Zone ${_items.where((e) => !e.isRoute).length + 1}'
+            : _zoneSearchCtrl.text.trim())
+        : _zoneNameCtrl.text.trim();
+
+    final item = _ComboDraftItem(
+      localId: _editingLocalId ?? 'z_${DateTime.now().millisecondsSinceEpoch}',
+      existingId: _editingLocalId != null
+          ? _items.firstWhereOrNull((e) => e.localId == _editingLocalId)?.existingId
+          : null,
+      isRoute: false,
+      name: name,
+      lat: _draftZoneLatLng.latitude,
+      lng: _draftZoneLatLng.longitude,
+      placeLabel: _zoneSearchCtrl.text.trim().isEmpty ? name : _zoneSearchCtrl.text.trim(),
+      radiusMeters: _draftZoneRadius,
+      scheduleEnabled: _formScheduleEnabled,
+      activeDays: List<int>.from(_formActiveDays),
+      startTime: _formStartTime,
+      endTime: _formEndTime,
+    );
+
+    setState(() {
+      final idx = _items.indexWhere((e) => e.localId == item.localId);
+      if (idx >= 0) {
+        _items[idx] = item;
+      } else {
+        _items.add(item);
+      }
+      _editingLocalId = null;
+      _sheetMode = _ComboSheetMode.list;
+    });
+  }
+
+  Future<void> _saveRouteFromSheet() async {
+    if (_draftFromLatLng == null || _draftToLatLng == null) {
+      await SafeFeedbackDialog.showError(
+        'Route Points Required',
+        'Please set both From and To locations (search or tap on the map).',
+      );
+      return;
+    }
+
+    final fromLabel = _routeFromCtrl.text.trim().isEmpty ? 'Start' : _routeFromCtrl.text.trim();
+    final toLabel = _routeToCtrl.text.trim().isEmpty ? 'Destination' : _routeToCtrl.text.trim();
+    final routeName = '$fromLabel → $toLabel';
+
+    List<LatLng> pts = [_draftFromLatLng!, _draftToLatLng!];
+    try {
+      final dirs = await SafeModuleRepo.getDirections(
+        originLat: _draftFromLatLng!.latitude,
+        originLng: _draftFromLatLng!.longitude,
+        destLat: _draftToLatLng!.latitude,
+        destLng: _draftToLatLng!.longitude,
+        mode: 'driving',
+      );
+      if (dirs.isNotEmpty) {
+        final rawPts = dirs.first['points'];
+        if (rawPts is List && rawPts.length >= 2) {
+          pts = rawPts
+              .whereType<Map>()
+              .map((p) => LatLng(
+                    (p['lat'] as num).toDouble(),
+                    (p['lng'] as num).toDouble(),
+                  ))
+              .toList();
         }
       }
-    }
-    return warnings;
-  }
+    } catch (_) {}
 
-  List<LatLng> _decodeRoutePolyline(SafeRouteModel r) {
-    final encoded = r.encodedPolyline;
-    if (encoded != null && encoded.isNotEmpty) {
-      final pts = <LatLng>[];
-      int index = 0, lat = 0, lng = 0;
-      while (index < encoded.length) {
-        int b, shift = 0, result = 0;
-        do {
-          b = encoded.codeUnitAt(index++) - 63;
-          result |= (b & 0x1f) << shift;
-          shift += 5;
-        } while (b >= 0x20 && index < encoded.length);
-        lat += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-        shift = 0;
-        result = 0;
-        do {
-          if (index >= encoded.length) break;
-          b = encoded.codeUnitAt(index++) - 63;
-          result |= (b & 0x1f) << shift;
-          shift += 5;
-        } while (b >= 0x20 && index < encoded.length);
-        lng += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-        pts.add(LatLng(lat / 1e5, lng / 1e5));
+    final item = _ComboDraftItem(
+      localId: _editingLocalId ?? 'r_${DateTime.now().millisecondsSinceEpoch}',
+      existingId: _editingLocalId != null
+          ? _items.firstWhereOrNull((e) => e.localId == _editingLocalId)?.existingId
+          : null,
+      isRoute: true,
+      name: routeName,
+      originName: fromLabel,
+      originLat: _draftFromLatLng!.latitude,
+      originLng: _draftFromLatLng!.longitude,
+      destName: toLabel,
+      destLat: _draftToLatLng!.latitude,
+      destLng: _draftToLatLng!.longitude,
+      corridorWidthMeters: _draftCorridorWidth,
+      routePoints: pts,
+      scheduleEnabled: _formScheduleEnabled,
+      activeDays: List<int>.from(_formActiveDays),
+      startTime: _formStartTime,
+      endTime: _formEndTime,
+    );
+
+    setState(() {
+      final idx = _items.indexWhere((e) => e.localId == item.localId);
+      if (idx >= 0) {
+        _items[idx] = item;
+      } else {
+        _items.add(item);
       }
-      if (pts.length >= 2) return pts;
-    }
-    return [
-      LatLng(r.originLat, r.originLng),
-      LatLng(r.destinationLat, r.destinationLng),
-    ];
+      _editingLocalId = null;
+      _sheetMode = _ComboSheetMode.list;
+    });
   }
 
-  void _syncTargetToRouteCtrl() {
-    if (_isGroup) {
-      _routeCtrl.selectedGroupId.value = _zoneCtrl.selectedGroupId.value;
-      _routeCtrl.selectedGroup.value = _zoneCtrl.selectedGroup.value;
-      _routeCtrl.selectedGroupMemberIds
-          .assignAll(_zoneCtrl.selectedGroupMemberIds);
-    } else {
-      _routeCtrl.selectedTargetUserId.value =
-          _zoneCtrl.selectedTargetUserId.value;
-      _routeCtrl.selectedMember.value =
-          _zoneCtrl.selectedIndividualMember.value;
-    }
+  void _deleteEditingItem() {
+    if (_editingLocalId == null) return;
+    setState(() {
+      _items.removeWhere((e) => e.localId == _editingLocalId);
+      _editingLocalId = null;
+      _sheetMode = _items.isEmpty ? _ComboSheetMode.empty : _ComboSheetMode.list;
+    });
   }
 
-  void _applyChainedSchedule({required bool forRoute}) {
-    final comboZones = _dashCtrl.activeZones.where((z) => z.isCombo).toList();
-    final comboRoutes = _dashCtrl.activeRoutes.where((r) => r.isCombo).toList();
-    final win =
-        _suggestNextWindow(comboZones, comboRoutes, forRoute: forRoute);
-    if (forRoute) {
-      _routeCtrl.scheduleEnabled.value = true;
-      _routeCtrl.startTime.value = win.start;
-      _routeCtrl.endTime.value = win.end;
-    } else {
-      _zoneCtrl.scheduleEnabled.value = true;
-      _zoneCtrl.startTime.value = win.start;
-      _zoneCtrl.endTime.value = win.end;
+  Future<void> _activateCombo() async {
+    if (_items.isEmpty || _isActivating) return;
+    setState(() => _isActivating = true);
+    try {
+      for (final item in _items) {
+        if (!item.isRoute) {
+          final payload = <String, dynamic>{
+            'name': item.name,
+            'targetType': _isGroup ? 'group' : 'single',
+            if (_isGroup && _zoneCtrl.selectedGroupId.value != null)
+              'groupId': _zoneCtrl.selectedGroupId.value,
+            if (!_isGroup && _zoneCtrl.selectedTargetUserId.value != null)
+              'targetUserId': _zoneCtrl.selectedTargetUserId.value,
+            'zoneShape': 'circle',
+            'centerLat': item.lat,
+            'centerLng': item.lng,
+            'radiusMeters': item.radiusMeters,
+            'scheduleEnabled': item.scheduleEnabled,
+            'startTime': item.startTime,
+            'endTime': item.endTime,
+            'activeDays': item.activeDays,
+            'notificationTimerMinutes': _alertIntervalMinutes,
+            'isCombo': true,
+          };
+          if (item.existingId != null) {
+            await SafeModuleRepo.updateSafeZone(item.existingId!, payload);
+          } else {
+            await SafeModuleRepo.createSafeZone(payload);
+          }
+        } else {
+          final payload = <String, dynamic>{
+            'name': item.name,
+            'targetType': _isGroup ? 'group' : 'single',
+            if (_isGroup && _zoneCtrl.selectedGroupId.value != null)
+              'groupId': _zoneCtrl.selectedGroupId.value,
+            if (!_isGroup && _zoneCtrl.selectedTargetUserId.value != null)
+              'targetUserId': _zoneCtrl.selectedTargetUserId.value,
+            'originName': item.originName,
+            'originLat': item.originLat,
+            'originLng': item.originLng,
+            'destinationName': item.destName,
+            'destinationLat': item.destLat,
+            'destinationLng': item.destLng,
+            'deviationThresholdMeters': item.corridorWidthMeters,
+            'scheduleEnabled': item.scheduleEnabled,
+            'startTime': item.startTime,
+            'endTime': item.endTime,
+            'activeDays': item.activeDays,
+            'notificationTimerMinutes': _alertIntervalMinutes,
+            'isCombo': true,
+          };
+          if (item.existingId != null) {
+            await SafeModuleRepo.updateSafeRoute(item.existingId!, payload);
+          } else {
+            await SafeModuleRepo.createSafeRoute(payload);
+          }
+        }
+      }
+
+      await _dashCtrl.loadDashboardData();
+      if (!mounted) return;
+      if (_isSingleEditMode) {
+        await SafeFeedbackDialog.showSuccess(
+          'Combo Updated',
+          'Your Combo item has been updated.',
+        );
+        Get.back(result: true);
+        return;
+      }
+      setState(() {
+        _isActivating = false;
+        _step = 4; // Screen 10: Combo active
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isActivating = false);
+      final msg = e.toString();
+      if (msg.contains('Plan Required') ||
+          msg.contains('Free Trial') ||
+          msg.contains('402') ||
+          msg.contains('403')) {
+        await SafeFeedbackDialog.showError(
+          'Combo Plan Required',
+          msg.replaceFirst('Exception: ', ''),
+        );
+        Get.to(() => const SafePlansScreen(initialFeatureType: 'combo'));
+      } else {
+        await SafeFeedbackDialog.showError('Activation Failed', e);
+      }
     }
   }
 
   Future<void> _pickTime({required bool isStart}) async {
-    final current = _builderIsRoute
-        ? (isStart ? _routeCtrl.startTime.value : _routeCtrl.endTime.value)
-        : (isStart ? _zoneCtrl.startTime.value : _zoneCtrl.endTime.value);
+    final current = isStart ? _formStartTime : _formEndTime;
     final mins = _toMinutes(current) ?? 540;
     final picked = await showTimePicker(
       context: context,
@@ -280,84 +639,52 @@ class _SafeComboViewState extends State<SafeComboView> {
     if (picked == null) return;
     final formatted =
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    if (_builderIsRoute) {
+    setState(() {
       if (isStart) {
-        _routeCtrl.startTime.value = formatted;
+        _formStartTime = formatted;
       } else {
-        _routeCtrl.endTime.value = formatted;
+        _formEndTime = formatted;
       }
-    } else {
-      if (isStart) {
-        _zoneCtrl.startTime.value = formatted;
-      } else {
-        _zoneCtrl.endTime.value = formatted;
-      }
-    }
+    });
   }
 
-  Future<void> _saveCurrentItem() async {
-    if (!_isEditing) {
-      _syncTargetToRouteCtrl();
-    }
-    if (_builderIsRoute) {
-      final ok = await _routeCtrl.saveAndActivateSafeRoute(
-        isGroup: _isGroup,
-        isCombo: true,
+  String get _selectedTargetSummary {
+    if (_isGroup) {
+      final g = _zoneCtrl.availableGroups.firstWhereOrNull(
+        (e) => e.id == _zoneCtrl.selectedGroupId.value,
       );
-      if (ok && mounted) {
-        await _dashCtrl.loadDashboardData();
-        if (!mounted) return;
-        await SafeFeedbackDialog.showSuccess(
-          _isEditing ? 'Combo Route Updated' : 'Combo Route Saved',
-          _isEditing
-              ? 'Your Combo route has been updated.'
-              : 'Route added to your Combo schedule.',
-        );
-        if (_isEditing) {
-          Get.back(result: true);
-          return;
-        }
-        _applyChainedSchedule(forRoute: false);
-        setState(() => _builderIsRoute = false);
-      }
-    } else {
-      final ok = await _zoneCtrl.saveAndActivateSafeZone(
-        isGroup: _isGroup,
-        customName: _zoneNameCtrl.text.trim().isEmpty
-            ? null
-            : _zoneNameCtrl.text.trim(),
-        isCombo: true,
-      );
-      if (ok && mounted) {
-        await _dashCtrl.loadDashboardData();
-        if (!mounted) return;
-        if (!_isEditing) _zoneNameCtrl.clear();
-        await SafeFeedbackDialog.showSuccess(
-          _isEditing ? 'Combo Zone Updated' : 'Combo Zone Saved',
-          _isEditing
-              ? 'Your Combo zone has been updated.'
-              : 'Zone added to your Combo schedule.',
-        );
-        if (_isEditing) {
-          Get.back(result: true);
-          return;
-        }
-        _applyChainedSchedule(forRoute: true);
-        setState(() => _builderIsRoute = true);
-      }
+      final memberCount = _zoneCtrl.availableMembers
+          .where((m) =>
+              m.groupId == _zoneCtrl.selectedGroupId.value ||
+              m.groupIds.contains(_zoneCtrl.selectedGroupId.value))
+          .length;
+      final name = g?.groupName ?? _zoneCtrl.selectedGroup.value;
+      return '$name${memberCount > 0 ? ' · $memberCount members' : ''}';
     }
+    return _zoneCtrl.selectedIndividualMember.value;
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_step == 4) {
+      return _buildComboActiveScreen();
+    }
+
     return Scaffold(
       backgroundColor: SafetyA4Colors.background,
       body: SafeArea(
         child: Column(
           children: [
             _buildHeader(),
+            _buildStepper(),
             Expanded(
-              child: _step == 0 ? _buildTargetStep() : _buildMapBuilderStep(),
+              child: _step == 0
+                  ? _buildWhoStep()
+                  : _step == 1
+                      ? _buildPickTargetStep()
+                      : _step == 2
+                          ? _buildMapAndTimeStep()
+                          : _buildReviewStep(),
             ),
           ],
         ),
@@ -374,6 +701,10 @@ class _SafeComboViewState extends State<SafeComboView> {
             onTap: () {
               if (_step == 1) {
                 setState(() => _step = 0);
+              } else if (_step == 2 && !_isSingleEditMode) {
+                setState(() => _step = 1);
+              } else if (_step == 3) {
+                setState(() => _step = 2);
               } else {
                 Get.back();
               }
@@ -385,7 +716,7 @@ class _SafeComboViewState extends State<SafeComboView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Combo (Zone + Route)',
+                  _isSingleEditMode ? 'Edit Combo' : 'Create Combo',
                   style: TextStyle(
                     fontFamily: FontFamily.interBold,
                     fontSize: 17.sp,
@@ -393,35 +724,14 @@ class _SafeComboViewState extends State<SafeComboView> {
                     color: SafetyA4Colors.textPrimary,
                   ),
                 ),
-                Obx(() {
-                  final comboSub = _dashCtrl.subscriptions.firstWhereOrNull(
-                    (s) => s.isActive && s.featureType == 'combo',
-                  );
-                  return Text(
-                    _step == 0
-                        ? 'Step 1 of 2 · Choose Single or Group'
-                        : (comboSub?.quotaSummary ??
-                            'Step 2 of 2 · Set Zones, Routes & Times'),
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      color: SafetyA4Colors.textSecondary,
-                    ),
-                  );
-                }),
+                Text(
+                  'Safe Zone + Safe Route on one map',
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    color: SafetyA4Colors.textSecondary,
+                  ),
+                ),
               ],
-            ),
-          ),
-          TextButton(
-            onPressed: () => Get.to(
-              () => const SafePlansScreen(initialFeatureType: 'combo'),
-            ),
-            child: Text(
-              'Plans',
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: SafetyA4Colors.primary,
-              ),
             ),
           ),
         ],
@@ -429,163 +739,121 @@ class _SafeComboViewState extends State<SafeComboView> {
     );
   }
 
-  Widget _buildTargetStep() {
+  Widget _buildStepper() {
+    final activeStepIdx = _step <= 1 ? 1 : (_step == 2 ? 2 : 3);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20.w, 2.h, 20.w, 10.h),
+      child: Row(
+        children: [
+          _stepNode(1, 'Target', activeStepIdx),
+          _stepLine(activeStepIdx > 1),
+          _stepNode(2, 'Map + Time', activeStepIdx),
+          _stepLine(activeStepIdx > 2),
+          _stepNode(3, 'Review', activeStepIdx),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepNode(int num, String label, int activeStepIdx) {
+    final done = activeStepIdx > num;
+    final active = activeStepIdx == num;
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14.w),
-          child: Row(
-            children: [
-              Expanded(
-                child: _typeChip(
-                  label: 'Single User',
-                  icon: Icons.person_outline_rounded,
-                  selected: !_isGroup,
-                  onTap: () => setState(() => _isGroup = false),
+        Container(
+          width: 24.w,
+          height: 24.w,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done
+                ? SafetyA4Colors.success
+                : active
+                    ? SafetyA4Colors.primary
+                    : Colors.white,
+            border: Border.all(
+              color: done
+                  ? SafetyA4Colors.success
+                  : active
+                      ? SafetyA4Colors.primary
+                      : SafetyA4Colors.border,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: done
+              ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+              : Text(
+                  '$num',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w700,
+                    color: active ? Colors.white : SafetyA4Colors.textSecondary,
+                  ),
                 ),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: _typeChip(
-                  label: 'Group',
-                  icon: Icons.groups_outlined,
-                  selected: _isGroup,
-                  onTap: () => setState(() => _isGroup = true),
-                ),
-              ),
-            ],
+        ),
+        SizedBox(height: 3.h),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.sp,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active
+                ? SafetyA4Colors.primary
+                : SafetyA4Colors.textSecondary,
           ),
         ),
-        SizedBox(height: 12.h),
-        Expanded(
-          child: Obx(() {
-            if (_zoneCtrl.isLoadingTargets.value) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (!_isGroup) {
-              final members = _zoneCtrl.availableMembers;
-              if (members.isEmpty) {
-                return Center(
-                  child: Text(
-                    'No members available to monitor.',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: SafetyA4Colors.textSecondary,
-                    ),
-                  ),
-                );
-              }
-              return ListView.builder(
-                padding: EdgeInsets.symmetric(horizontal: 14.w),
-                itemCount: members.length,
-                itemBuilder: (_, i) {
-                  final m = members[i];
-                  final selected =
-                      _zoneCtrl.selectedTargetUserId.value == m.userId;
-                  return Card(
-                    margin: EdgeInsets.only(bottom: 8.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14.r),
-                      side: BorderSide(
-                        color: selected
-                            ? SafetyA4Colors.primary
-                            : SafetyA4Colors.border,
-                        width: selected ? 1.5 : 1,
-                      ),
-                    ),
-                    child: ListTile(
-                      onTap: () => _zoneCtrl.selectMember(m),
-                      leading: CircleAvatar(
-                        backgroundColor: SafetyA4Colors.primarySoft,
-                        child: Text(
-                          m.name.isNotEmpty ? m.name[0].toUpperCase() : 'U',
-                          style: const TextStyle(color: SafetyA4Colors.primary),
-                        ),
-                      ),
-                      title: Text(m.name, style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w600)),
-                      subtitle: Text(m.mobileNo, style: TextStyle(fontSize: 11.5.sp)),
-                      trailing: Icon(
-                        selected
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        color: selected
-                            ? SafetyA4Colors.primary
-                            : SafetyA4Colors.textSecondary,
-                      ),
-                    ),
-                  );
-                },
-              );
-            }
+      ],
+    );
+  }
 
-            final groups = _zoneCtrl.availableGroups;
-            if (groups.isEmpty) {
-              return Center(
-                child: Text(
-                  'No admin groups available.',
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: SafetyA4Colors.textSecondary,
-                  ),
-                ),
-              );
-            }
-            return ListView.builder(
-              padding: EdgeInsets.symmetric(horizontal: 14.w),
-              itemCount: groups.length,
-              itemBuilder: (_, i) {
-                final g = groups[i];
-                final selected = _zoneCtrl.selectedGroupId.value == g.id;
-                return Card(
-                  margin: EdgeInsets.only(bottom: 8.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    side: BorderSide(
-                      color: selected
-                          ? SafetyA4Colors.primary
-                          : SafetyA4Colors.border,
-                      width: selected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: ListTile(
-                    onTap: () => _zoneCtrl.selectGroup(g),
-                    leading: const CircleAvatar(
-                      backgroundColor: SafetyA4Colors.primarySoft,
-                      child: Icon(Icons.groups_rounded, color: SafetyA4Colors.primary),
-                    ),
-                    title: Text(g.groupName, style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w600)),
-                    trailing: Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: selected
-                          ? SafetyA4Colors.primary
-                          : SafetyA4Colors.textSecondary,
-                    ),
-                  ),
-                );
-              },
-            );
-          }),
-        ),
-        Padding(
-          padding: EdgeInsets.all(14.w),
-          child: SizedBox(
+  Widget _stepLine(bool done) {
+    return Expanded(
+      child: Container(
+        height: 2,
+        margin: EdgeInsets.only(bottom: 14.h, left: 6.w, right: 6.w),
+        color: done ? SafetyA4Colors.success : SafetyA4Colors.border,
+      ),
+    );
+  }
+
+  // Screen 2: Step 1 · Who
+  Widget _buildWhoStep() {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'WHO IS THIS COMBO FOR?',
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: SafetyA4Colors.textSecondary,
+            ),
+          ),
+          SizedBox(height: 12.h),
+          _whoOptionCard(
+            icon: Icons.person_outline_rounded,
+            title: 'Single person',
+            subtitle: 'One member, their own zones and routes',
+            selected: !_isGroup,
+            onTap: () => setState(() => _isGroup = false),
+          ),
+          SizedBox(height: 10.h),
+          _whoOptionCard(
+            icon: Icons.groups_rounded,
+            title: 'Group',
+            subtitle: 'Same zones and routes for everyone in a group',
+            selected: _isGroup,
+            onTap: () => setState(() => _isGroup = true),
+          ),
+          const Spacer(),
+          SizedBox(
             width: double.infinity,
             height: 48.h,
             child: ElevatedButton(
-              onPressed: () {
-                if (_isGroup && _zoneCtrl.selectedGroupId.value == null) {
-                  SafeFeedbackDialog.showError('Select Group', 'Please select a group to continue.');
-                  return;
-                }
-                if (!_isGroup && _zoneCtrl.selectedTargetUserId.value == null) {
-                  SafeFeedbackDialog.showError('Select Member', 'Please select a member to continue.');
-                  return;
-                }
-                _applyChainedSchedule(forRoute: _builderIsRoute);
-                setState(() => _step = 1);
-              },
+              onPressed: () => setState(() => _step = 1),
               style: ElevatedButton.styleFrom(
                 backgroundColor: SafetyA4Colors.primary,
                 foregroundColor: Colors.white,
@@ -594,450 +862,1204 @@ class _SafeComboViewState extends State<SafeComboView> {
                 ),
               ),
               child: Text(
-                'Continue to Map',
+                'Next',
                 style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _whoOptionCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16.r),
+      child: Container(
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: selected ? SafetyA4Colors.primarySoft : Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(
+            color: selected ? SafetyA4Colors.primary : SafetyA4Colors.border,
+            width: selected ? 1.8 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42.w,
+              height: 42.w,
+              decoration: BoxDecoration(
+                color: selected
+                    ? SafetyA4Colors.primary
+                    : SafetyA4Colors.background,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(
+                icon,
+                color: selected ? Colors.white : SafetyA4Colors.textSecondary,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SafetyA4Colors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      color: SafetyA4Colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: selected
+                  ? SafetyA4Colors.primary
+                  : SafetyA4Colors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Screen 3: Pick Group / Member
+  Widget _buildPickTargetStep() {
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
+          child: TextField(
+            controller: _targetSearchCtrl,
+            onChanged: (v) => setState(() => _targetSearch = v.trim().toLowerCase()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded),
+              hintText: _isGroup ? 'Search groups' : 'Search members',
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: BorderSide(color: SafetyA4Colors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: BorderSide(color: SafetyA4Colors.border),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Obx(() {
+            if (_zoneCtrl.isLoadingTargets.value) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (!_isGroup) {
+              final list = _zoneCtrl.availableMembers.where((m) {
+                if (_targetSearch.isEmpty) return true;
+                return m.name.toLowerCase().contains(_targetSearch) ||
+                    m.mobileNo.toLowerCase().contains(_targetSearch);
+              }).toList();
+              return ListView.builder(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final m = list[i];
+                  final sel = _zoneCtrl.selectedTargetUserId.value == m.userId;
+                  return _targetTile(
+                    initials: m.name.isNotEmpty ? m.name[0].toUpperCase() : 'M',
+                    title: m.name,
+                    subtitle: m.mobileNo,
+                    selected: sel,
+                    onTap: () => _zoneCtrl.selectIndividualMember(m),
+                  );
+                },
+              );
+            }
+            final groups = _zoneCtrl.availableGroups.where((g) {
+              if (_targetSearch.isEmpty) return true;
+              return g.groupName.toLowerCase().contains(_targetSearch);
+            }).toList();
+            return ListView.builder(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              itemCount: groups.length,
+              itemBuilder: (_, i) {
+                final g = groups[i];
+                final sel = _zoneCtrl.selectedGroupId.value == g.id;
+                final count = _zoneCtrl.availableMembers
+                    .where((m) => m.groupId == g.id || m.groupIds.contains(g.id))
+                    .length;
+                return _targetTile(
+                  initials: g.groupName.length >= 2
+                      ? g.groupName.substring(0, 2).toUpperCase()
+                      : g.groupName.toUpperCase(),
+                  title: g.groupName,
+                  subtitle: '$count members',
+                  selected: sel,
+                  onTap: () => _zoneCtrl.selectGroup(g),
+                );
+              },
+            );
+          }),
+        ),
+        Obx(() {
+          final hasSelection = _isGroup
+              ? _zoneCtrl.selectedGroupId.value != null
+              : _zoneCtrl.selectedTargetUserId.value != null;
+          return Container(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 14.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: SafetyA4Colors.border)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hasSelection) ...[
+                  Text(
+                    '✓ $_selectedTargetSummary selected',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: SafetyA4Colors.primary,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _step = 0),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size.fromHeight(46.h),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r)),
+                        ),
+                        child: const Text('Back'),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          if (!hasSelection) {
+                            SafeFeedbackDialog.showError(
+                              _isGroup ? 'Select Group' : 'Select Member',
+                              _isGroup
+                                  ? 'Please select a group to continue.'
+                                  : 'Please select a member to continue.',
+                            );
+                            return;
+                          }
+                          setState(() => _step = 2);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: Size.fromHeight(46.h),
+                          backgroundColor: SafetyA4Colors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r)),
+                        ),
+                        child: const Text('Next'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _targetTile({
+    required String initials,
+    required String title,
+    required String subtitle,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      margin: EdgeInsets.only(bottom: 8.h),
+      elevation: 0,
+      color: selected ? SafetyA4Colors.primarySoft : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14.r),
+        side: BorderSide(
+          color: selected ? SafetyA4Colors.primary : SafetyA4Colors.border,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: SafetyA4Colors.primary.withValues(alpha: 0.14),
+          child: Text(
+            initials,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: SafetyA4Colors.primary,
+            ),
+          ),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary),
+        ),
+        trailing: Icon(
+          selected
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_unchecked_rounded,
+          color: selected
+              ? SafetyA4Colors.primary
+              : SafetyA4Colors.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  // Screens 4, 5, 6, 7, 8: Step 2 · One map + Time
+  Widget _buildMapAndTimeStep() {
+    final circles = <Circle>{};
+    final polylines = <Polyline>{};
+    final markers = <Marker>{};
+
+    for (final item in _items) {
+      if (item.localId == _editingLocalId) continue;
+      if (!item.isRoute && item.lat != null && item.lng != null) {
+        final pos = LatLng(item.lat!, item.lng!);
+        circles.add(Circle(
+          circleId: CircleId('item_c_${item.localId}'),
+          center: pos,
+          radius: item.radiusMeters.toDouble(),
+          fillColor: SafetyA4Colors.primary.withValues(alpha: 0.14),
+          strokeColor: SafetyA4Colors.primary,
+          strokeWidth: 2,
+        ));
+        markers.add(Marker(
+          markerId: MarkerId('item_m_${item.localId}'),
+          position: pos,
+          infoWindow: InfoWindow(title: item.name),
+          onTap: () => _openEditSheet(item),
+        ));
+      } else if (item.isRoute && item.routePoints.length >= 2) {
+        polylines.add(Polyline(
+          polylineId: PolylineId('item_p_${item.localId}'),
+          points: item.routePoints,
+          color: const Color(0xFFEA580C),
+          width: 4,
+        ));
+      }
+    }
+
+    if (_sheetMode == _ComboSheetMode.zone) {
+      circles.add(Circle(
+        circleId: const CircleId('draft_zone_c'),
+        center: _draftZoneLatLng,
+        radius: _draftZoneRadius.toDouble(),
+        fillColor: SafetyA4Colors.primary.withValues(alpha: 0.2),
+        strokeColor: SafetyA4Colors.primary,
+        strokeWidth: 3,
+      ));
+      markers.add(Marker(
+        markerId: const MarkerId('draft_zone_m'),
+        position: _draftZoneLatLng,
+      ));
+    } else if (_sheetMode == _ComboSheetMode.route) {
+      if (_draftFromLatLng != null) {
+        markers.add(Marker(
+          markerId: const MarkerId('draft_r_from'),
+          position: _draftFromLatLng!,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        ));
+      }
+      if (_draftToLatLng != null) {
+        markers.add(Marker(
+          markerId: const MarkerId('draft_r_to'),
+          position: _draftToLatLng!,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        ));
+      }
+      if (_draftFromLatLng != null && _draftToLatLng != null) {
+        polylines.add(Polyline(
+          polylineId: const PolylineId('draft_r_line'),
+          points: [_draftFromLatLng!, _draftToLatLng!],
+          color: SafetyA4Colors.routeBlue,
+          width: 5,
+        ));
+      }
+    }
+
+    return Stack(
+      children: [
+        GoogleMap(
+          initialCameraPosition: CameraPosition(
+            target: _draftZoneLatLng,
+            zoom: 13.5,
+          ),
+          onMapCreated: (c) => _mapCtrl = c,
+          circles: circles,
+          polylines: polylines,
+          markers: markers,
+          onTap: _handleMapTap,
+          myLocationButtonEnabled: false,
+          zoomControlsEnabled: false,
+        ),
+        // Top floating + Zone / + Route pills
+        Positioned(
+          top: 10.h,
+          left: 12.w,
+          child: Row(
+            children: [
+              _mapFloatingPill(
+                label: '+ Zone',
+                selected: _sheetMode == _ComboSheetMode.zone,
+                onTap: _openNewZoneSheet,
+              ),
+              SizedBox(width: 8.w),
+              _mapFloatingPill(
+                label: '+ Route',
+                selected: _sheetMode == _ComboSheetMode.route,
+                onTap: _openNewRouteSheet,
+              ),
+            ],
+          ),
+        ),
+        // Top right recenter button
+        Positioned(
+          top: 10.h,
+          right: 12.w,
+          child: Material(
+            color: Colors.white,
+            shape: const CircleBorder(),
+            elevation: 2,
+            child: IconButton(
+              icon: const Icon(Icons.my_location_rounded,
+                  color: SafetyA4Colors.primary, size: 20),
+              onPressed: () {
+                _mapCtrl?.animateCamera(
+                    CameraUpdate.newLatLng(_zoneCtrl.selectedLocation.value));
+              },
+            ),
+          ),
+        ),
+        // Bottom floating sheet
+        Positioned(
+          left: 10.w,
+          right: 10.w,
+          bottom: 10.h,
+          child: _buildBottomSheetCard(),
+        ),
+      ],
+    );
+  }
+
+  Widget _mapFloatingPill({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? SafetyA4Colors.primary : Colors.white,
+      borderRadius: BorderRadius.circular(20.r),
+      elevation: 2,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : SafetyA4Colors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomSheetCard() {
+    return Container(
+      constraints: BoxConstraints(maxHeight: 360.h),
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: _sheetMode == _ComboSheetMode.empty
+          ? _buildEmptySheet()
+          : _sheetMode == _ComboSheetMode.zone
+              ? _buildZoneSheet()
+              : _sheetMode == _ComboSheetMode.route
+                  ? _buildRouteSheet()
+                  : _buildOnThisMapSheet(),
+    );
+  }
+
+  // Screen 4: Empty state sheet
+  Widget _buildEmptySheet() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Add zones and routes',
+          style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          'Set the place and its time together. Add as many as you need.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary),
+        ),
+        SizedBox(height: 12.h),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _openNewZoneSheet,
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: const Text('+ Zone'),
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _openNewRouteSheet,
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: const Text('+ Route'),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10.h),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => setState(() => _step = 1),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: const Text('Back'),
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: _items.isEmpty ? null : () => setState(() => _step = 3),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SafetyA4Colors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: const Text('Next'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // Screen 5 & 8: + Zone · place + time
+  Widget _buildZoneSheet() {
+    final isEdit = _editingLocalId != null;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              _badgeLetter('Z', SafetyA4Colors.primarySoft, SafetyA4Colors.primary),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  isEdit ? 'Edit zone' : 'New zone',
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (isEdit)
+                TextButton(
+                  onPressed: _deleteEditingItem,
+                  child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: () => setState(() {
+                  _editingLocalId = null;
+                  _sheetMode = _items.isEmpty
+                      ? _ComboSheetMode.empty
+                      : _ComboSheetMode.list;
+                }),
+              ),
+            ],
+          ),
+          TextField(
+            controller: _zoneSearchCtrl,
+            onSubmitted: _searchZonePlace,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded, size: 18),
+              hintText: 'Search place (e.g. Patil Nagar, Thane)',
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.r)),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _zoneNameCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Name',
+                    hintText: 'Office',
+                    isDense: true,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10.r)),
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  color: SafetyA4Colors.background,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(color: SafetyA4Colors.border),
+                ),
+                child: Text(
+                  'Radius $_draftZoneRadius m',
+                  style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            min: 50,
+            max: 5000,
+            divisions: 99,
+            value: _draftZoneRadius.toDouble().clamp(50, 5000),
+            onChanged: (v) => setState(() => _draftZoneRadius = (v ~/ 50) * 50),
+          ),
+          _buildScheduleControls(),
+          SizedBox(height: 10.h),
+          SizedBox(
+            width: double.infinity,
+            height: 44.h,
+            child: ElevatedButton(
+              onPressed: _saveZoneFromSheet,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SafetyA4Colors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r)),
+              ),
+              child: Text(isEdit ? 'Save changes' : 'Save zone'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Screen 6 & 8: + Route · path + time
+  Widget _buildRouteSheet() {
+    final isEdit = _editingLocalId != null;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              _badgeLetter('R', const Color(0xFFFFEDD5), const Color(0xFFEA580C)),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  isEdit ? (_routeFromCtrl.text.isNotEmpty ? '${_routeFromCtrl.text} → ${_routeToCtrl.text}' : 'Edit route') : 'New route',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (isEdit)
+                TextButton(
+                  onPressed: _deleteEditingItem,
+                  child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: () => setState(() {
+                  _editingLocalId = null;
+                  _sheetMode = _items.isEmpty
+                      ? _ComboSheetMode.empty
+                      : _ComboSheetMode.list;
+                }),
+              ),
+            ],
+          ),
+          TextField(
+            controller: _routeFromCtrl,
+            onTap: () => setState(() => _routePickingStart = true),
+            onSubmitted: (q) => _searchRoutePlace(q, isStart: true),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.circle, size: 12, color: Colors.green),
+              hintText: 'From (search or tap map)',
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.r)),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          TextField(
+            controller: _routeToCtrl,
+            onTap: () => setState(() => _routePickingStart = false),
+            onSubmitted: (q) => _searchRoutePlace(q, isStart: false),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.circle, size: 12, color: Colors.red),
+              hintText: 'To (search or tap map)',
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.r)),
+            ),
+          ),
+          Row(
+            children: [
+              Text('Corridor width', style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
+              Expanded(
+                child: Slider(
+                  min: 50,
+                  max: 1000,
+                  divisions: 19,
+                  value: _draftCorridorWidth.toDouble().clamp(50, 1000),
+                  onChanged: (v) => setState(() => _draftCorridorWidth = v.round()),
+                ),
+              ),
+              Text('$_draftCorridorWidth m',
+                  style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          _buildScheduleControls(),
+          SizedBox(height: 10.h),
+          SizedBox(
+            width: double.infinity,
+            height: 44.h,
+            child: ElevatedButton(
+              onPressed: _saveRouteFromSheet,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SafetyA4Colors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r)),
+              ),
+              child: Text(isEdit ? 'Save changes' : 'Save route'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScheduleControls() {
+    const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Text('Active time', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700)),
+            SizedBox(width: 8.w),
+            Text('Off = 24/7',
+                style: TextStyle(fontSize: 11.sp, color: SafetyA4Colors.textSecondary)),
+            const Spacer(),
+            Switch.adaptive(
+              value: _formScheduleEnabled,
+              activeTrackColor: SafetyA4Colors.primary,
+              onChanged: (v) => setState(() => _formScheduleEnabled = v),
+            ),
+          ],
+        ),
+        if (_formScheduleEnabled) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(7, (d) {
+              final active = _formActiveDays.contains(d);
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    if (active && _formActiveDays.length > 1) {
+                      _formActiveDays.remove(d);
+                    } else if (!active) {
+                      _formActiveDays.add(d);
+                    }
+                  });
+                },
+                child: Container(
+                  width: 32.w,
+                  height: 32.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: active ? SafetyA4Colors.primary : SafetyA4Colors.background,
+                  ),
+                  child: Text(
+                    dayLabels[d],
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : SafetyA4Colors.textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => _pickTime(isStart: true),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: SafetyA4Colors.border),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Start', style: TextStyle(fontSize: 10.sp, color: SafetyA4Colors.textSecondary)),
+                        Text(_formStartTime, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: InkWell(
+                  onTap: () => _pickTime(isStart: false),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: SafetyA4Colors.border),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('End', style: TextStyle(fontSize: 10.sp, color: SafetyA4Colors.textSecondary)),
+                        Text(_formEndTime, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  // Screen 7: On this map list
+  Widget _buildOnThisMapSheet() {
+    final zCount = _items.where((e) => !e.isRoute).length;
+    final rCount = _items.where((e) => e.isRoute).length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Text('On this map', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+            const Spacer(),
+            Text(
+              '$zCount zones · $rCount routes',
+              style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary),
+            ),
+          ],
+        ),
+        SizedBox(height: 8.h),
+        Flexible(
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: _items.length,
+            separatorBuilder: (_, __) => SizedBox(height: 6.h),
+            itemBuilder: (_, i) {
+              final item = _items[i];
+              final sched = item.scheduleEnabled
+                  ? '${_formatDays(item.activeDays)} · ${item.startTime} – ${item.endTime}'
+                  : '24/7 Active';
+              return InkWell(
+                onTap: () => _openEditSheet(item),
+                borderRadius: BorderRadius.circular(12.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.background,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Row(
+                    children: [
+                      _badgeLetter(
+                        item.isRoute ? 'R' : 'Z',
+                        item.isRoute ? const Color(0xFFFFEDD5) : SafetyA4Colors.primarySoft,
+                        item.isRoute ? const Color(0xFFEA580C) : SafetyA4Colors.primary,
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              sched,
+                              style: TextStyle(fontSize: 11.sp, color: SafetyA4Colors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        SizedBox(height: 10.h),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _isSingleEditMode ? () => Get.back() : () => setState(() => _step = 1),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: Text(_isSingleEditMode ? 'Cancel' : 'Back'),
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: _items.isEmpty ? null : () => setState(() => _step = 3),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SafetyA4Colors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r)),
+                ),
+                child: const Text('Next · Review'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // Screen 9: Step 3 · Review
+  Widget _buildReviewStep() {
+    final zones = _items.where((e) => !e.isRoute).toList();
+    final routes = _items.where((e) => e.isRoute).toList();
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 16.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(14.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: SafetyA4Colors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      _reviewRow('For', _selectedTargetSummary),
+                      _reviewRow('Zones',
+                          zones.isEmpty ? 'None' : zones.map((z) => z.name).join(', ')),
+                      _reviewRow('Routes',
+                          routes.isEmpty ? 'None' : routes.map((r) => r.name).join(', ')),
+                      _reviewRow('Alert', 'Every $_alertIntervalMinutes min on exit'),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                ..._items.map((item) {
+                  final sched = item.scheduleEnabled
+                      ? '${_formatDays(item.activeDays)} · ${item.startTime} – ${item.endTime}'
+                      : '24/7 Active';
+                  return Container(
+                    margin: EdgeInsets.only(bottom: 8.h),
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(color: SafetyA4Colors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        _badgeLetter(
+                          item.isRoute ? 'R' : 'Z',
+                          item.isRoute
+                              ? const Color(0xFFFFEDD5)
+                              : SafetyA4Colors.primarySoft,
+                          item.isRoute
+                              ? const Color(0xFFEA580C)
+                              : SafetyA4Colors.primary,
+                        ),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.name,
+                                  style: TextStyle(
+                                      fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                              Text(sched,
+                                  style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      color: SafetyA4Colors.textSecondary)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
+          color: Colors.white,
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _step = 2),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size.fromHeight(46.h),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r)),
+                  ),
+                  child: const Text('Back'),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                flex: 2,
+                child: ElevatedButton(
+                  onPressed: _isActivating ? null : _activateCombo,
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: Size.fromHeight(46.h),
+                    backgroundColor: SafetyA4Colors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r)),
+                  ),
+                  child: Text(_isActivating
+                      ? 'Activating...'
+                      : (_isSingleEditMode ? 'Save changes' : 'Activate combo')),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _typeChip({
-    required String label,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 12.h),
-        decoration: BoxDecoration(
-          color: selected ? SafetyA4Colors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: selected ? SafetyA4Colors.primary : SafetyA4Colors.border,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18, color: selected ? Colors.white : SafetyA4Colors.textPrimary),
-            SizedBox(width: 6.w),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : SafetyA4Colors.textPrimary,
+  // Screen 10: Combo active
+  Widget _buildComboActiveScreen() {
+    final zCount = _items.where((e) => !e.isRoute).length;
+    final rCount = _items.where((e) => e.isRoute).length;
+    return Scaffold(
+      backgroundColor: SafetyA4Colors.background,
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppBackButton(onTap: () => Get.back(result: true)),
               ),
-            ),
-          ],
+              const Spacer(),
+              Container(
+                width: 68.w,
+                height: 68.w,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE3F4EB),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check_rounded,
+                    color: SafetyA4Colors.success, size: 34),
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                'Combo is live',
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                '$zCount zones and $rCount routes are now watching $_selectedTargetSummary, each at its own time.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  color: SafetyA4Colors.textSecondary,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Wrap(
+                spacing: 6.w,
+                runSpacing: 6.h,
+                alignment: WrapAlignment.center,
+                children: _items
+                    .map((item) => Chip(
+                          label: Text(item.name, style: TextStyle(fontSize: 11.sp)),
+                          backgroundColor: Colors.white,
+                        ))
+                    .toList(),
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                height: 48.h,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.off(() => SafeComboLiveScreen(
+                          targetTitle: _selectedTargetSummary,
+                        ));
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SafetyA4Colors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r)),
+                  ),
+                  child: const Text('View live map'),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              TextButton(
+                onPressed: () => Get.back(result: true),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildMapBuilderStep() {
-    return Obx(() {
-      final comboZones = _dashCtrl.activeZones.where((z) => z.isCombo).toList();
-      final comboRoutes = _dashCtrl.activeRoutes.where((r) => r.isCombo).toList();
-      final overlaps = _findOverlaps(comboZones, comboRoutes);
-
-      final circles = <Circle>{};
-      final polylines = <Polyline>{};
-      final markers = <Marker>{};
-
-      for (final z in comboZones) {
-        if (z.centerLat != null && z.centerLng != null) {
-          circles.add(Circle(
-            circleId: CircleId('saved_z_${z.id}'),
-            center: LatLng(z.centerLat!, z.centerLng!),
-            radius: (z.radiusMeters ?? 250).toDouble(),
-            fillColor: SafetyA4Colors.primary.withValues(alpha: 0.12),
-            strokeColor: SafetyA4Colors.primary,
-            strokeWidth: 2,
-          ));
-        }
-      }
-      for (final r in comboRoutes) {
-        final pts = _decodeRoutePolyline(r);
-        if (pts.length >= 2) {
-          polylines.add(Polyline(
-            polylineId: PolylineId('saved_r_${r.id}'),
-            points: pts,
-            color: SafetyA4Colors.routeBlue,
-            width: 4,
-          ));
-        }
-      }
-
-      if (!_builderIsRoute) {
-        final draftCenter = _zoneCtrl.selectedLocation.value;
-        circles.add(Circle(
-          circleId: const CircleId('draft_zone'),
-          center: draftCenter,
-          radius: _zoneCtrl.radiusFor(isGroup: _isGroup),
-          fillColor: Colors.green.withValues(alpha: 0.16),
-          strokeColor: Colors.green,
-          strokeWidth: 2,
-        ));
-        markers.add(Marker(
-          markerId: const MarkerId('draft_zone_pin'),
-          position: draftCenter,
-        ));
-      } else {
-        final draftPts = _routeCtrl.polylineFor(_routeCtrl.selectedRouteId.value);
-        if (draftPts.length >= 2) {
-          polylines.add(Polyline(
-            polylineId: const PolylineId('draft_route'),
-            points: draftPts,
-            color: Colors.green,
-            width: 5,
-          ));
-          markers.add(Marker(
-            markerId: const MarkerId('draft_route_start'),
-            position: draftPts.first,
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueGreen),
-          ));
-          markers.add(Marker(
-            markerId: const MarkerId('draft_route_end'),
-            position: draftPts.last,
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueRed),
-          ));
-        }
-      }
-
-      final startStr = _builderIsRoute
-          ? _routeCtrl.startTime.value
-          : _zoneCtrl.startTime.value;
-      final endStr = _builderIsRoute
-          ? _routeCtrl.endTime.value
-          : _zoneCtrl.endTime.value;
-      final isSaving = _builderIsRoute
-          ? _routeCtrl.isSaving.value
-          : _zoneCtrl.isSaving.value;
-
-      return SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(14.w, 4.h, 14.w, 24.h),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Switcher: Zone | Route right on Map Screen
-            Row(
-              children: [
-                Expanded(
-                  child: _typeChip(
-                    label: 'Safe Zone',
-                    icon: Icons.shield_outlined,
-                    selected: !_builderIsRoute,
-                    onTap: () {
-                      _applyChainedSchedule(forRoute: false);
-                      setState(() => _builderIsRoute = false);
-                    },
-                  ),
-                ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: _typeChip(
-                    label: 'Safe Route',
-                    icon: Icons.alt_route_rounded,
-                    selected: _builderIsRoute,
-                    onTap: () {
-                      _applyChainedSchedule(forRoute: true);
-                      setState(() => _builderIsRoute = true);
-                    },
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            SizedBox(
-              height: 230.h,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18.r),
-                child: GoogleMap(
-                  initialCameraPosition: CameraPosition(
-                    target: _zoneCtrl.selectedLocation.value,
-                    zoom: 13.5,
-                  ),
-                  onMapCreated: (c) => _comboMapCtrl = c,
-                  circles: circles,
-                  polylines: polylines,
-                  markers: markers,
-                  onTap: _handleMapTap,
-                  myLocationButtonEnabled: false,
-                  zoomControlsEnabled: false,
-                ),
+  Widget _reviewRow(String label, String value) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 4.h),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 72.w,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: SafetyA4Colors.textSecondary,
               ),
             ),
-            if (_builderIsRoute) ...[
-              SizedBox(height: 8.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: _typeChip(
-                      label: 'Tap map: Start',
-                      icon: Icons.trip_origin_rounded,
-                      selected: _routePickingStart,
-                      onTap: () => setState(() => _routePickingStart = true),
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: _typeChip(
-                      label: 'Tap map: Destination',
-                      icon: Icons.flag_rounded,
-                      selected: !_routePickingStart,
-                      onTap: () => setState(() => _routePickingStart = false),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            SizedBox(height: 12.h),
-            if (!_builderIsRoute) ...[
-              TextField(
-                controller: _zoneNameCtrl,
-                decoration: InputDecoration(
-                  hintText: 'Zone Name (e.g. Office, Home)',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Row(
-                children: [
-                  Text('Location: ', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600)),
-                  Expanded(
-                    child: Text(
-                      _zoneCtrl.locationName.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.sp, color: SafetyA4Colors.textSecondary),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => _zoneCtrl.useCurrentLocation(isGroup: _isGroup),
-                    child: const Text('Use Current'),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  Text(
-                    'Radius: ${_zoneCtrl.formatRadius(_zoneCtrl.radiusFor(isGroup: _isGroup))}',
-                    style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
-                  ),
-                  Expanded(
-                    child: Slider(
-                      min: 0,
-                      max: (_zoneCtrl.radiusOptions.length - 1).toDouble(),
-                      divisions: _zoneCtrl.radiusOptions.length - 1,
-                      value: (_isGroup
-                              ? _zoneCtrl.groupRadiusIndex.value
-                              : _zoneCtrl.individualRadiusIndex.value)
-                          .toDouble(),
-                      onChanged: (v) => _zoneCtrl.onSliderChanged(v, isGroup: _isGroup),
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              TextField(
-                controller: _routeStartCtrl,
-                onSubmitted: (q) =>
-                    _searchAndPickRoutePlace(q, isStart: true),
-                decoration: InputDecoration(
-                  hintText: 'Start Location (e.g. Home)',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
-                ),
-              ),
-              SizedBox(height: 8.h),
-              TextField(
-                controller: _routeDestCtrl,
-                onSubmitted: (q) =>
-                    _searchAndPickRoutePlace(q, isStart: false),
-                decoration: InputDecoration(
-                  hintText: 'Destination (e.g. Office)',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
-                ),
-              ),
-            ],
-            SizedBox(height: 8.h),
-            // Schedule time pickers
-            Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: SafetyA4Colors.border),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => _pickTime(isStart: true),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Start Time', style: TextStyle(fontSize: 10.5.sp, color: SafetyA4Colors.textSecondary)),
-                          Text(startStr, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Icon(Icons.arrow_forward_rounded, size: 18),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => _pickTime(isStart: false),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('End Time', style: TextStyle(fontSize: 10.5.sp, color: SafetyA4Colors.textSecondary)),
-                          Text(endStr, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+          ),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: SafetyA4Colors.textPrimary,
               ),
             ),
-            SizedBox(height: 12.h),
-            SizedBox(
-              width: double.infinity,
-              height: 46.h,
-              child: ElevatedButton(
-                onPressed: isSaving ? null : _saveCurrentItem,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _builderIsRoute
-                      ? SafetyA4Colors.routeBlue
-                      : SafetyA4Colors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                ),
-                child: Text(
-                  isSaving
-                      ? 'Saving...'
-                      : (_builderIsRoute
-                          ? 'Save Combo Route'
-                          : 'Save Combo Zone'),
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-            if (overlaps.isNotEmpty) ...[
-              SizedBox(height: 10.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(10.w),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Text(
-                  'Overlap warning: ${overlaps.first}',
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    color: const Color(0xFF92400E),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-            if (comboZones.isNotEmpty || comboRoutes.isNotEmpty) ...[
-              SizedBox(height: 14.h),
-              Text(
-                'COMBO SCHEDULE (${comboZones.length} Zones · ${comboRoutes.length} Routes)',
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w700,
-                  color: SafetyA4Colors.textSecondary,
-                ),
-              ),
-              SizedBox(height: 8.h),
-              ...comboZones.map((z) => _comboItemTile(
-                    icon: Icons.shield_outlined,
-                    color: SafetyA4Colors.primary,
-                    title: z.name,
-                    subtitle: '${z.startTime ?? '--:--'} – ${z.endTime ?? '--:--'}',
-                    onTap: () => Get.to(() => SafeLiveTrackScreen(zone: z)),
-                    onEdit: () async {
-                      final updated = await Get.to(
-                          () => SafeComboView(editingZone: z));
-                      if (updated == true && mounted) {
-                        _dashCtrl.loadDashboardData();
-                      }
-                    },
-                  )),
-              ...comboRoutes.map((r) => _comboItemTile(
-                    icon: Icons.alt_route_rounded,
-                    color: SafetyA4Colors.routeBlue,
-                    title: r.name,
-                    subtitle: '${r.startTime ?? '--:--'} – ${r.endTime ?? '--:--'}',
-                    onTap: () => Get.to(() => SafeLiveTrackScreen(route: r)),
-                    onEdit: () async {
-                      final updated = await Get.to(
-                          () => SafeComboView(editingRoute: r));
-                      if (updated == true && mounted) {
-                        _dashCtrl.loadDashboardData();
-                      }
-                    },
-                  )),
-            ],
-          ],
-        ),
-      );
-    });
+          ),
+        ],
+      ),
+    );
   }
 
-  Widget _comboItemTile({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    required VoidCallback onEdit,
-  }) {
+  Widget _badgeLetter(String letter, Color bg, Color fg) {
     return Container(
-      margin: EdgeInsets.only(bottom: 8.h),
+      width: 30.w,
+      height: 30.w,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: SafetyA4Colors.border),
+        color: bg,
+        borderRadius: BorderRadius.circular(8.r),
       ),
-      child: ListTile(
-        onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.12),
-          child: Icon(icon, color: color, size: 18),
-        ),
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle, style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary)),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 19),
-              onPressed: onEdit,
-            ),
-            const Icon(Icons.chevron_right_rounded),
-          ],
-        ),
+      alignment: Alignment.center,
+      child: Text(
+        letter,
+        style: TextStyle(fontWeight: FontWeight.w800, color: fg, fontSize: 13.sp),
       ),
     );
   }

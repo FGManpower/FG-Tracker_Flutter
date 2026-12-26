@@ -7,6 +7,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_live_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
@@ -1757,6 +1758,25 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           assignedCount: assignedCount,
           pendingCount: pendingCount,
         ),
+        if (totalCount > 0)
+          Padding(
+            padding: EdgeInsets.fromLTRB(14.w, 6.h, 14.w, 2.h),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Get.to(() => const SafeComboLiveScreen()),
+                icon: const Icon(Icons.map_outlined, size: 17),
+                label: const Text('View All on Combo Live Map'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SafetyA4Colors.primary,
+                  side: const BorderSide(color: SafetyA4Colors.primary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child: RefreshIndicator(
             color: SafetyA4Colors.primary,
