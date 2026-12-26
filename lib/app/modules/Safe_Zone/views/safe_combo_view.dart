@@ -152,7 +152,9 @@ class _SafeComboViewState extends State<SafeComboView> {
         placeLabel: z.name,
         radiusMeters: z.radiusMeters ?? 500,
         scheduleEnabled: z.scheduleEnabled,
-        activeDays: z.activeDays.isEmpty ? [1, 2, 3, 4, 5, 6] : List<int>.from(z.activeDays),
+        activeDays: (z.activeDays == null || z.activeDays!.isEmpty)
+            ? [1, 2, 3, 4, 5, 6]
+            : List<int>.from(z.activeDays!),
         startTime: z.startTime ?? '09:00',
         endTime: z.endTime ?? '18:00',
       );
@@ -181,10 +183,12 @@ class _SafeComboViewState extends State<SafeComboView> {
         destName: r.destinationName ?? 'Destination',
         destLat: r.destinationLat,
         destLng: r.destinationLng,
-        corridorWidthMeters: r.deviationThresholdMeters ?? 100,
+        corridorWidthMeters: r.corridorRadiusMeters,
         routePoints: pts,
         scheduleEnabled: r.scheduleEnabled,
-        activeDays: r.activeDays.isEmpty ? [1, 2, 3, 4, 5, 6] : List<int>.from(r.activeDays),
+        activeDays: (r.activeDays == null || r.activeDays!.isEmpty)
+            ? [1, 2, 3, 4, 5, 6]
+            : List<int>.from(r.activeDays!),
         startTime: r.startTime ?? '08:15',
         endTime: r.endTime ?? '09:00',
       );
@@ -477,8 +481,8 @@ class _SafeComboViewState extends State<SafeComboView> {
       final dirs = await SafeModuleRepo.getDirections(
         originLat: _draftFromLatLng!.latitude,
         originLng: _draftFromLatLng!.longitude,
-        destLat: _draftToLatLng!.latitude,
-        destLng: _draftToLatLng!.longitude,
+        destinationLat: _draftToLatLng!.latitude,
+        destinationLng: _draftToLatLng!.longitude,
         mode: 'driving',
       );
       if (dirs.isNotEmpty) {
