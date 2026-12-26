@@ -15,6 +15,7 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.
 import 'package:fgtracker/app/Data/Services/Socket/status_socket_service.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
+import 'package:fgtracker/app/Data/Services/surrounding_audio_manager.dart';
 import 'package:fgtracker/app/Model/group_count_detail.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -32,24 +33,43 @@ class LogoutUser {
 
   static void recordLoginSuccess() {
     _lastLoginTime = DateTime.now();
+
     log('[LogoutUser] Login recorded at: $_lastLoginTime');
   }
 
+  // ─────────────────────────────────────────
+  // NORMAL LOGOUT
+  // ─────────────────────────────────────────
+
   Future<void> logout() async {
     await clearSessionAndSockets();
+
     Get.offAllNamed(Routes.Login);
   }
 
-  Future<void> handleForceLogout({String? message}) async {
+  // ─────────────────────────────────────────
+  // FORCE LOGOUT
+  // ─────────────────────────────────────────
+
+  Future<void> handleForceLogout({
+    String? message,
+  }) async {
     if (_isLoggingOut) return;
 
-    final token = Global.storageServices.getaccesstoken();
+    final token =
+    Global.storageServices.getaccesstoken();
+
     if (token == null || token.trim().isEmpty) {
-      log('[LogoutUser] Ignored handleForceLogout: No active session/token.');
+      log(
+        '[LogoutUser] Ignored handleForceLogout: '
+            'No active session/token.',
+      );
+
       return;
     }
 
     final currentRoute = Get.currentRoute;
+
     final authRoutes = [
       Routes.Login,
       Routes.OTPScreen,
@@ -57,15 +77,27 @@ class LogoutUser {
       Routes.Splash,
       Routes.Intro,
     ];
+
     if (authRoutes.contains(currentRoute)) {
-      log('[LogoutUser] Ignored handleForceLogout: User is in auth flow ($currentRoute).');
+      log(
+        '[LogoutUser] Ignored handleForceLogout: '
+            'User is in auth flow ($currentRoute).',
+      );
+
       return;
     }
 
     if (_lastLoginTime != null) {
-      final elapsed = DateTime.now().difference(_lastLoginTime!);
+      final elapsed =
+      DateTime.now().difference(_lastLoginTime!);
+
       if (elapsed < const Duration(seconds: 15)) {
-        log('[LogoutUser] Ignored handleForceLogout: New device login grace period active (${elapsed.inSeconds}s ago).');
+        log(
+          '[LogoutUser] Ignored handleForceLogout: '
+              'New device login grace period active '
+              '(${elapsed.inSeconds}s ago).',
+        );
+
         return;
       }
     }
@@ -74,20 +106,26 @@ class LogoutUser {
 
     try {
       log('[LogoutUser] Performing force logout...');
+
       await clearSessionAndSockets();
 
       final routeAfter = Get.currentRoute;
+
       if (!authRoutes.contains(routeAfter)) {
         Get.offAllNamed(Routes.Login);
       }
 
-      final alertText = (message != null && message.trim().isNotEmpty)
+      final alertText =
+      (message != null && message.trim().isNotEmpty)
           ? message.trim()
-          : "Session expired. You logged in on another device.";
+          : 'Session expired. You logged in on another device.';
 
-      Future.delayed(const Duration(milliseconds: 350), () {
-        CommonDialog.sessionExpiredDialog(alertText);
-      });
+      Future.delayed(
+        const Duration(milliseconds: 350),
+            () {
+          CommonDialog.sessionExpiredDialog(alertText);
+        },
+      );
     } catch (e) {
       log('[LogoutUser] Error during force logout: $e');
     } finally {
@@ -95,36 +133,113 @@ class LogoutUser {
     }
   }
 
+  // ─────────────────────────────────────────
+  // GLOBAL SESSION & SOCKET CLEANUP
+  // ─────────────────────────────────────────
+
   Future<void> clearSessionAndSockets() async {
+
+    // ───────────────────────────────────────
+    // SURROUNDING AUDIO CLEANUP
+    // Must run before clearing JWT and user data.
+    // ───────────────────────────────────────
+
     try {
-      log('[LogoutUser] Destroying all stored user preferences and local data...');
+      if (Get.isRegistered<SurroundingAudioManager>()) {
+        log(
+          '[LogoutUser] Shutting down Surrounding Audio...',
+        );
+
+        await SurroundingAudioManager.instance.shutdown();
+
+        log(
+          '[LogoutUser] Surrounding Audio shutdown completed',
+        );
+      }
+    } catch (e) {
+      log(
+        '[LogoutUser] Surrounding Audio shutdown failed: $e',
+      );
+    }
+
+
+    try {
       if (Get.isRegistered<SafeKidCameraManager>()) {
         await SafeKidCameraManager.instance.shutdown();
       }
+    } catch (e) {
+      log('[LogoutUser] Camera shutdown failed: $e');
+    }
+
+
+    try {
+      log(
+        '[LogoutUser] Destroying all stored '
+            'user preferences and local data...',
+      );
+
       await Global.storageServices.clearAllUserData();
-      final prefs = await SharedPreferences.getInstance();
+
+      final prefs =
+      await SharedPreferences.getInstance();
+
       await prefs.reload();
-      final introDone = prefs.getBool(PrefConst.introStatus) ?? true;
-      final isDark = prefs.getBool(PrefConst.isDarkMode);
-      final appLanguage = prefs.getString(PrefConst.appLanguage);
+
+      final introDone =
+          prefs.getBool(PrefConst.introStatus) ?? true;
+
+      final isDark =
+      prefs.getBool(PrefConst.isDarkMode);
+
+      final appLanguage =
+      prefs.getString(PrefConst.appLanguage);
+
       await prefs.clear();
-      await prefs.setBool(PrefConst.introStatus, introDone);
+
+      await prefs.setBool(
+        PrefConst.introStatus,
+        introDone,
+      );
+
       if (isDark != null) {
-        await prefs.setBool(PrefConst.isDarkMode, isDark);
+        await prefs.setBool(
+          PrefConst.isDarkMode,
+          isDark,
+        );
       }
+
       if (appLanguage != null) {
-        await prefs.setString(PrefConst.appLanguage, appLanguage);
+        await prefs.setString(
+          PrefConst.appLanguage,
+          appLanguage,
+        );
       }
+
       await prefs.reload();
+
       await Global.storageServices.reload();
+
     } catch (e) {
       log('[LogoutUser] Error clearing storage: $e');
     }
-    await ChatMessageCache.clearAll();
+
 
     try {
-      HttpUtil().api.sendRequest.options.headers.remove("authorization");
+      await ChatMessageCache.clearAll();
+    } catch (e) {
+      log('[LogoutUser] Chat cache cleanup failed: $e');
+    }
+
+
+    try {
+      HttpUtil()
+          .api
+          .sendRequest
+          .options
+          .headers
+          .remove('authorization');
     } catch (_) {}
+
 
     try {
       if (await FlutterForegroundTask.isRunningService) {
@@ -136,6 +251,7 @@ class LogoutUser {
       await GroupWalkieService.instance.dispose();
     } catch (_) {}
 
+
     try {
       SignallingService.instance.disconnect();
     } catch (_) {}
@@ -146,11 +262,13 @@ class LogoutUser {
       }
     } catch (_) {}
 
+
     try {
       if (Get.isRegistered<SocketService>()) {
         SocketService.instance.disconnect();
       }
     } catch (_) {}
+
 
     try {
       await Socket_GroupCallService.instance.dispose();
@@ -162,6 +280,7 @@ class LogoutUser {
       }
     } catch (_) {}
 
+
     try {
       if (Get.isRegistered<StatusSocketService>()) {
         Get.find<StatusSocketService>().disconnect();
@@ -170,21 +289,27 @@ class LogoutUser {
 
     try {
       await CallKitService.dismissAll();
+
       CallSessionState.reset();
     } catch (_) {}
 
+
     try {
       final plugin = FlutterLocalNotificationsPlugin();
+
       await plugin.cancelAll();
     } catch (_) {}
+
 
     try {
       await AwesomeNotifications().cancelAll();
     } catch (_) {}
 
+
     try {
       if (Get.isRegistered<GroupCountService>()) {
-        GroupCountService.instance.groupCount.value = const GroupCountDetail();
+        GroupCountService.instance.groupCount.value =
+        const GroupCountDetail();
       }
     } catch (_) {}
 
@@ -193,6 +318,7 @@ class LogoutUser {
         NotificationMarkerService.instance.clearAll();
       }
     } catch (_) {}
+
 
     try {
       Get.deleteAll(force: false);

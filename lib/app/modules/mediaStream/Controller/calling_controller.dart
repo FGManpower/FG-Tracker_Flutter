@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
-
+import 'package:fgtracker/app/Data/Services/surrounding_audio_manager.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
@@ -35,7 +35,7 @@ import '../Services/call_socket_handlers.dart';
 import '../Services/in_app_call_overlay_service.dart';
 import '../Services/turn_credentials.dart';
 import '../Views/call_ended_screen.dart';
-
+import 'package:fgtracker/app/Data/Services/surrounding_audio_resource_coordinator.dart';
 class CallingController extends GetxController with WidgetsBindingObserver {
   static CallingController get instance => Get.find<CallingController>();
   final RxBool isMinimized = false.obs;
@@ -56,6 +56,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   final RxBool isScreenShareWaiting = false.obs;
   final RxBool isRemoteScreenSharing = false.obs;
   MediaStream? _remoteScreenStream;
+  bool _mediaCleanupFailed = false;
+  bool _callMediaSetupInProgress = false;
+  bool _ownsScreenShareForeground = false;
+  Future<void> _foregroundOpLock = Future<void>.value();
+  Future<void>? _disposeFuture;
   final RTCVideoRenderer screenRenderer = RTCVideoRenderer();
 
   /// Always the CURRENT signaling socket. It is re-created on login, so a
@@ -220,6 +225,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   dynamic offer;
   bool fromCallKit = false;
   bool _isCleaningUp = false;
+  final _resourceCoordinator =
+      SurroundingAudioResourceCoordinator.instance;
+
+  final String _callResourceId =
+      'calling_${DateTime.now().microsecondsSinceEpoch}';
+
+  bool _callResourceReserved = false;
   bool _hasExitedScreen = false;
   bool _remoteEndSent = false;
   bool _callKitConnectedSent = false;
@@ -882,7 +894,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     CallForegroundService.onHangUp = () {
       if (isCallLive) unawaited(endCall(type: 'notification'));
     };
-    unawaited(_platform.startCallService(video: is_video));
+    // unawaited(_platform.startCallService(video: is_video));
 
     // Tracking keep-alive, without any dialog over the call (BUG-CALL-18).
     unawaited(_platform.keepTrackingAlive());
@@ -1123,6 +1135,49 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     });
   }
 
+  bool _reserveCallResource() {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+
+    _callResourceReserved =
+        _resourceCoordinator.reserveCall(_callResourceId);
+
+    return _callResourceReserved;
+  }
+
+  void _releaseCallResource() {
+    if (_callMediaSetupInProgress || _mediaCleanupFailed) {
+      return;
+    }
+    _resourceCoordinator.releaseCallReservation(
+      _callResourceId,
+    );
+
+    _callResourceReserved = false;
+  }
+
+
+  Future<T> _runForegroundOp<T>(Future<T> Function() operation) {
+    final Future<T> queued = _foregroundOpLock.then((_) => operation());
+    _foregroundOpLock = queued.then((_) {}, onError: (_) {});
+    return queued;
+  }
+
+  void _releaseCallResourceIfSafe() {
+    if (_callMediaSetupInProgress ||
+        _mediaCleanupFailed ||
+        localStream != null ||
+        _screenStream != null ||
+        CallForegroundService.isOwnedByCall ||
+        _ownsScreenShareForeground) {
+      return;
+    }
+
+    _releaseCallResource();
+  }
+
+
   Future<void> _initializeCall() async {
     // Permissions on the call screen, for every way a call is opened
     // (outgoing, in-app accept, CallKit accept). Phase 2, P-05 / P-06.
@@ -1140,21 +1195,77 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         stopSound();
         return;
       }
-      await Future.wait([
-        localRenderer.initialize(),
-        remoteRenderer.initialize(),
-      ]);
-      if (_callFinished || _isCleaningUp || isClosed) {
-        stopSound();
-        return;
+
+      _callMediaSetupInProgress = true;
+
+      try {
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          if (!_reserveCallResource()) {
+            throw StateError('Call resource is busy');
+          }
+
+          final ready = await _prepareSurroundingAudioForCall();
+
+          if (!ready) {
+            throw StateError('Unable to release surrounding audio');
+          }
+
+          if (_callFinished || _isCleaningUp || isClosed) {
+            return;
+          }
+
+          if (_resourceCoordinator.isOccupiedByOther(
+            ForegroundResourceOwner.calling,
+          )) {
+            throw StateError('Another media resource is active');
+          }
+        }
+
+        if (_callFinished || _isCleaningUp || isClosed) {
+          return;
+        }
+
+        await _runForegroundOp(() {
+          if (_callFinished || _isCleaningUp || isClosed) {
+            return Future<void>.value();
+          }
+          return _platform.startCallService(video: is_video);
+        });
+
+        if (_callFinished || _isCleaningUp || isClosed) {
+          return;
+        }
+        await Future.wait([
+          localRenderer.initialize(),
+          remoteRenderer.initialize(),
+        ]);
+        if (_callFinished || _isCleaningUp || isClosed) {
+          stopSound();
+          return;
+        }
+
+        localRenderer.onFirstFrameRendered = _onRendererFrameEvent;
+        remoteRenderer.onFirstFrameRendered = _onRendererFrameEvent;
+        localRenderer.onResize = _onRendererFrameEvent;
+        remoteRenderer.onResize = _onRendererFrameEvent;
+
+        await _setupPeer();
+      } finally {
+        try {
+          if (_callFinished || _isCleaningUp || isClosed) {
+            await _disposePeerResources();
+          }
+        } catch (e) {
+          _mediaCleanupFailed = true;
+          log("[Call] Deferred media cleanup error: $e");
+        } finally {
+          _callMediaSetupInProgress = false;
+
+          if (_callFinished || _isCleaningUp || isClosed) {
+            _releaseCallResourceIfSafe();
+          }
+        }
       }
-
-      localRenderer.onFirstFrameRendered = _onRendererFrameEvent;
-      remoteRenderer.onFirstFrameRendered = _onRendererFrameEvent;
-      localRenderer.onResize = _onRendererFrameEvent;
-      remoteRenderer.onResize = _onRendererFrameEvent;
-
-      await _setupPeer();
     } on CallSignalingUnavailable catch (e) {
       log("[Call] Initialization error: $e");
       await _cleanupCall(notifyRemote: _callAnnounced, navigateBack: true);
@@ -1169,7 +1280,6 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       );
     }
   }
-
   bool get _isIncoming => fromCallKit || args["callType"] == "Incoming";
 
   /// True unless [data] clearly names a different call. Events without ids,
@@ -1645,8 +1755,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
       await _disposePeerResources();
       await audioRouteController.stopCall();
-      await _platform.stopCallService();
-
+      await _runForegroundOp(() => _platform.stopCallService());
+      _releaseCallResourceIfSafe();
       if (sid.isNotEmpty) {
         _platform.clearCallKitAudioHandover(
           sid,
@@ -2820,7 +2930,23 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  Future<void> _disposePeerResources() async {
+  Future<void> _disposePeerResources() {
+    final Future<void>? pending = _disposeFuture;
+    if (pending != null) return pending;
+
+    late final Future<void> operation;
+    operation = _disposePeerResourcesInternal().whenComplete(() {
+      if (identical(_disposeFuture, operation)) {
+        _disposeFuture = null;
+      }
+    });
+
+    _disposeFuture = operation;
+    return operation;
+  }
+
+
+  Future<void> _disposePeerResourcesInternal() async {
     try {
       _peerDisconnectTimer?.cancel();
       _peerDisconnectTimer = null;
@@ -2835,6 +2961,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _remoteCamStateKnown = false;
       _remoteVideoTransceiver = null;
       _videoSlotReady = false;
+      final MediaStream? fallbackStreamToStop = _fallbackRemoteStream;
       _fallbackRemoteStream = null;
       _remoteDescriptionSet = false;
       _audioRouteRestored = false;
@@ -2855,12 +2982,20 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         pc.onIceCandidate = null;
       }
 
-      localStream?.getTracks().forEach((track) {
-        track.stop();
-      });
+      for (final track in localStream?.getTracks() ??
+          <MediaStreamTrack>[]) {
+        track.enabled = false;
+        await track.stop();
+      }
 
       await localStream?.dispose();
       localStream = null;
+
+      try {
+        await fallbackStreamToStop?.dispose();
+      } catch (_) {
+        _mediaCleanupFailed = true;
+      }
 
       // Throws on a renderer that was never initialized (call failed early);
       // that used to skip the rest of this cleanup.
@@ -2875,14 +3010,22 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       final MediaStream? screenStreamToStop = _screenStream;
       _screenStream = null;
       try {
-        screenStreamToStop?.getTracks().forEach((t) => t.stop());
+        for (final track in screenStreamToStop?.getTracks() ??
+            <MediaStreamTrack>[]) {
+          track.enabled = false;
+          await track.stop();
+        }
         await screenStreamToStop?.dispose();
-      } catch (_) {}
+      } catch (_) {
+        _mediaCleanupFailed = true;
+      }
       final RTCPeerConnection? screenPcToClose = _screenPc;
       _screenPc = null;
       try {
         await screenPcToClose?.close();
-      } catch (_) {}
+      } catch (_) {
+        _mediaCleanupFailed = true;
+      }
       _screenShareAnnounced = false;
       _screenRemoteDescSet = false;
       _screenPendingLocalIce.clear();
@@ -2890,13 +3033,22 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       isScreenSharing.value = false;
       isScreenShareLive.value = false;
 
+      if (_ownsScreenShareForeground) {
+        try {
+          await _runForegroundOp(_stopScreenShareForeground);
+        } catch (_) {
+          _mediaCleanupFailed = true;
+        }
+      }
+
       _handlers.off("IceCandidate");
       _handlers.off("callAnswered");
     } catch (e, stackTrace) {
-      log("[Call] Peer dispose error: $e", stackTrace: stackTrace);
+      _mediaCleanupFailed = true;
+      log("[Call] Peer dispose error: $e",
+          stackTrace: stackTrace);
     }
   }
-
   void safeAddCandidate(dynamic data) {
     try {
       final ice = data["iceCandidate"];
@@ -3121,7 +3273,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     // unawaited(startCallForegroundService());
 
-    localStream = await navigator.mediaDevices.getUserMedia({
+    final MediaStream stream =
+    await navigator.mediaDevices.getUserMedia({
       'audio': {
         'echoCancellation': true,
         'noiseSuppression': true,
@@ -3131,6 +3284,27 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           ? _videoCaptureConstraints()
           : false,
     });
+
+    if (isClosed ||
+        _callFinished ||
+        _isCleaningUp ||
+        !identical(peer, pc)) {
+      try {
+        for (final track in stream.getTracks()) {
+          track.enabled = false;
+          await track.stop();
+        }
+        await stream.dispose();
+      } catch (e) {
+        _mediaCleanupFailed = true;
+        log("[Call] Late media cleanup error: $e");
+      }
+
+      stopSound();
+      return;
+    }
+
+    localStream = stream;
     if (isClosed || _callFinished || _isCleaningUp) {
       stopSound();
       return;
@@ -3374,6 +3548,19 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       type: "endCall:${type ?? 'button'}",
     );
   }
+
+  Future<bool> _prepareSurroundingAudioForCall() async {
+    if (!Get.isRegistered<SurroundingAudioManager>()) {
+      return true;
+    }
+
+    final manager = Get.find<SurroundingAudioManager>();
+
+    return await manager.stopForIncomingCall();
+  }
+
+
+
 
   void _handlePeerDisconnected() {
     if (_isCleaningUp || isClosed) return;
@@ -4053,7 +4240,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         log("[SHARE] screen PC close error: $e");
       }
 
-      await _stopScreenShareForeground();
+      await _runForegroundOp(_stopScreenShareForeground);
       log("[SHARE] teardown done");
     } catch (e) {
       log("[SHARE] teardown error: $e");
@@ -4079,17 +4266,18 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       return false;
     }
 
-    final bool serviceUp = await _startScreenShareForeground();
+    final bool serviceUp = await _runForegroundOp(_startScreenShareForeground);
     if (!serviceUp) {
       log("[SHARE] android projection service failed - share aborted");
       Utils().fluttertoast(appL10n.call_screenShareStartFailed);
-      _stopScreenShareForeground();
+      await _runForegroundOp(_stopScreenShareForeground);
     }
     return serviceUp;
   }
 
   Future<bool> _startScreenShareForeground() async {
     if (defaultTargetPlatform != TargetPlatform.android) return true;
+    if (!isCallLive || _isCleaningUp) return false;
 
     try {
       if (!FlutterForegroundTask.isInitialized) {
@@ -4108,7 +4296,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         );
         log("[SHARE] foreground task initialized");
       }
-
+      if (!CallForegroundService.isOwnedByCall) {
+        log("[SHARE] Call does not own foreground service");
+        return false;
+      }
       // Screen share replaces the call's service with its own (it adds
       // mediaProjection); the call takes it back when sharing stops.
       CallForegroundService.yieldToScreenShare();
@@ -4131,16 +4322,20 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
         log("[SHARE] foreground service attempt=$attempt result=$result");
 
-        if (await _awaitForegroundRunning()) {
+        if (result is ServiceRequestSuccess &&
+            await _awaitForegroundRunning()) {
+          _ownsScreenShareForeground = true;
           log("[SHARE] foreground service running with mediaProjection");
           return true;
         }
       }
 
       log("[SHARE] foreground service never reported running");
+      await _platform.startCallService(video: isVideoCall.value);
       return false;
     } catch (e) {
       log("[SHARE] foreground service start error: $e");
+      await _platform.startCallService(video: isVideoCall.value).catchError((_) {});
       return false;
     }
   }
@@ -4154,9 +4349,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   }
 
   Future<void> _stopScreenShareForeground() async {
+    if (!_ownsScreenShareForeground) return;
     try {
       if (await FlutterForegroundTask.isRunningService) {
-        await FlutterForegroundTask.stopService();
+        final result = await FlutterForegroundTask.stopService();
+
+        if (result is! ServiceRequestSuccess) {
+          return;
+        }
+
+        _ownsScreenShareForeground = false;
         log("[SHARE] screen share foreground service stopped");
       }
     } catch (e) {
@@ -4164,7 +4366,12 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
     // The call continues: give it its own ongoing-call service back.
     if (isCallLive && !_isCleaningUp) {
-      unawaited(_platform.startCallService(video: isVideoCall.value));
+      unawaited(_runForegroundOp(() {
+        if (!isCallLive || _isCleaningUp) {
+          return Future<void>.value();
+        }
+        return _platform.startCallService(video: isVideoCall.value);
+      }));
     }
   }
 
@@ -4211,9 +4418,17 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       stopSound();
       _emitEndCallRealtime();
       InAppCallOverlayService.instance.hideOverlay();
-      unawaited(_disposePeerResources());
-      unawaited(_platform.stopCallService());
-      unawaited(audioRouteController.stopCall());
+      unawaited(() async {
+        try {
+          await _disposePeerResources();
+          await audioRouteController.stopCall();
+          await _runForegroundOp(() => _platform.stopCallService());
+
+          _releaseCallResourceIfSafe();
+        } catch (e) {
+          log("[Call] onClose cleanup error: $e");
+        }
+      }());
       final String sid = _sessionId;
       if (sid.isNotEmpty) {
         unawaited(_platform.dismissCallKit(sid).catchError((_) {}));
