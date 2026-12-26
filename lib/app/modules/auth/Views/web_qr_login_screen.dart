@@ -36,7 +36,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
     final socket = io.io(
       '${ConstRes.socketUrl}/webPairing',
       io.OptionBuilder()
-          .setTransports(['websocket'])
+          .setTransports(['websocket', 'polling'])
           .disableAutoConnect()
           .build(),
     );
@@ -97,7 +97,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
       if (!mounted) return;
       setState(() {
         _hasError = true;
-        _statusText = 'Unable to reach server. Click Retry.';
+        _statusText = 'Unable to reach server (${ConstRes.socketUrl}): $err';
       });
     });
 
