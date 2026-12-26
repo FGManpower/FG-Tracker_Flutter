@@ -21,6 +21,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
   String _statusText = 'Connecting to FG-Tracker...';
   int _secondsLeft = 60;
   Timer? _countdownTimer;
+  Timer? _connectErrorTimer;
   bool _hasError = false;
 
   @override
@@ -42,6 +43,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
     );
 
     socket.onConnect((_) {
+      _connectErrorTimer?.cancel();
       if (!mounted) return;
       setState(() {
         _hasError = false;
@@ -93,11 +95,23 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
       }
     });
 
-    socket.onConnectError((err) {
+    socket.on('web:qr_error', (data) {
       if (!mounted) return;
+      final msg = data is Map ? (data['message'] ?? 'QR error').toString() : 'QR error';
       setState(() {
         _hasError = true;
-        _statusText = 'Unable to reach server (${ConstRes.socketUrl}): $err';
+        _statusText = msg;
+      });
+    });
+
+    socket.onConnectError((err) {
+      _connectErrorTimer?.cancel();
+      _connectErrorTimer = Timer(const Duration(seconds: 3), () {
+        if (!mounted || _qrPayload != null) return;
+        setState(() {
+          _hasError = true;
+          _statusText = 'Unable to reach server (${ConstRes.socketUrl}): $err';
+        });
       });
     });
 
@@ -131,6 +145,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _connectErrorTimer?.cancel();
     _socket?.dispose();
     super.dispose();
   }
