@@ -3,10 +3,9 @@ import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/controller/safety_dashboard_controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
+import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -31,12 +30,16 @@ class SafeComboLiveScreen extends StatefulWidget {
 
 class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
   GoogleMapController? _mapCtrl;
+  StreamSubscription<Map<String, dynamic>>? _liveSub;
+
   String _filter = 'all'; // 'all' | 'zones' | 'routes'
   bool _loading = true;
-  bool _toggling = false;
+  bool _sendingAction = false;
+  int? _focusedUserId;
 
   List<SafeZoneModel> _zones = [];
   List<SafeRouteModel> _routes = [];
+  final List<SafeLiveMemberModel> _members = [];
 
   SafeZoneModel? _selectedZone;
   SafeRouteModel? _selectedRoute;
@@ -45,12 +48,62 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
   void initState() {
     super.initState();
     _loadComboItems();
+    _listenSockets();
   }
 
   @override
   void dispose() {
+    _liveSub?.cancel();
     _mapCtrl?.dispose();
     super.dispose();
+  }
+
+  void _listenSockets() {
+    _liveSub = SocketService.instance.safeLiveUpdateStream.listen((data) {
+      final cat = data['category']?.toString();
+      final isZone = _selectedZone != null;
+      if (isZone && (cat != 'safe_zone' || (data['safeZoneId'] as num?)?.toInt() != _selectedZone!.id)) {
+        return;
+      }
+      if (!isZone && (_selectedRoute == null || cat != 'safe_route' || (data['safeRouteId'] as num?)?.toInt() != _selectedRoute!.id)) {
+        return;
+      }
+      final uid = (data['userId'] as num?)?.toInt();
+      final lat = double.tryParse(data['latitude']?.toString() ?? '');
+      final lng = double.tryParse(data['longitude']?.toString() ?? '');
+      if (uid == null || lat == null || lng == null || !mounted) return;
+
+      setState(() {
+        final idx = _members.indexWhere((m) => m.userId == uid);
+        final memberStatus = (data['memberStatus'] ?? 'unknown').toString();
+        final dist = (data['distanceMeters'] as num?)?.toDouble();
+        final checkedAt = data['lastCheckedAt'] != null
+            ? DateTime.tryParse(data['lastCheckedAt'].toString())
+            : DateTime.now();
+        if (idx >= 0) {
+          _members[idx]
+            ..latitude = lat
+            ..longitude = lng
+            ..status = memberStatus
+            ..consentStatus = 'accepted'
+            ..isOnline = true
+            ..distanceMeters = dist
+            ..lastSeen = checkedAt ?? DateTime.now();
+        } else {
+          _members.add(SafeLiveMemberModel(
+            userId: uid,
+            name: 'Member #$uid',
+            status: memberStatus,
+            consentStatus: 'accepted',
+            latitude: lat,
+            longitude: lng,
+            isOnline: true,
+            lastSeen: checkedAt ?? DateTime.now(),
+            distanceMeters: dist,
+          ));
+        }
+      });
+    });
   }
 
   Future<void> _loadComboItems() async {
@@ -66,19 +119,26 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
       final routes =
           (results[1] as List<SafeRouteModel>).where((r) => r.isCombo).toList();
 
-      SafeZoneModel? selZ;
-      SafeRouteModel? selR;
-      if (widget.initialZoneId != null) {
-        selZ = zones.firstWhereOrNull((z) => z.id == widget.initialZoneId);
-      }
-      if (selZ == null && widget.initialRouteId != null) {
-        selR = routes.firstWhereOrNull((r) => r.id == widget.initialRouteId);
-      }
+      SafeZoneModel? selZ = _selectedZone != null
+          ? zones.firstWhereOrNull((z) => z.id == _selectedZone!.id)
+          : null;
+      SafeRouteModel? selR = _selectedRoute != null
+          ? routes.firstWhereOrNull((r) => r.id == _selectedRoute!.id)
+          : null;
+
       if (selZ == null && selR == null) {
-        if (zones.isNotEmpty) {
-          selZ = zones.first;
-        } else if (routes.isNotEmpty) {
-          selR = routes.first;
+        if (widget.initialZoneId != null) {
+          selZ = zones.firstWhereOrNull((z) => z.id == widget.initialZoneId);
+        }
+        if (selZ == null && widget.initialRouteId != null) {
+          selR = routes.firstWhereOrNull((r) => r.id == widget.initialRouteId);
+        }
+        if (selZ == null && selR == null) {
+          if (zones.isNotEmpty) {
+            selZ = zones.first;
+          } else if (routes.isNotEmpty) {
+            selR = routes.first;
+          }
         }
       }
 
@@ -87,8 +147,44 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
         _routes = routes;
         _selectedZone = selZ;
         _selectedRoute = selR;
+      });
+      await _fetchSelectedMembers();
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _fetchSelectedMembers() async {
+    if (_selectedZone == null && _selectedRoute == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    try {
+      final detail = _selectedZone != null
+          ? await SafeModuleRepo.getSafeZoneById(_selectedZone!.id)
+          : await SafeModuleRepo.getSafeRouteById(_selectedRoute!.id);
+      if (!mounted) return;
+      final rawStates = (detail['memberStates'] as List?) ?? const [];
+      final parsed = rawStates
+          .whereType<Map>()
+          .map((e) => SafeLiveMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      setState(() {
+        _members
+          ..clear()
+          ..addAll(parsed);
         _loading = false;
       });
+      final firstLoc = _members.firstWhereOrNull(
+        (m) => m.consentStatus == 'accepted' && m.latitude != null && m.longitude != null,
+      );
+      if (firstLoc != null) {
+        _focusedUserId ??= firstLoc.userId;
+        _mapCtrl?.animateCamera(CameraUpdate.newLatLngZoom(
+          LatLng(firstLoc.latitude!, firstLoc.longitude!),
+          15.5,
+        ));
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -128,16 +224,10 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
       final pts = _decodePolyline(r.encodedPolyline!);
       if (pts.length >= 2) return pts;
     }
-    if (r.originLat != null &&
-        r.originLng != null &&
-        r.destinationLat != null &&
-        r.destinationLng != null) {
-      return [
-        LatLng(r.originLat!, r.originLng!),
-        LatLng(r.destinationLat!, r.destinationLng!),
-      ];
-    }
-    return const [];
+    return [
+      LatLng(r.originLat, r.originLng),
+      LatLng(r.destinationLat, r.destinationLng),
+    ];
   }
 
   String _formatDays(List<int> days) {
@@ -163,34 +253,66 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
     return sorted.map((d) => names[d] ?? '').where((s) => s.isNotEmpty).join(', ');
   }
 
-  Future<void> _toggleSelectedActive() async {
-    if (_toggling) return;
-    setState(() => _toggling = true);
+  Future<void> _sendManualAlert() async {
+    if (_sendingAction) return;
+    final isZone = _selectedZone != null;
+    final refId = isZone ? _selectedZone!.id : _selectedRoute?.id;
+    if (refId == null) return;
+    setState(() => _sendingAction = true);
     try {
-      if (_selectedZone != null) {
-        final z = _selectedZone!;
-        await SafeModuleRepo.updateSafeZone(z.id, {
-          'isActive': !z.isActive,
-          'isCombo': true,
-        });
-      } else if (_selectedRoute != null) {
-        final r = _selectedRoute!;
-        final nextStatus = r.status == 'active' ? 'paused' : 'active';
-        await SafeModuleRepo.updateSafeRoute(r.id, {
-          'status': nextStatus,
-          'isCombo': true,
-        });
-      }
-      if (Get.isRegistered<SafetyDashboardController>()) {
-        await Get.find<SafetyDashboardController>().loadDashboardData();
-      }
-      await _loadComboItems();
-    } catch (e) {
+      await SafeModuleRepo.sendManualAlert(isZone: isZone, id: refId);
       if (mounted) {
-        await SafeFeedbackDialog.showError('Update Failed', e);
+        await SafeFeedbackDialog.showSuccess(
+          'Alert Sent',
+          'A live location alert notification has been sent.',
+        );
       }
+    } catch (e) {
+      if (mounted) await SafeFeedbackDialog.showError('Alert Failed', e);
     } finally {
-      if (mounted) setState(() => _toggling = false);
+      if (mounted) setState(() => _sendingAction = false);
+    }
+  }
+
+  Future<void> _triggerSos() async {
+    if (_sendingAction) return;
+    final isZone = _selectedZone != null;
+    final refId = isZone ? _selectedZone!.id : _selectedRoute?.id;
+    if (refId == null) return;
+    setState(() => _sendingAction = true);
+    try {
+      await SafeModuleRepo.triggerSos(isZone: isZone, id: refId);
+      if (mounted) {
+        await SafeFeedbackDialog.showSuccess(
+          'SOS Sent',
+          'Emergency alert sent to the creator.',
+        );
+      }
+    } catch (e) {
+      if (mounted) await SafeFeedbackDialog.showError('SOS Failed', e);
+    } finally {
+      if (mounted) setState(() => _sendingAction = false);
+    }
+  }
+
+  Future<void> _markReached() async {
+    if (_sendingAction) return;
+    final isZone = _selectedZone != null;
+    final refId = isZone ? _selectedZone!.id : _selectedRoute?.id;
+    if (refId == null) return;
+    setState(() => _sendingAction = true);
+    try {
+      await SafeModuleRepo.markReachedSafely(isZone: isZone, id: refId);
+      if (mounted) {
+        await SafeFeedbackDialog.showSuccess(
+          'Marked Reached',
+          'Creator has been notified that you reached safely.',
+        );
+      }
+    } catch (e) {
+      if (mounted) await SafeFeedbackDialog.showError('Failed', e);
+    } finally {
+      if (mounted) setState(() => _sendingAction = false);
     }
   }
 
@@ -222,12 +344,15 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
           markers.add(Marker(
             markerId: MarkerId('combo_zm_${z.id}'),
             position: pos,
+            icon: BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueViolet),
             infoWindow: InfoWindow(title: z.name),
             onTap: () {
               setState(() {
                 _selectedZone = z;
                 _selectedRoute = null;
               });
+              _fetchSelectedMembers();
               _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pos));
             },
           ));
@@ -250,28 +375,30 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
           markers.add(Marker(
             markerId: MarkerId('combo_rs_${r.id}'),
             position: pts.first,
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueGreen),
+            icon:
+                BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan),
             infoWindow: InfoWindow(title: '${r.name} (Start)'),
             onTap: () {
               setState(() {
                 _selectedRoute = r;
                 _selectedZone = null;
               });
+              _fetchSelectedMembers();
               _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pts.first));
             },
           ));
           markers.add(Marker(
             markerId: MarkerId('combo_re_${r.id}'),
             position: pts.last,
-            icon:
-                BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+            icon: BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueOrange),
             infoWindow: InfoWindow(title: '${r.name} (End)'),
             onTap: () {
               setState(() {
                 _selectedRoute = r;
                 _selectedZone = null;
               });
+              _fetchSelectedMembers();
               _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pts.last));
             },
           ));
@@ -279,6 +406,27 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
       }
     }
 
+    for (final m in _members) {
+      if (m.consentStatus == 'accepted' &&
+          m.latitude != null &&
+          m.longitude != null) {
+        final pos = LatLng(m.latitude!, m.longitude!);
+        markers.add(Marker(
+          markerId: MarkerId('live_m_${m.userId}'),
+          position: pos,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            m.status == 'outside' || m.status == 'deviated'
+                ? BitmapDescriptor.hueRed
+                : BitmapDescriptor.hueGreen,
+          ),
+          infoWindow: InfoWindow(title: m.name, snippet: m.status),
+        ));
+      }
+    }
+
+    final isCreatedByMe = _selectedZone?.isCreatedByMe ??
+        _selectedRoute?.isCreatedByMe ??
+        (_zones.isNotEmpty ? _zones.first.isCreatedByMe : true);
     final subtitle = widget.targetTitle ??
         _selectedZone?.targetName ??
         _selectedRoute?.targetName ??
@@ -300,7 +448,7 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Combo · live',
+                          'Combo · Live Tracking',
                           style: TextStyle(
                             fontFamily: FontFamily.interBold,
                             fontSize: 17.sp,
@@ -320,6 +468,19 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                       ],
                     ),
                   ),
+                  if (isCreatedByMe && (_zones.isNotEmpty || _routes.isNotEmpty))
+                    IconButton(
+                      tooltip: 'Edit Combo',
+                      onPressed: () async {
+                        final updated = await Get.to(() => SafeComboView(
+                              editingZones: _zones,
+                              editingRoutes: _routes,
+                            ));
+                        if (updated == true) _loadComboItems();
+                      },
+                      icon: const Icon(Icons.edit_outlined,
+                          color: SafetyA4Colors.primary),
+                    ),
                   IconButton(
                     onPressed: _loadComboItems,
                     icon: const Icon(Icons.refresh_rounded,
@@ -359,10 +520,10 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                     const Center(child: CircularProgressIndicator()),
                   if (_selectedZone != null || _selectedRoute != null)
                     Positioned(
-                      left: 12.w,
-                      right: 12.w,
-                      bottom: 12.h,
-                      child: _buildSelectedCard(),
+                      left: 10.w,
+                      right: 10.w,
+                      bottom: 10.h,
+                      child: _buildLiveBottomSheet(isCreatedByMe),
                     ),
                 ],
               ),
@@ -398,11 +559,12 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
     );
   }
 
-  Widget _buildSelectedCard() {
+  Widget _buildLiveBottomSheet(bool isCreatedByMe) {
     final isZone = _selectedZone != null;
     final title = isZone ? _selectedZone!.name : _selectedRoute!.name;
     final isActive =
         isZone ? _selectedZone!.isActive : _selectedRoute!.status == 'active';
+    final hasAccepted = _members.any((m) => m.consentStatus == 'accepted');
     final scheduleText = isZone
         ? (_selectedZone!.scheduleEnabled
             ? '${_formatDays(_selectedZone!.activeDays ?? const [])} · ${_selectedZone!.startTime ?? '09:00'} – ${_selectedZone!.endTime ?? '18:00'}'
@@ -412,26 +574,28 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
             : '24/7 Active');
 
     return Container(
+      constraints: BoxConstraints(maxHeight: 275.h),
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
+        borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 34.w,
-                height: 34.w,
+                width: 32.w,
+                height: 32.w,
                 decoration: BoxDecoration(
                   color: isZone
                       ? SafetyA4Colors.primarySoft
@@ -459,7 +623,7 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
                         color: SafetyA4Colors.textPrimary,
                       ),
@@ -467,7 +631,7 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                     Text(
                       scheduleText,
                       style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: 11.sp,
                         color: SafetyA4Colors.textSecondary,
                       ),
                     ),
@@ -475,17 +639,17 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                 ),
               ),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                 decoration: BoxDecoration(
                   color: isActive
                       ? const Color(0xFFE3F4EB)
                       : SafetyA4Colors.dangerSoft,
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Text(
                   isActive ? 'Active' : 'Paused',
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 10.5.sp,
                     fontWeight: FontWeight.w700,
                     color:
                         isActive ? SafetyA4Colors.success : SafetyA4Colors.danger,
@@ -494,52 +658,163 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
               ),
             ],
           ),
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final updated = await Get.to(() => isZone
-                        ? SafeComboView(editingZone: _selectedZone)
-                        : SafeComboView(editingRoute: _selectedRoute));
-                    if (updated == true) _loadComboItems();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r)),
-                  ),
-                  child: const Text('Edit'),
+          SizedBox(height: 10.h),
+          Text(
+            'Members (${_members.length})',
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w700,
+              color: SafetyA4Colors.textSecondary,
+            ),
+          ),
+          SizedBox(height: 6.h),
+          if (_members.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 6.h),
+              child: Text(
+                'Waiting for member live updates...',
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  color: SafetyA4Colors.textSecondary,
                 ),
               ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _toggling ? null : _toggleSelectedActive,
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r)),
-                  ),
-                  child: Text(isActive ? 'Pause' : 'Resume'),
-                ),
+            )
+          else
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: _members.length,
+                separatorBuilder: (_, __) => SizedBox(height: 6.h),
+                itemBuilder: (_, i) {
+                  final m = _members[i];
+                  final focused = _focusedUserId == m.userId;
+                  final statusColor = m.status == 'outside' ||
+                          m.status == 'deviated'
+                      ? SafetyA4Colors.danger
+                      : SafetyA4Colors.success;
+                  return InkWell(
+                    onTap: () {
+                      setState(() => _focusedUserId = m.userId);
+                      if (m.latitude != null && m.longitude != null) {
+                        _mapCtrl?.animateCamera(CameraUpdate.newLatLngZoom(
+                          LatLng(m.latitude!, m.longitude!),
+                          16,
+                        ));
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(10.r),
+                    child: Container(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+                      decoration: BoxDecoration(
+                        color: focused
+                            ? SafetyA4Colors.primarySoft
+                            : SafetyA4Colors.background,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 14.r,
+                            backgroundColor:
+                                SafetyA4Colors.primary.withValues(alpha: 0.14),
+                            child: Text(
+                              m.name.isNotEmpty
+                                  ? m.name[0].toUpperCase()
+                                  : 'M',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                fontWeight: FontWeight.w700,
+                                color: SafetyA4Colors.primary,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              m.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            m.consentStatus != 'accepted'
+                                ? m.consentStatus
+                                : m.status,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700,
+                              color: m.consentStatus != 'accepted'
+                                  ? const Color(0xFF975A16)
+                                  : statusColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => Get.to(() => isZone
-                      ? SafeLiveTrackScreen(zone: _selectedZone)
-                      : SafeLiveTrackScreen(route: _selectedRoute)),
+            ),
+          if (isActive && hasAccepted) ...[
+            SizedBox(height: 10.h),
+            if (isCreatedByMe)
+              SizedBox(
+                width: double.infinity,
+                height: 40.h,
+                child: ElevatedButton.icon(
+                  onPressed: _sendingAction ? null : _sendManualAlert,
+                  icon: const Icon(Icons.notifications_active_outlined, size: 17),
+                  label: Text(_sendingAction ? 'Sending...' : 'Send Live Alert'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: SafetyA4Colors.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r)),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
                   ),
-                  child: const Text('Members'),
                 ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _sendingAction ? null : _triggerSos,
+                      icon: const Icon(Icons.sos_rounded,
+                          size: 16, color: SafetyA4Colors.danger),
+                      label: const Text('SOS',
+                          style: TextStyle(color: SafetyA4Colors.danger)),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: SafetyA4Colors.danger),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _sendingAction ? null : _markReached,
+                      icon: const Icon(Icons.check_circle_outline, size: 16),
+                      label: const Text('Reached'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SafetyA4Colors.success,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+          ],
         ],
       ),
     );

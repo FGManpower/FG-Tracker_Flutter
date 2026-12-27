@@ -1478,6 +1478,8 @@ class _SafeComboViewState extends State<SafeComboView> {
         markers.add(Marker(
           markerId: MarkerId('item_m_${item.localId}'),
           position: pos,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+              BitmapDescriptor.hueViolet),
           infoWindow: InfoWindow(title: item.name),
           onTap: () => _openEditSheet(item),
         ));
@@ -1487,6 +1489,21 @@ class _SafeComboViewState extends State<SafeComboView> {
           points: item.routePoints,
           color: const Color(0xFFEA580C),
           width: 4,
+        ));
+        markers.add(Marker(
+          markerId: MarkerId('item_rs_${item.localId}'),
+          position: item.routePoints.first,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan),
+          infoWindow: InfoWindow(title: '${item.name} (Start)'),
+          onTap: () => _openEditSheet(item),
+        ));
+        markers.add(Marker(
+          markerId: MarkerId('item_re_${item.localId}'),
+          position: item.routePoints.last,
+          icon:
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+          infoWindow: InfoWindow(title: '${item.name} (End)'),
+          onTap: () => _openEditSheet(item),
         ));
       }
     }
@@ -1503,6 +1520,7 @@ class _SafeComboViewState extends State<SafeComboView> {
       markers.add(Marker(
         markerId: const MarkerId('draft_zone_m'),
         position: _draftZoneLatLng,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
       ));
     } else if (_sheetMode == _ComboSheetMode.route) {
       if (_draftFromLatLng != null) {

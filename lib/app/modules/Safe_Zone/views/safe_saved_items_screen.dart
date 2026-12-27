@@ -1974,11 +1974,6 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           value: z.isActive,
                           activeTrackColor: SafetyA4Colors.primary,
                           onChanged: (_) => _toggleZone(z),
-                        )
-                      else if (z.isConsentPending)
-                        TextButton(
-                          onPressed: () => _respondToZone(z, 'accept'),
-                          child: const Text('Accept'),
                         ),
                       const Icon(Icons.chevron_right_rounded, size: 18),
                     ],
@@ -2042,17 +2037,56 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           activeTrackColor: SafetyA4Colors.primary,
                           onChanged: (v) =>
                               _updateRouteStatus(r, v ? 'active' : 'paused'),
-                        )
-                      else if (r.isConsentPending)
-                        TextButton(
-                          onPressed: () => _respondToRoute(r, 'accept'),
-                          child: const Text('Accept'),
                         ),
                       const Icon(Icons.chevron_right_rounded, size: 18),
                     ],
                   ),
                 ),
               )),
+          if (!isCreatedByMe &&
+              (zones.any((z) => z.isConsentPending) ||
+                  routes.any((r) => r.isConsentPending))) ...[
+            SizedBox(height: 8.h),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _respondToComboBundle(
+                      zones: zones,
+                      routes: routes,
+                      action: 'reject',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: SafetyA4Colors.danger,
+                      side: const BorderSide(color: SafetyA4Colors.danger),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: const Text('Reject'),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => _respondToComboBundle(
+                      zones: zones,
+                      routes: routes,
+                      action: 'accept',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: SafetyA4Colors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: const Text('Accept'),
+                  ),
+                ),
+              ],
+            ),
+          ],
           SizedBox(height: 8.h),
           Row(
             children: [
@@ -2106,6 +2140,35 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         ],
       ),
     );
+  }
+
+  Future<void> _respondToComboBundle({
+    required List<SafeZoneModel> zones,
+    required List<SafeRouteModel> routes,
+    required String action,
+  }) async {
+    try {
+      final pendingZones = zones.where((z) => z.isConsentPending).toList();
+      final pendingRoutes = routes.where((r) => r.isConsentPending).toList();
+      await Future.wait([
+        ...pendingZones.map((z) => SafeModuleRepo.respondToSafeZone(z.id, action)),
+        ...pendingRoutes.map((r) => SafeModuleRepo.respondToSafeRoute(r.id, action)),
+      ]);
+      await _loadAll();
+      if (!mounted) return;
+      await SafeFeedbackDialog.showSuccess(
+        action == 'accept'
+            ? context.l10n.safety_acceptedTitle
+            : context.l10n.safety_declinedTitle,
+        action == 'accept'
+            ? 'Combo schedule accepted and live tracking enabled.'
+            : 'Combo schedule declined.',
+      );
+    } catch (e) {
+      if (mounted) {
+        await SafeFeedbackDialog.showError(context.l10n.common_error, e);
+      }
+    }
   }
 
   Widget _buildRoutesList() {

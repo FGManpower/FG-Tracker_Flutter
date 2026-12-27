@@ -817,6 +817,31 @@
           "codeOffers" : [
 
           ],
+          "displayPrice" : "399",
+          "familyShareable" : false,
+          "groupNumber" : 10,
+          "internalID" : "200310",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Combo (Zone + Route) single quarterly",
+              "displayName" : "Safe Combo Single Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safecombo.single.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Safe Combo Single Quarterly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
           "displayPrice" : "1499",
           "familyShareable" : false,
           "groupNumber" : 10,
@@ -857,6 +882,31 @@
           "productID" : "com.fg.fgtracker.safecombo.team.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Safe Combo Team Monthly",
+          "subscriptionGroupID" : "2003",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "899",
+          "familyShareable" : false,
+          "groupNumber" : 14,
+          "internalID" : "200314",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Safe Combo (Zone + Route) team quarterly",
+              "displayName" : "Safe Combo Team Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.fg.fgtracker.safecombo.team.quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Safe Combo Team Quarterly",
           "subscriptionGroupID" : "2003",
           "type" : "RecurringSubscription"
         },

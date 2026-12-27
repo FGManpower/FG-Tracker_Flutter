@@ -107,6 +107,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
 
   Worker? _disappearingWorker;
   Timer? _disappearingExpiryTimer;
+  StreamSubscription<Map<String, dynamic>>? _disappearingExpiredSub;
 
   // ---- Multi-message selection (WhatsApp-style forward/select) ----
   final RxBool isSelectionMode = false.obs;
@@ -355,6 +356,20 @@ class MessageController extends GetxController with WidgetsBindingObserver {
         if (!isClosed) updateMessageStream();
       },
     );
+    _disappearingExpiredSub =
+        DisappearingMessagesService.instance.expiredStream.listen((evt) {
+      if (isClosed || evt['chatType'] != 'private') return;
+      final ids = (evt['messageIds'] as List?)
+              ?.map((e) => e.toString())
+              .toSet() ??
+          const <String>{};
+      if (ids.isEmpty) return;
+      final before = _messages.length;
+      _messages.removeWhere((m) => ids.contains(m.id?.toString()));
+      if (_messages.length != before) {
+        updateMessageStream();
+      }
+    });
     _disappearingExpiryTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) {
@@ -578,6 +593,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
   void onClose() {
     _disappearingWorker?.dispose();
     _disappearingExpiryTimer?.cancel();
+    _disappearingExpiredSub?.cancel();
     _liveLocationTimer?.cancel();
     // Everything shown in this chat has been read: send it once more (covers
     // a pending debounce) and clear the list badge locally.

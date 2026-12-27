@@ -46,6 +46,9 @@ class DisappearingMessagesService extends GetxService {
   /// Reactive map of `chatKey -> durationSeconds` for `Obx` consumers.
   final RxMap<String, int> durations = <String, int>{}.obs;
   final Map<String, int> _enabledAtMs = <String, int>{};
+  final StreamController<Map<String, dynamic>> _expiredController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get expiredStream => _expiredController.stream;
   bool _loaded = false;
   Future<void>? _loadFuture;
 
@@ -166,6 +169,11 @@ class DisappearingMessagesService extends GetxService {
     } catch (_) {}
   }
 
+  void handleMessagesExpired(dynamic rawData) {
+    if (rawData is! Map) return;
+    _expiredController.add(Map<String, dynamic>.from(rawData));
+  }
+
   void applyRemoteUpdate(dynamic rawData) {
     if (rawData is! Map) return;
     final data = Map<String, dynamic>.from(rawData);
@@ -183,10 +191,19 @@ class DisappearingMessagesService extends GetxService {
       if (gid.isEmpty) return;
       chatKey = groupChatKey(gid);
     } else {
-      final peerId =
-          data['updatedBy']?.toString() ?? data['peerUserId']?.toString() ?? '';
-      if (peerId.isEmpty) return;
-      chatKey = privateChatKey(peerId);
+      final myId = Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+      final updatedBy = data['updatedBy']?.toString() ?? '';
+      final peerUserId = data['peerUserId']?.toString() ?? '';
+      final String targetPeer;
+      if (myId.isNotEmpty && updatedBy == myId && peerUserId.isNotEmpty) {
+        targetPeer = peerUserId;
+      } else if (updatedBy.isNotEmpty && updatedBy != myId) {
+        targetPeer = updatedBy;
+      } else {
+        targetPeer = peerUserId;
+      }
+      if (targetPeer.isEmpty) return;
+      chatKey = privateChatKey(targetPeer);
     }
 
     durations[chatKey] = secs;
@@ -215,7 +232,7 @@ class DisappearingMessagesService extends GetxService {
       final isGroup = chatKey.startsWith('group_');
       final rawId = chatKey.replaceFirst(RegExp(r'^(group_|private_)'), '');
       if (rawId.isEmpty) return;
-      await http
+      final res = await http
           .put(
             Uri.parse('${ConstRes.aBaseUrl}api/chat/disappearing-setting'),
             headers: {
@@ -229,6 +246,16 @@ class DisappearingMessagesService extends GetxService {
             }),
           )
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = jsonDecode(res.body);
+        final serverEnabledAt = _parseTimestampMs(
+          decoded?['data']?['enabledAtMs'] ?? decoded?['data']?['updatedAt'],
+        );
+        if (serverEnabledAt != null) {
+          _enabledAtMs[chatKey] = seconds > 0 ? serverEnabledAt : 0;
+          await _saveToDisk();
+        }
+      }
     } catch (_) {}
   }
 

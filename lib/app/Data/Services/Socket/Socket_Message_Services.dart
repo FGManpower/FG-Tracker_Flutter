@@ -150,10 +150,16 @@ class SocketMessageService extends GetxService {
     }
     s.off("disappearing_setting_updated", _onDisappearingSettingUpdated);
     s.on("disappearing_setting_updated", _onDisappearingSettingUpdated);
+    s.off("disappearing_messages_expired", _onDisappearingMessagesExpired);
+    s.on("disappearing_messages_expired", _onDisappearingMessagesExpired);
   }
 
   void _onDisappearingSettingUpdated(dynamic data) {
     DisappearingMessagesService.instance.applyRemoteUpdate(data);
+  }
+
+  void _onDisappearingMessagesExpired(dynamic data) {
+    DisappearingMessagesService.instance.handleMessagesExpired(data);
   }
 
   void _onAnyGroupMessage(dynamic data) {
@@ -1062,6 +1068,8 @@ class SocketMessageService extends GetxService {
     // Reuse existing connected socket.
     _privateChatSocket?.off("disappearing_setting_updated", _onDisappearingSettingUpdated);
     _privateChatSocket?.on("disappearing_setting_updated", _onDisappearingSettingUpdated);
+    _privateChatSocket?.off("disappearing_messages_expired", _onDisappearingMessagesExpired);
+    _privateChatSocket?.on("disappearing_messages_expired", _onDisappearingMessagesExpired);
     if (_privateChatSocket != null && _privateChatSocket!.connected) {
       log("PRIVATE CHAT SOCKET ALREADY CONNECTED");
 

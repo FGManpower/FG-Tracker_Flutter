@@ -432,6 +432,20 @@ class GroupMessageController extends GetxController
         if (!isClosed) updateMessageStream();
       },
     );
+    DisappearingMessagesService.instance.expiredStream.listen((evt) {
+      if (isClosed || evt['chatType'] != 'group') return;
+      if (evt['groupId']?.toString() != groupId.toString()) return;
+      final ids = (evt['messageIds'] as List?)
+              ?.map((e) => e.toString())
+              .toSet() ??
+          const <String>{};
+      if (ids.isEmpty) return;
+      final before = _messages.length;
+      _messages.removeWhere((m) => ids.contains(m.id?.toString()));
+      if (_messages.length != before) {
+        updateMessageStream();
+      }
+    });
     _disappearingExpiryTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) {
