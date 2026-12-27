@@ -20,7 +20,7 @@ class ConstRes {
   // AWS Production (Mumbai ap-south-1 - HTTPS & WSS via ALB)
   static const String _awsServerUrl = 'https://api.fgtracker.fgmanpower.co.in/';
   static const String _awsSocketUrl = 'https://api.fgtracker.fgmanpower.co.in';
-  static const String _awsDeepLinkUrl = 'https://fgtracker.fgmanpower.co.in';
+  static const String _awsDeepLinkUrl = 'https://api.fgtracker.fgmanpower.co.in';
 
   // Hostinger VPS Server (Testing / Staging)
   static const String _vpsServerUrl = kIsWeb ? 'https://fgtracker.in/' : 'http://89.116.23.2:3000/';

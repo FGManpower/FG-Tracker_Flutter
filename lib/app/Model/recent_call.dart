@@ -189,6 +189,7 @@ class CallingDetail {
   String? receiverId;
   String? callerName;
   String? callerProfileImage;
+  List<String>? participantIds;
 
   CallingDetail({
     this.id,
@@ -216,6 +217,7 @@ class CallingDetail {
     this.receiverId,
     this.callerName,
     this.callerProfileImage,
+    this.participantIds,
   });
 
   CallingDetail.fromJson(Map<String, dynamic> json) {
@@ -303,6 +305,15 @@ class CallingDetail {
           callTypeStr.contains('group') ||
           (groupId != null && groupId!.isNotEmpty && groupId != "0") ||
           (groupName != null && groupName!.trim().isNotEmpty);
+    }
+
+    if (json['participants'] is List) {
+      participantIds = (json['participants'] as List)
+          .map((p) => p is Map
+              ? (p['userId'] ?? p['id'] ?? '').toString().trim()
+              : p.toString().trim())
+          .where((id) => id.isNotEmpty)
+          .toList();
     }
 
     if (contactMap != null) {

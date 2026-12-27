@@ -163,6 +163,9 @@
                 <data
                     android:host="fgtracker.fgmanpower.co.in"
                     android:scheme="https" />
+                <data
+                    android:host="api.fgtracker.fgmanpower.co.in"
+                    android:scheme="https" />
             </intent-filter>
 
             <intent-filter>

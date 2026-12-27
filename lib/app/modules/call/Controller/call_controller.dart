@@ -849,7 +849,12 @@ class CallController extends GetxController {
       }
     }
 
-    return {
+      final List<String> otherParticipantIds = <String>{
+        for (final pId in (call.participantIds ?? const <String>[]))
+          if (pId.trim().isNotEmpty && pId.trim() != currentUserId) pId.trim(),
+      }.toList();
+
+      return {
       'name': name.isEmpty ? appL10n.call_unknown : name,
       'phone': mobileNo.isNotEmpty ? mobileNo : callerId,
       // Stable English label: used for filter / icon logic only.
@@ -862,6 +867,8 @@ class CallController extends GetxController {
       'recordCallType': callTypeStr,
       'linkToken': (call.linkToken ?? '').trim(),
       'callerId': callerId,
+      'receiverId': (call.receiverId ?? '').trim(),
+      'participantIds': otherParticipantIds.join(','),
       'mobileNo': mobileNo,
       'section': (call.section ?? entry.section).trim(),
       'isGroup': isGroupCall ? 'true' : 'false',

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
+import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/app_version_service.dart';
@@ -42,7 +43,8 @@ class InitiateController extends GetxController
   }
 
   bool get _isCallOrWalkieActive {
-    return CallSessionState.launchedFromCall ||
+    return CallKitService.instance.hasPendingAccept ||
+        CallSessionState.launchedFromCall ||
         CallSessionState.isCallActive ||
         WalkieLaunchTracker.fromWalkieCall ||
         WalkieNotificationManager.instance.isWalkieScreenActive.value ||
@@ -78,6 +80,11 @@ class InitiateController extends GetxController
       ),
     );
 
+    if (_isCallOrWalkieActive) {
+      _splashTimer?.cancel();
+      return;
+    }
+
     animationController.forward();
     _prefetchUserProfileIfLoggedIn();
 
@@ -93,11 +100,6 @@ class InitiateController extends GetxController
           }).catchError((_) {});
         }
       } catch (_) {}
-    }
-
-    if (_isCallOrWalkieActive) {
-      _splashTimer?.cancel();
-      return;
     }
 
     Future.microtask(() async {

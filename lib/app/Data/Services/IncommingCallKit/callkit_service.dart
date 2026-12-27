@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart'
     show kCallRingTimeout;
 import 'package:fgtracker/app/modules/mediaStream/Services/call_events.dart';
@@ -414,6 +415,8 @@ class CallKitService with WidgetsBindingObserver {
     }
   }
 
+  bool get hasPendingAccept => pendingAccept != null;
+
   Future<void> init() async {
     _ck('init() called, alreadyInited=$_inited');
     if (_inited) return;
@@ -439,6 +442,22 @@ class CallKitService with WidgetsBindingObserver {
     } catch (_) {}
 
     await _recoverAcceptedCall();
+
+    if (pendingAccept == null && Platform.isIOS) {
+      try {
+        final dynamic nativeRaw =
+            await const MethodChannel('com.fgtracker.audio_route')
+                .invokeMethod<dynamic>('consumePendingNativeAccept');
+        if (nativeRaw is Map && nativeRaw.isNotEmpty) {
+          pendingAccept = Map<String, dynamic>.from(nativeRaw);
+          CallSessionState.launchedFromCall = true;
+          CallSessionState.isCallActive = true;
+        }
+      } catch (_) {}
+    } else if (pendingAccept != null) {
+      CallSessionState.launchedFromCall = true;
+      CallSessionState.isCallActive = true;
+    }
 
     unawaited(postInitBackgroundTasks(skipPermissions: true));
   }

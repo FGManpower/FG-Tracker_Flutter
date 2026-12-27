@@ -1,3 +1,5 @@
+import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
+import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/modules/Application/Controller/InitiateController.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +12,19 @@ class Splashscreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final InitiateController controller = Get.put(InitiateController());
+
+    if (CallKitService.instance.hasPendingAccept ||
+        CallSessionState.launchedFromCall) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0B141A),
+        body: Center(
+          child: CircularProgressIndicator(
+            color: Color(0xFF22C55E),
+            strokeWidth: 2.5,
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: Container(

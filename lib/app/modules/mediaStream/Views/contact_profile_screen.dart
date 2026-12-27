@@ -214,58 +214,62 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
                   child: Column(
                     children: [
 
-                Row(
-                  children: controller.isLinkCall
-                      ? [
-                          Expanded(
-                            child: _buildActionCard(
-                              icon: Icons.link_rounded,
-                              label: context.l10n.call_joinCallLinkAction,
-                              onTap: () => controller.startCall(
-                                context,
-                                isVideo: false,
+                Obx(() {
+                  // Read detail.value so canMessage updates once call detail loads.
+                  controller.detail.value;
+                  return Row(
+                    children: controller.isLinkCall
+                        ? [
+                            Expanded(
+                              child: _buildActionCard(
+                                icon: Icons.link_rounded,
+                                label: context.l10n.call_joinCallLinkAction,
+                                onTap: () => controller.startCall(
+                                  context,
+                                  isVideo: false,
+                                ),
                               ),
                             ),
-                          ),
-                          SizedBox(width: 10.w),
-                          Expanded(
-                            child: _buildActionCard(
-                              icon: Icons.share_rounded,
-                              label: context.l10n.call_shareCallLinkAction,
-                              onTap: controller.shareCallLink,
-                            ),
-                          ),
-                        ]
-                      : [
-                          Expanded(
-                            child: _buildActionCard(
-                              icon: Icons.call_rounded,
-                              label: context.l10n.call_kindAudio,
-                              onTap: () =>
-                                  controller.startCall(context, isVideo: false),
-                            ),
-                          ),
-                          SizedBox(width: 10.w),
-                          Expanded(
-                            child: _buildActionCard(
-                              icon: Icons.videocam_rounded,
-                              label: context.l10n.call_kindVideo,
-                              onTap: () =>
-                                  controller.startCall(context, isVideo: true),
-                            ),
-                          ),
-                          if (controller.canMessage) ...[
                             SizedBox(width: 10.w),
                             Expanded(
                               child: _buildActionCard(
-                                icon: Icons.chat_bubble_rounded,
-                                label: context.l10n.call_message,
-                                onTap: controller.openMessage,
+                                icon: Icons.share_rounded,
+                                label: context.l10n.call_shareCallLinkAction,
+                                onTap: controller.shareCallLink,
                               ),
                             ),
+                          ]
+                        : [
+                            Expanded(
+                              child: _buildActionCard(
+                                icon: Icons.call_rounded,
+                                label: context.l10n.call_kindAudio,
+                                onTap: () =>
+                                    controller.startCall(context, isVideo: false),
+                              ),
+                            ),
+                            SizedBox(width: 10.w),
+                            Expanded(
+                              child: _buildActionCard(
+                                icon: Icons.videocam_rounded,
+                                label: context.l10n.call_kindVideo,
+                                onTap: () =>
+                                    controller.startCall(context, isVideo: true),
+                              ),
+                            ),
+                            if (controller.canMessage) ...[
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: _buildActionCard(
+                                  icon: Icons.chat_bubble_rounded,
+                                  label: context.l10n.call_message,
+                                  onTap: controller.openMessage,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                ),
+                  );
+                }),
                 SizedBox(height: 14.h),
 
                 if (!controller.isListMode) ...[

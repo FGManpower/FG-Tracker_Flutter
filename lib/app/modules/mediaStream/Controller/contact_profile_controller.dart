@@ -272,15 +272,46 @@ class ContactProfileController extends GetxController {
       return;
     }
     if (isGroup) {
-      if (_targetGroupId.isNotEmpty) {
-        GroupCallService.instance.startGroupCall(
-          context,
-          groupId: _targetGroupId,
-          groupName: groupName ?? appL10n.call_kindGroupCall,
-          groupProfile: groupAvatar,
-          isVideo: isVideo,
-        );
+      final String gid = _targetGroupId;
+      if (gid.startsWith('direct_') || gid.isEmpty) {
+        final String myId =
+            Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
+        final List<String> otherIds = <String>{
+          for (final p in participants)
+            if ((p.userId ?? p.id?.toString() ?? '').trim().isNotEmpty &&
+                (p.userId ?? p.id?.toString() ?? '').trim() != myId)
+              (p.userId ?? p.id?.toString() ?? '').trim(),
+        }.toList();
+        if (otherIds.length >= 2) {
+          GroupCallService.instance.startDirectGroupCall(
+            context,
+            participantIds: otherIds,
+            isVideo: isVideo,
+            callName: groupName,
+          );
+          return;
+        }
+        if (otherIds.length == 1) {
+          CallService().startOutGoingCall(
+            context,
+            callerId: myId,
+            remoteUserId: otherIds.first,
+            is_video: isVideo,
+            callerName: groupName ?? appL10n.call_user,
+            callerProfile: groupAvatar,
+          );
+          return;
+        }
+        Utils().fluttertoast(appL10n.call_unableToCallContact);
+        return;
       }
+      GroupCallService.instance.startGroupCall(
+        context,
+        groupId: gid,
+        groupName: groupName ?? appL10n.call_kindGroupCall,
+        groupProfile: groupAvatar,
+        isVideo: isVideo,
+      );
     } else {
       final String remoteId = contactData?.userId?.toString() ?? '';
       final String phone = contactData?.mobileNo ?? '';
@@ -310,7 +341,18 @@ class ContactProfileController extends GetxController {
   void shareCallLink() {
     final tok = (linkToken ?? '').trim();
     if (tok.isEmpty) return;
-    Share.share(CallLinkHandler.buildShareUrl(tok));
+    final url = CallLinkHandler.buildShareUrl(tok);
+    final ctx = Get.context;
+    final box = ctx?.findRenderObject() as RenderBox?;
+    final Rect? origin =
+        box != null && box.hasSize ? (box.localToGlobal(Offset.zero) & box.size) : null;
+    SharePlus.instance.share(
+      ShareParams(
+        text: url,
+        subject: 'Join FG Tracker Call',
+        sharePositionOrigin: origin,
+      ),
+    );
   }
 
   void openMessage() {

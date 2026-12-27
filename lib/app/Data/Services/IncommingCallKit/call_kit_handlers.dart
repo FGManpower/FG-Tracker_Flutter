@@ -114,7 +114,9 @@ void setupCallKitHandlers() {
       final String routeNow = Get.currentRoute;
       final bool replaceRoute = routeNow == Routes.groupIncomingCallScreen ||
           routeNow == Routes.IncomingCallScreen ||
-          routeNow == Routes.callScreen;
+          routeNow == Routes.callScreen ||
+          routeNow == Routes.Splash ||
+          routeNow.isEmpty;
       final Map<String, dynamic> groupArgs = {
         "groupId": effectiveGroupId,
         "groupName": effectiveGroupName,
@@ -222,7 +224,9 @@ void setupCallKitHandlers() {
       fromCallKit: true,
     );
 
-    if (Get.currentRoute == Routes.callScreen) {
+    if (Get.currentRoute == Routes.callScreen ||
+        Get.currentRoute == Routes.Splash ||
+        Get.currentRoute.isEmpty) {
       Get.offNamed(Routes.callScreen,
           arguments: args, preventDuplicates: false);
     } else {

@@ -744,6 +744,30 @@ class Socket_GroupCallService {
         }
       }
 
+      // Sync invited / ringing participants so all users in the call see
+      // real-time "Ringing..." status for newly invited members.
+      final invitedList = (data['invitedParticipants'] as List?) ?? [];
+      final activeRingingIds = <String>{};
+      for (final item in invitedList) {
+        if (item is! Map) continue;
+        final p = Map<String, dynamic>.from(item);
+        final uid = p['userId']?.toString();
+        if (uid == null || uid.isEmpty || acceptedIds.contains(uid)) continue;
+        activeRingingIds.add(uid);
+        participantStatus[uid] = 'ringing';
+        _saveParticipantMeta(
+          uid,
+          name: (p['name'] ?? '').toString().isEmpty ? null : p['name'].toString(),
+          profileImage: (p['profileImage'] ?? '').toString().isEmpty
+              ? null
+              : p['profileImage'].toString(),
+        );
+      }
+      participantStatus.removeWhere((uid, st) =>
+          (st == 'ringing' || st == 'invited') &&
+          !activeRingingIds.contains(uid) &&
+          !acceptedIds.contains(uid));
+
       final staleStatus =
       participantStatus.keys.where((id) => !allIds.contains(id)).toList();
       for (final id in staleStatus) {

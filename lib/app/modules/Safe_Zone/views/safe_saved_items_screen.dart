@@ -1784,7 +1784,23 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           (r.originName ?? '').toLowerCase().contains(q) ||
           (r.destinationName ?? '').toLowerCase().contains(q);
     }).toList();
-    final totalCount = filteredZones.length + filteredRoutes.length;
+
+    // Group Zones + Routes into unified Combo cards by subscription + target
+    final Map<String, ({List<SafeZoneModel> zones, List<SafeRouteModel> routes})>
+        grouped = {};
+    for (final z in filteredZones) {
+      final key =
+          '${z.subscriptionId}_${z.targetType}_${z.groupId ?? z.targetUserId ?? 0}_${z.ownershipRole}';
+      grouped.putIfAbsent(key, () => (zones: [], routes: []));
+      grouped[key]!.zones.add(z);
+    }
+    for (final r in filteredRoutes) {
+      final key =
+          '${r.subscriptionId}_${r.targetType}_${r.groupId ?? r.targetUserId ?? 0}_${r.ownershipRole}';
+      grouped.putIfAbsent(key, () => (zones: [], routes: []));
+      grouped[key]!.routes.add(r);
+    }
+    final bundles = grouped.values.toList();
 
     return Column(
       children: [
@@ -1795,30 +1811,11 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           assignedCount: assignedCount,
           pendingCount: pendingCount,
         ),
-        if (totalCount > 0)
-          Padding(
-            padding: EdgeInsets.fromLTRB(14.w, 6.h, 14.w, 2.h),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => Get.to(() => const SafeComboLiveScreen()),
-                icon: const Icon(Icons.map_outlined, size: 17),
-                label: const Text('View All on Combo Live Map'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: SafetyA4Colors.primary,
-                  side: const BorderSide(color: SafetyA4Colors.primary),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                ),
-              ),
-            ),
-          ),
         Expanded(
           child: RefreshIndicator(
             color: SafetyA4Colors.primary,
             onRefresh: () => _loadAll(showSkeleton: false),
-            child: totalCount == 0
+            child: bundles.isEmpty
                 ? _emptyState(
                     icon: Icons.layers_rounded,
                     title: _searchQuery.isNotEmpty
@@ -1826,7 +1823,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         : 'No Combo schedules yet',
                     message: _searchQuery.isNotEmpty
                         ? 'Try clearing your search or switching the filter.'
-                        : 'Create a Combo Zone + Route schedule to manage them here.',
+                        : (!kIsWeb &&
+                                defaultTargetPlatform == TargetPlatform.iOS)
+                            ? 'Combo (Zone + Route) is coming soon on iOS.'
+                            : 'Create a Combo Zone + Route schedule to manage them here.',
                     actionLabel: _searchQuery.isEmpty ? 'Create Combo' : null,
                     onAction: _searchQuery.isEmpty ? _openCreateCombo : null,
                   )
@@ -1835,20 +1835,276 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                       parent: BouncingScrollPhysics(),
                     ),
                     padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 20.h),
-                    itemCount: totalCount,
+                    itemCount: bundles.length,
                     separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                    itemBuilder: (_, i) {
-                      if (i < filteredZones.length) {
-                        return _buildZoneCard(filteredZones[i]);
-                      }
-                      return _buildRouteCard(
-                        filteredRoutes[i - filteredZones.length],
-                      );
-                    },
+                    itemBuilder: (_, i) => _buildUnifiedComboCard(
+                      bundles[i].zones,
+                      bundles[i].routes,
+                    ),
                   ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildUnifiedComboCard(
+    List<SafeZoneModel> zones,
+    List<SafeRouteModel> routes,
+  ) {
+    final firstZ = zones.isNotEmpty ? zones.first : null;
+    final firstR = routes.isNotEmpty ? routes.first : null;
+    final isCreatedByMe = firstZ?.isCreatedByMe ?? firstR?.isCreatedByMe ?? true;
+    final targetName =
+        firstZ?.targetName ?? firstR?.targetName ?? 'Combo Schedule';
+    final adminName = firstZ?.adminName ?? firstR?.adminName ?? '';
+    final title = isCreatedByMe
+        ? targetName
+        : (adminName.isNotEmpty ? '$adminName → $targetName' : targetName);
+
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: SafetyA4Colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38.w,
+                height: 38.w,
+                decoration: BoxDecoration(
+                  color: SafetyA4Colors.primarySoft,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: const Icon(Icons.layers_rounded,
+                    color: SafetyA4Colors.primary, size: 20),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: FontFamily.interBold,
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: SafetyA4Colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Combo · ${zones.length} Zone${zones.length == 1 ? '' : 's'} · ${routes.length} Route${routes.length == 1 ? '' : 's'}',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        color: SafetyA4Colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _buildStatusPill(
+                label: isCreatedByMe ? 'Created' : 'Assigned',
+                bgColor: SafetyA4Colors.primarySoft,
+                fgColor: SafetyA4Colors.primary,
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          ...zones.map((z) => InkWell(
+                onTap: () => Get.to(() => SafeLiveTrackScreen(
+                      zone: z,
+                      onEditPressed: () => _openZoneEditWizard(z),
+                    )),
+                borderRadius: BorderRadius.circular(10.r),
+                child: Container(
+                  margin: EdgeInsets.only(bottom: 6.h),
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.background,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24.w,
+                        height: 24.w,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: SafetyA4Colors.primarySoft,
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text('Z',
+                            style: TextStyle(
+                                fontSize: 11.sp,
+                                fontWeight: FontWeight.w800,
+                                color: SafetyA4Colors.primary)),
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(z.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 12.5.sp,
+                                    fontWeight: FontWeight.w700)),
+                            Text(
+                              z.scheduleEnabled
+                                  ? '${z.startTime ?? '09:00'} – ${z.endTime ?? '18:00'}'
+                                  : '24/7 Active',
+                              style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  color: SafetyA4Colors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (isCreatedByMe)
+                        Switch.adaptive(
+                          value: z.isActive,
+                          activeTrackColor: SafetyA4Colors.primary,
+                          onChanged: (_) => _toggleZone(z),
+                        )
+                      else if (z.isConsentPending)
+                        TextButton(
+                          onPressed: () => _respondToZone(z, 'accept'),
+                          child: const Text('Accept'),
+                        ),
+                      const Icon(Icons.chevron_right_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              )),
+          ...routes.map((r) => InkWell(
+                onTap: () => Get.to(() => SafeLiveTrackScreen(
+                      route: r,
+                      onEditPressed: () => _openRouteEditWizard(r),
+                    )),
+                borderRadius: BorderRadius.circular(10.r),
+                child: Container(
+                  margin: EdgeInsets.only(bottom: 6.h),
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.background,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24.w,
+                        height: 24.w,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEDD5),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text('R',
+                            style: TextStyle(
+                                fontSize: 11.sp,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFFEA580C))),
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(r.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 12.5.sp,
+                                    fontWeight: FontWeight.w700)),
+                            Text(
+                              r.scheduleEnabled
+                                  ? '${r.startTime ?? '08:15'} – ${r.endTime ?? '09:00'}'
+                                  : '24/7 Active',
+                              style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  color: SafetyA4Colors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (isCreatedByMe)
+                        Switch.adaptive(
+                          value: r.status == 'active',
+                          activeTrackColor: SafetyA4Colors.primary,
+                          onChanged: (v) =>
+                              _updateRouteStatus(r, v ? 'active' : 'paused'),
+                        )
+                      else if (r.isConsentPending)
+                        TextButton(
+                          onPressed: () => _respondToRoute(r, 'accept'),
+                          child: const Text('Accept'),
+                        ),
+                      const Icon(Icons.chevron_right_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              )),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Get.to(
+                    () => SafeComboLiveScreen(
+                      targetTitle: targetName,
+                      initialZoneId: firstZ?.id,
+                      initialRouteId: firstR?.id,
+                    ),
+                  ),
+                  icon: const Icon(Icons.map_outlined, size: 16),
+                  label: const Text('Live Map'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: SafetyA4Colors.primary,
+                    side: const BorderSide(color: SafetyA4Colors.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                ),
+              ),
+              if (isCreatedByMe) ...[
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      final updated = await Get.to(() => SafeComboView(
+                            editingZones: zones,
+                            editingRoutes: routes,
+                          ));
+                      if (updated == true && mounted) {
+                        await _loadAll();
+                      }
+                    },
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Edit Combo'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: SafetyA4Colors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 

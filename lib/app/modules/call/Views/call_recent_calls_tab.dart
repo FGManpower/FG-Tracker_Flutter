@@ -106,11 +106,27 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
       final String myId =
           Global.storageServices.get(PrefConst.userId)?.toString() ?? '';
       if (gid.startsWith('direct_') || gid.isEmpty) {
+        final List<String> pIds = (callItem['participantIds'] ?? '')
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty && s != myId)
+            .toList();
+        if (pIds.length >= 2) {
+          GroupCallService.instance.startDirectGroupCall(
+            context,
+            participantIds: pIds,
+            isVideo: isVideo,
+            callName: callItem['name'],
+          );
+          return;
+        }
         final String cid = (callItem['callerId'] ?? '').trim();
         final String rid = (callItem['receiverId'] ?? callItem['remoteUserId'] ?? '').trim();
-        final String targetId = (cid.isNotEmpty && cid != myId)
-            ? cid
-            : (rid.isNotEmpty && rid != myId ? rid : '');
+        final String targetId = pIds.isNotEmpty
+            ? pIds.first
+            : ((cid.isNotEmpty && cid != myId)
+                ? cid
+                : (rid.isNotEmpty && rid != myId ? rid : ''));
         if (targetId.isNotEmpty) {
           CallService().startOutGoingCall(
             context,
@@ -174,6 +190,10 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
     final String gId = (call['groupId']?.isNotEmpty == true)
         ? call['groupId']!
         : (call['callerId'] ?? '');
+    if (gId.startsWith('direct_') || gId.isEmpty) {
+      _openProfile(call);
+      return;
+    }
     showGroupQuickProfile(
       groupId: gId,
       groupName: call['name'] ?? context.l10n.call_groupBadge,

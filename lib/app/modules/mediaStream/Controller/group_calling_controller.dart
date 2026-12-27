@@ -995,6 +995,20 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     if (myUserId != null && myUserId.isNotEmpty) _groupMemberIds.add(myUserId);
 
     svc.participantMeta.forEach((uid, meta) {
+      if (svc.participantStatus[uid] == 'ringing' ||
+          svc.participantStatus[uid] == 'invited') {
+        _groupMemberIds.add(uid);
+        if (!allGroupMembers.any((e) => e.userId == uid)) {
+          allGroupMembers.add(GroupCallParticipant(
+            userId: uid,
+            name: meta['name']?.toString() ?? svc.getParticipantName(uid),
+            profileImage: meta['profileImage']?.toString(),
+            isLocal: false,
+            videoOn: false,
+            connected: false,
+          ));
+        }
+      }
       final m = allGroupMembers.firstWhereOrNull((e) => e.userId == uid);
       if (m == null) return;
       final name = meta['name']?.toString();

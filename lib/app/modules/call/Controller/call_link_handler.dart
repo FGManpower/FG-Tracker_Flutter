@@ -199,14 +199,30 @@ class CallLinkHandler {
                           ),
                           SizedBox(width: 10.w),
                           Expanded(
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF4818F0),
-                                foregroundColor: Colors.white,
+                            child: Builder(
+                              builder: (btnCtx) => ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF4818F0),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () {
+                                  final box =
+                                      btnCtx.findRenderObject() as RenderBox?;
+                                  final Rect? origin = box != null && box.hasSize
+                                      ? (box.localToGlobal(Offset.zero) &
+                                          box.size)
+                                      : null;
+                                  SharePlus.instance.share(
+                                    ShareParams(
+                                      text: url,
+                                      subject: 'Join FG Tracker Call',
+                                      sharePositionOrigin: origin,
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.share, size: 18),
+                                label: Text(appL10n.call_shareCallLinkAction),
                               ),
-                              onPressed: () => Share.share(url),
-                              icon: const Icon(Icons.share, size: 18),
-                              label: Text(appL10n.call_shareCallLinkAction),
                             ),
                           ),
                         ],
