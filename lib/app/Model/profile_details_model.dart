@@ -23,6 +23,7 @@ class ProfileDetailsData {
   ChatSettings? chatSettings;
   MediaSummary? mediaSummary;
   MediaDetails? media;
+  CommonGroupsData? commonGroups;
 
   ProfileDetailsData({
     this.chatType,
@@ -32,6 +33,7 @@ class ProfileDetailsData {
     this.chatSettings,
     this.mediaSummary,
     this.media,
+    this.commonGroups,
   });
 
   factory ProfileDetailsData.fromJson(Map<String, dynamic> json) =>
@@ -49,7 +51,58 @@ class ProfileDetailsData {
             ? MediaSummary.fromJson(json['mediaSummary'])
             : null,
         media:
-        json['media'] != null ? MediaDetails.fromJson(json['media']) : null,
+            json['media'] != null ? MediaDetails.fromJson(json['media']) : null,
+        commonGroups: json['commonGroups'] != null
+            ? CommonGroupsData.fromJson(json['commonGroups'])
+            : null,
+      );
+}
+
+class CommonGroupsData {
+  int count;
+  List<CommonGroupItem> groups;
+
+  CommonGroupsData({
+    this.count = 0,
+    this.groups = const [],
+  });
+
+  factory CommonGroupsData.fromJson(Map<String, dynamic> json) {
+    final rawGroups = json['groups'];
+    final list = rawGroups is List
+        ? rawGroups
+            .whereType<Map>()
+            .map((e) => CommonGroupItem.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : <CommonGroupItem>[];
+    return CommonGroupsData(
+      count: int.tryParse('${json['count'] ?? list.length}') ?? list.length,
+      groups: list,
+    );
+  }
+}
+
+class CommonGroupItem {
+  int? groupId;
+  String? groupName;
+  String? groupProfile;
+  String? groupCode;
+  int? totalMembers;
+
+  CommonGroupItem({
+    this.groupId,
+    this.groupName,
+    this.groupProfile,
+    this.groupCode,
+    this.totalMembers,
+  });
+
+  factory CommonGroupItem.fromJson(Map<String, dynamic> json) => CommonGroupItem(
+        groupId: int.tryParse('${json['groupId'] ?? json['id'] ?? ''}'),
+        groupName: json['groupName']?.toString(),
+        groupProfile: json['groupProfile']?.toString(),
+        groupCode: json['groupCode']?.toString(),
+        totalMembers: int.tryParse('${json['totalMembers'] ?? 0}') ?? 0,
       );
 }
 

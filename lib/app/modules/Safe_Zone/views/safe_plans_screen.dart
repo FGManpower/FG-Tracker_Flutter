@@ -55,6 +55,7 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
   List<SafePlanModel> _plans = [];
   List<dynamic> _trials = [];
   StarterOfferModel? _starterOffer;
+  String? _iosStarterRenewalPrice;
   String? _error;
 
   @override
@@ -113,11 +114,21 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
           results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});
       final overview = results[2] as TrialOverviewModel;
       final moduleItem = overview.moduleByKey(_featureType);
+      final offer =
+          (moduleItem?.isStarterEligible ?? false) ? moduleItem!.starterOffer : null;
+      String? iosRenewalPrice;
+      if (Platform.isIOS && offer != null && offer.appleProductId != null) {
+        final starterProd =
+            await AppleIapService.instance.fetchProduct(offer.appleProductId!);
+        if (starterProd != null && starterProd.price.isNotEmpty) {
+          iosRenewalPrice = starterProd.price;
+        }
+      }
       setState(() {
         _plans = list;
         _trials = subs.trials;
-        _starterOffer =
-            (moduleItem?.isStarterEligible ?? false) ? moduleItem!.starterOffer : null;
+        _starterOffer = offer;
+        _iosStarterRenewalPrice = iosRenewalPrice;
         _isLoading = false;
       });
     } catch (e) {
@@ -646,8 +657,11 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
       final featureLabel = _featureType == 'combo'
           ? 'Combo (Zone + Route)'
           : (_featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone');
-      final renewalText = offer.renewalPlan != null
-          ? 'Then ${offer.renewalPlan!.formattedPrice}/month'
+      final renewalDisplay = Platform.isIOS && _iosStarterRenewalPrice != null
+          ? _iosStarterRenewalPrice!
+          : offer.renewalPlan?.formattedPrice;
+      final renewalText = renewalDisplay != null
+          ? 'Then $renewalDisplay/month'
           : 'Auto-renews monthly at standard single price';
       return Padding(
         padding: EdgeInsets.only(bottom: 14.h),
@@ -1018,7 +1032,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
     final isGroup = p.planType == 'group';
     final prefix = _formatCurrencyPrefix(p.currency);
     final effectiveSeats = isGroup ? _seats : 1;
-    final total = p.pricePerMember * effectiveSeats;
+    final total = Platform.isIOS ? p.pricePerMember : p.pricePerMember * effectiveSeats;
     final durations = _durationOptions;
     final monthlyBaseline = durations.first.pricePerMember;
 
@@ -1139,7 +1153,9 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                     ),
                     child: Text(
                       isGroup
-                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats'
+                          ? (Platform.isIOS
+                              ? 'Group plan · up to $_seats members'
+                              : '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats')
                           : '1 person · cancel anytime',
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
@@ -1357,7 +1373,9 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                                 ),
                                 Text(
                                   isGroup
-                                      ? '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}'
+                                      ? (Platform.isIOS
+                                          ? 'Group ($_seats members) · ${_durationLabel(p)}'
+                                          : '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}')
                                       : 'Single · ${_durationLabel(p)}',
                                   style: TextStyle(
                                     fontFamily: FontFamily.interMedium,

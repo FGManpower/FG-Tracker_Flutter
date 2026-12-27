@@ -1425,14 +1425,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         borderRadius: BorderRadius.circular(18.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(18.r),
-          onTap: z.isCreatedByMe
-              ? () => Get.to(
-                    () => SafeLiveTrackScreen(
-                      zone: z,
-                      onEditPressed: () => _openZoneEditWizard(z),
-                    ),
-                  )
-              : null,
+          onTap: () => Get.to(
+            () => SafeLiveTrackScreen(
+              zone: z,
+              onEditPressed:
+                  z.isCreatedByMe ? () => _openZoneEditWizard(z) : null,
+            ),
+          ),
           child: Padding(
             padding: EdgeInsets.all(14.w),
             child: Column(
@@ -2334,14 +2333,13 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         borderRadius: BorderRadius.circular(18.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(18.r),
-          onTap: r.isCreatedByMe
-              ? () => Get.to(
-                    () => SafeLiveTrackScreen(
-                      route: r,
-                      onEditPressed: () => _openRouteEditWizard(r),
-                    ),
-                  )
-              : null,
+          onTap: () => Get.to(
+            () => SafeLiveTrackScreen(
+              route: r,
+              onEditPressed:
+                  r.isCreatedByMe ? () => _openRouteEditWizard(r) : null,
+            ),
+          ),
           child: Padding(
             padding: EdgeInsets.all(14.w),
             child: Column(

@@ -7,8 +7,10 @@ import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -58,6 +60,9 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
     super.dispose();
   }
 
+  int? get _myUserId =>
+      int.tryParse(Global.storageServices.get(PrefConst.userId)?.toString() ?? '');
+
   void _listenSockets() {
     _liveSub = SocketService.instance.safeLiveUpdateStream.listen((data) {
       final cat = data['category']?.toString();
@@ -69,6 +74,11 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
         return;
       }
       final uid = (data['userId'] as num?)?.toInt();
+      final isCreator = _selectedZone?.isCreatedByMe ??
+          _selectedRoute?.isCreatedByMe ??
+          true;
+      final myId = _myUserId;
+      if (!isCreator && myId != null && uid != myId) return;
       final lat = double.tryParse(data['latitude']?.toString() ?? '');
       final lng = double.tryParse(data['longitude']?.toString() ?? '');
       if (uid == null || lat == null || lng == null || !mounted) return;
@@ -165,9 +175,14 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
           : await SafeModuleRepo.getSafeRouteById(_selectedRoute!.id);
       if (!mounted) return;
       final rawStates = (detail['memberStates'] as List?) ?? const [];
+      final isCreator = _selectedZone?.isCreatedByMe ??
+          _selectedRoute?.isCreatedByMe ??
+          true;
+      final myId = _myUserId;
       final parsed = rawStates
           .whereType<Map>()
           .map((e) => SafeLiveMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .where((m) => isCreator || myId == null || m.userId == myId)
           .toList();
       setState(() {
         _members
@@ -518,6 +533,32 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                   ),
                   if (_loading)
                     const Center(child: CircularProgressIndicator()),
+                  if (!isCreatedByMe)
+                    Positioned(
+                      top: 10.h,
+                      right: 12.w,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        elevation: 2,
+                        child: IconButton(
+                          tooltip: 'My Location',
+                          icon: const Icon(Icons.my_location_rounded,
+                              color: SafetyA4Colors.primary, size: 20),
+                          onPressed: () async {
+                            try {
+                              final pos = await Geolocator.getCurrentPosition(
+                                desiredAccuracy: LocationAccuracy.high,
+                              );
+                              _mapCtrl?.animateCamera(CameraUpdate.newLatLngZoom(
+                                LatLng(pos.latitude, pos.longitude),
+                                15.5,
+                              ));
+                            } catch (_) {}
+                          },
+                        ),
+                      ),
+                    ),
                   if (_selectedZone != null || _selectedRoute != null)
                     Positioned(
                       left: 10.w,
@@ -744,7 +785,11 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
                           Text(
                             m.consentStatus != 'accepted'
                                 ? m.consentStatus
-                                : m.status,
+                                : (m.status == 'unknown' &&
+                                        m.latitude != null &&
+                                        m.longitude != null
+                                    ? 'Live'
+                                    : m.status),
                             style: TextStyle(
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w700,

@@ -12,8 +12,8 @@ import 'package:fgtracker/app/config/themes_data.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
+import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Group/controller/MemberController.dart';
-import 'package:fgtracker/app/modules/Group/controller/search_controller.dart';
 import 'package:fgtracker/app/modules/Group/widgets/group_membership_sheet.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/app/Core/util/chat_navigation.dart';
@@ -634,17 +634,35 @@ class MemberscreenScreen extends GetView<MemberController> {
         ),
         floatingActionButton: InkWell(
           onTap: () async {
-            var result = await UserSheetUi().showAllUserBottomSheet(context);
-            if (result != null) {
-              var success = await SearchUserController().joinGroup(
+            final existingIds = controller.memberData
+                .map((m) => m.userId?.toString())
+                .whereType<String>()
+                .toSet();
+            final selectedUsers = await UserSheetUi().showMultiUserBottomSheet(
+              context,
+              excludeUserIds: existingIds,
+            );
+            if (!context.mounted) return;
+            if (selectedUsers != null && selectedUsers.isNotEmpty) {
+              final groupId = controller.arguments!["groupId"].toString();
+              final userIds = selectedUsers
+                  .map((u) => u.userId?.toString() ?? "")
+                  .where((id) => id.isNotEmpty)
+                  .toList();
+              if (userIds.isEmpty) return;
+              final groupCtrl = Get.isRegistered<GroupController>()
+                  ? Get.find<GroupController>()
+                  : Get.put(GroupController());
+              await groupCtrl.addGroupMembers(
                 context,
-                groupCode: controller.arguments!['groupCode'].toString(),
-                userId: result.userId.toString(),
+                groupId: groupId,
+                userIds: userIds,
+                onSuccess: (success) {
+                  if (success) {
+                    controller.getMembersData(groupId);
+                  }
+                },
               );
-              if (success) {
-                controller.getMembersData(
-                    controller.arguments!["groupId"].toString());
-              }
             }
           },
           child: CircleAvatar(

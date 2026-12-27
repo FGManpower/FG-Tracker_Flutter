@@ -7,8 +7,10 @@ import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
+import 'package:fgtracker/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -73,6 +75,9 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
     super.dispose();
   }
 
+  int? get _myUserId =>
+      int.tryParse(Global.storageServices.get(PrefConst.userId)?.toString() ?? '');
+
   void _listenSockets() {
     final socketService = SocketService.instance;
     _liveSub = socketService.safeLiveUpdateStream.listen((data) {
@@ -83,6 +88,8 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
       if ((data[idKey] as num?)?.toInt() != _refId) return;
 
       final uid = (data['userId'] as num?)?.toInt();
+      final myId = _myUserId;
+      if (!_isCreatedByMe && myId != null && uid != myId) return;
       final lat = double.tryParse(data['latitude']?.toString() ?? '');
       final lng = double.tryParse(data['longitude']?.toString() ?? '');
       if (uid == null || lat == null || lng == null) return;
@@ -326,9 +333,11 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
       if (!mounted) return;
 
       final rawStates = (detail['memberStates'] as List?) ?? const [];
+      final myId = _myUserId;
       final parsedMembers = rawStates
           .whereType<Map>()
           .map((e) => SafeLiveMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .where((m) => _isCreatedByMe || myId == null || m.userId == myId)
           .toList();
 
       List<LatLng> pts = _routePoints;
@@ -490,7 +499,11 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
           icon: BitmapDescriptor.defaultMarkerWithHue(hue),
           infoWindow: InfoWindow(
             title: m.name,
-            snippet: _formatStatusLabel(m.status, m.distanceMeters),
+            snippet: _formatStatusLabel(
+              m.status,
+              m.distanceMeters,
+              hasLocation: m.latitude != null && m.longitude != null,
+            ),
           ),
         ),
       );
@@ -498,7 +511,11 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
     return markers;
   }
 
-  String _formatStatusLabel(String status, double? dist) {
+  String _formatStatusLabel(
+    String status,
+    double? dist, {
+    bool hasLocation = false,
+  }) {
     switch (status) {
       case 'inside':
         return context.l10n.safeZone_statusInside;
@@ -513,11 +530,13 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
       case 'arrived':
         return context.l10n.safety_statusArrived;
       default:
-        return context.l10n.safety_statusWaitingGps;
+        return hasLocation
+            ? 'Live'
+            : context.l10n.safety_statusWaitingGps;
     }
   }
 
-  Color _statusColor(String status) {
+  Color _statusColor(String status, {bool hasLocation = false}) {
     switch (status) {
       case 'inside':
       case 'on_route':
@@ -528,7 +547,7 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
       case 'arrived':
         return Colors.blue.shade700;
       default:
-        return Colors.orange.shade700;
+        return hasLocation ? Colors.blue.shade700 : Colors.orange.shade700;
     }
   }
 
@@ -764,6 +783,33 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                               SizedBox(width: 6.w),
                             ],
                             if (!_isCreatedByMe && _isRecordActive && _hasAcceptedMember) ...[
+                              Material(
+                                color: SafetyA4Colors.primarySoft,
+                                borderRadius: BorderRadius.circular(10.r),
+                                child: InkWell(
+                                  onTap: () async {
+                                    try {
+                                      final pos =
+                                          await Geolocator.getCurrentPosition(
+                                        desiredAccuracy: LocationAccuracy.high,
+                                      );
+                                      _animateTo(LatLng(
+                                          pos.latitude, pos.longitude));
+                                    } catch (_) {}
+                                  },
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Icon(
+                                      Icons.my_location_rounded,
+                                      color: SafetyA4Colors.primary,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
                               Material(
                                 color: SafetyA4Colors.danger,
                                 borderRadius: BorderRadius.circular(10.r),
@@ -1113,7 +1159,13 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
               final m = _members[i];
               final accepted = m.consentStatus == 'accepted';
               final color =
-                  accepted ? _statusColor(m.status) : SafetyA4Colors.textSecondary;
+                  accepted
+                      ? _statusColor(
+                          m.status,
+                          hasLocation:
+                              m.latitude != null && m.longitude != null,
+                        )
+                      : SafetyA4Colors.textSecondary;
               final isFocused = _focusedUserId == m.userId;
 
               return Material(
@@ -1220,7 +1272,11 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                               child: Text(
                                 accepted
                                     ? _formatStatusLabel(
-                                        m.status, m.distanceMeters)
+                                        m.status,
+                                        m.distanceMeters,
+                                        hasLocation: m.latitude != null &&
+                                            m.longitude != null,
+                                      )
                                     : m.consentStatus.toUpperCase(),
                                 style: TextStyle(
                                   fontSize: 9.5.sp.clamp(9.0, 10.5),

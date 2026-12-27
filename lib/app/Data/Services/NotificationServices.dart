@@ -16,6 +16,7 @@ import 'package:fgtracker/main.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:get/get.dart';
@@ -1373,6 +1374,25 @@ class firebaseNotificationServices {
 
     if (Platform.isIOS) {
       WalkieLiveActivityService.instance.init();
+      const MethodChannel('fgtracker/notification_tap')
+          .setMethodCallHandler((call) async {
+        if (call.method == 'onIosNotificationTap' && call.arguments is Map) {
+          final raw = Map<String, dynamic>.from(
+            (call.arguments as Map).map(
+              (k, v) => MapEntry(k.toString(), v),
+            ),
+          );
+          final ctx =
+              ContextUtility.navigatorkey.currentState?.context ?? Get.context;
+          if (ctx != null) {
+            await handleMessage(
+              ctx,
+              RemoteMessage(data: raw),
+              type: "frombackground",
+            );
+          }
+        }
+      });
     }
 
     WalkieCustomNotification.initialize();

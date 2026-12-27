@@ -217,15 +217,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
     final bool isUnread = item?.isRead == false;
 
-    // Call check condition
-    final bool isCallType = itemType.contains("call") ||
-        screenName.toLowerCase().contains("call") ||
-        screenName == "incomingCall" ||
-        screenName == "groupCall" ||
-        itemType == "missed_call" ||
-        itemType == "voice_call" ||
-        itemType == "video_call" ||
-        itemType == "group_call";
+    // Call check condition (exclude scheduledCallReminder which opens the schedule sheet)
+    final bool isCallType = screenName != "scheduledCallReminder" &&
+        (itemType.contains("call") ||
+            screenName.toLowerCase().contains("call") ||
+            screenName == "incomingCall" ||
+            screenName == "groupCall" ||
+            itemType == "missed_call" ||
+            itemType == "voice_call" ||
+            itemType == "video_call" ||
+            itemType == "group_call");
 
     IconData leadingIcon = Icons.notifications_none_rounded;
     Color iconColor = isUnread ? primaryPurple : const Color(0xff3B3753);
@@ -497,16 +498,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
             return;
           }
 
-          if (notificationData["screen_name"] == "chatScreen") {
-            if (notificationData["memberData"] == null) {
+          final String notifModule =
+              (notificationData["module"] ?? "").toString().trim().toLowerCase();
+
+          if (notifModule == "chat" || notificationData["screen_name"] == "chatScreen") {
+            MemberData? memberData;
+            if (notificationData["memberData"] != null) {
+              memberData = MemberData.fromJson(
+                Map<String, dynamic>.from(
+                  notificationData["memberData"],
+                ),
+              );
+            } else if (notificationData["senderId"] != null || item.senderId != null) {
+              memberData = MemberData(
+                userId: int.tryParse((notificationData["senderId"] ?? item.senderId ?? "").toString()),
+                name: notificationData["senderName"]?.toString() ?? item.title,
+                profileImage: notificationData["senderAvatar"]?.toString(),
+              );
+            }
+            if (memberData == null) {
               return;
             }
-
-            final memberData = MemberData.fromJson(
-              Map<String, dynamic>.from(
-                notificationData["memberData"],
-              ),
-            );
             final int? chatId = int.tryParse(
               (notificationData["chatId"] ??
                           notificationData["conversationId"] ??
@@ -528,7 +540,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
               "type": "chatScreen",
               "chatType": "private",
             });
-          } else if (notificationData["screen_name"] == "groupChatScreen") {
+          } else if (notifModule == "group_chat" ||
+              notifModule == "attendance" ||
+              notificationData["screen_name"] == "groupChatScreen") {
             final groupId = int.tryParse(
               (item.groupId ?? notificationData["groupId"] ?? "")?.toString() ??
                   "",
@@ -555,7 +569,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
             SafeNotificationOverlay.openSafeScreenFromTap(
               Map<String, dynamic>.from(notificationData),
             );
-          } else if (screenName == "group_walkie" ||
+          } else if (notifModule == "walkie" ||
+              screenName == "group_walkie" ||
               screenName == "groupWalkie" ||
               screenName == "walkie" ||
               itemType.contains("walkie")) {
@@ -581,18 +596,23 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     .toString(),
               );
             }
-          } else if (screenName == "MemberPage") {
+          } else if (notifModule == "group" ||
+              screenName == "MemberPage" ||
+              screenName == "memberScreen" ||
+              notificationData["parameter_screen_name"] == "memberScreen") {
             Get.toNamed(Routes.Memberscreen, arguments: {
-              "groupId": notificationData["groupId"],
+              "groupId": notificationData["groupId"] ?? item.groupId,
               "groupName": notificationData["groupName"],
               "isCreator": notificationData["isCreator"],
               "isActive": notificationData["isActive"],
             });
-          } else if (screenName == "SOSScreen" ||
+          } else if (notifModule == "sos" ||
+              screenName == "SOSScreen" ||
               screenName == "sos" ||
               itemType.toLowerCase().contains("sos")) {
             Get.toNamed(Routes.SOSScreen);
-          } else if (screenName == "LocationTracking" ||
+          } else if (notifModule == "tracking" ||
+              screenName == "LocationTracking" ||
               screenName == "trackingScreen") {
             final gid = (item.groupId ??
                     notificationData["groupId"] ??

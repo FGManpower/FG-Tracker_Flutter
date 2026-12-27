@@ -412,12 +412,39 @@ class GroupController extends GetxController {
     required String userId,
     required void Function(bool) onSuccess,
   }) async {
+    await addGroupMembers(
+      context,
+      groupId: groupId,
+      userIds: [userId],
+      onSuccess: onSuccess,
+    );
+  }
+
+  Future<void> addGroupMembers(
+    BuildContext context, {
+    required String groupId,
+    required List<String> userIds,
+    required void Function(bool) onSuccess,
+  }) async {
+    final cleanedIds = userIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (cleanedIds.isEmpty) {
+      onSuccess(false);
+      return;
+    }
+
     try {
       Loading().showloading();
 
       final dynamic param = {
         "groupId": groupId,
-        "userId": userId,
+        if (cleanedIds.length == 1)
+          "userId": cleanedIds.first
+        else
+          "userIds": cleanedIds,
       };
 
       final result = await GroupRepo.addGroupMember(param);

@@ -760,6 +760,32 @@ private let candidateTokenPrefKeys = [
             }
         }
 
+        if !isWalkie && action == UNNotificationDefaultActionIdentifier && UIApplication.shared.applicationState == .active {
+            var flatPayload: [String: String] = [:]
+            for (k, v) in userInfo {
+                let keyStr = String(describing: k)
+                if keyStr == "aps" || keyStr == "data" { continue }
+                if let sv = Self.stringValue(v) {
+                    flatPayload[keyStr] = sv
+                }
+            }
+            if let nested = userInfo["data"] as? [AnyHashable: Any] {
+                for (k, v) in nested {
+                    let keyStr = String(describing: k)
+                    if let sv = Self.stringValue(v) {
+                        flatPayload[keyStr] = sv
+                    }
+                }
+            }
+            if !flatPayload.isEmpty, let vc = window?.rootViewController as? FlutterViewController {
+                let tapChannel = FlutterMethodChannel(
+                    name: "fgtracker/notification_tap",
+                    binaryMessenger: vc.binaryMessenger
+                )
+                tapChannel.invokeMethod("onIosNotificationTap", arguments: flatPayload)
+            }
+        }
+
         super.userNotificationCenter(
             center,
             didReceive: response,

@@ -1470,6 +1470,7 @@ class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
   int _fetchSeq = 0;
   List<ConnectedMemberCandidate> _allCandidates = [];
   List<ConnectedMemberCandidate> _filteredCandidates = [];
+  final Set<String> _selectedUserIds = <String>{};
 
   Set<String> get _excludedIds =>
       widget.existingMemberIds.whereType<String>().toSet();
@@ -1607,18 +1608,44 @@ class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
     });
   }
 
-  void _confirmAdd(UserListData user) {
-    final userName = user.name ?? appL10n.groupInfo_member;
+  void _toggleSelection(UserListData user) {
+    final uid = user.userId?.toString();
+    if (uid == null || uid.isEmpty) return;
+    setState(() {
+      if (_selectedUserIds.contains(uid)) {
+        _selectedUserIds.remove(uid);
+      } else {
+        _selectedUserIds.add(uid);
+      }
+    });
+  }
+
+  void _confirmAddSelected() {
+    if (_selectedUserIds.isEmpty) return;
+    final selectedIds = _selectedUserIds.toList();
+    String confirmMessage;
+    if (selectedIds.length == 1) {
+      final match = _allCandidates.firstWhereOrNull(
+        (c) => c.user.userId?.toString() == selectedIds.first,
+      );
+      final userName = match?.user.name ?? appL10n.groupInfo_member;
+      confirmMessage =
+          appL10n.groupAdmin_addMemberConfirm(widget.groupName, userName);
+    } else {
+      confirmMessage =
+          "Add ${selectedIds.length} members to ${widget.groupName}?";
+    }
+
     CommonDialog.ConfirmationDialog(
       title: appL10n.group_addMember,
-      content: appL10n.groupAdmin_addMemberConfirm(widget.groupName, userName),
+      content: confirmMessage,
       confirm: appL10n.common_add,
       onConfirm: () {
         Get.back(); // close confirmation dialog
-        _groupCtrl.addGroupMember(
+        _groupCtrl.addGroupMembers(
           context,
           groupId: widget.groupId,
-          userId: user.userId.toString(),
+          userIds: selectedIds,
           onSuccess: (success) {
             if (success) {
               Navigator.pop(context); // close bottom sheet
@@ -1790,11 +1817,71 @@ class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
                             itemBuilder: (context, index) => _candidateTile(
                               _filteredCandidates[index],
                               purple,
-                              onTap: () =>
-                                  _confirmAdd(_filteredCandidates[index].user),
+                              onTap: () => _toggleSelection(
+                                  _filteredCandidates[index].user),
                             ),
                           ),
           ),
+          if (_selectedUserIds.isNotEmpty)
+            SafeArea(
+              top: false,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border(
+                    top: BorderSide(color: Colors.grey.shade200),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _selectedUserIds.clear();
+                        });
+                      },
+                      child: Text(
+                        context.l10n.common_cancel,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        key: const ValueKey('add_selected_members_btn'),
+                        onPressed: _confirmAddSelected,
+                        icon: Icon(
+                          Icons.person_add_alt_1_rounded,
+                          size: 18.sp,
+                          color: Colors.white,
+                        ),
+                        label: Text(
+                          "${appL10n.common_add} (${_selectedUserIds.length})",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: purple,
+                          elevation: 0,
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24.r),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1803,48 +1890,52 @@ class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
   /// Shimmer while contacts / group members load: same rows as the real list.
   Widget _buildSkeletonList(Color purple) {
     return ConnectedMemberSkeletonList(
-      trailingPlaceholderBuilder: () => _buildAddPill(purple),
+      trailingPlaceholderBuilder: () => _buildSelectCircle(false, purple),
     );
   }
 
-  Widget _buildAddPill(Color purple) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+  Widget _buildSelectCircle(bool selected, Color purple) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 24.w,
+      height: 24.w,
       decoration: BoxDecoration(
-        color: purple,
-        borderRadius: BorderRadius.circular(20.r),
+        shape: BoxShape.circle,
+        color: selected ? purple : Colors.transparent,
+        border: Border.all(
+          color: selected ? purple : Colors.grey.shade400,
+          width: 1.8,
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.person_add_alt_1_rounded, size: 14.sp, color: Colors.white),
-          SizedBox(width: 4.w),
-          Text(
-            context.l10n.common_add,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
+      child: selected
+          ? Icon(Icons.check_rounded, size: 15.sp, color: Colors.white)
+          : null,
     );
   }
 
   /// One person who can be added: photo, name, phone + where they come from
-  /// (saved contact / other group) and an "Add" button. The whole row is
-  /// tappable.
+  /// (saved contact / other group) and a multi-select check circle. The whole
+  /// row is tappable.
   Widget _candidateTile(
     ConnectedMemberCandidate candidate,
     Color purple, {
     VoidCallback? onTap,
   }) {
-    return ConnectedMemberRowTile(
-      candidate: candidate,
-      onTap: onTap,
-      fallbackName: appL10n.groupInfo_member,
-      trailing: _buildAddPill(purple),
+    final uid = candidate.user.userId?.toString();
+    final isSelected = uid != null && _selectedUserIds.contains(uid);
+    return Container(
+      decoration: isSelected
+          ? BoxDecoration(
+              color: purple.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(12.r),
+            )
+          : null,
+      child: ConnectedMemberRowTile(
+        candidate: candidate,
+        onTap: onTap,
+        fallbackName: appL10n.groupInfo_member,
+        trailing: _buildSelectCircle(isSelected, purple),
+      ),
     );
   }
 }

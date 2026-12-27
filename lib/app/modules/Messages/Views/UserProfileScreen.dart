@@ -304,6 +304,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 SizedBox(height: 8.h),
                 _buildDisappearingMessagesCard(data.user!),
                 SizedBox(height: 8.h),
+                _buildCommonGroupsCard(data.commonGroups),
+                SizedBox(height: 8.h),
                 _buildClearChatCard(),
                 SizedBox(height: 8.h),
                 _buildBlockCard(data.user!, data.blockStatus, isLoading),
@@ -990,6 +992,147 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         ),
       );
     });
+  }
+
+  Widget _buildCommonGroupsCard(CommonGroupsData? commonGroups) {
+    final groups = commonGroups?.groups ?? const <CommonGroupItem>[];
+    final count = commonGroups?.count ?? groups.length;
+    final headerText = count == 0
+        ? 'No groups in common'
+        : '$count ${count == 1 ? 'group' : 'groups'} in common';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, groups.isEmpty ? 14.h : 8.h),
+            child: Row(
+              children: [
+                Container(
+                  width: 34.w,
+                  height: 34.w,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F1FB),
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Icon(
+                    Icons.groups_rounded,
+                    color: _lightPurple,
+                    size: 18.sp,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    headerText,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (groups.isNotEmpty)
+            ...groups.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final g = entry.value;
+              final imgPath = (g.groupProfile ?? '').trim();
+              final hasImg = imgPath.isNotEmpty &&
+                  !imgPath.endsWith('default-profile.png');
+              final fullUrl = imgPath.startsWith('http')
+                  ? imgPath
+                  : '${ConstRes.aImageBaseUrl}$imgPath';
+
+              return Column(
+                children: [
+                  Divider(height: 1, indent: 62.w, color: Colors.grey.shade100),
+                  InkWell(
+                    borderRadius: idx == groups.length - 1
+                        ? BorderRadius.vertical(bottom: Radius.circular(16.r))
+                        : BorderRadius.zero,
+                    onTap: () {
+                      final gid = g.groupId;
+                      if (gid == null || gid <= 0) return;
+                      ChatNavigation.openGroupChat({
+                        'groupId': gid,
+                        'groupName': g.groupName ?? '',
+                        'groupProfile': g.groupProfile ?? '',
+                        'memberCount': g.totalMembers ?? 0,
+                      });
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20.r,
+                            backgroundColor: const Color(0xFFF3F1FB),
+                            backgroundImage:
+                                hasImg ? NetworkImage(fullUrl) : null,
+                            child: hasImg
+                                ? null
+                                : Icon(
+                                    Icons.group_rounded,
+                                    color: _lightPurple,
+                                    size: 20.sp,
+                                  ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  g.groupName ?? 'Group',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF1E1A2E),
+                                  ),
+                                ),
+                                SizedBox(height: 2.h),
+                                Text(
+                                  '${g.totalMembers ?? 0} members',
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: Colors.grey.shade400,
+                            size: 20.sp,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }),
+        ],
+      ),
+    );
   }
 
   Widget _buildClearChatCard() {
