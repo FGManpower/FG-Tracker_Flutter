@@ -18,7 +18,7 @@ if (flutterRoot == null) {
     throw new GradleException("Flutter SDK not found. Define location with flutter.sdk in the local.properties file.")
 }
 
-def flutterVersionCode = localProperties.getProperty('flutter.versionCode', '392')
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode', '393')
 def flutterVersionName = localProperties.getProperty('flutter.versionName', '2.0.9')
 
 
