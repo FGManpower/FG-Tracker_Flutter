@@ -714,47 +714,116 @@ class SafetyDashboardView extends StatelessWidget {
               final isZone = sub.featureType == 'safe_zone';
               final title = sub.planName ??
                   '${isCombo ? 'Combo (Zone + Route)' : (isZone ? 'Safe Zone' : 'Safe Route')} (${sub.planType.toUpperCase()})';
-              final usageText = sub.quotaSummary ??
-                  (sub.planType == 'single'
-                      ? 'Covers 1 User • ${sub.activeMonitorsCount} active'
-                      : '${sub.seatsUsed}/${sub.purchasedSeats} Seats Used • ${sub.activeMonitorsCount} active');
-              return Padding(
-                padding: EdgeInsets.only(top: 6.h),
-                child: Row(
+              final accent = isCombo
+                  ? const Color(0xFF7C3AED)
+                  : (isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue);
+              final isGroupSub = sub.planType == 'group';
+              final maxZ = sub.maxZones ?? sub.maxMonitors;
+              final maxR = sub.maxRoutes ?? sub.maxMonitors;
+
+              return Container(
+                margin: EdgeInsets.only(top: 8.h),
+                padding: EdgeInsets.all(11.w),
+                decoration: BoxDecoration(
+                  color: SafetyA4Colors.background,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: SafetyA4Colors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      isCombo
-                          ? Icons.layers_rounded
-                          : (isZone ? Icons.shield_outlined : Icons.alt_route_rounded),
-                      size: 17.r,
-                      color: isCombo
-                          ? const Color(0xFF7C3AED)
-                          : (isZone ? SafetyA4Colors.primary : SafetyA4Colors.routeBlue),
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
+                    Row(
+                      children: [
+                        Icon(
+                          isCombo
+                              ? Icons.layers_rounded
+                              : (isZone
+                                  ? Icons.shield_outlined
+                                  : Icons.alt_route_rounded),
+                          size: 17.r,
+                          color: accent,
+                        ),
+                        SizedBox(width: 7.w),
+                        Expanded(
+                          child: Text(
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: SafetyA4Colors.textPrimary,
+                            ),
                           ),
-                          Text(
-                            usageText,
-                            style: TextStyle(fontSize: 11.sp, color: SafetyA4Colors.textSecondary),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 7.w,
+                            vertical: 2.h,
                           ),
-                        ],
-                      ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE3F4EB),
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          child: Text(
+                            '${sub.daysRemaining}d left',
+                            style: TextStyle(
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF16A34A),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                    SizedBox(height: 8.h),
+                    if (isGroupSub)
+                      _planUsageBar(
+                        label: 'Members / Seats',
+                        used: sub.seatsUsed,
+                        total: sub.purchasedSeats,
+                        color: accent,
+                      )
+                    else
+                      _planUsageBar(
+                        label: 'Members',
+                        used: sub.activeMonitorsCount > 0 ? 1 : 0,
+                        total: 1,
+                        color: accent,
+                      ),
+                    if (isCombo) ...[
+                      SizedBox(height: 6.h),
+                      _planUsageBar(
+                        label: 'Safe Zones',
+                        used: sub.zonesUsed,
+                        total: maxZ,
+                        color: SafetyA4Colors.primary,
+                      ),
+                      SizedBox(height: 6.h),
+                      _planUsageBar(
+                        label: 'Safe Routes',
+                        used: sub.routesUsed,
+                        total: maxR,
+                        color: SafetyA4Colors.routeBlue,
+                      ),
+                    ] else ...[
+                      SizedBox(height: 6.h),
+                      _planUsageBar(
+                        label: isZone ? 'Safe Zones' : 'Safe Routes',
+                        used: sub.activeMonitorsCount,
+                        total: sub.maxMonitors,
+                        color: accent,
+                      ),
+                    ],
+                    SizedBox(height: 7.h),
                     Text(
-                      '${sub.daysRemaining}d left',
+                      isGroupSub
+                          ? 'How it works: Each unique member across active items uses 1 seat; each active ${isCombo ? 'zone/route' : (isZone ? 'zone' : 'route')} uses 1 creation.'
+                          : 'How it works: Covers 1 member; each active ${isCombo ? 'zone/route' : (isZone ? 'zone' : 'route')} counts toward your creation limit.',
                       style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF16A34A),
+                        fontSize: 10.sp,
+                        color: SafetyA4Colors.textSecondary,
+                        height: 1.3,
                       ),
                     ),
                   ],
@@ -765,18 +834,113 @@ class SafetyDashboardView extends StatelessWidget {
           if (activeTrials.isNotEmpty) ...[
             SizedBox(height: 8.h),
             ...activeTrials.map((t) {
-              final feat = t['featureType']?.toString() == 'safe_route' ? 'Safe Route' : 'Safe Zone';
-              return Padding(
-                padding: EdgeInsets.only(top: 4.h),
-                child: Text(
-                  '• $feat 7-Day Free Trial (Up to 2 monitors, 2 members)',
-                  style: TextStyle(fontSize: 11.5.sp, color: SafetyA4Colors.textSecondary),
+              final isRouteTrial = t['featureType']?.toString() == 'safe_route';
+              final feat = isRouteTrial ? 'Safe Route' : 'Safe Zone';
+              final usedTrial = isRouteTrial
+                  ? controller.activeRoutes
+                      .where((r) => r.subscriptionId == 0)
+                      .length
+                  : controller.activeZones
+                      .where((z) => z.subscriptionId == 0)
+                      .length;
+              return Container(
+                margin: EdgeInsets.only(top: 6.h),
+                padding: EdgeInsets.all(10.w),
+                decoration: BoxDecoration(
+                  color: SafetyA4Colors.background,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: SafetyA4Colors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$feat Trial',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w700,
+                        color: SafetyA4Colors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    _planUsageBar(
+                      label: isRouteTrial ? 'Active Routes' : 'Active Zones',
+                      used: usedTrial,
+                      total: 1,
+                      color: SafetyA4Colors.primary,
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      'Trial allows 1 active $feat and 1 member.',
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: SafetyA4Colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _planUsageBar({
+    required String label,
+    required int used,
+    required int? total,
+    required Color color,
+  }) {
+    final hasCap = total != null && total > 0;
+    final remaining = hasCap ? (total - used).clamp(0, total) : null;
+    final ratio = hasCap ? (used / total).clamp(0.0, 1.0) : 0.0;
+    final rightText = hasCap
+        ? '$used used · $remaining left (of $total)'
+        : '$used used · Unlimited';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+                color: SafetyA4Colors.textPrimary,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              rightText,
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontWeight: FontWeight.w600,
+                color: (hasCap && remaining == 0)
+                    ? SafetyA4Colors.danger
+                    : SafetyA4Colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        if (hasCap) ...[
+          SizedBox(height: 4.h),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4.r),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 5.h,
+              backgroundColor: color.withValues(alpha: 0.14),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                remaining == 0 ? SafetyA4Colors.danger : color,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
