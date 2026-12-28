@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/out_of_zone,@raw/sos_alert,@raw/recieve_notification,@raw/walkie_talkie_ringtone" />

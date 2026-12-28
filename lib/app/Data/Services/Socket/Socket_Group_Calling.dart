@@ -1606,29 +1606,37 @@ class Socket_GroupCallService {
     );
   }
 
-  Future<void> replaceVideoTrack(MediaStreamTrack newTrack) async {
+  Future<void> replaceVideoTrack(MediaStreamTrack? newTrack) async {
     activeVideoTrack = newTrack;
-    try {
-      newTrack.enabled = true;
-    } catch (_) {}
-    _log('🔄 replaceVideoTrack kind=${newTrack.kind}');
+    if (newTrack != null) {
+      try {
+        newTrack.enabled = true;
+      } catch (_) {}
+      _log('🔄 replaceVideoTrack kind=${newTrack.kind}');
+    } else {
+      _log('🔄 replaceVideoTrack(null) clearing peer video senders');
+    }
 
     for (final entry in _peers.entries) {
       final pc = entry.value;
       try {
         final senders = await pc.getSenders();
         final videoSender =
-        senders.firstWhereOrNull((s) => s.track?.kind == 'video');
+            senders.firstWhereOrNull((s) => s.track?.kind == 'video');
 
         if (videoSender != null) {
           await videoSender.replaceTrack(newTrack);
-          unawaited(_tunePeerVideoSender(pc));
+          if (newTrack != null) {
+            unawaited(_tunePeerVideoSender(pc));
+          }
           _log(' track replaced for peer ${entry.key}');
-        } else if (localStream != null) {
+        } else if (newTrack != null && localStream != null) {
           await pc.addTrack(newTrack, localStream!);
           unawaited(_tunePeerVideoSender(pc));
           _log('➕ video track added for peer ${entry.key}');
-          await _renegotiateIfNeeded(entry.key);
+          if (_shouldCreateOfferTo(entry.key)) {
+            await _renegotiateIfNeeded(entry.key);
+          }
         }
       } catch (e) {
         _log(' replaceVideoTrack error for ${entry.key}: $e');

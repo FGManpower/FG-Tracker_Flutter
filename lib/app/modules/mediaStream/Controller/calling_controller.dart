@@ -622,6 +622,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (isVideoOn || isRemoteVideoOn) {
       isVideoCall.value = true;
       is_video = true;
+    } else if (!isScreenSharing.value && !isRemoteScreenSharing.value) {
+      // Return both sides to the audio call layout when neither camera nor
+      // screen share is active, keeping mic/mute/audio-route/timer intact.
+      isVideoCall.value = false;
+      is_video = false;
+      isLocalVideoMain = false;
+      update();
+      return;
     }
 
     if (!isVideoCall.value) {
@@ -2206,8 +2214,6 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       return;
     }
 
-    _emitUpgradeIntent();
-
     try {
       isUpgradingToVideo.value = true;
       log(
@@ -2262,20 +2268,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     _handlers.off("videoUpgradeResponse");
 
     _handlers.on("requestVideoUpgrade", (data) {
-      final String from = data["callerId"]?.toString() ?? "";
-      log("[CAM] requestVideoUpgrade from=$from");
-      // Prompt callee with Accept / Decline banner when currently in audio-only mode
-      if (!isVideoCall.value &&
-          !isVideoOn &&
-          !hasPendingVideoUpgradeRequest.value) {
-        hasPendingVideoUpgradeRequest.value = true;
-        videoUpgradeRequesterName.value =
-            args["callerName"]?.toString().trim().isNotEmpty == true
-                ? args["callerName"].toString().trim()
-                : appL10n.call_someone;
-        update();
-      }
-      _markRemoteUpgrading("intent");
+      final String from = data is Map ? (data["callerId"]?.toString() ?? "") : "";
+      log("[CAM] requestVideoUpgrade from=$from (auto-accepted, no prompt)");
+      // Old app versions wait for videoUpgradeResponse before sending their
+      // offer; auto-accept silently so no "Switch to video call?" prompt appears.
+      hasPendingVideoUpgradeRequest.value = false;
+      socket?.emit("respondVideoUpgrade", <String, dynamic>{
+        "callId": callId,
+        "remoteUserId": from.isNotEmpty ? from : _peerUserId,
+        "accepted": true,
+      });
     });
 
     _handlers.on("videoUpgradeResponse", (data) async {
@@ -3267,6 +3269,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       await _teardownScreenStream();
       if (isVideoCall.value && isRemoteVideoOn) {
         unawaited(_rebindRemoteForFirstFrames());
+      } else {
+        await _syncVideoState();
       }
       update();
     });
@@ -3483,6 +3487,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _peerDisconnectTimer?.cancel();
       _peerDisconnectTimer = null;
       _clearScreenRenderer();
+      if (_screenStream != null || _screenPc != null || isScreenSharing.value) {
+        await _teardownScreenStream();
+      }
       navigator.mediaDevices.ondevicechange = null;
 
       final RTCPeerConnection? pc = peer;
@@ -4721,6 +4728,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
     await _teardownScreenStream();
     isScreenSharing.value = false;
+    await _syncVideoState();
     update();
   }
 

@@ -235,6 +235,25 @@ void setupCallKitHandlers() {
   };
 
   callKit.onDeclineCall = (callId, extra, uuid) async {
+    final String declinedId = (callId.isNotEmpty
+            ? callId
+            : (extra['callId'] ?? extra['call_id'] ?? ''))
+        .toString();
+    final live1to1 = _liveCall();
+    if (live1to1 != null &&
+        declinedId.isNotEmpty &&
+        live1to1.waitingCall.value?.callId == declinedId) {
+      live1to1.declineWaitingCall();
+      return;
+    }
+    final liveGroup = _liveGroupCall();
+    if (liveGroup != null &&
+        declinedId.isNotEmpty &&
+        liveGroup.waitingCall.value?['callId']?.toString() == declinedId) {
+      liveGroup.declineWaitingCall();
+      return;
+    }
+
     if (_isGroupCall(extra)) {
       final String effectiveCallId = (callId.isNotEmpty
               ? callId

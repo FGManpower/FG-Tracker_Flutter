@@ -517,7 +517,14 @@ private let candidateTokenPrefKeys = [
             || msgType == "safe-zone-assigned" || msgType == "safe-route-assigned"
         if isSafe {
             // In foreground on iOS, Flutter's SafeNotificationOverlay renders the interactive card.
-            completionHandler([.sound, .badge])
+            let silentFlag = (userInfo["silentNotification"] as? String)
+                ?? (dataDict?["silentNotification"] as? String)
+                ?? ""
+            if silentFlag == "true" || silentFlag == "1" {
+                completionHandler([.badge])
+            } else {
+                completionHandler([.sound, .badge])
+            }
             return
         }
 

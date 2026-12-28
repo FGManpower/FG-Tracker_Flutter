@@ -44,11 +44,6 @@ target 'Runner' do
   end
 end
 
-target 'ScreenShare' do
-  use_frameworks!
-  pod 'flutter_webrtc', :path => '.symlinks/plugins/flutter_webrtc/ios'
-end
-
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
