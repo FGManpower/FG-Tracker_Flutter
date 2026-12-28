@@ -1254,7 +1254,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get banner_cancelDraftTitle => 'Cancel Unpaid Draft?';
 
   @override
-  String get banner_cancelOldDraftsRetry => 'Cancel Old Draft & Retry';
+  String get banner_cancelOldDraftsRetry => 'Cancel Old Drafts & Retry';
 
   @override
   String get banner_cancelUnpaidDraft => 'Cancel Unpaid Draft';
@@ -2137,7 +2137,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get banner_unpaidDraftsLimitMessage =>
-      'You already have an unpaid banner draft holding a slot. Cancel that unpaid draft and continue with this banner?';
+      'You have 2 old unpaid banner drafts holding slots. Cancel those unpaid drafts and continue with this banner?';
 
   @override
   String get banner_unpaidDraftsLimitTitle => 'Unpaid Drafts Limit Reached';

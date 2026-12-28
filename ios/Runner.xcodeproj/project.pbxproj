@@ -13,8 +13,6 @@
 		126607E32FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */; };
 		126607E52FF2778C0022AD4B /* walkie-talkie-ringtone.caf in Resources */ = {isa = PBXBuildFile; fileRef = 126607E42FF2778C0022AD4B /* walkie-talkie-ringtone.caf */; };
 		126607E72FF2778C0022AD4B /* walkie-talkie-ringtone.wav in Resources */ = {isa = PBXBuildFile; fileRef = 126607E62FF2778C0022AD4B /* walkie-talkie-ringtone.wav */; };
-		A1B2C3D42FF2778C0022AD01 /* out_of_zone.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */; };
-		A1B2C3D42FF2778C0022AD03 /* sos_alert.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */; };
 		12AA00023094A62200A7B96A /* WalkieLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AA00013094A62200A7B96A /* WalkieLiveActivityManager.swift */; };
 		12AA00043094A62200A7B96A /* WalkieLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AA00033094A62200A7B96A /* WalkieLiveActivityAttributes.swift */; };
 		12AA00113094A62200A7B96A /* WalkieLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 12AA00103094A62200A7B96A /* WalkieLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -31,6 +29,8 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A1B2C3D42FF2778C0022AD01 /* out_of_zone.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */; };
+		A1B2C3D42FF2778C0022AD03 /* sos_alert.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */; };
 		AFE9BFA4801D8E0E1AA46084 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2819CC0A9CE6ABA123A9F2BD /* Pods_RunnerTests.framework */; };
 		B8B8F5C85723CC470172A407 /* Pods_ScreenShare.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E0C82679A6533FACC17A4679 /* Pods_ScreenShare.framework */; };
 		F1A0C0DE00000000000000A1 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1A0C0DE00000000000000A0 /* InfoPlist.strings */; };
@@ -118,8 +118,6 @@
 		126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "walkie-talkie-ringtone.mp3"; sourceTree = "<group>"; };
 		126607E42FF2778C0022AD4B /* walkie-talkie-ringtone.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "walkie-talkie-ringtone.caf"; sourceTree = "<group>"; };
 		126607E62FF2778C0022AD4B /* walkie-talkie-ringtone.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "walkie-talkie-ringtone.wav"; sourceTree = "<group>"; };
-		A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "out_of_zone.wav"; sourceTree = "<group>"; };
-		A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "sos_alert.wav"; sourceTree = "<group>"; };
 		12AA00013094A62200A7B96A /* WalkieLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkieLiveActivityManager.swift; sourceTree = "<group>"; };
 		12AA00033094A62200A7B96A /* WalkieLiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkieLiveActivityAttributes.swift; sourceTree = "<group>"; };
 		12AA00103094A62200A7B96A /* WalkieLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WalkieLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -150,6 +148,8 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = out_of_zone.wav; sourceTree = "<group>"; };
+		A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sos_alert.wav; sourceTree = "<group>"; };
 		DEF7FF40E450548A29DB8173 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		E0C82679A6533FACC17A4679 /* Pods_ScreenShare.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ScreenShare.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A0C0DE00000000000000B0 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -1696,10 +1696,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = 393;
+				CURRENT_PROJECT_VERSION = 394;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
-				FLUTTER_BUILD_NUMBER = 393;
+				FLUTTER_BUILD_NUMBER = 394;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1888,10 +1888,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = 393;
+				CURRENT_PROJECT_VERSION = 394;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
-				FLUTTER_BUILD_NUMBER = 393;
+				FLUTTER_BUILD_NUMBER = 394;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1916,10 +1916,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = 393;
+				CURRENT_PROJECT_VERSION = 394;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
-				FLUTTER_BUILD_NUMBER = 393;
+				FLUTTER_BUILD_NUMBER = 394;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
