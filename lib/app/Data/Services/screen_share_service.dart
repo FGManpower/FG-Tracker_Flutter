@@ -28,7 +28,16 @@ class ScreenShareTaskHandler extends TaskHandler {
   @override
   void onNotificationButtonPressed(String id) {
     log('[ScreenShareTaskHandler] Notification Button Pressed: $id');
-    if (id == 'btn_stop_sharing' || id == 'btn_open_call') {
+    if (id == 'btn_stop_sharing') {
+      if (Get.isRegistered<GroupCallingController>()) {
+        final ctrl = Get.find<GroupCallingController>();
+        if (ctrl.isScreenSharing.value) {
+          ctrl.toggleScreenShare();
+        }
+      }
+      FlutterForegroundTask.launchApp();
+      _redirectToCallingScreen();
+    } else if (id == 'btn_open_call') {
       FlutterForegroundTask.launchApp();
       _redirectToCallingScreen();
     }

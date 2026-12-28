@@ -31,6 +31,7 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/in_app_group_call_overlay_service.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
+import '../Services/call_entry.dart';
 import '../Services/call_permissions.dart';
 import '../Services/call_pip.dart';
 import '../Widget/audio_route_sheet.dart';
@@ -468,6 +469,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
   Future<void> openAudioRoutePicker(BuildContext context) async {
     if (!context.mounted) return;
+    await CallPermissionFlow().bluetoothForRoutes(
+      devicePresent: audioRouteController.availableRoutes
+          .contains(CallAudioRoute.bluetooth),
+    );
+    if (!context.mounted) return;
     onSheetOpened();
     try {
       await audioRouteController.checkDevices();
@@ -826,8 +832,12 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         await Socket_GroupCallService.instance.replaceVideoTrack(cameraTrack);
         localRenderer.srcObject = Socket_GroupCallService.instance.localStream;
         if (!isVideoOn.value) cameraTrack.enabled = false;
+      } else {
+        await Socket_GroupCallService.instance.replaceVideoTrack(null);
+        localRenderer.srcObject = null;
       }
       if (pinnedUserId.value == myUserId) pinnedUserId.value = null;
+      _refreshAutoPip();
     } else {
       try {
         if (Platform.isAndroid) {
@@ -1221,9 +1231,9 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         Utils().fluttertoast("You can switch to video after the call is answered.");
         return;
       }
+      final bool camAllowed = await CallPermissionFlow().cameraDuringCall();
+      if (!camAllowed) return;
       // Upgrade from Audio to Video call
-      isVideo = true;
-      isVideoOn.value = true;
       try {
         final videoStream = await webrtc.navigator.mediaDevices.getUserMedia({
           'audio': false,
@@ -1234,22 +1244,25 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           },
         });
         final newTrack = videoStream.getVideoTracks().firstOrNull;
-        if (newTrack != null) {
-          Socket_GroupCallService.instance.localStream?.addTrack(newTrack);
-          await Socket_GroupCallService.instance.replaceVideoTrack(newTrack);
-          localRenderer.srcObject = Socket_GroupCallService.instance.localStream;
-        }
+        if (newTrack == null) return;
+        isVideo = true;
+        isVideoOn.value = true;
+        Socket_GroupCallService.instance.localStream?.addTrack(newTrack);
+        await Socket_GroupCallService.instance.replaceVideoTrack(newTrack);
+        localRenderer.srcObject = Socket_GroupCallService.instance.localStream;
+        await audioRouteController.updateCallType(isVideo: true);
+        activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isVideoOn.value = true;
+        Socket_GroupCallService.instance.emitCameraChange(isVideoOn: true);
+        Socket_GroupCallService.instance.socket?.emit("group_call_media_change", {
+          "callId": int.tryParse(callId ?? '') ?? callId,
+          "groupId": int.tryParse(groupId) ?? groupId,
+          "isVideo": true,
+        });
+        _refreshAutoPip();
+        participantsUiTick.value++;
       } catch (e) {
         _log('Error upgrading to video track: $e');
       }
-      activeParticipants.firstWhereOrNull((p) => p.isLocal)?.isVideoOn.value = true;
-      Socket_GroupCallService.instance.emitCameraChange(isVideoOn: true);
-      Socket_GroupCallService.instance.socket?.emit("group_call_media_change", {
-        "callId": int.tryParse(callId ?? '') ?? callId,
-        "groupId": int.tryParse(groupId) ?? groupId,
-        "isVideo": true,
-      });
-      participantsUiTick.value++;
       return;
     }
 
@@ -1394,10 +1407,21 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
   }
 
+  void _refreshAutoPip() {
+    CallPip.setAuto(
+      CallPip.shouldAutoPip(
+        video: isVideo || isVideoOn.value,
+        connected: isConnected,
+        minimized: isMinimized.value,
+        screenSharing: isScreenSharing.value,
+      ),
+    );
+  }
+
   void startCallTimer() {
     if (callTimer != null) return;
     callTimer = Timer.periodic(const Duration(seconds: 1), (_) => callDurationSeconds.value++);
-    CallPip.setAuto(true);
+    _refreshAutoPip();
   }
 
   void _clearTimers() {
@@ -1722,12 +1746,19 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         },
       );
     } else {
-      CallService().startOutGoingCall(
-        Get.context!,
-        callerId: Global.storageServices.get(PrefConst.userId).toString(),
-        remoteUserId: (w['callerId'] ?? w['caller_id'] ?? '').toString(),
-        is_video: w['isVideo'] == true || w['isVideo'] == 'true',
-        callerName: (w['callerName'] ?? 'Someone').toString(),
+      final String cid = (w['callId'] ?? w['call_id'] ?? '').toString();
+      final String sid = (w['sessionId'] ?? w['session_id'] ?? '').toString();
+      Get.toNamed(
+        Routes.callScreen,
+        arguments: incomingCallArgs(
+          callerId: (w['callerId'] ?? w['caller_id'] ?? '').toString(),
+          callerName: (w['callerName'] ?? w['caller_name'] ?? 'Someone').toString(),
+          profileImage: (w['callerProfileImage'] ?? w['callerImage'] ?? '').toString(),
+          isVideo: w['isVideo'] == true || w['isVideo'] == 'true',
+          callId: cid,
+          sessionId: sid,
+          fromCallKit: true,
+        ),
       );
     }
   }

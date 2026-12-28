@@ -861,7 +861,7 @@ class firebaseNotificationServices {
           AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
-          'safe_zone_alerts_channel_v1',
+          'safe_zone_alerts_channel_v2',
           'Safe Zone & Safe Route Alerts',
           description: 'Real-time Safe Zone and Safe Route alerts & assignments',
           importance: Importance.max,
@@ -872,7 +872,7 @@ class firebaseNotificationServices {
       );
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
-          'safe_zone_alerts_silent_channel_v1',
+          'safe_zone_alerts_silent_channel_v2',
           'Safe Zone Silent Alerts',
           description: 'Safe Zone alerts with sound turned off',
           importance: Importance.defaultImportance,
@@ -882,7 +882,7 @@ class firebaseNotificationServices {
       );
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
-          'safe_out_of_zone_channel_v1',
+          'safe_out_of_zone_channel_v2',
           'Safe Zone Out-of-Zone Alerts',
           description: 'Custom alert sound when member steps outside Safe Zone',
           importance: Importance.max,
@@ -893,7 +893,7 @@ class firebaseNotificationServices {
       );
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
-          'safe_sos_alert_channel_v1',
+          'safe_sos_alert_channel_v2',
           'Safe SOS Emergency Alerts',
           description: 'Custom emergency sound when member triggers SOS',
           importance: Importance.max,
@@ -905,12 +905,12 @@ class firebaseNotificationServices {
     }
 
     final resolvedChannelId = isSilent
-        ? 'safe_zone_alerts_silent_channel_v1'
+        ? 'safe_zone_alerts_silent_channel_v2'
         : isSos
-            ? 'safe_sos_alert_channel_v1'
+            ? 'safe_sos_alert_channel_v2'
             : isOutOfZone
-                ? 'safe_out_of_zone_channel_v1'
-                : 'safe_zone_alerts_channel_v1';
+                ? 'safe_out_of_zone_channel_v2'
+                : 'safe_zone_alerts_channel_v2';
     final resolvedChannelName = isSilent
         ? 'Safe Zone Silent Alerts'
         : isSos
@@ -1342,7 +1342,7 @@ class firebaseNotificationServices {
 
     const AndroidNotificationChannel safeZoneAlertsChannel =
         AndroidNotificationChannel(
-      'safe_zone_alerts_channel_v1',
+      'safe_zone_alerts_channel_v2',
       'Safe Zone & Safe Route Alerts',
       description: 'Real-time Safe Zone and Safe Route alerts & assignments',
       importance: Importance.max,
@@ -1353,7 +1353,7 @@ class firebaseNotificationServices {
     await androidPlugin?.createNotificationChannel(safeZoneAlertsChannel);
     const AndroidNotificationChannel safeOutOfZoneChannel =
         AndroidNotificationChannel(
-      'safe_out_of_zone_channel_v1',
+      'safe_out_of_zone_channel_v2',
       'Safe Zone Out-of-Zone Alerts',
       description: 'Custom alert sound when member steps outside Safe Zone',
       importance: Importance.max,
@@ -1364,7 +1364,7 @@ class firebaseNotificationServices {
     await androidPlugin?.createNotificationChannel(safeOutOfZoneChannel);
     const AndroidNotificationChannel safeSosAlertChannel =
         AndroidNotificationChannel(
-      'safe_sos_alert_channel_v1',
+      'safe_sos_alert_channel_v2',
       'Safe SOS Emergency Alerts',
       description: 'Custom emergency sound when member triggers SOS',
       importance: Importance.max,
@@ -1375,7 +1375,7 @@ class firebaseNotificationServices {
     await androidPlugin?.createNotificationChannel(safeSosAlertChannel);
     const AndroidNotificationChannel safeZoneSilentChannel =
         AndroidNotificationChannel(
-      'safe_zone_alerts_silent_channel_v1',
+      'safe_zone_alerts_silent_channel_v2',
       'Safe Zone Silent Alerts',
       description: 'Safe Zone alerts with sound turned off',
       importance: Importance.defaultImportance,
@@ -1557,8 +1557,7 @@ class firebaseNotificationServices {
           inItLocalNotification(context, message);
           _localPluginInitialized = true;
         }
-        final isSafeMsg = resolveNotificationModule(data) == 'safe';
-        if (!isSafeMsg && !_isChatNotificationForOpenChatOrSelf(data)) {
+        if (!_isChatNotificationForOpenChatOrSelf(data)) {
           showNotification(message);
         }
         handleMessage(context, message);
@@ -1758,6 +1757,9 @@ class firebaseNotificationServices {
             ? (jsonDecode(rawCallData) as Map<String, dynamic>)
             : (rawCallData is Map ? Map<String, dynamic>.from(rawCallData) : <String, dynamic>{});
 
+        final String notifCallId = (callMap['callId'] ?? callMap['call_id'] ?? message.data['callId'] ?? '').toString().trim();
+        final String notifSid = (callMap['sessionId'] ?? callMap['session_id'] ?? message.data['sessionId'] ?? '').toString().trim();
+
         // If user is already on a live 1:1 call, route to call waiting
         if (Get.isRegistered<CallingController>()) {
           final live = Get.find<CallingController>();
@@ -1768,8 +1770,10 @@ class firebaseNotificationServices {
           }
         }
 
-        // Suppress in-app incoming full screen when CallKit is active or on iOS to avoid dual incoming screens
-        if (CallKitService.instance.isCallKitActive || Platform.isIOS) {
+        // Suppress in-app incoming full screen when CallKit already showed this call or on iOS to avoid dual incoming screens
+        if (CallKitService.instance.isCallKitActive ||
+            CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId) ||
+            Platform.isIOS) {
           AppLog.d("⏭️ Suppressed in-app 1:1 IncomingCallScreen (CallKit active or iOS)");
           return;
         }
@@ -1819,6 +1823,10 @@ class firebaseNotificationServices {
             : (rawCallData is Map ? rawCallData : message.data);
         final String notifCallId = (data['callId'] ?? data['call_id'] ?? message.data['callId'] ?? '').toString().trim();
         final String notifSid = (data['sessionId'] ?? data['session_id'] ?? message.data['sessionId'] ?? '').toString().trim();
+        if (CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId)) {
+          AppLog.d("⏭️ Suppressed in-app groupIncomingCall screen (CallKit already shown)");
+          return;
+        }
         if (CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId)) {
           AppLog.d("⏭️ Suppressed duplicate groupIncomingCall notification (already shown)");
           return;

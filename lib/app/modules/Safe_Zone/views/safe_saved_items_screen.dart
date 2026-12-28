@@ -45,9 +45,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   List<SafeRouteModel> _routes = [];
   List<SafeAlertModel> _alerts = [];
   final Map<int, String> _zoneAddresses = {};
-  final Set<int> _silentZoneIds = <int>{};
   final Set<int> _togglingZoneIds = <int>{};
-  static const String _silentZoneIdsKey = 'safe_zone_silent_ids_v1';
+  final Set<String> _togglingSoundKeys = <String>{};
+  final Map<int, bool> _zoneSoundOverrides = <int, bool>{};
+  final Map<int, bool> _routeSoundOverrides = <int, bool>{};
 
   List<SafeZoneModel> get _standaloneZones =>
       _zones.where((z) => !z.isCombo).toList();
@@ -68,49 +69,206 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       initialIndex: _activeTabIndex,
     );
     _tabController.addListener(_onTabChanged);
-    _loadSilentZoneIds();
     _loadAll();
   }
 
-  Future<void> _loadSilentZoneIds() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getStringList(_silentZoneIdsKey) ?? const <String>[];
-      if (!mounted) return;
-      setState(() {
-        _silentZoneIds
-          ..clear()
-          ..addAll(raw.map(int.tryParse).whereType<int>());
-      });
-    } catch (_) {}
-  }
+  bool _isZoneSoundOn(SafeZoneModel z) =>
+      _zoneSoundOverrides[z.id] ?? z.notificationSoundEnabled;
 
-  Future<void> _toggleZoneSilent(SafeZoneModel z) async {
-    final nextSilent = !_silentZoneIds.contains(z.id);
-    setState(() {
-      if (nextSilent) {
-        _silentZoneIds.add(z.id);
-      } else {
-        _silentZoneIds.remove(z.id);
-      }
-    });
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(
-        _silentZoneIdsKey,
-        _silentZoneIds.map((e) => e.toString()).toList(),
-      );
-    } catch (_) {}
+  bool _isRouteSoundOn(SafeRouteModel r) =>
+      _routeSoundOverrides[r.id] ?? r.notificationSoundEnabled;
+
+  void _showSoundSnack(String message, {bool isError = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
-        content: Text(
-          nextSilent
-              ? 'Silent alerts ON for ${z.name} (sound off)'
-              : 'Notification sound ON for ${z.name}',
+        backgroundColor: isError ? Colors.red.shade700 : null,
+        content: Text(message),
+      ),
+    );
+  }
+
+  Future<void> _toggleZoneSound(SafeZoneModel z) async {
+    final key = 'zone_${z.id}';
+    if (_togglingSoundKeys.contains(key)) return;
+    final prevSound = _isZoneSoundOn(z);
+    final nextSound = !prevSound;
+    setState(() {
+      _togglingSoundKeys.add(key);
+      _zoneSoundOverrides[z.id] = nextSound;
+    });
+    try {
+      await SafeModuleRepo.updateSafeZone(
+        z.id,
+        {'notificationSoundEnabled': nextSound},
+      );
+      _showSoundSnack(
+        nextSound
+            ? 'Notification sound ON for ${z.name}'
+            : 'Notification sound OFF for ${z.name} (alerts still arrive silently)',
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _zoneSoundOverrides[z.id] = prevSound;
+        });
+      }
+      _showSoundSnack('Could not update sound setting: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _togglingSoundKeys.remove(key));
+      }
+    }
+  }
+
+  Future<void> _toggleRouteSound(SafeRouteModel r) async {
+    final key = 'route_${r.id}';
+    if (_togglingSoundKeys.contains(key)) return;
+    final prevSound = _isRouteSoundOn(r);
+    final nextSound = !prevSound;
+    setState(() {
+      _togglingSoundKeys.add(key);
+      _routeSoundOverrides[r.id] = nextSound;
+    });
+    try {
+      await SafeModuleRepo.updateSafeRoute(
+        r.id,
+        {'notificationSoundEnabled': nextSound},
+      );
+      _showSoundSnack(
+        nextSound
+            ? 'Notification sound ON for ${r.name}'
+            : 'Notification sound OFF for ${r.name} (alerts still arrive silently)',
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _routeSoundOverrides[r.id] = prevSound;
+        });
+      }
+      _showSoundSnack('Could not update sound setting: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _togglingSoundKeys.remove(key));
+      }
+    }
+  }
+
+  Future<void> _toggleComboSound(
+    String comboKey,
+    List<SafeZoneModel> zones,
+    List<SafeRouteModel> routes,
+    String title,
+  ) async {
+    if (_togglingSoundKeys.contains(comboKey)) return;
+    final prevZoneMap = {for (final z in zones) z.id: _isZoneSoundOn(z)};
+    final prevRouteMap = {for (final r in routes) r.id: _isRouteSoundOn(r)};
+    final allSoundOn = prevZoneMap.values.every((v) => v) &&
+        prevRouteMap.values.every((v) => v);
+    final nextSound = !allSoundOn;
+
+    setState(() {
+      _togglingSoundKeys.add(comboKey);
+      for (final z in zones) {
+        _zoneSoundOverrides[z.id] = nextSound;
+      }
+      for (final r in routes) {
+        _routeSoundOverrides[r.id] = nextSound;
+      }
+    });
+    try {
+      await Future.wait([
+        ...zones.map(
+          (z) => SafeModuleRepo.updateSafeZone(
+            z.id,
+            {'notificationSoundEnabled': nextSound},
+          ),
+        ),
+        ...routes.map(
+          (r) => SafeModuleRepo.updateSafeRoute(
+            r.id,
+            {'notificationSoundEnabled': nextSound},
+          ),
+        ),
+      ]);
+      _showSoundSnack(
+        nextSound
+            ? 'Notification sound ON for $title'
+            : 'Notification sound OFF for $title (alerts still arrive silently)',
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _zoneSoundOverrides.addAll(prevZoneMap);
+          _routeSoundOverrides.addAll(prevRouteMap);
+        });
+      }
+      _showSoundSnack('Could not update combo sound setting: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _togglingSoundKeys.remove(comboKey));
+      }
+    }
+  }
+
+  Widget _buildSoundTogglePill({
+    required bool isSoundOn,
+    required bool isBusy,
+    required VoidCallback onTap,
+  }) {
+    final isMuted = !isSoundOn;
+    return Tooltip(
+      message: isMuted
+          ? 'Notification sound OFF (tap to turn ON)'
+          : 'Notification sound ON (tap to mute)',
+      child: InkWell(
+        onTap: isBusy ? null : onTap,
+        borderRadius: BorderRadius.circular(10.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 5.h),
+          decoration: BoxDecoration(
+            color: isMuted ? SafetyA4Colors.primarySoft : SafetyA4Colors.listTileBg,
+            borderRadius: BorderRadius.circular(10.r),
+            border: Border.all(
+              color: isMuted ? SafetyA4Colors.primary : SafetyA4Colors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isBusy)
+                SizedBox(
+                  width: 13.sp,
+                  height: 13.sp,
+                  child: const CircularProgressIndicator(strokeWidth: 1.8),
+                )
+              else
+                Icon(
+                  isMuted
+                      ? Icons.notifications_off_rounded
+                      : Icons.notifications_active_outlined,
+                  size: 14.sp,
+                  color: isMuted
+                      ? SafetyA4Colors.primaryDark
+                      : SafetyA4Colors.textSecondary,
+                ),
+              if (isMuted) ...[
+                SizedBox(width: 3.w),
+                Text(
+                  'Silent',
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.primaryDark,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -1548,60 +1706,15 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Tooltip(
-                                message: _silentZoneIds.contains(z.id)
-                                    ? 'Silent notifications ON (sound off)'
-                                    : 'Mute notification sound',
-                                child: InkWell(
-                                  onTap: () => _toggleZoneSilent(z),
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 7.w,
-                                      vertical: 5.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _silentZoneIds.contains(z.id)
-                                          ? SafetyA4Colors.primarySoft
-                                          : SafetyA4Colors.listTileBg,
-                                      borderRadius: BorderRadius.circular(10.r),
-                                      border: Border.all(
-                                        color: _silentZoneIds.contains(z.id)
-                                            ? SafetyA4Colors.primary
-                                            : SafetyA4Colors.border,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          _silentZoneIds.contains(z.id)
-                                              ? Icons.notifications_off_rounded
-                                              : Icons
-                                                  .notifications_active_outlined,
-                                          size: 14.sp,
-                                          color: _silentZoneIds.contains(z.id)
-                                              ? SafetyA4Colors.primaryDark
-                                              : SafetyA4Colors.textSecondary,
-                                        ),
-                                        if (_silentZoneIds.contains(z.id)) ...[
-                                          SizedBox(width: 3.w),
-                                          Text(
-                                            'Silent',
-                                            style: TextStyle(
-                                              fontFamily: FontFamily.interBold,
-                                              fontSize: 10.sp,
-                                              fontWeight: FontWeight.w700,
-                                              color: SafetyA4Colors.primaryDark,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
+                              if (z.isCreatedByMe) ...[
+                                _buildSoundTogglePill(
+                                  isSoundOn: _isZoneSoundOn(z),
+                                  isBusy: _togglingSoundKeys
+                                      .contains('zone_${z.id}'),
+                                  onTap: () => _toggleZoneSound(z),
                                 ),
-                              ),
-                              SizedBox(width: 4.w),
+                                SizedBox(width: 4.w),
+                              ],
                               SizedBox(
                                 height: 28.h,
                                 width: 44.w,
@@ -1930,6 +2043,22 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   ],
                 ),
               ),
+              if (isCreatedByMe) ...[
+                _buildSoundTogglePill(
+                  isSoundOn: zones.every(_isZoneSoundOn) &&
+                      routes.every(_isRouteSoundOn),
+                  isBusy: _togglingSoundKeys.contains(
+                    'combo_${firstZ?.subscriptionId ?? firstR?.subscriptionId ?? 0}_${firstZ?.groupId ?? firstZ?.targetUserId ?? firstR?.groupId ?? firstR?.targetUserId ?? 0}',
+                  ),
+                  onTap: () => _toggleComboSound(
+                    'combo_${firstZ?.subscriptionId ?? firstR?.subscriptionId ?? 0}_${firstZ?.groupId ?? firstZ?.targetUserId ?? firstR?.groupId ?? firstR?.targetUserId ?? 0}',
+                    zones,
+                    routes,
+                    title,
+                  ),
+                ),
+                SizedBox(width: 6.w),
+              ],
               _buildStatusPill(
                 label: isCreatedByMe ? 'Created' : 'Assigned',
                 bgColor: SafetyA4Colors.primarySoft,
@@ -2445,10 +2574,23 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     ),
                     SizedBox(width: 8.w),
                     if (r.isCreatedByMe)
-                      _buildStatusPill(
-                        label: statusStyle.label,
-                        bgColor: statusStyle.bg,
-                        fgColor: statusStyle.fg,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildStatusPill(
+                            label: statusStyle.label,
+                            bgColor: statusStyle.bg,
+                            fgColor: statusStyle.fg,
+                          ),
+                          SizedBox(height: 5.h),
+                          _buildSoundTogglePill(
+                            isSoundOn: _isRouteSoundOn(r),
+                            isBusy: _togglingSoundKeys
+                                .contains('route_${r.id}'),
+                            onTap: () => _toggleRouteSound(r),
+                          ),
+                        ],
                       )
                     else
                       _buildConsentStatusPill(r.myConsentStatus),

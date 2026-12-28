@@ -87,7 +87,6 @@ class CallingScreen extends StatelessWidget {
           _cameraPermissionChip(c),
           _statusPills(c, isVideo),
           _waitingCallBanner(c),
-          _videoUpgradeBanner(c),
         ],
       ),
     );
@@ -102,13 +101,6 @@ class CallingScreen extends StatelessWidget {
         if (c.isOnHold.value) (appL10n.call_onHold, Icons.pause_rounded),
         if (c.isRemoteOnHold.value)
           (appL10n.call_remoteOnHold, Icons.pause_circle_outline_rounded),
-        if (c.isWaitingVideoUpgradeConsent.value)
-          (
-            appL10n.call_videoUpgradeRequestTitle(
-              name.isEmpty ? appL10n.call_someone : name,
-            ),
-            Icons.videocam_rounded,
-          ),
         if (c.remoteMicMuted.value)
           (
             appL10n.call_remoteMuted(name.isEmpty ? appL10n.call_someone : name),

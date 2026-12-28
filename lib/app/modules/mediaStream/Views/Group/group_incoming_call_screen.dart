@@ -217,7 +217,7 @@ class GroupIncomingCallScreen extends GetView<GroupIncomingCallController> {
           icon: controller.isVideo
               ? Icons.videocam_rounded
               : Icons.call_rounded,
-          label: "Join call",
+          label: appL10n.call_accept,
           color: const Color(0xFF16B364),
           size: 64,
           iconSize: 30,

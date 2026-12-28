@@ -224,6 +224,7 @@ class SafeZoneModel {
   final List<int>? activeDays;
   final String timezone;
   final int notificationTimerMinutes;
+  final bool notificationSoundEnabled;
   final bool isActive;
   final bool isCombo;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
@@ -254,6 +255,7 @@ class SafeZoneModel {
     this.activeDays,
     this.timezone = 'Asia/Kolkata',
     this.notificationTimerMinutes = 5,
+    this.notificationSoundEnabled = true,
     this.isActive = true,
     this.isCombo = false,
     this.ownershipRole = 'created_by_me',
@@ -298,6 +300,10 @@ class SafeZoneModel {
       activeDays: days,
       timezone: (json['timezone'] ?? 'Asia/Kolkata').toString(),
       notificationTimerMinutes: (json['notificationTimerMinutes'] as num?)?.toInt() ?? 5,
+      notificationSoundEnabled: json['notificationSoundEnabled'] == null
+          ? true
+          : (json['notificationSoundEnabled'] == true ||
+              json['notificationSoundEnabled'] == 1),
       isActive: json['isActive'] != false,
       isCombo: json['isCombo'] == true,
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
@@ -331,6 +337,7 @@ class SafeRouteModel {
   final String? endTime;
   final List<int>? activeDays;
   final int notificationTimerMinutes;
+  final bool notificationSoundEnabled;
   final String status;
   final bool isCombo;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
@@ -364,6 +371,7 @@ class SafeRouteModel {
     this.endTime,
     this.activeDays,
     this.notificationTimerMinutes = 5,
+    this.notificationSoundEnabled = true,
     this.status = 'active',
     this.isCombo = false,
     this.ownershipRole = 'created_by_me',
@@ -400,6 +408,10 @@ class SafeRouteModel {
       endTime: json['endTime']?.toString(),
       activeDays: days,
       notificationTimerMinutes: (json['notificationTimerMinutes'] as num?)?.toInt() ?? 5,
+      notificationSoundEnabled: json['notificationSoundEnabled'] == null
+          ? true
+          : (json['notificationSoundEnabled'] == true ||
+              json['notificationSoundEnabled'] == 1),
       status: (json['status'] ?? 'active').toString(),
       isCombo: json['isCombo'] == true,
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),

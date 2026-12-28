@@ -226,17 +226,6 @@ public class MainActivity extends FlutterActivity {
                     result.notImplemented();
             }
         });
-
-        new MethodChannel(
-                flutterEngine.getDartExecutor().getBinaryMessenger(),
-                "com.fgtracker/network_type"
-        ).setMethodCallHandler((call, result) -> {
-            if ("isOnWifi".equals(call.method)) {
-                result.success(isOnWifiNetwork());
-            } else {
-                result.notImplemented();
-            }
-        });
     }
 
     private void handleShareIntent(@Nullable Intent intent) {
