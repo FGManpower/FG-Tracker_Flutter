@@ -13,6 +13,8 @@
 		126607E32FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */; };
 		126607E52FF2778C0022AD4B /* walkie-talkie-ringtone.caf in Resources */ = {isa = PBXBuildFile; fileRef = 126607E42FF2778C0022AD4B /* walkie-talkie-ringtone.caf */; };
 		126607E72FF2778C0022AD4B /* walkie-talkie-ringtone.wav in Resources */ = {isa = PBXBuildFile; fileRef = 126607E62FF2778C0022AD4B /* walkie-talkie-ringtone.wav */; };
+		A1B2C3D42FF2778C0022AD01 /* out_of_zone.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */; };
+		A1B2C3D42FF2778C0022AD03 /* sos_alert.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */; };
 		12AA00023094A62200A7B96A /* WalkieLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AA00013094A62200A7B96A /* WalkieLiveActivityManager.swift */; };
 		12AA00043094A62200A7B96A /* WalkieLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AA00033094A62200A7B96A /* WalkieLiveActivityAttributes.swift */; };
 		12AA00113094A62200A7B96A /* WalkieLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 12AA00103094A62200A7B96A /* WalkieLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -116,6 +118,8 @@
 		126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "walkie-talkie-ringtone.mp3"; sourceTree = "<group>"; };
 		126607E42FF2778C0022AD4B /* walkie-talkie-ringtone.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "walkie-talkie-ringtone.caf"; sourceTree = "<group>"; };
 		126607E62FF2778C0022AD4B /* walkie-talkie-ringtone.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "walkie-talkie-ringtone.wav"; sourceTree = "<group>"; };
+		A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "out_of_zone.wav"; sourceTree = "<group>"; };
+		A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "sos_alert.wav"; sourceTree = "<group>"; };
 		12AA00013094A62200A7B96A /* WalkieLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkieLiveActivityManager.swift; sourceTree = "<group>"; };
 		12AA00033094A62200A7B96A /* WalkieLiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkieLiveActivityAttributes.swift; sourceTree = "<group>"; };
 		12AA00103094A62200A7B96A /* WalkieLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WalkieLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -329,6 +333,8 @@
 				126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */,
 				126607E42FF2778C0022AD4B /* walkie-talkie-ringtone.caf */,
 				126607E62FF2778C0022AD4B /* walkie-talkie-ringtone.wav */,
+				A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */,
+				A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */,
 				97C146FA1CF9000F007C117D /* Main.storyboard */,
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
@@ -646,6 +652,8 @@
 				126607E32FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 in Resources */,
 				126607E52FF2778C0022AD4B /* walkie-talkie-ringtone.caf in Resources */,
 				126607E72FF2778C0022AD4B /* walkie-talkie-ringtone.wav in Resources */,
+				A1B2C3D42FF2778C0022AD01 /* out_of_zone.wav in Resources */,
+				A1B2C3D42FF2778C0022AD03 /* sos_alert.wav in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				F1A0C0DE00000000000000A1 /* InfoPlist.strings in Resources */,

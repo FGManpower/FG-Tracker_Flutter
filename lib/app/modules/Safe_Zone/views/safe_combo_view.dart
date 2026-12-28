@@ -126,12 +126,6 @@ class _SafeComboViewState extends State<SafeComboView> {
   String _formStartTime = '09:00';
   String _formEndTime = '18:00';
 
-  // Live place autocomplete state
-  Timer? _searchDebounce;
-  List<Map<String, dynamic>> _placeSuggestions = [];
-  String _activeSearchTarget = 'zone'; // 'zone' | 'from' | 'to'
-  bool _isSearchingPlaces = false;
-
   bool _isActivating = false;
   int _alertIntervalMinutes = 5;
 
@@ -293,7 +287,6 @@ class _SafeComboViewState extends State<SafeComboView> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _mapCtrl?.dispose();
     _targetSearchCtrl.dispose();
     _zoneSearchCtrl.dispose();
@@ -412,7 +405,6 @@ class _SafeComboViewState extends State<SafeComboView> {
       _promptQuotaBlocked(quota, title: 'Zone Limit Reached');
       return;
     }
-    _placeSuggestions = [];
     final lastEnd = _items.isNotEmpty ? _items.last.endTime : '09:00';
     _editingLocalId = null;
     _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
@@ -438,7 +430,6 @@ class _SafeComboViewState extends State<SafeComboView> {
       _promptQuotaBlocked(quota, title: 'Route Limit Reached');
       return;
     }
-    _placeSuggestions = [];
     final lastEnd = _items.isNotEmpty ? _items.last.endTime : '08:15';
     _editingLocalId = null;
     _draftFromLatLng = null;
@@ -491,32 +482,6 @@ class _SafeComboViewState extends State<SafeComboView> {
     }
   }
 
-  void _onPlaceQueryChanged(String query, {required String target}) {
-    _searchDebounce?.cancel();
-    _activeSearchTarget = target;
-    final q = query.trim();
-    if (q.length < 2) {
-      if (_placeSuggestions.isNotEmpty || _isSearchingPlaces) {
-        setState(() {
-          _placeSuggestions = [];
-          _isSearchingPlaces = false;
-        });
-      }
-      return;
-    }
-    setState(() => _isSearchingPlaces = true);
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
-      final list = await _routeCtrl
-          .searchPlaces(q)
-          .catchError((_) => <Map<String, dynamic>>[]);
-      if (!mounted) return;
-      setState(() {
-        _placeSuggestions = list.take(5).toList();
-        _isSearchingPlaces = false;
-      });
-    });
-  }
-
   Future<void> _selectPlaceSuggestion(
     Map<String, dynamic> item, {
     required String target,
@@ -530,7 +495,6 @@ class _SafeComboViewState extends State<SafeComboView> {
     );
     final label = (resolved['name'] ?? item['title'] ?? item['name'] ?? '').toString();
     setState(() {
-      _placeSuggestions = [];
       if (target == 'zone') {
         _draftZoneLatLng = pt;
         _zoneSearchCtrl.text = label;
@@ -587,7 +551,6 @@ class _SafeComboViewState extends State<SafeComboView> {
     final fallback =
         '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
     setState(() {
-      _placeSuggestions = [];
       if (isStart) {
         _draftFromLatLng = pt;
         _routeFromCtrl.text = fallback;
@@ -643,7 +606,6 @@ class _SafeComboViewState extends State<SafeComboView> {
       final fallback =
           '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
       setState(() {
-        _placeSuggestions = [];
         _draftZoneLatLng = pt;
         _zoneSearchCtrl.text = fallback;
       });

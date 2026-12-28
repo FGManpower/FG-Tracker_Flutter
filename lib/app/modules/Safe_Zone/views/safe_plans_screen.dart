@@ -99,8 +99,16 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         }
         final storeProducts =
             await AppleIapService.instance.fetchProducts(idByPlanId.values.toSet());
-        if (storeProducts.isNotEmpty) {
-          list = list.map((p) {
+        if (storeProducts.isEmpty) {
+          setState(() {
+            _plans = [];
+            _isLoading = false;
+            _error =
+                'Unable to load App Store prices. Please check your connection and tap Retry.';
+          });
+          return;
+        }
+        list = list.map((p) {
             final prod = storeProducts[idByPlanId[p.id]];
             if (prod == null) return p;
             return p.copyWithPrice(
@@ -108,7 +116,6 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
               currency: prod.currencyCode.isNotEmpty ? prod.currencyCode : p.currency,
             );
           }).toList();
-        }
       }
       final subs =
           results[1] as ({List<SafeSubscriptionModel> owned, List<dynamic> trials});

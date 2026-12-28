@@ -75,9 +75,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
   Stream<List<MessageData>> get messageStream =>
       _messageStreamController.stream;
 
-  void updateMessageStream() {
-    if (_messageStreamController.isClosed) return;
-
+  List<MessageData> get currentVisibleMessages {
     final chatKey =
         DisappearingMessagesService.privateChatKey(memberData.userId);
     final pendingUploads =
@@ -94,14 +92,16 @@ class MessageController extends GetxController with WidgetsBindingObserver {
       }
     }
 
-    final visible = _messages
-        .where((m) => !DisappearingMessagesService.instance
-            .isMessageExpired(chatKey, m.timestamp))
-        .toList();
-
-    _messageStreamController.add(
-      List.unmodifiable(visible),
+    return List.unmodifiable(
+      _messages.where((m) => !DisappearingMessagesService.instance
+          .isMessageExpired(chatKey, m.timestamp)),
     );
+  }
+
+  void updateMessageStream() {
+    if (_messageStreamController.isClosed) return;
+
+    _messageStreamController.add(currentVisibleMessages);
     _scheduleCacheSave();
   }
 
@@ -324,6 +324,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
   // Blank until chat history API returns, so "Offline" doesn't flash first
   final RxString peerLastSeen = "".obs;
   final RxBool isPeerTyping = false.obs;
+  final Set<int> _pendingDeliveredIds = <int>{};
   DateTime? _lastTypingEmitTime;
   Timer? _typingDebounceTimer;
   Timer? _peerTypingResetTimer;
@@ -668,6 +669,18 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.resumed) {
       if (_markReadPending) _emitPrivateRead();
+      final peerId = _privatePeerId;
+      final currentUserId =
+          Global.storageServices.get(PrefConst.userId)?.toString();
+      if (peerId != null &&
+          currentUserId != null &&
+          privateChatId.value.isNotEmpty) {
+        socketService.markPrivateSeen(
+          chatId: privateChatId.value,
+          userId: currentUserId,
+          otherUserId: peerId,
+        );
+      }
       // Messages may have arrived while the app was in the background.
       syncNewerMessages();
       // So may a block / unblock.
@@ -1156,6 +1169,31 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                 updateMessageStream();
               }
 
+              // Sync delivery / seen status if the echoed/merged payload carries newer receipt state.
+              bool receiptUpdated = false;
+              if (messageData.isDelivered && !existing.isDelivered) {
+                existing.isDelivered = true;
+                receiptUpdated = true;
+              }
+              if (existing.id != null &&
+                  _pendingDeliveredIds.remove(existing.id) &&
+                  !existing.isDelivered) {
+                existing.isDelivered = true;
+                receiptUpdated = true;
+              }
+              final inSeen =
+                  int.tryParse(messageData.seenCount?.toString() ?? '') ?? 0;
+              final exSeen =
+                  int.tryParse(existing.seenCount?.toString() ?? '') ?? 0;
+              if (inSeen > exSeen) {
+                existing.seenCount = inSeen;
+                if (!existing.isDelivered) existing.isDelivered = true;
+                receiptUpdated = true;
+              }
+              if (receiptUpdated) {
+                updateMessageStream();
+              }
+
               // WHATSAPP PARITY: Synchronize Edited Message in Real-Time
               final isEditUpdate = (messageData.isEdited == true ||
                       messageData.isEdited?.toString() == 'true' ||
@@ -1327,6 +1365,18 @@ class MessageController extends GetxController with WidgetsBindingObserver {
             return;
           }
 
+          final currentUid =
+              Global.storageServices.get(PrefConst.userId)?.toString();
+          final deliveredBy = (data is Map)
+              ? (data["userId"] ?? data["user_id"] ?? data["receiverId"])
+                  ?.toString()
+              : null;
+          if (currentUid != null &&
+              deliveredBy != null &&
+              deliveredBy == currentUid) {
+            return;
+          }
+
           final List updatedIds = (data is Map)
               ? (data["messageIds"] is List
                   ? data["messageIds"]
@@ -1335,12 +1385,21 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                       : [])
               : [];
 
+          for (final rawId in updatedIds) {
+            final parsed = int.tryParse(rawId?.toString() ?? '');
+            if (parsed != null) _pendingDeliveredIds.add(parsed);
+          }
+
           bool changed = false;
           for (var msg in _messages) {
+            if (msg.id != null && _pendingDeliveredIds.contains(msg.id)) {
+              _pendingDeliveredIds.remove(msg.id);
+            }
             if (updatedIds.isEmpty ||
-                updatedIds.any(
-                  (id) => id.toString() == msg.id.toString(),
-                )) {
+                (msg.id != null &&
+                    updatedIds.any(
+                      (id) => id.toString() == msg.id.toString(),
+                    ))) {
               if (!msg.isDelivered) {
                 msg.isDelivered = true;
                 changed = true;
@@ -1401,12 +1460,34 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                 Global.storageServices.get(PrefConst.userId)?.toString();
             final targetUserId = memberData.userId?.toString();
 
+            // Ignore group typing events so typing in a group never shows in a 1-to-1 chat.
+            final rawGroupId = inner["groupId"] ??
+                inner["group_id"] ??
+                dataMap["groupId"] ??
+                dataMap["group_id"];
+            final rawChatType =
+                (inner["chatType"] ?? dataMap["chatType"])?.toString().toLowerCase();
+            final isGroupEvent = (rawGroupId != null &&
+                    rawGroupId.toString().trim().isNotEmpty &&
+                    rawGroupId.toString().trim() != 'null' &&
+                    rawGroupId.toString().trim() != '0') ||
+                inner["isGroup"] == true ||
+                dataMap["isGroup"] == true ||
+                rawChatType == 'group';
+            if (isGroupEvent) return;
+
             final senderId = (inner["userId"] ??
                     inner["user_id"] ??
                     inner["senderId"] ??
                     inner["sender_id"] ??
                     dataMap["userId"] ??
                     dataMap["senderId"])
+                ?.toString();
+
+            final receiverId = (inner["receiverId"] ??
+                    inner["otherUserId"] ??
+                    dataMap["receiverId"] ??
+                    dataMap["otherUserId"])
                 ?.toString();
 
             final eventChatId = (inner["chatId"] ??
@@ -1418,13 +1499,32 @@ class MessageController extends GetxController with WidgetsBindingObserver {
             // Ignore events sent by myself
             if (senderId != null && senderId == currentUserId) return;
 
-            // Match if senderId is the peer we are chatting with, or matches chatId
+            // If event targets a specific receiver, ensure it's me
+            if (receiverId != null &&
+                receiverId.isNotEmpty &&
+                receiverId != 'null' &&
+                currentUserId != null &&
+                receiverId != currentUserId) {
+              return;
+            }
+
+            // Match if senderId is the peer we are chatting with (and if chatId is known on both sides, it must match)
+            final bool chatIdMatches = privateChatId.value.isNotEmpty &&
+                eventChatId != null &&
+                eventChatId.isNotEmpty &&
+                eventChatId != 'null' &&
+                eventChatId == privateChatId.value;
+            final bool chatIdConflicts = privateChatId.value.isNotEmpty &&
+                eventChatId != null &&
+                eventChatId.isNotEmpty &&
+                eventChatId != 'null' &&
+                eventChatId != privateChatId.value;
+            if (chatIdConflicts) return;
+
             final isForThisChat = (targetUserId != null &&
                     targetUserId.isNotEmpty &&
                     senderId == targetUserId) ||
-                (privateChatId.value.isNotEmpty &&
-                    eventChatId != null &&
-                    eventChatId == privateChatId.value);
+                chatIdMatches;
 
             if (isForThisChat) {
               AppLog.d(
@@ -1453,6 +1553,21 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                       ? Map<String, dynamic>.from(dataMap['data'])
                       : dataMap);
 
+              final rawGroupId = inner["groupId"] ??
+                  inner["group_id"] ??
+                  dataMap["groupId"] ??
+                  dataMap["group_id"];
+              final rawChatType =
+                  (inner["chatType"] ?? dataMap["chatType"])?.toString().toLowerCase();
+              final isGroupEvent = (rawGroupId != null &&
+                      rawGroupId.toString().trim().isNotEmpty &&
+                      rawGroupId.toString().trim() != 'null' &&
+                      rawGroupId.toString().trim() != '0') ||
+                  inner["isGroup"] == true ||
+                  dataMap["isGroup"] == true ||
+                  rawChatType == 'group';
+              if (isGroupEvent) return;
+
               final targetUserId = memberData.userId?.toString();
               final senderId = (inner["userId"] ??
                       inner["user_id"] ??
@@ -1467,6 +1582,13 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                       dataMap["chatId"] ??
                       dataMap["chat_id"])
                   ?.toString();
+
+              final bool chatIdConflicts = privateChatId.value.isNotEmpty &&
+                  eventChatId != null &&
+                  eventChatId.isNotEmpty &&
+                  eventChatId != 'null' &&
+                  eventChatId != privateChatId.value;
+              if (chatIdConflicts) return;
 
               final isForThisChat = (targetUserId != null &&
                       targetUserId.isNotEmpty &&
@@ -1627,6 +1749,17 @@ class MessageController extends GetxController with WidgetsBindingObserver {
           );
           if (serverId == null) return;
 
+          final rawStatus = data['status']?.toString().toLowerCase() ?? '';
+          final isSeenInPayload = rawStatus == 'seen' ||
+              rawStatus == 'read' ||
+              (int.tryParse(data['seenCount']?.toString() ?? '') ?? 0) > 0;
+          final isDeliveredInPayload = data['isDelivered'] == true ||
+              data['isDelivered']?.toString() == 'true' ||
+              data['isDelivered']?.toString() == '1' ||
+              rawStatus == 'delivered' ||
+              isSeenInPayload ||
+              _pendingDeliveredIds.remove(serverId);
+
           bool updated = false;
           for (final msg in _messages) {
             if ((clientMsgId != null &&
@@ -1634,7 +1767,14 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                     msg.clientMessageId == clientMsgId) ||
                 (msg.id == serverId)) {
               msg.id = serverId;
-              msg.isDelivered = false;
+              if (isDeliveredInPayload) {
+                msg.isDelivered = true;
+              }
+              if (isSeenInPayload) {
+                final curSeen =
+                    int.tryParse(msg.seenCount?.toString() ?? '') ?? 0;
+                if (curSeen < 1) msg.seenCount = 1;
+              }
               updated = true;
               break;
             }
@@ -1763,12 +1903,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     required TextEditingController textController,
   }) async {
     if (isSending.value) return;
-    // sendPrivateMessage silently drops the emit when the socket is down;
-    // stop here so the typed text and attachments are kept, not lost.
-    if (!_ensurePrivateSocketOnline()) return;
     _sendPrivateStopTypingNow();
-    isSending.value = true;
-    var keepDraft = false;
 
     final text = textController.text.trim();
 
@@ -1776,6 +1911,12 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     final bool hasVideos = videoPaths.isNotEmpty;
     final bool hasDocument = documentPath.value.isNotEmpty;
     final bool hasMedia = hasImages || hasVideos || hasDocument;
+
+    if (hasMedia && !_ensurePrivateSocketOnline()) return;
+    if (!hasMedia && text.isEmpty) return;
+
+    isSending.value = true;
+    var keepDraft = false;
 
     try {
       if (hasImages || hasVideos) {
@@ -1808,6 +1949,27 @@ class MessageController extends GetxController with WidgetsBindingObserver {
       }
 
       if (!hasMedia && text.isNotEmpty) {
+        final currentUserId =
+            Global.storageServices.get(PrefConst.userId)?.toString();
+        final clientMsgId =
+            'c_${DateTime.now().microsecondsSinceEpoch}_${currentUserId ?? ''}';
+        final optMsg = MessageData(
+          id: null,
+          clientMessageId: clientMsgId,
+          senderId: currentUserId,
+          messageType: "text",
+          content: text,
+          timestamp: DateTime.now().toUtc().toIso8601String(),
+          isDelivered: false,
+          seenCount: 0,
+          replyId: replyMessage.value?.id,
+          replyMessage: replyMessage.value?.content,
+          replyType: replyMessage.value?.messageType,
+          replySenderName: replyMessage.value?.senderName,
+        );
+        _messages.add(optMsg);
+        updateMessageStream();
+
         socketService.sendPrivateMessage(
           messageType: "text",
           receiverId: memberData.userId.toString(),
@@ -1816,6 +1978,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
           replyMessage: replyMessage.value?.content,
           replyType: replyMessage.value?.messageType,
           replySender: replyMessage.value?.senderName,
+          clientMessageId: clientMsgId,
         );
       }
 
@@ -2973,7 +3136,6 @@ class MessageController extends GetxController with WidgetsBindingObserver {
 
     _syncChatListPreview();
 
-    _messages.clear();
     messageText.value = "";
     imagePaths.clear();
     clearVideos();

@@ -169,16 +169,37 @@ class SocketMessageService extends GetxService {
     _deliverIfFromOther(groupId: gid, message: data);
   }
 
-  /// Chat-list payloads carry the group's last message: report it delivered
-  /// when it is from someone else (covers groups whose room is not joined).
+  /// Chat-list payloads carry the last message: report it delivered
+  /// when it is from someone else (covers both group and private chats
+  /// from any screen, even when the chat screen is not open).
   void _deliverFromListPayload(dynamic data) {
     if (data is! Map) return;
     final gid = data['groupId'] ?? data['group_id'];
     final type = data['chatType']?.toString().toLowerCase();
-    if (gid == null || (type != null && type != 'group')) return;
     final last =
         data['lastMessage'] ?? data['lastMessageData'] ?? data['message'];
-    if (last is Map) _deliverIfFromOther(groupId: gid, message: last);
+
+    if (gid != null && (type == null || type == 'group')) {
+      if (last is Map) _deliverIfFromOther(groupId: gid, message: last);
+      return;
+    }
+
+    if (type == 'private' || gid == null) {
+      final Map msgMap = last is Map ? last : data;
+      final me = Global.storageServices.get(PrefConst.userId)?.toString();
+      final sender = normalizeReceiptId(
+          msgMap['senderId'] ?? msgMap['sender_id'] ?? msgMap['userId']);
+      final id = normalizeReceiptId(msgMap['id'] ?? msgMap['messageId']);
+      if (id == null || sender == null || me == null) return;
+      if (sender == normalizeReceiptId(me)) return;
+      if (_deliveredEmitted.contains('p:$id')) return;
+      _deliveredEmitted.add('p:$id');
+      markPrivateDelivered(
+        messageIds: [int.tryParse(id) ?? id],
+        userId: me,
+        otherUserId: sender,
+      );
+    }
   }
 
   void _deliverIfFromOther({required dynamic groupId, required Map message}) {
@@ -332,6 +353,7 @@ class SocketMessageService extends GetxService {
     // App-level, once per socket: group read / delivered receipts and the
     // "delivered" report for any group message reaching this phone.
     _registerGroupReceipts(_socket);
+    _attachAttendanceListeners(_socket);
 
     // Realtime debug: every attendance / chat-list event reaching /chat.
     _socket?.onAny((event, data) {
@@ -916,9 +938,30 @@ class SocketMessageService extends GetxService {
     if (_listPrivateStopTypingHandler != null) {
       s.off("stop_typing", _listPrivateStopTypingHandler);
     }
-    _listPrivateTypingHandler = (data) => _chatListPrivateTyping?.call(data);
-    _listPrivateStopTypingHandler =
-        (data) => _chatListPrivateStopTyping?.call(data);
+    _listPrivateTypingHandler = (data) {
+      if (data is Map) {
+        final gid = data['groupId'] ?? data['group_id'];
+        final type = data['chatType']?.toString().toLowerCase();
+        if ((gid != null && gid.toString().isNotEmpty && gid.toString() != 'null' && gid.toString() != '0') ||
+            type == 'group' ||
+            data['isGroup'] == true) {
+          return;
+        }
+      }
+      _chatListPrivateTyping?.call(data);
+    };
+    _listPrivateStopTypingHandler = (data) {
+      if (data is Map) {
+        final gid = data['groupId'] ?? data['group_id'];
+        final type = data['chatType']?.toString().toLowerCase();
+        if ((gid != null && gid.toString().isNotEmpty && gid.toString() != 'null' && gid.toString() != '0') ||
+            type == 'group' ||
+            data['isGroup'] == true) {
+          return;
+        }
+      }
+      _chatListPrivateStopTyping?.call(data);
+    };
     s.on("typing", _listPrivateTypingHandler!);
     s.on("stop_typing", _listPrivateStopTypingHandler!);
   }
@@ -934,10 +977,16 @@ class SocketMessageService extends GetxService {
       s.off("stop_typing", _listGroupStopTypingHandler);
     }
     _listGroupTypingHandler = (data) {
+      if (data is Map && data['chatType']?.toString().toLowerCase() == 'private') {
+        return;
+      }
       if (_isRepeatedTyping('list', true, data)) return;
       _chatListGroupTyping?.call(data);
     };
     _listGroupStopTypingHandler = (data) {
+      if (data is Map && data['chatType']?.toString().toLowerCase() == 'private') {
+        return;
+      }
       if (_isRepeatedTyping('list', false, data)) return;
       _chatListGroupStopTyping?.call(data);
     };
@@ -957,6 +1006,8 @@ class SocketMessageService extends GetxService {
   ];
   EventHandler<dynamic>? _attendanceReconnectHandler;
   int _attendanceListenerToken = 0;
+  void Function(String event, dynamic data)? _attendanceOnEvent;
+  void Function()? _attendanceOnReconnect;
 
   /// Group-room attendance events. [onReconnect] runs on every (re)connect so
   /// the caller can `attendance:sync` the polls it is showing.
@@ -966,13 +1017,18 @@ class SocketMessageService extends GetxService {
     required void Function(String event, dynamic data) onEvent,
     void Function()? onReconnect,
   }) {
-    final s = _socket;
-    if (s == null) {
-      log("listenAttendanceEvents skipped: _socket is null");
-      return null;
-    }
-    _removeAttendanceListeners();
     final token = ++_attendanceListenerToken;
+    _attendanceOnEvent = onEvent;
+    _attendanceOnReconnect = onReconnect;
+    _attachAttendanceListeners(_socket);
+    return token;
+  }
+
+  void _attachAttendanceListeners(IO.Socket? s) {
+    if (s == null || _attendanceOnEvent == null) return;
+    _removeAttendanceListeners();
+    final onEvent = _attendanceOnEvent!;
+    final onReconnect = _attendanceOnReconnect;
     for (final event in _attendanceEvents) {
       s.on(event, (data) {
         log("RECEIVED $event => $data");
@@ -983,11 +1039,12 @@ class SocketMessageService extends GetxService {
       _attendanceReconnectHandler = (_) => onReconnect();
       s.on("connect", _attendanceReconnectHandler!);
     }
-    return token;
   }
 
   void stopListeningAttendanceEvents(int? token) {
     if (token == null || token != _attendanceListenerToken) return;
+    _attendanceOnEvent = null;
+    _attendanceOnReconnect = null;
     _removeAttendanceListeners();
   }
 
@@ -1491,6 +1548,8 @@ class SocketMessageService extends GetxService {
     String? userName,
   }) {
     final payload = {
+      "chatType": "private",
+      "conversationId": chatId,
       "chatId": chatId,
       "userId": userId,
       "senderId": userId,
@@ -1516,6 +1575,8 @@ class SocketMessageService extends GetxService {
     String? userName,
   }) {
     final payload = {
+      "chatType": "private",
+      "conversationId": chatId,
       "chatId": chatId,
       "userId": userId,
       "senderId": userId,
@@ -1659,7 +1720,7 @@ class SocketMessageService extends GetxService {
   }
 
   void _registerChatListListeners(IO.Socket? s) {
-    if (s == null || _privateChatListUpdatedCallback == null) return;
+    if (s == null) return;
     final events = [
       "chat_list_updated",
       "common_chat_list_updated",
@@ -1679,7 +1740,7 @@ class SocketMessageService extends GetxService {
     for (final ev in events) {
       s.off(ev);
       s.on(ev, (data) {
-        // A group's newest message from someone else reached this phone.
+        // A group or private message from someone else reached this phone.
         _deliverFromListPayload(data);
         _privateChatListUpdatedCallback?.call(data);
       });

@@ -135,6 +135,11 @@ class WalkieOrderSummaryController extends GetxController {
               planTypeStr.toLowerCase().contains('group') ||
               order.value.isTeam;
       if (isTeamPlan && purchasedSeats > 1) {
+        if (appleStoreRawPrice.value != null) {
+          final total = appleStoreRawPrice.value! * purchasedSeats;
+          final sym = CurrencyFormat.symbol(appleStoreCurrency.value ?? 'INR');
+          return '$sym${total.toStringAsFixed(0)} (${appleStorePrice.value} × $purchasedSeats)';
+        }
         return '${appleStorePrice.value} × $purchasedSeats';
       }
       return appleStorePrice.value!;
@@ -781,6 +786,19 @@ class WalkieOrderSummaryController extends GetxController {
         billingInterval: intervalStr,
       );
 
+      if (appleStoreRawPrice.value == null) {
+        try {
+          final prod = await AppleIapService.instance.fetchProduct(productId);
+          if (prod != null && prod.price.trim().isNotEmpty) {
+            appleStorePrice.value = prod.price;
+            appleStoreRawPrice.value = prod.rawPrice;
+            if (prod.currencyCode.isNotEmpty) {
+              appleStoreCurrency.value = prod.currencyCode;
+            }
+          }
+        } catch (_) {}
+      }
+
       final bool isTeamPlan =
           planTypeStr.toLowerCase().contains('team') ||
               planTypeStr.toLowerCase().contains('group') ||
@@ -798,10 +816,15 @@ class WalkieOrderSummaryController extends GetxController {
 
       isProcessingPayment.value = false;
       HapticFeedback.heavyImpact();
-      final txId = res['data']?['transactionId']?.toString() ?? '';
-      final double receiptAmount = appleStoreRawPrice.value != null
-          ? (appleStoreRawPrice.value! * (isTeamPlan ? purchasedSeats : 1))
-          : totalPayable.toDouble();
+      final data = res['data'] is Map ? res['data'] as Map : null;
+      final txId = data?['transactionId']?.toString() ?? '';
+      final double receiptAmount = (data?['amountPaid'] as num?)?.toDouble() ??
+          (appleStoreRawPrice.value != null
+              ? (appleStoreRawPrice.value! * (isTeamPlan ? purchasedSeats : 1))
+              : totalPayable.toDouble());
+      final String receiptCurrency = data?['currency']?.toString() ??
+          appleStoreCurrency.value ??
+          currencyCode;
 
       Get.off(() => WalkieTalkiePurchaseSuccessScreen(
             isTeam: isTeamPlan || purchasedSeats > 1,
@@ -809,7 +832,7 @@ class WalkieOrderSummaryController extends GetxController {
             memberCount: purchasedSeats,
             validTill: intervalStr,
             amountPaid: receiptAmount,
-            currency: appleStoreCurrency.value ?? currencyCode,
+            currency: receiptCurrency,
             paymentMethod: 'Apple In-App Purchase',
             transactionTime:
                 appDateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now()),

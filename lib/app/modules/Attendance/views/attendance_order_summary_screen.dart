@@ -84,14 +84,12 @@ class _AttendanceOrderSummaryScreenState
       );
       final prod = await AppleIapService.instance.fetchProduct(productId);
       if (mounted && prod != null && prod.price.trim().isNotEmpty) {
-        final isConsumableTopup = widget.orderPurpose == 'topup_seats';
-        final qty = (isConsumableTopup && widget.purchasedSeats > 1)
-            ? widget.purchasedSeats
-            : 1;
+        final int qty = widget.purchasedSeats > 1 ? widget.purchasedSeats : 1;
+        final double totalRaw = prod.rawPrice * qty;
         setState(() {
           _appleStorePrice =
               qty > 1 ? '${prod.price} × $qty' : prod.price;
-          _appleStoreRawPrice = prod.rawPrice * qty;
+          _appleStoreRawPrice = totalRaw;
           _appleStoreCurrency = prod.currencyCode;
         });
       }
@@ -107,6 +105,9 @@ class _AttendanceOrderSummaryScreenState
 
   Future<void> _loadSummary() async {
     setState(() => _loading = true);
+    if (Platform.isIOS) {
+      _loadAppleStorePrice();
+    }
     try {
       final results = await Future.wait([
         AttendanceSubscriptionRepo.getOrderSummary(
@@ -357,15 +358,14 @@ class _AttendanceOrderSummaryScreenState
         includeSafeZone: _includeSafeZone,
         purchasedSeats: widget.purchasedSeats,
       );
-      final bool isConsumableTopup = widget.orderPurpose == 'topup_seats';
-      final int qty =
-          (isConsumableTopup && widget.purchasedSeats > 1)
-              ? widget.purchasedSeats
-              : 1;
+      if (_appleStoreRawPrice == null) {
+        await _loadAppleStorePrice();
+      }
+      final int qty = widget.purchasedSeats > 1 ? widget.purchasedSeats : 1;
       final res = await AppleIapService.instance.purchaseAndVerify(
         productId: productId,
         module: 'attendance',
-        consumable: isConsumableTopup,
+        consumable: true,
         quantity: qty,
         verifyPayload: {
           'planId': widget.plan.id,
@@ -378,10 +378,19 @@ class _AttendanceOrderSummaryScreenState
       );
       if (!mounted) return;
       setState(() => _paying = false);
-      final subData = res['data']?['subscription'] as Map?;
+      final data = res['data'] is Map ? res['data'] as Map : null;
+      final subData = data?['subscription'] as Map?;
       final subId = (subData?['id'] as num?)?.toInt() ?? widget.subscriptionId;
       final expiresAt = subData?['expiresAt']?.toString() ?? '';
-      final txId = res['data']?['transactionId']?.toString() ?? '';
+      final txId = data?['transactionId']?.toString() ?? '';
+      final num receiptAmount = (data?['amountPaid'] as num?) ??
+          _appleStoreRawPrice ??
+          _summary?.pricing.finalAmount ??
+          widget.plan.pricePerMember;
+      final String receiptCurrency = data?['currency']?.toString() ??
+          _appleStoreCurrency ??
+          _summary?.currency ??
+          'INR';
       final done = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => WalkieTalkiePurchaseSuccessScreen(
@@ -392,12 +401,10 @@ class _AttendanceOrderSummaryScreenState
             validTill: expiresAt,
             paymentId: txId,
             orderId: txId,
-            amountPaid: _appleStoreRawPrice ??
-                _summary?.pricing.finalAmount ??
-                widget.plan.pricePerMember,
+            amountPaid: receiptAmount,
             paymentMethod: 'Apple In-App Purchase',
             transactionTime: _nowFormatted(),
-            currency: _appleStoreCurrency ?? _summary?.currency ?? 'INR',
+            currency: receiptCurrency,
             groupId: widget.groupId,
             subscriptionId: subId,
           ),

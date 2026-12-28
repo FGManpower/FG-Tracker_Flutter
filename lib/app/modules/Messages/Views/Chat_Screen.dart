@@ -32,9 +32,11 @@ import 'LocationPickerPage.dart';
 import 'UserProfileScreen.dart';
 
 class ChatScreen extends GetView<MessageController> {
-  ChatScreen({super.key});
+  const ChatScreen({super.key});
 
-  final groupController = Get.put(GroupController());
+  GroupController get groupController => Get.isRegistered<GroupController>()
+      ? Get.find<GroupController>()
+      : Get.put(GroupController());
 
   static const Color _purple = Color(0xFF5045B9);
   static const Color _scaffoldBg = Color(0xFFF5F3FB);
@@ -303,16 +305,18 @@ class ChatScreen extends GetView<MessageController> {
         ),
       );
 
-    // canPop keeps the iOS swipe-back gesture; while the emoji panel is open,
-    // system back / swipe closes the panel first (WhatsApp behaviour).
+    // canPop keeps the iOS swipe-back gesture; while the emoji panel or
+    // in-chat search is open, system back / swipe closes it first.
     // The leave/cleanup runs once after any real pop.
     return Obx(() => PopScope(
-          canPop: !controller.showEmoji.value,
+          canPop: !controller.showEmoji.value && !controller.isSearching.value,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
               controller.onRoutePopped();
             } else if (controller.showEmoji.value) {
               controller.showEmoji.value = false;
+            } else if (controller.isSearching.value) {
+              controller.stopSearch();
             }
           },
           child: scaffold,

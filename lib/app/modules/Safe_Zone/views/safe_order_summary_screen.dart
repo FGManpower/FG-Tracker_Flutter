@@ -99,15 +99,17 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
         );
         final prod = await AppleIapService.instance.fetchProduct(productId);
         if (prod != null) {
+          final int effectiveSeats = _isGroup ? _seats : 1;
+          final double totalRaw = prod.rawPrice * effectiveSeats;
           res = SafeOrderSummaryModel(
             plan: res.plan,
             orderPurpose: res.orderPurpose,
-            purchasedSeats: res.purchasedSeats,
-            subtotal: prod.rawPrice,
+            purchasedSeats: effectiveSeats,
+            subtotal: totalRaw,
             discountAmount: 0,
             gstPercent: 0,
             gstAmount: 0,
-            finalAmount: prod.rawPrice,
+            finalAmount: totalRaw,
             currency:
                 prod.currencyCode.isNotEmpty ? prod.currencyCode : res.currency,
           );
@@ -244,7 +246,14 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       }
       if (!mounted) return;
       setState(() => _isPaying = false);
-      final txId = res['data']?['transactionId']?.toString() ?? '';
+      final data = res['data'] is Map ? res['data'] as Map : null;
+      final txId = data?['transactionId']?.toString() ?? '';
+      final num receiptAmount = (data?['amountPaid'] as num?) ??
+          _summary?.finalAmount ??
+          widget.plan.pricePerMember * _seats;
+      final String receiptCurrency = data?['currency']?.toString() ??
+          _summary?.currency ??
+          widget.plan.currency;
       final done = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => WalkieTalkiePurchaseSuccessScreen(
@@ -253,9 +262,8 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
             planTitle: widget.plan.name,
             memberCount: _seats,
             validTill: '',
-            amountPaid:
-                _summary?.finalAmount ?? widget.plan.pricePerMember * _seats,
-            currency: _summary?.currency ?? widget.plan.currency,
+            amountPaid: receiptAmount,
+            currency: receiptCurrency,
             orderId: txId,
             paymentId: txId,
             transactionTime:
@@ -1210,11 +1218,17 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     }
 
     final isSingle = s.plan.planType == 'single';
+    final isCombo = s.plan.featureType == 'combo';
     final isRoute = s.plan.featureType == 'safe_route';
     final featureLabel = isRoute ? 'Safe Routes' : 'Safe Zones';
     final limitVal = s.plan.maxMonitors != null && s.plan.maxMonitors! > 0
         ? 'Up to ${s.plan.maxMonitors}'
         : 'Unlimited';
+    final durationLabel = s.plan.billingInterval.isNotEmpty
+        ? '${s.plan.billingInterval[0].toUpperCase()}${s.plan.billingInterval.substring(1)}'
+        : '${s.plan.durationMonths} Month${s.plan.durationMonths == 1 ? '' : 's'}';
+    final seatUnitAmt =
+        s.purchasedSeats > 0 ? (s.finalAmount / s.purchasedSeats) : s.finalAmount;
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
@@ -1224,7 +1238,33 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
       ),
       child: Column(
         children: [
-          row('Max $featureLabel', limitVal),
+          row('Plan', '${s.plan.name} (${isSingle ? 'Single' : 'Group'})'),
+          row('Billing Cycle', durationLabel),
+          if (isCombo) ...[
+            row(
+              'Max Safe Zones',
+              s.plan.maxZones != null && s.plan.maxZones! > 0
+                  ? 'Up to ${s.plan.maxZones}'
+                  : 'Unlimited',
+            ),
+            row(
+              'Max Safe Routes',
+              s.plan.maxRoutes != null && s.plan.maxRoutes! > 0
+                  ? 'Up to ${s.plan.maxRoutes}'
+                  : 'Unlimited',
+            ),
+          ] else
+            row('Max $featureLabel', limitVal),
+          if (!isSingle)
+            row(
+              'Seats',
+              '$_seats member${_seats == 1 ? '' : 's'}',
+            ),
+          if (Platform.isIOS && !isSingle && _seats > 1)
+            row(
+              'App Store Rate',
+              '$_seats × ${formatSafeCurrencyPrefix(cur)}${seatUnitAmt.toStringAsFixed(2)}',
+            ),
           if (!Platform.isIOS) ...[
             row(
               isSingle
@@ -1262,7 +1302,10 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
 
     if (_checkoutStep == 0) {
       label = context.l10n.safety_nextReviewPay;
-      onPressed = () => setState(() => _checkoutStep = 1);
+      onPressed = () {
+        setState(() => _checkoutStep = 1);
+        _fetchSummary();
+      };
     } else {
       label = _isPaying
           ? context.l10n.safety_openingPayment

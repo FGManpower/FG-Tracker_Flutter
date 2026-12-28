@@ -238,7 +238,7 @@ class ChatList extends StatelessWidget {
 
       return StreamBuilder<List<MessageData>>(
         stream: controller.messageStream,
-        initialData: controller.messageData,
+        initialData: controller.currentVisibleMessages,
         builder: (context, snapshot) {
           final messages = snapshot.data ?? [];
           if (isLoading && messages.isEmpty) {
@@ -362,7 +362,7 @@ class ChatList extends StatelessWidget {
               } else {
                 final canTranslate = _swipeTranslatableText(msg).isNotEmpty;
                 itemWidget = Dismissible(
-                  key: ValueKey(msg.id ?? index),
+                  key: ValueKey(controller.messageSelectionKey(msg)),
                   direction: canTranslate
                       ? DismissDirection.horizontal
                       : DismissDirection.startToEnd,
@@ -394,28 +394,26 @@ class ChatList extends StatelessWidget {
               Widget wrappedItem = Obx(() {
                 final selMode = controller.isSelectionMode.value;
                 final isSel = selMode && controller.isMessageSelected(msg);
-                return _SelectableMessageRow(
+                final isFirstUnread = msg.id != null &&
+                    (controller.unreadCount.value > 0) &&
+                    msg.id == controller.firstUnreadMessageId.value;
+                final rowWidget = _SelectableMessageRow(
                   isSelectionMode: selMode,
                   isSelected: isSel,
                   selectable: isMsgSelectable,
                   onToggle: () => controller.toggleMessageSelection(msg),
                   child: rowContent,
                 );
-              });
-
-              final isFirstUnread = msg.id != null &&
-                  (controller.unreadCount.value > 0) &&
-                  msg.id == controller.firstUnreadMessageId.value;
-              if (isFirstUnread) {
-                wrappedItem = Column(
+                if (!isFirstUnread) return rowWidget;
+                return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildUnreadDivider(controller.unreadCount.value),
-                    wrappedItem,
+                    rowWidget,
                   ],
                 );
-              }
+              });
               itemWidget = wrappedItem;
 
               if (showDateHeader && dateHeaderText != null) {
@@ -917,7 +915,7 @@ class GroupChatList extends StatelessWidget {
 
       return StreamBuilder<List<MessageData>>(
         stream: controller.messageStream,
-        initialData: controller.messageData,
+        initialData: controller.currentVisibleMessages,
         builder: (context, snapshot) {
           final messages = snapshot.data ?? [];
 
@@ -1067,7 +1065,7 @@ class GroupChatList extends StatelessWidget {
               } else {
                 final canTranslate = _swipeTranslatableText(msg).isNotEmpty;
                 itemWidget = Dismissible(
-                  key: ValueKey(msg.id ?? index),
+                  key: ValueKey(controller.messageSelectionKey(msg)),
                   direction: canTranslate
                       ? DismissDirection.horizontal
                       : DismissDirection.startToEnd,
@@ -1100,28 +1098,26 @@ class GroupChatList extends StatelessWidget {
               Widget wrappedItem = Obx(() {
                 final selMode = controller.isSelectionMode.value;
                 final isSel = selMode && controller.isMessageSelected(msg);
-                return _SelectableMessageRow(
+                final isFirstUnread = msg.id != null &&
+                    (controller.unreadCount.value > 0) &&
+                    msg.id == controller.firstUnreadMessageId.value;
+                final rowWidget = _SelectableMessageRow(
                   isSelectionMode: selMode,
                   isSelected: isSel,
                   selectable: isMsgSelectable,
                   onToggle: () => controller.toggleMessageSelection(msg),
                   child: rowContent,
                 );
-              });
-
-              final isFirstUnread = msg.id != null &&
-                  (controller.unreadCount.value > 0) &&
-                  msg.id == controller.firstUnreadMessageId.value;
-              if (isFirstUnread) {
-                wrappedItem = Column(
+                if (!isFirstUnread) return rowWidget;
+                return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildUnreadDivider(controller.unreadCount.value),
-                    wrappedItem,
+                    rowWidget,
                   ],
                 );
-              }
+              });
               itemWidget = wrappedItem;
 
               if (showDateHeader && dateHeaderText != null) {

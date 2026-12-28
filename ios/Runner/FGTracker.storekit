@@ -115,7 +115,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.fg.fgtracker.walkie.individual.monthly",
+          "productID" : "com.fg.tracker.walkie.individual.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Walkie Individual Monthly",
           "subscriptionGroupID" : "2001",
@@ -140,7 +140,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.fg.fgtracker.walkie.individual.quarterly",
+          "productID" : "com.fg.tracker.walkie.individual.quarterly",
           "recurringSubscriptionPeriod" : "P3M",
           "referenceName" : "Walkie Individual Quarterly",
           "subscriptionGroupID" : "2001",
@@ -165,7 +165,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.fg.fgtracker.walkie.individual.yearly",
+          "productID" : "com.fg.tracker.walkie.individual.yearly",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Walkie Individual Yearly",
           "subscriptionGroupID" : "2001",
@@ -190,7 +190,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.fg.fgtracker.walkie.team.monthly",
+          "productID" : "com.fg.tracker.walkie.team.monthly.seat",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Walkie Team Monthly",
           "subscriptionGroupID" : "2001",
@@ -215,7 +215,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.fg.fgtracker.walkie.team.quarterly",
+          "productID" : "com.fg.tracker.walkie.team.quarterly.seat",
           "recurringSubscriptionPeriod" : "P3M",
           "referenceName" : "Walkie Team Quarterly",
           "subscriptionGroupID" : "2001",
@@ -240,7 +240,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.fg.fgtracker.walkie.team.yearly",
+          "productID" : "com.fg.tracker.walkie.team.yearly.seat",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Walkie Team Yearly",
           "subscriptionGroupID" : "2001",

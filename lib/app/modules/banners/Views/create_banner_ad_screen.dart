@@ -359,7 +359,19 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     );
 
     if (cropped != null && mounted) {
-      setState(() => _pickedImage = File(cropped.path));
+      final croppedFile = File(cropped.path);
+      final bytes = await croppedFile.length();
+      if (bytes > 10 * 1024 * 1024) {
+        if (mounted) {
+          await BannerStatusDialog.showError(
+            context,
+            title: context.l10n.banner_checkoutFailedTitle,
+            message: 'Banner image must be 10 MB or smaller. Please choose a smaller image.',
+          );
+        }
+        return;
+      }
+      setState(() => _pickedImage = croppedFile);
     }
   }
 
@@ -460,12 +472,23 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       _pendingBannerId = bannerId;
 
       if (Platform.isIOS) {
+        final appleProductId = AppleIapService.instance.resolveBannerProductId(
+          targetScope: _targetScope,
+          durationDays: widget.plan.durationDays,
+        );
+        final appleProd =
+            await AppleIapService.instance.fetchProduct(appleProductId);
+        final locCount = _locationCount;
+        final double? appleTotal = appleProd != null
+            ? (appleProd.rawPrice * locCount)
+            : null;
+        final String? appleCurrency =
+            (appleProd != null && appleProd.currencyCode.isNotEmpty)
+                ? appleProd.currencyCode
+                : null;
         try {
           final iapRes = await AppleIapService.instance.purchaseAndVerify(
-            productId: AppleIapService.instance.resolveBannerProductId(
-              targetScope: _targetScope,
-              durationDays: widget.plan.durationDays,
-            ),
+            productId: appleProductId,
             module: 'banner',
             consumable: true,
             quantity: _locationCount,
@@ -475,14 +498,20 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
           );
           if (mounted) {
             setState(() => _isSubmitting = false);
-            final txId = iapRes['data']?['transactionId']?.toString() ?? '';
-            final locCount = _locationCount;
+            final data = iapRes['data'] is Map ? iapRes['data'] as Map : null;
+            final txId = data?['transactionId']?.toString() ?? '';
             final pricing = widget.plan.pricing;
             final baseForLocs = pricing.baseAmount * locCount;
             final gstForLocs = baseForLocs * (pricing.gstPercent / 100.0);
             final computedTotal = _appliedCoupon != null
                 ? _appliedCoupon!.totalAmount
                 : (baseForLocs + gstForLocs);
+            final num receiptAmount =
+                (data?['amountPaid'] as num?) ?? appleTotal ?? computedTotal;
+            final String receiptCurrency =
+                data?['currency']?.toString() ??
+                    appleCurrency ??
+                    widget.plan.pricing.currency;
             Get.offAll(
               () => WalkieTalkiePurchaseSuccessScreen(
                 source: 'banner',
@@ -492,10 +521,10 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
                 validTill: '$_formattedDateDisplay – $_endDateDisplay',
                 paymentId: txId,
                 orderId: txId,
-                amountPaid: computedTotal,
+                amountPaid: receiptAmount,
                 paymentMethod: 'Apple In-App Purchase',
                 transactionTime: _nowFormatted(),
-                currency: widget.plan.pricing.currency,
+                currency: receiptCurrency,
                 bannerSlot: _selectedSlot,
                 bannerTitle: _bannerTitleForReceipt,
               ),
@@ -506,6 +535,9 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
             setState(() => _isSubmitting = false);
             await _openBannerFailedScreen(
               e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim(),
+              appleAmount: appleTotal,
+              appleCurrency: appleCurrency,
+              locationCount: locCount,
             );
           }
         }
@@ -538,26 +570,8 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
       if (mounted) {
         setState(() => _isSubmitting = false);
         final errStr = e.toString();
-        if (errStr.toLowerCase().contains('unpaid banner drafts')) {
-          final clearAndRetry = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: Text(ctx.l10n.banner_unpaidDraftsLimitTitle),
-              content: Text(
-                ctx.l10n.banner_unpaidDraftsLimitMessage,
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text(ctx.l10n.common_notNow),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(ctx.l10n.banner_cancelOldDraftsRetry),
-                ),
-              ],
-            ),
-          );
+        if (errStr.toLowerCase().contains('unpaid banner draft')) {
+          final clearAndRetry = await _showUnpaidDraftLimitSheet();
           if (clearAndRetry == true && mounted) {
             try {
               await BannerRepo.clearUnpaidDrafts();
@@ -633,22 +647,144 @@ class _CreateBannerAdScreenState extends State<CreateBannerAdScreen> {
     }
   }
 
-  Future<void> _openBannerFailedScreen(String reason) async {
+  Future<bool?> _showUnpaidDraftLimitSheet() {
+    return showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.primaryBackground,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: AppColors.textbordercolor,
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
+              ),
+              SizedBox(height: 18.h),
+              Container(
+                width: 56.w,
+                height: 56.w,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFEF3C7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.hourglass_top_rounded,
+                  color: const Color(0xFFD97706),
+                  size: 28.sp,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                ctx.l10n.banner_unpaidDraftsLimitTitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.authTextNavy,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                ctx.l10n.banner_unpaidDraftsLimitMessage,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  height: 1.45,
+                  color: AppColors.primarySecondaryElementText,
+                ),
+              ),
+              SizedBox(height: 20.h),
+              SizedBox(
+                width: double.infinity,
+                height: 48.h,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryDarkblue,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                  ),
+                  child: Text(
+                    ctx.l10n.banner_cancelOldDraftsRetry,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 10.h),
+              SizedBox(
+                width: double.infinity,
+                height: 44.h,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primarySecondaryElementText,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                  ),
+                  child: Text(
+                    ctx.l10n.common_notNow,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openBannerFailedScreen(
+    String reason, {
+    double? appleAmount,
+    String? appleCurrency,
+    int? locationCount,
+  }) async {
     final order = _pendingOrder;
+    final int count = locationCount ?? _locationCount;
     final retry = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => WalkieTalkiePaymentFailedScreen(
           source: 'banner',
-          isTeam: false,
+          isTeam: count > 1,
           planTitle: widget.plan.name,
           durationName: '${widget.plan.durationDays} days',
-          memberCount: 1,
-          amountPaid:
-              order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount,
+          memberCount: count,
+          amountPaid: Platform.isIOS
+              ? (appleAmount ??
+                  order?.pricing.totalAmount ??
+                  widget.plan.pricing.totalAmount)
+              : (order?.pricing.totalAmount ?? widget.plan.pricing.totalAmount),
           transactionTime: _nowFormatted(),
           errorMessage: reason,
           orderId: order?.orderId ?? order?.razorpayOrderId,
-          currency: order?.currency ?? widget.plan.pricing.currency,
+          currency: Platform.isIOS
+              ? (appleCurrency ??
+                  order?.currency ??
+                  widget.plan.pricing.currency)
+              : (order?.currency ?? widget.plan.pricing.currency),
           bannerSlot: order?.slotNumber ?? _selectedSlot,
           bannerTitle: _bannerTitleForReceipt,
         ),
@@ -3087,6 +3223,8 @@ class _PayConfirmSheet extends StatefulWidget {
 
 class _PayConfirmSheetState extends State<_PayConfirmSheet> {
   String? _appleStorePrice;
+  double? _appleStoreRawPrice;
+  String? _appleStoreCurrency;
   bool _restoringApple = false;
 
   @override
@@ -3103,7 +3241,11 @@ class _PayConfirmSheetState extends State<_PayConfirmSheet> {
         widget.appleProductId ?? 'com.fg.fgtracker.banner.ad',
       );
       if (mounted && prod != null && prod.price.trim().isNotEmpty) {
-        setState(() => _appleStorePrice = prod.price);
+        setState(() {
+          _appleStorePrice = prod.price;
+          _appleStoreRawPrice = prod.rawPrice;
+          _appleStoreCurrency = prod.currencyCode;
+        });
       }
     } catch (_) {
       // Keep plan pricing fallback if StoreKit product metadata is unavailable
@@ -3147,8 +3289,9 @@ class _PayConfirmSheetState extends State<_PayConfirmSheet> {
     final p = widget.plan.pricing;
     final String displayTotal = Platform.isIOS
         ? (_appleStorePrice != null
-            ? (widget.locationCount > 1
-                ? '$_appleStorePrice × ${widget.locationCount}'
+            ? (widget.locationCount > 1 && _appleStoreRawPrice != null
+                ? '${(_appleStoreRawPrice! * widget.locationCount).toStringAsFixed(2)} ${_appleStoreCurrency ?? ''} ($_appleStorePrice × ${widget.locationCount})'
+                    .trim()
                 : _appleStorePrice!)
             : p.formatAmount(widget.totalPayable))
         : p.formatAmount(widget.totalPayable);

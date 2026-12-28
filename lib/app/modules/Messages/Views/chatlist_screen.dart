@@ -858,6 +858,10 @@ class _AllChatsBody extends StatelessWidget {
                                           : Colors.grey),
                                   isGroup: ChatListRules.isGroup(chat),
                                   image: chat.image,
+                                  isLastMessageFromMe: !ChatListRules.isGroup(chat) &&
+                                      chat.senderId?.toString() ==
+                                          controller.currentUserId.toString(),
+                                  lastMessageMap: chat.lastMessageData,
                                 ),
                               ),
                             ),
@@ -1145,6 +1149,8 @@ class _AllChatsBody extends StatelessWidget {
     String? image,
     int? index,
     String? typingLabel,
+    bool isLastMessageFromMe = false,
+    Map<String, dynamic>? lastMessageMap,
   }) {
     Offset tapPos = Offset.zero;
 
@@ -1269,6 +1275,8 @@ class _AllChatsBody extends StatelessWidget {
           isBlocked: chat.isBlocked == true,
           isGroupDeactivated: controller.isGroupDeactivated(chat),
           isForwarded: chat.isForwarded == true,
+          isLastMessageFromMe: isLastMessageFromMe,
+          lastMessageMap: lastMessageMap,
           forwardedLabel: chat.forwardedLabel ?? kForwardedLabel,
           image: image,
           colorIndex: (chat.groupId ?? chat.id ?? index ?? name.hashCode).abs(),
@@ -1298,6 +1306,8 @@ class _AllChatsBody extends StatelessWidget {
     String? image,
     int? colorIndex,
     VoidCallback? onAvatarTap,
+    bool isLastMessageFromMe = false,
+    Map<String, dynamic>? lastMessageMap,
   }) {
     final bool isDeleted = isDeletedForEveryone ||
         msg == "This message was deleted" ||
@@ -1556,6 +1566,29 @@ class _AllChatsBody extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ],
+                    if (isLastMessageFromMe && lastMessageMap != null) ...[
+                      Builder(builder: (_) {
+                        final rawStatus = lastMessageMap['status']?.toString().toLowerCase() ?? '';
+                        final seenCount = int.tryParse(lastMessageMap['seenCount']?.toString() ?? '') ?? 0;
+                        final isSeen = rawStatus == 'seen' || rawStatus == 'read' || seenCount > 0;
+                        final isDelivered = isSeen ||
+                            lastMessageMap['isDelivered'] == true ||
+                            rawStatus == 'delivered';
+                        final hasId = lastMessageMap['id'] != null;
+                        return Padding(
+                          padding: EdgeInsets.only(right: 4.w),
+                          child: Icon(
+                            !hasId
+                                ? Icons.access_time_rounded
+                                : (isDelivered ? Icons.done_all : Icons.done),
+                            size: 14.sp,
+                            color: isSeen
+                                ? const Color(0xFF5045B9)
+                                : Colors.grey.shade500,
+                          ),
+                        );
+                      }),
                     ],
                     Flexible(
                       child: reausabletext(

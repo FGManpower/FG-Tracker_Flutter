@@ -1126,11 +1126,15 @@ class ChatBubble extends StatelessWidget {
         if (isSentByMe && !_isDeletedMessage) ...[
           SizedBox(width: 3.w),
           Icon(
-            (_seenAtLeastOnce(message) || message.isDelivered)
-                ? Icons.done_all
-                : Icons.done,
+            message.id == null
+                ? Icons.access_time_rounded
+                : (_seenAtLeastOnce(message) || message.isDelivered)
+                    ? Icons.done_all
+                    : Icons.done,
             size: 14.sp,
-            color: _seenAtLeastOnce(message) ? _purple : Colors.grey.shade500,
+            color: message.id != null && _seenAtLeastOnce(message)
+                ? _purple
+                : Colors.grey.shade500,
           ),
         ],
       ],

@@ -335,7 +335,7 @@ class StarterCheckoutService {
   String _defaultAppleProductId(String module) {
     switch (module) {
       case 'walkie':
-        return 'com.fg.fgtracker.walkie.individual.monthly';
+        return 'com.fg.tracker.walkie.individual.monthly';
       case 'attendance':
         return 'com.fg.fgtracker.attendance.monthly';
       case 'safe_zone':

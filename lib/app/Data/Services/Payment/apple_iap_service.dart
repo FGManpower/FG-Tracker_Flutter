@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
@@ -287,8 +288,23 @@ class AppleIapService {
 
     await _clearPendingTransactionsForProduct(productId);
 
+    // Persist verification payload so interrupted/killed purchases can still verify on restart (BNR-01)
+    if (!isOtpCharge) {
+      await _savePendingPayload(
+        productId: productId,
+        module: module,
+        clientOrderId: _activeClientOrderId,
+        verifyPayload: verifyPayload,
+      );
+    }
+
     final appUserToken = _buildApplicationUserName();
     final safeQty = quantity < 1 ? 1 : quantity;
+    if (consumable && safeQty > 99) {
+      throw Exception(
+        'Maximum 99 units are allowed per Apple In-App Purchase transaction.',
+      );
+    }
     final PurchaseParam param = (consumable && safeQty > 1)
         ? AppStorePurchaseParam(
             productDetails: product,
@@ -518,6 +534,10 @@ class AppleIapService {
               );
             }
 
+            if (details.pendingCompletePurchase) {
+              await _iap.completePurchase(details);
+            }
+            await _clearPendingPayload(details.productID);
             _pendingPurchaseCompleter!.complete(
               Map<String, dynamic>.from((resp as Map?) ?? const {}),
             );
@@ -525,15 +545,98 @@ class AppleIapService {
           } catch (e) {
             _pendingPurchaseCompleter!.completeError(e);
             _pendingPurchaseCompleter = null;
-          } finally {
-            if (details.pendingCompletePurchase) {
-              await _iap.completePurchase(details);
-            }
           }
         } else if (details.pendingCompletePurchase) {
-          await _iap.completePurchase(details);
+          await _recoverUnfinishedPurchase(details, txId, verificationData);
         }
       }
+    }
+  }
+
+  static String _pendingKeyForProduct(String productId) =>
+      'apple_iap_pending_${productId.trim()}';
+
+  Future<void> _savePendingPayload({
+    required String productId,
+    required String module,
+    String? clientOrderId,
+    required Map<String, dynamic> verifyPayload,
+  }) async {
+    try {
+      final encoded = jsonEncode({
+        'module': module,
+        if (clientOrderId != null) 'clientOrderId': clientOrderId,
+        'verifyPayload': verifyPayload,
+      });
+      await Global.storageServices.setString(_pendingKeyForProduct(productId), encoded);
+    } catch (_) {}
+  }
+
+  Future<void> _clearPendingPayload(String productId) async {
+    try {
+      await Global.storageServices.remove(_pendingKeyForProduct(productId));
+    } catch (_) {}
+  }
+
+  Map<String, dynamic>? _readPendingPayload(String productId) {
+    try {
+      final raw = Global.storageServices.get(_pendingKeyForProduct(productId));
+      if (raw is String && raw.trim().isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) return decoded;
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  String? _inferModuleFromProductId(String productId) {
+    final lower = productId.toLowerCase();
+    if (lower.contains('otp')) return null; // OTP requires pre-login token
+    if (lower.contains('walkie')) return 'walkie';
+    if (lower.contains('attendance')) return 'attendance';
+    if (lower.contains('safe')) return 'safe';
+    if (lower.contains('banner')) return 'banner';
+    return null;
+  }
+
+  Future<void> _recoverUnfinishedPurchase(
+    PurchaseDetails details,
+    String txId,
+    String verificationData,
+  ) async {
+    final saved = _readPendingPayload(details.productID);
+    final mod = saved?['module']?.toString() ?? _inferModuleFromProductId(details.productID);
+    if (mod == null) {
+      await _iap.completePurchase(details);
+      return;
+    }
+    final savedVerify = saved?['verifyPayload'] is Map
+        ? Map<String, dynamic>.from(saved!['verifyPayload'] as Map)
+        : const <String, dynamic>{};
+    if (mod == 'banner' && !savedVerify.containsKey('bannerId')) {
+      // Cannot verify a banner purchase without bannerId; leave unfinished or avoid blind failure
+      return;
+    }
+    try {
+      final dynamic resp = await HttpUtil().Authpost(
+        Urls.appleIapVerify,
+        data: {
+          'module': mod,
+          'productId': details.productID,
+          'transactionId': txId,
+          'verificationData': verificationData,
+          if (saved?['clientOrderId'] != null)
+            'clientOrderId': saved!['clientOrderId'],
+          ...savedVerify,
+        },
+      );
+      if (resp is Map && resp['status'] != false) {
+        await _iap.completePurchase(details);
+        await _clearPendingPayload(details.productID);
+      }
+    } catch (_) {
+      // Leave pendingCompletePurchase unfinished so StoreKit replays it when back online
     }
   }
 }

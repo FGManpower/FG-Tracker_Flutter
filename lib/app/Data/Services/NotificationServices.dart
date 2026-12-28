@@ -833,6 +833,12 @@ class firebaseNotificationServices {
     final isAssignment = data['isAssignment'] == 'true' ||
         eventType == 'safe-zone-assigned' ||
         eventType == 'safe-route-assigned';
+    final alertTypeStr = (data['alertType'] ?? '').toString();
+    final isSos = data['isSos'] == 'true' ||
+        alertTypeStr == 'sos' ||
+        eventType == 'safe_sos';
+    final isOutOfZone = !isSos &&
+        (alertTypeStr == 'zone_exit' || eventType == 'safe_zone_exit');
 
     bool isSilent = data['silentNotification'] == 'true';
     if (!isSilent && category == 'safe_zone' && refId > 0) {
@@ -874,13 +880,63 @@ class firebaseNotificationServices {
           enableVibration: true,
         ),
       );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'safe_out_of_zone_channel_v1',
+          'Safe Zone Out-of-Zone Alerts',
+          description: 'Custom alert sound when member steps outside Safe Zone',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          sound: RawResourceAndroidNotificationSound('out_of_zone'),
+        ),
+      );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'safe_sos_alert_channel_v1',
+          'Safe SOS Emergency Alerts',
+          description: 'Custom emergency sound when member triggers SOS',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          sound: RawResourceAndroidNotificationSound('sos_alert'),
+        ),
+      );
     }
 
+    final resolvedChannelId = isSilent
+        ? 'safe_zone_alerts_silent_channel_v1'
+        : isSos
+            ? 'safe_sos_alert_channel_v1'
+            : isOutOfZone
+                ? 'safe_out_of_zone_channel_v1'
+                : 'safe_zone_alerts_channel_v1';
+    final resolvedChannelName = isSilent
+        ? 'Safe Zone Silent Alerts'
+        : isSos
+            ? 'Safe SOS Emergency Alerts'
+            : isOutOfZone
+                ? 'Safe Zone Out-of-Zone Alerts'
+                : 'Safe Zone & Safe Route Alerts';
+    final resolvedAndroidSound = isSilent
+        ? null
+        : isSos
+            ? const RawResourceAndroidNotificationSound('sos_alert')
+            : isOutOfZone
+                ? const RawResourceAndroidNotificationSound('out_of_zone')
+                : const RawResourceAndroidNotificationSound(
+                    'recieve_notification');
+    final resolvedIosSound = isSilent
+        ? null
+        : isSos
+            ? 'sos_alert.wav'
+            : isOutOfZone
+                ? 'out_of_zone.wav'
+                : 'recieve_notification.mp3';
+
     final androidDetails = AndroidNotificationDetails(
-      isSilent
-          ? 'safe_zone_alerts_silent_channel_v1'
-          : 'safe_zone_alerts_channel_v1',
-      isSilent ? 'Safe Zone Silent Alerts' : 'Safe Zone & Safe Route Alerts',
+      resolvedChannelId,
+      resolvedChannelName,
       channelDescription: isSilent
           ? 'Safe Zone alerts with sound turned off'
           : 'Real-time Safe Zone and Safe Route alerts & assignments',
@@ -888,9 +944,7 @@ class firebaseNotificationServices {
       priority: isSilent ? Priority.defaultPriority : Priority.max,
       playSound: !isSilent,
       silent: isSilent,
-      sound: isSilent
-          ? null
-          : const RawResourceAndroidNotificationSound('recieve_notification'),
+      sound: resolvedAndroidSound,
       enableVibration: true,
       color: const Color(0xFF5B4CF5),
       styleInformation: BigTextStyleInformation(
@@ -933,7 +987,7 @@ class firebaseNotificationServices {
       presentAlert: true,
       presentBadge: true,
       presentSound: !isSilent,
-      sound: isSilent ? null : 'recieve_notification.mp3',
+      sound: resolvedIosSound,
       categoryIdentifier: isAssignment ? 'SAFE_ASSIGNMENT' : 'SAFE_ALERT',
       threadIdentifier: 'safe_${category}_$refId',
       interruptionLevel: InterruptionLevel.timeSensitive,
@@ -1297,6 +1351,28 @@ class firebaseNotificationServices {
       sound: RawResourceAndroidNotificationSound('recieve_notification'),
     );
     await androidPlugin?.createNotificationChannel(safeZoneAlertsChannel);
+    const AndroidNotificationChannel safeOutOfZoneChannel =
+        AndroidNotificationChannel(
+      'safe_out_of_zone_channel_v1',
+      'Safe Zone Out-of-Zone Alerts',
+      description: 'Custom alert sound when member steps outside Safe Zone',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      sound: RawResourceAndroidNotificationSound('out_of_zone'),
+    );
+    await androidPlugin?.createNotificationChannel(safeOutOfZoneChannel);
+    const AndroidNotificationChannel safeSosAlertChannel =
+        AndroidNotificationChannel(
+      'safe_sos_alert_channel_v1',
+      'Safe SOS Emergency Alerts',
+      description: 'Custom emergency sound when member triggers SOS',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      sound: RawResourceAndroidNotificationSound('sos_alert'),
+    );
+    await androidPlugin?.createNotificationChannel(safeSosAlertChannel);
     const AndroidNotificationChannel safeZoneSilentChannel =
         AndroidNotificationChannel(
       'safe_zone_alerts_silent_channel_v1',

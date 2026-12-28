@@ -20,6 +20,8 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   bool get isSocketConnected => _socket?.connected == true;
 
   final Set<String> connectedGroupIds = {};
+  final List<Map<String, dynamic>> _offlineLocationQueue = [];
+  static const int _maxOfflineQueue = 50;
   DateTime? _lastContactSyncAt;
   Timer? _contactSyncTimer;
 
@@ -91,6 +93,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       for (String groupId in connectedGroupIds) {
         _rejoinGroup(groupId);
       }
+      _flushOfflineLocations();
       requestNotificationMarkers();
       requestGroupCount();
       _syncContactsIfDue();
@@ -101,6 +104,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       for (String groupId in connectedGroupIds) {
         _rejoinGroup(groupId);
       }
+      _flushOfflineLocations();
       requestNotificationMarkers();
       requestGroupCount();
       _syncContactsIfDue();
@@ -369,10 +373,22 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     connectedGroupIds.remove(groupId);
   }
 
-  void emitLocation(String userId, dynamic lat, dynamic lng,
-      {String? address, String? area, String? city, int? battery}) {
-    if (!isSocketConnected) return;
+  void _flushOfflineLocations() {
+    if (!isSocketConnected || _offlineLocationQueue.isEmpty) return;
+    final batch = List<Map<String, dynamic>>.from(_offlineLocationQueue);
+    _offlineLocationQueue.clear();
+    for (final pt in batch) {
+      _socket?.emitWithAck("send-location", pt);
+    }
+    log("[LocationSocket] Flushed ${batch.length} offline queued GPS points");
+  }
 
+  void emitLocation(String userId, dynamic lat, dynamic lng,
+      {String? address,
+      String? area,
+      String? city,
+      int? battery,
+      double? accuracy}) {
     if (userId.isEmpty || lat == null || lng == null) {
       log("Invalid data: userId=$userId, lat=$lat, lng=$lng");
       return;
@@ -386,19 +402,29 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         (city != null && city.trim().isNotEmpty) ? city.trim() : null;
     final int sendBattery = battery ?? 85;
 
-    // if (connectedGroupIds.isEmpty) {
     final payload = <String, dynamic>{
       "userId": userId,
       "lat": lat,
       "lng": lng,
-      // "latitude": lat,
-      // "longitude": lng,
       "battery": sendBattery,
+      if (accuracy != null) "accuracy": accuracy,
       if (cleanAddress != null) "address": cleanAddress,
       if (cleanAddress != null) "location": cleanAddress,
       if (cleanArea != null) "area": cleanArea,
       if (cleanCity != null) "city": cleanCity,
     };
+
+    if (!isSocketConnected) {
+      if (_offlineLocationQueue.length >= _maxOfflineQueue) {
+        _offlineLocationQueue.removeAt(0);
+      }
+      _offlineLocationQueue.add({
+        ...payload,
+        "queuedAt": DateTime.now().toIso8601String(),
+      });
+      return;
+    }
+
     _socket?.emitWithAck(
       "send-location",
       payload,

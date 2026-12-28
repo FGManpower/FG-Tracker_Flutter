@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 import 'package:awesome_notifications/awesome_notifications.dart';
@@ -168,6 +169,30 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     return;
   }
 
+  // Background / terminated private chat delivery acknowledgement (Android & iOS)
+  if (ChatNotificationManager.isChatPayload(d)) {
+    final chatType = d['chatType']?.toString().toLowerCase();
+    final msgId = int.tryParse((d['messageId'] ?? d['id'] ?? '').toString());
+    if (msgId != null && msgId > 0 && (chatType == 'private' || d['module'] == 'private_chat' || d['screen_name'] == 'chatScreen')) {
+      try {
+        final shared = await SharedPreferences.getInstance();
+        final token = shared.getString(PrefConst.STORAGE_USER_TOKEN_KEY);
+        if (token != null && token.isNotEmpty) {
+          final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+          final uri = Uri.parse('${ConstRes.aBaseUrl}private-chat/ack-delivered');
+          final req = await client.postUrl(uri);
+          req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+          req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          req.write(jsonEncode({'messageIds': [msgId]}));
+          await req.close().timeout(const Duration(seconds: 4));
+          client.close();
+        }
+      } catch (e) {
+        log("Background delivery ack error: $e");
+      }
+    }
+  }
+
   // WhatsApp-style background / terminated chat notifications on Android
   if (Platform.isAndroid && ChatNotificationManager.isChatPayload(d)) {
     await ChatNotificationManager.handleIncomingPush(
@@ -265,6 +290,10 @@ Future<void> main() async {
     groupWalkieInitialize(userId);
     Socket_GroupCallService.instance.init(userId.toString());
     SocketDashboardService.instance.init();
+    SocketMessageService.instance.initPrivateChatListSocket(
+      ConstRes.socketUrl,
+      userId: userId.toString(),
+    );
 
     StatusBinding().dependencies();
   }
@@ -359,6 +388,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           if (walkie.socket != null && walkie.socket!.disconnected) {
             walkie.socket!.connect();
           }
+          SocketMessageService.instance.initPrivateChatListSocket(
+            ConstRes.socketUrl,
+            userId: uid.toString(),
+          );
         }
       } catch (_) {}
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
@@ -366,6 +399,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       try {
         if (Get.isRegistered<SocketMessageService>()) {
           SocketMessageService.instance.disconnectPrivateChatSocket();
+          SocketMessageService.instance.disconnectPrivateChatListSocket();
         }
       } catch (_) {}
       // Suspend idle dashboard, status, and walkie sockets to save battery & radio wakeups.

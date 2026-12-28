@@ -30,9 +30,11 @@ import '../LocationPickerPage.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 class GroupChatScreen extends GetView<GroupMessageController> {
-  GroupChatScreen({super.key});
+  const GroupChatScreen({super.key});
 
-  final groupController = Get.put(GroupController());
+  GroupController get groupController => Get.isRegistered<GroupController>()
+      ? Get.find<GroupController>()
+      : Get.put(GroupController());
 
   static const Color _purple = Color(0xFF5045B9);
   static const Color _scaffoldBg = Color(0xFFF5F3FB);

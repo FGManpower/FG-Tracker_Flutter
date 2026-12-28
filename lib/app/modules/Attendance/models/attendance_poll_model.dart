@@ -541,6 +541,11 @@ class AttendancePoll {
       eventDate: eventDate,
       eventTime: eventTime,
       location: location,
+      safeZoneEnabled: safeZoneEnabled,
+      safeZoneName: safeZoneName,
+      safeZoneLat: safeZoneLat,
+      safeZoneLng: safeZoneLng,
+      safeZoneRadiusMeters: safeZoneRadiusMeters,
       options: options,
       photoRequiredOptionId: photoRequiredOptionId,
       allowVoteChange: allowVoteChange,
@@ -568,6 +573,14 @@ class AttendancePoll {
       eventDate: server.eventDate ?? eventDate,
       eventTime: server.eventTime ?? eventTime,
       location: server.location ?? location,
+      safeZoneEnabled: server.fields.contains("safeZoneEnabled")
+          ? server.safeZoneEnabled
+          : safeZoneEnabled,
+      safeZoneName: server.safeZoneName ?? safeZoneName,
+      safeZoneLat: server.safeZoneLat ?? safeZoneLat,
+      safeZoneLng: server.safeZoneLng ?? safeZoneLng,
+      safeZoneRadiusMeters:
+          server.safeZoneRadiusMeters ?? safeZoneRadiusMeters,
       options: server.options.isNotEmpty ? server.options : options,
       photoRequiredOptionId:
           server.photoRequiredOptionId ?? photoRequiredOptionId,

@@ -325,6 +325,16 @@ class MessagePreviewBuilder {
       if (json.containsKey('latitude') || json.containsKey('lat')) {
         return (MessageKind.location, '📍', appL10n.chat_previewLocation);
       }
+      if (json.containsKey('attendancePollId') ||
+          (json.containsKey('eventDate') && json.containsKey('title'))) {
+        final attTitle =
+            _firstString(json, const ['title', 'question', 'pollTitle']);
+        return (
+          MessageKind.attendance,
+          '📊',
+          attTitle ?? appL10n.chat_previewAttendancePoll,
+        );
+      }
       final pollTitle = _firstString(json, const ['question', 'pollTitle']);
       if (pollTitle != null || json.containsKey('options')) {
         return (MessageKind.poll, '📊', pollTitle ?? appL10n.chat_previewPoll);

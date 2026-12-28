@@ -78,9 +78,7 @@ class GroupMessageController extends GetxController
 
   List<MessageData> get messageData => _messages;
 
-  void updateMessageStream() {
-    if (_messageStreamController.isClosed) return;
-
+  List<MessageData> get currentVisibleMessages {
     final chatKey = DisappearingMessagesService.groupChatKey(groupId);
     final pendingUploads =
         MediaUploadTracker.instance.pendingMessagesForChat(chatKey);
@@ -98,19 +96,22 @@ class GroupMessageController extends GetxController
       }
     }
 
-    final visible = _messages
-        .where((m) => !DisappearingMessagesService.instance
-            .isMessageExpired(chatKey, m.timestamp))
-        .toList();
-
-    _messageStreamController.add(
-      List.unmodifiable(visible),
+    return List.unmodifiable(
+      _messages.where((m) => !DisappearingMessagesService.instance
+          .isMessageExpired(chatKey, m.timestamp)),
     );
+  }
+
+  void updateMessageStream() {
+    if (_messageStreamController.isClosed) return;
+
+    _messageStreamController.add(currentVisibleMessages);
     _scheduleCacheSave();
   }
 
   Worker? _disappearingWorker;
   Timer? _disappearingExpiryTimer;
+  StreamSubscription<Map<String, dynamic>>? _disappearingExpiredSub;
 
   // ---- Multi-message selection (WhatsApp-style forward/select) ----
   final RxBool isSelectionMode = false.obs;
@@ -432,7 +433,8 @@ class GroupMessageController extends GetxController
         if (!isClosed) updateMessageStream();
       },
     );
-    DisappearingMessagesService.instance.expiredStream.listen((evt) {
+    _disappearingExpiredSub =
+        DisappearingMessagesService.instance.expiredStream.listen((evt) {
       if (isClosed || evt['chatType'] != 'group') return;
       if (evt['groupId']?.toString() != groupId.toString()) return;
       final ids = (evt['messageIds'] as List?)
@@ -921,7 +923,9 @@ class GroupMessageController extends GetxController
 
         final msg = _messages.firstWhereOrNull(
           (e) => e.id == messageId,
-        );
+        ) ?? (data["message"] is Map
+            ? MessageData.fromJson(Map<String, dynamic>.from(data["message"]))
+            : null);
 
         if (msg != null) {
           pinnedMessage.value = msg;
@@ -3020,6 +3024,8 @@ class GroupMessageController extends GetxController
   void onClose() {
     _disappearingWorker?.dispose();
     _disappearingExpiryTimer?.cancel();
+    _disappearingExpiredSub?.cancel();
+    _disappearingExpiredSub = null;
     _liveLocationTimer?.cancel();
     // Everything shown in this chat has been read: tell the server once more
     // (covers a debounce still pending) and clear the list badge locally.
