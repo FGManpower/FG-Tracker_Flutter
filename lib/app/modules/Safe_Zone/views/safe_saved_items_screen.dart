@@ -130,6 +130,24 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     super.dispose();
   }
 
+  bool _canOpenZoneMap(SafeZoneModel z) {
+    if (!z.isActive) return false;
+    if (z.myConsentStatus == 'rejected') return false;
+    if (z.targetType == 'single' && z.consentStatus == 'rejected') {
+      return false;
+    }
+    return true;
+  }
+
+  bool _canOpenRouteMap(SafeRouteModel r) {
+    if (r.status != 'active') return false;
+    if (r.myConsentStatus == 'rejected') return false;
+    if (r.targetType == 'single' && r.consentStatus == 'rejected') {
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _loadAll({bool showSkeleton = true}) async {
     if (showSkeleton) {
       setState(() => _isLoading = true);
@@ -1425,13 +1443,15 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         borderRadius: BorderRadius.circular(18.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(18.r),
-          onTap: () => Get.to(
-            () => SafeLiveTrackScreen(
-              zone: z,
-              onEditPressed:
-                  z.isCreatedByMe ? () => _openZoneEditWizard(z) : null,
-            ),
-          ),
+          onTap: _canOpenZoneMap(z)
+              ? () => Get.to(
+                    () => SafeLiveTrackScreen(
+                      zone: z,
+                      onEditPressed:
+                          z.isCreatedByMe ? () => _openZoneEditWizard(z) : null,
+                    ),
+                  )
+              : null,
           child: Padding(
             padding: EdgeInsets.all(14.w),
             child: Column(
@@ -1717,16 +1737,17 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   SizedBox(height: 8.h),
                   Row(
                     children: [
-                      _primaryMapChip(
-                        color: SafetyA4Colors.primary,
-                        bgColor: SafetyA4Colors.primarySoft,
-                        onTap: () => Get.to(
-                          () => SafeLiveTrackScreen(
-                            zone: z,
-                            onEditPressed: () => _openZoneEditWizard(z),
+                      if (_canOpenZoneMap(z))
+                        _primaryMapChip(
+                          color: SafetyA4Colors.primary,
+                          bgColor: SafetyA4Colors.primarySoft,
+                          onTap: () => Get.to(
+                            () => SafeLiveTrackScreen(
+                              zone: z,
+                              onEditPressed: () => _openZoneEditWizard(z),
+                            ),
                           ),
                         ),
-                      ),
                       const Spacer(),
                       _secondaryActionBtn(
                         icon: Icons.edit_outlined,
@@ -1918,10 +1939,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           ),
           SizedBox(height: 10.h),
           ...zones.map((z) => InkWell(
-                onTap: () => Get.to(() => SafeLiveTrackScreen(
-                      zone: z,
-                      onEditPressed: () => _openZoneEditWizard(z),
-                    )),
+                onTap: _canOpenZoneMap(z)
+                    ? () => Get.to(() => SafeLiveTrackScreen(
+                          zone: z,
+                          onEditPressed: () => _openZoneEditWizard(z),
+                        ))
+                    : null,
                 borderRadius: BorderRadius.circular(10.r),
                 child: Container(
                   margin: EdgeInsets.only(bottom: 6.h),
@@ -1980,10 +2003,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 ),
               )),
           ...routes.map((r) => InkWell(
-                onTap: () => Get.to(() => SafeLiveTrackScreen(
-                      route: r,
-                      onEditPressed: () => _openRouteEditWizard(r),
-                    )),
+                onTap: _canOpenRouteMap(r)
+                    ? () => Get.to(() => SafeLiveTrackScreen(
+                          route: r,
+                          onEditPressed: () => _openRouteEditWizard(r),
+                        ))
+                    : null,
                 borderRadius: BorderRadius.circular(10.r),
                 child: Container(
                   margin: EdgeInsets.only(bottom: 6.h),
@@ -2089,28 +2114,30 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           SizedBox(height: 8.h),
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Get.to(
-                    () => SafeComboLiveScreen(
-                      targetTitle: targetName,
-                      initialZoneId: firstZ?.id,
-                      initialRouteId: firstR?.id,
+              if (zones.any(_canOpenZoneMap) || routes.any(_canOpenRouteMap))
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Get.to(
+                      () => SafeComboLiveScreen(
+                        targetTitle: targetName,
+                        initialZoneId: zones.firstWhereOrNull(_canOpenZoneMap)?.id,
+                        initialRouteId: routes.firstWhereOrNull(_canOpenRouteMap)?.id,
+                      ),
                     ),
-                  ),
-                  icon: const Icon(Icons.map_outlined, size: 16),
-                  label: const Text('Live Map'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: SafetyA4Colors.primary,
-                    side: const BorderSide(color: SafetyA4Colors.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+                    icon: const Icon(Icons.map_outlined, size: 16),
+                    label: const Text('Live Map'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: SafetyA4Colors.primary,
+                      side: const BorderSide(color: SafetyA4Colors.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
                     ),
                   ),
                 ),
-              ),
               if (isCreatedByMe) ...[
-                SizedBox(width: 8.w),
+                if (zones.any(_canOpenZoneMap) || routes.any(_canOpenRouteMap))
+                  SizedBox(width: 8.w),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () async {
@@ -2333,13 +2360,15 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         borderRadius: BorderRadius.circular(18.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(18.r),
-          onTap: () => Get.to(
-            () => SafeLiveTrackScreen(
-              route: r,
-              onEditPressed:
-                  r.isCreatedByMe ? () => _openRouteEditWizard(r) : null,
-            ),
-          ),
+          onTap: _canOpenRouteMap(r)
+              ? () => Get.to(
+                    () => SafeLiveTrackScreen(
+                      route: r,
+                      onEditPressed:
+                          r.isCreatedByMe ? () => _openRouteEditWizard(r) : null,
+                    ),
+                  )
+              : null,
           child: Padding(
             padding: EdgeInsets.all(14.w),
             child: Column(
@@ -2544,16 +2573,17 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     runSpacing: 6.h,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _primaryMapChip(
-                        color: SafetyA4Colors.routeBlue,
-                        bgColor: SafetyA4Colors.routeSoft,
-                        onTap: () => Get.to(
-                          () => SafeLiveTrackScreen(
-                            route: r,
-                            onEditPressed: () => _openRouteEditWizard(r),
+                      if (_canOpenRouteMap(r))
+                        _primaryMapChip(
+                          color: SafetyA4Colors.routeBlue,
+                          bgColor: SafetyA4Colors.routeSoft,
+                          onTap: () => Get.to(
+                            () => SafeLiveTrackScreen(
+                              route: r,
+                              onEditPressed: () => _openRouteEditWizard(r),
+                            ),
                           ),
                         ),
-                      ),
                       _secondaryActionBtn(
                         icon: Icons.edit_outlined,
                         label: context.l10n.common_edit,

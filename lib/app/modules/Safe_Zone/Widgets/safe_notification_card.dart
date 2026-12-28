@@ -159,16 +159,28 @@ class SafeNotificationOverlay {
           final routes = await SafeModuleRepo.getSafeRoutes();
           for (final r in routes) {
             if (r.id == refId) {
-              Get.to(() => SafeLiveTrackScreen(route: r));
-              return;
+              final blocked = r.status != 'active' ||
+                  r.myConsentStatus == 'rejected' ||
+                  (r.targetType == 'single' && r.consentStatus == 'rejected');
+              if (!blocked) {
+                Get.to(() => SafeLiveTrackScreen(route: r));
+                return;
+              }
+              break;
             }
           }
         } else {
           final zones = await SafeModuleRepo.getSafeZones();
           for (final z in zones) {
             if (z.id == refId) {
-              Get.to(() => SafeLiveTrackScreen(zone: z));
-              return;
+              final blocked = !z.isActive ||
+                  z.myConsentStatus == 'rejected' ||
+                  (z.targetType == 'single' && z.consentStatus == 'rejected');
+              if (!blocked) {
+                Get.to(() => SafeLiveTrackScreen(zone: z));
+                return;
+              }
+              break;
             }
           }
         }

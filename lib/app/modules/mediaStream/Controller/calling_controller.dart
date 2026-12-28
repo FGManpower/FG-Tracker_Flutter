@@ -60,6 +60,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   final RxBool isScreenShareLive = false.obs;
   final RxBool isScreenShareWaiting = false.obs;
   final RxBool isRemoteScreenSharing = false.obs;
+  final RxBool isRemoteScreenTrackReady = false.obs;
   MediaStream? _remoteScreenStream;
   final RTCVideoRenderer screenRenderer = RTCVideoRenderer();
 
@@ -3231,6 +3232,17 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
     _handlers.on("screen_share_started", (data) {
       if (!_matchesScreenShareCall(data)) return;
+      if (isScreenSharing.value || _screenShareStarting) {
+        log("[SHARE] start echo ignored: we are the sharer");
+        return;
+      }
+      if (data is Map) {
+        final dynamic rawSharer = data['sharerId'] ?? data['userId'];
+        if (rawSharer != null && rawSharer.toString() == _myUserId) {
+          log("[SHARE] start echo ignored: sharerId matches self");
+          return;
+        }
+      }
       log("[SHARE] remote started: $data");
       isRemoteScreenSharing.value = true;
       showControlsTemporarily();
@@ -3241,6 +3253,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (!_matchesScreenShareCall(data)) return;
       log("[SHARE] remote stopped: $data");
       isRemoteScreenSharing.value = false;
+      isRemoteScreenTrackReady.value = false;
       _remoteScreenStream = null;
       _clearScreenRenderer();
       showControlsTemporarily();
@@ -3264,12 +3277,23 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         final sdp = data["sdpOffer"];
         if (sdp == null) return;
 
-        if (isScreenSharing.value) {
+        if (isScreenSharing.value || _screenShareStarting) {
           log("[SHARE] incoming offer ignored: we are the sharer");
           return;
         }
 
+        final String peerId =
+            (data["sharerId"] ??
+                    data["userId"] ??
+                    data["fromUserId"] ??
+                    _screenPeerUserId)
+                .toString();
+
+        // Preserve any ICE candidates that arrived just ahead of this offer.
+        final List<Map<String, dynamic>> preBufferedIce =
+            List<Map<String, dynamic>>.from(_screenPendingRemoteIce);
         await _teardownScreenStream();
+        _screenPendingRemoteIce.addAll(preBufferedIce);
 
         final bool relayOnly = await CallPrivacyHelper.isRelayOnly();
         final pc = await createPeerConnection({
@@ -3284,7 +3308,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           if (_screenRemoteDescSet) {
             socket?.emit("screen_share_ice", {
               "callId": callId,
-              "remoteUserId": _screenPeerUserId,
+              "remoteUserId": peerId,
               "iceCandidate": {
                 "id": c.sdpMid,
                 "label": c.sdpMLineIndex,
@@ -3314,12 +3338,13 @@ class CallingController extends GetxController with WidgetsBindingObserver {
               stream: stream,
               trackId: event.track.id,
             );
+            isRemoteScreenTrackReady.value = true;
           } catch (e) {
             log("[SHARE] remote screen bind error: $e");
           }
           isRemoteScreenSharing.value = true;
           update();
-          log("[SHARE] remote screen track bound id=${event.track.id}");
+          log("[SHARE] remote screen track bound id=${event.track.id} textureId=${screenRenderer.textureId}");
         };
 
         await pc.setRemoteDescription(
@@ -3342,15 +3367,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
         socket?.emit("screen_share_answer", {
           "callId": callId,
-          "remoteUserId":
-              data["sharerId"] ?? data["userId"] ?? _screenPeerUserId,
+          "remoteUserId": peerId,
           "sdpAnswer": answer.toMap(),
         });
 
         for (final c in _screenPendingLocalIce) {
           socket?.emit("screen_share_ice", {
             "callId": callId,
-            "remoteUserId": _screenPeerUserId,
+            "remoteUserId": peerId,
             "iceCandidate": {
               "id": c.sdpMid,
               "label": c.sdpMLineIndex,
@@ -4709,6 +4733,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _screenRemoteDescSet = false;
       isScreenShareLive.value = false;
       isScreenShareWaiting.value = false;
+      isRemoteScreenTrackReady.value = false;
 
       final MediaStream? stream = _screenStream;
       _screenStream = null;

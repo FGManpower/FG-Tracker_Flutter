@@ -881,6 +881,7 @@ class CallingScreen extends StatelessWidget {
   Widget _remoteScreenLayer(BuildContext context, CallingController c) {
     return Obx(() {
       final bool active = c.isRemoteScreenSharing.value;
+      final bool trackReady = c.isRemoteScreenTrackReady.value;
       final bool chromeVisible = c.areControlsVisible.value;
       if (!active) return const SizedBox.shrink();
 
@@ -899,14 +900,22 @@ class CallingScreen extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (c.screenRenderer.textureId == null)
-                  const Center(child: _LoadingDot())
-                else
-                  RTCVideoView(
-                    c.screenRenderer,
-                    objectFit:
-                        RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
-                  ),
+                ValueListenableBuilder<RTCVideoValue>(
+                  valueListenable: c.screenRenderer,
+                  builder: (context, value, _) {
+                    final bool hasTexture =
+                        c.screenRenderer.textureId != null &&
+                            (trackReady || value.renderVideo);
+                    if (!hasTexture) {
+                      return const Center(child: _LoadingDot());
+                    }
+                    return RTCVideoView(
+                      c.screenRenderer,
+                      objectFit:
+                          RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+                    );
+                  },
+                ),
                 // "X is sharing their screen": always visible, below the
                 // top bar while it shows, at the top edge when it fades.
                 AnimatedPositioned(
