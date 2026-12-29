@@ -36,6 +36,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
+import 'package:fgtracker/app/modules/home/Views/service_coach_mark_overlay.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -450,6 +451,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           child: Obx(
             () => GetMaterialApp(
               navigatorKey: ContextUtility.navigatorkey,
+              navigatorObservers: [appRouteObserver],
               debugShowCheckedModeBanner: false,
               title: "FG Tracker",
               initialRoute: Routes.Splash,

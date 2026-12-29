@@ -21,4 +21,7 @@ class PrefConst {
   static const String loginCountryIso = "login_country_iso";
   static const String callRelayOnly = "calls_relay_only";
   static const String silenceUnknownCallers = "silence_unknown_callers";
+  static const String homeServiceCoachMarkSeen = "home_service_coach_mark_seen";
+  static const String homeFullTourCoachMarkVersion =
+      "home_full_tour_coach_mark_version";
 }

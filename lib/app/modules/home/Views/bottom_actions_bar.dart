@@ -15,10 +15,14 @@ class BottomActionsBar extends StatelessWidget {
     super.key,
     required this.groupController,
     required this.joinGroupController,
+    this.joinGroupKey,
+    this.createGroupKey,
   });
 
   final GroupController groupController;
   final JoinGroupController joinGroupController;
+  final GlobalKey? joinGroupKey;
+  final GlobalKey? createGroupKey;
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +39,17 @@ class BottomActionsBar extends StatelessWidget {
           children: [
             Expanded(
               child: _JoinGroupButton(
+                key: joinGroupKey,
                 joinGroupController: joinGroupController,
                 groupController: groupController,
               ),
             ),
             SizedBox(width: 10.w),
             Expanded(
-              child: _CreateGroupButton(groupController: groupController),
+              child: _CreateGroupButton(
+                key: createGroupKey,
+                groupController: groupController,
+              ),
             ),
           ],
         ),
@@ -52,6 +60,7 @@ class BottomActionsBar extends StatelessWidget {
 
 class _JoinGroupButton extends StatelessWidget {
   const _JoinGroupButton({
+    super.key,
     required this.joinGroupController,
     required this.groupController,
   });
@@ -133,7 +142,7 @@ class _JoinGroupButton extends StatelessWidget {
 }
 
 class _CreateGroupButton extends StatelessWidget {
-  const _CreateGroupButton({required this.groupController});
+  const _CreateGroupButton({super.key, required this.groupController});
 
   final GroupController groupController;
 

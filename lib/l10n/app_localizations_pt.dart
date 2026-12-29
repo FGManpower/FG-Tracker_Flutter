@@ -13214,4 +13214,92 @@ class AppLocalizationsPt extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'Todo o grupo ou membros · $selected/$cap vagas';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'Acesse rastreamento, Zona Segura, chamadas, chat e muito mais por aqui.';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => 'Frequência';
+
+  @override
+  String get home_coachSafeKidsMsg =>
+      'Mantenha seus filhos seguros com proteção familiar inteligente.';
+
+  @override
+  String get home_coachChattingMsg =>
+      'Envie mensagens para sua família e grupos a qualquer momento.';
+
+  @override
+  String get home_coachTrackingMsg =>
+      'Veja localizações ao vivo e histórico de movimento no mapa.';
+
+  @override
+  String get home_coachWalkieTalkieMsg =>
+      'Fale instantaneamente em canais de voz aperte para falar.';
+
+  @override
+  String get home_coachAttendanceMsg =>
+      'Registre e acompanhe a presença diária da equipe com facilidade.';
+
+  @override
+  String get home_coachSafeZoneMsg =>
+      'Defina zonas seguras e receba alertas instantâneos.';
+
+  @override
+  String get home_coachMenuTitle => 'Menu e Perfil';
+
+  @override
+  String get home_coachMenuMsg =>
+      'Abra seu perfil, configurações e opções da conta por aqui.';
+
+  @override
+  String get home_coachLocationTitle => 'Status da localização';
+
+  @override
+  String get home_coachLocationMsg =>
+      'Veja se sua localização ao vivo está compartilhada ou em Modo Privado.';
+
+  @override
+  String get home_coachNotificationsTitle => 'Notificações';
+
+  @override
+  String get home_coachNotificationsMsg =>
+      'Confira alertas, convites e atualizações não lidas aqui.';
+
+  @override
+  String get home_coachBannerTitle => 'Anúncios e Banners';
+
+  @override
+  String get home_coachBannerMsg =>
+      'Veja novidades, promoções ou personalize seu banner inicial.';
+
+  @override
+  String get home_coachStatsTitle => 'Visão geral ao vivo';
+
+  @override
+  String get home_coachStatsMsg =>
+      'Acompanhe grupos, membros online, total de membros e modo privado.';
+
+  @override
+  String get home_coachUpgradeMsg =>
+      'Desbloqueie planos premium e recursos avançados para sua equipe.';
+
+  @override
+  String get home_coachJoinGroupMsg =>
+      'Entre em um grupo existente usando um código ou leitura de QR.';
+
+  @override
+  String get home_coachCreateGroupMsg =>
+      'Crie um novo grupo e convide sua equipe ou família.';
+
+  @override
+  String get home_coachSupportTitle => 'Suporte e Ajuda';
+
+  @override
+  String get home_coachSupportMsg =>
+      'Precisa de ajuda? Toque aqui a qualquer momento para falar com o suporte.';
 }

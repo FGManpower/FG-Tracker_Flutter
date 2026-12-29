@@ -125,6 +125,8 @@ class LogoutUser {
       final introDone = prefs.getBool(PrefConst.introStatus) ?? true;
       final isDark = prefs.getBool(PrefConst.isDarkMode);
       final appLanguage = prefs.getString(PrefConst.appLanguage);
+      final fullTourVersion =
+          prefs.getString(PrefConst.homeFullTourCoachMarkVersion);
       await prefs.clear();
       await prefs.setBool(PrefConst.introStatus, introDone);
       if (isDark != null) {
@@ -132,6 +134,10 @@ class LogoutUser {
       }
       if (appLanguage != null) {
         await prefs.setString(PrefConst.appLanguage, appLanguage);
+      }
+      if (fullTourVersion != null) {
+        await prefs.setString(
+            PrefConst.homeFullTourCoachMarkVersion, fullTourVersion);
       }
       await prefs.reload();
       await Global.storageServices.reload();

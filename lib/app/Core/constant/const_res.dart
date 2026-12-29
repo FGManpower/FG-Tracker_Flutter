@@ -11,7 +11,15 @@ class ConstRes {
   /// Set [isProduction] = true to connect to AWS Cloud Production (Mumbai ap-south-1).
   /// Set [isProduction] = false to connect to the existing Hostinger VPS for T.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 esting.
   /// Can also be toggled at compile-time via:
-  ///   flutter run --dart-define=IS_PROD=true
+  ///   flutter run --dart-define=IS_PFrom here, check these options: Language Enable, Enable Notification, and Silent Mode.
+  //
+  // Comment out these options from the Menu Bar Settings.
+  //
+  // You must refer to the docs and the current source code for your reference before making any changes.
+  //
+  // Make sure the existing code is not disturbed. Do not make any unnecessary changes here and there in the previous code.
+  //
+  // Also check QA and test cases for this, and make sure everything is properly tested after the fix.git pullROD=true
   ///   flutter run --dart-define=IS_PROD=false
   static const bool isProduction =
       bool.fromEnvironment('IS_PROD', defaultValue: false);

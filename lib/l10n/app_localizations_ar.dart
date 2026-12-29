@@ -13090,4 +13090,91 @@ class AppLocalizationsAr extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'المجموعة بأكملها أو أعضاء · $selected/$cap مقاعد';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'يمكنك الوصول إلى التتبع والمنطقة الآمنة والمكالمات والدردشة والمزيد من هنا.';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => 'الحضور';
+
+  @override
+  String get home_coachSafeKidsMsg =>
+      'حافظ على أمان أطفالك بحماية عائلية ذكية.';
+
+  @override
+  String get home_coachChattingMsg => 'راسل أفراد عائلتك ومجموعاتك في أي وقت.';
+
+  @override
+  String get home_coachTrackingMsg =>
+      'اعرض المواقع المباشرة وسجل الحركة على الخريطة.';
+
+  @override
+  String get home_coachWalkieTalkieMsg =>
+      'تحدث فوراً عبر قنوات الصوت بالضغط للتحدث.';
+
+  @override
+  String get home_coachAttendanceMsg =>
+      'سجّل وتابع الحضور اليومي للفريق بسهولة.';
+
+  @override
+  String get home_coachSafeZoneMsg =>
+      'حدّد مناطق جغرافية آمنة واحصل على تنبيهات فورية.';
+
+  @override
+  String get home_coachMenuTitle => 'القائمة والملف الشخصي';
+
+  @override
+  String get home_coachMenuMsg =>
+      'افتح ملفك الشخصي والإعدادات وخيارات الحساب من هنا.';
+
+  @override
+  String get home_coachLocationTitle => 'حالة الموقع';
+
+  @override
+  String get home_coachLocationMsg =>
+      'اعرف ما إذا كان موقعك المباشر مشتركاً أم في الوضع الخاص.';
+
+  @override
+  String get home_coachNotificationsTitle => 'الإشعارات';
+
+  @override
+  String get home_coachNotificationsMsg =>
+      'تحقق من التنبيهات والدعوات والتحديثات غير المقروءة هنا.';
+
+  @override
+  String get home_coachBannerTitle => 'الإعلانات واللافتات';
+
+  @override
+  String get home_coachBannerMsg =>
+      'اعرض التحديثات والعروض أو خصص لافتة الصفحة الرئيسية.';
+
+  @override
+  String get home_coachStatsTitle => 'نظرة عامة مباشرة';
+
+  @override
+  String get home_coachStatsMsg =>
+      'تابع مجموعاتك والأعضاء المتصلين وإجمالي الأعضاء والوضع الخاص.';
+
+  @override
+  String get home_coachUpgradeMsg =>
+      'افتح الخطط المميزة وميزات الفريق المتقدمة.';
+
+  @override
+  String get home_coachJoinGroupMsg =>
+      'انضم إلى مجموعة حالية باستخدام رمز أو مسح QR.';
+
+  @override
+  String get home_coachCreateGroupMsg =>
+      'أنشئ مجموعة جديدة وادعُ فريقك أو عائلتك.';
+
+  @override
+  String get home_coachSupportTitle => 'الدعم والمساعدة';
+
+  @override
+  String get home_coachSupportMsg =>
+      'هل تحتاج إلى مساعدة؟ اضغط هنا للتواصل مع الدعم في أي وقت.';
 }

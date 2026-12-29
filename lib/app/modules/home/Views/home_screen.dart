@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:ui' show lerpDouble;
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Core/util/route_animation_helper.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/app_data_settings.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
@@ -28,6 +30,7 @@ import 'package:fgtracker/app/modules/home/Home_Widget/bannerUi.dart';
 import 'package:fgtracker/app/modules/home/Views/LiveStatus/StatsGrid.dart';
 import 'package:fgtracker/app/modules/home/Views/bottom_actions_bar.dart';
 import 'package:fgtracker/app/modules/home/Views/quick_actions_section.dart';
+import 'package:fgtracker/app/modules/home/Views/service_coach_mark_overlay.dart';
 import 'package:fgtracker/app/modules/home/Views/sidemenu.dart';
 import 'package:fgtracker/app/modules/home/Views/support_feedback_screen.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -40,6 +43,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:upgrader/upgrader.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -50,7 +54,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   final groupController = Get.isRegistered<GroupController>()
       ? Get.find<GroupController>()
       : Get.put(GroupController(deferInitialLoad: true));
@@ -63,18 +67,33 @@ class _HomeScreenState extends State<HomeScreen>
       ? Get.find<NotificationController>()
       : Get.put(NotificationController(deferInitialLoad: true));
 
-  final GlobalKey<ScaffoldState> _scaffoldKey =
-  GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final firebaseNotificationServices notificationServices =
-  firebaseNotificationServices();
+      firebaseNotificationServices();
 
   final ValueNotifier<bool> _postTransitionReady = ValueNotifier<bool>(false);
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _avatarKey = GlobalKey();
+  final GlobalKey _locationStatusKey = GlobalKey();
+  final GlobalKey _notificationBellKey = GlobalKey();
+  final GlobalKey _bannerKey = GlobalKey();
+  final GlobalKey _statsGridKey = GlobalKey();
+  final GlobalKey _upgradeCardKey = GlobalKey();
+  final GlobalKey _quickActionsKey = GlobalKey();
+  final List<GlobalKey> _serviceKeys = List.generate(6, (_) => GlobalKey());
+  final GlobalKey _joinGroupKey = GlobalKey();
+  final GlobalKey _createGroupKey = GlobalKey();
+  final GlobalKey _supportButtonKey = GlobalKey();
   VoidCallback? _cancelTransitionHook;
   Timer? _phaseTwoTimer;
   Timer? _phaseThreeTimer;
+  Timer? _coachMarkTimer;
+  OverlayEntry? _coachMarkEntry;
+  ModalRoute<void>? _subscribedRoute;
   bool _transitionHookAttached = false;
   bool _isPermissionCheckRunning = false;
+  bool _isCoachMarkVisible = false;
 
   @override
   void initState() {
@@ -91,6 +110,14 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      appRouteObserver.subscribe(this, route);
+    }
     if (!_transitionHookAttached) {
       _transitionHookAttached = true;
       _cancelTransitionHook = runAfterRouteTransition(
@@ -98,6 +125,23 @@ class _HomeScreenState extends State<HomeScreen>
         _onRouteTransitionCompleted,
       );
     }
+  }
+
+  @override
+  void didPushNext() {
+    _coachMarkTimer?.cancel();
+    _removeCoachMark();
+  }
+
+  @override
+  void didPopNext() {
+    _scheduleCoachMarkCheck();
+  }
+
+  @override
+  void didPop() {
+    _coachMarkTimer?.cancel();
+    _removeCoachMark();
   }
 
   void _onRouteTransitionCompleted() {
@@ -120,6 +164,7 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted) return;
       await _checkLocationPermission();
       if (!mounted) return;
+      _scheduleCoachMarkCheck();
       if (AppDataSettings.backgroundPreload.value) {
         unawaited(ForwardMessageController.preWarm());
         unawaited(NewChatController.preWarm());
@@ -158,8 +203,296 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _onBannerPickChanged() {
-    if (!LocalBannerService.pickInProgress.value && mounted) {
+    if (LocalBannerService.pickInProgress.value) {
+      _coachMarkTimer?.cancel();
+      _removeCoachMark();
+      return;
+    }
+    if (mounted) {
       _checkLocationPermission();
+      _scheduleCoachMarkCheck();
+    }
+  }
+
+  void _scheduleCoachMarkCheck() {
+    _coachMarkTimer?.cancel();
+    if (!mounted || _isCoachMarkVisible) return;
+    _coachMarkTimer = Timer(const Duration(milliseconds: 500), () {
+      _tryShowServiceCoachMark();
+    });
+  }
+
+  bool _canShowCoachMarkNow() {
+    if (!mounted || _isCoachMarkVisible) return false;
+    if (controller.InitializeResponeMessage.value.trim().isNotEmpty) {
+      return false;
+    }
+    if (_isPermissionCheckRunning || PermissionGuard.isCallOrWalkieActive) {
+      return false;
+    }
+    if (LocalBannerService.pickInProgress.value) return false;
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) return false;
+    if (ModalRoute.of(context)?.isCurrent != true) return false;
+    return true;
+  }
+
+  Future<String> _getCurrentVersionBuild() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final ver = info.version.trim();
+      final build = info.buildNumber.trim();
+      if (ver.isNotEmpty) {
+        return build.isNotEmpty ? '$ver+$build' : ver;
+      }
+    } catch (_) {}
+    return ConstRes.appVersion;
+  }
+
+  bool _isKeyVisible(GlobalKey key, {bool requireFullyOnScreen = false}) {
+    final ctx = key.currentContext;
+    if (ctx == null || !ctx.mounted) return false;
+    final ro = ctx.findRenderObject();
+    if (ro is! RenderBox || !ro.hasSize) return false;
+    if (ro.size.width <= 0 || ro.size.height <= 0) return false;
+    if (requireFullyOnScreen && mounted) {
+      final pos = ro.localToGlobal(Offset.zero);
+      final screenW = MediaQuery.sizeOf(context).width;
+      if (pos.dx < 0 || pos.dx + ro.size.width > screenW) return false;
+    }
+    return true;
+  }
+
+  List<ServiceCoachStep> _buildVisibleTourSteps(AppLocalizations l10n) {
+    final bool bannerReady =
+        !(controller.isLoadingBanners.value && controller.bannerList.isEmpty);
+
+    final candidates = <({ServiceCoachStep step, bool available})>[
+      (
+        step: ServiceCoachStep(
+          targetKey: _avatarKey,
+          title: l10n.home_coachMenuTitle,
+          message: l10n.home_coachMenuMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_avatarKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _locationStatusKey,
+          title: l10n.home_coachLocationTitle,
+          message: l10n.home_coachLocationMsg,
+          shape: ServiceCoachShape.roundedRect,
+        ),
+        available: _isKeyVisible(_locationStatusKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _notificationBellKey,
+          title: l10n.home_coachNotificationsTitle,
+          message: l10n.home_coachNotificationsMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_notificationBellKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _bannerKey,
+          title: l10n.home_coachBannerTitle,
+          message: l10n.home_coachBannerMsg,
+          shape: ServiceCoachShape.roundedRect,
+        ),
+        available: bannerReady && _isKeyVisible(_bannerKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _statsGridKey,
+          title: l10n.home_coachStatsTitle,
+          message: l10n.home_coachStatsMsg,
+          shape: ServiceCoachShape.roundedRect,
+        ),
+        available: _isKeyVisible(_statsGridKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _upgradeCardKey,
+          title: l10n.home_upgradeToPremium,
+          message: l10n.home_coachUpgradeMsg,
+          shape: ServiceCoachShape.roundedRect,
+        ),
+        available: _isKeyVisible(_upgradeCardKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _serviceKeys[0],
+          title: l10n.home_actionSafeKids,
+          message: l10n.home_coachSafeKidsMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_serviceKeys[0]),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _serviceKeys[1],
+          title: l10n.home_actionChatting,
+          message: l10n.home_coachChattingMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_serviceKeys[1]),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _serviceKeys[2],
+          title: l10n.home_actionTracking,
+          message: l10n.home_coachTrackingMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_serviceKeys[2]),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _serviceKeys[3],
+          title: l10n.home_actionWalkieTalkie,
+          message: l10n.home_coachWalkieTalkieMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_serviceKeys[3]),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _serviceKeys[4],
+          title: l10n.home_actionAttendance,
+          message: l10n.home_coachAttendanceMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_serviceKeys[4]),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _serviceKeys[5],
+          title: l10n.home_actionSafeZone,
+          message: l10n.home_coachSafeZoneMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_serviceKeys[5]),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _joinGroupKey,
+          title: l10n.home_joinGroup,
+          message: l10n.home_coachJoinGroupMsg,
+          shape: ServiceCoachShape.roundedRect,
+        ),
+        available: _isKeyVisible(_joinGroupKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _createGroupKey,
+          title: l10n.home_createGroup,
+          message: l10n.home_coachCreateGroupMsg,
+          shape: ServiceCoachShape.roundedRect,
+        ),
+        available: _isKeyVisible(_createGroupKey),
+      ),
+      (
+        step: ServiceCoachStep(
+          targetKey: _supportButtonKey,
+          title: l10n.home_coachSupportTitle,
+          message: l10n.home_coachSupportMsg,
+          shape: ServiceCoachShape.circle,
+        ),
+        available: _isKeyVisible(_supportButtonKey, requireFullyOnScreen: true),
+      ),
+    ];
+
+    return [
+      for (final item in candidates)
+        if (item.available) item.step,
+    ];
+  }
+
+  Future<void> _tryShowServiceCoachMark() async {
+    if (!_canShowCoachMarkNow()) return;
+
+    final String currentVersionBuild = await _getCurrentVersionBuild();
+    final String? savedVersion =
+        Global.storageServices.get(PrefConst.homeFullTourCoachMarkVersion);
+    if (!ServiceCoachMarkOverlay.shouldShowTour(
+          savedVersion: savedVersion,
+          currentVersion: currentVersionBuild,
+        ) ||
+        !_canShowCoachMarkNow()) {
+      return;
+    }
+
+    if (!mounted) return;
+    final List<ServiceCoachStep> steps = _buildVisibleTourSteps(context.l10n);
+    if (steps.isEmpty) return;
+
+    final BuildContext? firstCtx = steps.first.targetKey.currentContext;
+    if (firstCtx != null && firstCtx.mounted) {
+      final RenderObject? ro = firstCtx.findRenderObject();
+      if (ro is RenderBox && ro.hasSize && mounted) {
+        final MediaQueryData mq = MediaQuery.of(context);
+        final Offset pos = ro.localToGlobal(Offset.zero);
+        final double safeTop = mq.padding.top + kToolbarHeight + 8.0;
+        final double safeBottom = mq.size.height - mq.padding.bottom - 80.0;
+        if (pos.dy < safeTop || pos.dy + ro.size.height > safeBottom) {
+          await Scrollable.ensureVisible(
+            firstCtx,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            alignment: 0.5,
+          );
+          if (!mounted || !_canShowCoachMarkNow()) return;
+        }
+      }
+    }
+
+    if (!mounted) return;
+    final OverlayState? overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+
+    Future<void> completeTour() async {
+      await Global.storageServices.setString(
+        PrefConst.homeFullTourCoachMarkVersion,
+        currentVersionBuild,
+      );
+      _removeCoachMark();
+    }
+
+    _coachMarkEntry = OverlayEntry(
+      builder: (overlayContext) {
+        final l10n = overlayContext.l10n;
+        return ServiceCoachMarkOverlay(
+          steps: steps,
+          backLabel: l10n.common_back,
+          nextLabel: l10n.common_next,
+          doneLabel: l10n.common_done,
+          skipLabel: l10n.intro_skip,
+          layoutTrigger: _scrollController,
+          onDone: completeTour,
+          onSkip: completeTour,
+        );
+      },
+    );
+
+    overlay.insert(_coachMarkEntry!);
+    if (mounted) {
+      setState(() {
+        _isCoachMarkVisible = true;
+      });
+    }
+  }
+
+  void _removeCoachMark() {
+    _coachMarkEntry?.remove();
+    _coachMarkEntry = null;
+    if (_isCoachMarkVisible && mounted) {
+      setState(() {
+        _isCoachMarkVisible = false;
+      });
+    } else {
+      _isCoachMarkVisible = false;
     }
   }
 
@@ -194,6 +527,13 @@ class _HomeScreenState extends State<HomeScreen>
     _cancelTransitionHook?.call();
     _phaseTwoTimer?.cancel();
     _phaseThreeTimer?.cancel();
+    _coachMarkTimer?.cancel();
+    _removeCoachMark();
+    if (_subscribedRoute != null) {
+      appRouteObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
+    _scrollController.dispose();
     _postTransitionReady.dispose();
     WidgetsBinding.instance.removeObserver(this);
     LocalBannerService.pickInProgress.removeListener(_onBannerPickChanged);
@@ -207,86 +547,113 @@ class _HomeScreenState extends State<HomeScreen>
         final bool hasInitError =
             controller.InitializeResponeMessage.value.trim().isNotEmpty;
 
-        return Scaffold(
-          resizeToAvoidBottomInset: false,
-          backgroundColor: const Color(0xFFF4F6FC),
-          key: _scaffoldKey,
-          drawer: Sidemenu(scaffoldKey: _scaffoldKey),
-          appBar: hasInitError
-              ? null
-              : HomeAppBar(
-                  scaffoldKey: _scaffoldKey,
-                  controller: controller,
-                  trackingController: trackingController,
-                ),
-          body: hasInitError
-              ? LostinternetConnection(
-                  retry: () async {
-                    controller.init();
-                  },
-                  messgae: controller.InitializeResponeMessage.value,
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    return Stack(
-                      clipBehavior: Clip.hardEdge,
-                      children: [
-                        RepaintBoundary(
-                          child: RefreshIndicator(
-                            onRefresh: () async {
-                              controller.init();
-                              SocketDashboardService.instance
-                                  .requestGroupCount();
-                              SocketService.instance.requestGroupCount();
-                              SocketService.instance
-                                  .requestNotificationMarkers();
-                            },
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16.w),
-                              child: ListView(
-                                padding: EdgeInsets.only(bottom: 8.h),
-                                children: [
-                                  BannerUi(),
-                                  const StatsGrid(),
-                                  SizedBox(height: 10.h),
-                                  _UpgradeToPremiumCard(
-                                    onReturned: () {
-                                      if (!mounted) return;
-                                      controller.init();
-                                    },
-                                  ),
-                                  SizedBox(height: 12.h),
-                                  QuickActionsSection(),
-                                  SizedBox(height: 4.h),
-                                ],
+        return PopScope(
+          canPop: !_isCoachMarkVisible,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _isCoachMarkVisible) {
+              _removeCoachMark();
+            }
+          },
+          child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            backgroundColor: const Color(0xFFF4F6FC),
+            key: _scaffoldKey,
+            onDrawerChanged: (isOpened) {
+              if (isOpened) {
+                _coachMarkTimer?.cancel();
+                _removeCoachMark();
+              } else {
+                _scheduleCoachMarkCheck();
+              }
+            },
+            drawer: Sidemenu(scaffoldKey: _scaffoldKey),
+            appBar: hasInitError
+                ? null
+                : HomeAppBar(
+                    scaffoldKey: _scaffoldKey,
+                    controller: controller,
+                    trackingController: trackingController,
+                    avatarKey: _avatarKey,
+                    locationStatusKey: _locationStatusKey,
+                    notificationBellKey: _notificationBellKey,
+                  ),
+            body: hasInitError
+                ? LostinternetConnection(
+                    retry: () async {
+                      controller.init();
+                    },
+                    messgae: controller.InitializeResponeMessage.value,
+                  )
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          RepaintBoundary(
+                            child: RefreshIndicator(
+                              onRefresh: () async {
+                                controller.init();
+                                SocketDashboardService.instance
+                                    .requestGroupCount();
+                                SocketService.instance.requestGroupCount();
+                                SocketService.instance
+                                    .requestNotificationMarkers();
+                              },
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                child: ListView(
+                                  controller: _scrollController,
+                                  padding: EdgeInsets.only(bottom: 8.h),
+                                  children: [
+                                    BannerUi(key: _bannerKey),
+                                    StatsGrid(key: _statsGridKey),
+                                    SizedBox(height: 10.h),
+                                    _UpgradeToPremiumCard(
+                                      key: _upgradeCardKey,
+                                      onReturned: () {
+                                        if (!mounted) return;
+                                        controller.init();
+                                      },
+                                    ),
+                                    SizedBox(height: 12.h),
+                                    QuickActionsSection(
+                                      key: _quickActionsKey,
+                                      serviceKeys: _serviceKeys,
+                                    ),
+                                    SizedBox(height: 4.h),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        ValueListenableBuilder<bool>(
-                          valueListenable: _postTransitionReady,
-                          builder: (context, ready, _) {
-                            if (!ready) return const SizedBox.shrink();
-                            return UpgradeAlert(
-                              child: const SizedBox.shrink(),
-                            );
-                          },
-                        ),
-                        _SupportFloatingButton(
-                          maxWidth: constraints.maxWidth,
-                          maxHeight: constraints.maxHeight,
-                          onOpenSupport: () => showSupportPopup(context),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-          bottomNavigationBar: hasInitError
-              ? null
-              : BottomActionsBar(
-                  groupController: groupController,
-                  joinGroupController: joinGroupController,
-                ),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: _postTransitionReady,
+                            builder: (context, ready, _) {
+                              if (!ready) return const SizedBox.shrink();
+                              return UpgradeAlert(
+                                child: const SizedBox.shrink(),
+                              );
+                            },
+                          ),
+                          _SupportFloatingButton(
+                            buttonKey: _supportButtonKey,
+                            maxWidth: constraints.maxWidth,
+                            maxHeight: constraints.maxHeight,
+                            onOpenSupport: () => showSupportPopup(context),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+            bottomNavigationBar: hasInitError
+                ? null
+                : BottomActionsBar(
+                    groupController: groupController,
+                    joinGroupController: joinGroupController,
+                    joinGroupKey: _joinGroupKey,
+                    createGroupKey: _createGroupKey,
+                  ),
+          ),
         );
       },
     );
@@ -294,11 +661,13 @@ class _HomeScreenState extends State<HomeScreen>
 }
 
 class _SupportFloatingButton extends StatefulWidget {
+  final GlobalKey? buttonKey;
   final double maxWidth;
   final double maxHeight;
   final Future<void> Function() onOpenSupport;
 
   const _SupportFloatingButton({
+    this.buttonKey,
     required this.maxWidth,
     required this.maxHeight,
     required this.onOpenSupport,
@@ -438,11 +807,13 @@ class _SupportFloatingButtonState extends State<_SupportFloatingButton>
 
   double _manualHideProgressForX(double rawDx) {
     if (rawDx < _edgePadding) {
-      final double span = (_edgePadding - _leftHiddenX).clamp(1.0, double.infinity);
+      final double span =
+          (_edgePadding - _leftHiddenX).clamp(1.0, double.infinity);
       return ((_edgePadding - rawDx) / span).clamp(0.0, 1.0);
     }
     if (rawDx > _maxLeft) {
-      final double span = (_rightHiddenX - _maxLeft).clamp(1.0, double.infinity);
+      final double span =
+          (_rightHiddenX - _maxLeft).clamp(1.0, double.infinity);
       return ((rawDx - _maxLeft) / span).clamp(0.0, 1.0);
     }
     return 0.0;
@@ -593,7 +964,8 @@ class _SupportFloatingButtonState extends State<_SupportFloatingButton>
           top: renderedTop,
           child: RepaintBoundary(
             child: GestureDetector(
-              key: const Key('home_support_floating_button'),
+              key:
+                  widget.buttonKey ?? const Key('home_support_floating_button'),
               behavior: HitTestBehavior.opaque,
               dragStartBehavior: DragStartBehavior.down,
               onPanStart: (_) => _handlePanStart(),
@@ -639,13 +1011,14 @@ class _SupportFloatingButtonState extends State<_SupportFloatingButton>
                                 end: Alignment.bottomRight,
                               ),
                               border: Border.all(
-                                color: Colors.white
-                                    .withValues(alpha: lerpDouble(1.0, 0.78, hideT)!),
+                                color: Colors.white.withValues(
+                                    alpha: lerpDouble(1.0, 0.78, hideT)!),
                                 width: 2.4,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: topColor.withValues(alpha: shadowAlpha),
+                                  color:
+                                      topColor.withValues(alpha: shadowAlpha),
                                   blurRadius: lerpDouble(16.0, 8.0, hideT)!,
                                   spreadRadius: lerpDouble(1.0, 0.0, hideT)!,
                                   offset: const Offset(0, 5),
@@ -695,7 +1068,7 @@ class _SupportFloatingButtonState extends State<_SupportFloatingButton>
 class _UpgradeToPremiumCard extends StatelessWidget {
   final VoidCallback? onReturned;
 
-  const _UpgradeToPremiumCard({this.onReturned});
+  const _UpgradeToPremiumCard({super.key, this.onReturned});
 
   @override
   Widget build(BuildContext context) {

@@ -38,11 +38,17 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.scaffoldKey,
     required this.controller,
     required this.trackingController,
+    this.avatarKey,
+    this.locationStatusKey,
+    this.notificationBellKey,
   });
 
   final GlobalKey<ScaffoldState> scaffoldKey;
   final HomeController controller;
   final GroupTrackingController trackingController;
+  final GlobalKey? avatarKey;
+  final GlobalKey? locationStatusKey;
+  final GlobalKey? notificationBellKey;
   final NotificationController notificationController =
       Get.put(NotificationController());
 
@@ -79,6 +85,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                 profileImage.trim().toLowerCase() != 'null';
 
             return GestureDetector(
+              key: avatarKey,
               onTap: () {
                 if (scaffoldKey.currentState != null) {
                   scaffoldKey.currentState!.openDrawer();
@@ -161,9 +168,13 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
-        _LocationStatus(trackingController: trackingController),
+        _LocationStatus(
+          key: locationStatusKey,
+          trackingController: trackingController,
+        ),
         SizedBox(width: 8.w),
         _NotificationBell(
+          key: notificationBellKey,
           notificationController: notificationController,
         ),
         SizedBox(width: 16.w),
@@ -267,6 +278,7 @@ class _WelcomeTitle extends StatelessWidget {
 
 class _LocationStatus extends StatelessWidget {
   const _LocationStatus({
+    super.key,
     required this.trackingController,
   });
 
@@ -339,6 +351,7 @@ class _LocationStatus extends StatelessWidget {
 
 class _NotificationBell extends StatelessWidget {
   const _NotificationBell({
+    super.key,
     required this.notificationController,
   });
 

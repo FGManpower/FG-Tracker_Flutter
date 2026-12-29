@@ -1,4 +1,6 @@
-﻿import 'dart:developer';
+import 'dart:developer';
+import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:get/get.dart';
 import '../../../Core/values/Dialog/Common_dialog.dart';
@@ -27,6 +29,8 @@ class AccountDeletionController extends GetxController {
                 ? result.message.toString()
                 : appL10n.account_deletedToast,
           );
+          await Global.storageServices
+              .remove(PrefConst.homeFullTourCoachMarkVersion);
           await LogoutUser().logout();
         } else {
           CommonDialog.errorMessage(result.message ?? appL10n.account_deleteFailed);
@@ -37,6 +41,8 @@ class AccountDeletionController extends GetxController {
         if (errMsg.contains('401') ||
             errMsg.toLowerCase().contains('unauthorized') ||
             errMsg.toLowerCase().contains('already deleted')) {
+          await Global.storageServices
+              .remove(PrefConst.homeFullTourCoachMarkVersion);
           await LogoutUser().logout();
         } else {
           CommonDialog.errorMessage(appL10n.account_deleteFailed);

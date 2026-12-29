@@ -21,7 +21,14 @@ class MessageContextMenuAction {
 
 class MessageContextMenu {
   static const Color _purple = Color(0xFF5045B9);
-  static const List<String> quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+  static const List<String> quickReactions = [
+    '👍',
+    '❤️',
+    '😂',
+    '😮',
+    '😢',
+    '🙏',
+  ];
 
   static Future<void> show({
     required BuildContext context,
@@ -34,8 +41,7 @@ class MessageContextMenu {
   }) async {
     HapticFeedback.mediumImpact();
 
-    final RenderBox? renderBox =
-        bubbleContext.findRenderObject() as RenderBox?;
+    final RenderBox? renderBox = bubbleContext.findRenderObject() as RenderBox?;
     if (renderBox == null || !renderBox.hasSize) return;
 
     final bubblePosition = renderBox.localToGlobal(Offset.zero);
@@ -94,7 +100,8 @@ class MessageContextMenu {
 
       final double reactionBottom = shiftedBubbleTop - gap;
       reactionTop = hasReactions ? (reactionBottom - reactionHeight) : null;
-      final double menuBottom = (hasReactions ? reactionTop! : shiftedBubbleTop) - gap;
+      final double menuBottom =
+          (hasReactions ? reactionTop! : shiftedBubbleTop) - gap;
       menuTop = menuBottom - menuHeight;
 
       // If menu extends above safeTop, nudge bubble slightly down
@@ -148,8 +155,10 @@ class MessageContextMenu {
       menuLeft = bubblePosition.dx;
     }
 
-    reactionLeft =
-        reactionLeft.clamp(margin, screenSize.width - reactionWidth - margin);
+    reactionLeft = reactionLeft.clamp(
+      margin,
+      screenSize.width - reactionWidth - margin,
+    );
     menuLeft = menuLeft.clamp(margin, screenSize.width - menuWidth - margin);
 
     bool isActionExecuting = false;
@@ -218,8 +227,8 @@ class MessageContextMenu {
                     top: isBadaMsg
                         ? reactionTop
                         : (isLowerHalf
-                            ? (animBubbleTop - gap - reactionHeight)
-                            : (animBubbleTop - reactionHeight - gap)),
+                              ? (animBubbleTop - gap - reactionHeight)
+                              : (animBubbleTop - reactionHeight - gap)),
                     child: Material(
                       color: Colors.transparent,
                       child: ScaleTransition(
@@ -296,8 +305,12 @@ class MessageContextMenu {
                   top: isBadaMsg
                       ? menuTop
                       : (isLowerHalf
-                          ? (animBubbleTop - gap - reactionHeight - gap - menuHeight)
-                          : (animBubbleTop + bubbleSize.height + gap)),
+                            ? (animBubbleTop -
+                                  gap -
+                                  reactionHeight -
+                                  gap -
+                                  menuHeight)
+                            : (animBubbleTop + bubbleSize.height + gap)),
                   child: Material(
                     color: Colors.transparent,
                     child: ScaleTransition(
@@ -306,8 +319,12 @@ class MessageContextMenu {
                         curve: Curves.easeOutCubic,
                       ),
                       alignment: isSentByMe
-                          ? (isLowerHalf ? Alignment.bottomRight : Alignment.topRight)
-                          : (isLowerHalf ? Alignment.bottomLeft : Alignment.topLeft),
+                          ? (isLowerHalf
+                                ? Alignment.bottomRight
+                                : Alignment.topRight)
+                          : (isLowerHalf
+                                ? Alignment.bottomLeft
+                                : Alignment.topLeft),
                       child: FadeTransition(
                         opacity: animation,
                         child: Container(
@@ -391,11 +408,7 @@ class MessageContextMenu {
         ),
         child: Row(
           children: [
-            Icon(
-              action.icon,
-              size: 18.sp,
-              color: itemColor,
-            ),
+            Icon(action.icon, size: 18.sp, color: itemColor),
             SizedBox(width: 12.w),
             Expanded(
               child: Text(

@@ -21964,6 +21964,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Whole group or members · {selected}/{cap} seats'**
   String safeRoute_wholeGroupWithCap(int selected, int cap);
+
+  /// No description provided for @home_quickActionsCoachMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Access tracking, Safe Zone, calls, chat and more from here.'**
+  String get home_quickActionsCoachMessage;
+
+  /// No description provided for @home_actionSafeKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Kids'**
+  String get home_actionSafeKids;
+
+  /// No description provided for @home_actionAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get home_actionAttendance;
+
+  /// No description provided for @home_coachSafeKidsMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your kids safe with smart family protection.'**
+  String get home_coachSafeKidsMsg;
+
+  /// No description provided for @home_coachChattingMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Message your family and group members anytime.'**
+  String get home_coachChattingMsg;
+
+  /// No description provided for @home_coachTrackingMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'View live locations and movement history on the map.'**
+  String get home_coachTrackingMsg;
+
+  /// No description provided for @home_coachWalkieTalkieMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk instantly with push-to-talk voice channels.'**
+  String get home_coachWalkieTalkieMsg;
+
+  /// No description provided for @home_coachAttendanceMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark and track daily team attendance with ease.'**
+  String get home_coachAttendanceMsg;
+
+  /// No description provided for @home_coachSafeZoneMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Set geofenced zones and get instant entry or exit alerts.'**
+  String get home_coachSafeZoneMsg;
+
+  /// No description provided for @home_coachMenuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu & Profile'**
+  String get home_coachMenuTitle;
+
+  /// No description provided for @home_coachMenuMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your profile, settings, and account options here.'**
+  String get home_coachMenuMsg;
+
+  /// No description provided for @home_coachLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Status'**
+  String get home_coachLocationTitle;
+
+  /// No description provided for @home_coachLocationMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'See whether your live location is shared or in Private Mode.'**
+  String get home_coachLocationMsg;
+
+  /// No description provided for @home_coachNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get home_coachNotificationsTitle;
+
+  /// No description provided for @home_coachNotificationsMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Check alerts, invites, and unread updates here.'**
+  String get home_coachNotificationsMsg;
+
+  /// No description provided for @home_coachBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements & Banners'**
+  String get home_coachBannerTitle;
+
+  /// No description provided for @home_coachBannerMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'View updates, promotions, or customize your home banner.'**
+  String get home_coachBannerMsg;
+
+  /// No description provided for @home_coachStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Overview'**
+  String get home_coachStatsTitle;
+
+  /// No description provided for @home_coachStatsMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your groups, online members, total members, and private mode counts.'**
+  String get home_coachStatsMsg;
+
+  /// No description provided for @home_coachUpgradeMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock premium plans and advanced team features.'**
+  String get home_coachUpgradeMsg;
+
+  /// No description provided for @home_coachJoinGroupMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Join an existing group using a code or QR scan.'**
+  String get home_coachJoinGroupMsg;
+
+  /// No description provided for @home_coachCreateGroupMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new group and invite your team or family.'**
+  String get home_coachCreateGroupMsg;
+
+  /// No description provided for @home_coachSupportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support & Help'**
+  String get home_coachSupportTitle;
+
+  /// No description provided for @home_coachSupportMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Need help? Tap here anytime to contact support.'**
+  String get home_coachSupportMsg;
 }
 
 class _AppLocalizationsDelegate

@@ -13297,4 +13297,92 @@ class AppLocalizationsTa extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'முழு குழு அல்லது உறுப்பினர்கள் · $selected/$cap இருக்கைகள்';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'இங்கிருந்து கண்காணிப்பு, பாதுகாப்பு மண்டலம், அழைப்புகள், அரட்டை மற்றும் பலவற்றை அணுகவும்.';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => 'வருகைப் பதிவு';
+
+  @override
+  String get home_coachSafeKidsMsg =>
+      'ஸ்மார்ட் குடும்ப பாதுகாப்புடன் உங்கள் குழந்தைகளைப் பாதுகாப்பாக வைத்திருங்கள்.';
+
+  @override
+  String get home_coachChattingMsg =>
+      'எப்போது வேண்டுமானாலும் குடும்பம் மற்றும் குழு உறுப்பினர்களுக்கு செய்தி அனுப்புங்கள்.';
+
+  @override
+  String get home_coachTrackingMsg =>
+      'வரைபடத்தில் நேரலை இருப்பிடம் மற்றும் நகர்வு வரலாற்றைப் பார்க்கவும்.';
+
+  @override
+  String get home_coachWalkieTalkieMsg =>
+      'புஷ்-டு-டாக் குரல் சேனல்களில் உடனடியாகப் பேசுங்கள்.';
+
+  @override
+  String get home_coachAttendanceMsg =>
+      'குழுவின் தினசரி வருகையை எளிதாகப் பதிவு செய்து கண்காணிக்கவும்.';
+
+  @override
+  String get home_coachSafeZoneMsg =>
+      'பாதுகாப்பு மண்டலங்களை அமைத்து உடனடி எச்சரிக்கைகளைப் பெறுங்கள்.';
+
+  @override
+  String get home_coachMenuTitle => 'மெனு & சுயவிவரம்';
+
+  @override
+  String get home_coachMenuMsg =>
+      'உங்கள் சுயவிவரம், அமைப்புகள் மற்றும் கணக்கு விருப்பங்களை இங்கே திறக்கவும்.';
+
+  @override
+  String get home_coachLocationTitle => 'இருப்பிட நிலை';
+
+  @override
+  String get home_coachLocationMsg =>
+      'உங்கள் நேரலை இருப்பிடம் பகிரப்படுகிறதா அல்லது தனிப்பட்ட பயன்முறையில் உள்ளதா எனப் பார்க்கவும்.';
+
+  @override
+  String get home_coachNotificationsTitle => 'அறிவிப்புகள்';
+
+  @override
+  String get home_coachNotificationsMsg =>
+      'எச்சரிக்கைகள், அழைப்புகள் மற்றும் படிக்காத புதுப்பிப்புகளை இங்கே பார்க்கவும்.';
+
+  @override
+  String get home_coachBannerTitle => 'அறிவிப்புகள் & பேனர்கள்';
+
+  @override
+  String get home_coachBannerMsg =>
+      'புதுப்பிப்புகள், சலுகைகளைப் பார்க்கவும் அல்லது முகப்பு பேனரைத் தனிப்பயனாக்கவும்.';
+
+  @override
+  String get home_coachStatsTitle => 'நேரலை சுருக்கம்';
+
+  @override
+  String get home_coachStatsMsg =>
+      'குழுக்கள், ஆன்லைன் உறுப்பினர்கள், மொத்த உறுப்பினர்கள் மற்றும் தனிப்பட்ட பயன்முறையைக் கண்காணிக்கவும்.';
+
+  @override
+  String get home_coachUpgradeMsg =>
+      'பிரீமியம் திட்டங்கள் மற்றும் மேம்பட்ட குழு அம்சங்களைத் திறக்கவும்.';
+
+  @override
+  String get home_coachJoinGroupMsg =>
+      'குறியீடு அல்லது QR ஸ்கேன் மூலம் உள்ள குழுவில் சேரவும்.';
+
+  @override
+  String get home_coachCreateGroupMsg =>
+      'புதிய குழுவை உருவாக்கி உங்கள் குழு அல்லது குடும்பத்தை அழைக்கவும்.';
+
+  @override
+  String get home_coachSupportTitle => 'ஆதரவு & உதவி';
+
+  @override
+  String get home_coachSupportMsg =>
+      'உதவி தேவையா? எப்போது வேண்டுமானாலும் ஆதரவைத் தொடர்பு கொள்ள இங்கே தட்டவும்.';
 }
