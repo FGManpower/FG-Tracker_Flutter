@@ -583,7 +583,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                 SizedBox(height: 3),
                 Text(
                   'Parent view is active whenever system indicators '
-                  'show at the top of your screen',
+                      'show at the top of your screen',
                   style: TextStyle(
                     color: Color(0xFF7B8296),
                     fontSize: 11,

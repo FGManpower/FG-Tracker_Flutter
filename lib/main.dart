@@ -5,6 +5,7 @@ import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/call_kit_handlers.dart';
@@ -56,10 +57,9 @@ import 'app/modules/Track/Controller/LocationService.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
-
 Socket? get socket => SignallingService.instance.socket;
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-FlutterLocalNotificationsPlugin();
+    FlutterLocalNotificationsPlugin();
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -84,8 +84,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       if (appLanguage != null) {
         await shared.setString(PrefConst.appLanguage, appLanguage);
       }
-      await firebaseNotificationServices
-          .cancelNotificationsExceptCamera();
+      await firebaseNotificationServices.cancelNotificationsExceptCamera();
       try {
         await AwesomeNotifications().cancelAll();
       } catch (_) {}
@@ -129,17 +128,17 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         d['totalJoinedMembers'] ??
         d['membersJoined'];
     final int? joinedCount =
-    rawJoinedCount != null ? int.tryParse(rawJoinedCount.toString()) : null;
+        rawJoinedCount != null ? int.tryParse(rawJoinedCount.toString()) : null;
 
     final groupId = (d['groupId'] ?? d['group_id'] ?? d['id'] ?? '').toString();
     final groupName =
-    (d['groupName'] ?? d['group_name'] ?? d['title'] ?? 'Walkie-Talkie')
-        .toString();
+        (d['groupName'] ?? d['group_name'] ?? d['title'] ?? 'Walkie-Talkie')
+            .toString();
     final speakerName =
-    (d['speakerName'] ?? d['speaker_name'] ?? d['name'] ?? 'Someone')
-        .toString();
+        (d['speakerName'] ?? d['speaker_name'] ?? d['name'] ?? 'Someone')
+            .toString();
     final speakerImage =
-    (d['speakerImage'] ?? d['speaker_image'] ?? '').toString();
+        (d['speakerImage'] ?? d['speaker_image'] ?? '').toString();
 
     try {
       await firebaseNotificationServices.showWalkieNotification(
@@ -172,8 +171,7 @@ Future<void> main() async {
 
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
-    FlutterError.onError = (FlutterErrorDetails details) {
-    };
+    FlutterError.onError = (FlutterErrorDetails details) {};
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
       return true;
     };
@@ -210,7 +208,8 @@ Future<void> main() async {
   Get.put<LocationService>(LocationService());
   Get.put<SocketService>(SocketService());
   Get.put<GroupCountService>(GroupCountService(), permanent: true);
-  Get.put<NotificationMarkerService>(NotificationMarkerService(), permanent: true);
+  Get.put<NotificationMarkerService>(NotificationMarkerService(),
+      permanent: true);
   FacebookAppEvents().setAutoLogAppEventsEnabled(true);
   await FacebookAppEvents().setAdvertiserIdCollectionEnabled(true);
   final shared = await SharedPreferences.getInstance();
@@ -230,8 +229,6 @@ Future<void> main() async {
     SocketDashboardService.instance.init();
 
     StatusBinding().dependencies();
-
-    initializeUsageActivity();
   }
   ScreenShareForegroundService.init();
 
@@ -248,7 +245,6 @@ Future<void> main() async {
   });
 
   await CallKitService.instance.init();
-
 
   runApp(const MyApp());
 }
@@ -303,6 +299,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       CallKitService.instance.markAppReady();
       AppShareService.instance.initIntake();
     });
+    var userId = Global.storageServices.get(PrefConst.userId);
+    if (Utility.isNotNullEmptyOrFalse(userId)) {
+      initializeUsageActivity();
+      print("initializeUsageActivity called");
+    }
   }
 
   @override
@@ -310,7 +311,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
-
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -330,13 +330,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       try {
         if (Get.isRegistered<SocketMessageService>()) {
-          SocketMessageService.instance
-              .disconnectPrivateChatSocket();
+          SocketMessageService.instance.disconnectPrivateChatSocket();
         }
       } catch (_) {}
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +351,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           data: MediaQuery.of(context)
               .copyWith(textScaler: const TextScaler.linear(1.0)),
           child: Obx(
-                () => GetMaterialApp(
+            () => GetMaterialApp(
               navigatorKey: ContextUtility.navigatorkey,
               debugShowCheckedModeBanner: false,
               title: "FG Tracker",
