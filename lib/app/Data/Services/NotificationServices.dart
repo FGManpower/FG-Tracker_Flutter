@@ -837,8 +837,15 @@ class firebaseNotificationServices {
     final isSos = data['isSos'] == 'true' ||
         alertTypeStr == 'sos' ||
         eventType == 'safe_sos';
+    final isManualAlert = data['isManualAlert'] == 'true' ||
+        data['isManualAlert'] == true ||
+        eventType == 'safe_manual_ping';
     final isOutOfZone = !isSos &&
-        (alertTypeStr == 'zone_exit' || eventType == 'safe_zone_exit');
+        (alertTypeStr == 'zone_exit' ||
+            eventType == 'safe_zone_exit' ||
+            alertTypeStr == 'route_deviation' ||
+            eventType == 'safe_route_deviation' ||
+            isManualAlert);
 
     bool isSilent = data['silentNotification'] == 'true';
     if (!isSilent && category == 'safe_zone' && refId > 0) {
