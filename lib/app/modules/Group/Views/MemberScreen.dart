@@ -1,6 +1,7 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Core/values/BottomSheets/userSheet_Ui.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/LiquidPullToRefresh_Indicatore.dart';
@@ -508,8 +509,11 @@ class MemberscreenScreen extends GetView<MemberController> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             reausabletext(
-                                              data.name ??
-                                                  appL10n.group_unnamedMember,
+                                              ContactNameResolver.instance.resolve(
+                                                phone: data.mobileNo,
+                                                dbName: data.name,
+                                                fallback: appL10n.group_unnamedMember,
+                                              ),
                                               fontsize: 15,
                                               fontfamily:
                                                   FontFamily.interSemiBold,

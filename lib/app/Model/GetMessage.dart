@@ -282,6 +282,7 @@ class MessageData {
   dynamic editedAt;
   dynamic edited;
   dynamic senderName;
+  dynamic senderPhone;
   dynamic senderImage;
   dynamic thumbnail;
   dynamic caption;
@@ -291,6 +292,7 @@ class MessageData {
   dynamic replyMessage;
   dynamic replyType;
   dynamic replySenderName;
+  dynamic replySenderPhone;
   dynamic locationSharing;
   dynamic isForwarded;
   dynamic forwardedFromMessageId;
@@ -346,6 +348,7 @@ class MessageData {
     this.isEdited,
     this.editedAt,
     this.senderName,
+    this.senderPhone,
     this.caption,
     this.images,
     this.videos,
@@ -353,6 +356,7 @@ class MessageData {
     this.replyMessage,
     this.replyType,
     this.replySenderName,
+    this.replySenderPhone,
     this.thumbnail,
     this.locationSharing,
     this.isForwarded,
@@ -769,6 +773,11 @@ class MessageData {
         json['sender_name'] ??
         nestedSource?['senderName'] ??
         nestedSource?['sender_name'];
+    senderPhone = json['senderPhone'] ??
+        json['sender_phone'] ??
+        json['senderMobileNo'] ??
+        nestedSource?['senderPhone'] ??
+        nestedSource?['sender_phone'];
     senderImage = json['senderImage'] ??
         json['sender_image'] ??
         nestedSource?['senderImage'] ??
@@ -885,6 +894,10 @@ class MessageData {
         json['replySenderName'] ??
         json['reply_sender_name'] ??
         nestedSource?['replySenderName'];
+    replySenderPhone = json['replySenderPhone'] ??
+        json['reply_sender_phone'] ??
+        nestedSource?['replySenderPhone'] ??
+        nestedSource?['reply_sender_phone'];
 
     replyStatusId = json['replyStatusId'] ?? json['reply_status_id'];
     statusType = json['statusType'] ?? json['status_type'];

@@ -6,6 +6,7 @@ import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_link_handler.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
@@ -1089,10 +1090,15 @@ class _RecentCallTile extends StatelessWidget {
                 ? Icons.south_west_rounded
                 : Icons.arrow_outward_rounded;
 
-    final String name = call['name'] ?? '';
+    final bool isGroup = (call['isGroup'] ?? '').toLowerCase() == 'true';
+    final String name = isGroup
+        ? (call['name'] ?? '')
+        : ContactNameResolver.instance.resolve(
+            phone: call['phone'] ?? call['mobileNo'] ?? call['callerPhone'],
+            dbName: call['name'],
+          );
     final String? avatar = call['avatar'];
     final bool isOnline = (call['isOnline'] ?? '').toLowerCase() == 'true';
-    final bool isGroup = (call['isGroup'] ?? '').toLowerCase() == 'true';
 
     return Row(
       children: [

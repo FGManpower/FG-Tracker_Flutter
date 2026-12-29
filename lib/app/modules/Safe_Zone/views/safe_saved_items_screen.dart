@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Track/Controller/SocketServices.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_live_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
+import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_route_view.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_zone_view.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -49,6 +51,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   final Set<String> _togglingSoundKeys = <String>{};
   final Map<int, bool> _zoneSoundOverrides = <int, bool>{};
   final Map<int, bool> _routeSoundOverrides = <int, bool>{};
+  StreamSubscription<Map<String, dynamic>>? _consentSub;
 
   List<SafeZoneModel> get _standaloneZones =>
       _zones.where((z) => !z.isCombo).toList();
@@ -69,6 +72,11 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       initialIndex: _activeTabIndex,
     );
     _tabController.addListener(_onTabChanged);
+    _consentSub = SocketService.instance.safeConsentUpdateStream.listen((_) {
+      if (mounted) {
+        _loadAll(showSkeleton: false);
+      }
+    });
     _loadAll();
   }
 
@@ -282,6 +290,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   @override
   void dispose() {
+    _consentSub?.cancel();
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     _searchCtrl.dispose();
@@ -289,21 +298,457 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   }
 
   bool _canOpenZoneMap(SafeZoneModel z) {
+    if (z.subscriptionStatus == 'expired') return false;
     if (!z.isActive) return false;
     if (z.myConsentStatus == 'rejected') return false;
-    if (z.targetType == 'single' && z.consentStatus == 'rejected') {
+    if (z.isCreatedByMe && z.targetType == 'single' && z.consentStatus == 'rejected') {
+      return false;
+    }
+    if (z.isCreatedByMe &&
+        z.targetType == 'group' &&
+        z.acceptedCount == 0 &&
+        z.pendingCount == 0 &&
+        z.rejectedCount > 0) {
       return false;
     }
     return true;
   }
 
   bool _canOpenRouteMap(SafeRouteModel r) {
-    if (r.status != 'active') return false;
+    if (r.subscriptionStatus == 'expired') return false;
+    if (r.status.toLowerCase() != 'active') return false;
     if (r.myConsentStatus == 'rejected') return false;
-    if (r.targetType == 'single' && r.consentStatus == 'rejected') {
+    if (r.isCreatedByMe && r.targetType == 'single' && r.consentStatus == 'rejected') {
+      return false;
+    }
+    if (r.isCreatedByMe &&
+        r.targetType == 'group' &&
+        r.acceptedCount == 0 &&
+        r.pendingCount == 0 &&
+        r.rejectedCount > 0) {
       return false;
     }
     return true;
+  }
+
+  ({String badge, String message, Color bg, Color fg, IconData icon})
+      _resolveZoneDisplayStatus(SafeZoneModel z) {
+    final target = (z.targetName ?? 'Member').trim();
+    final admin = (z.adminName ?? 'Creator').trim();
+
+    if (z.subscriptionStatus == 'expired') {
+      return (
+        badge: 'Plan Expired',
+        message: z.isCreatedByMe
+            ? 'Your plan expired — renew to reactivate tracking for $target'
+            : '$admin\'s plan expired — ask $admin to renew',
+        bg: SafetyA4Colors.dangerSoft,
+        fg: SafetyA4Colors.danger,
+        icon: Icons.credit_card_off_rounded,
+      );
+    }
+    if (!z.isActive) {
+      return (
+        badge: 'Paused',
+        message: z.isCreatedByMe
+            ? 'You paused this Safe Zone — turn Active ON to resume'
+            : 'Paused by $admin — tracking is currently off',
+        bg: SafetyA4Colors.listTileBg,
+        fg: SafetyA4Colors.textSecondary,
+        icon: Icons.pause_circle_outline_rounded,
+      );
+    }
+    if (!z.isCreatedByMe) {
+      final c = z.myConsentStatus.toLowerCase();
+      if (c == 'rejected') {
+        return (
+          badge: 'Rejected',
+          message: 'You rejected this request from $admin',
+          bg: SafetyA4Colors.dangerSoft,
+          fg: SafetyA4Colors.danger,
+          icon: Icons.cancel_outlined,
+        );
+      }
+      if (c == 'pending') {
+        return (
+          badge: 'Pending',
+          message: '$admin sent you a request — Accept or Reject',
+          bg: const Color(0xFFFFF3CD),
+          fg: const Color(0xFF975A16),
+          icon: Icons.hourglass_top_rounded,
+        );
+      }
+      return (
+        badge: 'Active',
+        message: 'Active — sharing live location with $admin',
+        bg: const Color(0xFFE3F4EB),
+        fg: SafetyA4Colors.success,
+        icon: Icons.check_circle_outline_rounded,
+      );
+    }
+
+    if (z.targetType == 'single') {
+      final c = z.consentStatus.toLowerCase();
+      if (c == 'rejected') {
+        return (
+          badge: 'Rejected',
+          message: '$target rejected your request — tap Edit & Resend',
+          bg: SafetyA4Colors.dangerSoft,
+          fg: SafetyA4Colors.danger,
+          icon: Icons.cancel_outlined,
+        );
+      }
+      if (c == 'pending') {
+        return (
+          badge: 'Pending',
+          message: 'Waiting for $target to accept',
+          bg: const Color(0xFFFFF3CD),
+          fg: const Color(0xFF975A16),
+          icon: Icons.hourglass_top_rounded,
+        );
+      }
+      return (
+        badge: 'Active',
+        message: 'Active — monitoring $target',
+        bg: const Color(0xFFE3F4EB),
+        fg: SafetyA4Colors.success,
+        icon: Icons.check_circle_outline_rounded,
+      );
+    }
+
+    if (z.acceptedCount == 0 && z.pendingCount == 0 && z.rejectedCount > 0) {
+      final who = z.rejectedNames.isNotEmpty ? z.rejectedNames.join(', ') : target;
+      return (
+        badge: 'Rejected',
+        message: '$who rejected your request — tap Edit & Resend',
+        bg: SafetyA4Colors.dangerSoft,
+        fg: SafetyA4Colors.danger,
+        icon: Icons.cancel_outlined,
+      );
+    }
+    if (z.acceptedCount == 0 && z.pendingCount > 0) {
+      final who = z.pendingNames.isNotEmpty && z.pendingNames.length <= 2
+          ? z.pendingNames.join(', ')
+          : '$target members';
+      return (
+        badge: 'Pending',
+        message: 'Waiting for $who to accept',
+        bg: const Color(0xFFFFF3CD),
+        fg: const Color(0xFF975A16),
+        icon: Icons.hourglass_top_rounded,
+      );
+    }
+    if (z.pendingCount > 0 || z.rejectedCount > 0) {
+      final parts = <String>[
+        '${z.acceptedCount} active',
+        if (z.pendingCount > 0) '${z.pendingCount} pending',
+        if (z.rejectedCount > 0)
+          '${z.rejectedCount} rejected${z.rejectedNames.isNotEmpty ? ' (${z.rejectedNames.first})' : ''}',
+      ];
+      return (
+        badge: 'Active',
+        message: '$target: ${parts.join(' · ')}',
+        bg: const Color(0xFFE3F4EB),
+        fg: SafetyA4Colors.success,
+        icon: Icons.group_outlined,
+      );
+    }
+    return (
+      badge: 'Active',
+      message: 'Active — monitoring $target',
+      bg: const Color(0xFFE3F4EB),
+      fg: SafetyA4Colors.success,
+      icon: Icons.check_circle_outline_rounded,
+    );
+  }
+
+  ({String badge, String message, Color bg, Color fg, IconData icon})
+      _resolveRouteDisplayStatus(SafeRouteModel r) {
+    final target = (r.targetName ?? 'Member').trim();
+    final admin = (r.adminName ?? 'Creator').trim();
+    final st = r.status.toLowerCase();
+
+    if (r.subscriptionStatus == 'expired') {
+      return (
+        badge: 'Plan Expired',
+        message: r.isCreatedByMe
+            ? 'Your plan expired — renew to reactivate route for $target'
+            : '$admin\'s plan expired — ask $admin to renew',
+        bg: SafetyA4Colors.dangerSoft,
+        fg: SafetyA4Colors.danger,
+        icon: Icons.credit_card_off_rounded,
+      );
+    }
+    if (st == 'completed') {
+      return (
+        badge: 'Completed',
+        message: r.isCreatedByMe
+            ? 'Route completed for $target'
+            : 'Route from $admin is completed',
+        bg: SafetyA4Colors.routeSoft,
+        fg: SafetyA4Colors.routeBlue,
+        icon: Icons.flag_rounded,
+      );
+    }
+    if (st == 'cancelled') {
+      return (
+        badge: 'Cancelled',
+        message: r.isCreatedByMe
+            ? 'You cancelled this Safe Route'
+            : 'Cancelled by $admin',
+        bg: SafetyA4Colors.dangerSoft,
+        fg: SafetyA4Colors.danger,
+        icon: Icons.cancel_outlined,
+      );
+    }
+    if (st == 'paused') {
+      return (
+        badge: 'Paused',
+        message: r.isCreatedByMe
+            ? 'You paused this Safe Route — resume to track $target'
+            : 'Paused by $admin',
+        bg: SafetyA4Colors.listTileBg,
+        fg: SafetyA4Colors.textSecondary,
+        icon: Icons.pause_circle_outline_rounded,
+      );
+    }
+    if (!r.isCreatedByMe) {
+      final c = r.myConsentStatus.toLowerCase();
+      if (c == 'rejected') {
+        return (
+          badge: 'Rejected',
+          message: 'You rejected this request from $admin',
+          bg: SafetyA4Colors.dangerSoft,
+          fg: SafetyA4Colors.danger,
+          icon: Icons.cancel_outlined,
+        );
+      }
+      if (c == 'pending') {
+        return (
+          badge: 'Pending',
+          message: '$admin sent you a request — Accept or Reject',
+          bg: const Color(0xFFFFF3CD),
+          fg: const Color(0xFF975A16),
+          icon: Icons.hourglass_top_rounded,
+        );
+      }
+      return (
+        badge: 'Active',
+        message: 'Active — sharing route with $admin',
+        bg: const Color(0xFFE3F4EB),
+        fg: SafetyA4Colors.success,
+        icon: Icons.check_circle_outline_rounded,
+      );
+    }
+
+    if (r.targetType == 'single') {
+      final c = r.consentStatus.toLowerCase();
+      if (c == 'rejected') {
+        return (
+          badge: 'Rejected',
+          message: '$target rejected your request — tap Edit & Resend',
+          bg: SafetyA4Colors.dangerSoft,
+          fg: SafetyA4Colors.danger,
+          icon: Icons.cancel_outlined,
+        );
+      }
+      if (c == 'pending') {
+        return (
+          badge: 'Pending',
+          message: 'Waiting for $target to accept',
+          bg: const Color(0xFFFFF3CD),
+          fg: const Color(0xFF975A16),
+          icon: Icons.hourglass_top_rounded,
+        );
+      }
+      return (
+        badge: 'Active',
+        message: 'Active — monitoring $target',
+        bg: const Color(0xFFE3F4EB),
+        fg: SafetyA4Colors.success,
+        icon: Icons.check_circle_outline_rounded,
+      );
+    }
+
+    if (r.acceptedCount == 0 && r.pendingCount == 0 && r.rejectedCount > 0) {
+      final who = r.rejectedNames.isNotEmpty ? r.rejectedNames.join(', ') : target;
+      return (
+        badge: 'Rejected',
+        message: '$who rejected your request — tap Edit & Resend',
+        bg: SafetyA4Colors.dangerSoft,
+        fg: SafetyA4Colors.danger,
+        icon: Icons.cancel_outlined,
+      );
+    }
+    if (r.acceptedCount == 0 && r.pendingCount > 0) {
+      final who = r.pendingNames.isNotEmpty && r.pendingNames.length <= 2
+          ? r.pendingNames.join(', ')
+          : '$target members';
+      return (
+        badge: 'Pending',
+        message: 'Waiting for $who to accept',
+        bg: const Color(0xFFFFF3CD),
+        fg: const Color(0xFF975A16),
+        icon: Icons.hourglass_top_rounded,
+      );
+    }
+    if (r.pendingCount > 0 || r.rejectedCount > 0) {
+      final parts = <String>[
+        '${r.acceptedCount} active',
+        if (r.pendingCount > 0) '${r.pendingCount} pending',
+        if (r.rejectedCount > 0)
+          '${r.rejectedCount} rejected${r.rejectedNames.isNotEmpty ? ' (${r.rejectedNames.first})' : ''}',
+      ];
+      return (
+        badge: 'Active',
+        message: '$target: ${parts.join(' · ')}',
+        bg: const Color(0xFFE3F4EB),
+        fg: SafetyA4Colors.success,
+        icon: Icons.group_outlined,
+      );
+    }
+    return (
+      badge: 'Active',
+      message: 'Active — monitoring $target',
+      bg: const Color(0xFFE3F4EB),
+      fg: SafetyA4Colors.success,
+      icon: Icons.check_circle_outline_rounded,
+    );
+  }
+
+  Future<void> _showBlockedMapDialog({
+    required String title,
+    required String message,
+    bool showEditResend = false,
+    VoidCallback? onEditResend,
+    bool showPlans = false,
+    String featureType = 'safe_zone',
+  }) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontFamily: FontFamily.interBold,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          message,
+          style: TextStyle(
+            fontSize: 13.5.sp,
+            color: SafetyA4Colors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+          if (showPlans)
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Get.to(() => SafePlansScreen(initialFeatureType: featureType));
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SafetyA4Colors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('View Plans'),
+            ),
+          if (showEditResend && onEditResend != null)
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                onEditResend();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SafetyA4Colors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Edit & Resend'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _handleZoneTap(SafeZoneModel z) {
+    if (_canOpenZoneMap(z)) {
+      Get.to(
+        () => SafeLiveTrackScreen(
+          zone: z,
+          onEditPressed: z.isCreatedByMe ? () => _openZoneEditWizard(z) : null,
+        ),
+      );
+      return;
+    }
+    final info = _resolveZoneDisplayStatus(z);
+    _showBlockedMapDialog(
+      title: 'Map Unavailable (${info.badge})',
+      message: info.message,
+      showEditResend: z.isCreatedByMe && info.badge == 'Rejected',
+      onEditResend: () => _openZoneEditWizard(z),
+      showPlans: z.isCreatedByMe && z.subscriptionStatus == 'expired',
+      featureType: z.isCombo ? 'combo' : 'safe_zone',
+    );
+  }
+
+  void _handleRouteTap(SafeRouteModel r) {
+    if (_canOpenRouteMap(r)) {
+      Get.to(
+        () => SafeLiveTrackScreen(
+          route: r,
+          onEditPressed: r.isCreatedByMe ? () => _openRouteEditWizard(r) : null,
+        ),
+      );
+      return;
+    }
+    final info = _resolveRouteDisplayStatus(r);
+    _showBlockedMapDialog(
+      title: 'Map Unavailable (${info.badge})',
+      message: info.message,
+      showEditResend: r.isCreatedByMe && info.badge == 'Rejected',
+      onEditResend: () => _openRouteEditWizard(r),
+      showPlans: r.isCreatedByMe && r.subscriptionStatus == 'expired',
+      featureType: r.isCombo ? 'combo' : 'safe_route',
+    );
+  }
+
+  Widget _buildStatusReasonBanner(
+    ({String badge, String message, Color bg, Color fg, IconData icon}) info,
+  ) {
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.only(top: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+      decoration: BoxDecoration(
+        color: info.bg.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(10.r),
+      ),
+      child: Row(
+        children: [
+          Icon(info.icon, size: 14.sp, color: info.fg),
+          SizedBox(width: 6.w),
+          Expanded(
+            child: Text(
+              info.message,
+              style: TextStyle(
+                fontFamily: FontFamily.interMedium,
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                color: info.fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadAll({bool showSkeleton = true}) async {
@@ -1499,7 +1944,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
       );
     }
     return _buildStatusPill(
-      label: context.l10n.safety_acceptedTitle,
+      label: 'Active',
       bgColor: const Color(0xFFE3F4EB),
       fgColor: SafetyA4Colors.success,
     );
@@ -1601,15 +2046,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         borderRadius: BorderRadius.circular(18.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(18.r),
-          onTap: _canOpenZoneMap(z)
-              ? () => Get.to(
-                    () => SafeLiveTrackScreen(
-                      zone: z,
-                      onEditPressed:
-                          z.isCreatedByMe ? () => _openZoneEditWizard(z) : null,
-                    ),
-                  )
-              : null,
+          onTap: () => _handleZoneTap(z),
           child: Padding(
             padding: EdgeInsets.all(14.w),
             child: Column(
@@ -1688,67 +2125,66 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     ),
                     SizedBox(width: 8.w),
                     if (z.isCreatedByMe)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _buildStatusPill(
-                            label: z.isActive
-                                ? context.l10n.safety_active
-                                : context.l10n.safety_paused,
-                            bgColor: z.isActive
-                                ? const Color(0xFFE3F4EB)
-                                : SafetyA4Colors.listTileBg,
-                            fgColor: z.isActive
-                                ? SafetyA4Colors.success
-                                : SafetyA4Colors.textSecondary,
-                          ),
-                          SizedBox(height: 4.h),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                      Builder(
+                        builder: (_) {
+                          final zInfo = _resolveZoneDisplayStatus(z);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              if (z.isCreatedByMe) ...[
-                                _buildSoundTogglePill(
-                                  isSoundOn: _isZoneSoundOn(z),
-                                  isBusy: _togglingSoundKeys
-                                      .contains('zone_${z.id}'),
-                                  onTap: () => _toggleZoneSound(z),
-                                ),
-                                SizedBox(width: 4.w),
-                              ],
-                              SizedBox(
-                                height: 28.h,
-                                width: 44.w,
-                                child: _togglingZoneIds.contains(z.id)
-                                    ? Center(
-                                        child: SizedBox(
-                                          width: 18.w,
-                                          height: 18.w,
-                                          child:
-                                              const CircularProgressIndicator(
-                                            strokeWidth: 2.2,
-                                            color: SafetyA4Colors.primary,
+                              _buildStatusPill(
+                                label: zInfo.badge,
+                                bgColor: zInfo.bg,
+                                fgColor: zInfo.fg,
+                              ),
+                              SizedBox(height: 4.h),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildSoundTogglePill(
+                                    isSoundOn: _isZoneSoundOn(z),
+                                    isBusy: _togglingSoundKeys
+                                        .contains('zone_${z.id}'),
+                                    onTap: () => _toggleZoneSound(z),
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  SizedBox(
+                                    height: 28.h,
+                                    width: 44.w,
+                                    child: _togglingZoneIds.contains(z.id)
+                                        ? Center(
+                                            child: SizedBox(
+                                              width: 18.w,
+                                              height: 18.w,
+                                              child:
+                                                  const CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: SafetyA4Colors.primary,
+                                              ),
+                                            ),
+                                          )
+                                        : Transform.scale(
+                                            scale: 0.82,
+                                            alignment: Alignment.centerRight,
+                                            child: Switch.adaptive(
+                                              value: z.isActive,
+                                              activeThumbColor:
+                                                  SafetyA4Colors.primary,
+                                              onChanged: (_) => _toggleZone(z),
+                                            ),
                                           ),
-                                        ),
-                                      )
-                                    : Transform.scale(
-                                        scale: 0.82,
-                                        alignment: Alignment.centerRight,
-                                        child: Switch.adaptive(
-                                          value: z.isActive,
-                                          activeThumbColor:
-                                              SafetyA4Colors.primary,
-                                          onChanged: (_) => _toggleZone(z),
-                                        ),
-                                      ),
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
-                        ],
+                          );
+                        },
                       )
                     else
                       _buildConsentStatusPill(z.myConsentStatus),
                   ],
                 ),
+
+                _buildStatusReasonBanner(_resolveZoneDisplayStatus(z)),
 
                 SizedBox(height: 10.h),
 
@@ -1864,7 +2300,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                       const Spacer(),
                       _secondaryActionBtn(
                         icon: Icons.edit_outlined,
-                        label: context.l10n.common_edit,
+                        label: _resolveZoneDisplayStatus(z).badge == 'Rejected'
+                            ? 'Edit & Resend'
+                            : context.l10n.common_edit,
                         color: SafetyA4Colors.textPrimary,
                         onTap: () => _openZoneEditWizard(z),
                       ),
@@ -2060,20 +2498,69 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 SizedBox(width: 6.w),
               ],
               _buildStatusPill(
-                label: isCreatedByMe ? 'Created' : 'Assigned',
+                label: () {
+                  final hasOpen = zones.any(_canOpenZoneMap) || routes.any(_canOpenRouteMap);
+                  final allZonesExpired = zones.isNotEmpty && zones.every((z) => z.subscriptionStatus == 'expired');
+                  final allRoutesExpired = routes.isNotEmpty && routes.every((r) => r.subscriptionStatus == 'expired');
+                  if (allZonesExpired && allRoutesExpired) return 'Plan Expired';
+                  final anyPending = zones.any((z) => _resolveZoneDisplayStatus(z).badge == 'Pending') ||
+                      routes.any((r) => _resolveRouteDisplayStatus(r).badge == 'Pending');
+                  final anyRejected = zones.any((z) => _resolveZoneDisplayStatus(z).badge == 'Rejected') ||
+                      routes.any((r) => _resolveRouteDisplayStatus(r).badge == 'Rejected');
+                  if (!hasOpen && anyRejected) return 'Rejected';
+                  if (hasOpen && (anyPending || anyRejected)) return 'Partial';
+                  if (anyPending) return 'Pending';
+                  if (!hasOpen) return 'Paused';
+                  return 'Active';
+                }(),
                 bgColor: SafetyA4Colors.primarySoft,
                 fgColor: SafetyA4Colors.primary,
               ),
             ],
           ),
+          _buildStatusReasonBanner(() {
+            final itemStatuses = [
+              ...zones.map(_resolveZoneDisplayStatus),
+              ...routes.map(_resolveRouteDisplayStatus),
+            ];
+            if (itemStatuses.isEmpty) {
+              return (
+                badge: 'Paused',
+                message: 'No zones or routes in this Combo',
+                bg: SafetyA4Colors.listTileBg,
+                fg: SafetyA4Colors.textSecondary,
+                icon: Icons.info_outline_rounded,
+              );
+            }
+            if (itemStatuses.length == 1) return itemStatuses.first;
+            final activeCount = itemStatuses.where((s) => s.badge == 'Active').length;
+            final pendingCount = itemStatuses.where((s) => s.badge == 'Pending').length;
+            final rejectedCount = itemStatuses.where((s) => s.badge == 'Rejected').length;
+            if (activeCount == itemStatuses.length) {
+              return itemStatuses.first;
+            }
+            if (rejectedCount == itemStatuses.length || (activeCount == 0 && pendingCount == 0 && rejectedCount > 0)) {
+              return itemStatuses.firstWhere((s) => s.badge == 'Rejected');
+            }
+            if (pendingCount == itemStatuses.length) {
+              return itemStatuses.firstWhere((s) => s.badge == 'Pending');
+            }
+            final parts = <String>[
+              if (activeCount > 0) '$activeCount active',
+              if (pendingCount > 0) '$pendingCount pending',
+              if (rejectedCount > 0) '$rejectedCount rejected',
+            ];
+            return (
+              badge: 'Partial',
+              message: '$targetName: ${parts.join(' · ')}',
+              bg: const Color(0xFFFFF3CD),
+              fg: const Color(0xFF975A16),
+              icon: Icons.layers_outlined,
+            );
+          }()),
           SizedBox(height: 10.h),
           ...zones.map((z) => InkWell(
-                onTap: _canOpenZoneMap(z)
-                    ? () => Get.to(() => SafeLiveTrackScreen(
-                          zone: z,
-                          onEditPressed: () => _openZoneEditWizard(z),
-                        ))
-                    : null,
+                onTap: () => _handleZoneTap(z),
                 borderRadius: BorderRadius.circular(10.r),
                 child: Container(
                   margin: EdgeInsets.only(bottom: 6.h),
@@ -2132,12 +2619,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 ),
               )),
           ...routes.map((r) => InkWell(
-                onTap: _canOpenRouteMap(r)
-                    ? () => Get.to(() => SafeLiveTrackScreen(
-                          route: r,
-                          onEditPressed: () => _openRouteEditWizard(r),
-                        ))
-                    : null,
+                onTap: () => _handleRouteTap(r),
                 borderRadius: BorderRadius.circular(10.r),
                 child: Container(
                   margin: EdgeInsets.only(bottom: 6.h),
@@ -2243,30 +2725,36 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
           SizedBox(height: 8.h),
           Row(
             children: [
-              if (zones.any(_canOpenZoneMap) || routes.any(_canOpenRouteMap))
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => Get.to(
-                      () => SafeComboLiveScreen(
-                        targetTitle: targetName,
-                        initialZoneId: zones.firstWhereOrNull(_canOpenZoneMap)?.id,
-                        initialRouteId: routes.firstWhereOrNull(_canOpenRouteMap)?.id,
-                      ),
-                    ),
-                    icon: const Icon(Icons.map_outlined, size: 16),
-                    label: const Text('Live Map'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: SafetyA4Colors.primary,
-                      side: const BorderSide(color: SafetyA4Colors.primary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    if (zones.any(_canOpenZoneMap) || routes.any(_canOpenRouteMap)) {
+                      Get.to(
+                        () => SafeComboLiveScreen(
+                          targetTitle: targetName,
+                          initialZoneId: zones.firstWhereOrNull(_canOpenZoneMap)?.id,
+                          initialRouteId: routes.firstWhereOrNull(_canOpenRouteMap)?.id,
+                        ),
+                      );
+                    } else if (zones.isNotEmpty) {
+                      _handleZoneTap(zones.first);
+                    } else if (routes.isNotEmpty) {
+                      _handleRouteTap(routes.first);
+                    }
+                  },
+                  icon: const Icon(Icons.map_outlined, size: 16),
+                  label: const Text('Live Map'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: SafetyA4Colors.primary,
+                    side: const BorderSide(color: SafetyA4Colors.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                 ),
+              ),
               if (isCreatedByMe) ...[
-                if (zones.any(_canOpenZoneMap) || routes.any(_canOpenRouteMap))
-                  SizedBox(width: 8.w),
+                SizedBox(width: 8.w),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () async {
@@ -2489,15 +2977,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         borderRadius: BorderRadius.circular(18.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(18.r),
-          onTap: _canOpenRouteMap(r)
-              ? () => Get.to(
-                    () => SafeLiveTrackScreen(
-                      route: r,
-                      onEditPressed:
-                          r.isCreatedByMe ? () => _openRouteEditWizard(r) : null,
-                    ),
-                  )
-              : null,
+          onTap: () => _handleRouteTap(r),
           child: Padding(
             padding: EdgeInsets.all(14.w),
             child: Column(
@@ -2574,28 +3054,35 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                     ),
                     SizedBox(width: 8.w),
                     if (r.isCreatedByMe)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildStatusPill(
-                            label: statusStyle.label,
-                            bgColor: statusStyle.bg,
-                            fgColor: statusStyle.fg,
-                          ),
-                          SizedBox(height: 5.h),
-                          _buildSoundTogglePill(
-                            isSoundOn: _isRouteSoundOn(r),
-                            isBusy: _togglingSoundKeys
-                                .contains('route_${r.id}'),
-                            onTap: () => _toggleRouteSound(r),
-                          ),
-                        ],
+                      Builder(
+                        builder: (_) {
+                          final rInfo = _resolveRouteDisplayStatus(r);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildStatusPill(
+                                label: rInfo.badge,
+                                bgColor: rInfo.bg,
+                                fgColor: rInfo.fg,
+                              ),
+                              SizedBox(height: 5.h),
+                              _buildSoundTogglePill(
+                                isSoundOn: _isRouteSoundOn(r),
+                                isBusy: _togglingSoundKeys
+                                    .contains('route_${r.id}'),
+                                onTap: () => _toggleRouteSound(r),
+                              ),
+                            ],
+                          );
+                        },
                       )
                     else
                       _buildConsentStatusPill(r.myConsentStatus),
                   ],
                 ),
+
+                _buildStatusReasonBanner(_resolveRouteDisplayStatus(r)),
 
                 SizedBox(height: 10.h),
 
@@ -2728,7 +3215,9 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         ),
                       _secondaryActionBtn(
                         icon: Icons.edit_outlined,
-                        label: context.l10n.common_edit,
+                        label: _resolveRouteDisplayStatus(r).badge == 'Rejected'
+                            ? 'Edit & Resend'
+                            : context.l10n.common_edit,
                         color: SafetyA4Colors.textPrimary,
                         onTap: () => _openRouteEditWizard(r),
                       ),

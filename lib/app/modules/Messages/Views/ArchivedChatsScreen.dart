@@ -310,7 +310,7 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           reausabletext(
-                            chatListDisplayName(chat.name),
+                            chatListDisplayName(chat.name ?? chat.groupName, phone: chat.phone),
                             fontsize: 14.sp,
                             fontfamily: FontFamily.interBold,
                             color: Colors.black87,

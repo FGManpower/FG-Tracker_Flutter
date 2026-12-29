@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'dart:async';
@@ -1074,16 +1075,22 @@ class _ViewAttendanceSheetState extends State<ViewAttendanceSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      voter.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AttendanceTokens.textStyle(
-                        size: 14,
-                        weight: FontWeight.w600,
-                        color: _textDark,
-                      ),
-                    ),
+                    Obx(() {
+                      ContactNameResolver.instance.version.value;
+                      return Text(
+                        ContactNameResolver.instance.resolve(
+                          phone: voter.phone,
+                          dbName: voter.name,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AttendanceTokens.textStyle(
+                          size: 14,
+                          weight: FontWeight.w600,
+                          color: _textDark,
+                        ),
+                      );
+                    }),
                     SizedBox(height: 2.h),
                     Text(
                       subParts.join(' · '),

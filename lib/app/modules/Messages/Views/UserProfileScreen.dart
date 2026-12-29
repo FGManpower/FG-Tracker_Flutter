@@ -3,6 +3,7 @@ import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
@@ -341,7 +342,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   Widget _buildProfileHeader(UserDetails user) {
     final img = user.profileImage ?? "";
-    final name = user.name ?? appL10n.chatList_memberFallback;
+    final name = ContactNameResolver.instance.resolve(
+      phone: user.mobileNo ?? user.phone ?? widget.userData?.mobileNo,
+      dbName: user.name ?? widget.userData?.name,
+      fallback: appL10n.chatList_memberFallback,
+    );
     final isOnline = user.isOnline ?? false;
     final statusText = (isOnline
             ? null

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
@@ -32,8 +33,20 @@ class GroupIncomingCallController extends GetxController {
 
     groupId = safeArgs["groupId"]?.toString() ?? "";
     groupName = safeArgs["groupName"]?.toString() ?? "Unknown Group";
-    callerName =
-        (safeArgs["callerName"] ?? safeArgs["name"] ?? appL10n.call_unknownUser).toString();
+    final dbCallerName =
+        (safeArgs["callerName"] ?? safeArgs["name"] ?? appL10n.call_unknownUser)
+            .toString();
+    final callerPhone = (safeArgs["callerPhone"] ??
+            safeArgs["phone"] ??
+            safeArgs["mobileNo"] ??
+            safeArgs["MobileNo"] ??
+            "")
+        .toString();
+    callerName = ContactNameResolver.instance.resolve(
+      phone: callerPhone,
+      dbName: dbCallerName,
+      fallback: appL10n.call_unknownUser,
+    );
     groupProfile = safeArgs["groupProfile"]?.toString();
     callerProfileImage =
         (safeArgs["callerProfileImage"] ?? safeArgs["profileImage"] ?? groupProfile)

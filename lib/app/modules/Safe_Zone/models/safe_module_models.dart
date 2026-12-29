@@ -227,9 +227,15 @@ class SafeZoneModel {
   final bool notificationSoundEnabled;
   final bool isActive;
   final bool isCombo;
+  final String? subscriptionStatus;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
   final String myConsentStatus; // 'pending' | 'accepted' | 'rejected'
+  final int acceptedCount;
+  final int pendingCount;
+  final int rejectedCount;
+  final List<String> rejectedNames;
+  final List<String> pendingNames;
   final String? adminName;
   final String? targetName;
 
@@ -258,9 +264,15 @@ class SafeZoneModel {
     this.notificationSoundEnabled = true,
     this.isActive = true,
     this.isCombo = false,
+    this.subscriptionStatus,
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
     this.myConsentStatus = 'accepted',
+    this.acceptedCount = 0,
+    this.pendingCount = 0,
+    this.rejectedCount = 0,
+    this.rejectedNames = const [],
+    this.pendingNames = const [],
     this.adminName,
     this.targetName,
   });
@@ -306,9 +318,23 @@ class SafeZoneModel {
               json['notificationSoundEnabled'] == 1),
       isActive: json['isActive'] != false,
       isCombo: json['isCombo'] == true,
+      subscriptionStatus: json['subscriptionStatus']?.toString(),
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
       myConsentStatus: (json['myConsentStatus'] ?? json['consentStatus'] ?? 'accepted').toString(),
+      acceptedCount: (json['acceptedCount'] as num?)?.toInt() ?? 0,
+      pendingCount: (json['pendingCount'] as num?)?.toInt() ?? 0,
+      rejectedCount: (json['rejectedCount'] as num?)?.toInt() ?? 0,
+      rejectedNames: (json['rejectedNames'] as List?)
+              ?.map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+          const [],
+      pendingNames: (json['pendingNames'] as List?)
+              ?.map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+          const [],
       adminName: json['adminName']?.toString(),
       targetName: json['targetName']?.toString(),
     );
@@ -340,9 +366,15 @@ class SafeRouteModel {
   final bool notificationSoundEnabled;
   final String status;
   final bool isCombo;
+  final String? subscriptionStatus;
   final String ownershipRole; // 'created_by_me' | 'assigned_to_me'
   final String consentStatus; // 'pending' | 'accepted' | 'rejected'
   final String myConsentStatus; // 'pending' | 'accepted' | 'rejected'
+  final int acceptedCount;
+  final int pendingCount;
+  final int rejectedCount;
+  final List<String> rejectedNames;
+  final List<String> pendingNames;
   final String? adminName;
   final String? targetName;
 
@@ -374,9 +406,15 @@ class SafeRouteModel {
     this.notificationSoundEnabled = true,
     this.status = 'active',
     this.isCombo = false,
+    this.subscriptionStatus,
     this.ownershipRole = 'created_by_me',
     this.consentStatus = 'accepted',
     this.myConsentStatus = 'accepted',
+    this.acceptedCount = 0,
+    this.pendingCount = 0,
+    this.rejectedCount = 0,
+    this.rejectedNames = const [],
+    this.pendingNames = const [],
     this.adminName,
     this.targetName,
   });
@@ -414,9 +452,23 @@ class SafeRouteModel {
               json['notificationSoundEnabled'] == 1),
       status: (json['status'] ?? 'active').toString(),
       isCombo: json['isCombo'] == true,
+      subscriptionStatus: json['subscriptionStatus']?.toString(),
       ownershipRole: (json['ownershipRole'] ?? 'created_by_me').toString(),
       consentStatus: (json['consentStatus'] ?? 'accepted').toString(),
       myConsentStatus: (json['myConsentStatus'] ?? json['consentStatus'] ?? 'accepted').toString(),
+      acceptedCount: (json['acceptedCount'] as num?)?.toInt() ?? 0,
+      pendingCount: (json['pendingCount'] as num?)?.toInt() ?? 0,
+      rejectedCount: (json['rejectedCount'] as num?)?.toInt() ?? 0,
+      rejectedNames: (json['rejectedNames'] as List?)
+              ?.map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+          const [],
+      pendingNames: (json['pendingNames'] as List?)
+              ?.map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+          const [],
       adminName: json['adminName']?.toString(),
       targetName: json['targetName']?.toString(),
     );

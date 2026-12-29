@@ -4,6 +4,7 @@ import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/newChat_controller.dart';
 import 'package:flutter/material.dart';
@@ -548,9 +549,11 @@ class _NewChatScreenState extends State<NewChatScreen>
     final String? avatar = user.profileImage;
     final bool hasAvatar = avatar != null && avatar.isNotEmpty;
     final String imageUrl = hasAvatar ? (ConstRes.aImageBaseUrl + avatar) : '';
-    final String displayName = (user.name?.trim().isNotEmpty == true)
-        ? user.name!.trim()
-        : (user.mobileNo ?? context.l10n.chatList_unknownUser);
+    final String displayName = ContactNameResolver.instance.resolve(
+      phone: user.mobileNo,
+      dbName: user.name,
+      fallback: context.l10n.chatList_unknownUser,
+    );
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
@@ -664,9 +667,11 @@ class _NewChatScreenState extends State<NewChatScreen>
     final String? avatar = user.profileImage;
     final bool hasAvatar = avatar != null && avatar.isNotEmpty;
     final String imageUrl = hasAvatar ? (ConstRes.aImageBaseUrl + avatar) : '';
-    final String displayName = (user.name?.trim().isNotEmpty == true)
-        ? user.name!.trim()
-        : (user.mobileNo ?? context.l10n.chatList_unknownUser);
+    final String displayName = ContactNameResolver.instance.resolve(
+      phone: user.mobileNo,
+      dbName: user.name,
+      fallback: context.l10n.chatList_unknownUser,
+    );
     // Responsive square photo: 72% of screen width, max 320
     final double screenW = MediaQuery.of(context).size.width;
     final double size = (screenW * 0.72).clamp(220.0, 320.0);

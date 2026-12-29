@@ -9,6 +9,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart' show Utils;
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
@@ -580,33 +581,30 @@ class ChatScreen extends GetView<MessageController> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            () {
-                              final rawName = userData.name?.toString().trim() ?? '';
-                              final rawPhone = (userData is MemberData
-                                      ? userData.mobileNo?.toString().trim()
-                                      : null) ??
-                                  '';
-                              if (rawName.isNotEmpty) {
-                                if (RegExp(r'^[0-9]{7,15}$').hasMatch(rawName)) {
-                                  return PhoneNormalizer.formatDisplay(rawName);
-                                }
-                                return rawName;
-                              }
-                              if (rawPhone.isNotEmpty) {
-                                return PhoneNormalizer.formatDisplay(rawPhone);
-                              }
-                              return context.l10n.chat_unknown;
-                            }(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.black87,
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              height: 1.15,
-                            ),
-                          ),
+                          Obx(() {
+                            ContactNameResolver.instance.version.value;
+                            final rawName =
+                                userData.name?.toString().trim() ?? '';
+                            final rawPhone = (userData is MemberData
+                                    ? userData.mobileNo?.toString().trim()
+                                    : null) ??
+                                '';
+                            return Text(
+                              ContactNameResolver.instance.resolve(
+                                phone: rawPhone,
+                                dbName: rawName,
+                                fallback: context.l10n.chat_unknown,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.black87,
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                height: 1.15,
+                              ),
+                            );
+                          }),
                           Obx(() {
                             final isTyping = controller.isPeerTyping.value;
                             final currentOnline = controller.isPeerOnline.value;

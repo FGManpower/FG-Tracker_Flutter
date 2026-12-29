@@ -34,6 +34,7 @@ private let candidateTokenPrefKeys = [
     private var audioRouteChannel: FlutterMethodChannel?
     private var activeChatChannel: FlutterMethodChannel?
     private var networkTypeChannel: FlutterMethodChannel?
+    private var appGroupContactsChannel: FlutterMethodChannel?
     private var currentIsWifi = false
     private var pathMonitor: Any?
     /// Chat open on screen + my user id, sent by Dart ActiveChatTracker.
@@ -123,6 +124,7 @@ private let candidateTokenPrefKeys = [
         setupPipChannelIfNeeded()
         setupActiveChatChannel()
         setupNetworkTypeChannel()
+        setupAppGroupContactsChannelIfNeeded()
         setupShareIntakeChannelsIfNeeded()
         if pendingShareFromLaunchUrl {
             deliverAppGroupShareIfPresent(ignoreAge: true)
@@ -155,6 +157,42 @@ private let candidateTokenPrefKeys = [
             }
         }
         networkTypeChannel = ch
+    }
+
+    private func setupAppGroupContactsChannelIfNeeded() {
+        guard appGroupContactsChannel == nil,
+              let vc = window?.rootViewController as? FlutterViewController else {
+            return
+        }
+        let ch = FlutterMethodChannel(
+            name: "com.fgtracker/app_group_contacts",
+            binaryMessenger: vc.binaryMessenger
+        )
+        ch.setMethodCallHandler { [weak self] call, result in
+            guard let self = self else {
+                result(false)
+                return
+            }
+            let defaults = UserDefaults(suiteName: self.shareAppGroupId)
+            switch call.method {
+            case "saveContactCache":
+                if let args = call.arguments as? [String: Any],
+                   let json = args["json"] as? String {
+                    defaults?.set(json, forKey: "contact_name_cache_v1")
+                    defaults?.synchronize()
+                    result(true)
+                } else {
+                    result(false)
+                }
+            case "clearContactCache":
+                defaults?.removeObject(forKey: "contact_name_cache_v1")
+                defaults?.synchronize()
+                result(true)
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
+        appGroupContactsChannel = ch
     }
 
     override func applicationDidBecomeActive(_ application: UIApplication) {

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:fgtracker/app/Core/values/colors.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/connected_members_helper.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/connected_member_picker_widgets.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/call_audio_route_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Views/AudioCall_screen.dart';
@@ -1229,7 +1230,15 @@ class CallingScreen extends StatelessWidget {
   }
 
   String _peerName(CallingController c) {
-    return (c.args["callerName"] ?? "").toString().trim();
+    ContactNameResolver.instance.version.value;
+    final phone = (c.args["callerPhone"] ??
+            c.args["phone"] ??
+            c.args["mobileNo"] ??
+            "")
+        .toString()
+        .trim();
+    final dbName = (c.args["callerName"] ?? "").toString().trim();
+    return ContactNameResolver.instance.resolve(phone: phone, dbName: dbName);
   }
 
   /// Small draggable window: your camera (or theirs after a swap). Tap to

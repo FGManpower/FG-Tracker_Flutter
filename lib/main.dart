@@ -46,6 +46,7 @@ import 'app/Data/Services/GroupCountService.dart';
 import 'app/Data/Services/notification_marker_service.dart';
 import 'app/Data/Services/NotificationServices.dart';
 import 'app/Data/Services/chat_notification_manager.dart';
+import 'app/Data/Services/contact_name_resolver.dart';
 import 'app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart';
 import 'app/modules/Notification/Controller/cubit/notification_count_cubit.dart';
@@ -70,6 +71,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   log("====Background-Bg===${message.data}");
 
   final d = message.data;
+
+  // Load persisted contact-name cache for background/terminated resolution.
+  await ContactNameResolver.instance.ensureLoadedForBackground();
 
   if (d['type'] == 'FORCE_LOGOUT' || d['screen_name'] == 'force_logout') {
     try {
@@ -296,6 +300,7 @@ Future<void> main() async {
     );
 
     StatusBinding().dependencies();
+    unawaited(ContactNameResolver.instance.init());
   }
   if (!kIsWeb) {
     ScreenShareForegroundService.init();
@@ -391,6 +396,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           SocketMessageService.instance.initPrivateChatListSocket(
             ConstRes.socketUrl,
             userId: uid.toString(),
+          );
+          unawaited(
+            ContactNameResolver.instance.refresh(
+              force: true,
+              requestPermission: false,
+            ),
           );
         }
       } catch (_) {}

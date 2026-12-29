@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/modules/call/widget/call_widget.dart';
 import 'package:fgtracker/app/modules/mediaStream/Views/AudioCall_screen.dart';
@@ -26,7 +27,10 @@ class IncomingCallScreen extends GetView<IncomingCallController> {
     return GetBuilder<IncomingCallController>(
       builder: (_) {
         final bool isVideo = controller.call.isVideo;
-        final String name = controller.call.callerName;
+        final String name = ContactNameResolver.instance.resolve(
+          phone: controller.call.callerPhone,
+          dbName: controller.call.callerName,
+        );
         final Object? image = controller.call.callerProfileImage;
         const Color fg = Colors.white;
 

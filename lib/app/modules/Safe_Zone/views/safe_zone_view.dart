@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_zone_controller.dart';
@@ -926,13 +927,21 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                   final checked = controller
                                                       .selectedGroupMemberIds
                                                       .contains(m.userId);
-                                                  return _targetOptionTile(
-                                                    title: m.name,
-                                                    subtitle: m.locationSharing
-                                                        ? m.mobileNo
-                                                        : 'Private mode · location off',
-                                                    subtitleWarning:
-                                                        !m.locationSharing,
+                                                  return Obx(() {
+                                                    ContactNameResolver
+                                                        .instance.version.value;
+                                                    return _targetOptionTile(
+                                                      title: ContactNameResolver
+                                                          .instance
+                                                          .resolve(
+                                                        phone: m.mobileNo,
+                                                        dbName: m.name,
+                                                      ),
+                                                      subtitle: m.locationSharing
+                                                          ? m.mobileNo
+                                                          : 'Private mode · location off',
+                                                      subtitleWarning:
+                                                          !m.locationSharing,
                                                     imageUrl: m.profileImage,
                                                     selected: checked,
                                                     isCheckbox: true,
@@ -941,6 +950,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                                                       m.userId,
                                                     ),
                                                   );
+                                                });
                                                 },
                                               ),
                                           ],
@@ -1028,17 +1038,23 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                               final selected =
                                   controller.selectedTargetUserId.value ==
                                       m.userId;
-                              return _targetOptionTile(
-                                title: m.name,
-                                subtitle: m.locationSharing
-                                    ? m.mobileNo
-                                    : 'Private mode · location off',
-                                subtitleWarning: !m.locationSharing,
-                                imageUrl: m.profileImage,
-                                selected: selected,
-                                isCheckbox: false,
-                                onTap: () => controller.selectMember(m),
-                              );
+                              return Obx(() {
+                                ContactNameResolver.instance.version.value;
+                                return _targetOptionTile(
+                                  title: ContactNameResolver.instance.resolve(
+                                    phone: m.mobileNo,
+                                    dbName: m.name,
+                                  ),
+                                  subtitle: m.locationSharing
+                                      ? m.mobileNo
+                                      : 'Private mode · location off',
+                                  subtitleWarning: !m.locationSharing,
+                                  imageUrl: m.profileImage,
+                                  selected: selected,
+                                  isCheckbox: false,
+                                  onTap: () => controller.selectMember(m),
+                                );
+                              });
                             },
                           ),
                         ),

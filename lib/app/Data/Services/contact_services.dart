@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -24,6 +25,7 @@ class ContactService {
     _lastServerSyncTime = null;
     _isSyncing = false;
     _inFlightGetContacts = null;
+    unawaited(ContactNameResolver.instance.clearCache());
   }
 
   static Future<bool> _hasContactReadAccess() async {
@@ -112,6 +114,7 @@ class ContactService {
 
       _cachedContacts = filtered;
       _lastFetchTime = DateTime.now();
+      unawaited(ContactNameResolver.instance.ingestContacts(filtered));
       // Sync to backend in background so Calling, Tracking, and Status know saved contacts
       unawaited(syncContactsToServer(contacts: filtered));
       return filtered;
@@ -270,12 +273,11 @@ List<Map<String, String>> _buildNormalizedSyncPayload(
   final List<Map<String, String>> payload = [];
   final Set<String> seenPhones = {};
   for (final entry in entries) {
-    final String displayName = entry.name;
     for (final raw in entry.phones) {
       final String norm = PhoneNormalizer.normalize(raw);
       if (norm.length < 6 || !seenPhones.add(norm)) continue;
+      // Do NOT upload saved contact names to the server or overwrite DB names.
       payload.add({
-        'name': displayName.isNotEmpty ? displayName : raw,
         'phoneNumber': raw,
       });
     }

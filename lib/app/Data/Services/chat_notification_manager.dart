@@ -11,6 +11,7 @@ import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Services/active_chat_tracker.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 
 /// WhatsApp-style per-conversation notification manager for Android & iOS.
 ///
@@ -109,18 +110,47 @@ class ChatNotificationManager {
   }
 
   static String _extractSenderName(Map<dynamic, dynamic> data) {
-    final direct = (data['senderName'] ?? '').toString().trim();
-    if (direct.isNotEmpty && direct != 'null') return direct;
+    String dbName = (data['senderName'] ?? '').toString().trim();
+    if (dbName == 'null') dbName = '';
+    String phone = (data['senderPhone'] ??
+            data['phone'] ??
+            data['mobileNo'] ??
+            data['MobileNo'] ??
+            '')
+        .toString()
+        .trim();
+    if (phone == 'null') phone = '';
+
     try {
       final raw = data['memberData'];
       final decoded = raw is String ? jsonDecode(raw) : raw;
       if (decoded is Map) {
-        final name = (decoded['Name'] ?? decoded['name'])?.toString().trim();
-        if (name != null && name.isNotEmpty) return name;
+        if (dbName.isEmpty) {
+          final name = (decoded['Name'] ?? decoded['name'])?.toString().trim();
+          if (name != null && name.isNotEmpty && name != 'null') dbName = name;
+        }
+        if (phone.isEmpty) {
+          final p = (decoded['MobileNo'] ??
+                  decoded['mobileNo'] ??
+                  decoded['phone'] ??
+                  decoded['senderPhone'])
+              ?.toString()
+              .trim();
+          if (p != null && p.isNotEmpty && p != 'null') phone = p;
+        }
       }
     } catch (_) {}
-    final title = (data['title'] ?? '').toString().trim();
-    return title.isNotEmpty ? title : 'New Message';
+
+    if (dbName.isEmpty) {
+      final title = (data['title'] ?? '').toString().trim();
+      if (title.isNotEmpty && title != 'null') dbName = title;
+    }
+
+    return ContactNameResolver.instance.resolve(
+      phone: phone,
+      dbName: dbName,
+      fallback: 'New Message',
+    );
   }
 
   static String _extractMessageBody(

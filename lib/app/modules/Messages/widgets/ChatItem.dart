@@ -17,6 +17,7 @@ import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/DocumentService.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/status_model.dart';
@@ -2345,9 +2346,16 @@ class GroupChatBubble extends StatelessWidget {
   /// Name above a received group message: the message's own name, or the
   /// member list's when a real-time message arrived without one.
   String _senderDisplayName() {
+    ContactNameResolver.instance.version.value;
     final own = message.senderName?.toString().trim() ?? '';
-    if (own.isNotEmpty && own != 'null') return own;
-    return controller.memberNameFor(message.senderId) ?? '';
+    final dbName = (own.isNotEmpty && own != 'null')
+        ? own
+        : (controller.memberNameFor(message.senderId) ?? '');
+    final phone = message.senderPhone?.toString().trim() ?? '';
+    return ContactNameResolver.instance.resolve(
+      phone: phone,
+      dbName: dbName,
+    );
   }
 
   /// Sender avatar / name tap → sender's full profile (WhatsApp style).

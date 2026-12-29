@@ -11,6 +11,7 @@ import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart'
     show kCallRingTimeout;
 import 'package:fgtracker/app/modules/mediaStream/Services/call_events.dart';
@@ -740,13 +741,26 @@ class CallKitService with WidgetsBindingObserver {
       );
       // May run in the FCM background isolate: read the saved language.
       final l = await loadAppL10nFromPrefs();
+      final resolvedCallerName = ContactNameResolver.instance.resolve(
+        phone: (extra['callerPhone'] ??
+                extra['phone'] ??
+                extra['mobileNo'] ??
+                extra['MobileNo'] ??
+                '')
+            .toString(),
+        dbName: callerName,
+      );
       final params = CallKitParams(
         id: id,
-        nameCaller: callerName,
+        nameCaller: resolvedCallerName,
         appName: 'FG Tracker',
         avatar: avatar,
-        handle:
-            _iosHandle(extra, callerName, callId, unknownLabel: l.call_unknown),
+        handle: _iosHandle(
+          extra,
+          resolvedCallerName,
+          callId,
+          unknownLabel: l.call_unknown,
+        ),
         type: isVideo ? 1 : 0,
         // Same value as the caller's missed-call timer (BUG-CALL-08).
         duration: (ringLeft ?? kCallRingTimeout).inMilliseconds,
@@ -950,6 +964,7 @@ class CallKitService with WidgetsBindingObserver {
     required String sessionId,
     String callId = '',
     required String callerName,
+    String callerPhone = '',
     required bool isVideo,
   }) async {
     final id = sessionId;
@@ -961,11 +976,15 @@ class CallKitService with WidgetsBindingObserver {
       try {
         // May run in the FCM background isolate: read the saved language.
         final l = await loadAppL10nFromPrefs();
+        final resolvedCallerName = ContactNameResolver.instance.resolve(
+          phone: callerPhone,
+          dbName: callerName,
+        );
         await FlutterCallkitIncoming.showMissCallNotification(
           CallKitParams(
             id: id.isNotEmpty ? id : callId,
-            nameCaller: callerName,
-            handle: callerName,
+            nameCaller: resolvedCallerName,
+            handle: resolvedCallerName,
             type: isVideo ? 1 : 0,
             missedCallNotification: NotificationParams(
               showNotification: true,

@@ -218,6 +218,7 @@ class AttendanceVote {
 class AttendanceVoter {
   final String userId;
   final String name;
+  final String? phone;
   final String? profileImage;
   final String? optionId;
   final String? optionLabel;
@@ -230,6 +231,7 @@ class AttendanceVoter {
   const AttendanceVoter({
     required this.userId,
     required this.name,
+    this.phone,
     this.profileImage,
     this.optionId,
     this.optionLabel,
@@ -273,6 +275,7 @@ class AttendanceVoter {
       userId: pick(["userId", "UserId", "id", "Id"])?.toString() ?? "",
       name: _nonEmpty(pick(["name", "Name", "userName", "fullName"])) ??
           appL10n.chatList_memberFallback,
+      phone: _nonEmpty(pick(["phone", "mobileNo", "MobileNo", "phoneNumber"])),
       // Same key variants the rest of the app's models accept. Not
       // "photoUrl": that is the attendance selfie, not the profile picture.
       profileImage: _nonEmpty(pick([

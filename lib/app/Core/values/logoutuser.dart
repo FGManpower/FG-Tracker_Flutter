@@ -14,6 +14,8 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Message_Services.dart'
 import 'package:fgtracker/app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/status_socket_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/app/Data/Services/notification_marker_service.dart';
 import 'package:fgtracker/app/Data/Services/chat_message_cache.dart';
 import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
@@ -138,6 +140,8 @@ class LogoutUser {
     }
     await ChatMessageCache.clearAll(); // chat screen cache: Hive boxes + AES key (never throws)
     ProfileRepo.clearCache();
+    ContactService.clearCache();
+    await ContactNameResolver.instance.clearCache();
 
     // 2. Reset Http authorization headers
     try {

@@ -3,6 +3,7 @@ import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/util/profile_navigation.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:flutter/material.dart';
@@ -109,14 +110,20 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         d?.group?.groupName,
       ]) ?? context.l10n.call_groupBadge;
     }
-    return _firstValid([
+    final dbName = _firstValid([
       widget.contactData?.name,
       d?.callerName,
       d?.caller?.name,
       d?.contact?.name,
       d?.receiverName,
       d?.receiver?.name,
-    ]) ?? context.l10n.call_user;
+    ]);
+    final phone = _displayPhone(d);
+    return ContactNameResolver.instance.resolve(
+      phone: phone,
+      dbName: dbName,
+      fallback: context.l10n.call_user,
+    );
   }
 
   String? _displayAvatar(CallHistoryDetailData? d) {

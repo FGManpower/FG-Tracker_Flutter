@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -29,19 +30,16 @@ String chatListForwardedLabel(String? label) {
 /// 4. Otherwise, unknown user in app language.
 String chatListDisplayName(String? name, {String? phone, String? countryCode}) {
   final n = name?.trim() ?? '';
-  if (n.isNotEmpty && n != kUnknownUserName && n != kGroupFallbackName) {
-    // If server/cache sent a bare digit phone number as `name`, format with country code
-    if (RegExp(r'^[0-9]{7,15}$').hasMatch(n)) {
-      return PhoneNormalizer.formatDisplay(n, countryCode: countryCode);
-    }
-    return name!;
+  if (n == kGroupFallbackName) {
+    return appL10n.chatList_groupFallback;
   }
-  final p = phone?.trim() ?? '';
-  if (p.isNotEmpty) {
-    return PhoneNormalizer.formatDisplay(p, countryCode: countryCode);
-  }
-  if (n == kGroupFallbackName) return appL10n.chatList_groupFallback;
-  return appL10n.chatList_unknownUser;
+  final resolved = ContactNameResolver.instance.resolve(
+    phone: phone,
+    countryCode: countryCode,
+    dbName: n,
+    fallback: appL10n.chatList_unknownUser,
+  );
+  return resolved.isNotEmpty ? resolved : appL10n.chatList_unknownUser;
 }
 
 /// Grey "Deactivated" chip next to a group name (backend v2.5.0): the

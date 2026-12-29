@@ -23,6 +23,7 @@ import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/MessageController.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/util/last_seen_formatter.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
@@ -2533,16 +2534,22 @@ class TrackingScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    member.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.sp,
-                      color: const Color(0xFF1E1B4B),
-                    ),
-                  ),
+                  Obx(() {
+                    ContactNameResolver.instance.version.value;
+                    return Text(
+                      ContactNameResolver.instance.resolve(
+                        phone: member.mobileNo,
+                        dbName: member.name,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.sp,
+                        color: const Color(0xFF1E1B4B),
+                      ),
+                    );
+                  }),
                   SizedBox(height: 3.h),
                   Row(
                     children: [
