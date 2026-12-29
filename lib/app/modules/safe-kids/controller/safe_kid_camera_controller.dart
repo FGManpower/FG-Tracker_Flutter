@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:fgtracker/app/Data/Repositories/SafeKidCamera_Repo.dart";
 import "package:fgtracker/app/Data/Services/Socket/safe_kid_camera_socket_service.dart";
 import "package:fgtracker/app/Data/Services/safe_kid_webrtc_service.dart";
@@ -17,7 +19,7 @@ class SafeKidCameraController extends GetxController {
   });
 
   final Rxn<SafeKidCameraSessionModel> session =
-      Rxn<SafeKidCameraSessionModel>();
+  Rxn<SafeKidCameraSessionModel>();
 
   final RxBool isInitializing = false.obs;
   final RxBool isWaitingForChild = false.obs;
@@ -32,6 +34,33 @@ class SafeKidCameraController extends GetxController {
   late final SafeKidCameraSocketService socketService;
   late final SafeKidWebRtcService webRtcService;
 
+  // Clears a frozen frame if the peer stays disconnected.
+  Timer? _stallTimer;
+
+  // The same offer can be delivered twice; answer it only once.
+  String? _lastOfferSdp;
+
+  void _startStallTimer() {
+    _stallTimer?.cancel();
+    _stallTimer = Timer(const Duration(seconds: 6), () {
+      if (session.value == null || session.value?.status == "ENDED") return;
+
+      isCameraLive.value = false;
+      isWaitingForChild.value = true;
+      connectionQuality.value = "Paused on child's device";
+      webRtcService.remoteRenderer.srcObject = null;
+    });
+  }
+
+  // Offer / ICE events are processed one at a time, in arrival order.
+  Future<void> _signalQueue = Future<void>.value();
+
+  void _enqueueSignal(Future<void> Function() task) {
+    _signalQueue = _signalQueue.then((_) => task()).catchError((Object error) {
+      debugPrint('[SAFE KID] Signaling failed: $error');
+    });
+  }
+
   RTCVideoRenderer get renderer => webRtcService.remoteRenderer;
 
   bool get isRemoteStreamAvailable {
@@ -43,6 +72,28 @@ class SafeKidCameraController extends GetxController {
   String get sessionStatus => session.value?.status ?? "IDLE";
 
   String get cameraState => session.value?.cameraState ?? "OFF";
+
+  // Maps the technical reason codes the child app / socket layer sends into
+  // what a parent should actually read. Anything not recognised falls back
+  // to a safe, generic message instead of showing a raw backend string.
+  String _friendlyRejectReason(String? reason) {
+    switch (reason) {
+      case 'child_camera_unavailable':
+        return "Child's camera is off. Ask your child to enable camera "
+            "access.";
+      case 'permission_denied':
+        return "Your child's device hasn't granted camera or notification "
+            "permission yet.";
+      case 'camera_start_failed':
+      case 'foreground_service_unavailable':
+        return "Couldn't start the camera on your child's device. Please "
+            "try again.";
+      case 'child_declined':
+        return "Camera request was not accepted on your child's device.";
+      default:
+        return "Unable to start the camera session. Please try again.";
+    }
+  }
 
   @override
   void onInit() {
@@ -63,7 +114,9 @@ class SafeKidCameraController extends GetxController {
       isInitializing.value = false;
     } catch (error) {
       isInitializing.value = false;
-      cameraError.value = error.toString();
+      cameraError.value =
+      "Unable to reach the camera service. Check your connection and "
+          "try again.";
     }
   }
 
@@ -82,12 +135,14 @@ class SafeKidCameraController extends GetxController {
     socketService.onError((error) {
       isSocketConnected.value = false;
       connectionQuality.value = "Connection error";
-      cameraError.value = error.toString();
+      cameraError.value =
+      "Unable to reach the camera service. Check your connection and "
+          "try again.";
     });
 
     socketService.onEvent(
       "cameraSessionStatus",
-      (data) {
+          (data) {
         _updateSession(data);
 
         final status = data["status"]?.toString();
@@ -100,57 +155,58 @@ class SafeKidCameraController extends GetxController {
 
     socketService.onEvent(
       "cameraSessionAccepted",
-      (data) async {
+          (data) {
         _updateSession(data);
 
         isWaitingForChild.value = false;
 
-        await _createPeerConnection();
+        _enqueueSignal(_createPeerConnection);
       },
     );
 
     socketService.onEvent(
       "cameraSessionRejected",
-      (data) {
+          (data) {
         isWaitingForChild.value = false;
         isCameraLive.value = false;
 
         cameraError.value =
-            data["reason"]?.toString() ?? "Child rejected camera access";
+            _friendlyRejectReason(data["reason"]?.toString());
       },
     );
 
     socketService.onEvent(
       "cameraOffer",
-      (data) async {
-        await _handleOffer(data);
+          (data) {
+        _enqueueSignal(() => _handleOffer(data));
       },
     );
 
     socketService.onEvent(
       "cameraAnswer",
-      (data) async {
-        await _handleAnswer(data);
+          (data) {
+        _enqueueSignal(() => _handleAnswer(data));
       },
     );
 
     socketService.onEvent(
       "cameraIceCandidate",
-      (data) async {
-        await _handleIceCandidate(data);
+          (data) {
+        _enqueueSignal(() => _handleIceCandidate(data));
       },
     );
 
     socketService.onEvent(
       "cameraStateChanged",
-      (data) {
+          (data) {
         _updateSession(data);
 
         final state = data["cameraState"]?.toString();
 
         if (state == "OFF") {
           isCameraLive.value = false;
-          connectionQuality.value = "Camera disabled by child";
+          isWaitingForChild.value = session.value?.status != "ENDED";
+          connectionQuality.value = "Paused on child's device";
 
           webRtcService.remoteRenderer.srcObject = null;
         }
@@ -159,17 +215,18 @@ class SafeKidCameraController extends GetxController {
 
     socketService.onEvent(
       "cameraSessionConnected",
-      (data) {
+          (data) {
         _updateSession(data);
 
         isCameraLive.value = true;
+        isWaitingForChild.value = false;
         connectionQuality.value = "Excellent";
       },
     );
 
     socketService.onEvent(
       "cameraSessionEnded",
-      (data) async {
+          (data) async {
         isCameraLive.value = false;
         isWaitingForChild.value = false;
 
@@ -187,9 +244,9 @@ class SafeKidCameraController extends GetxController {
 
     socketService.onEvent(
       "cameraSessionError",
-      (data) {
+          (data) {
         cameraError.value =
-            data["message"]?.toString() ?? "Camera session error";
+        "Unable to start the camera session. Please try again.";
 
         isWaitingForChild.value = false;
       },
@@ -208,7 +265,9 @@ class SafeKidCameraController extends GetxController {
       '[SAFE KID] Controller stored ID: $childId',
     );
     if (!isSocketConnected.value) {
-      cameraError.value = "Camera socket is not connected";
+      cameraError.value =
+      "Unable to reach the camera service. Check your connection and "
+          "try again.";
       return;
     }
 
@@ -229,7 +288,8 @@ class SafeKidCameraController extends GetxController {
         created.sessionId,
       );
     } catch (error) {
-      cameraError.value = error.toString();
+      cameraError.value =
+      "Couldn't start the camera session. Please try again.";
       isWaitingForChild.value = false;
     } finally {
       isInitializing.value = false;
@@ -310,6 +370,7 @@ class SafeKidCameraController extends GetxController {
       },
       onRemoteTrack: (_) {
         isCameraLive.value = true;
+        isWaitingForChild.value = false;
         connectionQuality.value = "Streaming";
 
         _updateSession({
@@ -320,7 +381,9 @@ class SafeKidCameraController extends GetxController {
         final stateText = state.toString();
 
         if (stateText.contains("Connected")) {
+          _stallTimer?.cancel();
           isCameraLive.value = true;
+          isWaitingForChild.value = false;
           connectionQuality.value = "Excellent";
 
           final id = session.value?.sessionId;
@@ -333,14 +396,15 @@ class SafeKidCameraController extends GetxController {
         if (stateText.contains("Failed") ||
             stateText.contains("Disconnected")) {
           connectionQuality.value = "Connection interrupted";
+          _startStallTimer();
         }
       },
     );
   }
 
   Future<void> _handleOffer(
-    Map<String, dynamic> data,
-  ) async {
+      Map<String, dynamic> data,
+      ) async {
     try {
       final id = data["sessionId"]?.toString();
 
@@ -348,15 +412,24 @@ class SafeKidCameraController extends GetxController {
         return;
       }
 
-      if (session.value == null) {
+      if (session.value == null || session.value?.status == "ENDED") {
         return;
       }
-
-      await _createPeerConnection();
 
       final offer = Map<String, dynamic>.from(
         data["offer"] as Map,
       );
+
+      final sdp = offer["sdp"].toString();
+
+      if (sdp == _lastOfferSdp) return;
+
+      _lastOfferSdp = sdp;
+      _stallTimer?.cancel();
+
+      // A resumed child sends a new offer, so drop the old peer first.
+      await webRtcService.close();
+      await _createPeerConnection();
 
       await webRtcService.setRemoteOffer(
         sdp: offer["sdp"].toString(),
@@ -370,13 +443,14 @@ class SafeKidCameraController extends GetxController {
         answer: answer,
       );
     } catch (error) {
-      cameraError.value = "Unable to establish WebRTC connection";
+      _lastOfferSdp = null;
+      cameraError.value = "Unable to establish the camera connection.";
     }
   }
 
   Future<void> _handleAnswer(
-    Map<String, dynamic> data,
-  ) async {
+      Map<String, dynamic> data,
+      ) async {
     final answer = Map<String, dynamic>.from(
       data["answer"] as Map,
     );
@@ -388,8 +462,8 @@ class SafeKidCameraController extends GetxController {
   }
 
   Future<void> _handleIceCandidate(
-    Map<String, dynamic> data,
-  ) async {
+      Map<String, dynamic> data,
+      ) async {
     final candidateData = Map<String, dynamic>.from(
       data["candidate"] as Map,
     );
@@ -406,8 +480,8 @@ class SafeKidCameraController extends GetxController {
   }
 
   void _updateSession(
-    Map<String, dynamic> data,
-  ) {
+      Map<String, dynamic> data,
+      ) {
     final current = session.value;
 
     if (current == null) {
@@ -436,6 +510,7 @@ class SafeKidCameraController extends GetxController {
 
   @override
   void onClose() {
+    _stallTimer?.cancel();
     webRtcService.dispose();
     socketService.dispose();
     Get.delete<SafeKidCameraSocketService>(force: true);

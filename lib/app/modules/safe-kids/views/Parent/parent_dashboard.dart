@@ -146,114 +146,163 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
                 ),
               ),
               const SizedBox(width: 6),
-              const KsPill(
-                text: 'KidSafe ON',
-                icon: Icons.check_circle_rounded,
-                color: KsColors.green,
-                background: KsColors.greenSoft,
-                borderColor: KsColors.greenBorder,
-                fontSize: 9.5,
-              ),
-            ],
-          ),
-          const SizedBox(height: 11),
-          Row(
-            children: [
-              Flexible(child: _buildSelectedChild()),
-              const SizedBox(width: 8),
               _buildAddChildButton(),
             ],
           ),
+          const SizedBox(height: 11),
+          _buildHorizontalChildren(),
         ],
       ),
     );
   }
 
-  Widget _buildSelectedChild() {
-    final child = controller.selectedChild;
-    if (child == null) {
-      return TextButton.icon(
-        onPressed: () =>
-            controller.getGroupMembers(controller.arguments?['groupId']),
-        icon: const Icon(Icons.refresh_rounded, size: 16),
-        label: Text(
-          controller.responseError.value.isNotEmpty
-              ? 'Retry members'
-              : 'No members',
-          style: const TextStyle(fontSize: 11),
+  Widget _buildHorizontalChildren() {
+    final children = controller.children;
+    final selectedId = controller.selectedChild?.userId;
+
+    if (children.isEmpty) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => controller.getGroupMembers(
+            controller.arguments?['groupId'],
+          ),
+          icon: const Icon(
+            Icons.refresh_rounded,
+            size: 16,
+          ),
+          label: Text(
+            controller.responseError.value.isNotEmpty
+                ? 'Retry members'
+                : 'No members',
+            style: const TextStyle(fontSize: 11),
+          ),
         ),
       );
     }
 
-    final battery =
-        child.batteryPercent == null ? 'N/A' : '${child.batteryPercent}%';
-    return GestureDetector(
-      onTap: _showChildSwitcher,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-        decoration: BoxDecoration(
-          gradient: KsColors.primaryGradient,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: KsColors.primary.withOpacity(0.24),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              height: 26,
-              width: 26,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.22),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withOpacity(0.5)),
+    return SizedBox(
+      height: 42,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: children.length,
+        separatorBuilder: (_, __) =>
+        const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final child = children[index];
+
+          final isSelected = child.userId == selectedId;
+
+          final battery = child.batteryPercent == null
+              ? 'N/A'
+              : '${child.batteryPercent}%';
+
+          return GestureDetector(
+            onTap: () {
+              if (!isSelected) {
+                controller.selectChild(index);
+              }
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
+              padding: const EdgeInsets.fromLTRB(
+                5,
+                4,
+                12,
+                4,
               ),
-              child: const Icon(Icons.child_care_rounded,
-                  color: Colors.white, size: 15),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? null : Colors.white,
+                gradient: isSelected
+                    ? KsColors.primaryGradient
+                    : null,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: KsColors.primary,
+                  width: 1,
+                ),
+              ),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(child.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1)),
-                  const SizedBox(height: 1),
-                  Text(
-                      '${child.isOnline ? 'Online' : 'Offline'} • $battery battery',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: Color(0xFFE3DBFF),
-                          fontSize: 8.2,
-                          fontWeight: FontWeight.w600,
-                          height: 1.1)),
+                  Container(
+                    height: 30,
+                    width: 30,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Colors.white.withOpacity(0.22)
+                          : KsColors.primaryTint,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected
+                            ? Colors.white.withOpacity(0.5)
+                            : KsColors.primary.withOpacity(0.2),
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.child_care_rounded,
+                      color: isSelected
+                          ? Colors.white
+                          : KsColors.primary,
+                      size: 17,
+                    ),
+                  ),
+
+                  const SizedBox(width: 7),
+
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 140,
+                    ),
+                    child: Column(
+                      crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                      mainAxisAlignment:
+                      MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          child.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : Colors.black,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+
+                        const SizedBox(height: 3),
+
+                        Text(
+                          '${child.isOnline ? 'Online' : 'Offline'} • $battery battery',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isSelected
+                                ? const Color(0xFFE3DBFF)
+                                : Colors.black,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 4),
-            const Icon(Icons.keyboard_arrow_down_rounded,
-                color: Colors.white, size: 16),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
-
   Widget _buildAddChildButton() {
     return GestureDetector(
       onTap: controller.addChild,
@@ -281,99 +330,6 @@ class ParentDashboardScreen extends GetView<ParentDashboardController> {
     );
   }
 
-  void _showChildSwitcher() {
-    Get.bottomSheet(
-      Container(
-        constraints: BoxConstraints(maxHeight: Get.height * 0.65),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                height: 4,
-                width: 42,
-                decoration: BoxDecoration(
-                    color: KsColors.border,
-                    borderRadius: BorderRadius.circular(3))),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Expanded(
-                    child: Text('Select member',
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: KsColors.dark))),
-                IconButton(
-                    onPressed: () => controller
-                        .getGroupMembers(controller.arguments?['groupId']),
-                    icon: const Icon(Icons.refresh_rounded)),
-              ],
-            ),
-            Flexible(
-              child: Obx(() {
-                if (controller.children.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      controller.responseError.value.isNotEmpty
-                          ? controller.responseError.value
-                          : 'No other group members found.',
-                      textAlign: TextAlign.center,
-                    ),
-                  );
-                }
-                final selectedId = controller.selectedChild?.userId;
-                return ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: controller.children.length,
-                  itemBuilder: (context, index) {
-                    final child = controller.children[index];
-                    final battery = child.batteryPercent == null
-                        ? 'N/A'
-                        : '${child.batteryPercent}%';
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        height: 38,
-                        width: 38,
-                        decoration: BoxDecoration(
-                            color: KsColors.primaryTint,
-                            borderRadius: BorderRadius.circular(12)),
-                        child: const Icon(Icons.child_care_rounded,
-                            color: KsColors.primary, size: 22),
-                      ),
-                      title: Text(child.name,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: KsColors.dark)),
-                      subtitle: Text(
-                          '${child.isOnline ? 'Online' : 'Offline'} • $battery battery',
-                          style: const TextStyle(
-                              fontSize: 11, color: KsColors.muted)),
-                      trailing: child.userId == selectedId
-                          ? const Icon(Icons.check_circle_rounded,
-                              color: KsColors.green)
-                          : null,
-                      onTap: () {
-                        controller.selectChild(index);
-                        Get.back();
-                      },
-                    );
-                  },
-                );
-              }),
-            ),
-          ],
-        ),
-      ),
-      isScrollControlled: true,
-    );
-  }
 
   Widget _buildTabCard(ParentDashboardTabController tabsController) {
     return Container(

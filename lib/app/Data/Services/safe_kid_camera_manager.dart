@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:fgtracker/app/Data/Services/NotificationServices.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_camera_foreground_task.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_child_webrtc_service.dart';
@@ -53,6 +51,7 @@ class SafeKidCameraManager extends GetxService {
   Future<void>? _initializationFuture;
   Future<void>? _shutdownFuture;
   Future<void>? _sessionStopFuture;
+  Future<void>? _pauseFuture;
 
   Timer? _notificationWatchdog;
   Timer? _connectionTimer;
@@ -60,6 +59,18 @@ class SafeKidCameraManager extends GetxService {
   final Set<String> _handledSessions = <String>{};
   final List<RTCIceCandidate> _outgoingCandidates = <RTCIceCandidate>[];
   bool _offerSent = false;
+
+  bool _isPausedForBackground = false;
+  Timer? _pauseExpiryTimer;
+  static const Duration _pauseExpiry = Duration(minutes: 3);
+
+  // Background / recovery tracking
+  bool _wentToBackground = false;
+  bool _recovering = false;
+  bool _recoverAgain = false;
+  int? _lastFrames;
+  int _stallStrikes = 0;
+  static const int _stallStrikeLimit = 5;
 
   final SurroundingAudioResourceCoordinator _resourceCoordinator =
       SurroundingAudioResourceCoordinator.instance;
@@ -106,10 +117,17 @@ class SafeKidCameraManager extends GetxService {
     if (state == AppLifecycleState.resumed) {
       _appInForeground = true;
 
+      final returning = _wentToBackground;
+      _wentToBackground = false;
+
       if (isInitialized.value &&
           !_closing &&
           !socketService.isConnected) {
         socketService.connect();
+      }
+
+      if (returning || _isPausedForBackground) {
+        unawaited(_recoverAfterForeground());
       }
 
       return;
@@ -125,28 +143,333 @@ class SafeKidCameraManager extends GetxService {
 
     if (mustStop) {
       unawaited(stopSession(reason: 'app_backgrounded'));
-    } else if (cameraActive.value) {
-      unawaited(_refreshBackgroundNotification());
+      return;
+    }
+
+    if (state == AppLifecycleState.paused) {
+      _wentToBackground = true;
+
+      if (cameraActive.value) {
+        unawaited(_refreshBackgroundNotification());
+      }
     }
   }
 
   Future<void> _refreshBackgroundNotification() async {
     try {
-      if (!await SafeKidCameraForegroundService.isRunning()) {
-        await stopSession(
-          reason: 'foreground_service_unavailable',
-        );
+      var running = await SafeKidCameraForegroundService.isRunning();
+
+      for (var i = 0; i < 5 && !running; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        running = await SafeKidCameraForegroundService.isRunning();
+      }
+
+      if (_appInForeground) return;
+
+      debugPrint(
+        '[SafeKidCameraManager] Background service running: $running',
+      );
+
+      // The service was started in foreground; do not start it again here.
+      // Android 14 restricts starting a camera service from background.
+      if (!running) {
+        await _pauseForBackground('foreground_service_unavailable');
+      }
+    } catch (error) {
+      debugPrint(
+        '[SafeKidCameraManager] Background service check failed: $error',
+      );
+
+      if (!_appInForeground) {
+        await _pauseForBackground('foreground_service_unavailable');
+      }
+    }
+  }
+
+  Future<void> _recoverAfterForeground() async {
+    if (_recovering) {
+      _recoverAgain = true;
+      return;
+    }
+
+    _recovering = true;
+
+    try {
+      do {
+        _recoverAgain = false;
+
+        if (!_isPausedForBackground) {
+          if (!cameraActive.value || cameraInitializing.value) return;
+
+          final sessionId = currentSessionId.value;
+
+          _connectionTimer?.cancel();
+
+          final alive = await _isCaptureAlive();
+
+          if (!_appInForeground ||
+              currentSessionId.value != sessionId) {
+            return;
+          }
+
+          if (alive) return;
+
+          // Camera or peer is frozen: restart it on the same session.
+          await _pauseForBackground('capture_stalled');
+        }
+
+        await _resumeAfterForeground();
+      } while (_recoverAgain && _appInForeground && _isPausedForBackground);
+    } finally {
+      _recovering = false;
+    }
+  }
+
+  Future<int?> _framesEncoded() async {
+    final pc = webRtcService.peerConnection;
+
+    if (pc == null) return null;
+
+    try {
+      final reports = await pc.getStats();
+
+      for (final report in reports) {
+        final kind = report.values['kind'] ?? report.values['mediaType'];
+
+        if (report.type == 'outbound-rtp' && kind == 'video') {
+          return num.tryParse('${report.values['framesEncoded']}')?.toInt();
+        }
+      }
+    } catch (error) {
+      debugPrint('[SafeKidCameraManager] Stats failed: $error');
+    }
+
+    return null;
+  }
+
+  Future<bool> _isCaptureAlive() async {
+    if (!webRtcService.isConnected) return false;
+
+    final before = await _framesEncoded();
+
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+
+    final after = await _framesEncoded();
+
+    return before != null && after != null && after > before;
+  }
+
+  Future<void> _pauseForBackground(String reason) {
+    final sessionId = currentSessionId.value;
+
+    if (sessionId == null || _isPausedForBackground) {
+      return _pauseFuture ?? Future<void>.value();
+    }
+
+    return _pauseFuture = _pauseInternal(sessionId, reason);
+  }
+
+  Future<void> _pauseInternal(String sessionId, String reason) async {
+    final epoch = ++_epoch;
+    _isPausedForBackground = true;
+
+    _connectionTimer?.cancel();
+    stopNotificationMonitoring();
+    _outgoingCandidates.clear();
+    _offerSent = false;
+
+    cameraInitializing.value = false;
+    cameraSwitching.value = false;
+    cameraActive.value = false;
+    cameraState.value = 'OFF';
+    sessionStatus.value = 'PAUSED';
+    cameraMessage.value =
+    'Paused in background - will resume automatically when reopened';
+
+    // Tell the parent, so it does not keep showing a frozen frame.
+    if (socketService.isConnected) {
+      socketService.sendCameraState(
+        sessionId: sessionId,
+        cameraState: 'OFF',
+      );
+    }
+
+    _schedulePauseExpiry();
+
+    debugPrint(
+      '[SafeKidCameraManager] Session paused (background): $reason',
+    );
+
+    try {
+      await webRtcService.stopCamera();
+
+      if (epoch != _epoch) return;
+
+      await hideCameraNotification();
+    } catch (error) {
+      debugPrint('[SafeKidCameraManager] Pause cleanup failed: $error');
+    }
+  }
+
+  void _schedulePauseExpiry() {
+    _pauseExpiryTimer?.cancel();
+    _pauseExpiryTimer = Timer(_pauseExpiry, () {
+      if (_isPausedForBackground) {
+        unawaited(_endPausedSession(reason: 'background_timeout'));
+      }
+    });
+  }
+
+  Future<void> _endPausedSession({required String reason}) async {
+    _isPausedForBackground = false;
+    _pauseExpiryTimer?.cancel();
+    _pauseExpiryTimer = null;
+
+    await stopSession(notifyBackend: true, reason: reason);
+  }
+
+  Future<void> _resumeAfterForeground() async {
+    await _pauseFuture;
+
+    if (!_isPausedForBackground) return;
+
+    final sessionId = currentSessionId.value;
+
+    if (sessionId == null) {
+      _isPausedForBackground = false;
+      return;
+    }
+
+    if (!automaticCamera.value ||
+        _inCall ||
+        _resourceCoordinator.isResourceOccupied) {
+      await _endPausedSession(reason: 'child_camera_unavailable');
+      return;
+    }
+
+    // Socket needs a moment to reconnect after returning to the app.
+    for (var i = 0; i < 40 && !socketService.isConnected; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+
+    // Stay paused; onConnect or the next resume will try again.
+    if (!socketService.isConnected ||
+        !_appInForeground ||
+        !_isPausedForBackground ||
+        currentSessionId.value != sessionId) {
+      return;
+    }
+
+    _pauseExpiryTimer?.cancel();
+    _pauseExpiryTimer = null;
+
+    final epoch = ++_epoch;
+
+    bool stale() =>
+        epoch != _epoch ||
+            _closing ||
+            currentSessionId.value != sessionId;
+
+    cameraInitializing.value = true;
+    cameraMessage.value = 'Resuming camera';
+
+    _offerSent = false;
+    _outgoingCandidates.clear();
+
+    try {
+      if (!await _ensurePermissions()) {
+        if (!stale()) {
+          await _endPausedSession(reason: 'permission_denied');
+        }
         return;
       }
 
-      await SafeKidCameraForegroundService.start(
-        title: 'Safe Kid Camera',
-        text: 'Camera sharing is active with your parent',
+      if (stale()) return;
+
+      if (!_appInForeground) {
+        _schedulePauseExpiry();
+        return;
+      }
+
+      await showCameraNotification();
+
+      if (stale()) return;
+
+      final started = await webRtcService.startCamera(
+        frontCamera: frontCamera.value,
+        onIceCandidate: (candidate) {
+          if (stale()) return;
+
+          if (_offerSent) {
+            _sendCandidate(sessionId, candidate);
+          } else {
+            _outgoingCandidates.add(candidate);
+          }
+        },
+        onPeerState: (state) {
+          if (!stale()) {
+            _handlePeerState(state);
+          }
+        },
       );
-    } catch (_) {
-      await stopSession(
-        reason: 'foreground_service_unavailable',
+
+      if (stale()) return;
+
+      // Backgrounded again while starting: go back to paused.
+      if (!_appInForeground) {
+        await webRtcService.stopCamera();
+        await hideCameraNotification();
+        _schedulePauseExpiry();
+        return;
+      }
+
+      if (!started) {
+        await _endPausedSession(reason: 'camera_start_failed');
+        return;
+      }
+
+      _isPausedForBackground = false;
+
+      cameraActive.value = true;
+      cameraState.value = frontCamera.value ? 'FRONT' : 'BACK';
+      sessionStatus.value = 'CONNECTING';
+      cameraMessage.value = 'Camera sharing is active';
+
+      startNotificationMonitoring();
+
+      final offer = await webRtcService.createOffer();
+
+      if (stale()) return;
+
+      socketService.sendOffer(sessionId: sessionId, offer: offer);
+      _offerSent = true;
+
+      debugPrint('[SafeKidCameraManager] Resume offer sent');
+
+      socketService.sendCameraState(
+        sessionId: sessionId,
+        cameraState: cameraState.value,
       );
+
+      for (final candidate in _outgoingCandidates) {
+        _sendCandidate(sessionId, candidate);
+      }
+
+      _outgoingCandidates.clear();
+
+      if (!webRtcService.isConnected) {
+        _startConnectionTimer(_connectTimeout, 'connection_timeout');
+      }
+    } catch (error) {
+      debugPrint('[SafeKidCameraManager] Resume failed: $error');
+
+      if (!stale()) {
+        await _endPausedSession(reason: 'camera_request_failed');
+      }
+    } finally {
+      if (epoch == _epoch) {
+        cameraInitializing.value = false;
+      }
     }
   }
 
@@ -205,7 +528,7 @@ class SafeKidCameraManager extends GetxService {
 
       socketService.connect();
 
-      debugPrint('[SafeKidCameraManager] Initialized');
+      debugPrint('[SafeKidCameraManager] Initialized (resume-fix v2)');
     } catch (error) {
       isInitialized.value = false;
       socketConnected.value = false;
@@ -224,22 +547,32 @@ class SafeKidCameraManager extends GetxService {
     if (_listenersRegistered) return;
 
     socketService.onConnect(() {
-      if (!_closing) {
-        socketConnected.value = true;
+      if (_closing) return;
+
+      socketConnected.value = true;
+
+      if (_isPausedForBackground && _appInForeground) {
+        unawaited(_recoverAfterForeground());
       }
     });
 
     void lost(String reason) {
       socketConnected.value = false;
 
-      if (!_closing) {
-        unawaited(
-          stopSession(
-            notifyBackend: false,
-            reason: reason,
-          ),
-        );
+      if (_closing || _isPausedForBackground) return;
+
+      // A background socket drop pauses the session instead of ending it.
+      if (cameraActive.value && (!_appInForeground || _recovering)) {
+        unawaited(_pauseForBackground(reason));
+        return;
       }
+
+      unawaited(
+        stopSession(
+          notifyBackend: false,
+          reason: reason,
+        ),
+      );
     }
 
     socketService.onDisconnect(
@@ -329,6 +662,10 @@ class SafeKidCameraManager extends GetxService {
     if (sessionId == null || sessionId.isEmpty) return;
 
     if (!_handledSessions.add(sessionId)) return;
+
+    if (_isPausedForBackground && currentSessionId.value != sessionId) {
+      await _endPausedSession(reason: 'superseded_by_new_session');
+    }
 
     if (!canAcceptCameraRequest) {
       _reject(sessionId, 'child_camera_unavailable');
@@ -602,6 +939,8 @@ class SafeKidCameraManager extends GetxService {
         break;
 
       case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
+        if (_recovering) break;
+
         _startConnectionTimer(
           _reconnectGrace,
           'peer_disconnected',
@@ -610,13 +949,22 @@ class SafeKidCameraManager extends GetxService {
 
       case RTCPeerConnectionState.RTCPeerConnectionStateFailed:
       case RTCPeerConnectionState.RTCPeerConnectionStateClosed:
-        unawaited(
-          stopSession(reason: 'peer_failed'),
-        );
+        if (_recovering) break;
+
+        _pauseOrStop('peer_failed');
         break;
 
       default:
         break;
+    }
+  }
+
+  // In background keep the session for resume; in foreground end it.
+  void _pauseOrStop(String reason) {
+    if (!_appInForeground && cameraActive.value) {
+      unawaited(_pauseForBackground(reason));
+    } else {
+      unawaited(stopSession(reason: reason));
     }
   }
 
@@ -627,10 +975,9 @@ class SafeKidCameraManager extends GetxService {
     _connectionTimer?.cancel();
 
     _connectionTimer = Timer(duration, () {
-      unawaited(stopSession(reason: reason));
+      _pauseOrStop(reason);
     });
   }
-
 
   Future<bool> isCameraNotificationActive() =>
       SafeKidCameraForegroundService.isRunning();
@@ -662,8 +1009,14 @@ class SafeKidCameraManager extends GetxService {
     }
   }
 
+  static const int _watchdogStrikeLimit = 3;
+  int _watchdogStrikes = 0;
+
   void startNotificationMonitoring() {
     stopNotificationMonitoring();
+    _watchdogStrikes = 0;
+    _stallStrikes = 0;
+    _lastFrames = null;
 
     _notificationWatchdog = Timer.periodic(
       const Duration(seconds: 1),
@@ -690,12 +1043,51 @@ class SafeKidCameraManager extends GetxService {
 
           cameraNotificationVisible.value = visible;
 
-          if (!visible ||
-              !automaticCamera.value ||
-              !socketConnected.value) {
+          if (!automaticCamera.value) {
+            _watchdogStrikes = 0;
             await stopSession(
               reason: 'camera_safety_condition_lost',
             );
+            return;
+          }
+
+          if (!socketConnected.value) {
+            _watchdogStrikes = 0;
+            _pauseOrStop('camera_safety_condition_lost');
+            return;
+          }
+
+          if (!visible) {
+            _watchdogStrikes++;
+            if (_watchdogStrikes >= _watchdogStrikeLimit) {
+              _watchdogStrikes = 0;
+              _pauseOrStop('camera_safety_condition_lost');
+              return;
+            }
+          } else {
+            _watchdogStrikes = 0;
+          }
+
+          // Some devices freeze the camera in background without any error.
+          if (!_appInForeground && webRtcService.isConnected) {
+            final frames = await _framesEncoded();
+
+            if (currentSessionId.value != sessionId || _appInForeground) {
+              return;
+            }
+
+            _stallStrikes = frames != null && frames == _lastFrames
+                ? _stallStrikes + 1
+                : 0;
+            _lastFrames = frames;
+
+            if (_stallStrikes >= _stallStrikeLimit) {
+              _stallStrikes = 0;
+              await _pauseForBackground('capture_stalled');
+            }
+          } else {
+            _stallStrikes = 0;
+            _lastFrames = null;
           }
         } finally {
           _checkingNotification = false;
@@ -707,6 +1099,7 @@ class SafeKidCameraManager extends GetxService {
   void stopNotificationMonitoring() {
     _notificationWatchdog?.cancel();
     _notificationWatchdog = null;
+    _watchdogStrikes = 0;
   }
 
   Future<void> hideCameraNotification() async {
@@ -765,8 +1158,11 @@ class SafeKidCameraManager extends GetxService {
   }) async {
     final sessionId = currentSessionId.value;
 
-    // Invalidate immediately, before any await.
     _epoch++;
+
+    _isPausedForBackground = false;
+    _pauseExpiryTimer?.cancel();
+    _pauseExpiryTimer = null;
 
     currentSessionId.value = null;
 
