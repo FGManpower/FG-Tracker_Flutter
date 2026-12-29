@@ -21,9 +21,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
   static const Color background = Color(0xFFF7F7FB);
   static const Color border = Color(0xFFEDEDF4);
 
-  final String childImage =
-      'https://images.unsplash.com/photo-1749234771276-ad74b0add9d1'
-      '?auto=format&fit=crop&w=400&qd=85';
+
 
   @override
   Widget build(BuildContext context) {
@@ -125,131 +123,182 @@ class SafeKidsChildDashboard extends StatelessWidget {
   }
 
   Widget _buildProfileCard() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: border),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF28264B).withOpacity(0.035),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+    return Obx(() {
+      final name = controller.childName;
+      final image = controller.childProfileImage;
+      final code = controller.bindingCode;
+
+      final isLoading = controller.profileLoading.value;
+      final isGroupLoading =
+          controller.surroundingGroupsLoading.value;
+
+      final group = controller.selectedSurroundingGroup;
+
+      final isConnected = group != null &&
+          group.isSafeKid == true &&
+          group.isCreator == false &&
+          group.isActive == true;
+
+      final statusColor = isConnected
+          ? const Color(0xFF36A875)
+          : muted;
+
+      Widget defaultAvatar() {
+        return Container(
+          height: 52,
+          width: 52,
+          color: const Color(0xFFECEBFA),
+          child: const Icon(
+            Icons.person_rounded,
+            size: 30,
+            color: primary,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Stack(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: primary.withOpacity(0.30),
-                    width: 1.5,
+        );
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: border),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF28264B)
+                  .withOpacity(0.035),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Stack(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: primary.withOpacity(0.30),
+                      width: 1.5,
+                    ),
                   ),
-                ),
-                child: ClipOval(
-                  child: Image.network(
-                    childImage,
-                    height: 52,
-                    width: 52,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                  child: ClipOval(
+                    child: image.isEmpty
+                        ? defaultAvatar()
+                        : Image.network(
+                      image,
                       height: 52,
                       width: 52,
-                      color: const Color(0xFFECEBFA),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        size: 30,
-                        color: primary,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          defaultAvatar(),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 1,
+                  right: 1,
+                  child: Container(
+                    height: 12,
+                    width: 12,
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white,
+                        width: 2,
                       ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                bottom: 1,
-                right: 1,
-                child: Container(
-                  height: 12,
-                  width: 12,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF35B77A),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Aarav Sharma',
-                  style: TextStyle(
-                    color: dark,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Age 13 years',
-                  style: TextStyle(
-                    color: muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5F7EE),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.check_rounded,
-                        size: 12,
-                        color: Color(0xFF36A875),
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        'Connected to Parent',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: Color(0xFF36A875),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
-          ),
-          const Icon(
-            Icons.verified_user_outlined,
-            size: 22,
-            color: accent,
-          ),
-        ],
-      ),
-    );
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isLoading ? 'Loading...' : name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: dark,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+
+                  const SizedBox(height: 2),
+
+                  Text(
+                    isGroupLoading
+                        ? 'Binding Code: Loading...'
+                        : 'Binding Code: $code',
+                    style: const TextStyle(
+                      color: muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isConnected
+                          ? const Color(0xFFE5F7EE)
+                          : const Color(0xFFF0F0F4),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isConnected
+                              ? Icons.check_rounded
+                              : Icons.info_outline_rounded,
+                          size: 12,
+                          color: statusColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isGroupLoading
+                              ? 'Checking connection...'
+                              : isConnected
+                              ? 'Connected to Parent'
+                              : 'Connection not confirmed',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: statusColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const Icon(
+              Icons.verified_user_outlined,
+              size: 22,
+              color: accent,
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildSafetyBanner() {
@@ -351,7 +400,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
 
           _rowDivider(),
 
-          // DASHBOARD ACTIVITY
           Obx(
             () => _buildMonitoringRow(
               icon: Icons.bar_chart_rounded,
@@ -364,7 +412,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
 
           _rowDivider(),
 
-          // SURROUNDING SOUND
           Obx(() {
             final isActive = controller.isSurroundingAudioActive;
 
@@ -387,7 +434,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
             );
           }),
 
-          // ACTIVE AUDIO INDICATOR
           Obx(() {
             if (!controller.isSurroundingAudioActive) {
               return const SizedBox.shrink();

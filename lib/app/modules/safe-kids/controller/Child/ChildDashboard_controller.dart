@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
-
+import 'package:fgtracker/app/Model/ProfileRes.dart';
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/safe_kid_camera_socket_service.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_child_webrtc_service.dart';
 import 'package:fgtracker/app/Data/Services/safe_kid_camera_manager.dart';
@@ -8,7 +9,7 @@ import 'package:fgtracker/app/Data/Services/surrounding_audio_manager.dart';
 import 'package:fgtracker/app/modules/safe-kids/services/ShareUsageActivity.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/Model/GroupRes.dart';
-
+import 'package:fgtracker/app/Data/Repositories/Profile_Repo.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,69 +17,43 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SafeKidsChildDashboardController extends GetxController {
   SafeKidsChildDashboardController();
 
-  static const _kAutoCamera =
-      SafeKidCameraManager.kAutoCamera;
+  static const _kAutoCamera = SafeKidCameraManager.kAutoCamera;
 
-  static const _kDashboardActivity =
-      'safekid_dashboard_activity';
+  static const _kDashboardActivity = 'safekid_dashboard_activity';
 
-  static const _kSurroundingSound =
-      'safekid_surrounding_sound';
+  static const _kSurroundingSound = 'safekid_surrounding_sound';
 
   SharedPreferences? _prefs;
 
   bool _closing = false;
 
-  // ─────────────────────────────────────────
-  // GLOBAL MANAGERS
-  // ─────────────────────────────────────────
-
-  final SafeKidCameraManager cameraManager =
-  SafeKidCameraManager.register();
+  final SafeKidCameraManager cameraManager = SafeKidCameraManager.register();
 
   final SurroundingAudioManager surroundingAudioManager =
-  SurroundingAudioManager.register();
+      SurroundingAudioManager.register();
 
-  // ─────────────────────────────────────────
-  // CAMERA STATE
-  // ─────────────────────────────────────────
+  final Rxn<UserData> childProfile = Rxn<UserData>();
+  final RxBool profileLoading = false.obs;
 
-  RxBool get automaticCamera =>
-      cameraManager.automaticCamera;
+  RxBool get automaticCamera => cameraManager.automaticCamera;
 
-  RxBool get cameraActive =>
-      cameraManager.cameraActive;
+  RxBool get cameraActive => cameraManager.cameraActive;
 
-  RxBool get socketConnected =>
-      cameraManager.socketConnected;
+  RxBool get socketConnected => cameraManager.socketConnected;
 
-  RxBool get cameraInitializing =>
-      cameraManager.cameraInitializing;
+  RxBool get cameraInitializing => cameraManager.cameraInitializing;
 
-  RxBool get cameraSwitching =>
-      cameraManager.cameraSwitching;
+  RxBool get cameraSwitching => cameraManager.cameraSwitching;
 
-  RxString get cameraState =>
-      cameraManager.cameraState;
+  RxString get cameraState => cameraManager.cameraState;
 
-  RxString get sessionStatus =>
-      cameraManager.sessionStatus;
+  RxString get sessionStatus => cameraManager.sessionStatus;
 
-  RxString get cameraMessage =>
-      cameraManager.cameraMessage;
+  RxString get cameraMessage => cameraManager.cameraMessage;
 
-  RxnString get currentSessionId =>
-      cameraManager.currentSessionId;
-
-  // ─────────────────────────────────────────
-  // DASHBOARD ACTIVITY
-  // ─────────────────────────────────────────
+  RxnString get currentSessionId => cameraManager.currentSessionId;
 
   final RxBool dashboardActivity = true.obs;
-
-  // ─────────────────────────────────────────
-  // SURROUNDING AUDIO STATE
-  // ─────────────────────────────────────────
 
   RxBool get surroundingSound =>
       surroundingAudioManager.surroundingSoundPreference;
@@ -89,18 +64,13 @@ class SafeKidsChildDashboardController extends GetxController {
 
   final RxString surroundingGroupError = ''.obs;
 
-  bool get isSurroundingAudioActive =>
-      surroundingAudioManager.isListening;
+  bool get isSurroundingAudioActive => surroundingAudioManager.isListening;
 
   bool get isSurroundingAudioConnected =>
       surroundingAudioManager.socketConnected.value;
 
   String get surroundingAudioDuration =>
       surroundingAudioManager.formattedDuration;
-
-  // ─────────────────────────────────────────
-  // GLOBAL CHILD GROUP GETTERS
-  // ─────────────────────────────────────────
 
   RxList<GroupsResData> get surroundingChildGroups =>
       surroundingAudioManager.childGroups;
@@ -117,30 +87,45 @@ class SafeKidsChildDashboardController extends GetxController {
   GroupsResData? get selectedSurroundingGroup =>
       surroundingAudioManager.selectedChildGroup;
 
-  // ─────────────────────────────────────────
-  // CAMERA SERVICES
-  // ─────────────────────────────────────────
+  SafeKidCameraSocketService get socketService => cameraManager.socketService;
 
-  SafeKidCameraSocketService get socketService =>
-      cameraManager.socketService;
+  SafeKidChildWebRtcService get webRtcService => cameraManager.webRtcService;
 
-  SafeKidChildWebRtcService get webRtcService =>
-      cameraManager.webRtcService;
+  RTCVideoRenderer get localRenderer => webRtcService.localRenderer;
 
-  RTCVideoRenderer get localRenderer =>
-      webRtcService.localRenderer;
+  bool get isCameraSharing => cameraManager.isCameraSharing;
 
-  bool get isCameraSharing =>
-      cameraManager.isCameraSharing;
+  String get childName {
+    final name = childProfile.value?.name?.trim() ?? '';
 
-  // ─────────────────────────────────────────
-  // INITIALIZATION
-  // ─────────────────────────────────────────
+    return name.isEmpty || name == 'null' ? 'Child' : name;
+  }
+
+  String get childProfileImage {
+    final image = childProfile.value?.profileImage?.trim() ?? '';
+
+    if (image.isEmpty || image == 'null') {
+      return '';
+    }
+
+    if (image.startsWith('http://') || image.startsWith('https://')) {
+      return image;
+    }
+
+    return '${ConstRes.aImageBaseUrl}$image';
+  }
+
+  String get bindingCode {
+    final code = selectedSurroundingGroup?.groupCode?.trim() ?? '';
+
+    return code.isEmpty || code == 'null' ? '—' : code;
+  }
 
   @override
   void onInit() {
     super.onInit();
 
+    unawaited(loadChildProfile());
     unawaited(_bootstrap());
   }
 
@@ -150,8 +135,7 @@ class SafeKidsChildDashboardController extends GetxController {
 
       if (_closing) return;
 
-      dashboardActivity.value =
-          _prefs!.getBool(_kDashboardActivity) ?? true;
+      dashboardActivity.value = _prefs!.getBool(_kDashboardActivity) ?? true;
 
       final savedSurroundingSound =
           _prefs!.getBool(_kSurroundingSound) ?? false;
@@ -162,16 +146,13 @@ class SafeKidsChildDashboardController extends GetxController {
 
       log(
         '[SURROUNDING AUDIO] Restored saved preference: '
-            '$savedSurroundingSound',
+        '$savedSurroundingSound',
       );
     } catch (error) {
       log('[CHILD DASHBOARD] Preferences failed: $error');
     }
 
     if (_closing) return;
-
-    // Load existing group context independently
-    // of camera initialization.
 
     unawaited(loadSurroundingGroups());
 
@@ -180,16 +161,11 @@ class SafeKidsChildDashboardController extends GetxController {
 
       if (_closing) return;
 
-      await Shareusageactivity()
-          .openUsagePermissionSettings();
+      await Shareusageactivity().openUsagePermissionSettings();
     } catch (error) {
       log('[CAM] Bootstrap failed: $error');
     }
   }
-
-  // ─────────────────────────────────────────
-  // LOAD EXISTING CHILD GROUP CONTEXT
-  // ─────────────────────────────────────────
 
   Future<void> loadSurroundingGroups({
     bool refresh = false,
@@ -202,16 +178,13 @@ class SafeKidsChildDashboardController extends GetxController {
     surroundingGroupError.value = '';
 
     try {
-      final groupController =
-      Get.isRegistered<GroupController>()
+      final groupController = Get.isRegistered<GroupController>()
           ? Get.find<GroupController>()
           : Get.put(GroupController());
 
-      // Reuse the existing successfully loaded group
-      // data instead of making an unnecessary API call.
 
-      if (refresh ||
-          !groupController.lastGroupFetchSucceeded.value) {
+
+      if (refresh || !groupController.lastGroupFetchSucceeded.value) {
         await groupController.getGroupData();
       }
 
@@ -222,29 +195,24 @@ class SafeKidsChildDashboardController extends GetxController {
           <GroupsResData>[],
         );
 
-        surroundingGroupError.value =
-        'Unable to load Safe Kids groups';
+        surroundingGroupError.value = 'Unable to load Safe Kids groups';
 
         return;
       }
 
       final groups = groupController.groupData.toList();
 
-      // Group filtering and selection remain inside
-      // the global manager.
-
       surroundingAudioManager.updateChildGroups(groups);
 
       if (surroundingChildGroups.isEmpty) {
-        surroundingGroupError.value =
-        'No eligible Safe Kids group found';
+        surroundingGroupError.value = 'No eligible Safe Kids group found';
 
         return;
       }
 
       log(
         '[SURROUNDING AUDIO] Child groups loaded: '
-            '${surroundingChildGroups.length}',
+        '${surroundingChildGroups.length}',
       );
     } catch (error) {
       if (_closing) return;
@@ -253,18 +221,13 @@ class SafeKidsChildDashboardController extends GetxController {
         <GroupsResData>[],
       );
 
-      surroundingGroupError.value =
-      'Unable to load Safe Kids groups';
+      surroundingGroupError.value = 'Unable to load Safe Kids groups';
 
       log('[SURROUNDING AUDIO] Group loading failed');
     } finally {
       surroundingGroupsLoading.value = false;
     }
   }
-
-  // ─────────────────────────────────────────
-  // CHILD GROUP SELECTION
-  // ─────────────────────────────────────────
 
   bool selectSurroundingGroup(int groupId) {
     if (_closing ||
@@ -274,8 +237,7 @@ class SafeKidsChildDashboardController extends GetxController {
       return false;
     }
 
-    final selected =
-    surroundingAudioManager.selectChildGroup(groupId);
+    final selected = surroundingAudioManager.selectChildGroup(groupId);
 
     if (!selected) {
       Get.snackbar(
@@ -291,10 +253,6 @@ class SafeKidsChildDashboardController extends GetxController {
     return true;
   }
 
-  // ─────────────────────────────────────────
-  // AUTOMATIC CAMERA TOGGLE
-  // ─────────────────────────────────────────
-
   Future<void> toggleAutomaticCamera(bool value) async {
     if (_closing) return;
 
@@ -307,8 +265,7 @@ class SafeKidsChildDashboardController extends GetxController {
         );
       }
 
-      final prefs =
-          _prefs ?? await SharedPreferences.getInstance();
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
 
       await prefs.setBool(_kAutoCamera, value);
 
@@ -320,10 +277,6 @@ class SafeKidsChildDashboardController extends GetxController {
     }
   }
 
-  // ─────────────────────────────────────────
-  // DASHBOARD ACTIVITY TOGGLE
-  // ─────────────────────────────────────────
-
   void toggleDashboardActivity(bool value) {
     dashboardActivity.value = value;
 
@@ -332,10 +285,6 @@ class SafeKidsChildDashboardController extends GetxController {
       value,
     );
   }
-
-  // ─────────────────────────────────────────
-  // SURROUNDING SOUND TOGGLE
-  // ─────────────────────────────────────────
 
   Future<void> toggleSurroundingSound(bool value) async {
     if (_closing ||
@@ -347,14 +296,10 @@ class SafeKidsChildDashboardController extends GetxController {
     surroundingAudioLoading.value = true;
 
     try {
-      // Disable sharing through the global manager.
-
       if (!value) {
         await stopSurroundingAudio();
         return;
       }
-
-      // Wait for existing group loading.
 
       if (surroundingGroupsLoading.value) {
         Get.snackbar(
@@ -365,15 +310,11 @@ class SafeKidsChildDashboardController extends GetxController {
         return;
       }
 
-      // Refresh group context if required.
-
       if (!hasValidSurroundingGroup) {
         await loadSurroundingGroups(refresh: true);
       }
 
       if (_closing) return;
-
-      // Validate eligible Safe Kids group.
 
       if (surroundingChildGroups.isEmpty) {
         Get.snackbar(
@@ -393,8 +334,6 @@ class SafeKidsChildDashboardController extends GetxController {
         return;
       }
 
-      // Initialize the existing global socket service.
-
       await surroundingAudioManager.initialize();
 
       if (_closing) return;
@@ -412,12 +351,7 @@ class SafeKidsChildDashboardController extends GetxController {
         return;
       }
 
-      // Sessions are auto-accepted by the manager once
-      // the backend confirms a request; no local consent
-      // dialog is shown here.
-
-      final enabled =
-      await surroundingAudioManager.enableSharing();
+      final enabled = await surroundingAudioManager.enableSharing();
 
       if (_closing) return;
 
@@ -427,11 +361,9 @@ class SafeKidsChildDashboardController extends GetxController {
         );
 
         try {
-          final prefs =
-              _prefs ?? await SharedPreferences.getInstance();
+          final prefs = _prefs ?? await SharedPreferences.getInstance();
 
-          final saved =
-          await prefs.setBool(_kSurroundingSound, true);
+          final saved = await prefs.setBool(_kSurroundingSound, true);
 
           log(
             '[SURROUNDING AUDIO] Saved preference (enabled): $saved',
@@ -463,29 +395,18 @@ class SafeKidsChildDashboardController extends GetxController {
     }
   }
 
-  // ─────────────────────────────────────────
-  // STOP SURROUNDING AUDIO
-  // ─────────────────────────────────────────
-
   Future<void> stopSurroundingAudio() async {
     surroundingAudioManager.setSurroundingSoundPreference(false);
 
     try {
-      // The global manager owns sharing state,
-      // session cleanup and backend stop requests.
-
-      final stopped =
-      await surroundingAudioManager.disableSharing();
+      final stopped = await surroundingAudioManager.disableSharing();
 
       if (!stopped && !_closing) {
-        final message =
-            surroundingAudioManager.errorMessage.value;
+        final message = surroundingAudioManager.errorMessage.value;
 
         Get.snackbar(
           'Surrounding Sound',
-          message.isNotEmpty
-              ? message
-              : 'Unable to confirm sharing stopped.',
+          message.isNotEmpty ? message : 'Unable to confirm sharing stopped.',
         );
       }
     } catch (error) {
@@ -499,11 +420,9 @@ class SafeKidsChildDashboardController extends GetxController {
       }
     } finally {
       try {
-        final prefs =
-            _prefs ?? await SharedPreferences.getInstance();
+        final prefs = _prefs ?? await SharedPreferences.getInstance();
 
-        final saved =
-        await prefs.setBool(
+        final saved = await prefs.setBool(
           _kSurroundingSound,
           false,
         );
@@ -519,10 +438,6 @@ class SafeKidsChildDashboardController extends GetxController {
     }
   }
 
-  // ─────────────────────────────────────────
-  // CAMERA CONTROLS
-  // ─────────────────────────────────────────
-
   Future<void> turnCameraOff({
     String reason = 'child_disabled_camera',
   }) async {
@@ -532,16 +447,13 @@ class SafeKidsChildDashboardController extends GetxController {
   }
 
   Future<void> turnCameraOn() async {
-    if (_closing ||
-        cameraActive.value ||
-        cameraInitializing.value) {
+    if (_closing || cameraActive.value || cameraInitializing.value) {
       return;
     }
 
     await cameraManager.initialize();
 
-    cameraMessage.value =
-    'Waiting for a new camera request';
+    cameraMessage.value = 'Waiting for a new camera request';
   }
 
   Future<void> stopSharing() async {
@@ -550,17 +462,29 @@ class SafeKidsChildDashboardController extends GetxController {
     );
   }
 
-  // ─────────────────────────────────────────
-  // SOS
-  // ─────────────────────────────────────────
+  Future<void> loadChildProfile() async {
+    if (_closing || profileLoading.value) return;
 
-  void sendSOSAlert() {
-    // Existing SOS API integration.
+    profileLoading.value = true;
+
+    try {
+      final response = await ProfileRepo.getProfileData();
+
+      if (_closing) return;
+
+      if (response.status == true && response.data != null) {
+        childProfile.value = response.data;
+      }
+    } catch (error) {
+      log('[CHILD PROFILE] API failed: $error');
+    } finally {
+      if (!_closing) {
+        profileLoading.value = false;
+      }
+    }
   }
 
-  // ─────────────────────────────────────────
-  // CONTROLLER CLEANUP
-  // ─────────────────────────────────────────
+  void sendSOSAlert() {}
 
   @override
   void onClose() {
