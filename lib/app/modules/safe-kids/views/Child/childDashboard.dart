@@ -12,7 +12,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
   SafeKidsChildDashboard({super.key});
 
   final SafeKidsChildDashboardController controller =
-  Get.find<SafeKidsChildDashboardController>();
+      Get.find<SafeKidsChildDashboardController>();
 
   static const Color primary = Color(0xFF7770D9);
   static const Color accent = Color(0xFF5141C9);
@@ -85,7 +85,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     const SizedBox(height: 10),
                     _buildMonitoringCard(),
                     const SizedBox(height: 16),
-
                     _buildLiveIndicators(),
                   ],
                 ),
@@ -327,8 +326,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
         border: Border.all(color: border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF28264B)
-                .withValues(alpha: 0.035),
+            color: const Color(0xFF28264B).withValues(alpha: 0.035),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -338,14 +336,14 @@ class SafeKidsChildDashboard extends StatelessWidget {
         children: [
           // AUTOMATIC CAMERA
           Obx(
-                () => _buildMonitoringRow(
+            () => _buildMonitoringRow(
               icon: Icons.camera_alt_outlined,
               title: 'Automatic Camera',
               subtitle: controller.cameraActive.value
                   ? 'Camera sharing is active'
                   : controller.automaticCamera.value
-                  ? 'Parent camera requests enabled'
-                  : 'Camera sharing disabled',
+                      ? 'Parent camera requests enabled'
+                      : 'Camera sharing disabled',
               value: controller.automaticCamera.value,
               onChanged: controller.toggleAutomaticCamera,
             ),
@@ -355,7 +353,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
 
           // DASHBOARD ACTIVITY
           Obx(
-                () => _buildMonitoringRow(
+            () => _buildMonitoringRow(
               icon: Icons.bar_chart_rounded,
               title: 'Dashboard Activity',
               subtitle: 'App usage monitored',
@@ -368,14 +366,11 @@ class SafeKidsChildDashboard extends StatelessWidget {
 
           // SURROUNDING SOUND
           Obx(() {
-            final isActive =
-                controller.isSurroundingAudioActive;
+            final isActive = controller.isSurroundingAudioActive;
 
-            final isEnabled =
-                controller.surroundingSound.value;
+            final isEnabled = controller.surroundingSound.value;
 
-            final isLoading =
-                controller.surroundingAudioLoading.value;
+            final isLoading = controller.surroundingAudioLoading.value;
 
             return _buildMonitoringRow(
               icon: Icons.volume_up_outlined,
@@ -383,14 +378,12 @@ class SafeKidsChildDashboard extends StatelessWidget {
               subtitle: isActive
                   ? 'Live audio sharing is active'
                   : isLoading
-                  ? 'Please wait...'
-                  : isEnabled
-                  ? 'Audio requests enabled'
-                  : 'Audio sharing disabled',
+                      ? 'Please wait...'
+                      : isEnabled
+                          ? 'Audio requests enabled'
+                          : 'Audio sharing disabled',
               value: isEnabled,
-              onChanged: isLoading
-                  ? null
-                  : controller.toggleSurroundingSound,
+              onChanged: isLoading ? null : controller.toggleSurroundingSound,
             );
           }),
 
@@ -408,8 +401,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                 12,
               ),
               child: SurroundingAudioActiveIndicator(
-                duration:
-                controller.surroundingAudioDuration,
+                duration: controller.surroundingAudioDuration,
                 onStop: () {
                   controller.stopSurroundingAudio();
                 },
@@ -420,8 +412,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
       ),
     );
   }
-
-
 
   Widget _rowDivider() {
     return const Divider(
@@ -458,13 +448,10 @@ class SafeKidsChildDashboard extends StatelessWidget {
               size: 20,
             ),
           ),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
@@ -474,9 +461,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-
                 const SizedBox(height: 2),
-
                 Text(
                   subtitle,
                   style: const TextStyle(
@@ -487,15 +472,13 @@ class SafeKidsChildDashboard extends StatelessWidget {
               ],
             ),
           ),
-
           Switch.adaptive(
             value: value,
             onChanged: onChanged,
             activeThumbColor: Colors.white,
             activeTrackColor: accent,
             inactiveThumbColor: Colors.white,
-            inactiveTrackColor:
-            const Color(0xFFD8D9E2),
+            inactiveTrackColor: const Color(0xFFD8D9E2),
           ),
         ],
       ),
@@ -537,7 +520,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
                 SizedBox(height: 3),
                 Text(
                   'Parent view is active whenever system indicators '
-                      'show at the top of your screen',
+                  'show at the top of your screen',
                   style: TextStyle(
                     color: Color(0xFF7B8296),
                     fontSize: 11,
@@ -560,7 +543,6 @@ class SafeKidsChildDashboard extends StatelessWidget {
       ),
     );
   }
-
 
   Future<void> initializeUsageActivity() async {
     try {
@@ -585,6 +567,7 @@ class SafeKidsChildDashboard extends StatelessWidget {
       debugPrint('initializeUsageActivity error: $e');
     }
   }
+
   Widget _buildSOSButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
