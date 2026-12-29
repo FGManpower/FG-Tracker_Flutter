@@ -540,8 +540,114 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
     );
   }
 
-  /// Multi-select: Delete button at the bottom (as before). Opens the new
-  /// confirm dialog and runs the optimistic bulk delete.
+  /// Confirmation dialog for "Delete All" (clears the entire call log via
+  /// `CallController.clearAllRecentCalls`, matching WhatsApp's Clear call log).
+  void _showDeleteAllConfirmationDialog() {
+    if (controller.isClearingAll.value || controller.isDeletingMultiple.value) {
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Obx(() {
+          final bool isProcessing = controller.isClearingAll.value;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            backgroundColor: Colors.white,
+            title: Text(
+              'Delete all call history?',
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontFamily: FontFamily.interBold,
+                color: const Color(0xFF1E1B4B),
+              ),
+            ),
+            content: Text(
+              'This will permanently clear all your recent calls.',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: FontFamily.interRegular,
+                color: const Color(0xFF4B5563),
+              ),
+            ),
+            actionsPadding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: isProcessing
+                          ? null
+                          : () => Navigator.pop(dialogContext),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        side: const BorderSide(color: Color(0xFFE5E7EB)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: AutoFitText(
+                        context.l10n.common_cancel,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontFamily: FontFamily.interMedium,
+                          color: const Color(0xFF6B7280),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: isProcessing
+                          ? null
+                          : () async {
+                              Navigator.pop(dialogContext);
+                              await controller.clearAllRecentCalls();
+                            },
+                      style: ElevatedButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        elevation: 0,
+                        backgroundColor: const Color(0xFFB91C1C),
+                        disabledBackgroundColor: Colors.red.shade300,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: isProcessing
+                          ? SizedBox(
+                              width: 18.w,
+                              height: 18.w,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : AutoFitText(
+                              'Delete All',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontFamily: FontFamily.interSemiBold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        });
+      },
+    );
+  }
+
+  /// Multi-select: bottom bar with Close (`X`), `Delete (n)`, and `Delete All`.
   Widget _buildFixedBottomClearButton(bool isDialOpen) {
     final bool isSelectionMode = controller.isSelectionMode.value;
     final int selectedCount = controller.selectedCallIds.length;
@@ -550,71 +656,168 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
       return const SizedBox.shrink();
     }
 
+    final bool deletingSel = controller.isDeletingMultiple.value;
+    final bool clearingAll = controller.isClearingAll.value;
+    final bool busy = deletingSel || clearingAll;
+
     return Positioned(
-      left: 20.w,
-      right: 20.w,
+      left: 16.w,
+      right: 16.w,
       bottom: isDialOpen ? 390.h : 20.h,
       child: SafeArea(
         top: false,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.red.withValues(alpha: 0.28),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: ElevatedButton(
-            onPressed: controller.isDeletingMultiple.value
-                ? null
-                : () => RecentCallsSelectionBar._confirmDelete(
-                    context, controller),
-            style: ElevatedButton.styleFrom(
-              padding: EdgeInsets.symmetric(vertical: 14.h),
-              elevation: 0,
-              backgroundColor: Colors.red.shade600,
-              disabledBackgroundColor: Colors.red.shade300,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
+        child: Row(
+          children: [
+            // Close / exit selection mode
+            GestureDetector(
+              onTap: busy ? null : controller.exitSelectionMode,
+              child: Container(
+                height: 48.h,
+                width: 48.h,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 22.sp,
+                  color: const Color(0xFF5B4CE6),
+                ),
               ),
             ),
-            child: controller.isDeletingMultiple.value
-                ? SizedBox(
-                    width: 20.w,
-                    height: 20.w,
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
+            SizedBox(width: 10.w),
+            // Delete selected
+            Expanded(
+              child: Container(
+                height: 48.h,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.red.withValues(alpha: 0.25),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                  )
-                : Row(
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: busy
+                      ? null
+                      : () => RecentCallsSelectionBar._confirmDelete(
+                          context, controller),
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w),
+                    elevation: 0,
+                    backgroundColor: Colors.red.shade600,
+                    disabledBackgroundColor: Colors.red.shade300,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                  ),
+                  child: busy
+                      ? SizedBox(
+                          width: 20.w,
+                          height: 20.w,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18.sp,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 6.w),
+                            Flexible(
+                              child: AutoFitText(
+                                selectedCount > 1
+                                    ? context.l10n
+                                        .call_deleteWithCount(selectedCount)
+                                    : context.l10n.common_delete,
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontFamily: FontFamily.interSemiBold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+            SizedBox(width: 10.w),
+            // Delete All
+            Expanded(
+              child: Container(
+                height: 48.h,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF991B1B).withValues(alpha: 0.22),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: busy ? null : _showDeleteAllConfirmationDialog,
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w),
+                    elevation: 0,
+                    backgroundColor: const Color(0xFFB91C1C),
+                    disabledBackgroundColor: Colors.red.shade300,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                  ),
+                  child: clearingAll
+                      ? SizedBox(
+                          width: 20.w,
+                          height: 20.w,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        Icons.delete_outline_rounded,
-                        size: 20.sp,
+                        Icons.delete_sweep_rounded,
+                        size: 18.sp,
                         color: Colors.white,
                       ),
-                      SizedBox(width: 8.w),
+                      SizedBox(width: 6.w),
                       Flexible(
                         child: AutoFitText(
-                          selectedCount > 1
-                              ? context.l10n.call_deleteWithCount(selectedCount)
-                              : context.l10n.common_delete,
+                          'Delete All',
                           style: TextStyle(
-                            fontSize: 16.sp,
+                            fontSize: 14.sp,
                             fontFamily: FontFamily.interSemiBold,
                             color: Colors.white,
-                            letterSpacing: 0.3,
                           ),
                         ),
                       ),
                     ],
                   ),
-          ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

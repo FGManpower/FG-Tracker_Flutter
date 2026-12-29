@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 typedef UrlLauncherFn = Future<bool> Function(Uri uri, {LaunchMode mode});
 typedef AndroidPlayStoreLauncherFn = Future<bool> Function(String packageName);
+typedef IosStoreListingLauncherFn = Future<bool> Function(String appStoreId);
 typedef PackageNameProvider = Future<String> Function();
 typedef InAppReviewAvailableFn = Future<bool> Function();
 typedef RequestInAppReviewFn = Future<void> Function();
@@ -19,6 +20,7 @@ class RateAppService {
   RateAppService({
     UrlLauncherFn? launcher,
     AndroidPlayStoreLauncherFn? androidPlayStoreLauncher,
+    IosStoreListingLauncherFn? iosStoreListingLauncher,
     PackageNameProvider? packageNameProvider,
     InAppReviewAvailableFn? isInAppReviewAvailable,
     RequestInAppReviewFn? requestInAppReview,
@@ -27,6 +29,8 @@ class RateAppService {
   })  : _launcher = launcher ?? _defaultLauncher,
         _androidPlayStoreLauncher =
             androidPlayStoreLauncher ?? _defaultAndroidPlayStoreLauncher,
+        _iosStoreListingLauncher =
+            iosStoreListingLauncher ?? _defaultIosStoreListingLauncher,
         _packageNameProvider = packageNameProvider ?? _defaultPackageName,
         _isInAppReviewAvailable =
             isInAppReviewAvailable ?? _defaultIsInAppReviewAvailable,
@@ -37,8 +41,8 @@ class RateAppService {
 
   static final RateAppService instance = RateAppService();
 
-  /// App Store numeric ID configured for FG Tracker (`id6738914614`).
-  static const String iosAppStoreId = '6738914614';
+  /// App Store numeric ID configured for FG Tracker (`id6745253040`).
+  static const String iosAppStoreId = '6745253040';
 
   /// Fallback Android applicationId matching `android/app/build.gradle`.
   static const String fallbackAndroidPackageName = 'com.fg.fgtracker';
@@ -49,6 +53,7 @@ class RateAppService {
 
   final UrlLauncherFn _launcher;
   final AndroidPlayStoreLauncherFn _androidPlayStoreLauncher;
+  final IosStoreListingLauncherFn _iosStoreListingLauncher;
   final PackageNameProvider _packageNameProvider;
   final InAppReviewAvailableFn _isInAppReviewAvailable;
   final RequestInAppReviewFn _requestInAppReview;
@@ -78,6 +83,15 @@ class RateAppService {
         package: googlePlayStorePackage,
       );
       await intent.launch();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _defaultIosStoreListingLauncher(String appStoreId) async {
+    try {
+      await InAppReview.instance.openStoreListing(appStoreId: appStoreId);
       return true;
     } catch (_) {
       return false;
@@ -140,13 +154,19 @@ class RateAppService {
     }
 
     if (_onIOS) {
-      final nativeUri = Uri.parse(
-        'itms-apps://apps.apple.com/app/id$iosAppStoreId?action=write-review',
+      if (await _tryLaunchIosStoreListing(iosAppStoreId)) {
+        return true;
+      }
+      final universalUri = Uri.parse(
+        'https://apps.apple.com/app/id$iosAppStoreId?action=write-review',
       );
-      final webUri = Uri.parse(
-        'https://apps.apple.com/app/fg-tracker/id$iosAppStoreId?action=write-review',
+      if (await _tryLaunch(universalUri)) {
+        return true;
+      }
+      final slugUri = Uri.parse(
+        'https://apps.apple.com/in/app/fg-tracker/id$iosAppStoreId?action=write-review',
       );
-      return _launchWithFallback(nativeUri, webUri);
+      return _tryLaunch(slugUri);
     }
 
     return false;
@@ -160,11 +180,12 @@ class RateAppService {
     }
   }
 
-  Future<bool> _launchWithFallback(Uri nativeUri, Uri webUri) async {
-    if (await _tryLaunch(nativeUri)) {
-      return true;
+  Future<bool> _tryLaunchIosStoreListing(String appStoreId) async {
+    try {
+      return await _iosStoreListingLauncher(appStoreId);
+    } catch (_) {
+      return false;
     }
-    return _tryLaunch(webUri);
   }
 
   Future<bool> _tryLaunch(Uri uri) async {

@@ -360,10 +360,9 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     _disappearingExpiredSub =
         DisappearingMessagesService.instance.expiredStream.listen((evt) {
       if (isClosed || evt['chatType'] != 'private') return;
-      final ids = (evt['messageIds'] as List?)
-              ?.map((e) => e.toString())
-              .toSet() ??
-          const <String>{};
+      final ids =
+          (evt['messageIds'] as List?)?.map((e) => e.toString()).toSet() ??
+              const <String>{};
       if (ids.isEmpty) return;
       final before = _messages.length;
       _messages.removeWhere((m) => ids.contains(m.id?.toString()));
@@ -1465,8 +1464,9 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                 inner["group_id"] ??
                 dataMap["groupId"] ??
                 dataMap["group_id"];
-            final rawChatType =
-                (inner["chatType"] ?? dataMap["chatType"])?.toString().toLowerCase();
+            final rawChatType = (inner["chatType"] ?? dataMap["chatType"])
+                ?.toString()
+                .toLowerCase();
             final isGroupEvent = (rawGroupId != null &&
                     rawGroupId.toString().trim().isNotEmpty &&
                     rawGroupId.toString().trim() != 'null' &&
@@ -1557,8 +1557,9 @@ class MessageController extends GetxController with WidgetsBindingObserver {
                   inner["group_id"] ??
                   dataMap["groupId"] ??
                   dataMap["group_id"];
-              final rawChatType =
-                  (inner["chatType"] ?? dataMap["chatType"])?.toString().toLowerCase();
+              final rawChatType = (inner["chatType"] ?? dataMap["chatType"])
+                  ?.toString()
+                  .toLowerCase();
               final isGroupEvent = (rawGroupId != null &&
                       rawGroupId.toString().trim().isNotEmpty &&
                       rawGroupId.toString().trim() != 'null' &&

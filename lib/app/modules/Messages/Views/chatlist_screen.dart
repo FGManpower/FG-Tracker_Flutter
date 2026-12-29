@@ -13,6 +13,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
+import 'package:fgtracker/app/modules/call/Controller/call_controller.dart';
 import 'package:fgtracker/app/modules/call/Views/call_contacts_page.dart';
 import 'package:fgtracker/app/modules/call/Views/call_recent_calls_tab.dart';
 import 'package:fgtracker/app/modules/status/views/add_status_screen.dart';
@@ -145,20 +146,25 @@ class _ChatListScreenState extends State<ChatListScreen>
     }
 
     if (_activeTab == 2) {
-      return FloatingActionButton(
-        heroTag: 'calls_contacts_fab',
-        onPressed: () => Get.to(() => const CallContactsPage()),
-        backgroundColor: const Color(0xFF5B4CE6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18.r),
-        ),
-        elevation: 4,
-        child: const Icon(
-          Icons.add_rounded,
-          color: Colors.white,
-          size: 28,
-        ),
-      );
+      return Obx(() {
+        final isCallSelecting = Get.isRegistered<CallController>() &&
+            Get.find<CallController>().isSelectionMode.value;
+        if (isCallSelecting) return const SizedBox.shrink();
+        return FloatingActionButton(
+          heroTag: 'calls_contacts_fab',
+          onPressed: () => Get.to(() => const CallContactsPage()),
+          backgroundColor: const Color(0xFF5B4CE6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18.r),
+          ),
+          elevation: 4,
+          child: const Icon(
+            Icons.add_rounded,
+            color: Colors.white,
+            size: 28,
+          ),
+        );
+      });
     }
 
     return FloatingActionButton(

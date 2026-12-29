@@ -1396,6 +1396,7 @@ class CallController extends GetxController {
   }
 
   void _showSnackbar(String message, {bool isError = false}) {
+    if (Get.context == null) return;
     Get.closeCurrentSnackbar();
     Get.rawSnackbar(
       message: message,

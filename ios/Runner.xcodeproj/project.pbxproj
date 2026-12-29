@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		120CB0B13066A333006553E5 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 120CB0B03066A333006553E5 /* ReplayKit.framework */; };
 		1254A0013095A10000A7B96A /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1254A0033095A10000A7B96A /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		126607E12FF2778C0022AD4B /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 126607E02FF2778C0022AD4B /* GoogleService-Info.plist */; };
 		126607E32FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 126607E22FF2778C0022AD4B /* walkie-talkie-ringtone.mp3 */; };
@@ -32,7 +31,6 @@
 		A1B2C3D42FF2778C0022AD01 /* out_of_zone.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */; };
 		A1B2C3D42FF2778C0022AD03 /* sos_alert.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */; };
 		AFE9BFA4801D8E0E1AA46084 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2819CC0A9CE6ABA123A9F2BD /* Pods_RunnerTests.framework */; };
-		B8B8F5C85723CC470172A407 /* Pods_ScreenShare.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E0C82679A6533FACC17A4679 /* Pods_ScreenShare.framework */; };
 		F1A0C0DE00000000000000A1 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1A0C0DE00000000000000A0 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
@@ -43,13 +41,6 @@
 			proxyType = 1;
 			remoteGlobalIDString = 1254A0063095A10000A7B96A;
 			remoteInfo = ShareExtension;
-		};
-		128DF9CA3067E216004E76B2 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 120CB0AE3066A333006553E5;
-			remoteInfo = BroadcastExtension;
 		};
 		12AA00213094A62200A7B96A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -130,10 +121,8 @@
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		4FECD9BBE93912F651E43A53 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
-		55DEAE45487A1F0CBCD6CA18 /* Pods-ScreenShare.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ScreenShare.profile.xcconfig"; path = "Target Support Files/Pods-ScreenShare/Pods-ScreenShare.profile.xcconfig"; sourceTree = "<group>"; };
 		64DCA17E845EEDAE1905177B /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		6FAFE1E0C08AB8DE2E543E0A /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
-		72A0CACC33AE401A8688DF2F /* Pods-ScreenShare.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ScreenShare.release.xcconfig"; path = "Target Support Files/Pods-ScreenShare/Pods-ScreenShare.release.xcconfig"; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		770D262CA2954F437205A5E4 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
@@ -151,7 +140,6 @@
 		A1B2C3D42FF2778C0022AD02 /* out_of_zone.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = out_of_zone.wav; sourceTree = "<group>"; };
 		A1B2C3D42FF2778C0022AD04 /* sos_alert.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sos_alert.wav; sourceTree = "<group>"; };
 		DEF7FF40E450548A29DB8173 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
-		E0C82679A6533FACC17A4679 /* Pods_ScreenShare.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ScreenShare.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A0C0DE00000000000000B0 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F1A0C0DE00000000000000B1 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F1A0C0DE00000000000000B2 /* mr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = mr; path = mr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -163,20 +151,9 @@
 		F1A0C0DE00000000000000B8 /* te */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = te; path = te.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F1A0C0DE00000000000000B9 /* pa */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pa; path = pa.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F73DD8E9B69BE638BCFCB1A5 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
-		FE692D484E974EA0F2EC9DEC /* Pods-ScreenShare.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ScreenShare.debug.xcconfig"; path = "Target Support Files/Pods-ScreenShare/Pods-ScreenShare.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		121A2F02309596750097DFBE /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Atomic.swift,
-				DarwinNotificationCenter.swift,
-				SampleUploader.swift,
-				SocketConnection.swift,
-			);
-			target = 12F468813094A62200A7B96A /* ScreenShare */;
-		};
 		1254A0043095A10000A7B96A /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -215,14 +192,6 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		120CB0AC3066A333006553E5 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				120CB0B13066A333006553E5 /* ReplayKit.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		1254A0093095A10000A7B96A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -249,7 +218,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				12F468833094A62200A7B96A /* ReplayKit.framework in Frameworks */,
-				B8B8F5C85723CC470172A407 /* Pods_ScreenShare.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -298,7 +266,6 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
-				120CB0B23066A333006553E5 /* BroadcastExtension */,
 				12E8B0B23066A333006553E5 /* WalkieNotificationExtension */,
 				12AA00313094A62200A7B96A /* WalkieLiveActivity */,
 				12F468843094A62200A7B96A /* ScreenShare */,
@@ -357,7 +324,6 @@
 				64DCA17E845EEDAE1905177B /* Pods_Runner.framework */,
 				2819CC0A9CE6ABA123A9F2BD /* Pods_RunnerTests.framework */,
 				120CB0B03066A333006553E5 /* ReplayKit.framework */,
-				E0C82679A6533FACC17A4679 /* Pods_ScreenShare.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -371,9 +337,6 @@
 				F73DD8E9B69BE638BCFCB1A5 /* Pods-RunnerTests.debug.xcconfig */,
 				6FAFE1E0C08AB8DE2E543E0A /* Pods-RunnerTests.release.xcconfig */,
 				770D262CA2954F437205A5E4 /* Pods-RunnerTests.profile.xcconfig */,
-				FE692D484E974EA0F2EC9DEC /* Pods-ScreenShare.debug.xcconfig */,
-				72A0CACC33AE401A8688DF2F /* Pods-ScreenShare.release.xcconfig */,
-				55DEAE45487A1F0CBCD6CA18 /* Pods-ScreenShare.profile.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -381,25 +344,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		120CB0AE3066A333006553E5 /* BroadcastExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 120CB0BE3066A333006553E5 /* Build configuration list for PBXNativeTarget "BroadcastExtension" */;
-			buildPhases = (
-				120CB0AB3066A333006553E5 /* Sources */,
-				120CB0AC3066A333006553E5 /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				120CB0B23066A333006553E5 /* BroadcastExtension */,
-			);
-			name = BroadcastExtension;
-			productName = BroadcastExtension;
-			productReference = 120CB0AF3066A333006553E5 /* BroadcastExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 		1254A0063095A10000A7B96A /* ShareExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1254A00F3095A10000A7B96A /* Build configuration list for PBXNativeTarget "ShareExtension" */;
@@ -464,7 +408,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 12F468903094A62200A7B96A /* Build configuration list for PBXNativeTarget "ScreenShare" */;
 			buildPhases = (
-				358C533F53C21123B0ABF944 /* [CP] Check Pods Manifest.lock */,
 				12F4687E3094A62200A7B96A /* Sources */,
 				12F4687F3094A62200A7B96A /* Frameworks */,
 				12F468803094A62200A7B96A /* Resources */,
@@ -542,9 +485,6 @@
 				LastUpgradeCheck = 1510;
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
-					120CB0AE3066A333006553E5 = {
-						CreatedOnToolsVersion = 26.4.1;
-					};
 					1254A0063095A10000A7B96A = {
 						CreatedOnToolsVersion = 26.4.1;
 					};
@@ -678,25 +618,6 @@
 			shellPath = /bin/sh;
 			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"ShareExtension.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
 		};
-		128DF9DF3067ED1A004E76B2 /* Embed Broadcast Extension Script */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Embed Broadcast Extension Script";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "#!/bin/sh\nset -e\n\nAPPEX_NAME=\"ScreenShare.appex\"\nPLUGINS_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/PlugIns\"\n\nmkdir -p \"${PLUGINS_DIR}\"\nrm -rf \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nSRC_PATH=\"\"\n\nfor CANDIDATE in \\\n  \"${BUILT_PRODUCTS_DIR}/${APPEX_NAME}\" \\\n  \"${CONFIGURATION_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${TARGET_BUILD_DIR}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/UninstalledProducts/${PLATFORM_NAME}/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/${APPEX_NAME}\" \\\n  \"${OBJROOT}/ArchiveIntermediates/Runner/UninstalledProducts/iphoneos/${APPEX_NAME}\"\ndo\n  if [ -e \"${CANDIDATE}\" ]; then\n    SRC_PATH=\"${CANDIDATE}\"\n    break\n  fi\ndone\n\nif [ -z \"${SRC_PATH}\" ]; then\n  SRC_PATH=$(find \"${OBJROOT}\" \"${BUILD_DIR}\" -name \"${APPEX_NAME}\" 2>/dev/null | head -n 1)\nfi\n\nif [ -z \"${SRC_PATH}\" ] || [ ! -e \"${SRC_PATH}\" ]; then\n  echo \"error: Could not find ${APPEX_NAME}\"\n  exit 1\nfi\n\nREAL_SRC=\"$(cd \"$(dirname \"${SRC_PATH}\")\" && pwd -P)/$(basename \"${SRC_PATH}\")\"\nif [ -L \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nelif [ -d \"${SRC_PATH}\" ]; then\n  REAL_SRC=\"$(cd \"${SRC_PATH}\" && pwd -P)\"\nfi\n\n# ditto dereferences symlinks into real directories\nditto \"${REAL_SRC}\" \"${PLUGINS_DIR}/${APPEX_NAME}\"\n\nif [ -n \"${EXPANDED_CODE_SIGN_IDENTITY}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \\\n    --preserve-metadata=identifier,entitlements,flags \\\n    \"${PLUGINS_DIR}/${APPEX_NAME}\"\nfi\n";
-		};
 		12AA00603094A62200A7B96A /* Embed Walkie Live Activity Extension Script */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -773,28 +694,6 @@
 			);
 			outputPaths = (
 				"$(DERIVED_FILE_DIR)/Pods-Runner-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		358C533F53C21123B0ABF944 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-ScreenShare-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -879,13 +778,6 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		120CB0AB3066A333006553E5 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		1254A0083095A10000A7B96A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -941,11 +833,6 @@
 			isa = PBXTargetDependency;
 			target = 1254A0063095A10000A7B96A /* ShareExtension */;
 			targetProxy = 1254A0023095A10000A7B96A /* PBXContainerItemProxy */;
-		};
-		128DF9CB3067E216004E76B2 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 120CB0AE3066A333006553E5 /* BroadcastExtension */;
-			targetProxy = 128DF9CA3067E216004E76B2 /* PBXContainerItemProxy */;
 		};
 		12AA00223094A62200A7B96A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1006,129 +893,6 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
-		120CB0BA3066A333006553E5 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = BroadcastExtension/BroadcastExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
-				DEVELOPMENT_TEAM = 5VH5Y7DS44;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BroadcastExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BroadcastExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.broadcast;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		120CB0BB3066A333006553E5 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = BroadcastExtension/BroadcastExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
-				DEVELOPMENT_TEAM = 5VH5Y7DS44;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BroadcastExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BroadcastExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.broadcast;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		120CB0BC3066A333006553E5 /* Profile */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = BroadcastExtension/BroadcastExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
-				DEVELOPMENT_TEAM = 5VH5Y7DS44;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BroadcastExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BroadcastExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.fg.fgtracker.broadcast;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Profile;
-		};
 		1254A00C3095A10000A7B96A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1503,7 +1267,6 @@
 		};
 		12F4688C3094A62200A7B96A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = FE692D484E974EA0F2EC9DEC /* Pods-ScreenShare.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1548,7 +1311,6 @@
 		};
 		12F4688D3094A62200A7B96A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 72A0CACC33AE401A8688DF2F /* Pods-ScreenShare.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1590,7 +1352,6 @@
 		};
 		12F4688E3094A62200A7B96A /* Profile */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 55DEAE45487A1F0CBCD6CA18 /* Pods-ScreenShare.profile.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1692,10 +1453,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = 394;
+				CURRENT_PROJECT_VERSION = 396;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
-				FLUTTER_BUILD_NUMBER = 394;
+				FLUTTER_BUILD_NUMBER = 396;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1884,10 +1645,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = 394;
+				CURRENT_PROJECT_VERSION = 396;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
-				FLUTTER_BUILD_NUMBER = 394;
+				FLUTTER_BUILD_NUMBER = 396;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1912,10 +1673,10 @@
 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CURRENT_PROJECT_VERSION = 394;
+				CURRENT_PROJECT_VERSION = 396;
 				DEVELOPMENT_TEAM = 5VH5Y7DS44;
 				ENABLE_BITCODE = NO;
-				FLUTTER_BUILD_NUMBER = 394;
+				FLUTTER_BUILD_NUMBER = 396;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1934,16 +1695,6 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		120CB0BE3066A333006553E5 /* Build configuration list for PBXNativeTarget "BroadcastExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				120CB0BA3066A333006553E5 /* Debug */,
-				120CB0BB3066A333006553E5 /* Release */,
-				120CB0BC3066A333006553E5 /* Profile */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		1254A00F3095A10000A7B96A /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
