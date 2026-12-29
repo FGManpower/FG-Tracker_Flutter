@@ -143,6 +143,9 @@ class ScreenShareForegroundService {
     init();
 
     try {
+      if (await FlutterForegroundTask.isRunningService) {
+        await FlutterForegroundTask.stopService();
+      }
       await FlutterForegroundTask.startService(
         serviceId: 256,
         notificationTitle: appL10n.call_sharingYourScreen,

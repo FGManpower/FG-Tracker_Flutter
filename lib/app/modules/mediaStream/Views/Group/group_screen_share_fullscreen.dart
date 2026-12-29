@@ -93,13 +93,16 @@ class _GroupScreenShareFullScreenState
 
   Widget _buildScreenShareView() {
     return Obx(() {
+      widget.controller.participantsUiTick.value;
       final isConnected = widget.participant.isConnected.value;
       final renderer = _getRenderer();
+      final hasVideoTrack = renderer?.srcObject?.getVideoTracks().isNotEmpty ?? false;
 
       if (!isConnected ||
           renderer == null ||
           renderer.textureId == null ||
-          renderer.srcObject == null) {
+          renderer.srcObject == null ||
+          !hasVideoTrack) {
         return Container(
           color: Colors.black,
           alignment: Alignment.center,
@@ -115,7 +118,7 @@ class _GroupScreenShareFullScreenState
 
       return rtc.RTCVideoView(
         renderer,
-        key: ValueKey('screen_share_${widget.participant.userId}_${renderer.srcObject?.id}'),
+        key: ValueKey('screen_share_${widget.participant.userId}_${renderer.srcObject?.id}_${renderer.srcObject?.getVideoTracks().firstOrNull?.id}'),
         mirror: false,
         objectFit: rtc.RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
       );

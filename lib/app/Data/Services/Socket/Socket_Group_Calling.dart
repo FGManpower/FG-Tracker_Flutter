@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
+import 'package:flutter/widgets.dart';
 import 'package:fgtracker/app/Core/constant/urls.dart' show Urls;
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
@@ -1609,13 +1610,16 @@ class Socket_GroupCallService {
     );
   }
 
-  Future<void> replaceVideoTrack(MediaStreamTrack? newTrack) async {
+  Future<void> replaceVideoTrack(
+    MediaStreamTrack? newTrack, {
+    bool isScreenShare = false,
+  }) async {
     activeVideoTrack = newTrack;
     if (newTrack != null) {
       try {
         newTrack.enabled = true;
       } catch (_) {}
-      _log('🔄 replaceVideoTrack kind=${newTrack.kind}');
+      _log('🔄 replaceVideoTrack kind=${newTrack.kind} isScreenShare=$isScreenShare');
     } else {
       _log('🔄 replaceVideoTrack(null) clearing peer video senders');
     }
@@ -1629,17 +1633,17 @@ class Socket_GroupCallService {
 
         if (videoSender != null) {
           await videoSender.replaceTrack(newTrack);
-          if (newTrack != null) {
+          if (newTrack != null && !(isScreenShare && WebRTC.platformIsIOS)) {
             unawaited(_tunePeerVideoSender(pc));
           }
           _log(' track replaced for peer ${entry.key}');
         } else if (newTrack != null && localStream != null) {
           await pc.addTrack(newTrack, localStream!);
-          unawaited(_tunePeerVideoSender(pc));
-          _log('➕ video track added for peer ${entry.key}');
-          if (_shouldCreateOfferTo(entry.key)) {
-            await _renegotiateIfNeeded(entry.key);
+          if (!(isScreenShare && WebRTC.platformIsIOS)) {
+            unawaited(_tunePeerVideoSender(pc));
           }
+          _log('➕ video track added for peer ${entry.key}, renegotiating');
+          await _renegotiateIfNeeded(entry.key);
         }
       } catch (e) {
         _log(' replaceVideoTrack error for ${entry.key}: $e');

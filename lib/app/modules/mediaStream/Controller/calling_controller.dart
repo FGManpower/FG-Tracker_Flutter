@@ -3323,6 +3323,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           }
         };
 
+        pc.onIceConnectionState = (state) {
+          log("[SHARE][VIEWER] iceConnectionState=$state");
+        };
+
+        pc.onConnectionState = (state) {
+          log("[SHARE][VIEWER] connectionState=$state");
+        };
+
         pc.onTrack = (event) async {
           if (event.track.kind == 'audio') {
             event.track.enabled = true;
@@ -3341,17 +3349,23 @@ class CallingController extends GetxController with WidgetsBindingObserver {
               stream: stream,
               trackId: event.track.id,
             );
-            isRemoteScreenTrackReady.value = true;
+            _attachScreenRendererFrameListener();
+            final v = screenRenderer.value;
+            if (v.renderVideo || (v.width > 0 && v.height > 0)) {
+              isRemoteScreenTrackReady.value = true;
+            }
           } catch (e) {
             log("[SHARE] remote screen bind error: $e");
           }
           isRemoteScreenSharing.value = true;
           update();
-          log("[SHARE] remote screen track bound id=${event.track.id} textureId=${screenRenderer.textureId}");
+          log("[SHARE] remote screen track bound id=${event.track.id} textureId=${screenRenderer.textureId} renderVideo=${screenRenderer.value.renderVideo} size=${screenRenderer.value.width.toInt()}x${screenRenderer.value.height.toInt()}");
+          unawaited(_watchRemoteScreenStats(pc));
         };
 
+        final String preferredRemoteOffer = _preferH264InSdp((sdp["sdp"] ?? "").toString());
         await pc.setRemoteDescription(
-          RTCSessionDescription(sdp["sdp"], sdp["type"]),
+          RTCSessionDescription(preferredRemoteOffer, sdp["type"]),
         );
         _screenRemoteDescSet = true;
 
@@ -3362,10 +3376,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         }
         _screenPendingRemoteIce.clear();
 
-        final answer = await pc.createAnswer({
+        final rawAnswer = await pc.createAnswer({
           'offerToReceiveAudio': true,
           'offerToReceiveVideo': true,
         });
+        final answer = RTCSessionDescription(
+          _preferH264InSdp(rawAnswer.sdp ?? ''),
+          rawAnswer.type,
+        );
         await pc.setLocalDescription(answer);
 
         socket?.emit("screen_share_answer", {
@@ -3373,6 +3391,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           "remoteUserId": peerId,
           "sdpAnswer": answer.toMap(),
         });
+        log("[SHARE][VIEWER] screen_share_answer sent (H264 preferred)");
 
         for (final c in _screenPendingLocalIce) {
           socket?.emit("screen_share_ice", {
@@ -3397,8 +3416,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         final sdp = data["sdpAnswer"];
         final pc = _screenPc;
         if (sdp == null || pc == null) return;
+        final String preferredAnswer = _preferH264InSdp((sdp["sdp"] ?? "").toString());
         await pc.setRemoteDescription(
-          RTCSessionDescription(sdp["sdp"], sdp["type"]),
+          RTCSessionDescription(preferredAnswer, sdp["type"]),
         );
         _screenRemoteDescSet = true;
 
@@ -3454,6 +3474,53 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   }
 
   bool _screenRendererInitialized = false;
+  VoidCallback? _screenRendererListener;
+
+  void _attachScreenRendererFrameListener() {
+    _detachScreenRendererFrameListener();
+    _screenRendererListener = () {
+      final v = screenRenderer.value;
+      if ((v.renderVideo || (v.width > 0 && v.height > 0)) &&
+          !isRemoteScreenTrackReady.value) {
+        isRemoteScreenTrackReady.value = true;
+        log("[SHARE][VIEWER] first frame rendered renderVideo=${v.renderVideo} size=${v.width.toInt()}x${v.height.toInt()}");
+        update();
+      }
+    };
+    screenRenderer.addListener(_screenRendererListener!);
+  }
+
+  void _detachScreenRendererFrameListener() {
+    if (_screenRendererListener != null) {
+      try {
+        screenRenderer.removeListener(_screenRendererListener!);
+      } catch (_) {}
+      _screenRendererListener = null;
+    }
+  }
+
+  Future<void> _watchRemoteScreenStats(RTCPeerConnection pc) async {
+    for (int i = 0; i < 6; i++) {
+      await Future.delayed(const Duration(seconds: 2));
+      if (_screenPc != pc || !isRemoteScreenSharing.value) return;
+      try {
+        final reports = await pc.getStats();
+        for (final r in reports) {
+          if (r.type == 'inbound-rtp' && r.values['kind'] == 'video') {
+            final v = screenRenderer.value;
+            log(
+              "[SHARE][VIEWER] stats t=${(i + 1) * 2}s "
+              "framesRecv=${r.values['framesReceived']} "
+              "framesDecoded=${r.values['framesDecoded']} "
+              "bytesRecv=${r.values['bytesReceived']} "
+              "renderVideo=${v.renderVideo} size=${v.width.toInt()}x${v.height.toInt()}",
+            );
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+  }
 
   Future<void> _ensureScreenRendererInitialized() async {
     if (_screenRendererInitialized || _screenRendererReleased) return;
@@ -3466,6 +3533,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   }
 
   void _clearScreenRenderer() {
+    _detachScreenRendererFrameListener();
     try {
       if (_screenRendererInitialized) {
         screenRenderer.srcObject = null;
@@ -4510,14 +4578,18 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         'offerToReceiveAudio': false,
         'offerToReceiveVideo': false,
       });
-      await pc.setLocalDescription(raw);
+      final RTCSessionDescription offer = RTCSessionDescription(
+        _preferH264InSdp(raw.sdp ?? ''),
+        raw.type,
+      );
+      await pc.setLocalDescription(offer);
 
       socket?.emit("screen_share_offer", {
         "callId": callId,
         "remoteUserId": _screenPeerUserId,
-        "sdpOffer": raw.toMap(),
+        "sdpOffer": offer.toMap(),
       });
-      log("[SHARE] screen_share_offer sent to=$_screenPeerUserId");
+      log("[SHARE] screen_share_offer sent (H264 preferred) to=$_screenPeerUserId");
 
       isScreenSharing.value = true;
       update();

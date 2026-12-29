@@ -898,12 +898,17 @@ class CallingScreen extends StatelessWidget {
                   builder: (context, value, _) {
                     final bool hasTexture =
                         c.screenRenderer.textureId != null &&
-                            (trackReady || value.renderVideo);
+                            (value.renderVideo ||
+                                (value.width > 0 && value.height > 0) ||
+                                trackReady);
                     if (!hasTexture) {
                       return const Center(child: _LoadingDot());
                     }
                     return RTCVideoView(
                       c.screenRenderer,
+                      key: ValueKey<String>(
+                        'remote_screen_${c.screenRenderer.textureId}_${value.renderVideo}_${value.width.toInt()}x${value.height.toInt()}',
+                      ),
                       objectFit:
                           RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
                     );
