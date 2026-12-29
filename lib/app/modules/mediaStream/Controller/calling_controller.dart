@@ -2606,7 +2606,6 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       "callingStatus": "busy",
     });
     waitingCall.value = w;
-    _setWaitingCallHold(true);
     // Soft in-call waiting tone (WhatsApp parity) so User A is alerted cleanly
     _platform.playTone(kCallBusyToneAsset);
     _waitingTimer?.cancel();

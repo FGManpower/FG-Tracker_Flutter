@@ -435,6 +435,10 @@ private let candidateTokenPrefKeys = [
                 result(true)
             case "consumePendingNativeAccept":
                 result(self.consumePendingNativeAccept())
+            case "consumePendingRecentsCallback":
+                let pending = self.pendingRecentsCallback
+                self.pendingRecentsCallback = nil
+                result(pending)
             default:
                 result(FlutterMethodNotImplemented)
             }
@@ -1340,8 +1344,9 @@ private let candidateTokenPrefKeys = [
             let ring = Self.ringMillis(
                 expiresAt: p["expiresAt"] ?? extraDict["expiresAt"]
             )
-            // Ring for remaining server deadline, minimum 15s to allow user pickup without client clock skew killing the call
-            data.duration = (ring != nil && ring! > 0) ? ring! : 45000
+            let isStaleExpired = (ring == 0)
+            // Ring for remaining server deadline, or end immediately if already expired (>60s old).
+            data.duration = isStaleExpired ? 1000 : ((ring != nil && ring! > 0) ? ring! : 45000)
 
             if let plugin = SwiftFlutterCallkitIncomingPlugin.sharedInstance {
                 if let native = self.nativeCallKitProvider {
@@ -1353,11 +1358,15 @@ private let candidateTokenPrefKeys = [
                 plugin.showCallkitIncoming(
                     data,
                     fromPushKit: true
-                ) {
+                ) { [weak self] in
                     print(
                         "[AppDelegate][VoIP] REPORTED to CallKit via plugin id=\(id) name=\(name) "
                             + "video=\(isVideo) state=\(UIApplication.shared.applicationState.rawValue) ring=\(ring ?? -1)"
                     )
+                    if isStaleExpired {
+                        plugin.endCall(data)
+                        self?.nativeEndCall(uuidString: id, reason: .unanswered)
+                    }
                     completion()
                 }
             } else {
@@ -2432,20 +2441,20 @@ private let candidateTokenPrefKeys = [
             binaryMessenger: controller.binaryMessenger
         )
         channel.invokeMethod("recentsCallback", arguments: payload) { [weak self] result in
-            if result is FlutterError || result == nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                    guard let pending = self?.pendingRecentsCallback else { return }
-                    channel.invokeMethod("recentsCallback", arguments: pending) { secondResult in
-                        if secondResult is Bool, secondResult as! Bool == true {
-                            self?.pendingRecentsCallback = nil
-                            print("[AppDelegate] recents callback delivered to Dart on retry")
-                        }
-                    }
-                }
+            if let delivered = result as? Bool, delivered == true {
+                self?.pendingRecentsCallback = nil
+                print("[AppDelegate] recents callback delivered to Dart")
                 return
             }
-            self?.pendingRecentsCallback = nil
-            print("[AppDelegate] recents callback delivered to Dart")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let pending = self?.pendingRecentsCallback else { return }
+                channel.invokeMethod("recentsCallback", arguments: pending) { secondResult in
+                    if let delivered = secondResult as? Bool, delivered == true {
+                        self?.pendingRecentsCallback = nil
+                        print("[AppDelegate] recents callback delivered to Dart on retry")
+                    }
+                }
+            }
         }
     }
 
@@ -2618,9 +2627,9 @@ private let candidateTokenPrefKeys = [
         }
     }
 
-    private func nativeEndCall(uuidString: String) {
+    private func nativeEndCall(uuidString: String, reason: CXCallEndedReason = .remoteEnded) {
         guard let uuid = UUID(uuidString: uuidString) else { return }
-        nativeCallKitProvider?.reportCall(with: uuid, endedAt: Date(), reason: .remoteEnded)
+        nativeCallKitProvider?.reportCall(with: uuid, endedAt: Date(), reason: reason)
     }
 
     private func setMicrophoneMuteOnCallKit(muted: Bool, callId: String) {

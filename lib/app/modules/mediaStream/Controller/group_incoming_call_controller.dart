@@ -3,6 +3,7 @@ import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
 import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart';
+import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -86,8 +87,12 @@ class GroupIncomingCallController extends GetxController {
 
   void _playRingtone() {
     try {
-      CallPlatform.instance.resetSoundState();
-      CallPlatform.instance.playRingback(CallPlatform.instance.ringbackAsset);
+      FlutterRingtonePlayer().play(
+        asAlarm: false,
+        fromAsset: Assets.music.incomingCall,
+        looping: true,
+        volume: 1.0,
+      );
     } catch (_) {
       try {
         FlutterRingtonePlayer().playRingtone(

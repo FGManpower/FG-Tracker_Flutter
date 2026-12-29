@@ -100,7 +100,7 @@ class _CallRecentCallsTabState extends State<CallRecentCallsTab>
             'audio')
         .toLowerCase();
     final isGroup = callItem['isGroup'] == 'true';
-    final bool isVideo = callType == "video";
+    final bool isVideo = callType.contains("video");
 
     if (isGroup) {
       final String gid = (callItem['groupId'] ?? '').trim();
@@ -1229,7 +1229,7 @@ class _RecentCallTile extends StatelessWidget {
           maintainAnimation: true,
           maintainState: true,
           child: CallActionChip(
-            icon: callType == "video"
+            icon: callType.toLowerCase().contains("video")
                 ? Icons.videocam_rounded
                 : Icons.call_rounded,
             onTap: () {

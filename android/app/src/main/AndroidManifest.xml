@@ -207,7 +207,7 @@
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:exported="false"
             android:foregroundServiceType="microphone|camera|phoneCall|mediaProjection"
-            android:stopWithTask="true"
+            android:stopWithTask="false"
             tools:replace="android:foregroundServiceType" />
 
         <meta-data

@@ -1442,7 +1442,10 @@ class Socket_GroupCallService {
           ) ??
           0;
 
-      if (Platform.isIOS) {
+      final bool shouldUseCallKit = Platform.isIOS ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+
+      if (shouldUseCallKit) {
         final uuidRe = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
         final String sid = uuidRe.hasMatch(rawSid)
             ? rawSid.toLowerCase()

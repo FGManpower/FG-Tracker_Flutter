@@ -933,10 +933,13 @@ class CallController extends GetxController {
         direction == 'incoming' || direction == 'in' || direction == 'inbound';
 
     if (status.contains('missed')) return 'Missed $groupTag$kind Call';
+    if (status.contains('busy') || status.contains('on_another_call')) {
+      return 'Busy $groupTag$kind Call';
+    }
     if (status.contains('cancel') ||
         status.contains('reject') ||
         status.contains('declin')) {
-      return 'Rejected $kind Call';
+      return 'Rejected $groupTag$kind Call';
     }
     if (isOutgoing) return 'Outgoing $groupTag$kind Call';
     if (isIncoming) return 'Incoming $groupTag$kind Call';
@@ -964,6 +967,8 @@ class CallController extends GetxController {
     String typeStatus = '';
     if (status.contains('missed')) {
       typeStatus = 'missed';
+    } else if (status.contains('busy') || status.contains('on_another_call')) {
+      typeStatus = 'busy';
     } else if (status.contains('cancel') ||
         status.contains('reject') ||
         status.contains('declin')) {
@@ -980,7 +985,7 @@ class CallController extends GetxController {
     return {
       'typeStatus': typeStatus,
       'typeKind': kind,
-      'typeGroup': (showGroupTag && typeStatus != 'rejected') ? 'true' : 'false',
+      'typeGroup': showGroupTag ? 'true' : 'false',
     };
   }
 

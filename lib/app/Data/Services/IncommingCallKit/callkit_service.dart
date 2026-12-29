@@ -578,6 +578,10 @@ class CallKitService with WidgetsBindingObserver {
     String callId, {
     String unknownLabel = 'Unknown',
   }) {
+    final String gid = (extra['groupId'] ?? extra['group_id'] ?? '').toString().trim();
+    if (gid.isNotEmpty && gid != '0' && gid != 'null') {
+      return 'group:$gid';
+    }
     for (final String key in <String>[
       'callerPhone',
       'caller_phone',
@@ -630,6 +634,22 @@ class CallKitService with WidgetsBindingObserver {
     _appReady = true;
     if (Platform.isIOS) {
       unawaited(syncVoipToken(force: true));
+    }
+    if (Platform.isIOS && onRecentsCallback != null) {
+      try {
+        final dynamic pendingRecents =
+            await const MethodChannel('com.fgtracker.audio_route')
+                .invokeMethod<dynamic>('consumePendingRecentsCallback');
+        if (pendingRecents is Map && pendingRecents.isNotEmpty) {
+          final String handle = pendingRecents['handle']?.toString() ?? '';
+          final bool isVideo = pendingRecents['isVideo'] == true;
+          if (handle.isNotEmpty) {
+            onRecentsCallback!(handle, isVideo);
+          }
+        }
+      } catch (e) {
+        _ck('consumePendingRecentsCallback error: $e');
+      }
     }
     var p = pendingAccept;
     if (p == null && Platform.isIOS) {
@@ -750,17 +770,19 @@ class CallKitService with WidgetsBindingObserver {
             .toString(),
         dbName: callerName,
       );
+      final iosHandle = _iosHandle(
+        extra,
+        resolvedCallerName,
+        callId,
+        unknownLabel: l.call_unknown,
+      );
+      final bool isPhoneHandle = RegExp(r'^\+?[0-9]{7,15}$').hasMatch(iosHandle);
       final params = CallKitParams(
         id: id,
         nameCaller: resolvedCallerName,
         appName: 'FG Tracker',
         avatar: avatar,
-        handle: _iosHandle(
-          extra,
-          resolvedCallerName,
-          callId,
-          unknownLabel: l.call_unknown,
-        ),
+        handle: iosHandle,
         type: isVideo ? 1 : 0,
         // Same value as the caller's missed-call timer (BUG-CALL-08).
         duration: (ringLeft ?? kCallRingTimeout).inMilliseconds,
@@ -794,7 +816,7 @@ class CallKitService with WidgetsBindingObserver {
           textDecline: l.call_decline,
         ),
         ios: IOSParams(
-          handleType: 'generic',
+          handleType: isPhoneHandle ? 'number' : 'generic',
           normalHandle: 1,
           supportsVideo: isVideo,
           maximumCallGroups: 1,
@@ -1787,15 +1809,17 @@ class CallKitService with WidgetsBindingObserver {
             .invokeMethod<dynamic>(
                 'registerOwnCallUuid', <String, dynamic>{'uuid': uuid});
       } catch (_) {}
+      final outHandle = handle.isNotEmpty ? handle : name;
+      final bool isPhoneHandle = RegExp(r'^\+?[0-9]{7,15}$').hasMatch(outHandle);
       await FlutterCallkitIncoming.startCall(
         CallKitParams(
           id: uuid,
           nameCaller: name,
-          handle: handle.isNotEmpty ? handle : name,
+          handle: outHandle,
           type: isVideo ? 1 : 0,
           extra: <String, dynamic>{'direction': 'outgoing'},
           ios: IOSParams(
-            handleType: 'generic',
+            handleType: isPhoneHandle ? 'number' : 'generic',
             supportsVideo: isVideo,
             supportsHolding: true,
             maximumCallGroups: 1,

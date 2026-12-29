@@ -335,6 +335,20 @@ void setupCallKitHandlers() {
       return;
     }
 
+    final BuildContext? context = Get.context;
+    if (handle.startsWith('group:')) {
+      final groupId = handle.substring(6).trim();
+      if (groupId.isNotEmpty && context != null) {
+        await GroupCallService.instance.startGroupCall(
+          context,
+          groupId: groupId,
+          groupName: 'Group Call',
+          isVideo: isVideo,
+        );
+      }
+      return;
+    }
+
     String remoteUserId = handle;
     String callerName = handle;
     String? callerProfile;
@@ -358,7 +372,6 @@ void setupCallKitHandlers() {
       log('[CallKit] onRecentsCallback contact resolution error: $e');
     }
 
-    final BuildContext? context = Get.context;
     if (context != null) {
       await CallService().startOutGoingCall(
         context,

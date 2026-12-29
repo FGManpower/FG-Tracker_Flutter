@@ -285,6 +285,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
                 groupId = generatedGroupId;
               }
               callStatus.value = "Ringing...";
+              _startOutgoingRingTimer();
             } else {
               _stopSound();
               Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
@@ -306,6 +307,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
             if (success) {
               callId = generatedCallId;
               callStatus.value = "Ringing...";
+              _startOutgoingRingTimer();
             } else {
               _stopSound();
               Utils().fluttertoast(errorMessage ?? appL10n.call_groupCallInitFailed);
@@ -519,6 +521,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     _syncParticipants();
 
     if (callStatus.value != "Connected" && activeParticipants.any((p) => !p.isLocal)) {
+      _outgoingRingTimer?.cancel();
+      _outgoingRingTimer = null;
       _stopSound();
       callStatus.value = "Connected";
       startCallTimer();
@@ -898,6 +902,12 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   }
 
   Future<void> toggleSpeaker([BuildContext? context]) async {
+    if (context != null &&
+        (audioRouteController.isBluetoothConnected.value ||
+            audioRouteController.isHeadsetConnected.value)) {
+      await showAudioRoutePicker(context);
+      return;
+    }
     final CallAudioRoute current = audioRouteController.currentRoute.value;
     final CallAudioRoute next = current == CallAudioRoute.speaker
         ? CallAudioRoute.earpiece
@@ -1303,7 +1313,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     } catch (_) {}
   }
 
-  Future<void> endCall({String type = 'user'}) async {
+  Future<void> endCall({String type = 'user', bool navigateBack = true}) async {
     if (_ending) return;
     _ending = true;
     isExitingRoute = true;
@@ -1362,10 +1372,12 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       );
     }
 
-    if (Get.currentRoute == Routes.groupCallingScreen) {
-      Get.offAllNamed(Routes.Home_Screen);
-    } else if (Get.context != null && Navigator.canPop(Get.context!)) {
-      Get.back();
+    if (navigateBack) {
+      if (Get.currentRoute == Routes.groupCallingScreen) {
+        Get.offAllNamed(Routes.Home_Screen);
+      } else if (Get.context != null && Navigator.canPop(Get.context!)) {
+        Get.back();
+      }
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1376,6 +1388,20 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
   }
 
   Timer? _aloneCallTimer;
+  Timer? _outgoingRingTimer;
+
+  void _startOutgoingRingTimer() {
+    _outgoingRingTimer?.cancel();
+    _outgoingRingTimer = Timer(kCallRingTimeout, () {
+      if (isClosed || _ending) return;
+      final hasRemote = activeParticipants.any((p) => !p.isLocal);
+      if (!hasRemote && callStatus.value != "Connected") {
+        _log("Outgoing group call ring timeout (no answer), ending call");
+        Utils().fluttertoast(appL10n.call_ended);
+        unawaited(endCall(type: 'no_answer'));
+      }
+    });
+  }
 
   void _checkAloneTimer() {
     final remoteConnected = activeParticipants.where((p) => !p.isLocal && p.isConnected.value).length;
@@ -1443,6 +1469,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     _controlsTimer?.cancel();
     _aloneCallTimer?.cancel();
     _aloneCallTimer = null;
+    _outgoingRingTimer?.cancel();
+    _outgoingRingTimer = null;
     CallPip.setAuto(false);
   }
 
@@ -1687,8 +1715,15 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     if (cid.isNotEmpty && (cid == callId || (waitingCall.value?['callId'] ?? waitingCall.value?['call_id'])?.toString() == cid)) {
       return;
     }
+    final callerUid = (data['callerId'] ?? data['caller_id'] ?? '').toString();
+    if (cid.isNotEmpty && callerUid.isNotEmpty) {
+      SignallingService.instance.socket?.emit("CallingStatus", <String, dynamic>{
+        "callId": cid,
+        "remoteUserId": int.tryParse(callerUid) ?? callerUid,
+        "callingStatus": "busy",
+      });
+    }
     waitingCall.value = Map<String, dynamic>.from(data);
-    _setWaitingCallHold(true);
     try {
       CallPlatform.instance.playTone(kCallBusyToneAsset);
     } catch (_) {}
@@ -1729,11 +1764,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     final w = waitingCall.value;
     waitingCall.value = null;
     if (w == null) return;
-    await endCall(type: 'switch_waiting');
+    await endCall(type: 'switch_waiting', navigateBack: false);
     if (w['isGroup'] == true ||
         ((w['groupId'] ?? '').toString().isNotEmpty &&
             (w['groupId'] ?? '').toString() != '0')) {
-      Get.toNamed(
+      Get.offNamed(
         Routes.groupCallingScreen,
         arguments: {
           "groupId": (w['groupId'] ?? '').toString(),
@@ -1748,7 +1783,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     } else {
       final String cid = (w['callId'] ?? w['call_id'] ?? '').toString();
       final String sid = (w['sessionId'] ?? w['session_id'] ?? '').toString();
-      Get.toNamed(
+      Get.offNamed(
         Routes.callScreen,
         arguments: incomingCallArgs(
           callerId: (w['callerId'] ?? w['caller_id'] ?? '').toString(),
