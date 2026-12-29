@@ -21,7 +21,15 @@ import 'package:fgtracker/app/global_widget/crown_icon.dart';
 import 'package:fgtracker/app/global_widget/auto_fit_text.dart';
 
 class QuickActionsSection extends StatelessWidget {
-  const QuickActionsSection({super.key});
+  const QuickActionsSection({super.key, this.serviceKeys});
+
+  final List<GlobalKey>? serviceKeys;
+
+  GlobalKey? _keyAt(int index) {
+    final keys = serviceKeys;
+    if (keys == null || index < 0 || index >= keys.length) return null;
+    return keys[index];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,28 +109,39 @@ class QuickActionsSection extends StatelessWidget {
             crossAxisSpacing: 8.w,
             childAspectRatio: 0.98,
             children: [
-              _QuickActionCard(
-                title: 'Safe Kids',
-                imagePath: "assets/icons/new_action_safe_kids.png",
-                onTap: () => Get.to(() => const SafeKidsComingSoonScreen()),
+              KeyedSubtree(
+                key: _keyAt(0),
+                child: _QuickActionCard(
+                  title: context.l10n.home_actionSafeKids,
+                  imagePath: "assets/icons/new_action_safe_kids.png",
+                  onTap: () => Get.to(() => const SafeKidsComingSoonScreen()),
+                ),
               ),
-              Obx(() => _QuickActionCard(
-                    title: context.l10n.home_actionChatting,
-                    imagePath: "assets/icons/new_action_chat.png",
-                    showBadge: NotificationMarkerService
-                        .instance.hasChattingMarker.value,
-                    badgeColor: const Color(0xFFEF4444),
-                    onTap: () {
-                      SocketService.instance.markChatListViewed();
-                      Get.to(() => ChatListScreen());
-                    },
-                  )),
-              _QuickActionCard(
-                title: context.l10n.home_actionTracking,
-                imagePath: "assets/icons/new_action_tracking.png",
-                onTap: () => Get.to(() => TrackingScreen()),
+              KeyedSubtree(
+                key: _keyAt(1),
+                child: Obx(() => _QuickActionCard(
+                      title: context.l10n.home_actionChatting,
+                      imagePath: "assets/icons/new_action_chat.png",
+                      showBadge: NotificationMarkerService
+                          .instance.hasChattingMarker.value,
+                      badgeColor: const Color(0xFFEF4444),
+                      onTap: () {
+                        SocketService.instance.markChatListViewed();
+                        Get.to(() => ChatListScreen());
+                      },
+                    )),
               ),
-              Obx(() {
+              KeyedSubtree(
+                key: _keyAt(2),
+                child: _QuickActionCard(
+                  title: context.l10n.home_actionTracking,
+                  imagePath: "assets/icons/new_action_tracking.png",
+                  onTap: () => Get.to(() => TrackingScreen()),
+                ),
+              ),
+              KeyedSubtree(
+                key: _keyAt(3),
+                child: Obx(() {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
                     : null;
@@ -200,7 +219,10 @@ class QuickActionsSection extends StatelessWidget {
                   },
                 );
               }),
-              Obx(() {
+              ),
+              KeyedSubtree(
+                key: _keyAt(4),
+                child: Obx(() {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
                     : null;
@@ -228,7 +250,7 @@ class QuickActionsSection extends StatelessWidget {
                 }
 
                 return _QuickActionCard(
-                  title: 'Attendance',
+                  title: context.l10n.home_actionAttendance,
                   imagePath: "assets/icons/new_action_attendance.png",
                   subtitle: attSubtitle,
                   subtitleColor: attColor,
@@ -239,7 +261,10 @@ class QuickActionsSection extends StatelessWidget {
                   },
                 );
               }),
-              Obx(() {
+              ),
+              KeyedSubtree(
+                key: _keyAt(5),
+                child: Obx(() {
                 final homeController = Get.isRegistered<HomeController>()
                     ? Get.find<HomeController>()
                     : null;
@@ -313,6 +338,7 @@ class QuickActionsSection extends StatelessWidget {
                   },
                 );
               }),
+              ),
             ],
           ),
         ],

@@ -13267,4 +13267,92 @@ class AppLocalizationsDe extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'Ganze Gruppe oder Mitglieder · $selected/$cap Plätze';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'Greifen Sie von hier auf Tracking, Safe Zone, Anrufe, Chat und mehr zu.';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => 'Anwesenheit';
+
+  @override
+  String get home_coachSafeKidsMsg =>
+      'Schützen Sie Ihre Kinder mit intelligentem Familienschutz.';
+
+  @override
+  String get home_coachChattingMsg =>
+      'Schreiben Sie Ihrer Familie und Gruppenmitgliedern jederzeit.';
+
+  @override
+  String get home_coachTrackingMsg =>
+      'Sehen Sie Live-Standorte und Bewegungsverlauf auf der Karte.';
+
+  @override
+  String get home_coachWalkieTalkieMsg =>
+      'Sprechen Sie sofort über Push-to-Talk-Sprachkanäle.';
+
+  @override
+  String get home_coachAttendanceMsg =>
+      'Erfassen und verfolgen Sie die tägliche Team-Anwesenheit.';
+
+  @override
+  String get home_coachSafeZoneMsg =>
+      'Richten Sie Sicherheitszonen ein und erhalten Sie sofortige Alarme.';
+
+  @override
+  String get home_coachMenuTitle => 'Menü & Profil';
+
+  @override
+  String get home_coachMenuMsg =>
+      'Öffnen Sie hier Ihr Profil, Einstellungen und Kontooptionen.';
+
+  @override
+  String get home_coachLocationTitle => 'Standortstatus';
+
+  @override
+  String get home_coachLocationMsg =>
+      'Sehen Sie, ob Ihr Live-Standort geteilt wird oder im Privatmodus ist.';
+
+  @override
+  String get home_coachNotificationsTitle => 'Benachrichtigungen';
+
+  @override
+  String get home_coachNotificationsMsg =>
+      'Prüfen Sie hier Alarme, Einladungen und ungelesene Updates.';
+
+  @override
+  String get home_coachBannerTitle => 'Ankündigungen & Banner';
+
+  @override
+  String get home_coachBannerMsg =>
+      'Sehen Sie Updates, Aktionen oder passen Sie Ihr Home-Banner an.';
+
+  @override
+  String get home_coachStatsTitle => 'Live-Übersicht';
+
+  @override
+  String get home_coachStatsMsg =>
+      'Verfolgen Sie Gruppen, aktive Mitglieder, Gesamtmitglieder und Privatmodus.';
+
+  @override
+  String get home_coachUpgradeMsg =>
+      'Schalten Sie Premium-Pläne und erweiterte Team-Funktionen frei.';
+
+  @override
+  String get home_coachJoinGroupMsg =>
+      'Treten Sie einer Gruppe per Code oder QR-Scan bei.';
+
+  @override
+  String get home_coachCreateGroupMsg =>
+      'Erstellen Sie eine neue Gruppe und laden Sie Ihr Team oder Familie ein.';
+
+  @override
+  String get home_coachSupportTitle => 'Support & Hilfe';
+
+  @override
+  String get home_coachSupportMsg =>
+      'Brauchen Sie Hilfe? Tippen Sie hier, um den Support zu kontaktieren.';
 }

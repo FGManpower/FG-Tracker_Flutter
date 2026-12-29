@@ -13071,4 +13071,92 @@ class AppLocalizationsPa extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'ਪੂਰਾ ਗਰੁੱਪ ਜਾਂ ਮੈਂਬਰ · $selected/$cap ਸੀਟਾਂ';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'ਇੱਥੋਂ ਟਰੈਕਿੰਗ, ਸੇਫ਼ ਜ਼ੋਨ, ਕਾਲਾਂ, ਚੈਟ ਅਤੇ ਹੋਰ ਬਹੁਤ ਕੁਝ ਤੱਕ ਪਹੁੰਚ ਕਰੋ।';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => 'ਹਾਜ਼ਰੀ';
+
+  @override
+  String get home_coachSafeKidsMsg =>
+      'ਸਮਾਰਟ ਪਰਿਵਾਰਕ ਸੁਰੱਖਿਆ ਨਾਲ ਆਪਣੇ ਬੱਚਿਆਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖੋ।';
+
+  @override
+  String get home_coachChattingMsg =>
+      'ਕਿਸੇ ਵੀ ਸਮੇਂ ਆਪਣੇ ਪਰਿਵਾਰ ਅਤੇ ਗਰੁੱਪ ਮੈਂਬਰਾਂ ਨੂੰ ਸੁਨੇਹਾ ਭੇਜੋ।';
+
+  @override
+  String get home_coachTrackingMsg =>
+      'ਨਕਸ਼ੇ \'ਤੇ ਲਾਈਵ ਲੋਕੇਸ਼ਨ ਅਤੇ ਗਤੀਵਿਧੀ ਦਾ ਇਤਿਹਾਸ ਦੇਖੋ।';
+
+  @override
+  String get home_coachWalkieTalkieMsg =>
+      'ਪੁਸ਼-ਟੂ-ਟਾਕ ਵੌਇਸ ਚੈਨਲਾਂ ਨਾਲ ਤੁਰੰਤ ਗੱਲ ਕਰੋ।';
+
+  @override
+  String get home_coachAttendanceMsg =>
+      'ਟੀਮ ਦੀ ਰੋਜ਼ਾਨਾ ਹਾਜ਼ਰੀ ਆਸਾਨੀ ਨਾਲ ਦਰਜ ਅਤੇ ਟਰੈਕ ਕਰੋ।';
+
+  @override
+  String get home_coachSafeZoneMsg =>
+      'ਸੇਫ਼ ਜ਼ੋਨ ਸੈੱਟ ਕਰੋ ਅਤੇ ਤੁਰੰਤ ਅਲਰਟ ਪ੍ਰਾਪਤ ਕਰੋ।';
+
+  @override
+  String get home_coachMenuTitle => 'ਮੇਨੂ ਅਤੇ ਪ੍ਰੋਫਾਈਲ';
+
+  @override
+  String get home_coachMenuMsg =>
+      'ਇੱਥੋਂ ਆਪਣੀ ਪ੍ਰੋਫਾਈਲ, ਸੈਟਿੰਗਾਂ ਅਤੇ ਖਾਤਾ ਵਿਕਲਪ ਖੋਲ੍ਹੋ।';
+
+  @override
+  String get home_coachLocationTitle => 'ਲੋਕੇਸ਼ਨ ਸਥਿਤੀ';
+
+  @override
+  String get home_coachLocationMsg =>
+      'ਦੇਖੋ ਕਿ ਤੁਹਾਡੀ ਲਾਈਵ ਲੋਕੇਸ਼ਨ ਸਾਂਝੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ ਜਾਂ ਪ੍ਰਾਈਵੇਟ ਮੋਡ ਵਿੱਚ ਹੈ।';
+
+  @override
+  String get home_coachNotificationsTitle => 'ਸੂਚਨਾਵਾਂ';
+
+  @override
+  String get home_coachNotificationsMsg =>
+      'ਇੱਥੇ ਅਲਰਟ, ਸੱਦੇ ਅਤੇ ਅਣਪੜ੍ਹੇ ਅੱਪਡੇਟ ਦੇਖੋ।';
+
+  @override
+  String get home_coachBannerTitle => 'ਘੋਸ਼ਣਾਵਾਂ ਅਤੇ ਬੈਨਰ';
+
+  @override
+  String get home_coachBannerMsg =>
+      'ਅੱਪਡੇਟ, ਪੇਸ਼ਕਸ਼ਾਂ ਦੇਖੋ ਜਾਂ ਆਪਣਾ ਹੋਮ ਬੈਨਰ ਕਸਟਮਾਈਜ਼ ਕਰੋ।';
+
+  @override
+  String get home_coachStatsTitle => 'ਲਾਈਵ ਸੰਖੇਪ';
+
+  @override
+  String get home_coachStatsMsg =>
+      'ਆਪਣੇ ਗਰੁੱਪ, ਆਨਲਾਈਨ ਮੈਂਬਰ, ਕੁੱਲ ਮੈਂਬਰ ਅਤੇ ਪ੍ਰਾਈਵੇਟ ਮੋਡ ਟ੍ਰੈਕ ਕਰੋ।';
+
+  @override
+  String get home_coachUpgradeMsg =>
+      'ਪ੍ਰੀਮੀਅਮ ਪਲਾਨ ਅਤੇ ਉੱਨਤ ਟੀਮ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਅਨਲੌਕ ਕਰੋ।';
+
+  @override
+  String get home_coachJoinGroupMsg =>
+      'ਕੋਡ ਜਾਂ QR ਸਕੈਨ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਮੌਜੂਦਾ ਗਰੁੱਪ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ।';
+
+  @override
+  String get home_coachCreateGroupMsg =>
+      'ਨਵਾਂ ਗਰੁੱਪ ਬਣਾਓ ਅਤੇ ਆਪਣੀ ਟੀਮ ਜਾਂ ਪਰਿਵਾਰ ਨੂੰ ਸੱਦਾ ਦਿਓ।';
+
+  @override
+  String get home_coachSupportTitle => 'ਸਹਾਇਤਾ ਅਤੇ ਮਦਦ';
+
+  @override
+  String get home_coachSupportMsg =>
+      'ਮਦਦ ਚਾਹੀਦੀ ਹੈ? ਕਿਸੇ ਵੀ ਸਮੇਂ ਸਹਾਇਤਾ ਨਾਲ ਸੰਪਰਕ ਕਰਨ ਲਈ ਇੱਥੇ ਟੈਪ ਕਰੋ।';
 }

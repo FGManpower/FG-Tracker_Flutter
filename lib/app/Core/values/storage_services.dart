@@ -49,6 +49,9 @@ class StorageServices {
     final introDone = _prefs.getBool(PrefConst.introStatus) ?? true;
     final isDark = _prefs.getBool(PrefConst.isDarkMode);
     final appLanguage = _prefs.getString(PrefConst.appLanguage);
+    final serviceCoachSeen = _prefs.getBool(PrefConst.homeServiceCoachMarkSeen);
+    final fullTourVersion =
+        _prefs.getString(PrefConst.homeFullTourCoachMarkVersion);
     final cleared = await _prefs.clear();
     await _prefs.setBool(PrefConst.introStatus, introDone);
     if (isDark != null) {
@@ -56,6 +59,14 @@ class StorageServices {
     }
     if (appLanguage != null) {
       await _prefs.setString(PrefConst.appLanguage, appLanguage);
+    }
+    if (serviceCoachSeen != null) {
+      await _prefs.setBool(
+          PrefConst.homeServiceCoachMarkSeen, serviceCoachSeen);
+    }
+    if (fullTourVersion != null) {
+      await _prefs.setString(
+          PrefConst.homeFullTourCoachMarkVersion, fullTourVersion);
     }
     await _prefs.reload();
     return cleared;

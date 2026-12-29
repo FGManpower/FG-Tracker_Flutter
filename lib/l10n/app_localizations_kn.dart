@@ -13188,4 +13188,92 @@ class AppLocalizationsKn extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'ಸಂಪೂರ್ಣ ಗುಂಪು ಅಥವಾ ಸದಸ್ಯರು · $selected/$cap ಸೀಟುಗಳು';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'ಇಲ್ಲಿಂದ ಟ್ರ್ಯಾಕಿಂಗ್, ಸೇಫ್ ಜೋನ್, ಕರೆಗಳು, ಚಾಟ್ ಮತ್ತು ಹೆಚ್ಚಿನದನ್ನು ಪ್ರವೇಶಿಸಿ.';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => 'ಹಾಜರಾತಿ';
+
+  @override
+  String get home_coachSafeKidsMsg =>
+      'ಸ್ಮಾರ್ಟ್ ಕುಟುಂಬ ರಕ್ಷಣೆಯೊಂದಿಗೆ ನಿಮ್ಮ ಮಕ್ಕಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿರಿಸಿ.';
+
+  @override
+  String get home_coachChattingMsg =>
+      'ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಕುಟುಂಬ ಮತ್ತು ಗುಂಪಿನ ಸದಸ್ಯರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ.';
+
+  @override
+  String get home_coachTrackingMsg =>
+      'ನಕ್ಷೆಯಲ್ಲಿ ಲೈವ್ ಸ್ಥಳ ಮತ್ತು ಚಲನೆಯ ಇತಿಹಾಸವನ್ನು ವೀಕ್ಷಿಸಿ.';
+
+  @override
+  String get home_coachWalkieTalkieMsg =>
+      'ಪುಶ್-ಟು-ಟಾಕ್ ಧ್ವನಿ ಚಾನಲ್‌ಗಳೊಂದಿಗೆ ತಕ್ಷಣ ಮಾತನಾಡಿ.';
+
+  @override
+  String get home_coachAttendanceMsg =>
+      'ತಂಡದ ದೈನಂದಿನ ಹಾಜರಾತಿಯನ್ನು ಸುಲಭವಾಗಿ ಗುರುತಿಸಿ ಮತ್ತು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.';
+
+  @override
+  String get home_coachSafeZoneMsg =>
+      'ಸೇಫ್ ಜೋನ್‌ಗಳನ್ನು ಹೊಂದಿಸಿ ಮತ್ತು ತಕ್ಷಣದ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಪಡೆಯಿರಿ.';
+
+  @override
+  String get home_coachMenuTitle => 'ಮೆನು ಮತ್ತು ಪ್ರೊಫೈಲ್';
+
+  @override
+  String get home_coachMenuMsg =>
+      'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಖಾತೆ ಆಯ್ಕೆಗಳನ್ನು ಇಲ್ಲಿ ತೆರೆಯಿರಿ.';
+
+  @override
+  String get home_coachLocationTitle => 'ಸ್ಥಳದ ಸ್ಥಿತಿ';
+
+  @override
+  String get home_coachLocationMsg =>
+      'ನಿಮ್ಮ ಲೈವ್ ಸ್ಥಳ ಹಂಚಿಕೆಯಾಗಿದೆಯೇ ಅಥವಾ ಪ್ರೈವೇಟ್ ಮೋಡ್‌ನಲ್ಲಿದೆಯೇ ನೋಡಿ.';
+
+  @override
+  String get home_coachNotificationsTitle => 'ಅಧಿಸೂಚನೆಗಳು';
+
+  @override
+  String get home_coachNotificationsMsg =>
+      'ಎಚ್ಚರಿಕೆಗಳು, ಆಹ್ವಾನಗಳು ಮತ್ತು ಓದದ ನವೀಕರಣಗಳನ್ನು ಇಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get home_coachBannerTitle => 'ಪ್ರಕಟಣೆಗಳು ಮತ್ತು ಬ್ಯಾನರ್‌ಗಳು';
+
+  @override
+  String get home_coachBannerMsg =>
+      'ನವೀಕರಣಗಳು, ಪ್ರಚಾರಗಳನ್ನು ವೀಕ್ಷಿಸಿ ಅಥವಾ ಹೋಮ್ ಬ್ಯಾನರ್ ಕಸ್ಟಮೈಸ್ ಮಾಡಿ.';
+
+  @override
+  String get home_coachStatsTitle => 'ಲೈವ್ ಅವಲೋಕನ';
+
+  @override
+  String get home_coachStatsMsg =>
+      'ನಿಮ್ಮ ಗುಂಪುಗಳು, ಆನ್‌ಲೈನ್ ಸದಸ್ಯರು, ಒಟ್ಟು ಸದಸ್ಯರು ಮತ್ತು ಪ್ರೈವೇಟ್ ಮೋಡ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.';
+
+  @override
+  String get home_coachUpgradeMsg =>
+      'ಪ್ರೀಮಿಯಂ ಯೋಜನೆಗಳು ಮತ್ತು ಸುಧಾರಿತ ಟೀಮ್ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಅನ್‌ಲಾಕ್ ಮಾಡಿ.';
+
+  @override
+  String get home_coachJoinGroupMsg =>
+      'ಕೋಡ್ ಅಥವಾ QR ಸ್ಕ್ಯಾನ್ ಬಳಸಿ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಗುಂಪಿಗೆ ಸೇರಿ.';
+
+  @override
+  String get home_coachCreateGroupMsg =>
+      'ಹೊಸ ಗುಂಪನ್ನು ರಚಿಸಿ ಮತ್ತು ನಿಮ್ಮ ತಂಡ ಅಥವಾ ಕುಟುಂಬವನ್ನು ಆಹ್ವಾನಿಸಿ.';
+
+  @override
+  String get home_coachSupportTitle => 'ಬೆಂಬಲ ಮತ್ತು ಸಹಾಯ';
+
+  @override
+  String get home_coachSupportMsg =>
+      'ಸಹಾಯ ಬೇಕೇ? ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಲು ಯಾವಾಗ ಬೇಕಾದರೂ ಇಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ.';
 }

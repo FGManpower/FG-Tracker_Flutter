@@ -12358,6 +12358,78 @@ class AppLocalizationsZh extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return '整个群组或成员 · $selected/$cap 个席位';
   }
+
+  @override
+  String get home_quickActionsCoachMessage => '从这里访问追踪、安全区、通话、聊天等更多功能。';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => '考勤';
+
+  @override
+  String get home_coachSafeKidsMsg => '用智能家庭守护功能保护孩子的安全。';
+
+  @override
+  String get home_coachChattingMsg => '随时与家人和群组成员发送消息。';
+
+  @override
+  String get home_coachTrackingMsg => '在地图上查看实时位置和移动轨迹。';
+
+  @override
+  String get home_coachWalkieTalkieMsg => '通过一键通语音频道即时通话。';
+
+  @override
+  String get home_coachAttendanceMsg => '轻松打卡并追踪团队每日考勤。';
+
+  @override
+  String get home_coachSafeZoneMsg => '设置安全围栏，进出区域即时收到提醒。';
+
+  @override
+  String get home_coachMenuTitle => '菜单与个人资料';
+
+  @override
+  String get home_coachMenuMsg => '从这里打开您的个人资料、设置和账号选项。';
+
+  @override
+  String get home_coachLocationTitle => '位置状态';
+
+  @override
+  String get home_coachLocationMsg => '查看您的实时位置是否正在共享或处于隐私模式。';
+
+  @override
+  String get home_coachNotificationsTitle => '通知';
+
+  @override
+  String get home_coachNotificationsMsg => '在此查看提醒、邀请和未读更新。';
+
+  @override
+  String get home_coachBannerTitle => '公告与横幅';
+
+  @override
+  String get home_coachBannerMsg => '查看最新动态、优惠活动或自定义首页横幅。';
+
+  @override
+  String get home_coachStatsTitle => '实时概览';
+
+  @override
+  String get home_coachStatsMsg => '追踪您的群组、在线成员、总成员数和隐私模式统计。';
+
+  @override
+  String get home_coachUpgradeMsg => '解锁高级套餐和更多团队进阶功能。';
+
+  @override
+  String get home_coachJoinGroupMsg => '使用邀请码或扫描二维码加入现有群组。';
+
+  @override
+  String get home_coachCreateGroupMsg => '创建新群组并邀请您的团队或家人。';
+
+  @override
+  String get home_coachSupportTitle => '支持与帮助';
+
+  @override
+  String get home_coachSupportMsg => '需要帮助？随时点击这里联系客服支持。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24870,4 +24942,76 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return '整個群組或成員 · $selected/$cap 個席位';
   }
+
+  @override
+  String get home_quickActionsCoachMessage => '從這裡存取追蹤、安全區、通話、聊天等更多功能。';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => '考勤';
+
+  @override
+  String get home_coachSafeKidsMsg => '使用智慧家庭防護功能守護孩子的安全。';
+
+  @override
+  String get home_coachChattingMsg => '隨時與家人和群組成員傳送訊息。';
+
+  @override
+  String get home_coachTrackingMsg => '在地圖上查看即時位置與移動紀錄。';
+
+  @override
+  String get home_coachWalkieTalkieMsg => '透過一鍵通語音頻道即時對話。';
+
+  @override
+  String get home_coachAttendanceMsg => '輕鬆記錄並追蹤團隊每日考勤。';
+
+  @override
+  String get home_coachSafeZoneMsg => '設定安全區並即時接收進出提醒。';
+
+  @override
+  String get home_coachMenuTitle => '選單與個人資料';
+
+  @override
+  String get home_coachMenuMsg => '從這裡開啟您的個人資料、設定與帳號選項。';
+
+  @override
+  String get home_coachLocationTitle => '位置狀態';
+
+  @override
+  String get home_coachLocationMsg => '查看您的即時位置是否正在分享或處於隱私模式。';
+
+  @override
+  String get home_coachNotificationsTitle => '通知';
+
+  @override
+  String get home_coachNotificationsMsg => '在此查看提醒、邀請與未讀更新。';
+
+  @override
+  String get home_coachBannerTitle => '公告與橫幅';
+
+  @override
+  String get home_coachBannerMsg => '查看最新消息、優惠或自訂您的首頁橫幅。';
+
+  @override
+  String get home_coachStatsTitle => '即時概覽';
+
+  @override
+  String get home_coachStatsMsg => '追蹤您的群組、線上成員、總成員數與隱私模式統計。';
+
+  @override
+  String get home_coachUpgradeMsg => '解鎖進階方案與更多團隊進階功能。';
+
+  @override
+  String get home_coachJoinGroupMsg => '使用邀請碼或掃描 QR Code 加入現有群組。';
+
+  @override
+  String get home_coachCreateGroupMsg => '建立新群組並邀請您的團隊或家人。';
+
+  @override
+  String get home_coachSupportTitle => '支援與協助';
+
+  @override
+  String get home_coachSupportMsg => '需要協助嗎？隨時點擊這裡聯絡客服支援。';
 }

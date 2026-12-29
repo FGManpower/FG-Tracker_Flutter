@@ -8336,5 +8336,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "home_quickActionsCoachMessage": "Access tracking, Safe Zone, calls, chat and more from here.",
+  "home_actionSafeKids": "Safe Kids",
+  "home_actionAttendance": "Attendance",
+  "home_coachSafeKidsMsg": "Keep your kids safe with smart family protection.",
+  "home_coachChattingMsg": "Message your family and group members anytime.",
+  "home_coachTrackingMsg": "View live locations and movement history on the map.",
+  "home_coachWalkieTalkieMsg": "Talk instantly with push-to-talk voice channels.",
+  "home_coachAttendanceMsg": "Mark and track daily team attendance with ease.",
+  "home_coachSafeZoneMsg": "Set geofenced zones and get instant entry or exit alerts.",
+  "home_coachMenuTitle": "Menu & Profile",
+  "home_coachMenuMsg": "Open your profile, settings, and account options here.",
+  "home_coachLocationTitle": "Location Status",
+  "home_coachLocationMsg": "See whether your live location is shared or in Private Mode.",
+  "home_coachNotificationsTitle": "Notifications",
+  "home_coachNotificationsMsg": "Check alerts, invites, and unread updates here.",
+  "home_coachBannerTitle": "Announcements & Banners",
+  "home_coachBannerMsg": "View updates, promotions, or customize your home banner.",
+  "home_coachStatsTitle": "Live Overview",
+  "home_coachStatsMsg": "Track your groups, online members, total members, and private mode counts.",
+  "home_coachUpgradeMsg": "Unlock premium plans and advanced team features.",
+  "home_coachJoinGroupMsg": "Join an existing group using a code or QR scan.",
+  "home_coachCreateGroupMsg": "Create a new group and invite your team or family.",
+  "home_coachSupportTitle": "Support & Help",
+  "home_coachSupportMsg": "Need help? Tap here anytime to contact support."
 }

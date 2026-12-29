@@ -12451,4 +12451,77 @@ class AppLocalizationsJa extends AppLocalizations {
   String safeRoute_wholeGroupWithCap(int selected, int cap) {
     return 'グループ全体またはメンバー · $selected/$cap席';
   }
+
+  @override
+  String get home_quickActionsCoachMessage =>
+      'ここからトラッキング、セーフゾーン、通話、チャットなどにアクセスできます。';
+
+  @override
+  String get home_actionSafeKids => 'Safe Kids';
+
+  @override
+  String get home_actionAttendance => '勤怠';
+
+  @override
+  String get home_coachSafeKidsMsg => 'スマートな家族保護機能でお子様の安全を守ります。';
+
+  @override
+  String get home_coachChattingMsg => '家族やグループメンバーといつでもメッセージできます。';
+
+  @override
+  String get home_coachTrackingMsg => '地図上で現在地と移動履歴をリアルタイムに確認できます。';
+
+  @override
+  String get home_coachWalkieTalkieMsg => 'プッシュツートークの音声チャンネルですぐに会話できます。';
+
+  @override
+  String get home_coachAttendanceMsg => 'チームの日々の出退勤を簡単に記録・管理できます。';
+
+  @override
+  String get home_coachSafeZoneMsg => 'セーフゾーンを設定し、出入り時に即座に通知を受け取れます。';
+
+  @override
+  String get home_coachMenuTitle => 'メニューとプロフィール';
+
+  @override
+  String get home_coachMenuMsg => 'ここからプロフィール、設定、アカウントオプションを開けます。';
+
+  @override
+  String get home_coachLocationTitle => '位置情報ステータス';
+
+  @override
+  String get home_coachLocationMsg => '現在地が共有中かプライベートモードかを確認できます。';
+
+  @override
+  String get home_coachNotificationsTitle => '通知';
+
+  @override
+  String get home_coachNotificationsMsg => 'アラート、招待、未読の更新をここで確認できます。';
+
+  @override
+  String get home_coachBannerTitle => 'お知らせとバナー';
+
+  @override
+  String get home_coachBannerMsg => '最新情報やプロモーションを見たり、ホームバナーを編集できます。';
+
+  @override
+  String get home_coachStatsTitle => 'ライブ概要';
+
+  @override
+  String get home_coachStatsMsg => 'グループ数、オンラインメンバー、総メンバー数、プライベートモードを確認できます。';
+
+  @override
+  String get home_coachUpgradeMsg => 'プレミアムプランと高度なチーム機能をアンロックします。';
+
+  @override
+  String get home_coachJoinGroupMsg => 'コードまたはQRスキャンで既存のグループに参加します。';
+
+  @override
+  String get home_coachCreateGroupMsg => '新しいグループを作成してチームや家族を招待します。';
+
+  @override
+  String get home_coachSupportTitle => 'サポートとヘルプ';
+
+  @override
+  String get home_coachSupportMsg => 'お困りですか？いつでもここからサポートに連絡できます。';
 }
