@@ -39,6 +39,8 @@ private let candidateTokenPrefKeys = [
     private var pathMonitor: Any?
     /// Chat open on screen + my user id, sent by Dart ActiveChatTracker.
     private var activeChat: [String: String] = [:]
+    private var pendingIosNotificationTap: [String: String]?
+    private var notificationTapChannel: FlutterMethodChannel?
     private var hasLaunchedIntoForeground = false
     private var enteredBackgroundAt: Date?
     private let socketSuspensionThresholdSeconds: TimeInterval = 25.0
@@ -123,6 +125,7 @@ private let candidateTokenPrefKeys = [
         setupAudioRouteChannelIfNeeded()
         setupPipChannelIfNeeded()
         setupActiveChatChannel()
+        setupNotificationTapChannel()
         setupNetworkTypeChannel()
         setupAppGroupContactsChannelIfNeeded()
         setupShareIntakeChannelsIfNeeded()
@@ -577,6 +580,45 @@ private let candidateTokenPrefKeys = [
         )
     }
 
+    private func extractFlatPayload(from userInfo: [AnyHashable: Any]) -> [String: String] {
+        var flatPayload: [String: String] = [:]
+        for (k, v) in userInfo {
+            let keyStr = String(describing: k)
+            if keyStr == "aps" || keyStr == "data" { continue }
+            if let sv = Self.stringValue(v) {
+                flatPayload[keyStr] = sv
+            }
+        }
+        if let nested = userInfo["data"] as? [AnyHashable: Any] {
+            for (k, v) in nested {
+                let keyStr = String(describing: k)
+                if let sv = Self.stringValue(v) {
+                    flatPayload[keyStr] = sv
+                }
+            }
+        }
+        return flatPayload
+    }
+
+    private func setupNotificationTapChannel() {
+        guard notificationTapChannel == nil,
+              let controller = window?.rootViewController as? FlutterViewController else { return }
+        let channel = FlutterMethodChannel(
+            name: "fgtracker/notification_tap",
+            binaryMessenger: controller.binaryMessenger
+        )
+        channel.setMethodCallHandler { [weak self] call, result in
+            if call.method == "getInitialNotificationTap" {
+                let pending = self?.pendingIosNotificationTap
+                self?.pendingIosNotificationTap = nil
+                result(pending)
+            } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+        notificationTapChannel = channel
+    }
+
     private func setupActiveChatChannel() {
         guard activeChatChannel == nil,
               let controller = window?.rootViewController as? FlutterViewController else { return }
@@ -809,29 +851,48 @@ private let candidateTokenPrefKeys = [
             }
         }
 
-        if !isWalkie && action == UNNotificationDefaultActionIdentifier && UIApplication.shared.applicationState == .active {
-            var flatPayload: [String: String] = [:]
-            for (k, v) in userInfo {
-                let keyStr = String(describing: k)
-                if keyStr == "aps" || keyStr == "data" { continue }
-                if let sv = Self.stringValue(v) {
-                    flatPayload[keyStr] = sv
+        let isSafeAction = action == "SAFE_ACCEPT" || action == "SAFE_VIEW_MAP" || action == "SAFE_REJECT" || action == "SAFE_DISMISS"
+        if isSafeAction && (action == "SAFE_DISMISS" || action == "SAFE_REJECT") {
+            if action == "SAFE_REJECT" {
+                // Forward reject to Flutter if active/backgrounded; if cold start, user just dismissed
+                var flatPayload = extractFlatPayload(from: userInfo)
+                flatPayload["_iosAction"] = action
+                if UIApplication.shared.applicationState != .inactive,
+                   let ch = notificationTapChannel {
+                    ch.invokeMethod("onIosNotificationTap", arguments: flatPayload)
                 }
             }
-            if let nested = userInfo["data"] as? [AnyHashable: Any] {
-                for (k, v) in nested {
-                    let keyStr = String(describing: k)
-                    if let sv = Self.stringValue(v) {
-                        flatPayload[keyStr] = sv
+            completionHandler()
+            return
+        }
+
+        if !isWalkie && (action == "SAFE_ACCEPT" || action == "SAFE_VIEW_MAP" || action == UNNotificationDefaultActionIdentifier) {
+            var flatPayload = extractFlatPayload(from: userInfo)
+            if action != UNNotificationDefaultActionIdentifier {
+                flatPayload["_iosAction"] = action
+            }
+            let isFcmRemote = userInfo["gcm.message_id"] != nil
+            let isCustomAction = action != UNNotificationDefaultActionIdentifier
+            let isForeground = UIApplication.shared.applicationState == .active
+            // In foreground: only invoke for custom actions or local notifications (FCM default tap is handled by super -> onMessageOpenedApp).
+            // In background/terminated: queue for cold start via getInitialNotificationTap AND invoke if channel is already live.
+            if !flatPayload.isEmpty {
+                if isForeground {
+                    if isCustomAction || !isFcmRemote {
+                        if let ch = notificationTapChannel {
+                            ch.invokeMethod("onIosNotificationTap", arguments: flatPayload)
+                        } else if let vc = window?.rootViewController as? FlutterViewController {
+                            let ch = FlutterMethodChannel(name: "fgtracker/notification_tap", binaryMessenger: vc.binaryMessenger)
+                            ch.invokeMethod("onIosNotificationTap", arguments: flatPayload)
+                        }
+                    }
+                } else if isCustomAction || !isFcmRemote {
+                    pendingIosNotificationTap = flatPayload
+                    if let ch = notificationTapChannel {
+                        pendingIosNotificationTap = nil
+                        ch.invokeMethod("onIosNotificationTap", arguments: flatPayload)
                     }
                 }
-            }
-            if !flatPayload.isEmpty, let vc = window?.rootViewController as? FlutterViewController {
-                let tapChannel = FlutterMethodChannel(
-                    name: "fgtracker/notification_tap",
-                    binaryMessenger: vc.binaryMessenger
-                )
-                tapChannel.invokeMethod("onIosNotificationTap", arguments: flatPayload)
             }
         }
 

@@ -1310,13 +1310,6 @@ class SafeRouteController extends GetxController
 
   Set<Marker> get routeMarkers {
     final markers = <Marker>{
-      if (hasStart.value)
-        Marker(
-          markerId: const MarkerId('start'),
-          position: startLatLng,
-          infoWindow: InfoWindow(title: appL10n.safeRoute_start),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-        ),
       if (hasDestination.value)
         Marker(
           markerId: const MarkerId('end'),

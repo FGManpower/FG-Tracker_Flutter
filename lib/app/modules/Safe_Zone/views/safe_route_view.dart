@@ -403,15 +403,13 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                     ? controller.corridorPolylinesFor(devMeters)
                     : controller.currentPolylines;
                 final markers = Set<Marker>.from(controller.routeMarkers);
-                if (_pendingMapPin != null) {
+                if (_pendingMapPin != null && !_pendingPinIsStart) {
                   markers.add(
                     Marker(
                       markerId: const MarkerId('pending_map_pin'),
                       position: _pendingMapPin!,
                       icon: BitmapDescriptor.defaultMarkerWithHue(
-                        _pendingPinIsStart
-                            ? BitmapDescriptor.hueGreen
-                            : BitmapDescriptor.hueRed,
+                        BitmapDescriptor.hueRed,
                       ),
                     ),
                   );

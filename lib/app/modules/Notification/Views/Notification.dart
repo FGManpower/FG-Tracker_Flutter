@@ -19,6 +19,9 @@ import '../../call/Controller/call_controller.dart';
 
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:fgtracker/app/Data/Services/NotificationServices.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/view_attendance_sheet.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
 import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import '../../Messages/widgets/chat_history_widgets.dart'
@@ -498,26 +501,39 @@ class _NotificationScreenState extends State<NotificationScreen> {
             return;
           }
 
-          final String notifModule =
-              (notificationData["module"] ?? "").toString().trim().toLowerCase();
+          final String notifModule = resolveNotificationModule({
+            ...Map<String, dynamic>.from(notificationData),
+            if ((notificationData["type"] ?? "").toString().isEmpty &&
+                itemType.isNotEmpty)
+              "type": itemType,
+          });
 
-          if (notifModule == "chat" || notificationData["screen_name"] == "chatScreen") {
+          if (notifModule == "chat" ||
+              notificationData["screen_name"] == "chatScreen") {
             MemberData? memberData;
             if (notificationData["memberData"] != null) {
+              final raw = notificationData["memberData"];
               memberData = MemberData.fromJson(
-                Map<String, dynamic>.from(
-                  notificationData["memberData"],
-                ),
-              );
-            } else if (notificationData["senderId"] != null || item.senderId != null) {
-              memberData = MemberData(
-                userId: int.tryParse((notificationData["senderId"] ?? item.senderId ?? "").toString()),
-                name: notificationData["senderName"]?.toString() ?? item.title,
-                profileImage: notificationData["senderAvatar"]?.toString(),
+                raw is String
+                    ? jsonDecode(raw)
+                    : Map<String, dynamic>.from(raw),
               );
             }
-            if (memberData == null) {
-              return;
+            String? candidatePeerId;
+            for (final v in [
+              notificationData["senderId"],
+              notificationData["otherUserId"],
+              notificationData["fromUserId"],
+              notificationData["peerUserId"],
+              notificationData["peerId"],
+              notificationData["userId"],
+              item.senderId,
+            ]) {
+              final s = v?.toString().trim();
+              if (s != null && s.isNotEmpty && s != "null" && s != "0") {
+                candidatePeerId = s;
+                break;
+              }
             }
             final int? chatId = int.tryParse(
               (notificationData["chatId"] ??
@@ -525,31 +541,52 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           notificationData["privateChatId"] ??
                           item.chatId ??
                           item.conversationId ??
-                          item.privateChatId)
-                      ?.toString() ??
-                  "",
+                          item.privateChatId ??
+                          "")
+                      .toString(),
             );
+            if (memberData == null &&
+                (candidatePeerId != null || (chatId != null && chatId > 0))) {
+              memberData = MemberData(
+                userId: candidatePeerId != null
+                    ? int.tryParse(candidatePeerId)
+                    : null,
+                name: (notificationData["senderName"] ??
+                        notificationData["otherUserName"] ??
+                        item.title)
+                    ?.toString(),
+                profileImage: notificationData["senderAvatar"]?.toString(),
+                chatId: chatId,
+              );
+            }
+            if (memberData == null) {
+              Get.toNamed(Routes.Home_Screen);
+              return;
+            }
 
-            memberData.chatId = chatId;
+            memberData.chatId = chatId ?? memberData.chatId;
 
             AppLog.d("Notification chatId => $chatId");
             await ChatNavigation.openPrivateChat({
               "userData": memberData,
               "groupName": "",
-              "chatId": chatId,
+              "chatId": memberData.chatId,
               "type": "chatScreen",
               "chatType": "private",
             });
           } else if (notifModule == "group_chat" ||
-              notifModule == "attendance" ||
               notificationData["screen_name"] == "groupChatScreen") {
             final groupId = int.tryParse(
-              (item.groupId ?? notificationData["groupId"] ?? "")?.toString() ??
-                  "",
+              (item.groupId ??
+                          notificationData["groupId"] ??
+                          notificationData["group_id"] ??
+                          notificationData["chatId"] ??
+                          "")
+                      .toString(),
             );
 
-            if (groupId == null) {
-              AppLog.d("Invalid groupId => ${item.groupId}");
+            if (groupId == null || groupId <= 0) {
+              Get.toNamed(Routes.GroupsList);
               return;
             }
 
@@ -558,6 +595,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
               "groupName": notificationData["groupName"]?.toString() ?? "",
               "groupImage": notificationData["groupImage"]?.toString() ?? "",
             });
+          } else if (notifModule == "attendance") {
+            final pollId = int.tryParse((notificationData["pollId"] ??
+                    notificationData["poll_id"] ??
+                    notificationData["attendanceId"] ??
+                    notificationData["attendance_id"] ??
+                    "0")
+                .toString());
+            final groupId = int.tryParse(
+                (item.groupId ?? notificationData["groupId"] ?? "0")
+                    .toString());
+            if (pollId != null && pollId > 0) {
+              Get.to(() => ViewAttendanceSheet(pollId: pollId));
+            } else if (groupId != null && groupId > 0) {
+              Get.to(() => AttendanceHistoryScreen(
+                    groupId: groupId,
+                    groupName:
+                        (notificationData["groupName"] ?? "").toString(),
+                  ));
+            } else {
+              Get.to(() => const AttendanceTrialDetailsScreen());
+            }
           } else if (screenName == "safetyDashboard" ||
               notificationData["module"]?.toString().toLowerCase() == "safe" ||
               itemType == "safe-zone-assigned" ||

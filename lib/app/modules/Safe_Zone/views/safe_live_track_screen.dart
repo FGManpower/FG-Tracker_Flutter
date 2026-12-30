@@ -673,31 +673,36 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                                   SizedBox(height: 3.h),
                                   Row(
                                     children: [
-                                      Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 6.w,
-                                          vertical: 2.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _isZone
-                                              ? SafetyA4Colors.primarySoft
-                                              : SafetyA4Colors.routeSoft,
-                                          borderRadius:
-                                              BorderRadius.circular(6.r),
-                                        ),
-                                        child: Text(
-                                          _isZone
-                                              ? context.l10n.safeZone_badgeCaps
-                                              : context
-                                                  .l10n.safety_routeBadgeCaps,
-                                          style: TextStyle(
-                                            fontSize: 9.sp.clamp(8.5, 10.0),
-                                            fontFamily: FontFamily.interBold,
-                                            fontWeight: FontWeight.w700,
+                                      Flexible(
+                                        fit: FlexFit.loose,
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 6.w,
+                                            vertical: 2.h,
+                                          ),
+                                          decoration: BoxDecoration(
                                             color: _isZone
-                                                ? SafetyA4Colors.primary
-                                                : SafetyA4Colors.routeBlue,
-                                            letterSpacing: 0.3,
+                                                ? SafetyA4Colors.primarySoft
+                                                : SafetyA4Colors.routeSoft,
+                                            borderRadius:
+                                                BorderRadius.circular(6.r),
+                                          ),
+                                          child: Text(
+                                            _isZone
+                                                ? context.l10n.safeZone_badgeCaps
+                                                : context
+                                                    .l10n.safety_routeBadgeCaps,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 9.sp.clamp(8.5, 10.0),
+                                              fontFamily: FontFamily.interBold,
+                                              fontWeight: FontWeight.w700,
+                                              color: _isZone
+                                                  ? SafetyA4Colors.primary
+                                                  : SafetyA4Colors.routeBlue,
+                                              letterSpacing: 0.3,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -894,33 +899,6 @@ class _SafeLiveTrackScreenState extends State<SafeLiveTrackScreen> {
                                 ),
                               ),
                             ),
-                            if (widget.onEditPressed != null) ...[
-                              SizedBox(width: 6.w),
-                              Semantics(
-                                button: true,
-                                label: context.l10n.common_edit,
-                                child: Material(
-                                  color: SafetyA4Colors.primarySoft,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: InkWell(
-                                    onTap: () {
-                                      Navigator.of(context).pop();
-                                      widget.onEditPressed?.call();
-                                    },
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    child: const SizedBox(
-                                      width: 36,
-                                      height: 36,
-                                      child: Icon(
-                                        Icons.edit_outlined,
-                                        color: SafetyA4Colors.primary,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),

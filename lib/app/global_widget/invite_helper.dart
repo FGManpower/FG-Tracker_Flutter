@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Model/user_profileList_res.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -19,7 +20,7 @@ class InviteHelper {
   static String _buildInviteMessage(UserListData user) {
     const String playStoreLink =
         "https://play.google.com/store/apps/details?id=com.fg.fgtracker&hl=en";
-    const String appStoreLink = "https://apps.apple.com/app/id6470000000";
+    const String appStoreLink = ConstRes.iosAppStoreUrl;
 
     // Same text as before ("Hey {name}! Join me on FG Tracker. …"), now in
     // the app language. Links and the name are inserted as-is.

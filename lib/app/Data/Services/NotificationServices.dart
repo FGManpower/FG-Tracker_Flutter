@@ -44,16 +44,22 @@ import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
+import 'package:fgtracker/app/modules/Attendance/views/view_attendance_sheet.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_notification_card.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_file/open_file.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 @pragma('vm:entry-point')
 void notificationTapBackground(
     NotificationResponse notificationResponse) async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (await ChatNotificationManager.handleActionResponse(notificationResponse)) {
+  if (await ChatNotificationManager.handleActionResponse(
+      notificationResponse)) {
     return;
   }
   final action = (notificationResponse.actionId ?? '').toUpperCase();
@@ -68,7 +74,8 @@ void notificationTapBackground(
         final rawPayload = notificationResponse.payload ?? '';
         if (rawPayload.isEmpty) return;
         final data = Map<String, dynamic>.from(jsonDecode(rawPayload));
-        final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+        final refId =
+            int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
         if (refId <= 0) return;
         final isZone =
             (data['category'] ?? data['alertCategory'] ?? 'safe_zone')
@@ -130,7 +137,56 @@ void notificationTapBackground(
 String resolveNotificationModule(dynamic data) {
   if (data is! Map) return 'general';
   final explicit = data['module']?.toString().trim().toLowerCase() ?? '';
-  if (explicit.isNotEmpty) return explicit;
+  if (explicit.isNotEmpty) {
+    switch (explicit) {
+      case 'private_chat':
+      case 'privatechat':
+      case 'one_to_one_chat':
+      case '1on1_chat':
+      case 'direct_chat':
+      case 'chat':
+        return 'chat';
+      case 'groupchat':
+      case 'group_messages':
+      case 'group_chat':
+        return 'group_chat';
+      case 'safe_zone':
+      case 'safe_route':
+      case 'safezone':
+      case 'saferoute':
+      case 'safety':
+      case 'safe':
+        return 'safe';
+      case 'walkie_talkie':
+      case 'walkietalkie':
+      case 'group_walkie':
+      case 'walkie':
+        return 'walkie';
+      case 'missed_call':
+      case 'missedcall':
+      case 'calling':
+      case 'calls':
+      case 'call':
+        return 'call';
+      case 'sos_alert':
+      case 'sos':
+        return 'sos';
+      case 'location_tracking':
+      case 'live_tracking':
+      case 'tracking':
+        return 'tracking';
+      case 'groups':
+      case 'member':
+      case 'group':
+        return 'group';
+      case 'attendance':
+        return 'attendance';
+      case 'auth':
+        return 'auth';
+      default:
+        break;
+    }
+  }
 
   final screen = (data['screen_name'] ??
           data['screenName'] ??
@@ -158,14 +214,17 @@ String resolveNotificationModule(dynamic data) {
       screen == 'missedGroupCall' ||
       screen == 'scheduledCallReminder' ||
       type == 'MISSED_CALL' ||
-      type == 'MISSED_GROUP_CALL') {
+      type == 'MISSED_GROUP_CALL' ||
+      type.contains('MISSED_CALL') ||
+      type.contains('CALL')) {
     return 'call';
   }
   if (screen == 'group_walkie' ||
       screen == 'groupWalkie' ||
       screen == 'walkie' ||
       type == 'WALKIE_INVITE' ||
-      type == 'WALKIE_ADMIN_ALERT') {
+      type == 'WALKIE_ADMIN_ALERT' ||
+      type.contains('WALKIE')) {
     return 'walkie';
   }
   final safeCat = (data['category'] ?? data['alertCategory'] ?? '')
@@ -175,11 +234,16 @@ String resolveNotificationModule(dynamic data) {
   if (screen == 'safetyDashboard' ||
       type.startsWith('SAFE_') ||
       type.startsWith('SAFE-') ||
+      type.contains('SAFE_ZONE') ||
+      type.contains('SAFE_ROUTE') ||
       safeCat == 'safe_zone' ||
       safeCat == 'safe_route') {
     return 'safe';
   }
-  if (type == 'ATTENDANCE' || messageType == 'attendance') {
+  if (type == 'ATTENDANCE' ||
+      type.contains('ATTENDANCE') ||
+      messageType == 'attendance' ||
+      screen.toLowerCase().contains('attendance')) {
     return 'attendance';
   }
   if (screen == 'groupChatScreen' ||
@@ -189,16 +253,26 @@ String resolveNotificationModule(dynamic data) {
   }
   if (screen == 'chatScreen' ||
       type == 'CHAT_MESSAGE' ||
+      type.contains('CHAT') ||
       chatType == 'private') {
     return 'chat';
   }
-  if (screen == 'MemberPage' || screen == 'memberScreen') {
+  if (screen == 'MemberPage' ||
+      screen == 'memberScreen' ||
+      type.contains('GROUP') ||
+      type.contains('MEMBER')) {
     return 'group';
   }
-  if (screen == 'LocationTracking' || screen == 'trackingScreen') {
+  if (screen == 'LocationTracking' ||
+      screen == 'trackingScreen' ||
+      type.contains('TRACK') ||
+      type.contains('LOCATION')) {
     return 'tracking';
   }
-  if (screen == 'SOSScreen' || screen == 'sos' || type == 'SOS_ALERT') {
+  if (screen == 'SOSScreen' ||
+      screen == 'sos' ||
+      type == 'SOS_ALERT' ||
+      type.contains('SOS')) {
     return 'sos';
   }
   return 'general';
@@ -393,9 +467,14 @@ class firebaseNotificationServices {
       try {
         if (payload.payload != null && payload.payload!.isNotEmpty) {
           final data = Map<String, dynamic>.from(jsonDecode(payload.payload!));
-          final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
-          final isZone = (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString() == 'safe_zone';
-          if ((action == 'SAFE_ACCEPT' || action == 'SAFE_REJECT') && refId > 0) {
+          final refId =
+              int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+          final isZone =
+              (data['category'] ?? data['alertCategory'] ?? 'safe_zone')
+                      .toString() ==
+                  'safe_zone';
+          if ((action == 'SAFE_ACCEPT' || action == 'SAFE_REJECT') &&
+              refId > 0) {
             final resp = action == 'SAFE_ACCEPT' ? 'accept' : 'reject';
             if (isZone) {
               await SafeModuleRepo.respondToSafeZone(refId, resp);
@@ -470,10 +549,11 @@ class firebaseNotificationServices {
               (data['groupName'] ?? data['group_name'] ?? 'Walkie-Talkie')
                       ?.toString() ??
                   'Walkie-Talkie';
-          final speakerName =
-              (data['speakerName'] ?? data['speaker_name'] ?? appL10n.walkie_someone)
-                      ?.toString() ??
-                  appL10n.walkie_someone;
+          final speakerName = (data['speakerName'] ??
+                      data['speaker_name'] ??
+                      appL10n.walkie_someone)
+                  ?.toString() ??
+              appL10n.walkie_someone;
           final speakerImage =
               (data['speakerImage'] ?? data['speaker_image'] ?? '')
                       ?.toString() ??
@@ -556,9 +636,12 @@ class firebaseNotificationServices {
     if (_lastWalkieNavGroupId == groupId && nowMs - _lastWalkieNavMs < 2000) {
       return;
     }
-    if (ContextUtility.navigatorkey.currentState == null &&
-        Get.key.currentState == null) {
-      await Future.delayed(const Duration(milliseconds: 300));
+    for (int i = 0; i < 20; i++) {
+      if (ContextUtility.navigatorkey.currentState != null ||
+          Get.key.currentState != null) {
+        break;
+      }
+      await Future.delayed(const Duration(milliseconds: 150));
     }
     _lastWalkieNavGroupId = groupId;
     _lastWalkieNavMs = DateTime.now().millisecondsSinceEpoch;
@@ -624,10 +707,13 @@ class firebaseNotificationServices {
         (Get.isRegistered<GroupWalkieController>()
             ? Get.find<GroupWalkieController>().currentGroupId
             : null);
-    final bool isUserInThisChannel = ActiveChatTracker.isViewingWalkie(groupId) ||
-        (currentGid != null && currentGid.toString() == groupId.toString() &&
-            (Get.currentRoute == Routes.groupWalkieScreen ||
-                WalkieNotificationManager.instance.isWalkieScreenActive.value));
+    final bool isUserInThisChannel =
+        ActiveChatTracker.isViewingWalkie(groupId) ||
+            (currentGid != null &&
+                currentGid.toString() == groupId.toString() &&
+                (Get.currentRoute == Routes.groupWalkieScreen ||
+                    WalkieNotificationManager
+                        .instance.isWalkieScreenActive.value));
 
     if (isUserInThisChannel) {
       log("🔔 [showWalkieNotification] User is actively in Walkie channel $groupId. Suppressing notification.");
@@ -645,12 +731,13 @@ class firebaseNotificationServices {
     if (isForeground) {
       log("🔔 [showWalkieNotification] App is in foreground, displaying WalkieInviteDialog");
       final String? notifTitle = extraData?['title']?.toString();
-      final String? notifSubtitle = (extraData?['type'] == 'WALKIE_ADMIN_ALERT' ||
-              extraData?['alertType'] == 'admin_nudge')
-          ? (extraData?['subtitle']?.toString() ??
-              extraData?['message']?.toString() ??
-              "$speakerName (Admin) is calling you into the channel.")
-          : extraData?['subtitle']?.toString();
+      final String? notifSubtitle =
+          (extraData?['type'] == 'WALKIE_ADMIN_ALERT' ||
+                  extraData?['alertType'] == 'admin_nudge')
+              ? (extraData?['subtitle']?.toString() ??
+                  extraData?['message']?.toString() ??
+                  "$speakerName (Admin) is calling you into the channel.")
+              : extraData?['subtitle']?.toString();
 
       WalkieInviteDialog.show(
         groupId: groupId,
@@ -807,8 +894,7 @@ class firebaseNotificationServices {
           groupId: data['groupId'] ?? data['chatId'] ?? data['conversationId']);
     }
     return ActiveChatTracker.isViewing(
-        chatId: data['chatId'] ?? data['conversationId'],
-        peerUserId: senderId);
+        chatId: data['chatId'] ?? data['conversationId'], peerUserId: senderId);
   }
 
   static final Map<String, int> _recentSafeNotif = {};
@@ -820,7 +906,8 @@ class firebaseNotificationServices {
     bool isBackgroundIsolate = false,
   }) async {
     final data = message.data;
-    final category = (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
+    final category =
+        (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
     final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
     final eventType = (data['type'] ?? '').toString();
     final dedupeKey = '${category}_${refId}_$eventType';
@@ -858,19 +945,22 @@ class firebaseNotificationServices {
       } catch (_) {}
     }
 
-    final notifId = 60000 + ((refId > 0 ? refId : dedupeKey.hashCode.abs()) % 10000);
+    final notifId =
+        60000 + ((refId > 0 ? refId : dedupeKey.hashCode.abs()) % 10000);
 
     final plugin = FlutterLocalNotificationsPlugin();
     if (isBackgroundIsolate) {
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-      await plugin.initialize(const InitializationSettings(android: androidInit));
+      await plugin
+          .initialize(const InitializationSettings(android: androidInit));
       final androidPlugin = plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
           'safe_zone_alerts_channel_v2',
           'Safe Zone & Safe Route Alerts',
-          description: 'Real-time Safe Zone and Safe Route alerts & assignments',
+          description:
+              'Real-time Safe Zone and Safe Route alerts & assignments',
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
@@ -1022,9 +1112,11 @@ class firebaseNotificationServices {
               ? Get.find<GroupWalkieController>().currentGroupId
               : null);
       if (ActiveChatTracker.isViewingWalkie(targetGid) ||
-          (currentGid != null && currentGid.toString() == targetGid &&
+          (currentGid != null &&
+              currentGid.toString() == targetGid &&
               (Get.currentRoute == Routes.groupWalkieScreen ||
-                  WalkieNotificationManager.instance.isWalkieScreenActive.value))) {
+                  WalkieNotificationManager
+                      .instance.isWalkieScreenActive.value))) {
         log("🔔 [showNotification] User is actively in Walkie channel $targetGid. Suppressing local notification.");
         return;
       }
@@ -1114,7 +1206,8 @@ class firebaseNotificationServices {
       return;
     }
 
-    await ChatNotificationManager.ensureChannels(flutterLocalNotificationsPlugin);
+    await ChatNotificationManager.ensureChannels(
+        flutterLocalNotificationsPlugin);
 
     final AndroidNotificationDetails androidNotificationDetails =
         AndroidNotificationDetails(
@@ -1169,6 +1262,14 @@ class firebaseNotificationServices {
 
     RemoteMessage? initialMessage = pendingInitialMessage ??
         await FirebaseMessaging.instance.getInitialMessage();
+    if (initialMessage != null && Get.isRegistered<PermissionGateService>()) {
+      final gateRes = PermissionGateService.to.result.value;
+      if (gateRes != null && !gateRes.allowsAccess) {
+        pendingInitialMessage = initialMessage;
+        _launchMessageHandled = false;
+        return;
+      }
+    }
     pendingInitialMessage = null;
     _launchMessageHandled = true;
 
@@ -1214,10 +1315,8 @@ class firebaseNotificationServices {
           provisional: true,
         );
 
-        return settings.authorizationStatus ==
-            AuthorizationStatus.authorized ||
-            settings.authorizationStatus ==
-                AuthorizationStatus.provisional;
+        return settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
       }
 
       return false;
@@ -1226,6 +1325,7 @@ class firebaseNotificationServices {
       return false;
     }
   }
+
   static AndroidNotificationChannel _walkieLiveChannel(AppLocalizations l) =>
       AndroidNotificationChannel(
         'walkie_talkie_live_channel_v3',
@@ -1234,7 +1334,8 @@ class firebaseNotificationServices {
         importance: Importance.max,
         playSound: true,
         enableVibration: true,
-        sound: const RawResourceAndroidNotificationSound('recieve_notification'),
+        sound:
+            const RawResourceAndroidNotificationSound('recieve_notification'),
       );
 
   static AndroidNotificationChannel _highImportanceChannel(
@@ -1244,7 +1345,8 @@ class firebaseNotificationServices {
         l.notif_channelHighImportanceName,
         description: l.notif_channelHighImportanceDesc,
         importance: Importance.max,
-        sound: const RawResourceAndroidNotificationSound('recieve_notification'),
+        sound:
+            const RawResourceAndroidNotificationSound('recieve_notification'),
       );
 
   /// Re-creates the app's existing Android notification channels with the
@@ -1332,7 +1434,8 @@ class firebaseNotificationServices {
             AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(walkieChannel);
     await androidPlugin?.createNotificationChannel(highImportanceChannel);
-    await ChatNotificationManager.ensureChannels(flutterLocalNotificationsPlugin);
+    await ChatNotificationManager.ensureChannels(
+        flutterLocalNotificationsPlugin);
     _localPluginInitialized = true;
 
     const AndroidNotificationChannel walkieHeadsUpChannel =
@@ -1421,10 +1524,11 @@ class firebaseNotificationServices {
                 (data['groupName'] ?? data['group_name'] ?? 'Walkie-Talkie')
                         ?.toString() ??
                     'Walkie-Talkie';
-            final speakerName =
-                (data['speakerName'] ?? data['speaker_name'] ?? appL10n.walkie_someone)
-                        ?.toString() ??
-                    appL10n.walkie_someone;
+            final speakerName = (data['speakerName'] ??
+                        data['speaker_name'] ??
+                        appL10n.walkie_someone)
+                    ?.toString() ??
+                appL10n.walkie_someone;
             final speakerImage =
                 (data['speakerImage'] ?? data['speaker_image'] ?? '')
                         ?.toString() ??
@@ -1457,25 +1561,84 @@ class firebaseNotificationServices {
 
     if (Platform.isIOS) {
       WalkieLiveActivityService.instance.init();
-      const MethodChannel('fgtracker/notification_tap')
-          .setMethodCallHandler((call) async {
+      String? lastIosTapKey;
+      int lastIosTapMs = 0;
+      const tapChannel = MethodChannel('fgtracker/notification_tap');
+      Future<void> handleIosTapMap(Map<String, dynamic> raw) async {
+        final iosAction = raw['_iosAction']?.toString().toUpperCase() ?? '';
+        if (iosAction == 'SAFE_ACCEPT' || iosAction == 'SAFE_REJECT') {
+          final refId =
+              int.tryParse((raw['referenceId'] ?? '0').toString()) ?? 0;
+          final isZone =
+              (raw['category'] ?? raw['alertCategory'] ?? 'safe_zone')
+                      .toString() !=
+                  'safe_route';
+          if (refId > 0) {
+            final resp = iosAction == 'SAFE_ACCEPT' ? 'accept' : 'reject';
+            try {
+              if (isZone) {
+                await SafeModuleRepo.respondToSafeZone(refId, resp);
+              } else {
+                await SafeModuleRepo.respondToSafeRoute(refId, resp);
+              }
+            } catch (_) {}
+          }
+          if (iosAction == 'SAFE_REJECT') return;
+        }
+
+        final tapKey =
+            '${raw['screen_name'] ?? raw['module'] ?? ''}_${raw['chatId'] ?? raw['groupId'] ?? raw['referenceId'] ?? raw['notificationId'] ?? ''}';
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        if (lastIosTapKey == tapKey && nowMs - lastIosTapMs < 2000) {
+          return;
+        }
+        lastIosTapKey = tapKey;
+        lastIosTapMs = nowMs;
+
+        final route = Get.currentRoute;
+        final isWalkie = isWalkieNotificationPayload(raw);
+        if (!isWalkie &&
+            (route == Routes.Splash || route == Routes.permissionGate)) {
+          pendingInitialMessage = RemoteMessage(data: raw);
+          _launchMessageHandled = false;
+          return;
+        }
+        final ctx =
+            ContextUtility.navigatorkey.currentState?.context ?? Get.context;
+        if (ctx != null) {
+          await handleMessage(
+            ctx,
+            RemoteMessage(data: raw),
+            type: "frombackground",
+          );
+        } else {
+          pendingInitialMessage = RemoteMessage(data: raw);
+          _launchMessageHandled = false;
+        }
+      }
+
+      tapChannel.setMethodCallHandler((call) async {
         if (call.method == 'onIosNotificationTap' && call.arguments is Map) {
           final raw = Map<String, dynamic>.from(
             (call.arguments as Map).map(
               (k, v) => MapEntry(k.toString(), v),
             ),
           );
-          final ctx =
-              ContextUtility.navigatorkey.currentState?.context ?? Get.context;
-          if (ctx != null) {
-            await handleMessage(
-              ctx,
-              RemoteMessage(data: raw),
-              type: "frombackground",
-            );
-          }
+          await handleIosTapMap(raw);
         }
       });
+
+      // Consume any cold-start tap captured before Flutter finished booting
+      tapChannel
+          .invokeMethod<dynamic>('getInitialNotificationTap')
+          .then((res) async {
+        if (res is Map) {
+          final raw = Map<String, dynamic>.from(
+            res.map((k, v) => MapEntry(k.toString(), v)),
+          );
+          await handleIosTapMap(raw);
+        }
+      }).catchError((_) {});
     }
 
     WalkieCustomNotification.initialize();
@@ -1603,7 +1766,8 @@ class firebaseNotificationServices {
 
   static Future<String> getDeviceTokenToSendNotification() async {
     try {
-      fcmToken = (await FirebaseMessaging.instance.getToken())?.toString() ?? "";
+      fcmToken =
+          (await FirebaseMessaging.instance.getToken())?.toString() ?? "";
       return fcmToken;
     } catch (e) {
       AppLog.d("FCM token retrieval skipped/failed: $e");
@@ -1625,7 +1789,9 @@ class firebaseNotificationServices {
     final upperType = msgType.toUpperCase();
     final chatType = (data['chatType'] ?? '').toString().toLowerCase();
 
-    if (module == 'auth' || upperType == 'FORCE_LOGOUT' || screen == 'force_logout') {
+    if (module == 'auth' ||
+        upperType == 'FORCE_LOGOUT' ||
+        screen == 'force_logout') {
       LogoutUser().handleForceLogout(
         message: message.notification?.body ??
             "Session expired. You logged in on another device.",
@@ -1633,13 +1799,34 @@ class firebaseNotificationServices {
       return;
     }
     if (type == "frombackground" || type == "recienvedmessage") {
-      if (module == 'group' || screen == "MemberPage" || screen == "memberScreen") {
-        Get.toNamed(Routes.Memberscreen, arguments: {
-          "groupId": data['groupId'],
-          "groupName": data['groupName'],
-          "isCreator": data['isCreator'],
-          "isActive": data['isActive'],
-        });
+      if (type == "frombackground" &&
+          module != 'walkie' &&
+          module != 'call' &&
+          Get.isRegistered<PermissionGateService>()) {
+        final gateRes = PermissionGateService.to.result.value;
+        if (gateRes != null && !gateRes.allowsAccess) {
+          pendingInitialMessage = message;
+          _launchMessageHandled = false;
+          Get.toNamed(Routes.permissionGate);
+          return;
+        }
+      }
+
+      if (module == 'group' ||
+          screen == "MemberPage" ||
+          screen == "memberScreen") {
+        final gid =
+            (data['groupId'] ?? data['group_id'] ?? '').toString().trim();
+        if (gid.isNotEmpty && gid != 'null') {
+          Get.toNamed(Routes.Memberscreen, arguments: {
+            "groupId": gid,
+            "groupName": data['groupName'] ?? data['group_name'],
+            "isCreator": data['isCreator'],
+            "isActive": data['isActive'],
+          });
+        } else {
+          Get.toNamed(Routes.GroupsList);
+        }
       } else if (module == 'chat' ||
           screen == "chatScreen" ||
           (upperType == "CHAT_MESSAGE" && chatType != "group")) {
@@ -1654,26 +1841,52 @@ class firebaseNotificationServices {
         } catch (e) {
           AppLog.d("Invalid memberData format: $e");
         }
-        if (memberData == null && message.data['senderId'] != null) {
+        final myId = Global.storageServices.get(PrefConst.userId)?.toString();
+        String? candidatePeerId;
+        for (final key in [
+          'senderId',
+          'otherUserId',
+          'fromUserId',
+          'peerUserId',
+          'peerId',
+          'userId',
+          'callerId',
+        ]) {
+          final v = message.data[key]?.toString().trim();
+          if (v != null && v.isNotEmpty && v != 'null' && v != myId) {
+            candidatePeerId = v;
+            break;
+          }
+        }
+        final rawChatId = message.data['chatId'] ??
+            message.data['conversationId'] ??
+            message.data['privateChatId'] ??
+            message.data['roomId'];
+        if (memberData == null &&
+            (candidatePeerId != null || rawChatId != null)) {
           memberData = MemberData(
-            userId: int.tryParse(message.data['senderId'].toString()),
-            name: message.data['senderName']?.toString(),
-            profileImage: message.data['senderAvatar']?.toString(),
-            chatId: int.tryParse(
-                (message.data['chatId'] ?? message.data['conversationId'] ?? '')
-                    .toString()),
+            userId:
+                candidatePeerId != null ? int.tryParse(candidatePeerId) : null,
+            name: (message.data['senderName'] ??
+                    message.data['otherUserName'] ??
+                    message.data['name'] ??
+                    message.data['title'])
+                ?.toString(),
+            profileImage: (message.data['senderAvatar'] ??
+                    message.data['senderImage'] ??
+                    message.data['profileImage'])
+                ?.toString(),
+            chatId: int.tryParse((rawChatId ?? '').toString()),
           );
         }
         if (memberData != null) {
           memberData.groupId = 0;
-          final resolvedChatId = message.data['chatId'] ??
-              message.data['conversationId'] ??
-              memberData.chatId;
+          final resolvedChatId = rawChatId ?? memberData.chatId;
 
           await ChatNotificationManager.clearForChat(
             isGroup: false,
             chatId: resolvedChatId,
-            peerUserId: memberData.userId ?? message.data['senderId'],
+            peerUserId: memberData.userId ?? candidatePeerId,
           );
 
           // Works even when another private chat is already open.
@@ -1690,30 +1903,64 @@ class firebaseNotificationServices {
           if (notificationId != null) {
             await notificationCtr.markAsRead(notificationId);
           }
+        } else {
+          Get.toNamed(Routes.notificationScreen);
         }
       } else if (module == 'group_chat' ||
-          module == 'attendance' ||
           screen == "groupChatScreen" ||
           (upperType == "CHAT_MESSAGE" && chatType == "group")) {
-        final groupId = int.tryParse(
-            (message.data["groupId"] ?? message.data["chatId"] ?? "")
-                .toString());
-        if (groupId != null) {
+        final groupId = int.tryParse((message.data["groupId"] ??
+                message.data["group_id"] ??
+                message.data["chatId"] ??
+                message.data["conversationId"] ??
+                "")
+            .toString());
+        if (groupId != null && groupId > 0) {
           await ChatNotificationManager.clearForChat(
             isGroup: true,
             groupId: groupId,
           );
           await ChatNavigation.openGroupChat({
             "groupId": groupId.toString(),
-            "groupName": message.data["groupName"]?.toString() ?? "",
+            "groupName":
+                (message.data["groupName"] ?? message.data["group_name"] ?? "")
+                    .toString(),
             "groupImage": (message.data["groupProfile"] ??
                     message.data["groupImage"] ??
+                    message.data["group_image"] ??
                     "")
                 .toString(),
           });
+        } else {
+          Get.toNamed(Routes.GroupsList);
         }
         final notificationId =
             int.tryParse(message.data["notificationId"]?.toString() ?? "");
+        if (notificationId != null) {
+          await notificationCtr.markAsRead(notificationId);
+        }
+      } else if (module == 'attendance') {
+        final pollId = int.tryParse((data['pollId'] ??
+                data['poll_id'] ??
+                data['attendanceId'] ??
+                data['attendance_id'] ??
+                '0')
+            .toString());
+        final groupId = int.tryParse(
+            (data['groupId'] ?? data['group_id'] ?? '0').toString());
+        if (pollId != null && pollId > 0) {
+          Get.to(() => ViewAttendanceSheet(pollId: pollId));
+        } else if (groupId != null && groupId > 0) {
+          Get.to(() => AttendanceHistoryScreen(
+                groupId: groupId,
+                groupName:
+                    (data['groupName'] ?? data['group_name'] ?? '').toString(),
+              ));
+        } else {
+          Get.to(() => const AttendanceTrialDetailsScreen());
+        }
+        final notificationId =
+            int.tryParse(data["notificationId"]?.toString() ?? "");
         if (notificationId != null) {
           await notificationCtr.markAsRead(notificationId);
         }
@@ -1745,9 +1992,7 @@ class firebaseNotificationServices {
             title: message.notification?.title ??
                 data['title']?.toString() ??
                 'Safe Alert',
-            body: message.notification?.body ??
-                data['body']?.toString() ??
-                '',
+            body: message.notification?.body ?? data['body']?.toString() ?? '',
           );
         }
       } else if (screen == 'incomingCall') {
@@ -1755,17 +2000,30 @@ class firebaseNotificationServices {
 
         // On iOS, native CallKit handles the incoming call screen (prevents double UI)
         if (Platform.isIOS) {
-          AppLog.d("⏭️ Suppressed in-app incomingCall screen on iOS (CallKit active)");
+          AppLog.d(
+              "⏭️ Suppressed in-app incomingCall screen on iOS (CallKit active)");
           return;
         }
 
         final dynamic rawCallData = message.data['callData'];
         final Map<String, dynamic> callMap = (rawCallData is String)
             ? (jsonDecode(rawCallData) as Map<String, dynamic>)
-            : (rawCallData is Map ? Map<String, dynamic>.from(rawCallData) : <String, dynamic>{});
+            : (rawCallData is Map
+                ? Map<String, dynamic>.from(rawCallData)
+                : <String, dynamic>{});
 
-        final String notifCallId = (callMap['callId'] ?? callMap['call_id'] ?? message.data['callId'] ?? '').toString().trim();
-        final String notifSid = (callMap['sessionId'] ?? callMap['session_id'] ?? message.data['sessionId'] ?? '').toString().trim();
+        final String notifCallId = (callMap['callId'] ??
+                callMap['call_id'] ??
+                message.data['callId'] ??
+                '')
+            .toString()
+            .trim();
+        final String notifSid = (callMap['sessionId'] ??
+                callMap['session_id'] ??
+                message.data['sessionId'] ??
+                '')
+            .toString()
+            .trim();
 
         // If user is already on a live 1:1 call, route to call waiting
         if (Get.isRegistered<CallingController>()) {
@@ -1779,9 +2037,11 @@ class firebaseNotificationServices {
 
         // Suppress in-app incoming full screen when CallKit already showed this call or on iOS to avoid dual incoming screens
         if (CallKitService.instance.isCallKitActive ||
-            CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId) ||
+            CallKitService.hasShownCall(
+                sessionId: notifSid, callId: notifCallId) ||
             Platform.isIOS) {
-          AppLog.d("⏭️ Suppressed in-app 1:1 IncomingCallScreen (CallKit active or iOS)");
+          AppLog.d(
+              "⏭️ Suppressed in-app 1:1 IncomingCallScreen (CallKit active or iOS)");
           return;
         }
 
@@ -1789,7 +2049,8 @@ class firebaseNotificationServices {
         if (Get.isRegistered<GroupCallingController>()) {
           final groupLive = Get.find<GroupCallingController>();
           if (!groupLive.isClosed && groupLive.isCallLive) {
-            AppLog.d("📞 User is in active group call, showing call waiting banner");
+            AppLog.d(
+                "📞 User is in active group call, showing call waiting banner");
             groupLive.showWaitingCall(callMap);
             return;
           }
@@ -1808,19 +2069,22 @@ class firebaseNotificationServices {
           message.data['screen_name'] == 'group_call' ||
           message.data['screen'] == 'incomingGroupCall') {
         if (!GroupCallService.canAllowGroupCallScreen(message.data)) {
-          AppLog.d("Group calls currently disabled (Coming Soon), ignoring incoming notification");
+          AppLog.d(
+              "Group calls currently disabled (Coming Soon), ignoring incoming notification");
           return;
         }
         FlutterRingtonePlayer().stop();
         if (CallStateTracker.isIncomingCallScreenOpen) return;
         if (CallKitService.instance.isCallKitActive) {
-          AppLog.d("⏭️ Suppressed in-app groupIncomingCall screen (CallKit active)");
+          AppLog.d(
+              "⏭️ Suppressed in-app groupIncomingCall screen (CallKit active)");
           return;
         }
 
         // On iOS, native CallKit handles group incoming calls
         if (Platform.isIOS) {
-          AppLog.d("⏭️ Suppressed in-app groupIncomingCall screen on iOS (CallKit active)");
+          AppLog.d(
+              "⏭️ Suppressed in-app groupIncomingCall screen on iOS (CallKit active)");
           return;
         }
 
@@ -1828,14 +2092,26 @@ class firebaseNotificationServices {
         final Map<dynamic, dynamic> data = (rawCallData is String)
             ? (jsonDecode(rawCallData) as Map<dynamic, dynamic>)
             : (rawCallData is Map ? rawCallData : message.data);
-        final String notifCallId = (data['callId'] ?? data['call_id'] ?? message.data['callId'] ?? '').toString().trim();
-        final String notifSid = (data['sessionId'] ?? data['session_id'] ?? message.data['sessionId'] ?? '').toString().trim();
-        if (CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId)) {
-          AppLog.d("⏭️ Suppressed in-app groupIncomingCall screen (CallKit already shown)");
+        final String notifCallId =
+            (data['callId'] ?? data['call_id'] ?? message.data['callId'] ?? '')
+                .toString()
+                .trim();
+        final String notifSid = (data['sessionId'] ??
+                data['session_id'] ??
+                message.data['sessionId'] ??
+                '')
+            .toString()
+            .trim();
+        if (CallKitService.hasShownCall(
+            sessionId: notifSid, callId: notifCallId)) {
+          AppLog.d(
+              "⏭️ Suppressed in-app groupIncomingCall screen (CallKit already shown)");
           return;
         }
-        if (CallKitService.hasShownCall(sessionId: notifSid, callId: notifCallId)) {
-          AppLog.d("⏭️ Suppressed duplicate groupIncomingCall notification (already shown)");
+        if (CallKitService.hasShownCall(
+            sessionId: notifSid, callId: notifCallId)) {
+          AppLog.d(
+              "⏭️ Suppressed duplicate groupIncomingCall notification (already shown)");
           return;
         }
 
@@ -1843,33 +2119,47 @@ class firebaseNotificationServices {
         if (Get.isRegistered<CallingController>()) {
           final live = Get.find<CallingController>();
           if (live.isCallLive) {
-            AppLog.d("📞 User in 1:1 call, showing waiting call banner for group call");
-            live.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
+            AppLog.d(
+                "📞 User in 1:1 call, showing waiting call banner for group call");
+            live.showWaitingCall(
+                Map<String, dynamic>.from(data)..['isGroup'] = true);
             return;
           }
         }
-        if (Get.isRegistered<GroupCallingController>() && Get.find<GroupCallingController>().isCallLive) {
+        if (Get.isRegistered<GroupCallingController>() &&
+            Get.find<GroupCallingController>().isCallLive) {
           final gLive = Get.find<GroupCallingController>();
-          AppLog.d("📞 User already in group call, showing waiting call banner");
-          gLive.showWaitingCall(Map<String, dynamic>.from(data)..['isGroup'] = true);
+          AppLog.d(
+              "📞 User already in group call, showing waiting call banner");
+          gLive.showWaitingCall(
+              Map<String, dynamic>.from(data)..['isGroup'] = true);
           return;
         }
 
-        final bool isEscalated =
-            GroupCallService.isEscalatedCallData(data) ||
+        final bool isEscalated = GroupCallService.isEscalatedCallData(data) ||
             GroupCallService.isEscalatedCallData(message.data);
 
         CallStateTracker.isIncomingCallScreenOpen = true;
         Get.toNamed(
           Routes.groupIncomingCallScreen,
           arguments: {
-            "callId": (data['callId'] ?? message.data['callId'] ?? "").toString(),
-            "groupId": (data['groupId'] ?? message.data['groupId'] ?? "").toString(),
-            "groupName": (data['groupName'] ?? message.data['groupName'] ?? "Group Call").toString(),
-            "callerId": (data['callerId'] ?? message.data['callerId'] ?? "").toString(),
-            "callerName": (data['callerName'] ?? message.data['callerName'] ?? "Someone").toString(),
-            "groupProfile": data['callerProfileImage'] ?? data['groupProfile'] ?? message.data['callerProfileImage'],
-            "callerProfileImage": data['callerProfileImage'] ?? message.data['callerProfileImage'],
+            "callId":
+                (data['callId'] ?? message.data['callId'] ?? "").toString(),
+            "groupId":
+                (data['groupId'] ?? message.data['groupId'] ?? "").toString(),
+            "groupName":
+                (data['groupName'] ?? message.data['groupName'] ?? "Group Call")
+                    .toString(),
+            "callerId":
+                (data['callerId'] ?? message.data['callerId'] ?? "").toString(),
+            "callerName":
+                (data['callerName'] ?? message.data['callerName'] ?? "Someone")
+                    .toString(),
+            "groupProfile": data['callerProfileImage'] ??
+                data['groupProfile'] ??
+                message.data['callerProfileImage'],
+            "callerProfileImage": data['callerProfileImage'] ??
+                message.data['callerProfileImage'],
             "activeMemberCount": 1,
             "totalMemberCount": int.tryParse(
                   (data['totalGroupMember'] ??
@@ -1889,8 +2179,18 @@ class firebaseNotificationServices {
         flutterLocalNotificationsPlugin.cancelAll();
       } else if (screen == "missedCall" ||
           screen == "missedGroupCall" ||
-          msgType == "missed_call" ||
-          msgType == "missed_group_call") {
+          upperType == "MISSED_CALL" ||
+          upperType == "MISSED_GROUP_CALL" ||
+          upperType.contains("MISSED") ||
+          (module == 'call' &&
+              screen != 'incomingCall' &&
+              screen != 'incomingGroupCall' &&
+              screen != 'groupCallNotify' &&
+              screen != 'group_call' &&
+              screen != 'scheduledCallReminder' &&
+              screen != 'callEnded' &&
+              screen != 'groupCallEnded' &&
+              screen != 'callCancelled')) {
         Get.toNamed(Routes.notificationScreen);
         final notificationId =
             int.tryParse(data["notificationId"]?.toString() ?? "");
@@ -1909,7 +2209,8 @@ class firebaseNotificationServices {
         if (gid.isNotEmpty) {
           Get.toNamed(Routes.LocationTracking, arguments: {
             "groupId": gid,
-            "groupName": (data['groupName'] ?? data['group_name'] ?? '').toString(),
+            "groupName":
+                (data['groupName'] ?? data['group_name'] ?? '').toString(),
           });
         } else {
           Get.toNamed(Routes.Home_Screen);
@@ -1919,7 +2220,8 @@ class firebaseNotificationServices {
         final gid = (message.data['groupId'] ?? '').toString();
         final gName = (message.data['groupName'] ?? '').toString();
         Future.delayed(const Duration(milliseconds: 250), () {
-          final targetCtx = ContextUtility.navigatorkey.currentState?.context ?? ctx;
+          final targetCtx =
+              ContextUtility.navigatorkey.currentState?.context ?? ctx;
           showScheduleCallSheet(
             targetCtx,
             groupId: gid.isNotEmpty ? gid : null,
@@ -1950,11 +2252,11 @@ class firebaseNotificationServices {
                 ?.toString() ??
             '';
         final speakerId = (message.data['speakerId'] ??
-                    message.data['speaker_id'] ??
-                    message.data['adminId'] ??
-                    message.data['admin_id'] ??
-                    message.data['callerId'])
-                ?.toString();
+                message.data['speaker_id'] ??
+                message.data['adminId'] ??
+                message.data['admin_id'] ??
+                message.data['callerId'])
+            ?.toString();
         final myId = GroupWalkieService.instance.selfUserId ??
             Global.storageServices.get(PrefConst.userId)?.toString();
         if (speakerId != null && myId != null && speakerId == myId) {
@@ -1981,9 +2283,11 @@ class firebaseNotificationServices {
                   ? Get.find<GroupWalkieController>().currentGroupId
                   : null);
           if (ActiveChatTracker.isViewingWalkie(groupId) ||
-              (currentGid != null && currentGid.toString() == groupId.toString() &&
-              (Get.currentRoute == Routes.groupWalkieScreen ||
-                  WalkieNotificationManager.instance.isWalkieScreenActive.value))) {
+              (currentGid != null &&
+                  currentGid.toString() == groupId.toString() &&
+                  (Get.currentRoute == Routes.groupWalkieScreen ||
+                      WalkieNotificationManager
+                          .instance.isWalkieScreenActive.value))) {
             log("🔔 [handleMessage] User is actively in Walkie channel $groupId. Suppressing foreground notification.");
             return;
           }
@@ -1997,22 +2301,26 @@ class firebaseNotificationServices {
               ? int.tryParse(rawJoinedCount.toString())
               : null;
 
-          final String? notifTitle = message.notification?.title ?? message.data['title']?.toString();
-          final String? notifSubtitle = (message.data['type'] == 'WALKIE_ADMIN_ALERT' ||
-                  message.data['alertType'] == 'admin_nudge')
-              ? (message.data['subtitle']?.toString() ??
-                  message.data['message']?.toString() ??
-                  message.notification?.body ??
-                  "$speakerName (Admin) is calling you into the channel.")
-              : (message.notification?.body ?? message.data['body']?.toString());
+          final String? notifTitle =
+              message.notification?.title ?? message.data['title']?.toString();
+          final String? notifSubtitle =
+              (message.data['type'] == 'WALKIE_ADMIN_ALERT' ||
+                      message.data['alertType'] == 'admin_nudge')
+                  ? (message.data['subtitle']?.toString() ??
+                      message.data['message']?.toString() ??
+                      message.notification?.body ??
+                      "$speakerName (Admin) is calling you into the channel.")
+                  : (message.notification?.body ??
+                      message.data['body']?.toString());
 
-          final dedupeKey = 'walkie_invite_${groupId}_${speakerId ?? speakerName}';
+          final dedupeKey =
+              'walkie_invite_${groupId}_${speakerId ?? speakerName}';
           if (isDuplicateWalkieEvent(dedupeKey)) {
             log("🔔 [handleMessage] Duplicate Walkie event $dedupeKey suppressed");
             return;
           }
 
-              Future.delayed(const Duration(milliseconds: 300), () {
+          Future.delayed(const Duration(milliseconds: 300), () {
             WalkieInviteDialog.show(
               groupId: groupId,
               groupName: groupName,
@@ -2023,6 +2331,8 @@ class firebaseNotificationServices {
               joinedCount: joinedCount,
             );
           });
+        } else if (type == "frombackground") {
+          Get.toNamed(Routes.WalkieGroupSelect);
         }
       } else if (type == "frombackground" &&
           screen != "callEnded" &&
@@ -2056,9 +2366,7 @@ class firebaseNotificationServices {
             title: message.notification?.title ??
                 data['title']?.toString() ??
                 'Safe Alert',
-            body: message.notification?.body ??
-                data['body']?.toString() ??
-                '',
+            body: message.notification?.body ?? data['body']?.toString() ?? '',
           );
         }
       }
@@ -2087,11 +2395,11 @@ class firebaseNotificationServices {
                 ?.toString() ??
             '';
         final speakerId = (message.data['speakerId'] ??
-                    message.data['speaker_id'] ??
-                    message.data['adminId'] ??
-                    message.data['admin_id'] ??
-                    message.data['callerId'])
-                ?.toString();
+                message.data['speaker_id'] ??
+                message.data['adminId'] ??
+                message.data['admin_id'] ??
+                message.data['callerId'])
+            ?.toString();
         final myId = GroupWalkieService.instance.selfUserId ??
             Global.storageServices.get(PrefConst.userId)?.toString();
         if (speakerId != null && myId != null && speakerId == myId) {
@@ -2118,32 +2426,39 @@ class firebaseNotificationServices {
                 ? Get.find<GroupWalkieController>().currentGroupId
                 : null);
         if (ActiveChatTracker.isViewingWalkie(groupId) ||
-            (currentGid != null && currentGid.toString() == groupId.toString() &&
-            (Get.currentRoute == Routes.groupWalkieScreen ||
-                WalkieNotificationManager.instance.isWalkieScreenActive.value))) {
+            (currentGid != null &&
+                currentGid.toString() == groupId.toString() &&
+                (Get.currentRoute == Routes.groupWalkieScreen ||
+                    WalkieNotificationManager
+                        .instance.isWalkieScreenActive.value))) {
           log("🔔 [handleMessage] User is actively in Walkie channel $groupId. Suppressing notification.");
           return;
         }
 
         if (groupId.isNotEmpty &&
             !ActiveChatTracker.isViewingWalkie(groupId) &&
-            (currentGid == null || currentGid.toString() != groupId.toString()) &&
+            (currentGid == null ||
+                currentGid.toString() != groupId.toString()) &&
             Get.currentRoute != Routes.groupWalkieScreen &&
             !WalkieNotificationManager.instance.isWalkieScreenActive.value) {
-          final dedupeKey = 'walkie_invite_${groupId}_${speakerId ?? speakerName}';
+          final dedupeKey =
+              'walkie_invite_${groupId}_${speakerId ?? speakerName}';
           if (isDuplicateWalkieEvent(dedupeKey)) {
             log("🔔 [handleMessage] Duplicate Walkie event $dedupeKey suppressed");
             return;
           }
 
-          final String? notifTitle = message.notification?.title ?? message.data['title']?.toString();
-          final String? notifSubtitle = (message.data['type'] == 'WALKIE_ADMIN_ALERT' ||
-                  message.data['alertType'] == 'admin_nudge')
-              ? (message.data['subtitle']?.toString() ??
-                  message.data['message']?.toString() ??
-                  message.notification?.body ??
-                  "$speakerName (Admin) is calling you into the channel.")
-              : (message.notification?.body ?? message.data['body']?.toString());
+          final String? notifTitle =
+              message.notification?.title ?? message.data['title']?.toString();
+          final String? notifSubtitle =
+              (message.data['type'] == 'WALKIE_ADMIN_ALERT' ||
+                      message.data['alertType'] == 'admin_nudge')
+                  ? (message.data['subtitle']?.toString() ??
+                      message.data['message']?.toString() ??
+                      message.notification?.body ??
+                      "$speakerName (Admin) is calling you into the channel.")
+                  : (message.notification?.body ??
+                      message.data['body']?.toString());
 
           WalkieInviteDialog.show(
             groupId: groupId,
@@ -2195,8 +2510,10 @@ class firebaseNotificationServices {
               : (rawData is Map
                   ? Map<dynamic, dynamic>.from(rawData)
                   : Map<dynamic, dynamic>.from(message.data));
-          final originalCallId = (callData['callId'] ?? callData['call_id'] ?? '').toString();
-          final callerUid = int.tryParse((callData['callerId'] ?? '').toString()) ?? 0;
+          final originalCallId =
+              (callData['callId'] ?? callData['call_id'] ?? '').toString();
+          final callerUid =
+              int.tryParse((callData['callerId'] ?? '').toString()) ?? 0;
           if (socket != null && socket!.connected) {
             socket?.emit("CallingStatus", {
               "callId": originalCallId,

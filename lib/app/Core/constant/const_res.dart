@@ -5,7 +5,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 class ConstRes {
   ///------------------------ App Version ------------------------///
   static const String appVersion = '2.0.9';
-  static const int appBuildNumber = 398;
+  static const int appBuildNumber = 399;
 
   ///------------------------ Environment Switch ------------------------///
   /// Set [isProduction] = true to connect to AWS Cloud Production (Mumbai ap-south-1).
@@ -47,6 +47,8 @@ class ConstRes {
       ? _webSocketOverride
       : (isProduction ? _awsSocketUrl : _vpsSocketUrl);
   static const String DeepLink_Url = isProduction ? _awsDeepLinkUrl : _vpsDeepLinkUrl;
+  static const String iosAppStoreUrl =
+      'https://apps.apple.com/in/app/fg-tracker/id6745253040';
   static String gMapApiKey = "AIzaSyAgt-V8kmcQJb_6Cj6LHArWfhWjVPh7N_Q";
 
   ///------------------------ Payment Gateway Credentials ------------------------///

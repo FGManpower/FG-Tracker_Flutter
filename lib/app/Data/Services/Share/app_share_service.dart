@@ -34,8 +34,7 @@ class AppShareService {
 
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=com.fg.fgtracker';
-  static const String appStoreUrl =
-      'https://apps.apple.com/app/fg-tracker/id6738914614';
+  static const String appStoreUrl = ConstRes.iosAppStoreUrl;
 
   static const String _pendingPrefsKey = 'pending_external_share_payload';
   static const Duration _pendingMaxAge = Duration(hours: 24);

@@ -98,7 +98,7 @@ class GroupRepo {
     }
     try {
       final response = await HttpUtil().Authpost(
-        "/api/contacts/match",
+        "/contacts/match",
         data: {"numbers": numbers},
       );
       if (response is Map) {
@@ -117,7 +117,9 @@ class GroupRepo {
     } catch (e) {
       // Fallback for older backend deployments without /api/contacts/match
       final msg = e.toString().toLowerCase();
-      if (!msg.contains('404') && !msg.contains('cannot post')) {
+      if (!msg.contains('404') &&
+          !msg.contains('cannot post') &&
+          !msg.contains("can't find")) {
         rethrow;
       }
     }

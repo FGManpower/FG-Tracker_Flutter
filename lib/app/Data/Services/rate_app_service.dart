@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -120,21 +121,40 @@ class RateAppService {
     return !kIsWeb && Platform.isIOS;
   }
 
-  /// Opens the native Play Store in-app review sheet on Android (falling back
-  /// to [openStoreForRating] if unavailable) and opens the App Store review
-  /// page directly on iOS (since `SKStoreReviewController` is silently ignored
-  /// in TestFlight and when throttled).
+  /// Opens the native in-app review sheet inside the app on both Android and
+  /// iOS (`InAppReview.instance.requestReview()`).
+  ///
+  /// On iOS, never redirects or falls back to the App Store.
+  /// On Android, falls back to [openStoreForRating] if in-app review is
+  /// unavailable or throws.
   Future<bool> rateApp() async {
-    if (_onIOS) {
-      return openStoreForRating();
-    }
     try {
-      if (await _isInAppReviewAvailable()) {
+      final available = await _isInAppReviewAvailable();
+      AppLog.i(
+        'in_app_review isAvailable=$available (ios=$_onIOS, android=$_onAndroid)',
+        name: 'RateAppService',
+      );
+      if (available) {
         await _requestInAppReview();
+        AppLog.i(
+          'requestReview() invoked successfully',
+          name: 'RateAppService',
+        );
         return true;
       }
-    } catch (_) {
-      // Fall back to opening the store listing directly.
+    } catch (e, st) {
+      AppLog.w(
+        'requestReview() failed',
+        name: 'RateAppService',
+        error: e,
+        stackTrace: st,
+      );
+      if (_onIOS) {
+        return false;
+      }
+    }
+    if (_onIOS) {
+      return false;
     }
     return openStoreForRating();
   }

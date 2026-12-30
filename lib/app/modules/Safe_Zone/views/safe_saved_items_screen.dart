@@ -627,54 +627,189 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontFamily: FontFamily.interBold,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final bgColor = isDark ? const Color(0xFF1F2937) : SafetyA4Colors.surface;
+        final titleColor = isDark ? Colors.white : SafetyA4Colors.textPrimary;
+        final messageColor =
+            isDark ? const Color(0xFFD1D5DB) : SafetyA4Colors.textSecondary;
+        final borderColor =
+            isDark ? const Color(0xFF374151) : SafetyA4Colors.border;
+        final iconBgColor = isDark
+            ? SafetyA4Colors.primary.withValues(alpha: 0.2)
+            : SafetyA4Colors.primary.withValues(alpha: 0.12);
+        final hasSecondaryAction =
+            showPlans || (showEditResend && onEditResend != null);
+
+        return Dialog(
+          backgroundColor: bgColor,
+          insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22.r),
+            side: isDark ? BorderSide(color: borderColor) : BorderSide.none,
           ),
-        ),
-        content: Text(
-          message,
-          style: TextStyle(
-            fontSize: 13.5.sp,
-            color: SafetyA4Colors.textSecondary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-          if (showPlans)
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Get.to(() => SafePlansScreen(initialFeatureType: featureType));
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SafetyA4Colors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('View Plans'),
+          child: Padding(
+            padding: EdgeInsets.all(20.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50.w,
+                  height: 50.w,
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.location_off_rounded,
+                    color: SafetyA4Colors.primary,
+                    size: 26.sp,
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 16.sp.clamp(15.0, 18.0),
+                    fontWeight: FontWeight.w700,
+                    color: titleColor,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interRegular,
+                    fontSize: 13.sp.clamp(12.0, 14.0),
+                    color: messageColor,
+                    height: 1.4,
+                  ),
+                ),
+                SizedBox(height: 18.h),
+                if (!hasSecondaryAction)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44.h.clamp(40.0, 48.0),
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SafetyA4Colors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text(
+                        'Close',
+                        style: TextStyle(
+                          fontFamily: FontFamily.interSemiBold,
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 44.h.clamp(40.0, 48.0),
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: titleColor,
+                              side: BorderSide(color: borderColor),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            child: Text(
+                              'Close',
+                              style: TextStyle(
+                                fontFamily: FontFamily.interSemiBold,
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (showPlans) ...[
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: SizedBox(
+                            height: 44.h.clamp(40.0, 48.0),
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                Get.to(
+                                  () => SafePlansScreen(
+                                    initialFeatureType: featureType,
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: SafetyA4Colors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                              ),
+                              child: Text(
+                                'View Plans',
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interSemiBold,
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (showEditResend && onEditResend != null) ...[
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: SizedBox(
+                            height: 44.h.clamp(40.0, 48.0),
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                onEditResend();
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: SafetyA4Colors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Edit & Resend',
+                                style: TextStyle(
+                                  fontFamily: FontFamily.interSemiBold,
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+              ],
             ),
-          if (showEditResend && onEditResend != null)
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                onEditResend();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SafetyA4Colors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Edit & Resend'),
-            ),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 

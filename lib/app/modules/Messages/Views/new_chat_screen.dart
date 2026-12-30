@@ -943,7 +943,7 @@ class _NewChatScreenState extends State<NewChatScreen>
   String _buildInviteMessage(UserListData user) {
     const String playStoreLink =
         "https://play.google.com/store/apps/details?id=com.fg.fgtracker&hl=en";
-    const String appStoreLink = "https://apps.apple.com/app/id6470000000";
+    const String appStoreLink = ConstRes.iosAppStoreUrl;
 
     return appL10n.chatList_inviteMessage(
         user.name ?? '', playStoreLink, appStoreLink);

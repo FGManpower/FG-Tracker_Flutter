@@ -2,6 +2,7 @@ import 'package:fgtracker/app/Core/values/Context_Utility.dart';
 import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Data/Services/rate_app_service.dart';
+import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/app/modules/auth/Controller/account_deletion_controller.dart';
 import 'package:fgtracker/app/modules/auth/Controller/logout_controller.dart';
@@ -168,7 +169,14 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.star_rate_rounded,
               title: 'Rate App',
               subtitle: 'Rate us on Play Store or App Store',
-              onTap: () => RateAppService.instance.rateApp(),
+              onTap: () async {
+                final ok = await RateAppService.instance.rateApp();
+                if (!ok) {
+                  Utils().fluttertoast(
+                    'In-app rating is currently unavailable on this device.',
+                  );
+                }
+              },
             ),
           ],
         ),

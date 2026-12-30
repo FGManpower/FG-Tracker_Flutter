@@ -294,9 +294,10 @@ class QrController extends GetxController {
       final file = File('${tempDir.path}/$fileName');
       await file.writeAsBytes(image, flush: true);
 
+      final String linksBlock =
+          'Android: ${AppShareService.playStoreUrl}\niOS: ${AppShareService.appStoreUrl}';
       final String message =
-          '${appL10n.group_qrShareMessage(groupCode, AppShareService.playStoreUrl)}\n'
-          'iOS: ${AppShareService.appStoreUrl}';
+          appL10n.group_qrShareMessage(groupCode, linksBlock);
 
       // Close loader before opening the native share sheet.
       isSharing.value = false;

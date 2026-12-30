@@ -188,7 +188,7 @@ class _CallContactsPageState extends State<CallContactsPage> {
               Column(
                 children: [
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 10.h),
+                    padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 4.h),
                     child: Row(
                       children: [
                         _QuickActionTile(
@@ -216,77 +216,6 @@ class _CallContactsPageState extends State<CallContactsPage> {
                               CallLinkHandler.createAndPresentSheet(context),
                         ),
                       ],
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
-                    child: Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15.r),
-                      child: InkWell(
-                        onTap: () => showScheduleCallSheet(context),
-                        borderRadius: BorderRadius.circular(15.r),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 14.w,
-                            vertical: 12.h,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(15.r),
-                            border: Border.all(color: _border),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38.w,
-                                height: 38.w,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEDE9FF),
-                                  borderRadius: BorderRadius.circular(11.r),
-                                ),
-                                child: Icon(
-                                  Icons.calendar_today_rounded,
-                                  size: 18.sp,
-                                  color: const Color(0xFF4A2EEA),
-                                ),
-                              ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Scheduled calls',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontFamily: FontFamily.interSemiBold,
-                                        color: _ink,
-                                      ),
-                                    ),
-                                    SizedBox(height: 1.h),
-                                    Text(
-                                      'No upcoming calls',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: _secondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 22.sp,
-                                color: _secondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                     ),
                   ),
                   const Expanded(

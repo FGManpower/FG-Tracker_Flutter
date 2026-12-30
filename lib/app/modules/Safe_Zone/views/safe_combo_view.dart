@@ -125,10 +125,12 @@ class _SafeComboViewState extends State<SafeComboView> {
   bool _isLocating = false;
   MapType _mapType = MapType.normal;
   bool _isPickingOnMap = false;
+  bool _isConfirmDialogOpen = false;
   bool _isCameraMoving = false;
   Timer? _cameraGeocodeDebounce;
   bool _suppressNextCameraIdle = false;
   bool _hasPannedMap = false;
+  bool _hasCustomStartLocation = false;
   LatLng? _cameraCenter;
 
   // Snapshots for discarding unconfirmed map moves
@@ -302,6 +304,77 @@ class _SafeComboViewState extends State<SafeComboView> {
     } else {
       _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
     }
+    _initDefaultStartLocation();
+  }
+
+  Future<void> _initDefaultStartLocation() async {
+    LatLng? savedStart;
+    String savedLabel = '';
+
+    for (final item in _items) {
+      if (item.isRoute && item.originLat != null && item.originLng != null) {
+        savedStart = LatLng(item.originLat!, item.originLng!);
+        savedLabel = (item.originName ?? '').trim();
+        break;
+      }
+    }
+    if (savedStart == null) {
+      for (final item in _items) {
+        if (!item.isRoute && item.lat != null && item.lng != null) {
+          savedStart = LatLng(item.lat!, item.lng!);
+          savedLabel = (item.placeLabel ?? item.name).trim();
+          break;
+        }
+      }
+    }
+
+    if (savedStart != null) {
+      _hasCustomStartLocation = true;
+      _draftZoneLatLng = savedStart;
+      _draftFromLatLng = savedStart;
+      if (savedLabel.isNotEmpty) {
+        if (_zoneSearchCtrl.text.trim().isEmpty) {
+          _zoneSearchCtrl.text = savedLabel;
+        }
+        if (_routeFromCtrl.text.trim().isEmpty) {
+          _routeFromCtrl.text = savedLabel;
+        }
+      }
+      return;
+    }
+
+    final initialPt = _zoneCtrl.selectedLocation.value;
+    final initialLabel = _zoneCtrl.locationName.value.trim();
+    _draftZoneLatLng = initialPt;
+    _draftFromLatLng = initialPt;
+    if (initialLabel.isNotEmpty) {
+      if (_zoneSearchCtrl.text.trim().isEmpty) {
+        _zoneSearchCtrl.text = initialLabel;
+      }
+      if (_routeFromCtrl.text.trim().isEmpty) {
+        _routeFromCtrl.text = initialLabel;
+      }
+    }
+
+    await _zoneCtrl.prefillCurrentLocation();
+    if (!mounted || _hasCustomStartLocation || _items.isNotEmpty) return;
+
+    final gpsPt = _zoneCtrl.selectedLocation.value;
+    final gpsLabel = _zoneCtrl.locationName.value.trim();
+    setState(() {
+      _draftZoneLatLng = gpsPt;
+      _draftFromLatLng = gpsPt;
+      if (gpsLabel.isNotEmpty) {
+        _zoneSearchCtrl.text = gpsLabel;
+        _routeFromCtrl.text = gpsLabel;
+      }
+    });
+    _animateMapTo(
+      gpsPt,
+      zoom: _sheetMode == _ComboSheetMode.route
+          ? 14.5
+          : _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
+    );
   }
 
   @override
@@ -432,9 +505,14 @@ class _SafeComboViewState extends State<SafeComboView> {
     }
     final lastEnd = _items.isNotEmpty ? _items.last.endTime : '09:00';
     _editingLocalId = null;
-    _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
+    _draftZoneLatLng = _draftFromLatLng ?? _zoneCtrl.selectedLocation.value;
+    _draftFromLatLng = _draftZoneLatLng;
     _draftZoneRadius = 500;
-    _zoneSearchCtrl.text = _zoneCtrl.locationName.value.trim();
+    if (_zoneSearchCtrl.text.trim().isEmpty) {
+      _zoneSearchCtrl.text = _routeFromCtrl.text.trim().isNotEmpty
+          ? _routeFromCtrl.text.trim()
+          : _zoneCtrl.locationName.value.trim();
+    }
     _zoneNameCtrl.text = '';
     _formScheduleEnabled = true;
     _formActiveDays = [1, 2, 3, 4, 5, 6];
@@ -460,12 +538,18 @@ class _SafeComboViewState extends State<SafeComboView> {
       return;
     }
     final lastEnd = _items.isNotEmpty ? _items.last.endTime : '08:15';
+    final defaultStart = _draftFromLatLng ?? _draftZoneLatLng;
     _editingLocalId = null;
-    _draftFromLatLng = null;
+    _draftFromLatLng = defaultStart;
+    _draftZoneLatLng = defaultStart;
     _draftToLatLng = null;
     _draftRoutePreviewPts = [];
     _draftCorridorWidth = 100;
-    _routeFromCtrl.text = '';
+    if (_routeFromCtrl.text.trim().isEmpty) {
+      _routeFromCtrl.text = _zoneSearchCtrl.text.trim().isNotEmpty
+          ? _zoneSearchCtrl.text.trim()
+          : _zoneCtrl.locationName.value.trim();
+    }
     _routeToCtrl.text = '';
     _routePickingStart = true;
     _formScheduleEnabled = true;
@@ -473,6 +557,7 @@ class _SafeComboViewState extends State<SafeComboView> {
     _formStartTime = _items.isEmpty ? '08:15' : lastEnd;
     _formEndTime = _items.isEmpty ? '09:00' : _addMinutes(lastEnd, 45);
     setState(() => _sheetMode = _ComboSheetMode.route);
+    _animateMapTo(defaultStart, zoom: 14.5);
   }
 
   void _openEditSheet(_ComboDraftItem item) {
@@ -584,171 +669,184 @@ class _SafeComboViewState extends State<SafeComboView> {
     required String fullAddress,
     required Color accentColor,
   }) async {
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetCtx) => Container(
-        padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 20.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38.w,
-                  height: 4.h,
+    if (_isConfirmDialogOpen || !mounted) return false;
+    _isConfirmDialogOpen = true;
+    try {
+      final theme = Theme.of(context);
+      final isDark = theme.brightness == Brightness.dark;
+      final cs = theme.colorScheme;
+      final dialogBg = isDark ? cs.surface : Colors.white;
+      final titleColor = isDark ? cs.onSurface : const Color(0xFF1E1B39);
+      final subtitleColor =
+          isDark ? cs.onSurfaceVariant : const Color(0xFF6B6880);
+      final cardBg =
+          isDark ? cs.surfaceContainerHighest : SafetyA4Colors.background;
+      final borderColor =
+          isDark ? cs.outline.withValues(alpha: 0.28) : SafetyA4Colors.border;
+
+      final result = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => Dialog(
+          backgroundColor: dialogBg,
+          insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28.r),
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64.w,
+                  height: 64.w,
                   decoration: BoxDecoration(
-                    color: SafetyA4Colors.dragHandle,
-                    borderRadius: BorderRadius.circular(4.r),
+                    shape: BoxShape.circle,
+                    color: accentColor.withValues(alpha: 0.12),
+                  ),
+                  child: Icon(
+                    Icons.location_on_rounded,
+                    color: accentColor,
+                    size: 30.sp,
                   ),
                 ),
-              ),
-              SizedBox(height: 14.h),
-              Row(
-                children: [
-                  Container(
-                    width: 40.w,
-                    height: 40.w,
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Icon(
-                      Icons.location_on_rounded,
-                      color: accentColor,
-                      size: 22.sp,
-                    ),
+                SizedBox(height: 16.h),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 19.sp,
+                    fontWeight: FontWeight.w800,
+                    color: titleColor,
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            fontFamily: FontFamily.interBold,
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            color: SafetyA4Colors.textPrimary,
-                          ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'Do you want to confirm this location?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: FontFamily.interRegular,
+                    fontSize: 13.5.sp,
+                    height: 1.45,
+                    color: subtitleColor,
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(14.w),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(14.r),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        locationName,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interBold,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                          color: titleColor,
                         ),
-                        SizedBox(height: 2.h),
+                      ),
+                      if (fullAddress.trim().isNotEmpty &&
+                          fullAddress.trim() != locationName.trim()) ...[
+                        SizedBox(height: 4.h),
                         Text(
-                          context.l10n.safeRoute_verifyLocationBeforeSaving,
+                          fullAddress,
                           style: TextStyle(
                             fontFamily: FontFamily.interRegular,
                             fontSize: 12.sp,
-                            color: SafetyA4Colors.textSecondary,
+                            color: subtitleColor,
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
-              SizedBox(height: 14.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  color: SafetyA4Colors.background,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: SafetyA4Colors.border),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                SizedBox(height: 22.h),
+                Row(
                   children: [
-                    Text(
-                      locationName,
-                      style: TextStyle(
-                        fontFamily: FontFamily.interBold,
-                        fontSize: 14.5.sp,
-                        fontWeight: FontWeight.w700,
-                        color: SafetyA4Colors.textPrimary,
-                      ),
-                    ),
-                    if (fullAddress.trim().isNotEmpty &&
-                        fullAddress.trim() != locationName.trim()) ...[
-                      SizedBox(height: 4.h),
-                      Text(
-                        fullAddress,
-                        style: TextStyle(
-                          fontFamily: FontFamily.interRegular,
-                          fontSize: 12.5.sp,
-                          color: SafetyA4Colors.textSecondary,
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 46.h,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(false),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: SafetyA4Colors.primary,
+                            padding: EdgeInsets.symmetric(horizontal: 8.w),
+                            side: BorderSide(
+                              color: SafetyA4Colors.primary
+                                  .withValues(alpha: 0.35),
+                              width: 1.2,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.r),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Change',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interBold,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ],
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      flex: 3,
+                      child: SizedBox(
+                        height: 46.h,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: SafetyA4Colors.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.symmetric(horizontal: 10.w),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.r),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Confirm',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: FontFamily.interBold,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              SizedBox(height: 16.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 48.h,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(sheetCtx).pop(false),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: SafetyA4Colors.border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14.r),
-                          ),
-                        ),
-                        child: Text(
-                          'Change',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interBold,
-                            fontSize: 13.5.sp,
-                            color: SafetyA4Colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    flex: 2,
-                    child: SizedBox(
-                      height: 48.h,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(sheetCtx).pop(true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: SafetyA4Colors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14.r),
-                          ),
-                        ),
-                        child: Text(
-                          'Confirm',
-                          style: TextStyle(
-                            fontFamily: FontFamily.interBold,
-                            fontSize: 13.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    return result == true;
+      );
+      return result == true;
+    } finally {
+      _isConfirmDialogOpen = false;
+    }
   }
 
   void _animateMapTo(LatLng target, {double? zoom}) {
@@ -795,14 +893,20 @@ class _SafeComboViewState extends State<SafeComboView> {
     setState(() {
       _isPickingOnMap = false;
       if (target == 'zone') {
+        _hasCustomStartLocation = true;
         _draftZoneLatLng = pt;
+        _draftFromLatLng = pt;
         _zoneSearchCtrl.text = label;
+        _routeFromCtrl.text = label;
         if (_zoneNameCtrl.text.trim().isEmpty) {
           _zoneNameCtrl.text = label.split(',').first.trim();
         }
       } else if (target == 'from') {
+        _hasCustomStartLocation = true;
         _draftFromLatLng = pt;
+        _draftZoneLatLng = pt;
         _routeFromCtrl.text = label;
+        _zoneSearchCtrl.text = label;
       } else {
         _draftToLatLng = pt;
         _routeToCtrl.text = label;
@@ -848,15 +952,21 @@ class _SafeComboViewState extends State<SafeComboView> {
     setState(() {
       _isPickingOnMap = false;
       if (target == 'zone') {
+        _hasCustomStartLocation = true;
         _draftZoneLatLng = pt;
+        _draftFromLatLng = pt;
         _zoneSearchCtrl.text = displayAddr;
+        _routeFromCtrl.text = displayAddr;
         if (_zoneNameCtrl.text.trim().isEmpty &&
             displayAddr != 'Selected location') {
           _zoneNameCtrl.text = displayAddr.split(',').first.trim();
         }
       } else if (target == 'from') {
+        _hasCustomStartLocation = true;
         _draftFromLatLng = pt;
+        _draftZoneLatLng = pt;
         _routeFromCtrl.text = displayAddr;
+        _zoneSearchCtrl.text = displayAddr;
       } else {
         _draftToLatLng = pt;
         _routeToCtrl.text = displayAddr;
@@ -908,7 +1018,9 @@ class _SafeComboViewState extends State<SafeComboView> {
   }) async {
     setState(() {
       if (isStart) {
+        _hasCustomStartLocation = true;
         _draftFromLatLng = pt;
+        _draftZoneLatLng = pt;
       } else {
         _draftToLatLng = pt;
       }
@@ -940,7 +1052,11 @@ class _SafeComboViewState extends State<SafeComboView> {
 
   Future<void> _handleMapTap(LatLng pt, {bool animateCamera = true}) async {
     if (_sheetMode == _ComboSheetMode.zone) {
-      setState(() => _draftZoneLatLng = pt);
+      setState(() {
+        _hasCustomStartLocation = true;
+        _draftZoneLatLng = pt;
+        _draftFromLatLng = pt;
+      });
       if (animateCamera) {
         _animateMapTo(pt);
       }
@@ -949,12 +1065,16 @@ class _SafeComboViewState extends State<SafeComboView> {
       if (addr.isNotEmpty && addr != 'Current Location') {
         setState(() {
           _zoneSearchCtrl.text = addr;
+          _routeFromCtrl.text = addr;
           if (_zoneNameCtrl.text.trim().isEmpty) {
             _zoneNameCtrl.text = addr.split(',').first.trim();
           }
         });
       } else if (_zoneSearchCtrl.text.trim().isEmpty) {
-        setState(() => _zoneSearchCtrl.text = 'Selected location');
+        setState(() {
+          _zoneSearchCtrl.text = 'Selected location';
+          _routeFromCtrl.text = 'Selected location';
+        });
       }
     } else if (_sheetMode == _ComboSheetMode.route) {
       await _updateRoutePointFromMap(
@@ -1906,16 +2026,6 @@ class _SafeComboViewState extends State<SafeComboView> {
         strokeWidth: 3,
       ));
     } else if (_sheetMode == _ComboSheetMode.route) {
-      if (_draftFromLatLng != null) {
-        markers.add(Marker(
-          markerId: const MarkerId('draft_r_from'),
-          position: _draftFromLatLng!,
-          draggable: true,
-          onDragEnd: (pt) => _updateRoutePointFromMap(pt, isStart: true),
-          onTap: () => setState(() => _routePickingStart = true),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-        ));
-      }
       if (_draftToLatLng != null) {
         markers.add(Marker(
           markerId: const MarkerId('draft_r_to'),
@@ -1949,11 +2059,20 @@ class _SafeComboViewState extends State<SafeComboView> {
         GoogleMap(
           mapType: _mapType,
           initialCameraPosition: CameraPosition(
-            target: _draftZoneLatLng,
+            target: _draftFromLatLng ?? _draftZoneLatLng,
             zoom: _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
           ),
           padding: EdgeInsets.only(top: 56.h, bottom: bottomPad),
-          onMapCreated: (c) => _mapCtrl = c,
+          onMapCreated: (c) {
+            _mapCtrl = c;
+            final startPt = _draftFromLatLng ?? _draftZoneLatLng;
+            _animateMapTo(
+              startPt,
+              zoom: _sheetMode == _ComboSheetMode.route
+                  ? 14.5
+                  : _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
+            );
+          },
           myLocationEnabled: _zoneCtrl.hasLocationPermission.value,
           circles: circles,
           polylines: polylines,
@@ -1962,7 +2081,7 @@ class _SafeComboViewState extends State<SafeComboView> {
             if (_sheetMode == _ComboSheetMode.zone ||
                 _sheetMode == _ComboSheetMode.route) {
               _hasPannedMap = false;
-              if (_isPickingOnMap && !_isCameraMoving) {
+              if (!_isCameraMoving) {
                 setState(() => _isCameraMoving = true);
               }
             }
@@ -1996,16 +2115,21 @@ class _SafeComboViewState extends State<SafeComboView> {
               if (_sheetMode == _ComboSheetMode.zone) {
                 await _handleMapTap(target, animateCamera: false);
               } else if (_sheetMode == _ComboSheetMode.route) {
-                await _updateRoutePointFromMap(
-                  target,
-                  isStart: _routePickingStart,
-                  animateCamera: false,
-                );
+                if (_routePickingStart) {
+                  await _confirmPickedLocationFromMap(target, target: 'from');
+                } else {
+                  await _updateRoutePointFromMap(
+                    target,
+                    isStart: false,
+                    animateCamera: false,
+                  );
+                }
               }
             });
           },
           onTap: (pt) {
-            if (_isPickingOnMap) {
+            if (_isPickingOnMap ||
+                (_sheetMode == _ComboSheetMode.route && _routePickingStart)) {
               final pickTarget = _sheetMode == _ComboSheetMode.route
                   ? (_routePickingStart ? 'from' : 'to')
                   : 'zone';
@@ -2018,14 +2142,17 @@ class _SafeComboViewState extends State<SafeComboView> {
           zoomControlsEnabled: false,
         ),
         if (_sheetMode == _ComboSheetMode.zone ||
-            (_isPickingOnMap && _sheetMode == _ComboSheetMode.route))
+            _sheetMode == _ComboSheetMode.route ||
+            ((_sheetMode == _ComboSheetMode.empty ||
+                    _sheetMode == _ComboSheetMode.list) &&
+                _items.isEmpty))
           Positioned.fill(
             child: SafeRapidoCenterPin(
               color: _sheetMode == _ComboSheetMode.zone
                   ? SafetyA4Colors.primary
-                  : (_routePickingStart
-                      ? SafetyA4Colors.success
-                      : SafetyA4Colors.danger),
+                  : (_sheetMode == _ComboSheetMode.route && !_routePickingStart
+                      ? SafetyA4Colors.danger
+                      : SafetyA4Colors.success),
               stemColor: _sheetMode == _ComboSheetMode.zone
                   ? SafetyA4Colors.primaryDark
                   : SafetyA4Colors.textPrimary,

@@ -81,7 +81,7 @@ class ForceUpdateController extends GetxController {
           minVersion: '2.0.0',
           latestVersion: '2.0.5',
           forceUpdate: true,
-          storeUrl: 'https://apps.apple.com/app/fg-tracker/id6738914614',
+          storeUrl: ConstRes.iosAppStoreUrl,
         ),
       );
     }
@@ -201,7 +201,7 @@ class ForceUpdateController extends GetxController {
       String urlStr = platformData.storeUrl.trim();
       if (urlStr.isEmpty) {
         urlStr = Platform.isIOS
-            ? 'https://apps.apple.com/app/fg-tracker/id6738914614'
+            ? ConstRes.iosAppStoreUrl
             : 'https://play.google.com/store/apps/details?id=com.fgtracker';
       }
 
