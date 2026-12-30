@@ -982,9 +982,15 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     unawaited(_platform.keepTrackingAlive());
 
     // Allow the first frame of the route transition to render before heavy async media setup,
-    // EXCEPT when launched from CallKit (iPhone may be locked with no frame scheduled).
-    if (!_platform.mediaEnabled || fromCallKit) {
+    // EXCEPT when launched from CallKit (use microtask so it runs after build() even when locked).
+    if (!_platform.mediaEnabled) {
       unawaited(_initializeCall());
+    } else if (fromCallKit) {
+      Future<void>.microtask(() {
+        if (!isClosed && !_callFinished) {
+          unawaited(_initializeCall());
+        }
+      });
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!isClosed && !_callFinished) {

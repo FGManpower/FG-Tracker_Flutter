@@ -351,7 +351,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
 
     if (!kIsWeb && CallKitService.instance.pendingAccept != null) {
-      unawaited(CallKitService.instance.markAppReady());
+      // Run right after GetMaterialApp mounts its Navigator (works even when
+      // iPhone is locked and addPostFrameCallback is delayed).
+      Future<void>.microtask(() {
+        if (mounted) CallKitService.instance.markAppReady();
+      });
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {

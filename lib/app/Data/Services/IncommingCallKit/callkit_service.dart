@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -665,6 +666,13 @@ class CallKitService with WidgetsBindingObserver {
       }
     }
     if (p != null && onAcceptCall != null) {
+      if (Get.key.currentState == null) {
+        _ck('markAppReady deferred: Navigator not mounted yet, retrying in 100ms');
+        Timer(const Duration(milliseconds: 100), () {
+          unawaited(markAppReady());
+        });
+        return;
+      }
       pendingAccept = null;
       final callId = p['callId']?.toString() ?? '';
       final uuid = p['uuid']?.toString() ?? '';
