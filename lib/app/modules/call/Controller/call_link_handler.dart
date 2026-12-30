@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
@@ -76,12 +78,18 @@ class CallLinkHandler {
 
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      isDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (BuildContext sheetCtx) {
         bool started = false;
+        bool copied = false;
+        Timer? copyResetTimer;
+
         return StatefulBuilder(
           builder: (BuildContext ctx, StateSetter setSheetState) {
             if (!started) {
@@ -93,88 +101,188 @@ class CallLinkHandler {
             return SafeArea(
               child: Padding(
                 key: const ValueKey<String>('create_call_link_sheet'),
-                padding: EdgeInsets.all(20.w),
+                padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 18.h),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      appL10n.call_createCallLinkTitle,
-                      style: TextStyle(
-                        color: const Color(0xFF111827),
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 6.h),
-                    Text(
-                      appL10n.call_createCallLinkSubtitle,
-                      style: TextStyle(
-                        color: const Color(0xFF6B7280),
-                        fontSize: 13.sp,
+                    Center(
+                      child: Container(
+                        width: 36.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDAD6EB),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
                     SizedBox(height: 14.h),
-                    SegmentedButton<bool>(
-                      style: ButtonStyle(
-                        backgroundColor: WidgetStateProperty.resolveWith<Color>(
-                          (states) => states.contains(WidgetState.selected)
-                              ? const Color(0xFFEDE9FE)
-                              : Colors.white,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Create call link',
+                                style: TextStyle(
+                                  color: const Color(0xFF1E1B39),
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(height: 3.h),
+                              Text(
+                                'Anyone with the link can join this call',
+                                style: TextStyle(
+                                  color: const Color(0xFF6B6880),
+                                  fontSize: 12.5.sp,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        foregroundColor: WidgetStateProperty.resolveWith<Color>(
-                          (states) => states.contains(WidgetState.selected)
-                              ? const Color(0xFF4818F0)
-                              : const Color(0xFF374151),
-                        ),
-                        side: const WidgetStatePropertyAll<BorderSide>(
-                          BorderSide(color: Color(0xFFE5E7EB)),
-                        ),
-                      ),
-                      segments: const [
-                        ButtonSegment<bool>(
-                          value: false,
-                          icon: Icon(Icons.call),
-                          label: Text('Voice'),
-                        ),
-                        ButtonSegment<bool>(
-                          value: true,
-                          icon: Icon(Icons.videocam),
-                          label: Text('Video'),
+                        GestureDetector(
+                          onTap: () {
+                            copyResetTimer?.cancel();
+                            Navigator.of(sheetCtx).pop();
+                          },
+                          child: Container(
+                            width: 32.w,
+                            height: 32.w,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFF4F1FA),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 18.sp,
+                              color: const Color(0xFF1E1B39),
+                            ),
+                          ),
                         ),
                       ],
-                      selected: <bool>{videoSelected},
-                      onSelectionChanged: (Set<bool> next) {
-                        videoSelected = next.first;
-                        generate(setSheetState);
-                      },
+                    ),
+                    SizedBox(height: 16.h),
+                    Container(
+                      padding: EdgeInsets.all(3.w),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F1FA),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFECE9F4)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _CallLinkTypeSegment(
+                              label: 'Voice',
+                              icon: Icons.call_rounded,
+                              selected: !videoSelected,
+                              onTap: () {
+                                if (!videoSelected) return;
+                                videoSelected = false;
+                                copied = false;
+                                generate(setSheetState);
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: _CallLinkTypeSegment(
+                              label: 'Video',
+                              icon: Icons.videocam_rounded,
+                              selected: videoSelected,
+                              onTap: () {
+                                if (videoSelected) return;
+                                videoSelected = true;
+                                copied = false;
+                                generate(setSheetState);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 16.h),
                     if (busy)
                       const Center(
                         child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: CircularProgressIndicator(),
+                          padding: EdgeInsets.all(20),
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF4A2EEA),
+                          ),
                         ),
                       )
                     else if (errorMsg != null)
-                      Text(
-                        errorMsg!,
-                        style: TextStyle(color: Colors.red.shade600),
-                      )
-                    else if (url != null) ...[
                       Container(
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          color: const Color(0xFFFEECEB),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFB42318)),
                         ),
-                        child: SelectableText(
-                          url,
-                          style: const TextStyle(
-                            color: Color(0xFF1F2937),
-                            fontSize: 13,
+                        child: Text(
+                          errorMsg!,
+                          style: TextStyle(
+                            color: const Color(0xFFB42318),
+                            fontSize: 12.5.sp,
+                          ),
+                        ),
+                      )
+                    else if (url != null) ...[
+                      CustomPaint(
+                        painter: _DashedRRectPainter(
+                          color: const Color(0xFF4A2EEA).withValues(alpha: 0.45),
+                          radius: 14,
+                        ),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 12.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEDE9FF).withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: SelectableText(
+                                  url,
+                                  style: TextStyle(
+                                    color: const Color(0xFF1E1B39),
+                                    fontSize: 12.5.sp,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              GestureDetector(
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: url));
+                                  copyResetTimer?.cancel();
+                                  setSheetState(() => copied = true);
+                                  copyResetTimer = Timer(
+                                    const Duration(seconds: 2),
+                                    () {
+                                      if (sheetCtx.mounted) {
+                                        setSheetState(() => copied = false);
+                                      }
+                                    },
+                                  );
+                                  _showCopiedFeedback(context);
+                                },
+                                child: Icon(
+                                  copied
+                                      ? Icons.check_circle_rounded
+                                      : Icons.copy_rounded,
+                                  size: 20.sp,
+                                  color: copied
+                                      ? const Color(0xFF0F7B4A)
+                                      : const Color(0xFF4A2EEA),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -182,30 +290,71 @@ class CallLinkHandler {
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF4818F0),
-                                side: const BorderSide(
-                                  color: Color(0xFFD1D5DB),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () {
+                                Clipboard.setData(ClipboardData(text: url));
+                                copyResetTimer?.cancel();
+                                setSheetState(() => copied = true);
+                                copyResetTimer = Timer(
+                                  const Duration(seconds: 2),
+                                  () {
+                                    if (sheetCtx.mounted) {
+                                      setSheetState(() => copied = false);
+                                    }
+                                  },
+                                );
+                                _showCopiedFeedback(context);
+                              },
+                              child: Container(
+                                height: 46.h,
+                                decoration: BoxDecoration(
+                                  color: copied
+                                      ? const Color(0xFFE3F4EB)
+                                      : const Color(0xFFF4F1FA),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: copied
+                                        ? const Color(0xFF0F7B4A)
+                                            .withValues(alpha: 0.3)
+                                        : const Color(0xFFECE9F4),
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      copied
+                                          ? Icons.check_rounded
+                                          : Icons.copy_rounded,
+                                      size: 17.sp,
+                                      color: copied
+                                          ? const Color(0xFF0F7B4A)
+                                          : const Color(0xFF1E1B39),
+                                    ),
+                                    SizedBox(width: 6.w),
+                                    Text(
+                                      copied ? 'Copied' : 'Copy link',
+                                      style: TextStyle(
+                                        color: copied
+                                            ? const Color(0xFF0F7B4A)
+                                            : const Color(0xFF1E1B39),
+                                        fontSize: 13.5.sp,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: url));
-                                Utils().fluttertoast('Call link copied');
-                              },
-                              icon: const Icon(Icons.copy, size: 18),
-                              label: Text(appL10n.call_copyCallLinkAction),
                             ),
                           ),
                           SizedBox(width: 10.w),
                           Expanded(
                             child: Builder(
-                              builder: (btnCtx) => ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF4818F0),
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: () {
+                              builder: (btnCtx) => InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () {
                                   final box =
                                       btnCtx.findRenderObject() as RenderBox?;
                                   final Rect? origin = box != null && box.hasSize
@@ -220,54 +369,113 @@ class CallLinkHandler {
                                     ),
                                   );
                                 },
-                                icon: const Icon(Icons.share, size: 18),
-                                label: Text(appL10n.call_shareCallLinkAction),
+                                child: Container(
+                                  height: 46.h,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF5B3DF5),
+                                        Color(0xFF3F25D8),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.share_rounded,
+                                        size: 17.sp,
+                                        color: Colors.white,
+                                      ),
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        'Share link',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13.5.sp,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      SizedBox(height: 8.h),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextButton(
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFF4818F0),
+                      SizedBox(height: 10.h),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          copyResetTimer?.cancel();
+                          final tok = linkToken!;
+                          Navigator.of(sheetCtx).pop();
+                          joinCallLink(tok);
+                        },
+                        child: Container(
+                          height: 46.h,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE3F4EB),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                videoSelected
+                                    ? Icons.videocam_rounded
+                                    : Icons.call_rounded,
+                                size: 18.sp,
+                                color: const Color(0xFF0F7B4A),
                               ),
-                              onPressed: () {
-                                final tok = linkToken!;
+                              SizedBox(width: 6.w),
+                              Text(
+                                'Join call now',
+                                style: TextStyle(
+                                  color: const Color(0xFF0F7B4A),
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 6.h),
+                      Center(
+                        child: TextButton(
+                          onPressed: () async {
+                            final confirmed =
+                                await _confirmDeactivateLink(sheetCtx);
+                            if (confirmed != true) return;
+                            final tok = linkToken!;
+                            final resp = await CallRepo.deactivateCallLink(tok);
+                            if (resp['status'] == true) {
+                              Utils().fluttertoast('Call link deactivated');
+                              if (sheetCtx.mounted) {
+                                copyResetTimer?.cancel();
                                 Navigator.of(sheetCtx).pop();
-                                joinCallLink(tok);
-                              },
-                              child: Text(appL10n.call_joinCallLinkAction),
+                              }
+                            } else {
+                              Utils().fluttertoast(
+                                resp['message']?.toString() ??
+                                    'Could not deactivate link',
+                              );
+                            }
+                          },
+                          child: Text(
+                            'Deactivate link',
+                            style: TextStyle(
+                              color: const Color(0xFFB42318),
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          Expanded(
-                            child: TextButton(
-                              onPressed: () async {
-                                final tok = linkToken!;
-                                final resp =
-                                    await CallRepo.deactivateCallLink(tok);
-                                if (resp['status'] == true) {
-                                  Utils().fluttertoast('Call link deactivated');
-                                  if (sheetCtx.mounted) {
-                                    Navigator.of(sheetCtx).pop();
-                                  }
-                                } else {
-                                  Utils().fluttertoast(
-                                    resp['message']?.toString() ??
-                                        'Could not deactivate link',
-                                  );
-                                }
-                              },
-                              child: Text(
-                                'Deactivate',
-                                style: TextStyle(color: Colors.red.shade600),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ],
@@ -286,9 +494,57 @@ class CallLinkHandler {
 
     final details = await CallRepo.getCallLinkDetails(clean);
     if (details['status'] != true || details['data'] is! Map) {
-      Utils().fluttertoast(
-        details['message']?.toString() ?? 'Call link not found',
-      );
+      final msg = details['message']?.toString() ?? 'Call link not found or invalid';
+      final BuildContext? ctx = Get.context;
+      if (ctx != null) {
+        final theme = Theme.of(ctx);
+        final isDark = theme.brightness == Brightness.dark;
+        await showModalBottomSheet<void>(
+          context: ctx,
+          backgroundColor: isDark ? theme.colorScheme.surface : Colors.white,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (sheetCtx) => SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(20.w),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Call Link Unavailable',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    msg,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4818F0),
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => Navigator.of(sheetCtx).pop(),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      } else {
+        Utils().fluttertoast(msg);
+      }
       return;
     }
 
@@ -300,9 +556,11 @@ class CallLinkHandler {
         Utils().fluttertoast('This call link has expired or ended');
         return;
       }
+      final theme = Theme.of(ctx);
+      final isDark = theme.brightness == Brightness.dark;
       await showModalBottomSheet<void>(
         context: ctx,
-        backgroundColor: const Color(0xFF1E1F2B),
+        backgroundColor: isDark ? theme.colorScheme.surface : Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -316,7 +574,7 @@ class CallLinkHandler {
                 Text(
                   'Call Link Ended',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: theme.colorScheme.onSurface,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -324,7 +582,10 @@ class CallLinkHandler {
                 SizedBox(height: 6.h),
                 Text(
                   'This call link has expired or ended. Create a new link to start a call.',
-                  style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 13.sp,
+                  ),
                 ),
                 SizedBox(height: 16.h),
                 ElevatedButton.icon(
@@ -359,9 +620,11 @@ class CallLinkHandler {
       return;
     }
 
+    final theme = Theme.of(ctx);
+    final isDark = theme.brightness == Brightness.dark;
     await showModalBottomSheet<void>(
       context: ctx,
-      backgroundColor: const Color(0xFF1E1F2B),
+      backgroundColor: isDark ? theme.colorScheme.surface : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -375,7 +638,7 @@ class CallLinkHandler {
               Text(
                 isVideo ? 'Video Call Link' : 'Audio Call Link',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: theme.colorScheme.onSurface,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w600,
                 ),
@@ -383,7 +646,10 @@ class CallLinkHandler {
               SizedBox(height: 6.h),
               Text(
                 'Hosted by $callerName',
-                style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                style: TextStyle(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 13.sp,
+                ),
               ),
               SizedBox(height: 16.h),
               ElevatedButton.icon(
@@ -438,4 +704,222 @@ class CallLinkHandler {
       },
     );
   }
+
+  static void _showCopiedFeedback(BuildContext context) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFF1E1B39),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          duration: const Duration(seconds: 2),
+          content: const Row(
+            children: [
+              Icon(Icons.check_rounded, color: Color(0xFF4ADE80), size: 18),
+              SizedBox(width: 8),
+              Text(
+                'Link copied',
+                style: TextStyle(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      Utils().fluttertoast('Link copied');
+    }
+  }
+
+  static Future<bool?> _confirmDeactivateLink(BuildContext context) {
+    return showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 16.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Deactivate this link?',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: const Color(0xFF1E1B39),
+                  fontSize: 16.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                'People with this link will not be able to join. You can create a new link anytime.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: const Color(0xFF6B6880),
+                  fontSize: 13.sp,
+                  height: 1.35,
+                ),
+              ),
+              SizedBox(height: 18.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.of(dialogCtx).pop(false),
+                      child: Container(
+                        height: 42.h,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F1FA),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Keep',
+                          style: TextStyle(
+                            color: const Color(0xFF1E1B39),
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.of(dialogCtx).pop(true),
+                      child: Container(
+                        height: 42.h,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFB42318),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Deactivate',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CallLinkTypeSegment extends StatelessWidget {
+  const _CallLinkTypeSegment({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 36.h,
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 16.sp,
+              color: selected
+                  ? const Color(0xFF4A2EEA)
+                  : const Color(0xFF6B6880),
+            ),
+            SizedBox(width: 6.w),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? const Color(0xFF4A2EEA)
+                    : const Color(0xFF6B6880),
+                fontSize: 13.sp,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  _DashedRRectPainter({
+    required this.color,
+    required this.radius,
+  });
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
+    const dashWidth = 6.0;
+    const dashSpace = 4.0;
+
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final next = (distance + dashWidth).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRRectPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }

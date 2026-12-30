@@ -611,10 +611,10 @@ class _SafeComboLiveScreenState extends State<SafeComboLiveScreen> {
     final hasAccepted = _members.any((m) => m.consentStatus == 'accepted');
     final scheduleText = isZone
         ? (_selectedZone!.scheduleEnabled
-            ? '${_formatDays(_selectedZone!.activeDays ?? const [])} · ${_selectedZone!.startTime ?? '09:00'} – ${_selectedZone!.endTime ?? '18:00'}'
+            ? '${_formatDays(_selectedZone!.activeDays ?? const [])} · ${formatSafeTime12h(_selectedZone!.startTime ?? '09:00')} – ${formatSafeTime12h(_selectedZone!.endTime ?? '18:00')}'
             : '24/7 Active')
         : (_selectedRoute!.scheduleEnabled
-            ? '${_formatDays(_selectedRoute!.activeDays ?? const [])} · ${_selectedRoute!.startTime ?? '08:15'} – ${_selectedRoute!.endTime ?? '09:00'}'
+            ? '${_formatDays(_selectedRoute!.activeDays ?? const [])} · ${formatSafeTime12h(_selectedRoute!.startTime ?? '08:15')} – ${formatSafeTime12h(_selectedRoute!.endTime ?? '09:00')}'
             : '24/7 Active');
 
     return Container(

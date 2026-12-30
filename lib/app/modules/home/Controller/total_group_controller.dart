@@ -56,7 +56,11 @@ class TotalGroupController extends GetxController {
     if (Get.isRegistered<GroupController>()) {
       final gc = Get.find<GroupController>();
       if (gc.groupData.isEmpty) {
-        gc.getGroupData();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!isClosed && gc.groupData.isEmpty) {
+            gc.getGroupData();
+          }
+        });
       }
     }
 

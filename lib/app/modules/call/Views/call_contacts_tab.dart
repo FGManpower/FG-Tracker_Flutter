@@ -27,7 +27,9 @@ import 'package:fgtracker/l10n/l10n.dart';
 import '../../../Core/constant/pref_res.dart';
 
 class CallContactsTab extends StatefulWidget {
-  const CallContactsTab({super.key});
+  const CallContactsTab({super.key, this.showCreateLinkTile = true});
+
+  final bool showCreateLinkTile;
 
   @override
   State<CallContactsTab> createState() => _CallContactsTabState();
@@ -151,30 +153,6 @@ class _CallContactsTabState extends State<CallContactsTab>
     );
   }
 
-  // ───────────────────────── Helpers ─────────────────────────
-
-  String _getInitials(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return "?";
-    final parts = trimmed.split(RegExp(r'\s+'));
-    String first(String s) => String.fromCharCodes(s.runes.take(1));
-    if (parts.length > 1) {
-      return (first(parts[0]) + first(parts[1])).toUpperCase();
-    }
-    return first(parts[0]).toUpperCase();
-  }
-
-  Color _getAvatarColor(String name) {
-    final colors = [
-      const Color(0xFF6B4DFF),
-      const Color(0xFF1ECB9F),
-      const Color(0xFFFF9F43),
-      const Color(0xFF00A2FF),
-      const Color(0xFFFF5252),
-    ];
-    return colors[name.hashCode.abs() % colors.length];
-  }
-
   // ───────────────────────── Build ─────────────────────────
 
   @override
@@ -292,7 +270,7 @@ class _CallContactsTabState extends State<CallContactsTab>
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  if (!loading)
+                  if (!loading && widget.showCreateLinkTile)
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.only(bottom: 6.h),
@@ -304,11 +282,12 @@ class _CallContactsTabState extends State<CallContactsTab>
                       child: Padding(
                         padding: EdgeInsets.only(left: 4.w, bottom: 8.h),
                         child: Text(
-                          context.l10n.call_allContacts,
+                          'ALL CONTACTS · ${contactData.length}',
                           style: TextStyle(
-                            fontSize: 16.sp,
-                            fontFamily: FontFamily.interBold,
-                            color: const Color(0xFF1E1B4B),
+                            fontSize: 12.sp,
+                            fontFamily: FontFamily.interSemiBold,
+                            letterSpacing: 0.6,
+                            color: const Color(0xFF6B6880),
                           ),
                         ),
                       ),

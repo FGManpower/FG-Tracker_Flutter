@@ -46,6 +46,8 @@ class AppCache {
       AppCacheArea('chat_archived', version: 1, maxItems: 100);
   static const fgContacts =
       AppCacheArea('fg_contacts', version: 1, maxItems: 1000);
+  static const fgInviteContacts =
+      AppCacheArea('fg_invite_contacts', version: 1, maxItems: 5000);
   static const groups = AppCacheArea('groups', version: 1, maxItems: 200);
   static const banners = AppCacheArea('banners', version: 1, maxItems: 7);
   static const callHistory =
@@ -64,6 +66,7 @@ class AppCache {
     chatList,
     chatArchived,
     fgContacts,
+    fgInviteContacts,
     groups,
     banners,
     callHistory,

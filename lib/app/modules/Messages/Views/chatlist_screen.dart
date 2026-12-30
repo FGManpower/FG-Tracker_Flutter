@@ -146,9 +146,9 @@ class _ChatListScreenState extends State<ChatListScreen>
     }
 
     if (_activeTab == 2) {
+      final callCtrl = CallController.instance;
       return Obx(() {
-        final isCallSelecting = Get.isRegistered<CallController>() &&
-            Get.find<CallController>().isSelectionMode.value;
+        final isCallSelecting = callCtrl.isSelectionMode.value;
         if (isCallSelecting) return const SizedBox.shrink();
         return FloatingActionButton(
           heroTag: 'calls_contacts_fab',

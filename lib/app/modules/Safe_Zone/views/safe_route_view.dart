@@ -357,7 +357,14 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       hour: int.tryParse(parts.isNotEmpty ? parts[0] : '9') ?? 9,
       minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
     );
-    final picked = await showTimePicker(context: context, initialTime: initial);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
     if (picked != null) {
       final hh = picked.hour.toString().padLeft(2, '0');
       final mm = picked.minute.toString().padLeft(2, '0');
@@ -728,67 +735,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
   /// Rapido/SafeZone-style fixed center pin that lifts while panning and settles on idle.
   Widget _buildRapidoCenterPin({required bool isStart}) {
     final pinColor = isStart ? SafetyA4Colors.success : SafetyA4Colors.danger;
-    return IgnorePointer(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: _sheetBottomPadding() - 40.h),
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            transform: Matrix4.translationValues(
-              0,
-              _isCameraMoving ? -10.h : 0,
-              0,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 30.w,
-                  height: 30.w,
-                  decoration: BoxDecoration(
-                    color: pinColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: pinColor.withValues(alpha: 0.35),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 8.w,
-                      height: 8.w,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 3.w,
-                  height: 10.h,
-                  decoration: BoxDecoration(
-                    color: SafetyA4Colors.textPrimary,
-                    borderRadius: BorderRadius.circular(2.r),
-                  ),
-                ),
-                Container(
-                  width: _isCameraMoving ? 8.w : 12.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(4.r),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return SafeRapidoCenterPin(
+      color: pinColor,
+      stemColor: SafetyA4Colors.textPrimary,
+      bottomPadding: _sheetBottomPadding() - 40.h,
+      isMoving: _isCameraMoving,
     );
   }
 
@@ -2105,7 +2056,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
               Expanded(
                 child: _timePickerTile(
                   label: context.l10n.safeRoute_start,
-                  value: controller.startTime.value,
+                  value: formatSafeTime12h(controller.startTime.value),
                   onTap: () => _pickTime(isStart: true),
                 ),
               ),
@@ -2113,7 +2064,7 @@ class _SafeRouteViewState extends State<SafeRouteView> {
               Expanded(
                 child: _timePickerTile(
                   label: context.l10n.safeRoute_end,
-                  value: controller.endTime.value,
+                  value: formatSafeTime12h(controller.endTime.value),
                   onTap: () => _pickTime(isStart: false),
                 ),
               ),
@@ -2209,8 +2160,8 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                   Text(
                     context.l10n.safeRoute_routeLiveSummary(
                       targetSummary,
-                      controller.startTime.value,
-                      controller.endTime.value,
+                      formatSafeTime12h(controller.startTime.value),
+                      formatSafeTime12h(controller.endTime.value),
                       controller.notificationTimerMinutes.value,
                     ),
                     style: TextStyle(

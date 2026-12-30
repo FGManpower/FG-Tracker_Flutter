@@ -33,14 +33,17 @@ class NewChatController extends GetxController {
   static Future<void> preWarm() async {
     try {
       if (_cachedMatched != null && _cachedMatched!.isNotEmpty) return;
-      final saved = await AppCache.readAs(
-        AppCache.fgContacts,
-        (m) => UserListData.fromJson(m),
-      );
-      if (saved.isNotEmpty &&
+      final results = await Future.wait([
+        AppCache.readAs(AppCache.fgContacts, (m) => UserListData.fromJson(m)),
+        AppCache.readAs(
+            AppCache.fgInviteContacts, (m) => UserListData.fromJson(m)),
+      ]);
+      final savedMatched = results[0];
+      final savedInvite = results[1];
+      if ((savedMatched.isNotEmpty || savedInvite.isNotEmpty) &&
           (_cachedMatched == null || _cachedMatched!.isEmpty)) {
-        _cachedMatched = saved;
-        _cachedOther ??= const [];
+        _cachedMatched = savedMatched;
+        _cachedOther = savedInvite;
         _cachedAt = DateTime.now();
       }
     } catch (_) {}
@@ -79,11 +82,22 @@ class NewChatController extends GetxController {
   Future<List<UserListData>> _readSavedMatched() =>
       AppCache.readAs(AppCache.fgContacts, (m) => UserListData.fromJson(m));
 
+  Future<List<UserListData>> _readSavedInvite() => AppCache.readAs(
+      AppCache.fgInviteContacts, (m) => UserListData.fromJson(m));
+
   void _saveMatched(List<UserListData> matched) {
     if (matched.isEmpty) return; // never wipe a saved list with nothing
     unawaited(AppCache.write(
       AppCache.fgContacts,
       [for (final u in matched) u.toJson()],
+    ));
+  }
+
+  void _saveInvite(List<UserListData> invite) {
+    if (invite.isEmpty) return;
+    unawaited(AppCache.write(
+      AppCache.fgInviteContacts,
+      [for (final u in invite) u.toJson()],
     ));
   }
 
@@ -163,13 +177,19 @@ class NewChatController extends GetxController {
     refreshFailed.value = false;
     responseError.value = "";
 
-    // First open after a restart: the saved FG users at once (doc 07).
+    // First open after a restart: the saved FG + invite users at once (doc 07).
     if (!hasCache) {
-      final saved = await _readSavedMatched();
-      if (saved.isNotEmpty && !isClosed) {
-        _applyLists(saved, otherUsers);
+      final savedResults = await Future.wait([
+        _readSavedMatched(),
+        _readSavedInvite(),
+      ]);
+      final savedMatched = savedResults[0];
+      final savedInvite = savedResults[1];
+      if ((savedMatched.isNotEmpty || savedInvite.isNotEmpty) && !isClosed) {
+        _applyLists(savedMatched, savedInvite);
         hasCache = true;
-        perf.mark('cache shown', extra: '${saved.length} users');
+        perf.mark('cache shown',
+            extra: '${savedMatched.length} matched, ${savedInvite.length} invite');
       }
     }
     if (!hasCache) contactLoading.value = true;
@@ -177,17 +197,24 @@ class NewChatController extends GetxController {
     final sw = Stopwatch()..start();
 
     try {
-      final usersFuture =
-          GroupRepo.getAllUserData().timeout(const Duration(seconds: 10));
-      usersFuture.ignore();
       final chatMapFuture = ContactMatcher.loadPrivateChatIdMap();
 
       final List<Contact> deviceContacts = await _contactService.getContacts();
       log("TIMING contacts read: ${sw.elapsedMilliseconds} ms "
           "(${deviceContacts.length} contacts)");
 
+      if (deviceContacts.isEmpty && _contactService.lastReadFailed) {
+        // Keep showing cached data if device contact reading failed/timed out.
+        if (hasCache) {
+          refreshFailed.value = true;
+        } else {
+          responseError.value = appL10n.common_somethingWentWrong;
+        }
+        return;
+      }
+
       final List<PhonebookEntry> entries =
-          ContactMatcher.buildEntries(deviceContacts);
+          await ContactMatcher.buildEntriesAsync(deviceContacts);
 
       // ---------- Phase 1: pehle 20 turant ----------
       if (!hasCache) {
@@ -198,16 +225,23 @@ class NewChatController extends GetxController {
         contactLoading.value = false;
       }
 
-      // ---------- Phase 2: API aane par matching ----------
-      final result = await usersFuture;
+      // ---------- Phase 2: Server match (/api/contacts/match -> fallback /getAllUser) ----------
+      final matchNumbers = <String>[
+        for (final e in entries) e.norm,
+      ];
+      final result = await GroupRepo.matchContacts(numbers: matchNumbers)
+          .timeout(const Duration(seconds: 12));
       log("TIMING users API done: ${sw.elapsedMilliseconds} ms");
 
       if (result.status == true) {
         final List<UserListData> users = result.userData ?? [];
         final String? me = _ownUserId();
 
-        final match =
-            ContactMatcher.match(entries, users, ownUserId: me);
+        final match = await ContactMatcher.matchAsync(
+          entries,
+          users,
+          ownUserId: me,
+        );
         final List<UserListData> matched = match.matched;
         final List<UserListData> unmatched = match.unmatched;
 
@@ -219,6 +253,7 @@ class NewChatController extends GetxController {
 
         _applyLists(matched, unmatched);
         _saveMatched(matched);
+        _saveInvite(unmatched);
         perf.mark('API done', extra: '${matched.length} users');
         perf.markAfterFrame('rendered');
         log("TIMING matching done: ${sw.elapsedMilliseconds} ms");

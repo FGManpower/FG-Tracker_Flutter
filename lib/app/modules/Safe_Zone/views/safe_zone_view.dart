@@ -41,6 +41,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
   bool _isCameraMoving = false;
   bool _suppressNextCameraIdle = false;
   bool _isLocating = false;
+  MapType _mapType = MapType.normal;
 
   Future<void> _useCurrentLocationWithLoader() async {
     if (_isLocating) return;
@@ -312,6 +313,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
 
       return GoogleMap(
         key: ValueKey('map_first_zone_$_isGroup'),
+        mapType: _mapType,
         initialCameraPosition: CameraPosition(
           target: pos,
           zoom: controller.getZoomLevel(radius),
@@ -373,67 +375,11 @@ class _SafeZoneViewState extends State<SafeZoneView> {
 
   /// Rapido-style fixed center pin that lifts while panning and settles on idle.
   Widget _buildRapidoCenterPin() {
-    return IgnorePointer(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 192.h),
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            transform: Matrix4.translationValues(
-              0,
-              _isCameraMoving ? -10.h : 0,
-              0,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 30.w,
-                  height: 30.w,
-                  decoration: BoxDecoration(
-                    color: SafetyA4Colors.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: SafetyA4Colors.primary.withValues(alpha: 0.35),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 8.w,
-                      height: 8.w,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 3.w,
-                  height: 10.h,
-                  decoration: BoxDecoration(
-                    color: SafetyA4Colors.primaryDark,
-                    borderRadius: BorderRadius.circular(2.r),
-                  ),
-                ),
-                Container(
-                  width: _isCameraMoving ? 8.w : 12.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(4.r),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return SafeRapidoCenterPin(
+      color: SafetyA4Colors.primary,
+      stemColor: SafetyA4Colors.primaryDark,
+      bottomPadding: 192.h,
+      isMoving: _isCameraMoving,
     );
   }
 
@@ -470,6 +416,23 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               _suppressNextCameraIdle = true;
               controller.zoomOut(isGroup: _isGroup);
             },
+          ),
+          Container(width: 28.w, height: 1, color: SafetyA4Colors.divider),
+          _mapControlIconButton(
+            icon: _mapType == MapType.normal
+                ? Icons.layers_outlined
+                : Icons.map_outlined,
+            tooltip: _mapType == MapType.normal
+                ? 'Satellite view'
+                : 'Normal view',
+            color: _mapType == MapType.hybrid
+                ? SafetyA4Colors.primary
+                : SafetyA4Colors.textPrimary,
+            onTap: () => setState(() {
+              _mapType = _mapType == MapType.normal
+                  ? MapType.hybrid
+                  : MapType.normal;
+            }),
           ),
           Container(width: 28.w, height: 1, color: SafetyA4Colors.divider),
           _mapControlIconButton(
@@ -1649,7 +1612,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   Expanded(
                     child: _timePickerBox(
                       label: 'Start',
-                      value: controller.startTime.value,
+                      value: formatSafeTime12h(controller.startTime.value),
                       onTap: () => _pickTime(isStart: true),
                     ),
                   ),
@@ -1657,7 +1620,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
                   Expanded(
                     child: _timePickerBox(
                       label: 'End',
-                      value: controller.endTime.value,
+                      value: formatSafeTime12h(controller.endTime.value),
                       onTap: () => _pickTime(isStart: false),
                     ),
                   ),
@@ -1707,7 +1670,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
               ),
               SizedBox(height: 10.h),
               Text(
-                '${_formatDaysSummary(controller.activeDays)} · ${controller.startTime.value}–${controller.endTime.value}',
+                '${_formatDaysSummary(controller.activeDays)} · ${formatSafeTimeRange12h(controller.startTime.value, controller.endTime.value)}',
                 style: TextStyle(
                   fontFamily: FontFamily.interMedium,
                   fontSize: 12.sp,
@@ -1734,7 +1697,14 @@ class _SafeZoneViewState extends State<SafeZoneView> {
       hour: int.tryParse(parts.first) ?? 9,
       minute: parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0,
     );
-    final picked = await showTimePicker(context: context, initialTime: initial);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
     if (picked != null) {
       final formatted =
           '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
@@ -1761,7 +1731,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
             ? 'Polygon · ${controller.polygonPoints.length} pts'
             : 'Circle · ${controller.formatRadius(controller.radiusFor(isGroup: _isGroup))}';
         final scheduleText = controller.scheduleEnabled.value
-            ? '${_formatDaysSummary(controller.activeDays)} · ${controller.startTime.value}–${controller.endTime.value}'
+            ? '${_formatDaysSummary(controller.activeDays)} · ${formatSafeTimeRange12h(controller.startTime.value, controller.endTime.value)}'
             : 'Active 24/7';
         final alertInterval = controller.notificationTimerMinutes.value;
 
@@ -1880,7 +1850,7 @@ class _SafeZoneViewState extends State<SafeZoneView> {
         ? '${controller.selectedGroupMemberIds.length} members'
         : controller.selectedIndividualMember.value;
     final schedSummary = controller.scheduleEnabled.value
-        ? '${_formatDaysSummary(controller.activeDays)} ${controller.startTime.value}–${controller.endTime.value}'
+        ? '${_formatDaysSummary(controller.activeDays)} ${formatSafeTimeRange12h(controller.startTime.value, controller.endTime.value)}'
         : 'Active 24/7';
 
     return _sheetContainer(

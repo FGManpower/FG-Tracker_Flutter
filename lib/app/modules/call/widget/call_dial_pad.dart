@@ -23,36 +23,36 @@ class CallDialPad extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(20.r),
-            topRight: Radius.circular(20.r),
+            topLeft: Radius.circular(22.r),
+            topRight: Radius.circular(22.r),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 14,
-              offset: const Offset(0, -3),
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
             ),
           ],
         ),
-        padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 9.h),
+        padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 10.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 34.w,
-              height: 3.h,
+              width: 36.w,
+              height: 4.h,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: const Color(0xFFDAD6EB),
                 borderRadius: BorderRadius.circular(2.r),
               ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 10.h),
             _buildDisplayBox(controller),
-            SizedBox(height: 11.h),
+            SizedBox(height: 12.h),
             _buildKeypad(controller),
-            SizedBox(height: 7.h),
+            SizedBox(height: 10.h),
             _buildActionControlRow(controller),
-            SizedBox(height: 7.h),
+            SizedBox(height: 8.h),
           ],
         ),
       );
@@ -60,47 +60,72 @@ class CallDialPad extends StatelessWidget {
   }
 
   Widget _buildDisplayBox(CallController controller) {
+    final query = controller.dialNumber.value.trim();
+    final matched = query.isNotEmpty && controller.dialSuggestions.isNotEmpty
+        ? controller.dialSuggestions.first
+        : null;
+    final matchedName = (matched?.name ?? '').trim();
+
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 14.w),
+      padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 14.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F4FB),
-        borderRadius: BorderRadius.circular(10.r),
+        color: const Color(0xFFF4F1FA),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: const Color(0xFFECE9F4)),
       ),
       alignment: Alignment.center,
-      child: TextField(
-        controller: controller.dialTextController,
-        focusNode: controller.dialFocusNode,
-        keyboardType: TextInputType.none,
-        showCursor: true,
-        autofocus: false,
-        textAlign: TextAlign.center,
-        cursorColor: const Color(0xFF4818F0),
-        cursorWidth: 2.0,
-        cursorRadius: Radius.circular(2.r),
-        style: TextStyle(
-          fontSize: 20.sp,
-          fontFamily: FontFamily.interBold,
-          color: const Color(0xFF4818F0),
-          letterSpacing: 1.3,
-        ),
-        decoration: InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 7.h),
-          hintText: appL10n.call_enterNumber,
-          hintStyle: TextStyle(
-            fontSize: 13.sp,
-            fontFamily: FontFamily.interBold,
-            color: Colors.grey,
-            letterSpacing: 0,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: controller.dialTextController,
+            focusNode: controller.dialFocusNode,
+            keyboardType: TextInputType.none,
+            showCursor: true,
+            autofocus: false,
+            textAlign: TextAlign.center,
+            cursorColor: const Color(0xFF4A2EEA),
+            cursorWidth: 2.0,
+            cursorRadius: Radius.circular(2.r),
+            style: TextStyle(
+              fontSize: 24.sp,
+              fontFamily: FontFamily.interBold,
+              color: const Color(0xFF1E1B39),
+              letterSpacing: 1.2,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 4.h),
+              hintText: appL10n.call_enterNumber,
+              hintStyle: TextStyle(
+                fontSize: 13.5.sp,
+                fontFamily: FontFamily.interSemiBold,
+                color: const Color(0xFF6B6880),
+                letterSpacing: 0,
+              ),
+            ),
+            onTap: () {
+              if (!controller.dialFocusNode.hasFocus) {
+                controller.dialFocusNode.requestFocus();
+              }
+            },
           ),
-        ),
-        onTap: () {
-          if (!controller.dialFocusNode.hasFocus) {
-            controller.dialFocusNode.requestFocus();
-          }
-        },
+          if (matchedName.isNotEmpty) ...[
+            SizedBox(height: 2.h),
+            Text(
+              '$matchedName · saved contact',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                color: const Color(0xFF6B6880),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -149,46 +174,50 @@ class CallDialPad extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _DialPadBackspaceButton(controller: controller),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: controller.makeCall,
           child: Container(
-            width: 56.w,
-            height: 56.w,
+            width: 54.w,
+            height: 54.w,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE3F4EB),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.call_rounded,
+              size: 23.sp,
+              color: const Color(0xFF0F7B4A),
+            ),
+          ),
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => controller.makeCall(isVideo: true),
+          child: Container(
+            width: 58.w,
+            height: 58.w,
             decoration: BoxDecoration(
-              color: const Color(0xFF4818F0),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF5B3DF5), Color(0xFF3F25D8)],
+              ),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF4818F0).withValues(alpha: 0.3),
-                  blurRadius: 9,
+                  color: const Color(0xFF4A2EEA).withValues(alpha: 0.28),
+                  blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
               ],
             ),
             child: Icon(
-              Icons.call,
-              size: 23.sp,
+              Icons.videocam_rounded,
+              size: 24.sp,
               color: Colors.white,
             ),
           ),
         ),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: controller.toggleDialPad,
-          child: Container(
-            width: 52.w,
-            height: 52.w,
-            color: Colors.transparent,
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 27.sp,
-              color: Colors.grey.shade600,
-            ),
-          ),
-        ),
+        _DialPadBackspaceButton(controller: controller),
       ],
     );
   }
@@ -292,9 +321,10 @@ class _DialPadButtonState extends State<_DialPadButton> {
         height: 58.w,
         decoration: BoxDecoration(
           color: _isPressed
-              ? const Color(0xFF4818F0).withValues(alpha: 0.15)
-              : const Color(0xFFF5F4FB),
+              ? const Color(0xFF4A2EEA).withValues(alpha: 0.14)
+              : const Color(0xFFF4F1FA),
           shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFECE9F4)),
         ),
         alignment: Alignment.center,
         child: Column(
@@ -306,7 +336,7 @@ class _DialPadButtonState extends State<_DialPadButton> {
               style: TextStyle(
                 fontSize: 21.sp,
                 fontFamily: FontFamily.interBold,
-                color: Colors.black87,
+                color: const Color(0xFF1E1B39),
                 height: 1.0,
               ),
             ),
@@ -315,9 +345,9 @@ class _DialPadButtonState extends State<_DialPadButton> {
               Text(
                 widget.subLabel,
                 style: TextStyle(
-                  fontSize: 7.sp,
+                  fontSize: 7.5.sp,
                   fontFamily: FontFamily.interSemiBold,
-                  color: Colors.grey.shade500,
+                  color: const Color(0xFF6B6880),
                   letterSpacing: 1.1,
                   height: 0.9,
                 ),

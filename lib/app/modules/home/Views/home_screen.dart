@@ -39,6 +39,7 @@ import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -429,7 +430,9 @@ class _HomeScreenState extends State<HomeScreen>
     if (steps.isEmpty) return;
 
     final BuildContext? firstCtx = steps.first.targetKey.currentContext;
-    if (firstCtx != null && firstCtx.mounted) {
+    if (firstCtx != null &&
+        firstCtx.mounted &&
+        Scrollable.maybeOf(firstCtx) != null) {
       final RenderObject? ro = firstCtx.findRenderObject();
       if (ro is RenderBox && ro.hasSize && mounted) {
         final MediaQueryData mq = MediaQuery.of(context);
@@ -487,13 +490,26 @@ class _HomeScreenState extends State<HomeScreen>
   void _removeCoachMark() {
     _coachMarkEntry?.remove();
     _coachMarkEntry = null;
-    if (_isCoachMarkVisible && mounted) {
-      setState(() {
-        _isCoachMarkVisible = false;
+    if (!_isCoachMarkVisible) return;
+    _isCoachMarkVisible = false;
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
       });
     } else {
-      _isCoachMarkVisible = false;
+      setState(() {});
     }
+  }
+
+  @override
+  void deactivate() {
+    _coachMarkTimer?.cancel();
+    _coachMarkEntry?.remove();
+    _coachMarkEntry = null;
+    _isCoachMarkVisible = false;
+    super.deactivate();
   }
 
   Future<void> _initializeHomeServices() async {

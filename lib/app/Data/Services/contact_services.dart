@@ -8,24 +8,43 @@ import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ContactService {
   static List<Contact>? _cachedContacts;
   static DateTime? _lastFetchTime;
   static DateTime? _lastServerSyncTime;
   static bool _isSyncing = false;
+  static bool _lastReadFailed = false;
+  static final Map<String, String> _syncedHashByAccount = {};
   static Future<List<Contact>>? _inFlightGetContacts;
   static const Duration _cacheDuration = Duration(minutes: 2);
   static const Duration _serverSyncThrottle = Duration(minutes: 3);
+  static const String _syncHashPrefix = 'contacts_sync_hash_';
 
-  /// Clears in-memory contact cache (e.g., on logout or force refresh).
+  bool get lastReadFailed => _lastReadFailed;
+
+  /// Clears in-memory and per-account sync hash cache (on logout / account deletion).
   static void clearCache() {
     _cachedContacts = null;
     _lastFetchTime = null;
     _lastServerSyncTime = null;
     _isSyncing = false;
+    _lastReadFailed = false;
+    _syncedHashByAccount.clear();
     _inFlightGetContacts = null;
+    unawaited(_clearPersistedSyncHashes());
     unawaited(ContactNameResolver.instance.clearCache());
+  }
+
+  static Future<void> _clearPersistedSyncHashes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys = prefs.getKeys().where((k) => k.startsWith(_syncHashPrefix)).toList();
+      for (final k in keys) {
+        await prefs.remove(k);
+      }
+    } catch (_) {}
   }
 
   static Future<bool> _hasContactReadAccess() async {
@@ -97,6 +116,7 @@ class ContactService {
 
       if (!status.isGranted && !status.isLimited) {
         log("Contact permission denied (${status.name})");
+        _lastReadFailed = false;
         _cachedContacts = null;
         return const [];
       }
@@ -112,6 +132,7 @@ class ContactService {
         return contact.phones.isNotEmpty;
       }).toList();
 
+      _lastReadFailed = false;
       _cachedContacts = filtered;
       _lastFetchTime = DateTime.now();
       unawaited(ContactNameResolver.instance.ingestContacts(filtered));
@@ -120,6 +141,7 @@ class ContactService {
       return filtered;
     } catch (e) {
       log("Contact Fetch Error: $e");
+      _lastReadFailed = true;
       return _cachedContacts ?? const [];
     }
   }
@@ -192,6 +214,22 @@ class ContactService {
 
       if (payload.isEmpty) return const [];
 
+      final userId = Global.storageServices.get(PrefConst.userId)?.toString().trim() ?? '';
+      final payloadHash = _computePayloadHash(payload);
+      if (!force && userId.isNotEmpty) {
+        String? prevHash = _syncedHashByAccount[userId];
+        if (prevHash == null) {
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            prevHash = prefs.getString('$_syncHashPrefix$userId');
+            if (prevHash != null) _syncedHashByAccount[userId] = prevHash;
+          } catch (_) {}
+        }
+        if (prevHash == payloadHash) {
+          return const [];
+        }
+      }
+
       final response = await HttpUtil().Authpost(
         '/sync-contacts',
         data: {
@@ -202,6 +240,13 @@ class ContactService {
 
       _lastServerSyncTime = DateTime.now();
       if (response is Map && response['status'] == true) {
+        if (userId.isNotEmpty) {
+          _syncedHashByAccount[userId] = payloadHash;
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('$_syncHashPrefix$userId', payloadHash);
+          } catch (_) {}
+        }
         final data = response['data'];
         if (data is Map && data['contacts'] is List) {
           return (data['contacts'] as List)
@@ -283,4 +328,21 @@ List<Map<String, String>> _buildNormalizedSyncPayload(
     }
   }
   return payload;
+}
+
+String _computePayloadHash(List<Map<String, String>> payload) {
+  final norms = <String>[
+    for (final item in payload) PhoneNormalizer.normalize(item['phoneNumber'] ?? ''),
+  ]..sort();
+  // Deterministic 32-bit FNV-1a hash (safe to persist across restarts).
+  int hash = 0x811c9dc5;
+  for (final s in norms) {
+    for (int i = 0; i < s.length; i++) {
+      hash ^= s.codeUnitAt(i);
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    hash ^= 0x7c;
+    hash = (hash * 0x01000193) & 0xFFFFFFFF;
+  }
+  return '${norms.length}_${hash.toRadixString(16)}';
 }

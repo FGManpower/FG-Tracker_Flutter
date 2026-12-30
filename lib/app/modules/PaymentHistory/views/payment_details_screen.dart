@@ -22,6 +22,7 @@ class PaymentDetailsScreen extends StatefulWidget {
 
 class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
   bool _isDownloadingPdf = false;
+  bool _isSharing = false;
 
   PaymentHistoryItem get item => widget.item;
 
@@ -31,22 +32,46 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
     return '${item.planType.label} · $dateStr';
   }
 
+  Rect _shareOriginFromContext(BuildContext? btnContext) {
+    final targetContext = btnContext ?? context;
+    final box = targetContext.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize && !box.size.isEmpty) {
+      final origin = box.localToGlobal(Offset.zero) & box.size;
+      if (origin.width > 0 && origin.height > 0) {
+        return origin;
+      }
+    }
+    final size = MediaQuery.sizeOf(context);
+    return Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: 1,
+      height: 1,
+    );
+  }
+
   Future<void> _downloadInvoice() async {
-    if (_isDownloadingPdf) return;
+    if (_isDownloadingPdf || _isSharing) return;
     setState(() => _isDownloadingPdf = true);
     try {
       await PaymentHistoryRepo.downloadInvoicePdf(item.id);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.payHistory_invoiceDownloadError)),
+        SnackBar(
+          content: Text(
+            msg.isNotEmpty ? msg : context.l10n.payHistory_invoiceDownloadError,
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _isDownloadingPdf = false);
     }
   }
 
-  void _shareReceipt() {
+  Future<void> _shareReceipt(BuildContext? btnContext) async {
+    if (_isSharing || _isDownloadingPdf) return;
+    final origin = _shareOriginFromContext(btnContext);
     final l10n = context.l10n;
     final lines = <String>[
       l10n.payHistory_shareReceiptHeader,
@@ -56,7 +81,31 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
       l10n.payHistory_shareDate(PaymentHistoryItem.formatDateTime(item.date)),
       for (final f in item.detailFields) '${f.label}: ${f.value}',
     ];
-    SharePlus.instance.share(ShareParams(text: lines.join('\n')));
+
+    setState(() => _isSharing = true);
+    try {
+      final filePath = await PaymentHistoryRepo.fetchInvoicePdfFile(item.id);
+      if (!mounted) return;
+      setState(() => _isSharing = false);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(filePath, mimeType: 'application/pdf')],
+          text: lines.join('\n'),
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSharing = false);
+      final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            msg.isNotEmpty ? msg : context.l10n.payHistory_invoiceDownloadError,
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -115,20 +164,32 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: IconButton(
-                onPressed: _shareReceipt,
-                tooltip: context.l10n.common_share,
-                icon: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: PaymentHistoryColors.background,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.north_east_rounded,
-                    color: PaymentHistoryColors.primary,
-                    size: 18,
+              child: Builder(
+                builder: (btnCtx) => IconButton(
+                  onPressed: _isSharing || _isDownloadingPdf
+                      ? null
+                      : () => _shareReceipt(btnCtx),
+                  tooltip: context.l10n.common_share,
+                  icon: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: PaymentHistoryColors.background,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: _isSharing
+                        ? const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: PaymentHistoryColors.primary,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.north_east_rounded,
+                            color: PaymentHistoryColors.primary,
+                            size: 18,
+                          ),
                   ),
                 ),
               ),
@@ -270,10 +331,16 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: PaymentGradientButton(
-                        label: context.l10n.common_share,
-                        icon: Icons.share_rounded,
-                        onPressed: _shareReceipt,
+                      child: Builder(
+                        builder: (btnCtx) => PaymentGradientButton(
+                          label: _isSharing
+                              ? context.l10n.payHistory_downloading
+                              : context.l10n.common_share,
+                          icon: _isSharing ? null : Icons.share_rounded,
+                          onPressed: _isSharing || _isDownloadingPdf
+                              ? null
+                              : () => _shareReceipt(btnCtx),
+                        ),
                       ),
                     ),
                   ],

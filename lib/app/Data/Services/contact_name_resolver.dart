@@ -48,7 +48,6 @@ class ContactNameResolver {
   /// triggers a non-blocking refresh if contacts permission is already granted.
   Future<void> init() async {
     await _loadFromPrefs();
-    _registerContactsListener();
     unawaited(refresh(force: false, requestPermission: false));
   }
 
@@ -59,7 +58,9 @@ class ContactNameResolver {
       FlutterContacts.addListener(() {
         unawaited(refresh(force: true, requestPermission: false));
       });
-    } catch (_) {}
+    } catch (_) {
+      _listenerRegistered = false;
+    }
   }
 
   Future<void> _loadFromPrefs() async {
@@ -140,6 +141,10 @@ class ContactNameResolver {
         _lastRefreshAt = DateTime.now();
         return;
       }
+
+      // Register the native contacts observer only after permission is granted
+      // so Android doesn't throw SecurityException on the EventChannel.
+      _registerContactsListener();
 
       final contacts = await FlutterContacts.getContacts(
         withProperties: true,

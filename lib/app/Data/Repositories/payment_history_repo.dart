@@ -122,7 +122,7 @@ class PaymentHistoryRepo {
     return PaymentHistoryItem.fromApiJson(Map<String, dynamic>.from(paymentMap));
   }
 
-  static Future<String> downloadInvoicePdf(String id) async {
+  static Future<String> fetchInvoicePdfFile(String id) async {
     final http = HttpUtil();
     final token = Global.storageServices.getaccesstoken() ?? '';
     final response = await http.api.sendRequest.get<List<int>>(
@@ -136,17 +136,46 @@ class PaymentHistoryRepo {
       ),
     );
 
+    final statusCode = response.statusCode ?? 0;
+    if (statusCode < 200 || statusCode >= 300) {
+      throw Exception('Failed to download invoice (HTTP $statusCode)');
+    }
+
     final bytes = response.data;
     if (bytes == null || bytes.isEmpty) {
       throw Exception('Empty PDF received from server');
+    }
+
+    final isPdfHeader = bytes.length >= 4 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46;
+    if (!isPdfHeader) {
+      throw Exception('Invalid PDF file received from server');
     }
 
     final dir = await getTemporaryDirectory();
     final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
     final file = File('${dir.path}/invoice_$safeId.pdf');
     await file.writeAsBytes(bytes, flush: true);
-    await OpenFile.open(file.path);
+    if (!await file.exists() || await file.length() <= 0) {
+      throw Exception('Failed to save invoice PDF');
+    }
     return file.path;
+  }
+
+  static Future<String> downloadInvoicePdf(String id) async {
+    final filePath = await fetchInvoicePdfFile(id);
+    final result = await OpenFile.open(filePath);
+    if (result.type != ResultType.done) {
+      throw Exception(
+        result.message.isNotEmpty
+            ? result.message
+            : 'Unable to open invoice PDF',
+      );
+    }
+    return filePath;
   }
 
   static Future<String> exportPdf({

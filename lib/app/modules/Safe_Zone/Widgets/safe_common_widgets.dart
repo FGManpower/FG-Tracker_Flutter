@@ -1652,3 +1652,111 @@ class SafeAlertBottomSheet extends StatelessWidget {
     );
   }
 }
+
+/// Shared Rapido-style fixed center pin used by Safe Zone, Safe Route, and Safe Combo.
+class SafeRapidoCenterPin extends StatelessWidget {
+  final Color color;
+  final Color stemColor;
+  final double topPadding;
+  final double bottomPadding;
+  final bool isMoving;
+
+  const SafeRapidoCenterPin({
+    super.key,
+    required this.color,
+    required this.stemColor,
+    this.topPadding = 0,
+    required this.bottomPadding,
+    required this.isMoving,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Padding(
+        padding: EdgeInsets.only(top: topPadding, bottom: bottomPadding),
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            transform: Matrix4.translationValues(
+              0,
+              isMoving ? -10.h : 0,
+              0,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 30.w,
+                  height: 30.w,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 8.w,
+                      height: 8.w,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 3.w,
+                  height: 10.h,
+                  decoration: BoxDecoration(
+                    color: stemColor,
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+                Container(
+                  width: isMoving ? 8.w : 12.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Formats a stored `'HH:mm'` (24-hour) string into `'hh:mm AM/PM'` for display.
+/// Leaves the underlying API/DB `'HH:mm'` format unchanged.
+String formatSafeTime12h(String? rawTime) {
+  final t = (rawTime ?? '').trim();
+  if (t.isEmpty) return '';
+  final upper = t.toUpperCase();
+  if (upper.endsWith('AM') || upper.endsWith('PM')) return t;
+  final parts = t.split(':');
+  if (parts.length < 2) return t;
+  final h24 = int.tryParse(parts[0].trim());
+  final m = int.tryParse(parts[1].trim());
+  if (h24 == null || m == null || h24 < 0 || h24 > 23 || m < 0 || m > 59) {
+    return t;
+  }
+  final period = h24 >= 12 ? 'PM' : 'AM';
+  final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+  return '${h12.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')} $period';
+}
+
+/// Formats a start/end `'HH:mm'` pair using Combo Zone's exact `'hh:mm AM/PM – hh:mm AM/PM'` style.
+String formatSafeTimeRange12h(String? start, String? end) {
+  return '${formatSafeTime12h(start)} – ${formatSafeTime12h(end)}';
+}

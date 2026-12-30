@@ -1,11 +1,24 @@
+import 'dart:collection';
+import 'dart:isolate';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:fgtracker/app/Data/Services/contact_services.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:get/get.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../Model/ContactMessage.dart';
 
 class ContactPickerController extends GetxController {
+  static List<Contact>? _sessionContacts;
+  static const int _maxThumbCacheEntries = 150;
+
+  static void clearSessionCache() {
+    _sessionContacts = null;
+  }
+
   final TextEditingController searchController = TextEditingController();
 
   final RxList<Contact> contacts = <Contact>[].obs;
@@ -17,6 +30,49 @@ class ContactPickerController extends GetxController {
 
   /// The error is a refused permission: the page offers "Open Settings".
   final RxBool permissionDenied = false.obs;
+
+  final LinkedHashMap<String, Uint8List?> _thumbCache =
+      LinkedHashMap<String, Uint8List?>();
+  final Map<String, Future<Uint8List?>> _inFlightThumbs = {};
+
+  Uint8List? cachedThumbnail(String contactId) {
+    if (!_thumbCache.containsKey(contactId)) return null;
+    final val = _thumbCache.remove(contactId);
+    _thumbCache[contactId] = val;
+    return val;
+  }
+
+  Future<Uint8List?> loadThumbnail(String contactId) {
+    if (contactId.isEmpty) return Future.value(null);
+    if (_thumbCache.containsKey(contactId)) {
+      return Future.value(cachedThumbnail(contactId));
+    }
+    return _inFlightThumbs.putIfAbsent(contactId, () async {
+      try {
+        final full = await FlutterContacts.getContact(
+          contactId,
+          withProperties: false,
+          withThumbnail: true,
+        );
+        final bytes = full?.thumbnail;
+        _putThumb(contactId, bytes);
+        return bytes;
+      } catch (_) {
+        _putThumb(contactId, null);
+        return null;
+      } finally {
+        _inFlightThumbs.remove(contactId);
+      }
+    });
+  }
+
+  void _putThumb(String id, Uint8List? bytes) {
+    _thumbCache.remove(id);
+    if (_thumbCache.length >= _maxThumbCacheEntries) {
+      _thumbCache.remove(_thumbCache.keys.first);
+    }
+    _thumbCache[id] = bytes;
+  }
 
   @override
   void onInit() {
@@ -32,43 +88,83 @@ class ContactPickerController extends GetxController {
 
   Future<void> loadContacts() async {
     try {
-      loading.value = true;
+      final hasSession =
+          _sessionContacts != null && _sessionContacts!.isNotEmpty;
+      if (hasSession) {
+        contacts.assignAll(_sessionContacts!);
+        filteredContacts.assignAll(_sessionContacts!);
+        loading.value = false;
+      } else {
+        loading.value = true;
+      }
       errorMessage.value = null;
 
-      final bool granted =
-      await FlutterContacts.requestPermission(readonly: true);
+      PermissionStatus status = await Permission.contacts.status.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => PermissionStatus.denied,
+      );
+      if (!status.isGranted &&
+          !status.isLimited &&
+          !status.isPermanentlyDenied &&
+          !status.isRestricted) {
+        status = await Permission.contacts.request().timeout(
+              const Duration(seconds: 30),
+              onTimeout: () => PermissionStatus.denied,
+            );
+      }
 
-      if (!granted) {
-        // `Get.back()` after a snackbar only closed the snackbar, leaving
-        // an empty picker. Show the reason with Try again / Open Settings.
+      if (!status.isGranted && !status.isLimited) {
         permissionDenied.value = true;
         errorMessage.value = appL10n.chatList_contactPermissionNeededMsg;
         return;
       }
       permissionDenied.value = false;
 
-      final List<Contact> allContacts = await FlutterContacts.getContacts(
-        withProperties: true,
-        withThumbnail: true,
+      final contactService = ContactService();
+      final List<Contact> filtered = await contactService.getContacts(
+        skipPermissionRequest: true,
       );
 
-      final List<Contact> filtered = allContacts
-          .where((contact) => contact.phones.isNotEmpty)
-          .toList();
+      if (filtered.isEmpty && contactService.lastReadFailed && hasSession) {
+        // Keep showing cached contacts when device read fails.
+        return;
+      }
 
-      filtered.sort(
-            (a, b) => a.displayName
-            .toLowerCase()
-            .compareTo(b.displayName.toLowerCase()),
-      );
-
-      contacts.assignAll(filtered);
-      filteredContacts.assignAll(filtered);
+      final List<Contact> sorted = await _sortContacts(filtered);
+      _sessionContacts = sorted;
+      contacts.assignAll(sorted);
+      if (searchQuery.value.isNotEmpty) {
+        search(searchQuery.value);
+      } else {
+        filteredContacts.assignAll(sorted);
+      }
     } catch (e) {
-      errorMessage.value = appL10n.chatList_contactsLoadFailed(e.toString());
+      if (_sessionContacts == null || _sessionContacts!.isEmpty) {
+        errorMessage.value = appL10n.chatList_contactsLoadFailed(e.toString());
+      }
     } finally {
       loading.value = false;
     }
+  }
+
+  static Future<List<Contact>> _sortContacts(List<Contact> list) async {
+    if (list.length < 100) {
+      final copy = List<Contact>.from(list);
+      copy.sort(
+        (a, b) =>
+            a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
+      );
+      return copy;
+    }
+    final keys = <String>[
+      for (final c in list) c.displayName.toLowerCase(),
+    ];
+    final order = await Isolate.run(() {
+      final idx = List<int>.generate(keys.length, (i) => i);
+      idx.sort((a, b) => keys[a].compareTo(keys[b]));
+      return idx;
+    });
+    return [for (final i in order) list[i]];
   }
 
   void search(String value) {

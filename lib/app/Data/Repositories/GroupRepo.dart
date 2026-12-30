@@ -87,6 +87,43 @@ class GroupRepo {
     return UserProfileListRes.fromJson(response);
   }
 
+  /// Matches device phone numbers on the server (`POST /api/contacts/match`)
+  /// returning only matched FG users with minimal fields (no sensitive PII).
+  /// Falls back to [getAllUserData] if the endpoint is not yet deployed (`404`).
+  static Future<UserProfileListRes> matchContacts({
+    required List<String> numbers,
+  }) async {
+    if (numbers.isEmpty) {
+      return UserProfileListRes(status: true, userData: const []);
+    }
+    try {
+      final response = await HttpUtil().Authpost(
+        "/api/contacts/match",
+        data: {"numbers": numbers},
+      );
+      if (response is Map) {
+        final rawList = response['data'] ?? response['UserData'];
+        if (response['status'] == true && rawList is List) {
+          return UserProfileListRes(
+            status: true,
+            message: response['message']?.toString(),
+            userData: rawList
+                .whereType<Map>()
+                .map((e) => UserListData.fromJson(Map<String, dynamic>.from(e)))
+                .toList(),
+          );
+        }
+      }
+    } catch (e) {
+      // Fallback for older backend deployments without /api/contacts/match
+      final msg = e.toString().toLowerCase();
+      if (!msg.contains('404') && !msg.contains('cannot post')) {
+        rethrow;
+      }
+    }
+    return getAllUserData();
+  }
+
   static Future<CommonResponse> updateGroupStatus(dynamic param) async {
     var response = await HttpUtil().Authpost(
       "/deActivateGroup",

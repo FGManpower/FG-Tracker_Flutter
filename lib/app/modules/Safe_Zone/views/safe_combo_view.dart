@@ -11,6 +11,7 @@ import 'package:fgtracker/app/modules/Safe_Zone/models/safe_module_models.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_combo_live_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
+import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -36,6 +37,7 @@ class _ComboDraftItem {
   double? destLat;
   double? destLng;
   int corridorWidthMeters;
+  String routeMode;
   List<LatLng> routePoints;
   // Schedule fields
   bool scheduleEnabled;
@@ -59,6 +61,7 @@ class _ComboDraftItem {
     this.destLat,
     this.destLng,
     this.corridorWidthMeters = 100,
+    this.routeMode = 'driving',
     this.routePoints = const [],
     this.scheduleEnabled = true,
     List<int>? activeDays,
@@ -106,6 +109,7 @@ class _SafeComboViewState extends State<SafeComboView> {
   // Zone form state
   final TextEditingController _zoneSearchCtrl = TextEditingController();
   final TextEditingController _zoneNameCtrl = TextEditingController();
+  final TextEditingController _modalSearchCtrl = TextEditingController();
   LatLng _draftZoneLatLng = const LatLng(19.0522, 72.8973);
   int _draftZoneRadius = 500;
 
@@ -119,6 +123,21 @@ class _SafeComboViewState extends State<SafeComboView> {
   String _draftRouteMode = 'driving';
   List<LatLng> _draftRoutePreviewPts = [];
   bool _isLocating = false;
+  MapType _mapType = MapType.normal;
+  bool _isPickingOnMap = false;
+  bool _isCameraMoving = false;
+  Timer? _cameraGeocodeDebounce;
+  bool _suppressNextCameraIdle = false;
+  bool _hasPannedMap = false;
+  LatLng? _cameraCenter;
+
+  // Snapshots for discarding unconfirmed map moves
+  LatLng? _prePickZoneLatLng;
+  String? _prePickZoneText;
+  LatLng? _prePickFromLatLng;
+  LatLng? _prePickToLatLng;
+  String? _prePickFromText;
+  String? _prePickToText;
 
   // Shared schedule form state for current sheet
   bool _formScheduleEnabled = true;
@@ -287,10 +306,16 @@ class _SafeComboViewState extends State<SafeComboView> {
 
   @override
   void dispose() {
+    _cameraGeocodeDebounce?.cancel();
+    _zoneCtrl.suggestions.clear();
+    _zoneCtrl.isSearching.value = false;
+    _zoneCtrl.isResolvingPinAddress.value = false;
+    _routeCtrl.isPickingOnMap.value = false;
     _mapCtrl?.dispose();
     _targetSearchCtrl.dispose();
     _zoneSearchCtrl.dispose();
     _zoneNameCtrl.dispose();
+    _modalSearchCtrl.dispose();
     _routeFromCtrl.dispose();
     _routeToCtrl.dispose();
     super.dispose();
@@ -409,13 +434,17 @@ class _SafeComboViewState extends State<SafeComboView> {
     _editingLocalId = null;
     _draftZoneLatLng = _zoneCtrl.selectedLocation.value;
     _draftZoneRadius = 500;
-    _zoneSearchCtrl.text = '';
+    _zoneSearchCtrl.text = _zoneCtrl.locationName.value.trim();
     _zoneNameCtrl.text = '';
     _formScheduleEnabled = true;
     _formActiveDays = [1, 2, 3, 4, 5, 6];
     _formStartTime = _items.isEmpty ? '09:00' : lastEnd;
     _formEndTime = _items.isEmpty ? '18:00' : _addMinutes(lastEnd, 480);
     setState(() => _sheetMode = _ComboSheetMode.zone);
+    _animateMapTo(
+      _draftZoneLatLng,
+      zoom: _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
+    );
   }
 
   void _openNewRouteSheet() {
@@ -448,10 +477,10 @@ class _SafeComboViewState extends State<SafeComboView> {
 
   void _openEditSheet(_ComboDraftItem item) {
     _editingLocalId = item.localId;
-    _formScheduleEnabled = item.scheduleEnabled;
+    _formScheduleEnabled = true;
     _formActiveDays = List<int>.from(item.activeDays);
-    _formStartTime = item.startTime;
-    _formEndTime = item.endTime;
+    _formStartTime = item.startTime.isNotEmpty ? item.startTime : '09:00';
+    _formEndTime = item.endTime.isNotEmpty ? item.endTime : '18:00';
 
     if (!item.isRoute) {
       _draftZoneLatLng = LatLng(
@@ -462,7 +491,21 @@ class _SafeComboViewState extends State<SafeComboView> {
       _zoneSearchCtrl.text = item.placeLabel ?? item.name;
       _zoneNameCtrl.text = item.name;
       setState(() => _sheetMode = _ComboSheetMode.zone);
-      _mapCtrl?.animateCamera(CameraUpdate.newLatLng(_draftZoneLatLng));
+      _animateMapTo(
+        _draftZoneLatLng,
+        zoom: _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
+      );
+      if (item.lat != null &&
+          item.lng != null &&
+          (item.placeLabel == null || item.placeLabel == item.name)) {
+        unawaited(() async {
+          final addr = await resolveSafeAddressFromLatLng(item.lat!, item.lng!);
+          if (!mounted) return;
+          if (addr.isNotEmpty && addr != 'Current Location') {
+            setState(() => _zoneSearchCtrl.text = addr);
+          }
+        }());
+      }
     } else {
       _draftFromLatLng = (item.originLat != null && item.originLng != null)
           ? LatLng(item.originLat!, item.originLng!)
@@ -471,47 +514,360 @@ class _SafeComboViewState extends State<SafeComboView> {
           ? LatLng(item.destLat!, item.destLng!)
           : null;
       _draftCorridorWidth = item.corridorWidthMeters;
+      _draftRouteMode = item.routeMode;
       _draftRoutePreviewPts = List<LatLng>.from(item.routePoints);
       _routeFromCtrl.text = item.originName ?? '';
       _routeToCtrl.text = item.destName ?? '';
       _routePickingStart = true;
       setState(() => _sheetMode = _ComboSheetMode.route);
       if (_draftFromLatLng != null) {
-        _mapCtrl?.animateCamera(CameraUpdate.newLatLng(_draftFromLatLng!));
+        _animateMapTo(_draftFromLatLng!, zoom: 14.5);
       }
     }
   }
 
+  void _snapshotPrePickState() {
+    _prePickZoneLatLng = _draftZoneLatLng;
+    _prePickZoneText = _zoneSearchCtrl.text;
+    _prePickFromLatLng = _draftFromLatLng;
+    _prePickToLatLng = _draftToLatLng;
+    _prePickFromText = _routeFromCtrl.text;
+    _prePickToText = _routeToCtrl.text;
+  }
+
+  void _restorePrePickState({String? target}) {
+    setState(() {
+      if (target == null || target == 'zone') {
+        if (_prePickZoneLatLng != null) _draftZoneLatLng = _prePickZoneLatLng!;
+        if (_prePickZoneText != null) _zoneSearchCtrl.text = _prePickZoneText!;
+      }
+      if (target == null || target == 'from') {
+        _draftFromLatLng = _prePickFromLatLng;
+        if (_prePickFromText != null) _routeFromCtrl.text = _prePickFromText!;
+      }
+      if (target == null || target == 'to') {
+        _draftToLatLng = _prePickToLatLng;
+        if (_prePickToText != null) _routeToCtrl.text = _prePickToText!;
+      }
+      _isPickingOnMap = false;
+      _hasPannedMap = false;
+    });
+    if (target == 'from' || target == 'to') {
+      _refreshDraftRoutePreview();
+    }
+  }
+
+  void _swapRoutePoints() {
+    if (_draftFromLatLng == null &&
+        _draftToLatLng == null &&
+        _routeFromCtrl.text.trim().isEmpty &&
+        _routeToCtrl.text.trim().isEmpty) {
+      return;
+    }
+    setState(() {
+      final tmpLatLng = _draftFromLatLng;
+      _draftFromLatLng = _draftToLatLng;
+      _draftToLatLng = tmpLatLng;
+
+      final tmpText = _routeFromCtrl.text;
+      _routeFromCtrl.text = _routeToCtrl.text;
+      _routeToCtrl.text = tmpText;
+
+      _draftRoutePreviewPts = _draftRoutePreviewPts.reversed.toList();
+    });
+    _refreshDraftRoutePreview();
+  }
+
+  Future<bool> _showLocationConfirmationSheet({
+    required String title,
+    required String locationName,
+    required String fullAddress,
+    required Color accentColor,
+  }) async {
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetCtx) => Container(
+        padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 20.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: SafetyA4Colors.dragHandle,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Row(
+                children: [
+                  Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Icon(
+                      Icons.location_on_rounded,
+                      color: accentColor,
+                      size: 22.sp,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            color: SafetyA4Colors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          context.l10n.safeRoute_verifyLocationBeforeSaving,
+                          style: TextStyle(
+                            fontFamily: FontFamily.interRegular,
+                            fontSize: 12.sp,
+                            color: SafetyA4Colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14.h),
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: SafetyA4Colors.background,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: SafetyA4Colors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      locationName,
+                      style: TextStyle(
+                        fontFamily: FontFamily.interBold,
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: SafetyA4Colors.textPrimary,
+                      ),
+                    ),
+                    if (fullAddress.trim().isNotEmpty &&
+                        fullAddress.trim() != locationName.trim()) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        fullAddress,
+                        style: TextStyle(
+                          fontFamily: FontFamily.interRegular,
+                          fontSize: 12.5.sp,
+                          color: SafetyA4Colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48.h,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(sheetCtx).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: SafetyA4Colors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14.r),
+                          ),
+                        ),
+                        child: Text(
+                          'Change',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 13.5.sp,
+                            color: SafetyA4Colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 48.h,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(sheetCtx).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: SafetyA4Colors.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14.r),
+                          ),
+                        ),
+                        child: Text(
+                          'Confirm',
+                          style: TextStyle(
+                            fontFamily: FontFamily.interBold,
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return result == true;
+  }
+
+  void _animateMapTo(LatLng target, {double? zoom}) {
+    _suppressNextCameraIdle = true;
+    _mapCtrl?.animateCamera(
+      zoom != null
+          ? CameraUpdate.newLatLngZoom(target, zoom)
+          : CameraUpdate.newLatLng(target),
+    );
+  }
+
   Future<void> _selectPlaceSuggestion(
-    Map<String, dynamic> item, {
+    PlaceSuggestion suggestion, {
     required String target,
   }) async {
     FocusScope.of(context).unfocus();
-    final resolved = await _routeCtrl.resolvePlaceCandidate(item);
-    if (resolved == null || !mounted) return;
-    final pt = LatLng(
-      (resolved['lat'] as num).toDouble(),
-      (resolved['lng'] as num).toDouble(),
+    await _zoneCtrl.selectSuggestion(suggestion);
+    if (!mounted) return;
+    final pt = _zoneCtrl.selectedLocation.value;
+    final label = _zoneCtrl.locationName.value.trim().isNotEmpty
+        ? _zoneCtrl.locationName.value.trim()
+        : suggestion.title;
+    final fullAddr = suggestion.subtitle.trim().isNotEmpty
+        ? '${suggestion.title}, ${suggestion.subtitle}'
+        : label;
+
+    final confirmed = await _showLocationConfirmationSheet(
+      title: target == 'zone'
+          ? 'Confirm Zone Location'
+          : (target == 'from'
+              ? context.l10n.safeRoute_confirmStartLocation
+              : context.l10n.safeRoute_confirmEndLocation),
+      locationName: suggestion.title.isNotEmpty ? suggestion.title : label,
+      fullAddress: fullAddr,
+      accentColor: target == 'zone'
+          ? SafetyA4Colors.primary
+          : (target == 'from' ? SafetyA4Colors.success : SafetyA4Colors.danger),
     );
-    final label = (resolved['name'] ?? item['title'] ?? item['name'] ?? '').toString();
+    if (!confirmed || !mounted) {
+      _openPlaceSearchModal(target: target);
+      return;
+    }
+
     setState(() {
+      _isPickingOnMap = false;
       if (target == 'zone') {
         _draftZoneLatLng = pt;
         _zoneSearchCtrl.text = label;
         if (_zoneNameCtrl.text.trim().isEmpty) {
-          _zoneNameCtrl.text = label;
+          _zoneNameCtrl.text = label.split(',').first.trim();
         }
       } else if (target == 'from') {
         _draftFromLatLng = pt;
         _routeFromCtrl.text = label;
-        _routePickingStart = false;
       } else {
         _draftToLatLng = pt;
         _routeToCtrl.text = label;
-        _routePickingStart = true;
       }
     });
-    _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+    _animateMapTo(
+      pt,
+      zoom: target == 'zone'
+          ? _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble())
+          : 14.5,
+    );
+    if (target == 'from' || target == 'to') {
+      _refreshDraftRoutePreview();
+    }
+  }
+
+  Future<void> _confirmPickedLocationFromMap(
+    LatLng pt, {
+    required String target,
+  }) async {
+    final addr = await resolveSafeAddressFromLatLng(pt.latitude, pt.longitude);
+    if (!mounted) return;
+    final displayAddr =
+        (addr.isNotEmpty && addr != 'Current Location') ? addr : 'Selected location';
+    final confirmed = await _showLocationConfirmationSheet(
+      title: target == 'zone'
+          ? 'Confirm Zone Location'
+          : (target == 'from'
+              ? context.l10n.safeRoute_confirmStartLocation
+              : context.l10n.safeRoute_confirmEndLocation),
+      locationName: displayAddr,
+      fullAddress:
+          '${pt.latitude.toStringAsFixed(5)}, ${pt.longitude.toStringAsFixed(5)}',
+      accentColor: target == 'zone'
+          ? SafetyA4Colors.primary
+          : (target == 'from' ? SafetyA4Colors.success : SafetyA4Colors.danger),
+    );
+    if (!mounted) return;
+    if (!confirmed) {
+      _restorePrePickState(target: target);
+      return;
+    }
+    setState(() {
+      _isPickingOnMap = false;
+      if (target == 'zone') {
+        _draftZoneLatLng = pt;
+        _zoneSearchCtrl.text = displayAddr;
+        if (_zoneNameCtrl.text.trim().isEmpty &&
+            displayAddr != 'Selected location') {
+          _zoneNameCtrl.text = displayAddr.split(',').first.trim();
+        }
+      } else if (target == 'from') {
+        _draftFromLatLng = pt;
+        _routeFromCtrl.text = displayAddr;
+      } else {
+        _draftToLatLng = pt;
+        _routeToCtrl.text = displayAddr;
+      }
+    });
+    _animateMapTo(
+      pt,
+      zoom: target == 'zone'
+          ? _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble())
+          : 14.5,
+    );
     if (target == 'from' || target == 'to') {
       _refreshDraftRoutePreview();
     }
@@ -519,6 +875,7 @@ class _SafeComboViewState extends State<SafeComboView> {
 
   Future<void> _refreshDraftRoutePreview() async {
     if (_draftFromLatLng == null || _draftToLatLng == null) return;
+    if (mounted) setState(() => _draftRoutePreviewPts = []);
     try {
       final dirs = await SafeModuleRepo.getDirections(
         originLat: _draftFromLatLng!.latitude,
@@ -547,21 +904,18 @@ class _SafeComboViewState extends State<SafeComboView> {
   Future<void> _updateRoutePointFromMap(
     LatLng pt, {
     required bool isStart,
+    bool animateCamera = true,
   }) async {
-    final fallback =
-        '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
     setState(() {
       if (isStart) {
         _draftFromLatLng = pt;
-        _routeFromCtrl.text = fallback;
-        _routePickingStart = false;
       } else {
         _draftToLatLng = pt;
-        _routeToCtrl.text = fallback;
-        _routePickingStart = true;
       }
     });
-    _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+    if (animateCamera) {
+      _animateMapTo(pt);
+    }
     _refreshDraftRoutePreview();
     final addr = await resolveSafeAddressFromLatLng(pt.latitude, pt.longitude);
     if (!mounted) return;
@@ -573,43 +927,23 @@ class _SafeComboViewState extends State<SafeComboView> {
           _routeToCtrl.text = addr;
         }
       });
-    }
-  }
-
-  Future<void> _searchZonePlace(String query) async {
-    final q = query.trim();
-    if (q.isEmpty) return;
-    final list = await _routeCtrl
-        .searchPlaces(q)
-        .catchError((_) => <Map<String, dynamic>>[]);
-    if (list.isNotEmpty) {
-      await _selectPlaceSuggestion(list.first, target: 'zone');
-    }
-  }
-
-  Future<void> _searchRoutePlace(String query, {required bool isStart}) async {
-    final q = query.trim();
-    if (q.isEmpty) return;
-    final list = await _routeCtrl
-        .searchPlaces(q)
-        .catchError((_) => <Map<String, dynamic>>[]);
-    if (list.isNotEmpty) {
-      await _selectPlaceSuggestion(
-        list.first,
-        target: isStart ? 'from' : 'to',
-      );
-    }
-  }
-
-  Future<void> _handleMapTap(LatLng pt) async {
-    if (_sheetMode == _ComboSheetMode.zone) {
-      final fallback =
-          '${pt.latitude.toStringAsFixed(4)}, ${pt.longitude.toStringAsFixed(4)}';
+    } else if ((isStart ? _routeFromCtrl.text : _routeToCtrl.text).trim().isEmpty) {
       setState(() {
-        _draftZoneLatLng = pt;
-        _zoneSearchCtrl.text = fallback;
+        if (isStart) {
+          _routeFromCtrl.text = 'Selected location';
+        } else {
+          _routeToCtrl.text = 'Selected location';
+        }
       });
-      _mapCtrl?.animateCamera(CameraUpdate.newLatLng(pt));
+    }
+  }
+
+  Future<void> _handleMapTap(LatLng pt, {bool animateCamera = true}) async {
+    if (_sheetMode == _ComboSheetMode.zone) {
+      setState(() => _draftZoneLatLng = pt);
+      if (animateCamera) {
+        _animateMapTo(pt);
+      }
       final addr = await resolveSafeAddressFromLatLng(pt.latitude, pt.longitude);
       if (!mounted) return;
       if (addr.isNotEmpty && addr != 'Current Location') {
@@ -619,9 +953,15 @@ class _SafeComboViewState extends State<SafeComboView> {
             _zoneNameCtrl.text = addr.split(',').first.trim();
           }
         });
+      } else if (_zoneSearchCtrl.text.trim().isEmpty) {
+        setState(() => _zoneSearchCtrl.text = 'Selected location');
       }
     } else if (_sheetMode == _ComboSheetMode.route) {
-      await _updateRoutePointFromMap(pt, isStart: _routePickingStart);
+      await _updateRoutePointFromMap(
+        pt,
+        isStart: _routePickingStart,
+        animateCamera: animateCamera,
+      );
     }
   }
 
@@ -716,6 +1056,7 @@ class _SafeComboViewState extends State<SafeComboView> {
       destLat: _draftToLatLng!.latitude,
       destLng: _draftToLatLng!.longitude,
       corridorWidthMeters: _draftCorridorWidth,
+      routeMode: _draftRouteMode,
       routePoints: pts,
       scheduleEnabled: _formScheduleEnabled,
       activeDays: List<int>.from(_formActiveDays),
@@ -804,7 +1145,7 @@ class _SafeComboViewState extends State<SafeComboView> {
                 .map((p) => {'lat': p.latitude, 'lng': p.longitude})
                 .toList(),
             'corridorRadiusMeters': item.corridorWidthMeters,
-            'routeMode': _draftRouteMode,
+            'routeMode': item.routeMode,
             'scheduleEnabled': item.scheduleEnabled,
             'startTime': item.startTime,
             'endTime': item.endTime,
@@ -859,6 +1200,10 @@ class _SafeComboViewState extends State<SafeComboView> {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: mins ~/ 60, minute: mins % 60),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
     if (picked == null) return;
     final formatted =
@@ -1560,13 +1905,6 @@ class _SafeComboViewState extends State<SafeComboView> {
         strokeColor: SafetyA4Colors.primary,
         strokeWidth: 3,
       ));
-      markers.add(Marker(
-        markerId: const MarkerId('draft_zone_m'),
-        position: _draftZoneLatLng,
-        draggable: true,
-        onDragEnd: (pt) => _handleMapTap(pt),
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-      ));
     } else if (_sheetMode == _ComboSheetMode.route) {
       if (_draftFromLatLng != null) {
         markers.add(Marker(
@@ -1601,21 +1939,101 @@ class _SafeComboViewState extends State<SafeComboView> {
       }
     }
 
+    final bottomPad = (_sheetMode == _ComboSheetMode.zone ||
+            _sheetMode == _ComboSheetMode.route)
+        ? 368.h
+        : 185.h;
+
     return Stack(
       children: [
         GoogleMap(
+          mapType: _mapType,
           initialCameraPosition: CameraPosition(
             target: _draftZoneLatLng,
-            zoom: 13.5,
+            zoom: _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
           ),
+          padding: EdgeInsets.only(top: 56.h, bottom: bottomPad),
           onMapCreated: (c) => _mapCtrl = c,
+          myLocationEnabled: _zoneCtrl.hasLocationPermission.value,
           circles: circles,
           polylines: polylines,
           markers: markers,
-          onTap: _handleMapTap,
+          onCameraMoveStarted: () {
+            if (_sheetMode == _ComboSheetMode.zone ||
+                _sheetMode == _ComboSheetMode.route) {
+              _hasPannedMap = false;
+              if (_isPickingOnMap && !_isCameraMoving) {
+                setState(() => _isCameraMoving = true);
+              }
+            }
+          },
+          onCameraMove: (camPos) {
+            if (_sheetMode == _ComboSheetMode.zone) {
+              _hasPannedMap = true;
+              _cameraCenter = camPos.target;
+              setState(() => _draftZoneLatLng = camPos.target);
+            } else if (_sheetMode == _ComboSheetMode.route) {
+              _hasPannedMap = true;
+              _cameraCenter = camPos.target;
+            }
+          },
+          onCameraIdle: () {
+            if (_isCameraMoving) {
+              setState(() => _isCameraMoving = false);
+            }
+            if (_suppressNextCameraIdle) {
+              _suppressNextCameraIdle = false;
+              _hasPannedMap = false;
+              return;
+            }
+            if (!_hasPannedMap || _cameraCenter == null) return;
+            _hasPannedMap = false;
+            final target = _cameraCenter!;
+            _cameraGeocodeDebounce?.cancel();
+            _cameraGeocodeDebounce =
+                Timer(const Duration(milliseconds: 350), () async {
+              if (!mounted) return;
+              if (_sheetMode == _ComboSheetMode.zone) {
+                await _handleMapTap(target, animateCamera: false);
+              } else if (_sheetMode == _ComboSheetMode.route) {
+                await _updateRoutePointFromMap(
+                  target,
+                  isStart: _routePickingStart,
+                  animateCamera: false,
+                );
+              }
+            });
+          },
+          onTap: (pt) {
+            if (_isPickingOnMap) {
+              final pickTarget = _sheetMode == _ComboSheetMode.route
+                  ? (_routePickingStart ? 'from' : 'to')
+                  : 'zone';
+              _confirmPickedLocationFromMap(pt, target: pickTarget);
+              return;
+            }
+            _handleMapTap(pt);
+          },
           myLocationButtonEnabled: false,
           zoomControlsEnabled: false,
         ),
+        if (_sheetMode == _ComboSheetMode.zone ||
+            (_isPickingOnMap && _sheetMode == _ComboSheetMode.route))
+          Positioned.fill(
+            child: SafeRapidoCenterPin(
+              color: _sheetMode == _ComboSheetMode.zone
+                  ? SafetyA4Colors.primary
+                  : (_routePickingStart
+                      ? SafetyA4Colors.success
+                      : SafetyA4Colors.danger),
+              stemColor: _sheetMode == _ComboSheetMode.zone
+                  ? SafetyA4Colors.primaryDark
+                  : SafetyA4Colors.textPrimary,
+              topPadding: 56.h,
+              bottomPadding: bottomPad,
+              isMoving: _isCameraMoving,
+            ),
+          ),
         // Top floating + Zone / + Route pills
         Positioned(
           top: 10.h,
@@ -1656,7 +2074,10 @@ class _SafeComboViewState extends State<SafeComboView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 InkWell(
-                  onTap: () => _mapCtrl?.animateCamera(CameraUpdate.zoomIn()),
+                  onTap: () {
+                    _suppressNextCameraIdle = true;
+                    _mapCtrl?.animateCamera(CameraUpdate.zoomIn());
+                  },
                   borderRadius: BorderRadius.vertical(top: Radius.circular(14.r)),
                   child: Padding(
                     padding: EdgeInsets.all(9.r),
@@ -1665,10 +2086,33 @@ class _SafeComboViewState extends State<SafeComboView> {
                 ),
                 Container(width: 26.w, height: 1, color: SafetyA4Colors.border),
                 InkWell(
-                  onTap: () => _mapCtrl?.animateCamera(CameraUpdate.zoomOut()),
+                  onTap: () {
+                    _suppressNextCameraIdle = true;
+                    _mapCtrl?.animateCamera(CameraUpdate.zoomOut());
+                  },
                   child: Padding(
                     padding: EdgeInsets.all(9.r),
                     child: const Icon(Icons.remove_rounded, size: 20),
+                  ),
+                ),
+                Container(width: 26.w, height: 1, color: SafetyA4Colors.border),
+                InkWell(
+                  onTap: () => setState(() {
+                    _mapType = _mapType == MapType.normal
+                        ? MapType.hybrid
+                        : MapType.normal;
+                  }),
+                  child: Padding(
+                    padding: EdgeInsets.all(9.r),
+                    child: Icon(
+                      _mapType == MapType.normal
+                          ? Icons.layers_outlined
+                          : Icons.map_outlined,
+                      size: 20,
+                      color: _mapType == MapType.hybrid
+                          ? SafetyA4Colors.primary
+                          : SafetyA4Colors.textPrimary,
+                    ),
                   ),
                 ),
                 Container(width: 26.w, height: 1, color: SafetyA4Colors.border),
@@ -1832,38 +2276,68 @@ class _SafeComboViewState extends State<SafeComboView> {
   // Screen 5 & 8: + Zone · place + time
   Widget _buildZoneSheet() {
     final isEdit = _editingLocalId != null;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              _badgeLetter('Z', SafetyA4Colors.primarySoft, SafetyA4Colors.primary),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Text(
-                  isEdit ? 'Edit zone' : 'New zone',
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _badgeLetter('Z', SafetyA4Colors.primarySoft, SafetyA4Colors.primary),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                isEdit ? 'Edit zone' : 'New zone',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 15.sp.clamp(14.0, 17.0),
+                  fontWeight: FontWeight.w700,
+                  color: SafetyA4Colors.textPrimary,
                 ),
               ),
-              if (isEdit)
-                TextButton(
-                  onPressed: _deleteEditingItem,
-                  child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+            if (isEdit) ...[
+              TextButton(
+                onPressed: _deleteEditingItem,
+                style: TextButton.styleFrom(
+                  minimumSize: Size.zero,
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18),
-                onPressed: () => setState(() {
-                  _editingLocalId = null;
-                  _sheetMode = _items.isEmpty
-                      ? _ComboSheetMode.empty
-                      : _ComboSheetMode.list;
-                }),
+                child: const Text('Delete', style: TextStyle(color: Colors.red)),
               ),
+              SizedBox(width: 4.w),
             ],
-          ),
-          InkWell(
-            onTap: () => _openPlaceSearchModal(target: 'zone'),
+            InkWell(
+              borderRadius: BorderRadius.circular(20.r),
+              onTap: () => setState(() {
+                _isPickingOnMap = false;
+                _hasPannedMap = false;
+                _editingLocalId = null;
+                _sheetMode = _items.isEmpty
+                    ? _ComboSheetMode.empty
+                    : _ComboSheetMode.list;
+              }),
+              child: Padding(
+                padding: EdgeInsets.all(6.w),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 20.sp,
+                  color: SafetyA4Colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10.h),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  onTap: () => _openPlaceSearchModal(target: 'zone'),
             borderRadius: BorderRadius.circular(10.r),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
@@ -1933,21 +2407,64 @@ class _SafeComboViewState extends State<SafeComboView> {
             max: 5000,
             divisions: 99,
             value: _draftZoneRadius.toDouble().clamp(50, 5000),
-            onChanged: (v) => setState(() => _draftZoneRadius = (v ~/ 50) * 50),
+            onChanged: (v) {
+              setState(() => _draftZoneRadius = (v ~/ 50) * 50);
+              _animateMapTo(
+                _draftZoneLatLng,
+                zoom: _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
+              );
+            },
           ),
           SizedBox(
-            height: 30.h,
+            height: 34.h,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [50, 100, 250, 500, 1000, 2000, 5000].map((r) {
                 final sel = _draftZoneRadius == r;
-                final lbl = r >= 1000 ? '${r ~/ 1000} km' : '${r} m';
+                final lbl = r >= 1000 ? '${r ~/ 1000} km' : '$r m';
                 return Padding(
-                  padding: EdgeInsets.only(right: 6.w),
-                  child: ChoiceChip(
-                    label: Text(lbl, style: TextStyle(fontSize: 10.5.sp)),
-                    selected: sel,
-                    onSelected: (_) => setState(() => _draftZoneRadius = r),
+                  padding: EdgeInsets.only(right: 8.w),
+                  child: InkWell(
+                    onTap: () {
+                      setState(() => _draftZoneRadius = r);
+                      _animateMapTo(
+                        _draftZoneLatLng,
+                        zoom: _zoneCtrl.getZoomLevel(r.toDouble()),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(10.r),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 7.h,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: sel
+                            ? SafetyA4Colors.primarySoft
+                            : SafetyA4Colors.background,
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(
+                          color: sel
+                              ? SafetyA4Colors.primary
+                              : SafetyA4Colors.border,
+                          width: sel ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Text(
+                        lbl,
+                        style: TextStyle(
+                          fontFamily: sel
+                              ? FontFamily.interBold
+                              : FontFamily.interMedium,
+                          fontSize: 11.5.sp,
+                          fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                          color: sel
+                              ? SafetyA4Colors.primaryDark
+                              : SafetyA4Colors.textPrimary,
+                        ),
+                      ),
+                    ),
                   ),
                 );
               }).toList(),
@@ -1967,54 +2484,89 @@ class _SafeComboViewState extends State<SafeComboView> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r)),
               ),
-              child: Text(isEdit ? 'Save changes' : 'Save zone'),
+                child: Text(isEdit ? 'Save changes' : 'Save zone'),
+              ),
+            ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   // Screen 6 & 8: + Route · path + time
   Widget _buildRouteSheet() {
     final isEdit = _editingLocalId != null;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              _badgeLetter('R', const Color(0xFFFFEDD5), const Color(0xFFEA580C)),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Text(
-                  isEdit ? (_routeFromCtrl.text.isNotEmpty ? '${_routeFromCtrl.text} → ${_routeToCtrl.text}' : 'Edit route') : 'New route',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _badgeLetter('R', const Color(0xFFFFEDD5), const Color(0xFFEA580C)),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                isEdit
+                    ? (_routeFromCtrl.text.isNotEmpty
+                        ? '${_routeFromCtrl.text} → ${_routeToCtrl.text}'
+                        : 'Edit route')
+                    : 'New route',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: FontFamily.interBold,
+                  fontSize: 15.sp.clamp(14.0, 17.0),
+                  fontWeight: FontWeight.w700,
+                  color: SafetyA4Colors.textPrimary,
                 ),
               ),
-              if (isEdit)
-                TextButton(
-                  onPressed: _deleteEditingItem,
-                  child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+            if (isEdit) ...[
+              TextButton(
+                onPressed: _deleteEditingItem,
+                style: TextButton.styleFrom(
+                  minimumSize: Size.zero,
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18),
-                onPressed: () => setState(() {
-                  _editingLocalId = null;
-                  _sheetMode = _items.isEmpty
-                      ? _ComboSheetMode.empty
-                      : _ComboSheetMode.list;
-                }),
+                child: const Text('Delete', style: TextStyle(color: Colors.red)),
               ),
+              SizedBox(width: 4.w),
             ],
-          ),
-          InkWell(
-            onTap: () {
-              setState(() => _routePickingStart = true);
-              _openPlaceSearchModal(target: 'from');
-            },
+            InkWell(
+              borderRadius: BorderRadius.circular(20.r),
+              onTap: () => setState(() {
+                _isPickingOnMap = false;
+                _hasPannedMap = false;
+                _editingLocalId = null;
+                _sheetMode = _items.isEmpty
+                    ? _ComboSheetMode.empty
+                    : _ComboSheetMode.list;
+              }),
+              child: Padding(
+                padding: EdgeInsets.all(6.w),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 20.sp,
+                  color: SafetyA4Colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10.h),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  onTap: () {
+                    setState(() => _routePickingStart = true);
+                    _openPlaceSearchModal(target: 'from');
+                  },
             borderRadius: BorderRadius.circular(10.r),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
@@ -2052,7 +2604,21 @@ class _SafeComboViewState extends State<SafeComboView> {
               ),
             ),
           ),
-          SizedBox(height: 8.h),
+          Row(
+            children: [
+              const Expanded(child: SizedBox.shrink()),
+              IconButton(
+                tooltip: context.l10n.safeRoute_swapStartEnd,
+                onPressed: _swapRoutePoints,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.swap_vert_rounded,
+                  size: 19,
+                  color: SafetyA4Colors.primary,
+                ),
+              ),
+            ],
+          ),
           InkWell(
             onTap: () {
               setState(() => _routePickingStart = false);
@@ -2095,51 +2661,75 @@ class _SafeComboViewState extends State<SafeComboView> {
               ),
             ),
           ),
-          SizedBox(height: 6.h),
-          SizedBox(
-            height: 30.h,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                ('driving', 'Car', Icons.directions_car_rounded),
-                ('bike', 'Bike', Icons.two_wheeler_rounded),
-                ('walking', 'Walk', Icons.directions_walk_rounded),
-                ('transit', 'Transit', Icons.directions_transit_rounded),
-              ].map((m) {
-                final sel = _draftRouteMode == m.$1;
-                return Padding(
-                  padding: EdgeInsets.only(right: 6.w),
-                  child: ChoiceChip(
-                    avatar: Icon(m.$3, size: 14),
-                    label: Text(m.$2, style: TextStyle(fontSize: 10.5.sp)),
-                    selected: sel,
-                    onSelected: (_) {
-                      setState(() => _draftRouteMode = m.$1);
-                      _refreshDraftRoutePreview();
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          SizedBox(height: 6.h),
+          SizedBox(height: 8.h),
           Row(
             children: [
-              Text('Tap map sets:', style: TextStyle(fontSize: 11.sp, color: SafetyA4Colors.textSecondary)),
-              SizedBox(width: 8.w),
-              ChoiceChip(
-                label: Text('From', style: TextStyle(fontSize: 11.sp)),
-                selected: _routePickingStart,
-                onSelected: (_) => setState(() => _routePickingStart = true),
-              ),
-              SizedBox(width: 6.w),
-              ChoiceChip(
-                label: Text('To', style: TextStyle(fontSize: 11.sp)),
-                selected: !_routePickingStart,
-                onSelected: (_) => setState(() => _routePickingStart = false),
-              ),
+              for (int idx = 0; idx < 3; idx++) ...[
+                if (idx > 0) SizedBox(width: 8.w),
+                Expanded(
+                  child: () {
+                    final modes = [
+                      ('driving', 'Car', Icons.directions_car_rounded),
+                      ('bike', 'Bike', Icons.two_wheeler_rounded),
+                      ('walking', 'Walk', Icons.directions_walk_rounded),
+                    ];
+                    final m = modes[idx];
+                    final sel = _draftRouteMode == m.$1;
+                    return InkWell(
+                      onTap: () {
+                        setState(() => _draftRouteMode = m.$1);
+                        _refreshDraftRoutePreview();
+                      },
+                      borderRadius: BorderRadius.circular(10.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        decoration: BoxDecoration(
+                          color: sel
+                              ? SafetyA4Colors.primarySoft
+                              : SafetyA4Colors.background,
+                          borderRadius: BorderRadius.circular(10.r),
+                          border: Border.all(
+                            color: sel
+                                ? SafetyA4Colors.primary
+                                : SafetyA4Colors.border,
+                            width: sel ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              m.$3,
+                              size: 16.sp,
+                              color: sel
+                                  ? SafetyA4Colors.primaryDark
+                                  : SafetyA4Colors.textSecondary,
+                            ),
+                            SizedBox(width: 5.w),
+                            Text(
+                              m.$2,
+                              style: TextStyle(
+                                fontFamily: sel
+                                    ? FontFamily.interBold
+                                    : FontFamily.interMedium,
+                                fontSize: 12.sp,
+                                fontWeight:
+                                    sel ? FontWeight.w700 : FontWeight.w600,
+                                color: sel
+                                    ? SafetyA4Colors.primaryDark
+                                    : SafetyA4Colors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }(),
+                ),
+              ],
             ],
           ),
+          SizedBox(height: 6.h),
           Row(
             children: [
               Text('Corridor width', style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600)),
@@ -2172,8 +2762,11 @@ class _SafeComboViewState extends State<SafeComboView> {
               child: Text(isEdit ? 'Save changes' : 'Save route'),
             ),
           ),
-        ],
-      ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -2181,21 +2774,13 @@ class _SafeComboViewState extends State<SafeComboView> {
     const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text('Active time', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700)),
-            SizedBox(width: 8.w),
-            Text('Off = 24/7',
-                style: TextStyle(fontSize: 11.sp, color: SafetyA4Colors.textSecondary)),
-            const Spacer(),
-            Switch.adaptive(
-              value: _formScheduleEnabled,
-              activeTrackColor: SafetyA4Colors.primary,
-              onChanged: (v) => setState(() => _formScheduleEnabled = v),
-            ),
-          ],
+        Text(
+          'Active time',
+          style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
         ),
+        SizedBox(height: 8.h),
         if (_formScheduleEnabled) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2247,7 +2832,7 @@ class _SafeComboViewState extends State<SafeComboView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Start', style: TextStyle(fontSize: 10.sp, color: SafetyA4Colors.textSecondary)),
-                        Text(_formStartTime, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                        Text(formatSafeTime12h(_formStartTime), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -2267,7 +2852,7 @@ class _SafeComboViewState extends State<SafeComboView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('End', style: TextStyle(fontSize: 10.sp, color: SafetyA4Colors.textSecondary)),
-                        Text(_formEndTime, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                        Text(formatSafeTime12h(_formEndTime), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -2306,7 +2891,7 @@ class _SafeComboViewState extends State<SafeComboView> {
             itemBuilder: (_, i) {
               final item = _items[i];
               final sched = item.scheduleEnabled
-                  ? '${_formatDays(item.activeDays)} · ${item.startTime} – ${item.endTime}'
+                  ? '${_formatDays(item.activeDays)} · ${formatSafeTime12h(item.startTime)} – ${formatSafeTime12h(item.endTime)}'
                   : '24/7 Active';
               return InkWell(
                 onTap: () => _openEditSheet(item),
@@ -2417,7 +3002,7 @@ class _SafeComboViewState extends State<SafeComboView> {
                 SizedBox(height: 12.h),
                 ..._items.map((item) {
                   final sched = item.scheduleEnabled
-                      ? '${_formatDays(item.activeDays)} · ${item.startTime} – ${item.endTime}'
+                      ? '${_formatDays(item.activeDays)} · ${formatSafeTime12h(item.startTime)} – ${formatSafeTime12h(item.endTime)}'
                       : '24/7 Active';
                   return Container(
                     margin: EdgeInsets.only(bottom: 8.h),
@@ -2619,22 +3204,54 @@ class _SafeComboViewState extends State<SafeComboView> {
     );
   }
 
-  Future<void> _useCurrentLocationOnMap({String? targetOverride}) async {
+  Future<void> _useCurrentLocationOnMap({
+    String? targetOverride,
+    bool confirm = false,
+  }) async {
     if (_isLocating) return;
     setState(() => _isLocating = true);
     try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        await SafeFeedbackDialog.showError(
+          appL10n.perm_locationTitle,
+          appL10n.safeZone_locationPermissionMessage,
+        );
+        return;
+      }
+      _zoneCtrl.hasLocationPermission.value = true;
       final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 6));
       final pt = LatLng(pos.latitude, pos.longitude);
       final target = targetOverride ??
           (_sheetMode == _ComboSheetMode.route
               ? (_routePickingStart ? 'from' : 'to')
               : 'zone');
+      if (confirm) {
+        if (mounted) setState(() => _isLocating = false);
+        await _confirmPickedLocationFromMap(pt, target: target);
+        return;
+      }
       if (target == 'zone') {
-        await _handleMapTap(pt);
+        _animateMapTo(
+          pt,
+          zoom: _zoneCtrl.getZoomLevel(_draftZoneRadius.toDouble()),
+        );
+        await _handleMapTap(pt, animateCamera: false);
       } else {
-        await _updateRoutePointFromMap(pt, isStart: target == 'from');
+        _animateMapTo(pt, zoom: 14.5);
+        await _updateRoutePointFromMap(
+          pt,
+          isStart: target == 'from',
+          animateCamera: false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -2646,13 +3263,11 @@ class _SafeComboViewState extends State<SafeComboView> {
   }
 
   Future<void> _openPlaceSearchModal({required String target}) async {
-    final searchCtrl = TextEditingController(
-      text: target == 'zone'
-          ? _zoneSearchCtrl.text
-          : (target == 'from' ? _routeFromCtrl.text : _routeToCtrl.text),
-    );
-    List<Map<String, dynamic>> results = [];
-    bool searching = false;
+    _modalSearchCtrl.text = target == 'zone'
+        ? _zoneSearchCtrl.text
+        : (target == 'from' ? _routeFromCtrl.text : _routeToCtrl.text);
+    final searchCtrl = _modalSearchCtrl;
+    _zoneCtrl.suggestions.clear();
     Timer? debounce;
 
     await showModalBottomSheet<void>(
@@ -2665,22 +3280,19 @@ class _SafeComboViewState extends State<SafeComboView> {
             debounce?.cancel();
             final trimmed = q.trim();
             if (trimmed.length < 2) {
-              setModalState(() {
-                results = [];
-                searching = false;
-              });
+              _zoneCtrl.suggestions.clear();
+              _zoneCtrl.isSearching.value = false;
+              setModalState(() {});
               return;
             }
-            setModalState(() => searching = true);
+            _zoneCtrl.isSearching.value = true;
+            setModalState(() {});
             debounce = Timer(const Duration(milliseconds: 350), () async {
-              final list = await _routeCtrl
-                  .searchPlaces(trimmed)
-                  .catchError((_) => <Map<String, dynamic>>[]);
-              if (!ctx.mounted) return;
-              setModalState(() {
-                results = list;
-                searching = false;
-              });
+              await _zoneCtrl.fetchAutocompleteSuggestions(
+                trimmed,
+                force: true,
+              );
+              if (ctx.mounted) setModalState(() {});
             });
           }
 
@@ -2688,13 +3300,13 @@ class _SafeComboViewState extends State<SafeComboView> {
             initialChildSize: 0.82,
             minChildSize: 0.5,
             maxChildSize: 0.94,
-            builder: (_, scrollCtrl) => Container(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-              ),
-              child: Column(
+            builder: (_, scrollCtrl) => Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+                child: Column(
                 children: [
                   Container(
                     width: 40.w,
@@ -2709,6 +3321,10 @@ class _SafeComboViewState extends State<SafeComboView> {
                     controller: searchCtrl,
                     autofocus: true,
                     onChanged: onQuery,
+                    onSubmitted: (v) => _zoneCtrl.fetchAutocompleteSuggestions(
+                      v,
+                      force: true,
+                    ),
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: searchCtrl.text.isNotEmpty
@@ -2752,74 +3368,162 @@ class _SafeComboViewState extends State<SafeComboView> {
                     ),
                     onTap: () async {
                       Navigator.of(ctx).pop();
-                      await _useCurrentLocationOnMap(targetOverride: target);
+                      await _useCurrentLocationOnMap(
+                        targetOverride: target,
+                        confirm: true,
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: SafetyA4Colors.primarySoft,
+                      child: const Icon(Icons.add_location_alt_outlined,
+                          color: SafetyA4Colors.primary, size: 18),
+                    ),
+                    title: Text(
+                      context.l10n.safeRoute_selectOnMap,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      target == 'zone'
+                          ? 'Move map or tap to drop zone pin'
+                          : (target == 'from'
+                              ? context.l10n.safeRoute_moveMapDropStartPin
+                              : context.l10n.safeRoute_moveMapDropEndPin),
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        color: SafetyA4Colors.textSecondary,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _snapshotPrePickState();
+                      setState(() {
+                        _isPickingOnMap = true;
+                        if (target == 'from') _routePickingStart = true;
+                        if (target == 'to') _routePickingStart = false;
+                      });
                     },
                   ),
                   const Divider(height: 1),
                   Expanded(
-                    child: searching
-                        ? const Center(child: CircularProgressIndicator())
-                        : results.isEmpty
-                            ? Center(
-                                child: Text(
-                                  searchCtrl.text.trim().length < 2
-                                      ? 'Type a building, society, landmark, or area'
-                                      : 'No matching places found',
-                                  style: TextStyle(
-                                    fontSize: 12.5.sp,
-                                    color: SafetyA4Colors.textSecondary,
-                                  ),
+                    child: Obx(() {
+                      if (_zoneCtrl.isSearching.value) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final results = _zoneCtrl.suggestions;
+                      final recents = _zoneCtrl.recentPlaces;
+                      if (searchCtrl.text.trim().length < 2) {
+                        if (recents.isEmpty) {
+                          return Center(
+                            child: Text(
+                              'Type a building, society, landmark, or area',
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                color: SafetyA4Colors.textSecondary,
+                              ),
+                            ),
+                          );
+                        }
+                        return ListView.separated(
+                          controller: scrollCtrl,
+                          itemCount: recents.length,
+                          separatorBuilder: (_, __) =>
+                              const Divider(height: 1),
+                          itemBuilder: (_, i) {
+                            final s = recents[i];
+                            return ListTile(
+                              leading: const Icon(
+                                Icons.history_rounded,
+                                color: SafetyA4Colors.textSecondary,
+                              ),
+                              title: Text(
+                                s.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                              )
-                            : ListView.separated(
-                                controller: scrollCtrl,
-                                itemCount: results.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (_, i) {
-                                  final item = results[i];
-                                  final title =
-                                      (item['title'] ?? item['name'] ?? '')
-                                          .toString();
-                                  final subtitle =
-                                      (item['subtitle'] ?? '').toString();
-                                  return ListTile(
-                                    leading: const Icon(
-                                      Icons.location_on_outlined,
-                                      color: SafetyA4Colors.primary,
-                                    ),
-                                    title: Text(
-                                      title,
+                              ),
+                              subtitle: s.subtitle.isNotEmpty
+                                  ? Text(
+                                      s.subtitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11.sp,
+                                        color: SafetyA4Colors.textSecondary,
                                       ),
-                                    ),
-                                    subtitle: subtitle.isNotEmpty
-                                        ? Text(
-                                            subtitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11.sp,
-                                              color: SafetyA4Colors.textSecondary,
-                                            ),
-                                          )
-                                        : null,
-                                    onTap: () async {
-                                      Navigator.of(ctx).pop();
-                                      await _selectPlaceSuggestion(
-                                        item,
-                                        target: target,
-                                      );
-                                    },
-                                  );
-                                },
+                                    )
+                                  : null,
+                              onTap: () async {
+                                Navigator.of(ctx).pop();
+                                await _selectPlaceSuggestion(
+                                  s,
+                                  target: target,
+                                );
+                              },
+                            );
+                          },
+                        );
+                      }
+                      if (results.isEmpty) {
+                        return Center(
+                          child: Text(
+                            'No matching places found',
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              color: SafetyA4Colors.textSecondary,
+                            ),
+                          ),
+                        );
+                      }
+                      return ListView.separated(
+                        controller: scrollCtrl,
+                        itemCount: results.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final s = results[i];
+                          return ListTile(
+                            leading: const Icon(
+                              Icons.location_on_outlined,
+                              color: SafetyA4Colors.primary,
+                            ),
+                            title: Text(
+                              s.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w600,
                               ),
+                            ),
+                            subtitle: s.subtitle.isNotEmpty
+                                ? Text(
+                                    s.subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: SafetyA4Colors.textSecondary,
+                                    ),
+                                  )
+                                : null,
+                            onTap: () async {
+                              Navigator.of(ctx).pop();
+                              await _selectPlaceSuggestion(s, target: target);
+                            },
+                          );
+                        },
+                      );
+                    }),
                   ),
                 ],
+                ),
               ),
             ),
           );
@@ -2827,7 +3531,6 @@ class _SafeComboViewState extends State<SafeComboView> {
       ),
     );
     debounce?.cancel();
-    searchCtrl.dispose();
   }
 
   Widget _badgeLetter(String letter, Color bg, Color fg) {

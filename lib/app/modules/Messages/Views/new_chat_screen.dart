@@ -26,9 +26,13 @@ import '../../../Core/util/profile_navigation.dart';
 import '../../../Core/values/Utils.dart';
 import '../../../Core/values/global.dart';
 import '../../../Data/Services/call_service.dart';
+import '../../call/Controller/call_link_handler.dart';
 import '../../call/Controller/contact_controller.dart';
+import '../../call/Views/call_contacts_page.dart';
 import '../../call/widget/call_widget.dart';
+import '../../call/widget/group_call_parity_sheets.dart';
 import '../widgets/chat_history_widgets.dart' show ChatRefreshFailedBar;
+import '../widgets/new_group_from_contacts_sheet.dart';
 
 class NewChatScreen extends StatefulWidget {
   final bool fromQuickAction;
@@ -322,6 +326,8 @@ class _NewChatScreenState extends State<NewChatScreen>
                     cacheExtent: 500,
                     slivers: [
                       SliverToBoxAdapter(child: SizedBox(height: 12.h)),
+                      if (!widget.fromQuickAction)
+                        SliverToBoxAdapter(child: _buildQuickActionsBar()),
                       if (direct.isNotEmpty) ...[
                         if (!widget.fromQuickAction)
                           SliverToBoxAdapter(
@@ -346,6 +352,93 @@ class _NewChatScreenState extends State<NewChatScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionsBar() {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? cs.surfaceContainerHighest : Colors.white;
+    const accent = Color(0xFF5045B9);
+
+    Widget actionTile({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14.r),
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: accent.withValues(alpha: isDark ? 0.25 : 0.12),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(8.w),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 18.sp, color: accent),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontFamily: FontFamily.interSemiBold,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14.w, 0, 14.w, 12.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          actionTile(
+            icon: Icons.group_add_rounded,
+            label: 'New Group',
+            onTap: () => showNewGroupFromContactsSheet(context),
+          ),
+          SizedBox(width: 8.w),
+          actionTile(
+            icon: Icons.call_rounded,
+            label: 'New Call',
+            onTap: () => Get.to(() => const CallContactsPage()),
+          ),
+          SizedBox(width: 8.w),
+          actionTile(
+            icon: Icons.event_available_rounded,
+            label: 'Schedule',
+            onTap: () => showScheduleCallSheet(context),
+          ),
+          SizedBox(width: 8.w),
+          actionTile(
+            icon: Icons.link_rounded,
+            label: 'Call Link',
+            onTap: () => CallLinkHandler.createAndPresentSheet(context),
+          ),
+        ],
       ),
     );
   }

@@ -439,6 +439,28 @@ class CallRepo {
     }
   }
 
+  static Future<Map<String, dynamic>> updateScheduledCall(
+    dynamic scheduleId, {
+    required String title,
+    required bool isVideo,
+    required DateTime scheduledAt,
+  }) async {
+    try {
+      final response = await HttpUtil().Authput(
+        '${Urls.scheduledCalls}/$scheduleId',
+        data: <String, dynamic>{
+          'title': title.trim(),
+          'isVideo': isVideo,
+          'scheduledAt': scheduledAt.toUtc().toIso8601String(),
+        },
+      );
+      if (response is Map) return Map<String, dynamic>.from(response);
+      return <String, dynamic>{'status': false};
+    } catch (e) {
+      return <String, dynamic>{'status': false, 'message': e.toString()};
+    }
+  }
+
   static Future<Map<String, dynamic>> startScheduledCall(dynamic scheduleId) async {
     try {
       final response = await HttpUtil().Authpost(

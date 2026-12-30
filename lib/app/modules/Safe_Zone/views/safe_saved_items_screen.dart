@@ -2021,7 +2021,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 : 'Location set'));
     final scheduleLabel =
         z.scheduleEnabled && z.startTime != null && z.endTime != null
-            ? '${z.startTime} – ${z.endTime}'
+            ? '${formatSafeTime12h(z.startTime)} – ${formatSafeTime12h(z.endTime)}'
             : 'Active 24/7';
 
     return Container(
@@ -2598,7 +2598,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     fontWeight: FontWeight.w700)),
                             Text(
                               z.scheduleEnabled
-                                  ? '${z.startTime ?? '09:00'} – ${z.endTime ?? '18:00'}'
+                                  ? '${formatSafeTime12h(z.startTime ?? '09:00')} – ${formatSafeTime12h(z.endTime ?? '18:00')}'
                                   : '24/7 Active',
                               style: TextStyle(
                                   fontSize: 10.5.sp,
@@ -2657,7 +2657,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                                     fontWeight: FontWeight.w700)),
                             Text(
                               r.scheduleEnabled
-                                  ? '${r.startTime ?? '08:15'} – ${r.endTime ?? '09:00'}'
+                                  ? '${formatSafeTime12h(r.startTime ?? '08:15')} – ${formatSafeTime12h(r.endTime ?? '09:00')}'
                                   : '24/7 Active',
                               style: TextStyle(
                                   fontSize: 10.5.sp,
@@ -2952,7 +2952,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
         : '${r.destinationLat.toStringAsFixed(4)}, ${r.destinationLng.toStringAsFixed(4)}';
     final scheduleLabel =
         r.scheduleEnabled && r.startTime != null && r.endTime != null
-            ? '${r.startTime} – ${r.endTime}'
+            ? '${formatSafeTime12h(r.startTime)} – ${formatSafeTime12h(r.endTime)}'
             : '24/7';
 
     return Container(

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -167,7 +170,6 @@ class ContactPickerPage extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 5),
                 itemBuilder: (_, index) {
                   final contact = contacts[index];
-                  final thumbnail = contact.thumbnail;
 
                   return Material(
                     color: Colors.white,
@@ -182,27 +184,13 @@ class ContactPickerPage extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 25,
-                              backgroundColor:
-                                  ToggleThemeData.Appcolor.withValues(
-                                alpha: 0.12,
+                            _LazyContactAvatar(
+                              controller: controller,
+                              contact: contact,
+                              initials: controller.getInitials(
+                                contact.displayName,
                               ),
-                              backgroundImage: thumbnail != null
-                                  ? MemoryImage(thumbnail)
-                                  : null,
-                              child: thumbnail == null
-                                  ? Text(
-                                      controller.getInitials(
-                                        contact.displayName,
-                                      ),
-                                      style: TextStyle(
-                                        color: ToggleThemeData.Appcolor,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    )
-                                  : null,
+                              accentColor: ToggleThemeData.Appcolor,
                             ),
                             const SizedBox(width: 13),
                             Expanded(
@@ -455,6 +443,81 @@ class ContactPickerPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LazyContactAvatar extends StatefulWidget {
+  final ContactPickerController controller;
+  final Contact contact;
+  final String initials;
+  final Color accentColor;
+
+  const _LazyContactAvatar({
+    required this.controller,
+    required this.contact,
+    required this.initials,
+    required this.accentColor,
+  });
+
+  @override
+  State<_LazyContactAvatar> createState() => _LazyContactAvatarState();
+}
+
+class _LazyContactAvatarState extends State<_LazyContactAvatar> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LazyContactAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contact.id != widget.contact.id) {
+      _resolve();
+    }
+  }
+
+  void _resolve() {
+    final cached = widget.controller.cachedThumbnail(widget.contact.id);
+    if (cached != null) {
+      _bytes = cached;
+      return;
+    }
+    _bytes = widget.contact.thumbnail;
+    if (_bytes != null) return;
+    widget.controller.loadThumbnail(widget.contact.id).then((bytes) {
+      if (!mounted || bytes == null) return;
+      setState(() => _bytes = bytes);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CircleAvatar(
+      radius: 25,
+      backgroundColor: widget.accentColor.withValues(alpha: 0.12),
+      child: _bytes != null
+          ? ClipOval(
+              child: Image.memory(
+                _bytes!,
+                width: 50,
+                height: 50,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              ),
+            )
+          : Text(
+              widget.initials,
+              style: TextStyle(
+                color: widget.accentColor,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
     );
   }
 }

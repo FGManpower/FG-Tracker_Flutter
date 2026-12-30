@@ -153,7 +153,7 @@ class _ServiceCoachMarkOverlayState extends State<ServiceCoachMarkOverlay>
     if (widget.steps.isEmpty) return;
     final BuildContext? targetCtx =
         widget.steps[_currentStep].targetKey.currentContext;
-    if (targetCtx == null) return;
+    if (targetCtx == null || !targetCtx.mounted) return;
     final RenderObject? renderObject = targetCtx.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return;
 
@@ -234,13 +234,18 @@ class _ServiceCoachMarkOverlayState extends State<ServiceCoachMarkOverlay>
     final bool isLastStep = _currentStep >= widget.steps.length - 1;
     final MediaQueryData mq = MediaQuery.of(context);
     final Size screenSize = mq.size;
+    if (screenSize.width <= 0 || screenSize.height <= 0) {
+      return const SizedBox.shrink();
+    }
     final EdgeInsets safe = mq.padding;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     final double safeTop = safe.top + 8.0;
-    final double safeBottom = screenSize.height - safe.bottom - 8.0;
+    final double safeBottom =
+        math.max(safeTop + 80.0, screenSize.height - safe.bottom - 8.0);
     final double safeLeft = safe.left + 20.0;
-    final double safeRight = screenSize.width - safe.right - 20.0;
+    final double safeRight =
+        math.max(safeLeft + 180.0, screenSize.width - safe.right - 20.0);
 
     final Offset targetCenter = rawTarget.center;
     final double targetRadius =
@@ -267,13 +272,14 @@ class _ServiceCoachMarkOverlayState extends State<ServiceCoachMarkOverlay>
       math.max(safeLeft, safeRight - maxContentWidth),
     );
 
+    final double maxHeightLimit = math.max(60.0, screenSize.height * 0.52);
     final double availableHeight = placeAbove
-        ? (cutoutTop - contentGap - safeTop).clamp(60.0, screenSize.height * 0.52)
-        : (safeBottom - cutoutBottom - contentGap)
-            .clamp(60.0, screenSize.height * 0.52);
+        ? (cutoutTop - contentGap - safeTop).clamp(60.0, maxHeightLimit)
+        : (safeBottom - cutoutBottom - contentGap).clamp(60.0, maxHeightLimit);
 
-    final double? contentTop =
-        placeAbove ? null : (cutoutBottom + contentGap).clamp(safeTop, safeBottom - 60.0);
+    final double? contentTop = placeAbove
+        ? null
+        : (cutoutBottom + contentGap).clamp(safeTop, safeBottom - 60.0);
     final double? contentBottom = placeAbove
         ? screenSize.height -
             (cutoutTop - contentGap).clamp(safeTop + 60.0, safeBottom)
