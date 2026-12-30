@@ -810,7 +810,19 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     );
   }
 
+  bool _isTogglingScreenShare = false;
+
   Future<void> toggleScreenShare() async {
+    if (_isTogglingScreenShare) return;
+    _isTogglingScreenShare = true;
+    try {
+      await _toggleScreenShareImpl();
+    } finally {
+      _isTogglingScreenShare = false;
+    }
+  }
+
+  Future<void> _toggleScreenShareImpl() async {
     final myUserId = Global.storageServices.get(PrefConst.userId).toString();
 
     if (!isConnected) {

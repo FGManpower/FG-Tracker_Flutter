@@ -1436,12 +1436,11 @@ class CallingScreen extends StatelessWidget {
       c.showControlsTemporarily();
       return;
     }
-    if (isVideo) {
-      c.startScreenShare();
-      c.showControlsTemporarily();
-      return;
-    }
-    _askSwitchToVideoThenShare(context, c);
+    // _screenPc is independent of the main audio/video peer connection, so
+    // screen sharing can start directly from audio calls without prompting
+    // for camera upgrade.
+    c.startScreenShare();
+    c.showControlsTemporarily();
   }
 
   Widget _shareControl(
@@ -1483,36 +1482,6 @@ class CallingScreen extends StatelessWidget {
         },
       );
     });
-  }
-
-  void _askSwitchToVideoThenShare(
-    BuildContext context,
-    CallingController c,
-  ) {
-    showCupertinoDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) => CupertinoAlertDialog(
-        title: Text(dialogContext.l10n.call_switchToVideoToShare),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(dialogContext.l10n.common_cancel),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              await c.upgradeToVideoCall();
-              if (c.isClosed) return;
-              await c.startScreenShare();
-              c.showControlsTemporarily();
-            },
-            child: Text(dialogContext.l10n.call_switch),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _speakerControl(
