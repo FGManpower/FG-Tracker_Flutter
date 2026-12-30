@@ -350,6 +350,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
+    if (!kIsWeb && CallKitService.instance.pendingAccept != null) {
+      unawaited(CallKitService.instance.markAppReady());
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!kIsWeb) {
         CallKitService.instance.markAppReady();

@@ -1387,6 +1387,13 @@ private let candidateTokenPrefKeys = [
         print("[AppDelegate] onAccept")
         registerOwnCallUuid(call.uuid.uuidString)
         registerOwnCallUuid(call.data.uuid)
+        var bgTask: UIBackgroundTaskIdentifier = .invalid
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "CallAcceptConnect") {
+            if bgTask != .invalid {
+                UIApplication.shared.endBackgroundTask(bgTask)
+                bgTask = .invalid
+            }
+        }
         let isVideo = call.data.type == 1
         currentCallIsVideo = isVideo
         configureDefaultWebRTCAudio(isVideo: isVideo)
@@ -1394,6 +1401,13 @@ private let candidateTokenPrefKeys = [
         let expectedGen = audioGeneration
         RTCAudioSession.sharedInstance().useManualAudio = true
         action.fulfill()
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25.0) {
+            if bgTask != .invalid {
+                UIApplication.shared.endBackgroundTask(bgTask)
+                bgTask = .invalid
+            }
+        }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self] in
             guard let self = self, self.audioGeneration == expectedGen else { return }
@@ -2545,6 +2559,7 @@ private let candidateTokenPrefKeys = [
         }
         let config = CXProviderConfiguration(localizedName: "FG Tracker")
         config.supportsVideo = isVideo
+        config.maximumCallGroups = 2
         config.maximumCallsPerCallGroup = 1
         config.supportedHandleTypes = [.phoneNumber, .generic]
         if #available(iOS 11.0, *) {

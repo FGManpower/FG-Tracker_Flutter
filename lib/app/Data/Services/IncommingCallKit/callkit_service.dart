@@ -819,7 +819,7 @@ class CallKitService with WidgetsBindingObserver {
           handleType: isPhoneHandle ? 'number' : 'generic',
           normalHandle: 1,
           supportsVideo: isVideo,
-          maximumCallGroups: 1,
+          maximumCallGroups: 2,
           maximumCallsPerCallGroup: 1,
           audioSessionMode: isVideo ? 'videoChat' : 'voiceChat',
           audioSessionActive: true,
@@ -1151,7 +1151,13 @@ class CallKitService with WidgetsBindingObserver {
             'screen_name': screen,
             'callData': cd,
           });
-          return true;
+          // When unlocked in foreground on Android, the in-app waiting banner
+          // handles it. On iOS (CallKit End & Accept) or locked/background Android,
+          // fall through to showIncoming so the user can End & Accept / Decline.
+          if (!Platform.isIOS &&
+              WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+            return true;
+          }
         }
         final incomingId = sessionId.isNotEmpty ? sessionId : callId;
         if (incomingId.isEmpty) {

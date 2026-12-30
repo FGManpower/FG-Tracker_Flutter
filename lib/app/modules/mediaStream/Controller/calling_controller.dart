@@ -981,8 +981,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     // Tracking keep-alive, without any dialog over the call (BUG-CALL-18).
     unawaited(_platform.keepTrackingAlive());
 
-    // Allow the first frame of the route transition to render before heavy async media setup
-    if (!_platform.mediaEnabled) {
+    // Allow the first frame of the route transition to render before heavy async media setup,
+    // EXCEPT when launched from CallKit (iPhone may be locked with no frame scheduled).
+    if (!_platform.mediaEnabled || fromCallKit) {
       unawaited(_initializeCall());
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1312,27 +1313,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       if (mapped.isNotEmpty && theirs.contains(mapped)) return true;
     }
 
-    final String peer = _peerUserId;
-    if (peer.isNotEmpty) {
-      final String from = (data['callerId'] ??
-                  data['caller_id'] ??
-                  data['from'] ??
-                  data['endedBy'] ??
-                  data['ended_by'] ??
-                  data['rejectedBy'] ??
-                  data['cancelledBy'] ??
-                  '')
-              ?.toString() ??
-          '';
-      final String to =
-          (data['remoteUserId'] ?? data['receiverId'] ?? data['to'] ?? '')
-                  ?.toString() ??
-              '';
-      if (from == peer || to == peer) {
-        return true;
-      }
-    }
-
+    // Never fall back to peer userId when explicit callId/sessionId is present
+    // and did not match; otherwise a late event from an older call cuts this one.
     return false;
   }
 
