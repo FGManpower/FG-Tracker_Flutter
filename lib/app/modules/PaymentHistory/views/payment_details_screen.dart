@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:fgtracker/app/Data/Repositories/payment_history_repo.dart';
+import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/widgets/payment_history_widgets.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
@@ -53,7 +55,44 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
     if (_isDownloadingPdf || _isSharing) return;
     setState(() => _isDownloadingPdf = true);
     try {
-      await PaymentHistoryRepo.downloadInvoicePdf(item.id);
+      final saved = await PaymentHistoryRepo.saveInvoiceToDevice(
+        item.id,
+        date: item.date,
+      );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+          content: Text(
+            'Saved to ${saved.locationLabel}: ${saved.fileName}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: context.l10n.common_open,
+            onPressed: () async {
+              final res = await OpenFile.open(
+                saved.filePath,
+                type: 'application/pdf',
+              );
+              if (res.type != ResultType.done && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      res.message.isNotEmpty
+                          ? res.message
+                          : context.l10n.payHistory_invoiceDownloadError,
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
@@ -73,6 +112,10 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
     if (_isSharing || _isDownloadingPdf) return;
     final origin = _shareOriginFromContext(btnContext);
     final l10n = context.l10n;
+    final fileName = PaymentHistoryRepo.buildInvoiceFileName(
+      item.id,
+      date: item.date,
+    );
     final lines = <String>[
       l10n.payHistory_shareReceiptHeader,
       l10n.payHistory_sharePlan(item.planDisplayName),
@@ -80,16 +123,25 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
       l10n.payHistory_shareStatus(item.status.label),
       l10n.payHistory_shareDate(PaymentHistoryItem.formatDateTime(item.date)),
       for (final f in item.detailFields) '${f.label}: ${f.value}',
+      '',
+      'Android: ${AppShareService.playStoreUrl}',
+      'iOS: ${AppShareService.appStoreUrl}',
     ];
 
     setState(() => _isSharing = true);
     try {
-      final filePath = await PaymentHistoryRepo.fetchInvoicePdfFile(item.id);
+      final filePath = await PaymentHistoryRepo.fetchInvoicePdfFile(
+        item.id,
+        fileName: fileName,
+      );
       if (!mounted) return;
       setState(() => _isSharing = false);
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(filePath, mimeType: 'application/pdf')],
+          files: [
+            XFile(filePath, mimeType: 'application/pdf', name: fileName),
+          ],
+          subject: '${l10n.payHistory_shareReceiptHeader} - ${item.planDisplayName}',
           text: lines.join('\n'),
           sharePositionOrigin: origin,
         ),

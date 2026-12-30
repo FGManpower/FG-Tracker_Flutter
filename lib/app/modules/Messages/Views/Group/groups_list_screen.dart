@@ -34,7 +34,9 @@ class GroupsListScreen extends StatefulWidget {
 }
 
 class _GroupsListScreenState extends State<GroupsListScreen> {
-  final groupController = Get.find<GroupController>();
+  final GroupController groupController = Get.isRegistered<GroupController>()
+      ? Get.find<GroupController>()
+      : Get.put(GroupController());
   final TextEditingController _searchController = TextEditingController();
   final RxString _searchQuery = "".obs;
 

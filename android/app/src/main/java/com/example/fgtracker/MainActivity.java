@@ -2,6 +2,7 @@ package com.example.fgtracker;
 
 import android.app.PictureInPictureParams;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.database.Cursor;
@@ -15,8 +16,10 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
@@ -30,8 +33,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -148,6 +153,38 @@ public class MainActivity extends FlutterActivity {
         ).setMethodCallHandler((call, result) -> {
             if ("isOnWifi".equals(call.method)) {
                 result.success(isOnWifiNetwork());
+            } else {
+                result.notImplemented();
+            }
+        });
+
+        new MethodChannel(
+                flutterEngine.getDartExecutor().getBinaryMessenger(),
+                "com.fgtracker/file_saver"
+        ).setMethodCallHandler((call, result) -> {
+            if ("needsLegacyStoragePermission".equals(call.method)) {
+                result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.Q);
+            } else if ("saveToDownloads".equals(call.method)) {
+                final String filePath = call.argument("filePath");
+                final String fileName = call.argument("fileName");
+                final String mimeType = call.argument("mimeType");
+                if (filePath == null || fileName == null || filePath.trim().isEmpty() || fileName.trim().isEmpty()) {
+                    result.error("INVALID_ARGS", "filePath and fileName are required", null);
+                    return;
+                }
+                shareExecutor.execute(() -> {
+                    try {
+                        Map<String, Object> saved = saveFileToDownloads(
+                                filePath,
+                                fileName,
+                                (mimeType != null && !mimeType.trim().isEmpty()) ? mimeType : "application/pdf"
+                        );
+                        new Handler(Looper.getMainLooper()).post(() -> result.success(saved));
+                    } catch (Exception e) {
+                        new Handler(Looper.getMainLooper()).post(() ->
+                                result.error("SAVE_FAILED", e.getMessage(), null));
+                    }
+                });
             } else {
                 result.notImplemented();
             }
@@ -616,6 +653,116 @@ public class MainActivity extends FlutterActivity {
         telephonyCallActive = false;
         audioModeCallActive = false;
         lastNativeHoldSent = false;
+    }
+
+    private Map<String, Object> saveFileToDownloads(
+            String sourcePath,
+            String fileName,
+            String mimeType
+    ) throws Exception {
+        File sourceFile = new File(sourcePath);
+        if (!sourceFile.exists() || sourceFile.length() <= 0) {
+            throw new IllegalStateException("Source PDF file does not exist");
+        }
+
+        Map<String, Object> out = new HashMap<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentResolver resolver = getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+            Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                throw new IllegalStateException("Could not create file in Downloads");
+            }
+
+            try (InputStream in = new FileInputStream(sourceFile);
+                 OutputStream os = resolver.openOutputStream(uri)) {
+                if (os == null) {
+                    throw new IllegalStateException("Could not open Downloads output stream");
+                }
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = in.read(buf)) != -1) {
+                    os.write(buf, 0, len);
+                }
+                os.flush();
+            } catch (Exception e) {
+                resolver.delete(uri, null, null);
+                throw e;
+            }
+
+            ContentValues doneValues = new ContentValues();
+            doneValues.put(MediaStore.Downloads.IS_PENDING, 0);
+            resolver.update(uri, doneValues, null, null);
+
+            String displayName = fileName;
+            String savedPath = null;
+            try (Cursor c = resolver.query(
+                    uri,
+                    new String[]{OpenableColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATA},
+                    null,
+                    null,
+                    null
+            )) {
+                if (c != null && c.moveToFirst()) {
+                    int nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (nameIdx >= 0 && c.getString(nameIdx) != null) {
+                        displayName = c.getString(nameIdx);
+                    }
+                    int dataIdx = c.getColumnIndex(MediaStore.MediaColumns.DATA);
+                    if (dataIdx >= 0) {
+                        savedPath = c.getString(dataIdx);
+                    }
+                }
+            } catch (Exception ignored) {}
+
+            out.put("uri", uri.toString());
+            out.put("path", savedPath != null ? savedPath : "");
+            out.put("displayName", displayName);
+            return out;
+        }
+
+        File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        if (downloadsDir == null || (!downloadsDir.exists() && !downloadsDir.mkdirs()) || !downloadsDir.canWrite()) {
+            downloadsDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        }
+        if (downloadsDir == null) {
+            throw new IllegalStateException("Downloads directory unavailable");
+        }
+        if (!downloadsDir.exists()) {
+            downloadsDir.mkdirs();
+        }
+
+        String finalName = fileName;
+        File dest = new File(downloadsDir, finalName);
+        int dotIdx = fileName.lastIndexOf('.');
+        String base = dotIdx > 0 ? fileName.substring(0, dotIdx) : fileName;
+        String ext = dotIdx > 0 ? fileName.substring(dotIdx) : "";
+        int counter = 1;
+        while (dest.exists()) {
+            finalName = base + "_" + counter + ext;
+            dest = new File(downloadsDir, finalName);
+            counter++;
+        }
+
+        try (InputStream in = new FileInputStream(sourceFile);
+             OutputStream os = new FileOutputStream(dest)) {
+            byte[] buf = new byte[8192];
+            int len;
+            while ((len = in.read(buf)) != -1) {
+                os.write(buf, 0, len);
+            }
+            os.flush();
+        }
+
+        out.put("uri", Uri.fromFile(dest).toString());
+        out.put("path", dest.getAbsolutePath());
+        out.put("displayName", finalName);
+        return out;
     }
 
     @Override

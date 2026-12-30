@@ -42,10 +42,11 @@ class QrCodeBottomSheet extends StatefulWidget {
 }
 
 class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final controller = Get.put(QrController());
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
+  bool _waitingForDownloadPermission = false;
 
   final Color primaryPurple = const Color(0xFF4A3BD1);
   final Color bgColor = const Color(0xFFF7F7FA);
@@ -53,6 +54,7 @@ class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     controller.initializeNotifications();
     controller.groupCode.value = widget.groupCode;
     _animationController = AnimationController(
@@ -67,8 +69,23 @@ class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _animationController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_waitingForDownloadPermission) return;
+    _waitingForDownloadPermission = false;
+    _recheckAndContinueDownload();
+  }
+
+  Future<void> _recheckAndContinueDownload() async {
+    final granted = await controller.hasDownloadPermission();
+    if (!mounted || !granted) return;
+    await controller.downloadQrCode(context);
   }
 
   @override
@@ -167,55 +184,61 @@ class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
               controller.groupCode.isNotEmpty
                   ? ScaleTransition(
                       scale: _scaleAnimation,
-                      child: Screenshot(
-                        controller: controller.screenshotController,
-                        child: Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.symmetric(
-                              vertical: 30.h, horizontal: 20.w),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20.r),
-                            boxShadow: [
-                              BoxShadow(
-                                color: primaryPurple.withValues(alpha: 0.05),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                width: 200.w,
-                                height: 200.w,
-                                child: PrettyQrView.data(
-                                  data: controller.groupCode.toString(),
-                                  errorCorrectLevel: QrErrorCorrectLevel.H,
-                                  decoration: PrettyQrDecoration(
-                                    shape: PrettyQrRoundedSymbol(
-                                      color: Colors.black,
-                                      borderRadius: BorderRadius.circular(5.r),
-                                    ),
-                                    image: PrettyQrDecorationImage(
-                                      image:
-                                          AssetImage(Assets.icons.appIcon.path),
-                                      padding: const EdgeInsets.all(5),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primaryPurple.withValues(alpha: 0.05),
+                              blurRadius: 20,
+                              spreadRadius: 5,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20.r),
+                          child: Screenshot(
+                            controller: controller.screenshotController,
+                            child: Container(
+                              width: double.infinity,
+                              color: Colors.white,
+                              padding: EdgeInsets.symmetric(
+                                  vertical: 28.h, horizontal: 24.w),
+                              child: Column(
+                                children: [
+                                  SizedBox(
+                                    width: 200.w,
+                                    height: 200.w,
+                                    child: PrettyQrView.data(
+                                      data: controller.groupCode.toString(),
+                                      errorCorrectLevel: QrErrorCorrectLevel.H,
+                                      decoration: PrettyQrDecoration(
+                                        shape: PrettyQrRoundedSymbol(
+                                          color: Colors.black,
+                                          borderRadius:
+                                              BorderRadius.circular(5.r),
+                                        ),
+                                        image: PrettyQrDecorationImage(
+                                          image: AssetImage(
+                                              Assets.icons.appIcon.path),
+                                          padding: const EdgeInsets.all(5),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  SizedBox(height: 24.h),
+                                  Text(
+                                    appL10n.group_scanToJoin,
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      color: Colors.grey.shade600,
+                                      fontFamily: FontFamily.interMedium,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              SizedBox(height: 25.h),
-                              Text(
-                                appL10n.group_scanToJoin,
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  color: Colors.grey.shade600,
-                                  fontFamily: FontFamily.interMedium,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -232,23 +255,37 @@ class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
                       ),
                     ),
               SizedBox(height: 30.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildActionButton(
-                    icon: Icons.share_outlined,
-                    title: appL10n.group_shareQr,
-                    onTap: () => controller.shareQrCode(
-                        context, controller.groupCode.toString()),
-                  ),
-                  SizedBox(width: 10.w),
-                  _buildActionButton(
-                    icon: Icons.download_outlined,
-                    title: appL10n.group_download,
-                    onTap: () => controller.downloadQrCode(context),
-                  ),
-                ],
-              ),
+              Obx(() {
+                final busy =
+                    controller.isSharing.value || controller.isDownloading.value;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Builder(
+                      builder: (btnCtx) => _buildActionButton(
+                        icon: Icons.share_outlined,
+                        title: appL10n.group_shareQr,
+                        loading: controller.isSharing.value,
+                        disabled: busy,
+                        onTap: () => controller.shareQrCode(
+                            btnCtx, controller.groupCode.toString()),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    _buildActionButton(
+                      icon: Icons.download_outlined,
+                      title: appL10n.group_download,
+                      loading: controller.isDownloading.value,
+                      disabled: busy,
+                      onTap: () => controller.downloadQrCode(
+                        context,
+                        onOpenedSettings: () =>
+                            _waitingForDownloadPermission = true,
+                      ),
+                    ),
+                  ],
+                );
+              }),
               SizedBox(height: 10.h),
             ],
           ),
@@ -261,23 +298,38 @@ class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    bool loading = false,
+    bool disabled = false,
   }) {
     return Expanded(
       child: InkWell(
-        onTap: onTap,
+        onTap: disabled ? null : onTap,
         borderRadius: BorderRadius.circular(10.r),
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 12.h),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10.r),
-            border: Border.all(color: Colors.grey.withValues(alpha: 0.15), width: 1),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16.sp, color: primaryPurple),
-              SizedBox(width: 5.w),
+        child: Opacity(
+          opacity: disabled && !loading ? 0.55 : 1.0,
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(
+                  color: Colors.grey.withValues(alpha: 0.15), width: 1),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (loading)
+                  SizedBox(
+                    width: 16.sp,
+                    height: 16.sp,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: primaryPurple,
+                    ),
+                  )
+                else
+                  Icon(icon, size: 16.sp, color: primaryPurple),
+                SizedBox(width: 5.w),
               Flexible(
                 child: AutoFitText(
                   title,
@@ -289,7 +341,8 @@ class _QrCodeBottomSheetState extends State<QrCodeBottomSheet>
                   ),
                 ),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

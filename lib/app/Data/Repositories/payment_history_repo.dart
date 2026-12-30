@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/modules/PaymentHistory/models/payment_history_item.dart';
@@ -122,19 +123,64 @@ class PaymentHistoryRepo {
     return PaymentHistoryItem.fromApiJson(Map<String, dynamic>.from(paymentMap));
   }
 
-  static Future<String> fetchInvoicePdfFile(String id) async {
+  static const MethodChannel _fileSaverChannel =
+      MethodChannel('com.fgtracker/file_saver');
+
+  /// Builds a clean, unique PDF file name per invoice.
+  static String buildInvoiceFileName(
+    String id, {
+    DateTime? date,
+    bool includeTimestamp = false,
+  }) {
+    final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final datePart =
+        date != null ? '_${DateFormat('yyyyMMdd').format(date)}' : '';
+    final tsPart = includeTimestamp
+        ? '_${DateFormat('HHmmss').format(DateTime.now())}'
+        : '';
+    return 'FG_Tracker_Invoice_$safeId$datePart$tsPart.pdf';
+  }
+
+  static String _readableDownloadError(Object error) {
+    if (error is DioException) {
+      if (error.type == DioExceptionType.connectionError ||
+          error.error is SocketException) {
+        return 'No internet connection. Please check your network and try again.';
+      }
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        return 'Request timed out. Please try again.';
+      }
+      final code = error.response?.statusCode;
+      if (code != null) {
+        return 'Failed to download invoice (HTTP $code)';
+      }
+    }
+    return error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+  }
+
+  static Future<String> fetchInvoicePdfFile(
+    String id, {
+    String? fileName,
+  }) async {
     final http = HttpUtil();
     final token = Global.storageServices.getaccesstoken() ?? '';
-    final response = await http.api.sendRequest.get<List<int>>(
-      'payments/history/$id/invoice',
-      options: Options(
-        responseType: ResponseType.bytes,
-        headers: {
-          'authorization': 'Bearer $token',
-          'accept': 'application/pdf',
-        },
-      ),
-    );
+    final Response<List<int>> response;
+    try {
+      response = await http.api.sendRequest.get<List<int>>(
+        'payments/history/$id/invoice',
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {
+            'authorization': 'Bearer $token',
+            'accept': 'application/pdf',
+          },
+        ),
+      );
+    } catch (e) {
+      throw Exception(_readableDownloadError(e));
+    }
 
     final statusCode = response.statusCode ?? 0;
     if (statusCode < 200 || statusCode >= 300) {
@@ -156,8 +202,8 @@ class PaymentHistoryRepo {
     }
 
     final dir = await getTemporaryDirectory();
-    final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final file = File('${dir.path}/invoice_$safeId.pdf');
+    final resolvedName = fileName ?? buildInvoiceFileName(id);
+    final file = File('${dir.path}/$resolvedName');
     await file.writeAsBytes(bytes, flush: true);
     if (!await file.exists() || await file.length() <= 0) {
       throw Exception('Failed to save invoice PDF');
@@ -165,9 +211,77 @@ class PaymentHistoryRepo {
     return file.path;
   }
 
+  /// Saves the invoice PDF to Android Downloads (via MediaStore on API 29+,
+  /// requiring no storage permission) or iOS Documents/Invoices (visible in the
+  /// Files app). Returns the local path for "Open", display file name, and
+  /// destination label ("Downloads" or "Files").
+  static Future<({String filePath, String fileName, String locationLabel})>
+      saveInvoiceToDevice(
+    String id, {
+    DateTime? date,
+  }) async {
+    final uniqueName = buildInvoiceFileName(
+      id,
+      date: date,
+      includeTimestamp: true,
+    );
+    final tempPath = await fetchInvoicePdfFile(id, fileName: uniqueName);
+
+    if (Platform.isAndroid) {
+      final res = await _fileSaverChannel.invokeMapMethod<String, dynamic>(
+        'saveToDownloads',
+        <String, dynamic>{
+          'filePath': tempPath,
+          'fileName': uniqueName,
+          'mimeType': 'application/pdf',
+        },
+      );
+      final savedPath = res?['path']?.toString();
+      final displayName = res?['displayName']?.toString();
+      return (
+        filePath: (savedPath != null && savedPath.isNotEmpty)
+            ? savedPath
+            : tempPath,
+        fileName: (displayName != null && displayName.isNotEmpty)
+            ? displayName
+            : uniqueName,
+        locationLabel: 'Downloads',
+      );
+    }
+
+    if (Platform.isIOS) {
+      final docsDir = await getApplicationDocumentsDirectory();
+      final invoicesDir = Directory('${docsDir.path}/Invoices');
+      if (!await invoicesDir.exists()) {
+        await invoicesDir.create(recursive: true);
+      }
+      final base = uniqueName.replaceFirst(RegExp(r'\.pdf$'), '');
+      String finalName = uniqueName;
+      File dest = File('${invoicesDir.path}/$finalName');
+      int counter = 1;
+      while (await dest.exists()) {
+        finalName = '${base}_$counter.pdf';
+        dest = File('${invoicesDir.path}/$finalName');
+        counter++;
+      }
+      await File(tempPath).copy(dest.path);
+      return (
+        filePath: dest.path,
+        fileName: finalName,
+        locationLabel: 'Files',
+      );
+    }
+
+    return (
+      filePath: tempPath,
+      fileName: uniqueName,
+      locationLabel: 'Device',
+    );
+  }
+
   static Future<String> downloadInvoicePdf(String id) async {
-    final filePath = await fetchInvoicePdfFile(id);
-    final result = await OpenFile.open(filePath);
+    final saved = await saveInvoiceToDevice(id);
+    final result = await OpenFile.open(saved.filePath, type: 'application/pdf');
     if (result.type != ResultType.done) {
       throw Exception(
         result.message.isNotEmpty
@@ -175,7 +289,7 @@ class PaymentHistoryRepo {
             : 'Unable to open invoice PDF',
       );
     }
-    return filePath;
+    return saved.filePath;
   }
 
   static Future<String> exportPdf({
