@@ -1693,7 +1693,7 @@ class CallKitService with WidgetsBindingObserver {
               (e as dynamic).body?['type'] == 1;
           if (targetHandle.isNotEmpty && onRecentsCallback != null) {
             final res = onRecentsCallback!(targetHandle, isVid);
-            if (res is Future<void>) unawaited(res);
+            if (res is Future) unawaited(res);
           }
           break;
 
