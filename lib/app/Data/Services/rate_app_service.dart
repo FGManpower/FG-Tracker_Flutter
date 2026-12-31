@@ -3,47 +3,47 @@ import 'dart:io';
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:fgtracker/app/Core/util/app_log.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef UrlLauncherFn = Future<bool> Function(Uri uri, {LaunchMode mode});
 typedef AndroidPlayStoreLauncherFn = Future<bool> Function(String packageName);
-typedef IosStoreListingLauncherFn = Future<bool> Function(String appStoreId);
 typedef PackageNameProvider = Future<String> Function();
 typedef InAppReviewAvailableFn = Future<bool> Function();
 typedef RequestInAppReviewFn = Future<void> Function();
+typedef IosNativeReviewFn = Future<bool> Function();
 
-/// Service that opens the native OS in-app review sheet (which syncs directly
-/// to Google Play Store / Apple App Store) and falls back to opening the
-/// store listing if in-app review is unavailable.
+/// Service that opens the native in-app rating sheet inside the app on both
+/// Android and iOS (without redirecting iOS users to the App Store).
 class RateAppService {
   RateAppService({
     UrlLauncherFn? launcher,
     AndroidPlayStoreLauncherFn? androidPlayStoreLauncher,
-    IosStoreListingLauncherFn? iosStoreListingLauncher,
     PackageNameProvider? packageNameProvider,
     InAppReviewAvailableFn? isInAppReviewAvailable,
     RequestInAppReviewFn? requestInAppReview,
+    IosNativeReviewFn? requestIosNativeReview,
     bool? isAndroid,
     bool? isIOS,
   })  : _launcher = launcher ?? _defaultLauncher,
         _androidPlayStoreLauncher =
             androidPlayStoreLauncher ?? _defaultAndroidPlayStoreLauncher,
-        _iosStoreListingLauncher =
-            iosStoreListingLauncher ?? _defaultIosStoreListingLauncher,
         _packageNameProvider = packageNameProvider ?? _defaultPackageName,
         _isInAppReviewAvailable =
             isInAppReviewAvailable ?? _defaultIsInAppReviewAvailable,
         _requestInAppReview =
             requestInAppReview ?? _defaultRequestInAppReview,
+        _requestIosNativeReview =
+            requestIosNativeReview ?? _defaultRequestIosNativeReview,
         _isAndroid = isAndroid,
         _isIOS = isIOS;
 
   static final RateAppService instance = RateAppService();
 
-  /// App Store numeric ID configured for FG Tracker (`id6745253040`).
-  static const String iosAppStoreId = '6745253040';
+  static const MethodChannel _iosReviewChannel =
+      MethodChannel('com.fgtracker/ios_review');
 
   /// Fallback Android applicationId matching `android/app/build.gradle`.
   static const String fallbackAndroidPackageName = 'com.fg.fgtracker';
@@ -54,10 +54,10 @@ class RateAppService {
 
   final UrlLauncherFn _launcher;
   final AndroidPlayStoreLauncherFn _androidPlayStoreLauncher;
-  final IosStoreListingLauncherFn _iosStoreListingLauncher;
   final PackageNameProvider _packageNameProvider;
   final InAppReviewAvailableFn _isInAppReviewAvailable;
   final RequestInAppReviewFn _requestInAppReview;
+  final IosNativeReviewFn _requestIosNativeReview;
   final bool? _isAndroid;
   final bool? _isIOS;
 
@@ -66,6 +66,28 @@ class RateAppService {
 
   static Future<void> _defaultRequestInAppReview() =>
       InAppReview.instance.requestReview();
+
+  static Future<bool> _defaultRequestIosNativeReview() async {
+    try {
+      final bool? ok =
+          await _iosReviewChannel.invokeMethod<bool>('requestReview');
+      if (ok == true) {
+        return true;
+      }
+    } catch (e, st) {
+      AppLog.w(
+        'Native ios_review channel failed, falling back to in_app_review',
+        name: 'RateAppService',
+        error: e,
+        stackTrace: st,
+      );
+    }
+    if (await InAppReview.instance.isAvailable()) {
+      await InAppReview.instance.requestReview();
+      return true;
+    }
+    return false;
+  }
 
   static Future<bool> _defaultLauncher(
     Uri uri, {
@@ -84,15 +106,6 @@ class RateAppService {
         package: googlePlayStorePackage,
       );
       await intent.launch();
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<bool> _defaultIosStoreListingLauncher(String appStoreId) async {
-    try {
-      await InAppReview.instance.openStoreListing(appStoreId: appStoreId);
       return true;
     } catch (_) {
       return false;
@@ -122,45 +135,58 @@ class RateAppService {
   }
 
   /// Opens the native in-app review sheet inside the app on both Android and
-  /// iOS (`InAppReview.instance.requestReview()`).
+  /// iOS.
   ///
-  /// On iOS, never redirects or falls back to the App Store.
-  /// On Android, falls back to [openStoreForRating] if in-app review is
-  /// unavailable or throws.
+  /// On iOS, invokes StoreKit (`AppStore.requestReview(in:)` on the active
+  /// `UIWindowScene` for iOS 16+) and never redirects to the App Store.
+  /// On Android, uses `InAppReview.instance.requestReview()` and falls back to
+  /// [openStoreForRating] if unavailable or throwing.
   Future<bool> rateApp() async {
+    if (_onIOS) {
+      try {
+        final ok = await _requestIosNativeReview();
+        AppLog.i(
+          'iOS native review requested=$ok',
+          name: 'RateAppService',
+        );
+        return ok;
+      } catch (e, st) {
+        AppLog.w(
+          'iOS native review failed',
+          name: 'RateAppService',
+          error: e,
+          stackTrace: st,
+        );
+        return false;
+      }
+    }
+
     try {
       final available = await _isInAppReviewAvailable();
       AppLog.i(
-        'in_app_review isAvailable=$available (ios=$_onIOS, android=$_onAndroid)',
+        'Android in_app_review isAvailable=$available',
         name: 'RateAppService',
       );
       if (available) {
         await _requestInAppReview();
         AppLog.i(
-          'requestReview() invoked successfully',
+          'Android requestReview() invoked successfully',
           name: 'RateAppService',
         );
         return true;
       }
     } catch (e, st) {
       AppLog.w(
-        'requestReview() failed',
+        'Android requestReview() failed',
         name: 'RateAppService',
         error: e,
         stackTrace: st,
       );
-      if (_onIOS) {
-        return false;
-      }
-    }
-    if (_onIOS) {
-      return false;
     }
     return openStoreForRating();
   }
 
-  /// Opens the native store app for rating/reviewing the app, falling back to
-  /// the store web URL in the browser if the native store app is unavailable.
+  /// Opens Google Play Store on Android (with browser fallback).
   Future<bool> openStoreForRating() async {
     if (_onAndroid) {
       final packageName = await _packageNameProvider();
@@ -172,37 +198,12 @@ class RateAppService {
       );
       return _tryLaunch(webUri);
     }
-
-    if (_onIOS) {
-      if (await _tryLaunchIosStoreListing(iosAppStoreId)) {
-        return true;
-      }
-      final universalUri = Uri.parse(
-        'https://apps.apple.com/app/id$iosAppStoreId?action=write-review',
-      );
-      if (await _tryLaunch(universalUri)) {
-        return true;
-      }
-      final slugUri = Uri.parse(
-        'https://apps.apple.com/in/app/fg-tracker/id$iosAppStoreId?action=write-review',
-      );
-      return _tryLaunch(slugUri);
-    }
-
     return false;
   }
 
   Future<bool> _tryLaunchAndroidPlayStore(String packageName) async {
     try {
       return await _androidPlayStoreLauncher(packageName);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> _tryLaunchIosStoreListing(String appStoreId) async {
-    try {
-      return await _iosStoreListingLauncher(appStoreId);
     } catch (_) {
       return false;
     }
