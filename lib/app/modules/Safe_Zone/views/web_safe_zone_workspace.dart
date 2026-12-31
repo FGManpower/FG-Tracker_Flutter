@@ -367,7 +367,7 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
   @override
   void dispose() {
     _safeSub?.cancel();
-    _mapCtrl?.dispose();
+    _mapCtrl = null;
     _zoneSearchCtrl.dispose();
     _zoneNameCtrl.dispose();
     _routeFromCtrl.dispose();

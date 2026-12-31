@@ -13,12 +13,14 @@ class WebChatWorkspace extends StatefulWidget {
     required this.currentUserId,
     this.initialSearchQuery,
     this.initialChatId,
+    this.initialChat,
   });
 
   final String webToken;
   final String currentUserId;
   final String? initialSearchQuery;
   final String? initialChatId;
+  final Map<String, dynamic>? initialChat;
 
   @override
   State<WebChatWorkspace> createState() => _WebChatWorkspaceState();
@@ -35,9 +37,13 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
   List<Map<String, dynamic>> _chats = [];
   Map<String, dynamic>? _selectedChat;
   List<Map<String, dynamic>> _messages = [];
+  bool _showMembersPanel = false;
+  bool _loadingMembers = false;
+  List<Map<String, dynamic>> _groupMembers = [];
 
   StreamSubscription<Map<String, dynamic>>? _msgSub;
   StreamSubscription<void>? _listSub;
+  StreamSubscription<Map<String, dynamic>>? _locSub;
 
   @override
   void initState() {
@@ -46,10 +52,58 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
       _searchCtrl.text = widget.initialSearchQuery!;
     }
     _loadChatList();
+    if (widget.initialChat != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _selectChat(widget.initialChat!);
+      });
+    }
     _msgSub = WebSocketSyncService.instance.onIncomingMessage.listen(_onIncomingMsg);
     _listSub = WebSocketSyncService.instance.onChatListUpdated.listen((_) {
       _loadChatList(silent: true);
     });
+    _locSub = WebSocketSyncService.instance.onLocationUpdate.listen((evt) {
+      if (!mounted || !_showMembersPanel || _groupMembers.isEmpty) return;
+      final uid = (evt['userId'] ?? evt['id'] ?? '').toString();
+      if (uid.isEmpty) return;
+      setState(() {
+        for (final m in _groupMembers) {
+          if ((m['userId'] ?? m['id'] ?? '').toString() == uid) {
+            m['isOnline'] = evt['isOnline'] ?? true;
+            if (evt.containsKey('locationSharing')) {
+              m['locationSharing'] = evt['locationSharing'];
+            }
+          }
+        }
+      });
+    });
+  }
+
+  Future<void> _loadGroupMembers(String groupId) async {
+    if (mounted) setState(() => _loadingMembers = true);
+    try {
+      final res = await _dio().get('all-group-members', queryParameters: {'groupId': groupId});
+      final raw = res.data;
+      List<dynamic> list = [];
+      if (raw is Map) {
+        if (raw['data'] is List) {
+          list = raw['data'] as List;
+        } else if (raw['members'] is List) {
+          list = raw['members'] as List;
+        } else if (raw['data'] is Map && raw['data']['members'] is List) {
+          list = raw['data']['members'] as List;
+        }
+      } else if (raw is List) {
+        list = raw;
+      }
+      if (mounted) {
+        setState(() {
+          _groupMembers = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+          _loadingMembers = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingMembers = false);
+    }
   }
 
   Dio _dio() {
@@ -286,6 +340,7 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
   void dispose() {
     _msgSub?.cancel();
     _listSub?.cancel();
+    _locSub?.cancel();
     _searchCtrl.dispose();
     _msgCtrl.dispose();
     _scrollCtrl.dispose();
@@ -431,14 +486,42 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Text(
-                              _extractTitle(_selectedChat!),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _extractTitle(_selectedChat!),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  _isGroupChat(_selectedChat!)
+                                      ? 'Group · Tap Members to view online & private status'
+                                      : 'Private Chat',
+                                  style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                                ),
+                              ],
                             ),
                           ),
+                          if (_isGroupChat(_selectedChat!))
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                final next = !_showMembersPanel;
+                                setState(() => _showMembersPanel = next);
+                                if (next) {
+                                  _loadGroupMembers(_extractChatId(_selectedChat!));
+                                }
+                              },
+                              icon: const Icon(Icons.groups_outlined, size: 17),
+                              label: Text(_showMembersPanel ? 'Hide Members' : 'Members'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF5B4CE6),
+                                side: const BorderSide(color: Color(0xFF5B4CE6)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -566,7 +649,151 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
                   ],
                 ),
         ),
+        if (_selectedChat != null && _showMembersPanel && _isGroupChat(_selectedChat!))
+          _buildGroupMembersPanel(),
       ],
+    );
+  }
+
+  Widget _buildGroupMembersPanel() {
+    return Container(
+      width: 300,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(left: BorderSide(color: Color(0xFFE5E7EB))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Group Members',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh Members',
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  onPressed: () => _loadGroupMembers(_extractChatId(_selectedChat!)),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: _loadingMembers
+                ? const Center(child: CircularProgressIndicator())
+                : _groupMembers.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('No members found for this group', style: TextStyle(color: Colors.black54, fontSize: 13)),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: _groupMembers.length,
+                        separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade100),
+                        itemBuilder: (_, i) {
+                          final m = _groupMembers[i];
+                          final name = (m['name'] ?? m['userName'] ?? m['fullName'] ?? 'Member').toString();
+                          final role = (m['role'] ?? (m['isAdmin'] == true ? 'Admin' : 'Member')).toString();
+                          final isAdmin = role.toLowerCase().contains('admin');
+                          final isOnline = m['isOnline'] == true || m['online'] == true || m['status'] == 'online';
+                          final isPrivate = m['locationSharing'] == false || m['isPrivateMode'] == true;
+                          final rawImg = (m['profileImage'] ?? m['avatar'] ?? m['image'] ?? '').toString().trim();
+                          final imgUrl = rawImg.isEmpty
+                              ? ''
+                              : (rawImg.startsWith('http') ? rawImg : '${ConstRes.aImageBaseUrl}${rawImg.replaceFirst(RegExp(r'^/+'), '')}');
+
+                          return ListTile(
+                            leading: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                CircleAvatar(
+                                  radius: 19,
+                                  backgroundColor: const Color(0xFFEDE9FE),
+                                  backgroundImage: imgUrl.isNotEmpty ? NetworkImage(imgUrl) : null,
+                                  child: imgUrl.isEmpty
+                                      ? Text(
+                                          name.isNotEmpty ? name[0].toUpperCase() : 'M',
+                                          style: const TextStyle(color: Color(0xFF5B4CE6), fontWeight: FontWeight.w700),
+                                        )
+                                      : null,
+                                ),
+                                Positioned(
+                                  right: -1,
+                                  bottom: -1,
+                                  child: Container(
+                                    width: 11,
+                                    height: 11,
+                                    decoration: BoxDecoration(
+                                      color: isOnline ? const Color(0xFF10B981) : Colors.grey.shade400,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isAdmin ? const Color(0xFFEDE9FE) : const Color(0xFFF3F4F6),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    isAdmin ? 'Admin' : 'Member',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: isAdmin ? const Color(0xFF5B4CE6) : const Color(0xFF4B5563),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            subtitle: Row(
+                              children: [
+                                Text(
+                                  isOnline ? 'Online' : 'Offline',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: isOnline ? const Color(0xFF047857) : Colors.grey.shade600,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isPrivate ? '· Private Mode (Location Hidden)' : '· Live Location',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isPrivate ? const Color(0xFFB91C1C) : Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
     );
   }
 }

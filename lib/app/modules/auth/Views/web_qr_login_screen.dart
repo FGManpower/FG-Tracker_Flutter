@@ -46,7 +46,11 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
     final socket = io.io(
       '${ConstRes.effectiveSocketUrl}/webPairing',
       io.OptionBuilder()
-          .setTransports(['websocket', 'polling'])
+          .setTransports(['polling', 'websocket'])
+          .enableReconnection()
+          .setReconnectionDelay(1000)
+          .setReconnectionDelayMax(5000)
+          .setTimeout(10000)
           .disableAutoConnect()
           .build(),
     );
