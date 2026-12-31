@@ -976,7 +976,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
   Widget _buildAssignedSeatCard(AttendanceAssignedSeatModel seat) {
     final isBad = seat.status == 'expired' || seat.status == 'removed';
     return Container(
-      margin: EdgeInsets.only(bottom: 10.h),
+      margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(16.w),
       decoration: AttendanceV2Theme.cardDecoration(
         borderColor: isBad
@@ -987,31 +987,165 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  '${seat.planName} • ${seat.groupName}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14.sp,
-                    color: AttendanceV2Theme.textPrimary,
-                  ),
+              Container(
+                width: 38.w,
+                height: 38.w,
+                decoration: BoxDecoration(
+                  color: isBad
+                      ? AttendanceV2Theme.errorBg
+                      : const Color(0xFFE9FBF3),
+                  borderRadius: BorderRadius.circular(11.r),
+                ),
+                child: Icon(
+                  Icons.verified_user_outlined,
+                  size: 20.sp,
+                  color: isBad
+                      ? AttendanceV2Theme.errorRed
+                      : AttendanceV2Theme.successHero,
                 ),
               ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      seat.planName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5.sp,
+                        color: AttendanceV2Theme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      seat.groupName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        color: AttendanceV2Theme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
               AppPlanStatusBadge.fromStatus(
                 seat.status,
                 daysRemaining: seat.daysRemaining,
               ),
             ],
           ),
-          SizedBox(height: 6.h),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              Expanded(
+                child: _assignedDetailTile(
+                  icon: Icons.event_available_rounded,
+                  label: 'Valid Until',
+                  value: widget.formatDate(seat.expiresAt),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: _assignedDetailTile(
+                  icon: Icons.schedule_rounded,
+                  label: 'Billing Cycle',
+                  value: seat.billingInterval.toUpperCase(),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.admin_panel_settings_outlined,
+                  size: 15.sp,
+                  color: AttendanceV2Theme.textSecondary,
+                ),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    context.l10n.att_assignedBy(seat.assignedByName),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AttendanceV2Theme.textSecondary,
+                    ),
+                  ),
+                ),
+                if (seat.startsAt.isNotEmpty)
+                  Text(
+                    '• ${widget.formatDate(seat.startsAt)}',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: AttendanceV2Theme.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _assignedDetailTile({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 9.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13.sp, color: AttendanceV2Theme.successHero),
+              SizedBox(width: 5.w),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w500,
+                    color: AttendanceV2Theme.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 4.h),
           Text(
-            '${context.l10n.att_assignedBy(seat.assignedByName)} • ${context.l10n.att_validTillDate(widget.formatDate(seat.expiresAt))}',
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: AttendanceV2Theme.textSecondary,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w400,
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: AttendanceV2Theme.textPrimary,
             ),
           ),
         ],

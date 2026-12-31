@@ -29,8 +29,9 @@ class SafeNotificationOverlay {
   }) {
     final category = (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
     final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+    final targetUserId = (data['targetUserId'] ?? '').toString();
     final eventType = (data['type'] ?? '').toString();
-    final dedupeKey = '${category}_${refId}_$eventType';
+    final dedupeKey = '${category}_${refId}_${targetUserId}_$eventType';
     if (_isDuplicate(dedupeKey)) return;
 
     final isAssignment = data['isAssignment'] == 'true' ||

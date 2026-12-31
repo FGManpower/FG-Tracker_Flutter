@@ -909,8 +909,9 @@ class firebaseNotificationServices {
     final category =
         (data['category'] ?? data['alertCategory'] ?? 'safe_zone').toString();
     final refId = int.tryParse((data['referenceId'] ?? '0').toString()) ?? 0;
+    final targetUserId = (data['targetUserId'] ?? '').toString();
     final eventType = (data['type'] ?? '').toString();
-    final dedupeKey = '${category}_${refId}_$eventType';
+    final dedupeKey = '${category}_${refId}_${targetUserId}_$eventType';
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final prev = _recentSafeNotif[dedupeKey];
@@ -945,8 +946,8 @@ class firebaseNotificationServices {
       } catch (_) {}
     }
 
-    final notifId =
-        60000 + ((refId > 0 ? refId : dedupeKey.hashCode.abs()) % 10000);
+    final notifId = 60000 +
+        ('${category}_${refId}_$targetUserId'.hashCode.abs() % 10000);
 
     final plugin = FlutterLocalNotificationsPlugin();
     if (isBackgroundIsolate) {

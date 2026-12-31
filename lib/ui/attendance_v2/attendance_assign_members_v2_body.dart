@@ -590,6 +590,8 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
         final uid = extractId(m);
         if (uid == null) return const SizedBox.shrink();
         final assigned = assignedIds.contains(uid);
+        final isAssignedElsewhere = m['isAssignedElsewhere'] == true && !assigned;
+        final assignedElsewhereBy = m['assignedElsewhereBy']?.toString();
         final name = extractName(m);
 
         return Container(
@@ -617,21 +619,29 @@ class AttendanceAssignMembersV2Body extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 13.5.sp,
-                color: AttendanceV2Theme.textPrimary,
+                color: isAssignedElsewhere
+                    ? AttendanceV2Theme.textSecondary
+                    : AttendanceV2Theme.textPrimary,
               ),
             ),
             subtitle: Text(
-              assigned
-                  ? context.l10n.att_assignedCanMark
-                  : context.l10n.att_notAssignedNoAccess,
+              isAssignedElsewhere
+                  ? 'Already assigned by ${assignedElsewhereBy ?? "another admin"}'
+                  : assigned
+                      ? context.l10n.att_assignedCanMark
+                      : context.l10n.att_notAssignedNoAccess,
               style: TextStyle(
                 fontSize: 11.5.sp,
-                color: assigned
-                    ? AttendanceV2Theme.successHero
-                    : AttendanceV2Theme.textSecondary,
+                color: isAssignedElsewhere
+                    ? const Color(0xFFD97706)
+                    : assigned
+                        ? AttendanceV2Theme.successHero
+                        : AttendanceV2Theme.textSecondary,
               ),
             ),
-            onChanged: (val) => onToggleMember(uid, val),
+            onChanged: isAssignedElsewhere
+                ? null
+                : (val) => onToggleMember(uid, val),
           ),
         );
       },
