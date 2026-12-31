@@ -44,6 +44,7 @@ class InitiateController extends GetxController
 
   bool get _isCallOrWalkieActive {
     return CallKitService.instance.hasPendingAccept ||
+        CallKitService.instance.hasPendingRecents ||
         CallSessionState.launchedFromCall ||
         CallSessionState.isCallActive ||
         WalkieLaunchTracker.fromWalkieCall ||

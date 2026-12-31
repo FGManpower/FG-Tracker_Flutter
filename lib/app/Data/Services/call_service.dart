@@ -20,6 +20,7 @@ class CallService {
     required bool is_video,
     dynamic callerName,
     String? callerProfile,
+    String? phoneNumber,
   }) async {
     // Never replace a live call (e.g. minimized in the overlay); drop a
     // finished controller so the new call starts clean (BUG-CALL-01/21).
@@ -39,6 +40,8 @@ class CallService {
       "callerName": callerName,
       "profileImage": profile,
       "callerProfile": profile,
+      if (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+        "phoneNumber": phoneNumber.trim(),
       "callType": "outGoing",
     };
   }
@@ -50,6 +53,7 @@ class CallService {
     required bool is_video,
     dynamic callerName,
     String? callerProfile,
+    String? phoneNumber,
   }) async {
     final Map<String, dynamic>? arg = await prepareOutgoingCall(
       callerId: callerId,
@@ -57,6 +61,7 @@ class CallService {
       is_video: is_video,
       callerName: callerName,
       callerProfile: callerProfile,
+      phoneNumber: phoneNumber,
     );
     if (arg == null) return;
 

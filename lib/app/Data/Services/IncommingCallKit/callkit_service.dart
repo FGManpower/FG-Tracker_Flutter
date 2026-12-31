@@ -8,11 +8,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart'
     show kCallRingTimeout;
 import 'package:fgtracker/app/modules/mediaStream/Services/call_events.dart';
@@ -54,6 +56,7 @@ class CallKitService with WidgetsBindingObserver {
   bool _usingOnAny = false;
 
   bool get isCallKitActive => _showing.isNotEmpty;
+  bool hasPendingRecents = false;
 
   Map<String, dynamic>? pendingAccept;
 
@@ -61,8 +64,93 @@ class CallKitService with WidgetsBindingObserver {
     'com.fgtracker.callkit_events',
   );
 
-  static FutureOr<void> Function(String handle, bool isVideo)?
+  static FutureOr<bool> Function(String handle, bool isVideo)?
       onRecentsCallback;
+
+  static const String _handleMapPrefsKey = 'callkit_handle_map_v1';
+
+  static Future<void> saveHandleMapping({
+    required String handle,
+    String userId = '',
+    String phone = '',
+    String dbName = '',
+    String profileImage = '',
+    bool isGroup = false,
+    String groupId = '',
+    String groupName = '',
+    bool isVideo = false,
+  }) async {
+    final cleanHandle = handle.trim();
+    if (cleanHandle.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_handleMapPrefsKey);
+      final Map<String, dynamic> map = raw != null && raw.isNotEmpty
+          ? Map<String, dynamic>.from(jsonDecode(raw) as Map)
+          : <String, dynamic>{};
+
+      final entry = <String, dynamic>{
+        'userId': userId.trim(),
+        'phone': phone.trim(),
+        'dbName': dbName.trim(),
+        'profileImage': profileImage.trim(),
+        'isGroup': isGroup,
+        'groupId': groupId.trim(),
+        'groupName': groupName.trim(),
+        'isVideo': isVideo,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      };
+
+      final keys = <String>{
+        cleanHandle,
+        if (userId.trim().isNotEmpty) userId.trim(),
+        if (phone.trim().isNotEmpty) ...PhoneNormalizer.lookupKeys(phone.trim()),
+        ...PhoneNormalizer.lookupKeys(cleanHandle),
+      };
+      for (final k in keys) {
+        if (k.isNotEmpty) map[k] = entry;
+      }
+      if (map.length > 250) {
+        final sorted = map.entries.toList()
+          ..sort((a, b) {
+            final ta = (a.value is Map ? a.value['updatedAt'] : 0) ?? 0;
+            final tb = (b.value is Map ? b.value['updatedAt'] : 0) ?? 0;
+            return (tb as num).compareTo(ta as num);
+          });
+        map
+          ..clear()
+          ..addEntries(sorted.take(200));
+      }
+      await prefs.setString(_handleMapPrefsKey, jsonEncode(map));
+    } catch (e) {
+      _ck('saveHandleMapping error: $e');
+    }
+  }
+
+  static Future<Map<String, dynamic>?> lookupHandleMapping(
+      String handle) async {
+    final cleanHandle = handle.trim();
+    if (cleanHandle.isEmpty) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_handleMapPrefsKey);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+
+      final keys = <String>[
+        cleanHandle,
+        ...PhoneNormalizer.lookupKeys(cleanHandle),
+      ];
+      for (final k in keys) {
+        final v = decoded[k];
+        if (v is Map) return Map<String, dynamic>.from(v);
+      }
+    } catch (e) {
+      _ck('lookupHandleMapping error: $e');
+    }
+    return null;
+  }
 
   static final Set<String> _selfEnded = {};
   static DateTime? _selfEndedAllAt;
@@ -555,9 +643,13 @@ class CallKitService with WidgetsBindingObserver {
       _ck('recentsCallback has no handler registered - ignored');
       return false;
     }
+    instance.hasPendingRecents = true;
     try {
-      await onRecentsCallback!(handle, isVideo);
-      return true;
+      final handled = await onRecentsCallback!(handle, isVideo);
+      if (handled) {
+        instance.hasPendingRecents = false;
+      }
+      return handled;
     } catch (e, st) {
       _ck('recentsCallback handler THREW: $e\n$st');
       return false;
@@ -627,6 +719,13 @@ class CallKitService with WidgetsBindingObserver {
     if (Platform.isIOS) {
       unawaited(syncVoipToken(force: true));
     }
+    if (Get.key.currentState == null || Get.context == null) {
+      _ck('markAppReady deferred: Navigator not mounted yet, retrying in 100ms');
+      Timer(const Duration(milliseconds: 100), () {
+        unawaited(markAppReady());
+      });
+      return;
+    }
     if (Platform.isIOS && onRecentsCallback != null) {
       try {
         final dynamic pendingRecents =
@@ -636,7 +735,13 @@ class CallKitService with WidgetsBindingObserver {
           final String handle = pendingRecents['handle']?.toString() ?? '';
           final bool isVideo = pendingRecents['isVideo'] == true;
           if (handle.isNotEmpty) {
-            onRecentsCallback!(handle, isVideo);
+            hasPendingRecents = true;
+            final handled = await onRecentsCallback!(handle, isVideo);
+            if (handled) {
+              hasPendingRecents = false;
+              await const MethodChannel('com.fgtracker.audio_route')
+                  .invokeMethod<dynamic>('confirmPendingRecentsCallback');
+            }
           }
         }
       } catch (e) {
@@ -657,13 +762,6 @@ class CallKitService with WidgetsBindingObserver {
       }
     }
     if (p != null && onAcceptCall != null) {
-      if (Get.key.currentState == null) {
-        _ck('markAppReady deferred: Navigator not mounted yet, retrying in 100ms');
-        Timer(const Duration(milliseconds: 100), () {
-          unawaited(markAppReady());
-        });
-        return;
-      }
       pendingAccept = null;
       final callId = p['callId']?.toString() ?? '';
       final uuid = p['uuid']?.toString() ?? '';
@@ -775,6 +873,18 @@ class CallKitService with WidgetsBindingObserver {
         callId,
         unknownLabel: l.call_unknown,
       );
+      unawaited(saveHandleMapping(
+        handle: iosHandle,
+        userId: (extra['callerId'] ?? extra['caller_id'] ?? extra['remoteUserId'] ?? '').toString(),
+        phone: (extra['callerPhone'] ?? extra['phone'] ?? extra['mobileNo'] ?? extra['MobileNo'] ?? '').toString(),
+        dbName: callerName,
+        profileImage: avatar,
+        isGroup: (extra['groupId'] ?? extra['group_id'] ?? '').toString().trim().isNotEmpty &&
+            (extra['groupId'] ?? extra['group_id'] ?? '').toString().trim() != '0',
+        groupId: (extra['groupId'] ?? extra['group_id'] ?? '').toString(),
+        groupName: (extra['groupName'] ?? extra['group_name'] ?? '').toString(),
+        isVideo: isVideo,
+      ));
       final bool isPhoneHandle = RegExp(r'^\+?[0-9]{7,15}$').hasMatch(iosHandle);
       final params = CallKitParams(
         id: id,
@@ -1827,6 +1937,13 @@ class CallKitService with WidgetsBindingObserver {
                 'registerOwnCallUuid', <String, dynamic>{'uuid': uuid});
       } catch (_) {}
       final outHandle = handle.isNotEmpty ? handle : name;
+      unawaited(saveHandleMapping(
+        handle: outHandle,
+        userId: RegExp(r'^\d+$').hasMatch(outHandle) ? '' : '',
+        phone: RegExp(r'^\+?[0-9]{7,15}$').hasMatch(outHandle) ? outHandle : '',
+        dbName: name,
+        isVideo: isVideo,
+      ));
       final bool isPhoneHandle = RegExp(r'^\+?[0-9]{7,15}$').hasMatch(outHandle);
       await FlutterCallkitIncoming.startCall(
         CallKitParams(

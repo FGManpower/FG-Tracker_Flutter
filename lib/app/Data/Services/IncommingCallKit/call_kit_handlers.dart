@@ -12,6 +12,8 @@ import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_platform.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/voip_token_uploader.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/modules/call/Controller/contact_controller.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:flutter/material.dart' show BuildContext;
@@ -326,62 +328,101 @@ void setupCallKitHandlers() {
 
   CallKitService.onRecentsCallback = (String handle, bool isVideo) async {
     log('[CallKit] onRecentsCallback handle=$handle isVideo=$isVideo');
-    if (handle.isEmpty) return;
+    if (handle.isEmpty) return true;
 
     final String myId =
         (Global.storageServices.get(PrefConst.userId) ?? '').toString();
-    if (myId.isEmpty) {
-      log('[CallKit] onRecentsCallback aborted: user not logged in');
-      return;
+    final BuildContext? context = Get.context;
+    if (myId.isEmpty || context == null) {
+      log('[CallKit] onRecentsCallback deferred: myIdEmpty=${myId.isEmpty} contextNull=${context == null}');
+      return false;
     }
 
-    final BuildContext? context = Get.context;
-    if (handle.startsWith('group:')) {
-      final groupId = handle.substring(6).trim();
-      if (groupId.isNotEmpty && context != null) {
+    unawaited(ContactNameResolver.instance.ensureLoadedForBackground());
+    try {
+      await SignallingService.instance.ensureConnected();
+    } catch (_) {}
+
+    final mapping = await CallKitService.lookupHandleMapping(handle);
+
+    if (handle.startsWith('group:') || mapping?['isGroup'] == true) {
+      final groupId = handle.startsWith('group:')
+          ? handle.substring(6).trim()
+          : (mapping?['groupId'] ?? '').toString().trim();
+      final groupName = (mapping?['groupName'] ?? '').toString().trim();
+      final groupProfile = (mapping?['profileImage'] ?? '').toString().trim();
+      if (groupId.isNotEmpty) {
         await GroupCallService.instance.startGroupCall(
           context,
           groupId: groupId,
-          groupName: 'Group Call',
+          groupName: groupName.isNotEmpty ? groupName : 'Group Call',
+          groupProfile: groupProfile.isNotEmpty ? groupProfile : null,
           isVideo: isVideo,
         );
       }
-      return;
+      return true;
     }
 
-    String remoteUserId = handle;
-    String callerName = handle;
-    String? callerProfile;
+    String remoteUserId = (mapping?['userId'] ?? '').toString().trim();
+    String resolvedPhone = (mapping?['phone'] ?? '').toString().trim();
+    String dbName = (mapping?['dbName'] ?? '').toString().trim();
+    String? callerProfile = (mapping?['profileImage'] ?? '').toString().trim();
+    if (callerProfile.isEmpty) callerProfile = null;
+
+    if (resolvedPhone.isEmpty &&
+        RegExp(r'^\+?[0-9\s\-()]{7,18}$').hasMatch(handle)) {
+      resolvedPhone = handle;
+    }
 
     try {
       final ContactController cc = ContactController.instance;
-      final cleanHandle = handle.replaceAll(RegExp(r'\D'), '');
       final match = cc.allUserProfileData.firstWhereOrNull((u) {
-        if (u.userId?.toString() == handle) return true;
-        final phone = (u.mobileNo ?? '').replaceAll(RegExp(r'\D'), '');
-        return phone.isNotEmpty &&
-            cleanHandle.isNotEmpty &&
-            phone == cleanHandle;
+        final uid = u.userId?.toString() ?? '';
+        if (uid.isNotEmpty && (uid == handle || uid == remoteUserId)) {
+          return true;
+        }
+        return PhoneNormalizer.numbersMatch(u.mobileNo, handle) ||
+            (resolvedPhone.isNotEmpty &&
+                PhoneNormalizer.numbersMatch(u.mobileNo, resolvedPhone));
       });
       if (match != null) {
-        remoteUserId = match.userId?.toString() ?? handle;
-        callerName = match.name ?? handle;
-        callerProfile = match.profileImage;
+        remoteUserId = match.userId?.toString() ?? remoteUserId;
+        if ((match.mobileNo ?? '').trim().isNotEmpty) {
+          resolvedPhone = match.mobileNo!.trim();
+        }
+        if ((match.name ?? '').trim().isNotEmpty) {
+          dbName = match.name!.trim();
+        }
+        if ((match.profileImage ?? '').trim().isNotEmpty) {
+          callerProfile = match.profileImage!.trim();
+        }
       }
     } catch (e) {
       log('[CallKit] onRecentsCallback contact resolution error: $e');
     }
 
-    if (context != null) {
-      await CallService().startOutGoingCall(
-        context,
-        callerId: myId,
-        remoteUserId: remoteUserId,
-        is_video: isVideo,
-        callerName: callerName,
-        callerProfile: callerProfile,
-      );
+    if (remoteUserId.isEmpty) {
+      remoteUserId = handle;
     }
+
+    final resolvedName = ContactNameResolver.instance.resolve(
+      phone: resolvedPhone,
+      dbName: dbName,
+      fallback: PhoneNormalizer.formatDisplay(
+        resolvedPhone.isNotEmpty ? resolvedPhone : handle,
+      ),
+    );
+
+    await CallService().startOutGoingCall(
+      context,
+      callerId: myId,
+      remoteUserId: remoteUserId,
+      is_video: isVideo,
+      callerName: resolvedName,
+      callerProfile: callerProfile,
+      phoneNumber: resolvedPhone.isNotEmpty ? resolvedPhone : handle,
+    );
+    return true;
   };
 
   if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {

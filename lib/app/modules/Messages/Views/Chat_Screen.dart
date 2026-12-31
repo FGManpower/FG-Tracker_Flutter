@@ -183,6 +183,7 @@ class ChatScreen extends GetView<MessageController> {
                     background: _scaffoldBg,
                   )),
               Obx(() {
+                ContactNameResolver.instance.version.value;
                 final reply = controller.replyMessage.value;
                 if (reply == null) return const SizedBox.shrink();
 
@@ -190,11 +191,18 @@ class ChatScreen extends GetView<MessageController> {
                     MessagePreviewBuilder.forMessage(reply).display;
                 final myId =
                     Global.storageServices.get(PrefConst.userId)?.toString();
+                final rawPhone = (userData is MemberData
+                        ? userData.mobileNo?.toString().trim()
+                        : null) ??
+                    '';
                 final senderLabel = reply.senderId?.toString() == myId
                     ? context.l10n.common_you
-                    : (reply.senderName?.toString().trim().isNotEmpty == true
-                        ? reply.senderName.toString()
-                        : (userData.name?.toString() ?? ""));
+                    : ContactNameResolver.instance.resolve(
+                        phone: rawPhone,
+                        dbName: (reply.senderName?.toString().trim().isNotEmpty == true
+                            ? reply.senderName.toString()
+                            : (userData.name?.toString() ?? "")),
+                      );
 
                 return GestureDetector(
                   behavior: HitTestBehavior.translucent,

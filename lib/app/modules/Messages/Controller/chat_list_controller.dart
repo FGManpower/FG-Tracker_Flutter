@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -294,13 +295,19 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
     }
 
     return validChats.where((chat) {
+      final resolvedName = ContactNameResolver.instance
+          .resolve(phone: chat.phone, dbName: chat.name)
+          .toLowerCase();
       final name = (chat.name ?? "").toLowerCase();
+      final phone = (chat.phone ?? "").toLowerCase();
       final groupName = (chat.groupName ?? "").toLowerCase();
       final message = (chat.message ?? "").toLowerCase();
       final preview = (chat.preview ?? "").toLowerCase();
       final role = (chat.role ?? "").toLowerCase();
 
-      return name.contains(query) ||
+      return resolvedName.contains(query) ||
+          name.contains(query) ||
+          phone.contains(query) ||
           groupName.contains(query) ||
           message.contains(query) ||
           preview.contains(query) ||

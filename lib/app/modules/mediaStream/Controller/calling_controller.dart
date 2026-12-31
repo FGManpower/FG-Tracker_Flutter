@@ -4070,6 +4070,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       _callAnnounced = true;
       socket!.emit("makeCall", {
         "remoteUserId": remoteUserId,
+        if (args["phoneNumber"] != null &&
+            args["phoneNumber"].toString().trim().isNotEmpty)
+          "phoneNumber": args["phoneNumber"].toString().trim(),
         "sdpOffer": sdpOffer.toMap(),
         "is_video": is_video,
         "callerId": Global.storageServices.get(PrefConst.userId),

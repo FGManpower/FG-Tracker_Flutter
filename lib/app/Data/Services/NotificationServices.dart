@@ -6,6 +6,7 @@ import 'dart:math' hide log;
 
 import 'package:fgtracker/app/Core/values/Context_Utility.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/IncommingCallKit/callkit_service.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_SignallingService.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
@@ -1937,14 +1938,24 @@ class firebaseNotificationServices {
             data['roomId'];
         if (memberData == null &&
             (candidatePeerId != null || rawChatId != null)) {
+          final rawSenderPhone = (data['senderPhone'] ??
+                  data['senderMobile'] ??
+                  data['mobileNo'] ??
+                  data['phone'])
+              ?.toString();
+          final rawSenderName = (data['senderName'] ??
+                  data['otherUserName'] ??
+                  data['name'] ??
+                  data['title'])
+              ?.toString();
           memberData = MemberData(
             userId:
                 candidatePeerId != null ? int.tryParse(candidatePeerId) : null,
-            name: (data['senderName'] ??
-                    data['otherUserName'] ??
-                    data['name'] ??
-                    data['title'])
-                ?.toString(),
+            name: ContactNameResolver.instance.resolve(
+              phone: rawSenderPhone,
+              dbName: rawSenderName,
+            ),
+            mobileNo: rawSenderPhone,
             profileImage: (data['senderAvatar'] ??
                     data['senderImage'] ??
                     data['profileImage'])

@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Repositories/TrackRepo.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Model/group_member_model.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -228,18 +229,27 @@ class LivesStatusController extends GetxController {
 
     if (query.isNotEmpty) {
       list = list.where((item) {
+        final resolvedName = ContactNameResolver.instance
+            .resolve(phone: item.phone, dbName: item.displayName)
+            .toLowerCase();
         final name = item.displayName.toLowerCase();
         final dept = item.displayDepartment.toLowerCase();
         final phone = (item.phone ?? '').toLowerCase();
-        return name.contains(query) ||
+        return resolvedName.contains(query) ||
+            name.contains(query) ||
             dept.contains(query) ||
             phone.contains(query);
       }).toList();
     }
 
     list.sort((a, b) {
-      final comp =
-          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+      final nameA = ContactNameResolver.instance
+          .resolve(phone: a.phone, dbName: a.displayName)
+          .toLowerCase();
+      final nameB = ContactNameResolver.instance
+          .resolve(phone: b.phone, dbName: b.displayName)
+          .toLowerCase();
+      final comp = nameA.compareTo(nameB);
       return isAllMembersAscending.value ? comp : -comp;
     });
 
@@ -368,17 +378,27 @@ class LivesStatusController extends GetxController {
 
     filteredOnlineNowList.assignAll(
       onlineNowList.where((item) {
+        final resolvedName = ContactNameResolver.instance
+            .resolve(phone: item.phone, dbName: item.displayName)
+            .toLowerCase();
         final name = item.displayName.toLowerCase();
         final dept = item.displayDepartment.toLowerCase();
-        return name.contains(query) || dept.contains(query);
+        return resolvedName.contains(query) ||
+            name.contains(query) ||
+            dept.contains(query);
       }),
     );
 
     filteredRecentlyOnlineList.assignAll(
       recentlyOnlineList.where((item) {
+        final resolvedName = ContactNameResolver.instance
+            .resolve(phone: item.phone, dbName: item.displayName)
+            .toLowerCase();
         final name = item.displayName.toLowerCase();
         final dept = item.displayDepartment.toLowerCase();
-        return name.contains(query) || dept.contains(query);
+        return resolvedName.contains(query) ||
+            name.contains(query) ||
+            dept.contains(query);
       }),
     );
   }

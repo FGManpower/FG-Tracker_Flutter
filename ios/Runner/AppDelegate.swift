@@ -491,9 +491,10 @@ private let candidateTokenPrefKeys = [
             case "consumePendingNativeAccept":
                 result(self.consumePendingNativeAccept())
             case "consumePendingRecentsCallback":
-                let pending = self.pendingRecentsCallback
+                result(self.pendingRecentsCallback)
+            case "confirmPendingRecentsCallback":
                 self.pendingRecentsCallback = nil
-                result(pending)
+                result(true)
             default:
                 result(FlutterMethodNotImplemented)
             }
