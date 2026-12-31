@@ -63,22 +63,10 @@ class ConstRes {
       isPaymentLive ? razorpayLiveKey : razorpayTestKey;
 
   static String get effectiveBaseUrl {
-    if (kIsWeb && _webApiOverride.isEmpty) {
-      final host = Uri.base.host;
-      if (host == 'localhost' || host == '127.0.0.1') {
-        return 'http://localhost:8080/api/';
-      }
-    }
     return aBaseUrl;
   }
 
   static String get effectiveSocketUrl {
-    if (kIsWeb && _webSocketOverride.isEmpty) {
-      final host = Uri.base.host;
-      if (host == 'localhost' || host == '127.0.0.1') {
-        return 'http://localhost:8080';
-      }
-    }
     return socketUrl;
   }
 

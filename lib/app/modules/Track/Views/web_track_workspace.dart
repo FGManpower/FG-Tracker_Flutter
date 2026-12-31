@@ -137,7 +137,7 @@ class _WebTrackWorkspaceState extends State<WebTrackWorkspace> {
   @override
   void dispose() {
     _locSub?.cancel();
-    _mapCtrl?.dispose();
+    _mapCtrl = null;
     super.dispose();
   }
 

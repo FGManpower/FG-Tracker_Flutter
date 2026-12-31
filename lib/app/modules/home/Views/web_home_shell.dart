@@ -3,10 +3,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
 import 'package:fgtracker/app/Data/Services/web_auth_service.dart';
+import 'package:fgtracker/app/Model/banner_model.dart';
 import 'package:fgtracker/app/modules/Attendance/views/web_attendance_workspace.dart';
 import 'package:fgtracker/app/modules/Messages/Views/web_chat_workspace.dart';
 import 'package:fgtracker/app/modules/PackagePricing/Views/web_plans_payments_workspace.dart';
@@ -35,7 +37,15 @@ class _WebHomeShellState extends State<WebHomeShell> {
   Map<String, dynamic>? _initData;
   String? _initError;
   List<Map<String, dynamic>> _liveRecentChats = [];
+  List<BannerData> _homeBanners = [];
+  bool _loadingBanners = true;
+  final PageController _bannerPageCtrl = PageController();
+  Timer? _bannerTimer;
+  int _bannerIndex = 0;
+  bool _isPrivateModeOn = false;
+  bool _togglingPrivateMode = false;
   String? _pendingChatId;
+  Map<String, dynamic>? _pendingChat;
   String? _pendingSearchQuery;
   bool _openSafePlans = false;
   StreamSubscription<String>? _revokedSub;
@@ -90,8 +100,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
       _webToken = token;
       _userId = uid;
-      _userName = prefs.getString(PrefConst.userName) ?? 'FG-Tracker User';
+      _userName = prefs.getString(PrefConst.userName) ?? 'FG Tracker User';
       _userPhone = prefs.getString(PrefConst.userPhone) ?? '';
+      _isPrivateModeOn = !(prefs.getBool(PrefConst.locationSharing) ?? true);
 
       final dio = ConstRes().sendRequest;
       dio.options.headers['Authorization'] = 'Bearer $token';
@@ -107,12 +118,27 @@ class _WebHomeShellState extends State<WebHomeShell> {
         recent = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
       } catch (_) {}
 
+      List<BannerData> banners = [];
+      try {
+        final bannerRes = await dio.get('banners');
+        final bRaw = bannerRes.data;
+        if (bRaw is Map && bRaw['data'] is List) {
+          banners = (bRaw['data'] as List)
+              .whereType<Map>()
+              .map((e) => BannerData.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+        }
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _initData = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : null;
           _liveRecentChats = recent;
+          _homeBanners = banners;
+          _loadingBanners = false;
           _loadingInit = false;
         });
+        _startBannerAutoPlay();
         WebSocketSyncService.instance.connectAll(
           webToken: _webToken,
           userId: _userId,
@@ -133,9 +159,76 @@ class _WebHomeShellState extends State<WebHomeShell> {
       if (mounted) {
         setState(() {
           _initError = e.toString();
+          _loadingBanners = false;
           _loadingInit = false;
         });
       }
+    }
+  }
+
+  void _startBannerAutoPlay() {
+    _bannerTimer?.cancel();
+    if (_homeBanners.length <= 1) return;
+    _bannerTimer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
+      if (!mounted || !_bannerPageCtrl.hasClients || _homeBanners.length <= 1) return;
+      final next = (_bannerIndex + 1) % _homeBanners.length;
+      _bannerPageCtrl.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  Future<void> _onBannerTap(BannerData banner) async {
+    if (banner.id != null) {
+      try {
+        final dio = ConstRes().sendRequest;
+        dio.options.headers['Authorization'] = 'Bearer $_webToken';
+        dio.post('banners/${banner.id}/track', data: {'event': 'click'});
+      } catch (_) {}
+    }
+    final url = banner.targetUrl?.trim() ?? '';
+    if (url.isNotEmpty) {
+      final uri = Uri.tryParse(url);
+      if (uri != null) {
+        await launchUrl(uri, webOnlyWindowName: '_blank');
+        return;
+      }
+    }
+    if (mounted) setState(() => _selectedIndex = 4);
+  }
+
+  Future<void> _togglePrivateMode() async {
+    if (_togglingPrivateMode) return;
+    final nextPrivate = !_isPrivateModeOn;
+    setState(() => _togglingPrivateMode = true);
+    try {
+      final dio = ConstRes().sendRequest;
+      dio.options.headers['Authorization'] = 'Bearer $_webToken';
+      await dio.post('location-sharing/update', data: {
+        'userId': int.tryParse(_userId) ?? _userId,
+        'locationSharing': !nextPrivate,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PrefConst.locationSharing, !nextPrivate);
+      if (mounted) {
+        setState(() {
+          _isPrivateModeOn = nextPrivate;
+          _togglingPrivateMode = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              nextPrivate
+                  ? 'Private Mode ON · Live location hidden/paused'
+                  : 'Private Mode OFF · Live location active',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _togglingPrivateMode = false);
     }
   }
 
@@ -219,6 +312,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
   @override
   void dispose() {
     _revokedSub?.cancel();
+    _bannerTimer?.cancel();
+    _bannerPageCtrl.dispose();
     _homeSearchCtrl.dispose();
     super.dispose();
   }
@@ -389,6 +484,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
           currentUserId: _userId,
           initialSearchQuery: _pendingSearchQuery,
           initialChatId: _pendingChatId,
+          initialChat: _pendingChat,
         );
       case 2:
         return WebStatusWorkspace(webToken: _webToken);
@@ -486,28 +582,37 @@ class _WebHomeShellState extends State<WebHomeShell> {
                         ),
                       ),
                     ),
-                    Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFEE2E2)),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(radius: 3.5, backgroundColor: Color(0xFFEF4444)),
-                          SizedBox(width: 7),
-                          Text(
-                            'Private',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFB91C1C),
-                            ),
+                    InkWell(
+                      onTap: _togglePrivateMode,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: _isPrivateModeOn ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFA7F3D0),
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircleAvatar(
+                              radius: 3.5,
+                              backgroundColor: _isPrivateModeOn ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              _isPrivateModeOn ? 'Private ON · Paused' : 'Private OFF · Live',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: _isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF047857),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     InkWell(
@@ -572,13 +677,21 @@ class _WebHomeShellState extends State<WebHomeShell> {
                       value: membersCount,
                       subtitle: 'Total',
                     ),
-                    _buildStatCard(
-                      width: cardWidth,
-                      iconBg: const Color(0xFFEDE9FE),
-                      icon: const Icon(Icons.lock_outline_rounded, size: 19, color: Color(0xFF5B4CE6)),
-                      title: 'Private Mode',
-                      value: privateCount,
-                      subtitle: 'Members',
+                    InkWell(
+                      onTap: _togglePrivateMode,
+                      borderRadius: BorderRadius.circular(16),
+                      child: _buildStatCard(
+                        width: cardWidth,
+                        iconBg: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFEDE9FE),
+                        icon: Icon(
+                          _isPrivateModeOn ? Icons.lock_rounded : Icons.lock_open_rounded,
+                          size: 19,
+                          color: _isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF5B4CE6),
+                        ),
+                        title: 'Private Mode ($privateCount)',
+                        value: _isPrivateModeOn ? 'ON' : 'OFF',
+                        subtitle: _isPrivateModeOn ? 'Location Hidden' : 'Live Location',
+                      ),
                     ),
                   ],
                 );
@@ -611,189 +724,239 @@ class _WebHomeShellState extends State<WebHomeShell> {
   }
 
   Widget _buildPromoBanner(bool isMobile) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 36, vertical: isMobile ? 20 : 26),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF7A3D), Color(0xFFF34F6C), Color(0xFFDD3B8B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    if (_loadingBanners) {
+      return Container(
+        width: double.infinity,
+        height: isMobile ? 160 : 196,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE5E7EB),
+          borderRadius: BorderRadius.circular(18),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFF34F6C).withValues(alpha: 0.25),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+        alignment: Alignment.center,
+        child: const CircularProgressIndicator(color: Color(0xFF5B4CE6)),
+      );
+    }
+
+    if (_homeBanners.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 32, vertical: 24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF1B1754), Color(0xFF5B4CE6)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-        ],
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'LIMITED OFFER',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Mega Sale',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: isMobile ? 28 : 38,
-                        fontWeight: FontWeight.w800,
-                        height: 1.05,
-                        letterSpacing: -0.6,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Up to 30% OFF on electronics',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.95),
-                        fontSize: isMobile ? 14 : 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        ElevatedButton(
-                          onPressed: () => setState(() => _selectedIndex = 4),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFFB8287C),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                          ),
-                          child: const Text('Shop now', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                        ),
-                        Text(
-                          'Sample ad · Thane',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+        ),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Promote your business on FG Tracker',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'No active banners right now. Create a banner ad to reach groups.',
+                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ],
               ),
-              if (!isMobile)
-                Expanded(
-                  flex: 2,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              onPressed: () => setState(() => _selectedIndex = 4),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF5B4CE6),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              ),
+              child: const Text('Create Banner'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: isMobile ? 180 : 210,
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _bannerPageCtrl,
+            itemCount: _homeBanners.length,
+            onPageChanged: (idx) {
+              if (mounted) setState(() => _bannerIndex = idx);
+            },
+            itemBuilder: (context, idx) {
+              final b = _homeBanners[idx];
+              final imgUrl = b.resolvedImageUrl;
+              final title = (b.title?.trim().isNotEmpty == true) ? b.title!.trim() : 'Sponsored Banner';
+              final desc = b.description?.trim() ?? '';
+              final cta = (b.ctaText?.trim().isNotEmpty == true) ? b.ctaText!.trim() : 'Learn more';
+              final scope = (b.targetCity?.trim().isNotEmpty == true)
+                  ? b.targetCity!.trim()
+                  : ((b.targetScope ?? 'Global').toUpperCase());
+
+              return InkWell(
+                onTap: () => _onBannerTap(b),
+                borderRadius: BorderRadius.circular(18),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      // Desktop Monitor Illustration
-                      Container(
-                        width: 118,
-                        height: 88,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1E1B4B),
-                                  borderRadius: BorderRadius.circular(6),
+                      if (imgUrl.isNotEmpty)
+                        Image.network(
+                          imgUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (_, child, progress) => progress == null
+                              ? child
+                              : Container(
+                                  color: const Color(0xFF1B1754),
+                                  alignment: Alignment.center,
+                                  child: const CircularProgressIndicator(color: Colors.white),
                                 ),
+                          errorBuilder: (_, __, ___) => Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(0xFFFF7A3D), Color(0xFFF34F6C), Color(0xFFDD3B8B)],
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Container(
-                              width: 30,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E1B4B).withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(2),
+                          ),
+                        )
+                      else
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Color(0xFFFF7A3D), Color(0xFFF34F6C), Color(0xFFDD3B8B)],
+                            ),
+                          ),
+                        ),
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.black.withValues(alpha: 0.62),
+                              Colors.black.withValues(alpha: 0.12),
+                            ],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: isMobile ? 18 : 28, vertical: 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: isMobile ? 22 : 28,
+                                fontWeight: FontWeight.w800,
                               ),
+                            ),
+                            if (desc.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                desc,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 12,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                ElevatedButton(
+                                  onPressed: () => _onBannerTap(b),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: const Color(0xFF131129),
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                                  ),
+                                  child: Text(cta, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                ),
+                                Text(
+                                  scope,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      // Phone Illustration
-                      Container(
-                        width: 52,
-                        height: 92,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      Positioned(
+                        top: 12,
+                        right: 12,
                         child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E1B4B),
-                            borderRadius: BorderRadius.circular(6),
+                            color: Colors.black.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${b.impressionsCount} views · ${b.clicksCount} taps',
+                            style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ),
+                      if (b.isSponsored)
+                        Positioned(
+                          bottom: 12,
+                          right: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Sponsored',
+                              style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
-            ],
+              );
+            },
           ),
-          Positioned(
-            top: -12,
-            right: -12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.58),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                '192 views  7 taps',
-                style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500),
+          if (_homeBanners.length > 1)
+            Positioned(
+              bottom: 10,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(_homeBanners.length, (i) {
+                  final active = _bannerIndex == i;
+                  return Container(
+                    width: active ? 18 : 7,
+                    height: 7,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: active ? Colors.white : Colors.white54,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  );
+                }),
               ),
             ),
-          ),
-          Positioned(
-            bottom: -12,
-            right: -12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.58),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'Sponsored',
-                style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -940,6 +1103,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 InkWell(
                   onTap: () => setState(() {
                     _pendingChatId = item['id']?.isNotEmpty == true ? item['id'] : null;
+                    _pendingChat = (chatsRaw is List && i < chatsRaw.length && chatsRaw[i] is Map)
+                        ? Map<String, dynamic>.from(chatsRaw[i] as Map)
+                        : null;
                     _pendingSearchQuery = null;
                     _selectedIndex = 1;
                   }),
