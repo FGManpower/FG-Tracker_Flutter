@@ -219,10 +219,15 @@ Future<void> main() async {
     FlutterError.onError = (FlutterErrorDetails details) {
       // Discard verbose stack traces in release mode
     };
-    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-      return true; // Mark as handled
-    };
   }
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    if (kReleaseMode) return true;
+    // socket_io_client can throw WebSocketConnectionClosed asynchronously on teardown.
+    if (error.toString().contains('WebSocketConnectionClosed')) {
+      return true;
+    }
+    return false;
+  };
 
   await Firebase.initializeApp();
   await Global.init();

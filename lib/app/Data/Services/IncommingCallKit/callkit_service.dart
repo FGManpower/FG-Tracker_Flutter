@@ -527,18 +527,9 @@ class CallKitService with WidgetsBindingObserver {
             uuid;
         final callId =
             extra['callId']?.toString() ?? extra['call_id']?.toString() ?? '';
-        // P-11: the app was killed during this call (e.g. a permission was
-        // revoked in Settings). If the server says the call is over, clear
-        // CallKit instead of reopening a ghost call. Unknown status (offline)
-        // keeps the old behaviour: reopen.
-        if (callId.isNotEmpty && getCallStatus != null) {
-          final String? status = (await getCallStatus!(callId))?.toLowerCase();
-          if (status != null && _terminalStatuses.contains(status)) {
-            _ck('recover skipped: call $callId already $status');
-            await dismiss(sessionId, callId: callId, endAllUnaccepted: true);
-            continue;
-          }
-        }
+        // Do NOT block cold-start runApp() on getCallStatus here: CallingController
+        // verifies server state as soon as /callScreen opens, and delaying init()
+        // lets Splash/Home race ahead or lets the ring timer expire before answerCall.
         _registerUuidMapping(uuid: uuid, sessionId: sessionId, callId: callId);
         _accepted.add(uuid);
         _ck(
@@ -1116,7 +1107,11 @@ class CallKitService with WidgetsBindingObserver {
   }
 
   static Future<void> setConnected(String sessionId) async {
-    if (sessionId.isEmpty) return;
+    // Only iOS CallKit needs setCallConnected (starts CallKit connected timer).
+    // On Android 14+, flutter_callkit_incoming tries to post a CallStyle
+    // ongoing notification without a foreground service, throwing
+    // IllegalArgumentException; Android uses CallForegroundService instead.
+    if (!Platform.isIOS || sessionId.isEmpty) return;
     final targetUuid = _uuidByKey[sessionId] ?? sessionId;
     try {
       await FlutterCallkitIncoming.setCallConnected(targetUuid);
@@ -1519,16 +1514,24 @@ class CallKitService with WidgetsBindingObserver {
           }
           final selfEndedAllRecent = _selfEndedAllAt != null &&
               DateTime.now().difference(_selfEndedAllAt!).inSeconds < 5;
-          final bool isSelfEndedUuid = uuid != null &&
-              (_selfEnded.remove(uuid) ||
-                  _selfEnded.remove(uuid.toLowerCase()) ||
-                  _selfEnded.remove(uuid.toUpperCase()));
-          final bool isSelfEndedSid = sessionId.isNotEmpty &&
-              (_selfEnded.remove(sessionId) ||
-                  _selfEnded.remove(sessionId.toLowerCase()) ||
-                  _selfEnded.remove(sessionId.toUpperCase()));
-          if (selfEndedAllRecent || isSelfEndedUuid || isSelfEndedSid) {
-            _ck('ENDED ignored (our own dismiss)');
+          bool hasAny(Set<String> set, String? key) {
+            if (key == null || key.isEmpty) return false;
+            return set.contains(key) ||
+                set.contains(key.toLowerCase()) ||
+                set.contains(key.toUpperCase());
+          }
+          // Use contains() rather than remove() because Android CallKit can emit
+          // ACTION_CALL_ENDED twice (hideCallkitIncoming + endCall / Telecom).
+          // Entries expire via the 60s timer in dismiss() or clearAudioHandover().
+          final bool isSelfEnded = selfEndedAllRecent ||
+              hasAny(_selfEnded, uuid) ||
+              hasAny(_selfEnded, sessionId) ||
+              hasAny(_selfEnded, callId) ||
+              hasAny(_audioHandover, uuid) ||
+              hasAny(_audioHandover, sessionId) ||
+              hasAny(_audioHandover, callId);
+          if (isSelfEnded) {
+            _ck('ENDED ignored (our own dismiss / audio handover)');
             break;
           }
           if (uuid != null) {

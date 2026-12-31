@@ -2089,9 +2089,15 @@ class firebaseNotificationServices {
         }
 
         final rawCallData = message.data['callData'];
-        final Map<dynamic, dynamic> data = (rawCallData is String)
-            ? (jsonDecode(rawCallData) as Map<dynamic, dynamic>)
-            : (rawCallData is Map ? rawCallData : message.data);
+        Map<dynamic, dynamic> data = message.data;
+        if (rawCallData is String && rawCallData.trim().isNotEmpty) {
+          try {
+            final decoded = jsonDecode(rawCallData);
+            if (decoded is Map) data = decoded;
+          } catch (_) {}
+        } else if (rawCallData is Map) {
+          data = rawCallData;
+        }
         final String notifCallId =
             (data['callId'] ?? data['call_id'] ?? message.data['callId'] ?? '')
                 .toString()
@@ -2106,12 +2112,6 @@ class firebaseNotificationServices {
             sessionId: notifSid, callId: notifCallId)) {
           AppLog.d(
               "⏭️ Suppressed in-app groupIncomingCall screen (CallKit already shown)");
-          return;
-        }
-        if (CallKitService.hasShownCall(
-            sessionId: notifSid, callId: notifCallId)) {
-          AppLog.d(
-              "⏭️ Suppressed duplicate groupIncomingCall notification (already shown)");
           return;
         }
 
@@ -2176,7 +2176,12 @@ class firebaseNotificationServices {
             "callType": isEscalated ? "escalated" : "incoming",
           },
         );
-        flutterLocalNotificationsPlugin.cancelAll();
+        final int? callNotifId = int.tryParse(
+            (data['notificationId'] ?? message.data['notificationId'] ?? '')
+                .toString());
+        if (callNotifId != null) {
+          flutterLocalNotificationsPlugin.cancel(callNotifId);
+        }
       } else if (screen == "missedCall" ||
           screen == "missedGroupCall" ||
           upperType == "MISSED_CALL" ||
@@ -2192,10 +2197,16 @@ class firebaseNotificationServices {
               screen != 'groupCallEnded' &&
               screen != 'callCancelled')) {
         Get.toNamed(Routes.notificationScreen);
-        final notificationId =
-            int.tryParse(data["notificationId"]?.toString() ?? "");
+        final notificationId = int.tryParse((data["notificationId"] ??
+                data["notification_id"] ??
+                message.data["notificationId"] ??
+                message.data["notification_id"] ??
+                "")
+            .toString());
         if (notificationId != null) {
-          await notificationCtr.markAsRead(notificationId);
+          try {
+            await notificationCtr.markAsRead(notificationId);
+          } catch (_) {}
         }
       } else if (module == 'sos' ||
           screen == "SOSScreen" ||

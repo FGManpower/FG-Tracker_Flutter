@@ -1441,7 +1441,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
   /// Sends mic / camera / background state to the other side.
   void _emitMediaState({bool videoPaused = false}) {
     final String to = _peerUserId;
-    if (to.isEmpty || to == _myUserId || !isCallLive) return;
+    if (to.isEmpty || to == _myUserId || !isCallLive || !_callAnnounced) return;
     final payload = <String, dynamic>{
       ...mediaStatePayload(
         callId: callId,
@@ -1453,7 +1453,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       ),
       "poorNetwork": _quality.isPoor,
     };
-    socket?.emit("upgradeToVideo", payload);
+    if (isVideoCall.value || isVideoOn) {
+      socket?.emit("upgradeToVideo", payload);
+    }
     socket?.emit("mediaState", payload);
   }
 
@@ -2249,6 +2251,8 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _incomingUpgradeQueue = Future<void>.value();
+
   void _listenVideoUpgradeEvents() {
     _handlers.off("upgradeToVideo");
     _handlers.off("upgradeToVideoAnswer");
@@ -2299,12 +2303,16 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         }
         final RTCPeerConnection? pc = peer;
         if (pc == null) return;
-        final dynamic sdp = data is Map ? data["sdpOffer"] : null;
-        // ICE restart: same offer/answer, but no video-upgrade side effects.
-        final bool iceRestart = data is Map && data["iceRestart"] == true;
 
-        // Immediately switch to video mode without confirmation; remote camera stays OFF by default.
-        await _processIncomingUpgradeToVideo(pc, data);
+        // Serialize incoming upgradeToVideo/ICE-restart offers so concurrent
+        // offers cannot interleave setRemoteDescription / setLocalDescription.
+        _incomingUpgradeQueue = _incomingUpgradeQueue.then((_) async {
+          if (isClosed || _callFinished || !identical(peer, pc)) return;
+          await _processIncomingUpgradeToVideo(pc, data);
+        }).catchError((Object e) {
+          log("upgradeToVideo handler error: $e");
+        });
+        await _incomingUpgradeQueue;
       } catch (e) {
         log("upgradeToVideo handler error: $e");
       }
