@@ -974,21 +974,11 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
   }
 
   Widget _buildZoneStep2(bool isMobile) {
-    final members = _members.isNotEmpty
-        ? _members.take(8).map((m) {
-            final name = (m['groupName'] ?? m['name'] ?? m['otherUserName'] ?? 'Member').toString();
-            final sub = (m['phone'] ?? m['otherUserPhone'] ?? m['chatType'] ?? 'Active').toString();
-            return (name, sub);
-          }).toList()
-        : const [
-            ('46Solution', '+91 9076464513 · Private Mode'),
-            ('abcdef', '+91 1111111116'),
-            ('banner2', '+91 1111111104'),
-            ('banner3', '+91 1111111105'),
-            ('banner4', '+91 1111111106'),
-            ('gaus', '+91 9833887750'),
-            ('new', '+91 1111111115'),
-          ];
+    final members = _members.take(8).map((m) {
+      final name = (m['groupName'] ?? m['name'] ?? m['otherUserName'] ?? 'Member').toString();
+      final sub = (m['phone'] ?? m['otherUserPhone'] ?? m['chatType'] ?? 'Active').toString();
+      return (name, sub);
+    }).toList();
 
     final targetCard = Container(
       padding: const EdgeInsets.all(18),

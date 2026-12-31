@@ -29,14 +29,16 @@ class _WebHomeShellState extends State<WebHomeShell> {
   // 0 = Home Dashboard, 1 = Chats, 2 = Status/Settings, 3 = Calls,
   // 4 = Plans & Banners, 5 = Live Map, 6 = Walkie, 7 = Attendance, 8 = Safe Zone
   int _selectedIndex = 0;
+  int _homeSubView = 0; // 0=Dashboard, 1=Groups, 2=Online, 3=Members, 4=Private Mode
   bool _loadingInit = true;
-  String _userName = 'FG-Tracker User';
+  String _userName = 'FG Tracker User';
   String _userPhone = '';
   String _webToken = '';
   String _userId = '';
   Map<String, dynamic>? _initData;
   String? _initError;
   List<Map<String, dynamic>> _liveRecentChats = [];
+  List<Map<String, dynamic>> _liveAllMembers = [];
   List<BannerData> _homeBanners = [];
   bool _loadingBanners = true;
   final PageController _bannerPageCtrl = PageController();
@@ -44,11 +46,15 @@ class _WebHomeShellState extends State<WebHomeShell> {
   int _bannerIndex = 0;
   bool _isPrivateModeOn = false;
   bool _togglingPrivateMode = false;
+  int _totalMembersCount = 0;
+  int _onlineMembersCount = 0;
+  int _privateMembersCount = 0;
   String? _pendingChatId;
   Map<String, dynamic>? _pendingChat;
   String? _pendingSearchQuery;
   bool _openSafePlans = false;
   StreamSubscription<String>? _revokedSub;
+  StreamSubscription<Map<String, dynamic>>? _locSub;
   final TextEditingController _homeSearchCtrl = TextEditingController();
 
   final List<_NavItem> _topNavItems = const [
@@ -130,11 +136,37 @@ class _WebHomeShellState extends State<WebHomeShell> {
         }
       } catch (_) {}
 
+      List<Map<String, dynamic>> allMembers = [];
+      int totalM = 0;
+      int onlineM = 0;
+      int privateM = 0;
+      try {
+        final memRes = await dio.get('all-group-members');
+        final mRaw = memRes.data;
+        final mList = mRaw is Map && mRaw['data'] is List
+            ? mRaw['data'] as List
+            : (mRaw is List ? mRaw : const []);
+        allMembers = mList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        totalM = allMembers.length;
+        for (final m in allMembers) {
+          if (m['isOnline'] == true || m['online'] == true || m['status'] == 'online') {
+            onlineM++;
+          }
+          if (m['locationSharing'] == false || m['isPrivateMode'] == true) {
+            privateM++;
+          }
+        }
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _initData = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : null;
           _liveRecentChats = recent;
+          _liveAllMembers = allMembers;
           _homeBanners = banners;
+          _totalMembersCount = totalM;
+          _onlineMembersCount = onlineM;
+          _privateMembersCount = privateM;
           _loadingBanners = false;
           _loadingInit = false;
         });
@@ -143,6 +175,28 @@ class _WebHomeShellState extends State<WebHomeShell> {
           webToken: _webToken,
           userId: _userId,
         );
+        _locSub?.cancel();
+        _locSub = WebSocketSyncService.instance.onLocationUpdate.listen((evt) {
+          if (!mounted) return;
+          final uid = (evt['userId'] ?? evt['id'] ?? '').toString();
+          if (uid.isEmpty) return;
+          setState(() {
+            for (final m in _liveAllMembers) {
+              if ((m['userId'] ?? m['id'] ?? '').toString() == uid) {
+                m['isOnline'] = evt['isOnline'] ?? true;
+                if (evt.containsKey('locationSharing')) {
+                  m['locationSharing'] = evt['locationSharing'];
+                }
+              }
+            }
+            _onlineMembersCount = _liveAllMembers
+                .where((m) => m['isOnline'] == true || m['online'] == true || m['status'] == 'online')
+                .length;
+            _privateMembersCount = _liveAllMembers
+                .where((m) => m['locationSharing'] == false || m['isPrivateMode'] == true)
+                .length;
+          });
+        });
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
@@ -312,6 +366,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
   @override
   void dispose() {
     _revokedSub?.cancel();
+    _locSub?.cancel();
     _bannerTimer?.cancel();
     _bannerPageCtrl.dispose();
     _homeSearchCtrl.dispose();
@@ -430,8 +485,10 @@ class _WebHomeShellState extends State<WebHomeShell> {
         child: InkWell(
           onTap: () => setState(() {
             _selectedIndex = item.index;
+            if (item.index == 0) _homeSubView = 0;
             if (item.index != 1) {
               _pendingChatId = null;
+              _pendingChat = null;
               _pendingSearchQuery = null;
             }
             if (item.index != 8) {
@@ -509,15 +566,20 @@ class _WebHomeShellState extends State<WebHomeShell> {
   }
 
   Widget _buildHomeDashboard() {
+    if (_homeSubView != 0) {
+      return _buildHomeSubView();
+    }
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 768;
     final isTablet = width >= 768 && width < 1100;
 
     final rawGroups = _initData?['groups'] ?? _initData?['totalGroups'];
-    final groupsCount = rawGroups is List ? rawGroups.length.toString() : (rawGroups?.toString() ?? '32');
-    final onlineCount = (_initData?['onlineCount'] ?? '0').toString();
-    final membersCount = (_initData?['membersCount'] ?? _initData?['totalMembers'] ?? '33').toString();
-    final privateCount = (_initData?['privateCount'] ?? '4').toString();
+    final groupsCount = rawGroups is List
+        ? rawGroups.length.toString()
+        : (rawGroups?.toString() ?? _liveRecentChats.length.toString());
+    final onlineCount = (_initData?['onlineCount'] ?? _onlineMembersCount).toString();
+    final membersCount = (_initData?['membersCount'] ?? _initData?['totalMembers'] ?? _totalMembersCount).toString();
+    final privateCount = (_initData?['privateCount'] ?? _privateMembersCount).toString();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
@@ -653,32 +715,44 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   spacing: spacing,
                   runSpacing: spacing,
                   children: [
-                    _buildStatCard(
-                      width: cardWidth,
-                      iconBg: const Color(0xFFEDE9FE),
-                      icon: const Icon(Icons.people_outline_rounded, size: 20, color: Color(0xFF5B4CE6)),
-                      title: 'Groups',
-                      value: groupsCount,
-                      subtitle: 'Total',
-                    ),
-                    _buildStatCard(
-                      width: cardWidth,
-                      iconBg: const Color(0xFFDCFCE7),
-                      icon: const CircleAvatar(radius: 7, backgroundColor: Color(0xFF10B981)),
-                      title: 'Online',
-                      value: onlineCount,
-                      subtitle: 'Now',
-                    ),
-                    _buildStatCard(
-                      width: cardWidth,
-                      iconBg: const Color(0xFFEDE9FE),
-                      icon: const Icon(Icons.person_outline_rounded, size: 20, color: Color(0xFF5B4CE6)),
-                      title: 'Members',
-                      value: membersCount,
-                      subtitle: 'Total',
+                    InkWell(
+                      onTap: () => setState(() => _homeSubView = 1),
+                      borderRadius: BorderRadius.circular(16),
+                      child: _buildStatCard(
+                        width: cardWidth,
+                        iconBg: const Color(0xFFEDE9FE),
+                        icon: const Icon(Icons.people_outline_rounded, size: 20, color: Color(0xFF5B4CE6)),
+                        title: 'Groups',
+                        value: groupsCount,
+                        subtitle: 'Tap to open',
+                      ),
                     ),
                     InkWell(
-                      onTap: _togglePrivateMode,
+                      onTap: () => setState(() => _homeSubView = 2),
+                      borderRadius: BorderRadius.circular(16),
+                      child: _buildStatCard(
+                        width: cardWidth,
+                        iconBg: const Color(0xFFDCFCE7),
+                        icon: const CircleAvatar(radius: 7, backgroundColor: Color(0xFF10B981)),
+                        title: 'Online',
+                        value: onlineCount,
+                        subtitle: 'Tap to view',
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => setState(() => _homeSubView = 3),
+                      borderRadius: BorderRadius.circular(16),
+                      child: _buildStatCard(
+                        width: cardWidth,
+                        iconBg: const Color(0xFFEDE9FE),
+                        icon: const Icon(Icons.person_outline_rounded, size: 20, color: Color(0xFF5B4CE6)),
+                        title: 'Members',
+                        value: membersCount,
+                        subtitle: 'Tap to view',
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => setState(() => _homeSubView = 4),
                       borderRadius: BorderRadius.circular(16),
                       child: _buildStatCard(
                         width: cardWidth,
@@ -713,10 +787,6 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   Expanded(flex: 4, child: _buildRightActionsColumn()),
                 ],
               ),
-            const SizedBox(height: 24),
-
-            // Quick Actions Floating Bar
-            Center(child: _buildQuickActionsBar(isMobile)),
           ],
         ),
       ),
@@ -724,13 +794,17 @@ class _WebHomeShellState extends State<WebHomeShell> {
   }
 
   Widget _buildPromoBanner(bool isMobile) {
+    final screenW = MediaQuery.of(context).size.width;
+    final bannerW = isMobile ? double.infinity : ((screenW - 128) * 0.5).clamp(320.0, 520.0);
+    final bannerH = isMobile ? 135.0 : 148.0;
+
     if (_loadingBanners) {
       return Container(
-        width: double.infinity,
-        height: isMobile ? 160 : 196,
+        width: bannerW,
+        height: bannerH,
         decoration: BoxDecoration(
           color: const Color(0xFFE5E7EB),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
         ),
         alignment: Alignment.center,
         child: const CircularProgressIndicator(color: Color(0xFF5B4CE6)),
@@ -739,8 +813,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
     if (_homeBanners.isEmpty) {
       return Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 32, vertical: 24),
+        width: bannerW,
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 18 : 24, vertical: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           gradient: const LinearGradient(
@@ -783,7 +857,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
     }
 
     return SizedBox(
-      height: isMobile ? 180 : 210,
+      width: bannerW,
+      height: bannerH,
       child: Stack(
         children: [
           PageView.builder(
@@ -1040,12 +1115,51 @@ class _WebHomeShellState extends State<WebHomeShell> {
       }
     }
     if (items.isEmpty) {
-      items.addAll(const [
-        {'id': '', 'name': 'testing 16', 'sub': "tester8 joined using this group's invite", 'time': '10:40 AM'},
-        {'id': '', 'name': 'tester12', 'sub': "sarita joined using this group's invite link", 'time': '10:21 AM'},
-        {'id': '', 'name': 'tester13', 'sub': "shyam joined using this group's invite link", 'time': '10:18 AM'},
-        {'id': '', 'name': 'tester11', 'sub': "sarita joined using this group's invite link", 'time': '10:15 AM'},
-      ]);
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFECEEF5)),
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Recent chats',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
+                ),
+                InkWell(
+                  onTap: () => setState(() => _selectedIndex = 1),
+                  child: const Text(
+                    'Open chat',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF5B4CE6)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            const Icon(Icons.chat_bubble_outline_rounded, size: 36, color: Color(0xFF9CA3AF)),
+            const SizedBox(height: 10),
+            const Text(
+              'No recent chats synced yet',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF4B5563)),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () => setState(() => _selectedIndex = 1),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF5B4CE6),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              ),
+              child: const Text('Open Chats'),
+            ),
+          ],
+        ),
+      );
     }
     const avatarColors = [
       Color(0xFF7C3AED),
@@ -1243,7 +1357,42 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
         // Join Group
         InkWell(
-          onTap: () => setState(() => _selectedIndex = 1),
+          onTap: () async {
+            final codeCtrl = TextEditingController();
+            final joined = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Join Group'),
+                content: TextField(
+                  controller: codeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Invite Code or Link',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (codeCtrl.text.trim().isEmpty) return;
+                      try {
+                        final dio = ConstRes().sendRequest;
+                        dio.options.headers['Authorization'] = 'Bearer $_webToken';
+                        await dio.post('join-group', data: {'inviteCode': codeCtrl.text.trim()});
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (_) {
+                        if (ctx.mounted) Navigator.pop(ctx, false);
+                      }
+                    },
+                    child: const Text('Join'),
+                  ),
+                ],
+              ),
+            );
+            if (joined == true) {
+              _bootstrapWebSession();
+            }
+          },
           borderRadius: BorderRadius.circular(14),
           child: Container(
             width: double.infinity,
@@ -1276,7 +1425,42 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
         // Create Group
         InkWell(
-          onTap: () => setState(() => _selectedIndex = 1),
+          onTap: () async {
+            final nameCtrl = TextEditingController();
+            final created = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Create Group'),
+                content: TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Group Name',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (nameCtrl.text.trim().isEmpty) return;
+                      try {
+                        final dio = ConstRes().sendRequest;
+                        dio.options.headers['Authorization'] = 'Bearer $_webToken';
+                        await dio.post('create-group', data: {'groupName': nameCtrl.text.trim()});
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (_) {
+                        if (ctx.mounted) Navigator.pop(ctx, false);
+                      }
+                    },
+                    child: const Text('Create'),
+                  ),
+                ],
+              ),
+            );
+            if (created == true) {
+              _bootstrapWebSession();
+            }
+          },
           borderRadius: BorderRadius.circular(14),
           child: Container(
             width: double.infinity,
@@ -1339,97 +1523,6 @@ class _WebHomeShellState extends State<WebHomeShell> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildQuickActionsBar(bool isMobile) {
-    final actions = [
-      (icon: Icons.videocam_outlined, label: 'Audio/Video Call', target: 3, dotColor: null),
-      (icon: Icons.chat_bubble_outline_rounded, label: 'Chatting', target: 1, dotColor: const Color(0xFFEF4444)),
-      (icon: Icons.location_on_outlined, label: 'Tracking', target: 5, dotColor: null),
-      (icon: Icons.settings_input_antenna_rounded, label: 'Walkie Talkie', target: 6, dotColor: const Color(0xFFF59E0B)),
-      (icon: Icons.event_note_outlined, label: 'Attendance', target: 7, dotColor: const Color(0xFFF59E0B)),
-      (icon: Icons.verified_user_outlined, label: 'Safe Zone', target: 8, dotColor: const Color(0xFFF59E0B)),
-    ];
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 22, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF18144C),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF131129).withValues(alpha: 0.25),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Wrap(
-        spacing: isMobile ? 12 : 20,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.center,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: Text(
-              'QUICK\nACTIONS',
-              style: TextStyle(
-                color: Colors.white60,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                height: 1.2,
-              ),
-            ),
-          ),
-          ...actions.map((a) {
-            return InkWell(
-              onTap: () => setState(() => _selectedIndex = a.target),
-              borderRadius: BorderRadius.circular(12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: Icon(a.icon, color: Colors.white, size: 19),
-                      ),
-                      if (a.dotColor != null)
-                        Positioned(
-                          top: -2,
-                          right: -2,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: a.dotColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFF18144C), width: 1.5),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    a.label,
-                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
     );
   }
 
@@ -1535,6 +1628,346 @@ class _WebHomeShellState extends State<WebHomeShell> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHomeSubView() {
+    final titles = {
+      1: ('Groups', 'All your groups · Tap any group to open chat'),
+      2: ('Online Members', 'Live online & offline member status'),
+      3: ('Group Members', 'All members with profile photo and role'),
+      4: ('Private Mode', 'Control your live location visibility'),
+    };
+    final info = titles[_homeSubView] ?? ('Home', '');
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                InkWell(
+                  onTap: () => setState(() => _homeSubView = 0),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFE6E8F0)),
+                    ),
+                    child: const Icon(Icons.arrow_back_rounded, size: 18, color: Color(0xFF5B4CE6)),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(info.$1, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF131129))),
+                      Text(info.$2, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7280))),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _bootstrapWebSession,
+                  icon: const Icon(Icons.refresh_rounded, color: Color(0xFF5B4CE6)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Expanded(
+              child: switch (_homeSubView) {
+                1 => _buildGroupsSubView(),
+                2 => _buildMembersSubView(onlineOnlyFirst: true),
+                3 => _buildMembersSubView(onlineOnlyFirst: false),
+                4 => _buildPrivateModeSubView(),
+                _ => const SizedBox.shrink(),
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupsSubView() {
+    if (_liveRecentChats.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.groups_outlined, size: 46, color: Color(0xFF9CA3AF)),
+            const SizedBox(height: 10),
+            const Text('No groups found', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () => setState(() => _selectedIndex = 1),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF5B4CE6), foregroundColor: Colors.white),
+              child: const Text('Open Chats'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: _liveRecentChats.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, i) {
+        final g = _liveRecentChats[i];
+        final id = (g['groupId'] ?? g['chatId'] ?? g['id'] ?? '').toString();
+        final name = (g['groupName'] ?? g['otherUserName'] ?? g['name'] ?? 'Group').toString();
+        final sub = (g['lastMessage'] ?? g['message'] ?? 'Tap to open group chat').toString();
+        return InkWell(
+          onTap: () => setState(() {
+            _pendingChatId = id.isNotEmpty ? id : null;
+            _pendingChat = g;
+            _selectedIndex = 1;
+          }),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFECEEF5)),
+            ),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 22,
+                  backgroundColor: Color(0xFFEDE9FE),
+                  child: Icon(Icons.groups_rounded, color: Color(0xFF5B4CE6)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7280))),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Color(0xFF5B4CE6)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMembersSubView({required bool onlineOnlyFirst}) {
+    if (_liveAllMembers.isEmpty) {
+      return const Center(
+        child: Text('No group members returned by API', style: TextStyle(fontSize: 14, color: Color(0xFF6B7280))),
+      );
+    }
+
+    final list = List<Map<String, dynamic>>.from(_liveAllMembers);
+    if (onlineOnlyFirst) {
+      list.sort((a, b) {
+        final aOn = a['isOnline'] == true || a['online'] == true || a['status'] == 'online';
+        final bOn = b['isOnline'] == true || b['online'] == true || b['status'] == 'online';
+        if (aOn == bOn) return 0;
+        return aOn ? -1 : 1;
+      });
+    }
+
+    return ListView.separated(
+      itemCount: list.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, i) {
+        final m = list[i];
+        final name = (m['name'] ?? m['userName'] ?? m['fullName'] ?? 'Member').toString();
+        final role = (m['role'] ?? (m['isAdmin'] == true ? 'Admin' : 'Member')).toString();
+        final isAdmin = role.toLowerCase().contains('admin');
+        final isOnline = m['isOnline'] == true || m['online'] == true || m['status'] == 'online';
+        final isPrivate = m['locationSharing'] == false || m['isPrivateMode'] == true;
+        final rawImg = (m['profileImage'] ?? m['avatar'] ?? m['image'] ?? '').toString().trim();
+        final imgUrl = rawImg.isEmpty
+            ? ''
+            : (rawImg.startsWith('http') ? rawImg : '${ConstRes.aImageBaseUrl}${rawImg.replaceFirst(RegExp(r'^/+'), '')}');
+
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFECEEF5)),
+          ),
+          child: Row(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: const Color(0xFFEDE9FE),
+                    backgroundImage: imgUrl.isNotEmpty ? NetworkImage(imgUrl) : null,
+                    child: imgUrl.isEmpty
+                        ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5B4CE6)))
+                        : null,
+                  ),
+                  Positioned(
+                    right: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: isOnline ? const Color(0xFF10B981) : Colors.grey.shade400,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(child: Text(name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isAdmin ? const Color(0xFFEDE9FE) : const Color(0xFFF3F4F6),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            isAdmin ? 'Admin' : 'Member',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: isAdmin ? const Color(0xFF5B4CE6) : const Color(0xFF4B5563),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${isOnline ? 'Online' : 'Offline'} · ${isPrivate ? 'Private Mode (Location Hidden)' : 'Live Location Active'}',
+                      style: TextStyle(fontSize: 12, color: isOnline ? const Color(0xFF047857) : const Color(0xFF6B7280)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPrivateModeSubView() {
+    final privateMembers = _liveAllMembers
+        .where((m) => m['locationSharing'] == false || m['isPrivateMode'] == true)
+        .toList();
+
+    return ListView(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFA7F3D0)),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFECFDF5),
+                child: Icon(
+                  _isPrivateModeOn ? Icons.lock_rounded : Icons.lock_open_rounded,
+                  color: _isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF047857),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isPrivateModeOn ? 'Private Mode is ON' : 'Private Mode is OFF',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _isPrivateModeOn
+                          ? 'Your live location is hidden and paused for all group members.'
+                          : 'Your live location is visible to your group members.',
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: _isPrivateModeOn,
+                activeThumbColor: Colors.white,
+                activeTrackColor: const Color(0xFFB91C1C),
+                onChanged: _togglingPrivateMode ? null : (_) => _togglePrivateMode(),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Members in Private Mode (${privateMembers.length})',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
+        ),
+        const SizedBox(height: 12),
+        if (privateMembers.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFECEEF5)),
+            ),
+            child: const Center(
+              child: Text('No members currently in Private Mode', style: TextStyle(color: Color(0xFF6B7280))),
+            ),
+          )
+        else
+          ...privateMembers.map((m) {
+            final name = (m['name'] ?? m['userName'] ?? 'Member').toString();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFECEEF5)),
+              ),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFFFEE2E2),
+                    child: Icon(Icons.lock_outline_rounded, color: Color(0xFFB91C1C), size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  const Text('Location Paused', style: TextStyle(fontSize: 12, color: Color(0xFFB91C1C), fontWeight: FontWeight.w600)),
+                ],
+              ),
+            );
+          }),
+      ],
     );
   }
 }
