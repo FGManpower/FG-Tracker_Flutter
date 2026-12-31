@@ -766,9 +766,9 @@ class _SafePlansScreenState extends State<SafePlansScreen> {
         ? 'Zones & Routes'
         : (_featureType == 'safe_route' ? 'Safe Route' : 'Safe Zone');
     final limitLine = isCombo
-        ? 'Up to ${plan.maxZones ?? 'Unlimited'} Zones & ${plan.maxRoutes ?? 'Unlimited'} Routes'
-        : (plan.maxMonitors != null && plan.maxMonitors! > 0
-            ? 'Create up to ${plan.maxMonitors} $featureLabel${plan.maxMonitors == 1 ? '' : 's'}'
+        ? 'Up to ${plan.maxZones ?? plan.maxMonitors ?? 'Unlimited'} Zones & ${plan.maxRoutes ?? plan.maxMonitors ?? 'Unlimited'} Routes'
+        : (plan.effectiveMaxCreations != null && plan.effectiveMaxCreations! > 0
+            ? 'Create up to ${plan.effectiveMaxCreations} $featureLabel${plan.effectiveMaxCreations == 1 ? '' : 's'}'
             : 'Unlimited $featureLabel creations');
     final defaultFeatures = isCombo
         ? const ['Scheduled Zones + Routes', 'Unified live tracking & alerts']
@@ -1039,7 +1039,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
     final isGroup = p.planType == 'group';
     final prefix = _formatCurrencyPrefix(p.currency);
     final effectiveSeats = isGroup ? _seats : 1;
-    final total = Platform.isIOS ? p.pricePerMember : p.pricePerMember * effectiveSeats;
+    final total = p.pricePerMember * effectiveSeats;
     final durations = _durationOptions;
     final monthlyBaseline = durations.first.pricePerMember;
 
@@ -1160,9 +1160,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                     ),
                     child: Text(
                       isGroup
-                          ? (Platform.isIOS
-                              ? 'Group plan · up to $_seats members'
-                              : '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats')
+                          ? '$prefix${p.pricePerMember.toStringAsFixed(0)} per member × $_seats'
                           : '1 person · cancel anytime',
                       style: TextStyle(
                         fontFamily: FontFamily.interSemiBold,
@@ -1234,8 +1232,15 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                                   right: idx < durations.length - 1 ? 8.w : 0,
                                 ),
                                 child: GestureDetector(
-                                  onTap: () =>
-                                      setState(() => _selectedPlan = dPlan),
+                                  onTap: () => setState(() {
+                                    _selectedPlan = dPlan;
+                                    if (dPlan.planType == 'group') {
+                                      _seats = _seats.clamp(
+                                        dPlan.minMembers,
+                                        dPlan.maxMembers ?? 50,
+                                      );
+                                    }
+                                  }),
                                   child: Stack(
                                     clipBehavior: Clip.none,
                                     children: [
@@ -1380,9 +1385,7 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
                                 ),
                                 Text(
                                   isGroup
-                                      ? (Platform.isIOS
-                                          ? 'Group ($_seats members) · ${_durationLabel(p)}'
-                                          : '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}')
+                                      ? '$_seats × $prefix${p.pricePerMember.toStringAsFixed(0)} · ${_durationLabel(p)}'
                                       : 'Single · ${_durationLabel(p)}',
                                   style: TextStyle(
                                     fontFamily: FontFamily.interMedium,
@@ -1458,11 +1461,15 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
 
   Widget _buildMembersCard(SafePlanModel p) {
     final maxSeats = p.maxMembers ?? 50;
+    final isCombo = p.featureType == 'combo';
     final isRoute = p.featureType == 'safe_route';
     final featureLabel = isRoute ? 'Safe Route' : 'Safe Zone';
-    final limitText = p.maxMonitors != null && p.maxMonitors! > 0
-        ? 'Create up to ${p.maxMonitors} $featureLabel${p.maxMonitors == 1 ? '' : 's'}'
-        : 'Unlimited $featureLabel creations';
+    final maxCreate = p.effectiveMaxCreations;
+    final limitText = isCombo
+        ? 'Up to ${p.maxZones ?? p.maxMonitors ?? 'Unlimited'} Zones & ${p.maxRoutes ?? p.maxMonitors ?? 'Unlimited'} Routes'
+        : (maxCreate != null && maxCreate > 0
+            ? 'Create up to $maxCreate $featureLabel${maxCreate == 1 ? '' : 's'}'
+            : 'Unlimited $featureLabel creations');
     final avatarColors = [
       SafetyA4Colors.primary,
       SafetyA4Colors.success,
@@ -1612,10 +1619,14 @@ class _SafePlanDetailScreenState extends State<_SafePlanDetailScreen> {
   }
 
   Widget _buildFeaturesChecklistCard(SafePlanModel p, bool isRoute) {
+    final isCombo = p.featureType == 'combo';
     final featureLabel = isRoute ? 'Safe Route' : 'Safe Zone';
-    final limitLine = p.maxMonitors != null && p.maxMonitors! > 0
-        ? 'Create up to ${p.maxMonitors} $featureLabel${p.maxMonitors == 1 ? '' : 's'}'
-        : 'Unlimited $featureLabel creations';
+    final maxCreate = p.effectiveMaxCreations;
+    final limitLine = isCombo
+        ? 'Up to ${p.maxZones ?? p.maxMonitors ?? 'Unlimited'} Zones & ${p.maxRoutes ?? p.maxMonitors ?? 'Unlimited'} Routes'
+        : (maxCreate != null && maxCreate > 0
+            ? 'Create up to $maxCreate $featureLabel${maxCreate == 1 ? '' : 's'}'
+            : 'Unlimited $featureLabel creations');
     final baseItems = p.features.isNotEmpty
         ? p.features
         : (isRoute

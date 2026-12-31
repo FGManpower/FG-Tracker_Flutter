@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Data/Repositories/attendance_subscription_repo.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_plan_details_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/widgets/attendance_feedback_dialog.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -85,9 +86,19 @@ class _AttendanceAssignMemberScreenState
     return int.tryParse('$raw');
   }
 
-  String _extractName(Map<String, dynamic> m) =>
-      (m['name'] ?? m['Name'] ?? m['userName'] ?? context.l10n.att_member)
-          .toString();
+  String _extractName(Map<String, dynamic> m) {
+    final dbName = (m['name'] ?? m['Name'] ?? m['userName'])?.toString();
+    final phone =
+        (m['mobileNo'] ?? m['MobileNo'] ?? m['phone'] ?? m['phoneNumber'])
+            ?.toString();
+    final cc = (m['countryCode'] ?? m['country_code'])?.toString();
+    return ContactNameResolver.instance.resolve(
+      phone: phone,
+      countryCode: cc,
+      dbName: dbName,
+      fallback: context.l10n.att_member,
+    );
+  }
 
   Future<void> _saveAssignments() async {
     if (_subscriptionId == null && _purchasedSeats == 0) {

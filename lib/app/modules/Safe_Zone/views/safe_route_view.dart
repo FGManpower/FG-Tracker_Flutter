@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safety_a4_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/controller/safe_route_controller.dart';
@@ -1304,10 +1305,13 @@ class _SafeRouteViewState extends State<SafeRouteView> {
                                   activeColor: SafetyA4Colors.primary,
                                   controlAffinity:
                                       ListTileControlAffinity.leading,
-                                  secondary:
-                                      _avatarBadge(m.name, m.profileImage),
+                                  secondary: _avatarBadge(
+                                      ContactNameResolver.instance.resolve(
+                                          phone: m.mobileNo, dbName: m.name),
+                                      m.profileImage),
                                   title: Text(
-                                    m.name,
+                                    ContactNameResolver.instance.resolve(
+                                        phone: m.mobileNo, dbName: m.name),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -1361,7 +1365,11 @@ class _SafeRouteViewState extends State<SafeRouteView> {
       final q = _memberQuery.trim().toLowerCase();
       final members = controller.availableMembers.where((m) {
         if (q.isEmpty) return true;
-        return m.name.toLowerCase().contains(q) ||
+        final resolved = ContactNameResolver.instance
+            .resolve(phone: m.mobileNo, dbName: m.name)
+            .toLowerCase();
+        return resolved.contains(q) ||
+            m.name.toLowerCase().contains(q) ||
             m.mobileNo.toLowerCase().contains(q);
       }).toList();
       final selectedId = controller.selectedTargetUserId.value;

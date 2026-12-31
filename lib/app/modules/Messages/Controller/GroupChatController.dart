@@ -8,6 +8,7 @@ import 'package:fgtracker/app/Model/LocationMessage.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:fgtracker/app/Core/util/DateTime_Format.dart';
 import 'package:fgtracker/app/Model/LocationDataRes.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/media_upload_tracker.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/videoThumbnailWidget.dart';
@@ -335,25 +336,39 @@ class GroupMessageController extends GetxController
     if (id == null || id.isEmpty) return null;
     final member =
         groupMembers.firstWhereOrNull((m) => m.userId?.toString() == id);
-    final name = member?.name?.toString().trim() ?? '';
-    return name.isEmpty ? null : name;
+    final resolved = ContactNameResolver.instance.resolve(
+      phone: member?.mobileNo,
+      dbName: member?.name,
+    ).trim();
+    return resolved.isEmpty ? null : resolved;
   }
 
   /// Fills a missing sender name/image from the member list.
   /// Returns true if something was filled.
   bool fillSenderFromMembers(MessageData m) {
-    final hasName = (m.senderName?.toString().trim() ?? '').isNotEmpty &&
-        m.senderName?.toString() != 'null';
-    if (hasName) return false;
     final id = m.senderId?.toString();
     final member =
         groupMembers.firstWhereOrNull((x) => x.userId?.toString() == id);
-    final name = member?.name?.toString().trim() ?? '';
-    if (name.isEmpty) return false;
-    m.senderName = name;
+    final resolved = ContactNameResolver.instance.resolve(
+      phone: member?.mobileNo,
+      dbName: (m.senderName?.toString().trim().isNotEmpty == true &&
+              m.senderName?.toString() != 'null')
+          ? m.senderName?.toString()
+          : member?.name,
+    ).trim();
+    bool changed = false;
+    if (resolved.isNotEmpty && m.senderName?.toString() != resolved) {
+      m.senderName = resolved;
+      changed = true;
+    }
     final img = m.senderImage?.toString() ?? '';
-    if (img.isEmpty || img == 'null') m.senderImage = member?.profileImage;
-    return true;
+    if ((img.isEmpty || img == 'null') &&
+        member?.profileImage != null &&
+        member!.profileImage!.isNotEmpty) {
+      m.senderImage = member.profileImage;
+      changed = true;
+    }
+    return changed;
   }
 
   MessageData? findMessageById(dynamic id) {

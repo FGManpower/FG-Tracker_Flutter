@@ -18,6 +18,10 @@ class SafePlanModel {
   final int? maxRoutes;
   final List<String> features;
 
+  int? get effectiveMaxCreations => featureType == 'safe_route'
+      ? (maxRoutes ?? maxMonitors)
+      : (maxZones ?? maxMonitors);
+
   SafePlanModel({
     required this.id,
     required this.name,

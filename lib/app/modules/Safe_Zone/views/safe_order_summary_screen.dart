@@ -658,7 +658,9 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
   }
 
   Widget _buildSeatsStep(String cur) {
-    final unit = widget.plan.pricePerMember;
+    final unit = (Platform.isIOS && _summary != null && _summary!.purchasedSeats > 0)
+        ? (_summary!.finalAmount / _summary!.purchasedSeats)
+        : widget.plan.pricePerMember;
     final quickSeats = [2, 5, 10, 20].where((q) {
       final minOk = q >= widget.plan.minMembers;
       final maxOk =
@@ -1221,8 +1223,12 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
     final isCombo = s.plan.featureType == 'combo';
     final isRoute = s.plan.featureType == 'safe_route';
     final featureLabel = isRoute ? 'Safe Routes' : 'Safe Zones';
-    final limitVal = s.plan.maxMonitors != null && s.plan.maxMonitors! > 0
-        ? 'Up to ${s.plan.maxMonitors}'
+    final effectiveMax = s.plan.effectiveMaxCreations ??
+        (isRoute
+            ? (widget.plan.maxRoutes ?? widget.plan.maxMonitors)
+            : (widget.plan.maxZones ?? widget.plan.maxMonitors));
+    final limitVal = effectiveMax != null && effectiveMax > 0
+        ? 'Up to $effectiveMax'
         : 'Unlimited';
     final durationLabel = s.plan.billingInterval.isNotEmpty
         ? '${s.plan.billingInterval[0].toUpperCase()}${s.plan.billingInterval.substring(1)}'
@@ -1243,14 +1249,16 @@ class _SafeOrderSummaryScreenState extends State<SafeOrderSummaryScreen> {
           if (isCombo) ...[
             row(
               'Max Safe Zones',
-              s.plan.maxZones != null && s.plan.maxZones! > 0
-                  ? 'Up to ${s.plan.maxZones}'
+              (s.plan.maxZones ?? widget.plan.maxZones ?? s.plan.maxMonitors) != null &&
+                      (s.plan.maxZones ?? widget.plan.maxZones ?? s.plan.maxMonitors)! > 0
+                  ? 'Up to ${s.plan.maxZones ?? widget.plan.maxZones ?? s.plan.maxMonitors}'
                   : 'Unlimited',
             ),
             row(
               'Max Safe Routes',
-              s.plan.maxRoutes != null && s.plan.maxRoutes! > 0
-                  ? 'Up to ${s.plan.maxRoutes}'
+              (s.plan.maxRoutes ?? widget.plan.maxRoutes ?? s.plan.maxMonitors) != null &&
+                      (s.plan.maxRoutes ?? widget.plan.maxRoutes ?? s.plan.maxMonitors)! > 0
+                  ? 'Up to ${s.plan.maxRoutes ?? widget.plan.maxRoutes ?? s.plan.maxMonitors}'
                   : 'Unlimited',
             ),
           ] else
