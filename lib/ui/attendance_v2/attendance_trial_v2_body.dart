@@ -1088,7 +1088,7 @@ class _AttendanceTrialV2BodyState extends State<AttendanceTrialV2Body> {
                     ),
                   ),
                 ),
-                if (seat.startsAt.isNotEmpty)
+                if (seat.startsAt!.isNotEmpty)
                   Text(
                     '• ${widget.formatDate(seat.startsAt)}',
                     style: TextStyle(
