@@ -1,4 +1,5 @@
 import 'package:fgtracker/l10n/l10n.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:math' hide log;
@@ -45,6 +46,7 @@ import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/call/widget/group_call_parity_sheets.dart';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/permission_gate_service.dart';
+import 'package:fgtracker/app/modules/Group/controller/MemberController.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_history_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/attendance_trial_details_screen.dart';
 import 'package:fgtracker/app/modules/Attendance/views/view_attendance_sheet.dart';
@@ -1565,37 +1567,18 @@ class firebaseNotificationServices {
           final isWalkie = isWalkieNotificationPayload(data);
 
           if (isWalkie) {
-            final groupId =
-                (data['groupId'] ?? data['group_id'] ?? '')?.toString() ?? '';
-            final groupName =
-                (data['groupName'] ?? data['group_name'] ?? 'Walkie-Talkie')
-                        ?.toString() ??
-                    'Walkie-Talkie';
-            final speakerName = (data['speakerName'] ??
-                        data['speaker_name'] ??
-                        appL10n.walkie_someone)
-                    ?.toString() ??
-                appL10n.walkie_someone;
-            final speakerImage =
-                (data['speakerImage'] ?? data['speaker_image'] ?? '')
-                        ?.toString() ??
-                    '';
-
-            if (groupId.isNotEmpty) {
-              WalkieLaunchTracker.fromWalkieCall = true;
-              log("🔔 [initNotificationServices] App launched from Walkie notification -> scheduling navigation");
-              Future.delayed(const Duration(milliseconds: 800), () {
-                navigateToWalkieScreen(
-                  groupId: groupId,
-                  groupName: groupName,
-                  speakerName: speakerName,
-                  speakerImage: speakerImage,
-                );
-              });
-            }
+            final normalizedWalkie = normalizeNotificationData(
+                Map<String, dynamic>.from(data as Map));
+            WalkieLaunchTracker.fromWalkieCall = true;
+            log("🔔 [initNotificationServices] App launched from Walkie notification -> queueing for HomeScreen");
+            pendingInitialMessage = RemoteMessage(data: normalizedWalkie);
+            _launchMessageHandled = false;
           } else {
-            pendingInitialMessage =
-                RemoteMessage(data: Map<String, dynamic>.from(data));
+            pendingInitialMessage = RemoteMessage(
+              data: normalizeNotificationData(
+                  Map<String, dynamic>.from(data as Map)),
+            );
+            _launchMessageHandled = false;
           }
         } catch (_) {}
       }
@@ -1743,13 +1726,23 @@ class firebaseNotificationServices {
 
         if (action == 'accept' && groupId.isNotEmpty) {
           WalkieLaunchTracker.fromWalkieCall = true;
-          Future.delayed(const Duration(milliseconds: 600), () {
+          final walkieData = <String, dynamic>{
+            'screen_name': 'group_walkie',
+            'module': 'walkie',
+            'groupId': groupId,
+            'groupName': groupName,
+            'speakerName': speakerName,
+          };
+          if (_isBootOrAuthRoute(Get.currentRoute)) {
+            pendingInitialMessage = RemoteMessage(data: walkieData);
+            _launchMessageHandled = false;
+          } else {
             navigateToWalkieScreen(
               groupId: groupId,
               groupName: groupName,
               speakerName: speakerName,
             );
-          });
+          }
         }
       }
     });
@@ -1882,13 +1875,29 @@ class firebaseNotificationServices {
         final gid =
             (data['groupId'] ?? data['group_id'] ?? '').toString().trim();
         if (gid.isNotEmpty && gid != 'null') {
-          Get.toNamed(Routes.Memberscreen, arguments: {
+          final args = {
             "groupId": gid,
             "groupName": data['groupName'] ?? data['group_name'],
             "isCreator": data['isCreator'],
             "isActive": data['isActive'],
-          });
-        } else {
+          };
+          if (Get.currentRoute == Routes.Memberscreen) {
+            String? currentGid;
+            if (Get.isRegistered<MemberController>()) {
+              final mc = Get.find<MemberController>();
+              currentGid = mc.arguments?['groupId']?.toString();
+            }
+            if (currentGid == gid) return;
+            await Get.delete<MemberController>(force: true);
+            Get.offNamed(
+              Routes.Memberscreen,
+              arguments: args,
+              preventDuplicates: false,
+            );
+          } else {
+            Get.toNamed(Routes.Memberscreen, arguments: args);
+          }
+        } else if (Get.currentRoute != Routes.GroupsList) {
           Get.toNamed(Routes.GroupsList);
         }
       } else if (module == 'chat' ||
@@ -1896,8 +1905,8 @@ class firebaseNotificationServices {
           (upperType == "CHAT_MESSAGE" && chatType != "group")) {
         MemberData? memberData;
         try {
-          if (message.data['memberData'] != null) {
-            final raw = message.data['memberData'];
+          if (data['memberData'] != null) {
+            final raw = data['memberData'];
             memberData = MemberData.fromJson(
               raw is String ? jsonDecode(raw) : Map<String, dynamic>.from(raw),
             );
@@ -1916,29 +1925,29 @@ class firebaseNotificationServices {
           'userId',
           'callerId',
         ]) {
-          final v = message.data[key]?.toString().trim();
+          final v = data[key]?.toString().trim();
           if (v != null && v.isNotEmpty && v != 'null' && v != myId) {
             candidatePeerId = v;
             break;
           }
         }
-        final rawChatId = message.data['chatId'] ??
-            message.data['conversationId'] ??
-            message.data['privateChatId'] ??
-            message.data['roomId'];
+        final rawChatId = data['chatId'] ??
+            data['conversationId'] ??
+            data['privateChatId'] ??
+            data['roomId'];
         if (memberData == null &&
             (candidatePeerId != null || rawChatId != null)) {
           memberData = MemberData(
             userId:
                 candidatePeerId != null ? int.tryParse(candidatePeerId) : null,
-            name: (message.data['senderName'] ??
-                    message.data['otherUserName'] ??
-                    message.data['name'] ??
-                    message.data['title'])
+            name: (data['senderName'] ??
+                    data['otherUserName'] ??
+                    data['name'] ??
+                    data['title'])
                 ?.toString(),
-            profileImage: (message.data['senderAvatar'] ??
-                    message.data['senderImage'] ??
-                    message.data['profileImage'])
+            profileImage: (data['senderAvatar'] ??
+                    data['senderImage'] ??
+                    data['profileImage'])
                 ?.toString(),
             chatId: int.tryParse((rawChatId ?? '').toString()),
           );
@@ -1947,11 +1956,11 @@ class firebaseNotificationServices {
           memberData.groupId = 0;
           final resolvedChatId = rawChatId ?? memberData.chatId;
 
-          await ChatNotificationManager.clearForChat(
+          unawaited(ChatNotificationManager.clearForChat(
             isGroup: false,
             chatId: resolvedChatId,
             peerUserId: memberData.userId ?? candidatePeerId,
-          );
+          ));
 
           // Works even when another private chat is already open.
           await ChatNavigation.openPrivateChat({
@@ -1963,45 +1972,44 @@ class firebaseNotificationServices {
           });
 
           final notificationId =
-              int.tryParse(message.data["notificationId"]?.toString() ?? "");
+              int.tryParse(data["notificationId"]?.toString() ?? "");
           if (notificationId != null) {
-            await notificationCtr.markAsRead(notificationId);
+            unawaited(notificationCtr.markAsRead(notificationId));
           }
-        } else {
+        } else if (Get.currentRoute != Routes.notificationScreen) {
           Get.toNamed(Routes.notificationScreen);
         }
       } else if (module == 'group_chat' ||
           screen == "groupChatScreen" ||
           (upperType == "CHAT_MESSAGE" && chatType == "group")) {
-        final groupId = int.tryParse((message.data["groupId"] ??
-                message.data["group_id"] ??
-                message.data["chatId"] ??
-                message.data["conversationId"] ??
+        final groupId = int.tryParse((data["groupId"] ??
+                data["group_id"] ??
+                data["chatId"] ??
+                data["conversationId"] ??
                 "")
             .toString());
         if (groupId != null && groupId > 0) {
-          await ChatNotificationManager.clearForChat(
+          unawaited(ChatNotificationManager.clearForChat(
             isGroup: true,
             groupId: groupId,
-          );
+          ));
           await ChatNavigation.openGroupChat({
             "groupId": groupId.toString(),
             "groupName":
-                (message.data["groupName"] ?? message.data["group_name"] ?? "")
-                    .toString(),
-            "groupImage": (message.data["groupProfile"] ??
-                    message.data["groupImage"] ??
-                    message.data["group_image"] ??
+                (data["groupName"] ?? data["group_name"] ?? "").toString(),
+            "groupImage": (data["groupProfile"] ??
+                    data["groupImage"] ??
+                    data["group_image"] ??
                     "")
                 .toString(),
           });
-        } else {
+        } else if (Get.currentRoute != Routes.GroupsList) {
           Get.toNamed(Routes.GroupsList);
         }
         final notificationId =
-            int.tryParse(message.data["notificationId"]?.toString() ?? "");
+            int.tryParse(data["notificationId"]?.toString() ?? "");
         if (notificationId != null) {
-          await notificationCtr.markAsRead(notificationId);
+          unawaited(notificationCtr.markAsRead(notificationId));
         }
       } else if (module == 'attendance') {
         final pollId = int.tryParse((data['pollId'] ??
@@ -2276,18 +2284,37 @@ class firebaseNotificationServices {
           screen == "SOSScreen" ||
           screen == "sos" ||
           upperType == "SOS_ALERT") {
-        Get.toNamed(Routes.SOSScreen);
+        if (Get.currentRoute != Routes.SOSScreen) {
+          Get.toNamed(Routes.SOSScreen);
+        }
       } else if (module == 'tracking' ||
           screen == "LocationTracking" ||
           screen == "trackingScreen") {
         final gid = (data['groupId'] ?? data['group_id'] ?? '').toString();
+        final targetUserId = (data['targetUserId'] ??
+                data['userId'] ??
+                data['memberId'] ??
+                data['senderId'] ??
+                '')
+            .toString();
         if (gid.isNotEmpty) {
-          Get.toNamed(Routes.LocationTracking, arguments: {
+          final args = {
             "groupId": gid,
             "groupName":
                 (data['groupName'] ?? data['group_name'] ?? '').toString(),
-          });
-        } else {
+            if (targetUserId.isNotEmpty && targetUserId != 'null')
+              "targetUserId": targetUserId,
+          };
+          if (Get.currentRoute == Routes.LocationTracking) {
+            Get.offNamed(
+              Routes.LocationTracking,
+              arguments: args,
+              preventDuplicates: false,
+            );
+          } else {
+            Get.toNamed(Routes.LocationTracking, arguments: args);
+          }
+        } else if (Get.currentRoute != Routes.Home_Screen) {
           Get.toNamed(Routes.Home_Screen);
         }
       } else if (screen == "scheduledCallReminder") {
