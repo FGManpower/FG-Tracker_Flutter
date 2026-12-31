@@ -56,10 +56,41 @@ class _WebSplashGateState extends State<_WebSplashGate> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFFF0F2F5),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       body: Center(
-        child: CircularProgressIndicator(color: Color(0xFF7B61FF)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Image.asset(
+                'assets/images/app_icon.png',
+                width: 84,
+                height: 84,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'FG Tracker',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF131129),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: Color(0xFF5B4CE6),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

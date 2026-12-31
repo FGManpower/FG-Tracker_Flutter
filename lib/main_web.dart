@@ -18,7 +18,7 @@ class FgTrackerWebApp extends StatelessWidget {
       minTextAdapt: true,
       builder: (context, child) => GetMaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'FG Tracker Web',
+        title: 'FG Tracker',
         initialRoute: WebAppPages.initial,
         getPages: WebAppPages.routes,
         theme: ThemeData(

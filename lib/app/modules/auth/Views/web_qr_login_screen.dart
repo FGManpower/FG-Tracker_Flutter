@@ -44,7 +44,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
     }
 
     final socket = io.io(
-      '${ConstRes.socketUrl}/webPairing',
+      '${ConstRes.effectiveSocketUrl}/webPairing',
       io.OptionBuilder()
           .setTransports(['websocket', 'polling'])
           .disableAutoConnect()
@@ -228,16 +228,25 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Use FG-Tracker on Web',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E1A2E),
-                      ),
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset('assets/images/app_icon.png', width: 44, height: 44, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'FG Tracker',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF1E1A2E),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 20),
-                    _stepRow('1', 'Open FG-Tracker on your mobile phone'),
+                    _stepRow('1', 'Open FG Tracker on your mobile phone'),
                     const SizedBox(height: 12),
                     _stepRow('2', 'Go to Settings → Linked Devices'),
                     const SizedBox(height: 12),

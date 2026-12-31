@@ -231,26 +231,17 @@ class _WebHomeShellState extends State<WebHomeShell> {
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
-          // FG Brand Badge
+          // FG Tracker App Logo
           InkWell(
             onTap: () => setState(() => _selectedIndex = 0),
             borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              alignment: Alignment.center,
-              child: const Text(
-                'FG',
-                style: TextStyle(
-                  color: Color(0xFF131129),
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  letterSpacing: -0.5,
-                ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/images/app_icon.png',
+                width: 42,
+                height: 42,
+                fit: BoxFit.cover,
               ),
             ),
           ),
@@ -1305,11 +1296,20 @@ class _WebHomeShellState extends State<WebHomeShell> {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'FG Tracker Web',
-                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.asset('assets/images/app_icon.png', width: 28, height: 28, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'FG Tracker',
+                          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                        ),
+                      ],
                     ),
                   ),
                   const Divider(color: Colors.white24),
