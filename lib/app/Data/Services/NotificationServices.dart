@@ -131,6 +131,41 @@ void notificationTapBackground(
   }
 }
 
+/// Unwraps nested `data['data']` (JSON string or Map) into top-level keys
+/// without overwriting existing top-level keys, so APNs/FCM payloads with nested
+/// `data` always resolve `screen_name`, `module`, `type`, and IDs properly.
+Map<String, dynamic> normalizeNotificationData(Map<String, dynamic> raw) {
+  final out = Map<String, dynamic>.from(raw);
+  final nested = out['data'];
+  if (nested is Map) {
+    nested.forEach((k, v) {
+      out.putIfAbsent(k.toString(), () => v);
+    });
+  } else if (nested is String && nested.trim().startsWith('{')) {
+    try {
+      final decoded = jsonDecode(nested);
+      if (decoded is Map) {
+        decoded.forEach((k, v) {
+          out.putIfAbsent(k.toString(), () => v);
+        });
+      }
+    } catch (_) {}
+  }
+  return out;
+}
+
+bool _isBootOrAuthRoute(String route) {
+  return route.isEmpty ||
+      route == Routes.Splash ||
+      route == Routes.Intro ||
+      route == Routes.Login ||
+      route == Routes.Register ||
+      route == Routes.OTPScreen ||
+      route == Routes.languageSelect ||
+      route == Routes.permissionSetup ||
+      route == Routes.permissionGate;
+}
+
 /// Resolves the canonical module name for any push notification payload.
 /// Checks the explicit `module` field first; falls back to legacy keys only
 /// when `module` is absent.
@@ -454,6 +489,8 @@ class firebaseNotificationServices {
   }
 
   static void onNotificationResponse(NotificationResponse payload) async {
+    AppLog.d(
+        "🔔 [NOTIF_CLICK][onNotificationResponse] id=${payload.id}, actionId=${payload.actionId}, payload=${payload.payload}");
     if (await ChatNotificationManager.handleActionResponse(payload)) {
       return;
     }
@@ -577,17 +614,20 @@ class firebaseNotificationServices {
         final ctx =
             ContextUtility.navigatorkey.currentState?.context ?? Get.context;
         final route = Get.currentRoute;
-        if (ctx != null &&
-            route != Routes.Splash &&
-            route != Routes.permissionGate) {
+        final normalized =
+            normalizeNotificationData(Map<String, dynamic>.from(data));
+        AppLog.d(
+            "🔔 [NOTIF_CLICK][onNotificationResponse] route=$route, hasCtx=${ctx != null}, data=$normalized");
+        if (ctx != null && !_isBootOrAuthRoute(route)) {
           firebaseNotificationServices().handleMessage(
             ctx,
-            RemoteMessage(data: Map<String, dynamic>.from(data)),
+            RemoteMessage(data: normalized),
             type: "frombackground",
           );
         } else {
-          pendingInitialMessage =
-              RemoteMessage(data: Map<String, dynamic>.from(data));
+          AppLog.d(
+              "⏳ [NOTIF_CLICK][onNotificationResponse] Queued into pendingInitialMessage (route=$route)");
+          pendingInitialMessage = RemoteMessage(data: normalized);
           _launchMessageHandled = false;
         }
         return;
@@ -1258,6 +1298,8 @@ class firebaseNotificationServices {
   static bool _launchMessageHandled = false;
 
   Future<void> setupInteractMessage(BuildContext context) async {
+    AppLog.d(
+        "🔔 [NOTIF_CLICK][setupInteractMessage] handled=$_launchMessageHandled, hasPending=${pendingInitialMessage != null}, route=${Get.currentRoute}");
     if (_launchMessageHandled && pendingInitialMessage == null) return;
 
     RemoteMessage? initialMessage = pendingInitialMessage ??
@@ -1265,6 +1307,8 @@ class firebaseNotificationServices {
     if (initialMessage != null && Get.isRegistered<PermissionGateService>()) {
       final gateRes = PermissionGateService.to.result.value;
       if (gateRes != null && !gateRes.allowsAccess) {
+        AppLog.d(
+            "⏳ [NOTIF_CLICK][setupInteractMessage] Blocked by PermissionGate, keeping pendingInitialMessage");
         pendingInitialMessage = initialMessage;
         _launchMessageHandled = false;
         return;
@@ -1274,6 +1318,8 @@ class firebaseNotificationServices {
     _launchMessageHandled = true;
 
     if (initialMessage != null) {
+      AppLog.d(
+          "🔔 [NOTIF_CLICK][setupInteractMessage] Dispatching initialMessage data=${initialMessage.data}");
       handleMessage(context, initialMessage, type: "frombackground");
     }
 
@@ -1556,6 +1602,8 @@ class firebaseNotificationServices {
 
     final initMsg = await FirebaseMessaging.instance.getInitialMessage();
     if (initMsg != null) {
+      AppLog.d(
+          "🔔 [NOTIF_CLICK][getInitialMessage] Terminated FCM launch data=${initMsg.data}");
       pendingInitialMessage = initMsg;
     }
 
@@ -1596,10 +1644,12 @@ class firebaseNotificationServices {
         lastIosTapMs = nowMs;
 
         final route = Get.currentRoute;
-        final isWalkie = isWalkieNotificationPayload(raw);
-        if (!isWalkie &&
-            (route == Routes.Splash || route == Routes.permissionGate)) {
-          pendingInitialMessage = RemoteMessage(data: raw);
+        final normalized = normalizeNotificationData(raw);
+        final isWalkie = isWalkieNotificationPayload(normalized);
+        AppLog.d(
+            "🔔 [NOTIF_CLICK][handleIosTapMap] route=$route, isWalkie=$isWalkie, data=$normalized");
+        if (!isWalkie && _isBootOrAuthRoute(route)) {
+          pendingInitialMessage = RemoteMessage(data: normalized);
           _launchMessageHandled = false;
           return;
         }
@@ -1608,11 +1658,11 @@ class firebaseNotificationServices {
         if (ctx != null) {
           await handleMessage(
             ctx,
-            RemoteMessage(data: raw),
+            RemoteMessage(data: normalized),
             type: "frombackground",
           );
         } else {
-          pendingInitialMessage = RemoteMessage(data: raw);
+          pendingInitialMessage = RemoteMessage(data: normalized);
           _launchMessageHandled = false;
         }
       }
@@ -1738,23 +1788,33 @@ class firebaseNotificationServices {
 
     FirebaseMessaging.onMessageOpenedApp.listen((event) async {
       final route = Get.currentRoute;
-      final isWalkie = isWalkieNotificationPayload(event.data);
-      if (!isWalkie &&
-          (route == Routes.Splash || route == Routes.permissionGate)) {
-        pendingInitialMessage = event;
+      final normalized =
+          normalizeNotificationData(Map<String, dynamic>.from(event.data));
+      final isWalkie = isWalkieNotificationPayload(normalized);
+      AppLog.d(
+          "🔔 [NOTIF_CLICK][onMessageOpenedApp] route=$route, isWalkie=$isWalkie, data=$normalized");
+      if (!isWalkie && _isBootOrAuthRoute(route)) {
+        AppLog.d(
+            "⏳ [NOTIF_CLICK][onMessageOpenedApp] Queued into pendingInitialMessage (route=$route)");
+        pendingInitialMessage = RemoteMessage(data: normalized);
         _launchMessageHandled = false;
         return;
       }
       final ctx =
           ContextUtility.navigatorkey.currentState?.context ?? Get.context;
       if (ctx != null) {
-        handleMessage(ctx, event, type: "frombackground");
+        handleMessage(ctx, RemoteMessage(data: normalized),
+            type: "frombackground");
       } else {
         Future.delayed(const Duration(milliseconds: 300), () {
           final retryCtx =
               ContextUtility.navigatorkey.currentState?.context ?? Get.context;
           if (retryCtx != null) {
-            handleMessage(retryCtx, event, type: "frombackground");
+            handleMessage(retryCtx, RemoteMessage(data: normalized),
+                type: "frombackground");
+          } else {
+            pendingInitialMessage = RemoteMessage(data: normalized);
+            _launchMessageHandled = false;
           }
         });
       }
@@ -1777,7 +1837,8 @@ class firebaseNotificationServices {
 
   Future<void> handleMessage(BuildContext context, RemoteMessage message,
       {String? type}) async {
-    final data = message.data;
+    final data =
+        normalizeNotificationData(Map<String, dynamic>.from(message.data));
     final module = resolveNotificationModule(data);
     final screen = (data['screen_name'] ??
             data['screenName'] ??
@@ -1788,6 +1849,8 @@ class firebaseNotificationServices {
     final msgType = (data['type'] ?? '').toString();
     final upperType = msgType.toUpperCase();
     final chatType = (data['chatType'] ?? '').toString().toLowerCase();
+    AppLog.d(
+        "🔔 [NOTIF_CLICK][handleMessage] type=$type, module=$module, screen=$screen, msgType=$msgType, currentRoute=${Get.currentRoute}, data=$data");
 
     if (module == 'auth' ||
         upperType == 'FORCE_LOGOUT' ||

@@ -14,6 +14,7 @@ import Intents
 import CryptoKit
 import WebRTC
 import flutter_callkit_incoming
+import StoreKit
 
 // private let apiBaseUrl = "http://10.57.204.163:4000/api"
 // Production AWS default (runtime resolves push payload apiBaseUrl -> UserDefaults flutter.native_api_base_url)
@@ -34,6 +35,7 @@ private let candidateTokenPrefKeys = [
     private var audioRouteChannel: FlutterMethodChannel?
     private var activeChatChannel: FlutterMethodChannel?
     private var networkTypeChannel: FlutterMethodChannel?
+    private var iosReviewChannel: FlutterMethodChannel?
     private var appGroupContactsChannel: FlutterMethodChannel?
     private var currentIsWifi = false
     private var pathMonitor: Any?
@@ -127,6 +129,7 @@ private let candidateTokenPrefKeys = [
         setupActiveChatChannel()
         setupNotificationTapChannel()
         setupNetworkTypeChannel()
+        setupIosReviewChannel()
         setupAppGroupContactsChannelIfNeeded()
         setupShareIntakeChannelsIfNeeded()
         if pendingShareFromLaunchUrl {
@@ -160,6 +163,55 @@ private let candidateTokenPrefKeys = [
             }
         }
         networkTypeChannel = ch
+    }
+
+    private func setupIosReviewChannel() {
+        guard iosReviewChannel == nil,
+              let vc = window?.rootViewController as? FlutterViewController else {
+            return
+        }
+        let ch = FlutterMethodChannel(
+            name: "com.fgtracker/ios_review",
+            binaryMessenger: vc.binaryMessenger
+        )
+        ch.setMethodCallHandler { call, result in
+            guard call.method == "requestReview" else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            DispatchQueue.main.async {
+                let windowScenes = UIApplication.shared.connectedScenes
+                    .compactMap { $0 as? UIWindowScene }
+                let activeScene = windowScenes.first(where: {
+                    $0.activationState == .foregroundActive
+                }) ?? windowScenes.first
+
+                if #available(iOS 16.0, *) {
+                    guard let scene = activeScene else {
+                        NSLog("[IosReview] No active UIWindowScene found")
+                        result(false)
+                        return
+                    }
+                    NSLog("[IosReview] Requesting review via AppStore.requestReview(in:) on active UIWindowScene")
+                    AppStore.requestReview(in: scene)
+                    result(true)
+                } else if #available(iOS 14.0, *) {
+                    guard let scene = activeScene else {
+                        NSLog("[IosReview] No active UIWindowScene found (iOS 14+)")
+                        result(false)
+                        return
+                    }
+                    NSLog("[IosReview] Requesting review via SKStoreReviewController.requestReview(in:)")
+                    SKStoreReviewController.requestReview(in: scene)
+                    result(true)
+                } else {
+                    NSLog("[IosReview] Requesting review via SKStoreReviewController.requestReview()")
+                    SKStoreReviewController.requestReview()
+                    result(true)
+                }
+            }
+        }
+        iosReviewChannel = ch
     }
 
     private func setupAppGroupContactsChannelIfNeeded() {

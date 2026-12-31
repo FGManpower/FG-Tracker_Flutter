@@ -1,4 +1,5 @@
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/modules/Notification/Controller/Notification_Controller.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_live_track_screen.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/views/safe_plans_screen.dart';
@@ -115,6 +116,9 @@ class SafeNotificationOverlay {
   }
 
   static Future<void> openSafeScreenFromTap(Map<String, dynamic> data) async {
+    if (!Get.isRegistered<NotificationController>()) {
+      Get.put(NotificationController(), permanent: true);
+    }
     final typeStr =
         (data['type'] ?? data['event'] ?? '').toString().trim().toLowerCase();
     final cat = (data['category'] ?? data['alertCategory'] ?? '')
