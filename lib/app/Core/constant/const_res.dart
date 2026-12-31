@@ -62,6 +62,26 @@ class ConstRes {
   static const String activePaymentKey =
       isPaymentLive ? razorpayLiveKey : razorpayTestKey;
 
+  static String get effectiveBaseUrl {
+    if (kIsWeb && _webApiOverride.isEmpty) {
+      final host = Uri.base.host;
+      if (host == 'localhost' || host == '127.0.0.1') {
+        return 'http://localhost:8080/api/';
+      }
+    }
+    return aBaseUrl;
+  }
+
+  static String get effectiveSocketUrl {
+    if (kIsWeb && _webSocketOverride.isEmpty) {
+      final host = Uri.base.host;
+      if (host == 'localhost' || host == '127.0.0.1') {
+        return 'http://localhost:8080';
+      }
+    }
+    return socketUrl;
+  }
+
   static BaseOptions networkOptions = BaseOptions(
     baseUrl: aBaseUrl,
     connectTimeout: const Duration(seconds: 15),
@@ -72,7 +92,7 @@ class ConstRes {
   final Dio _dio = Dio();
   ConstRes() {
     BaseOptions options = BaseOptions(
-      baseUrl: aBaseUrl,
+      baseUrl: effectiveBaseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
       sendTimeout: const Duration(seconds: 20),

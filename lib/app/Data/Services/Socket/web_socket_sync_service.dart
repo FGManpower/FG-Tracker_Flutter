@@ -68,7 +68,7 @@ class WebSocketSyncService extends GetxService {
         .build();
 
     // 1. Group Chat (/chat)
-    _chatSocket = io.io('${ConstRes.socketUrl}/chat', baseOpts);
+    _chatSocket = io.io('${ConstRes.effectiveSocketUrl}/chat', baseOpts);
     _chatSocket!.onConnect((_) {
       isChatConnected.value = true;
       _chatSocket!.emit('register', {'userId': userId});
@@ -97,7 +97,7 @@ class WebSocketSyncService extends GetxService {
     _chatSocket!.connect();
 
     // 2. Private Chat (/privateChat)
-    _privateSocket = io.io('${ConstRes.socketUrl}/privateChat', baseOpts);
+    _privateSocket = io.io('${ConstRes.effectiveSocketUrl}/privateChat', baseOpts);
     _privateSocket!.onConnect((_) {
       isPrivateConnected.value = true;
       _privateSocket!.emit('register', {'userId': userId});

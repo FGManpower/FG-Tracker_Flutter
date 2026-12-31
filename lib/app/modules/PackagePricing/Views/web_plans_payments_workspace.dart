@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/web_permission_service.dart';
@@ -52,6 +54,42 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
 
   // My banners filter
   int _myBannersFilter = 0; // 0=All, 1=Live, 2=In review, 3=Payment due
+  Uint8List? _pickedBannerBytes;
+  bool _submittingBanner = false;
+
+  Future<void> _pickBannerImage(ImageSource source) async {
+    try {
+      final file = await ImagePicker().pickImage(source: source);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (mounted) setState(() => _pickedBannerBytes = bytes);
+    } catch (_) {}
+  }
+
+  Future<void> _submitBannerOrder() async {
+    if (_submittingBanner) return;
+    setState(() => _submittingBanner = true);
+    final plan = _plans[_selectedPlanIdx];
+    try {
+      await _dio().post('banners', data: {
+        'title': _headlineCtrl.text.trim(),
+        'description': _descCtrl.text.trim(),
+        'targetScope': 'all',
+        'slideNumber': _selectedSlide,
+        'days': int.tryParse(plan.days.split(' ').first) ?? 7,
+        'tapAction': _tapAction.toLowerCase(),
+        'ctaText': _ctaText,
+        'linkUrl': _linkCtrl.text.trim(),
+      });
+      await _loadData();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _submittingBanner = false;
+        _view = _BannerFlowView.submittedStep5;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -797,24 +835,31 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
-                gradient: const LinearGradient(colors: [Color(0xFFFF7A3D), Color(0xFFF34F6C)]),
+                gradient: _pickedBannerBytes == null
+                    ? const LinearGradient(colors: [Color(0xFFFF7A3D), Color(0xFFF34F6C)])
+                    : null,
+                image: _pickedBannerBytes != null
+                    ? DecorationImage(image: MemoryImage(_pickedBannerBytes!), fit: BoxFit.cover)
+                    : null,
                 border: Border.all(color: Colors.white70, width: 1.5),
               ),
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.all(16),
-              child: const Text(
-                'Sale\nelectronics',
-                style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
-              ),
+              child: _pickedBannerBytes == null
+                  ? const Text(
+                      'Sale\nelectronics',
+                      style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                    )
+                  : null,
             ),
           ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             children: [
-              OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.photo_outlined, size: 16), label: const Text('Gallery')),
-              OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.camera_alt_outlined, size: 16), label: const Text('Camera')),
-              OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.crop_rounded, size: 16), label: const Text('Re-crop')),
+              OutlinedButton.icon(onPressed: () => _pickBannerImage(ImageSource.gallery), icon: const Icon(Icons.photo_outlined, size: 16), label: const Text('Gallery')),
+              OutlinedButton.icon(onPressed: () => _pickBannerImage(ImageSource.camera), icon: const Icon(Icons.camera_alt_outlined, size: 16), label: const Text('Camera')),
+              OutlinedButton.icon(onPressed: () => setState(() => _pickedBannerBytes = null), icon: const Icon(Icons.crop_rounded, size: 16), label: const Text('Re-crop')),
             ],
           ),
           const SizedBox(height: 14),
@@ -1030,8 +1075,8 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
         ('GST (18%)', '₹${gst.toStringAsFixed(2)}'),
       ],
       total: total,
-      ctaLabel: 'Pay ₹${total.toStringAsFixed(2)}',
-      onCta: () => setState(() => _view = _BannerFlowView.submittedStep5),
+      ctaLabel: _submittingBanner ? 'Processing...' : 'Pay ₹${total.toStringAsFixed(2)}',
+      onCta: _submitBannerOrder,
     );
 
     return SingleChildScrollView(
@@ -1111,7 +1156,16 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
             runSpacing: 10,
             children: [
               OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: () async {
+                  await Clipboard.setData(
+                    const ClipboardData(text: 'FG-Tracker Banner Receipt • ID: pay_UDk82mQx4LpT2a • Amount: ₹74.34 • Status: Successful'),
+                  );
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Receipt copied to clipboard')),
+                    );
+                  }
+                },
                 icon: const Icon(Icons.share_outlined, size: 16),
                 label: const Text('Share Receipt'),
                 style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
@@ -1254,7 +1308,13 @@ class _WebPlansPaymentsWorkspaceState extends State<WebPlansPaymentsWorkspace> {
                 .toList(),
           ),
           const SizedBox(height: 18),
-          ...sampleBanners.map((b) {
+          ...sampleBanners.where((b) {
+            final s = (b['status'] ?? 'Live').toString().toLowerCase();
+            if (_myBannersFilter == 1) return s.contains('live');
+            if (_myBannersFilter == 2) return s.contains('review');
+            if (_myBannersFilter == 3) return s.contains('due');
+            return true;
+          }).map((b) {
             final title = (b['title'] ?? b['businessName'] ?? 'Banner').toString();
             final status = (b['status'] ?? 'Live').toString();
             final meta = (b['meta'] ?? b['scope'] ?? '').toString();

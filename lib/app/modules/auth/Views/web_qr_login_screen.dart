@@ -22,6 +22,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
   int _secondsLeft = 60;
   Timer? _countdownTimer;
   Timer? _connectErrorTimer;
+  Timer? _qrTimeoutTimer;
   bool _hasError = false;
 
   @override
@@ -33,6 +34,14 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
   void _connectPairingSocket() {
     _socket?.dispose();
     _countdownTimer?.cancel();
+    _connectErrorTimer?.cancel();
+    _qrTimeoutTimer?.cancel();
+    if (mounted) {
+      setState(() {
+        _hasError = false;
+        _statusText = 'Connecting to FG-Tracker...';
+      });
+    }
 
     final socket = io.io(
       '${ConstRes.socketUrl}/webPairing',
@@ -53,10 +62,17 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
     });
 
     socket.on('web:qr_generated', (data) {
+      _qrTimeoutTimer?.cancel();
       if (!mounted || data is! Map) return;
       final payload = data['qrPayload']?.toString();
       final expiresIn = int.tryParse(data['expiresIn']?.toString() ?? '60') ?? 60;
-      if (payload == null || payload.isEmpty) return;
+      if (payload == null || payload.isEmpty) {
+        setState(() {
+          _hasError = true;
+          _statusText = 'Invalid QR response from server. Please retry.';
+        });
+        return;
+      }
 
       setState(() {
         _qrPayload = payload;
@@ -96,6 +112,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
     });
 
     socket.on('web:qr_error', (data) {
+      _qrTimeoutTimer?.cancel();
       if (!mounted) return;
       final msg = data is Map ? (data['message'] ?? 'QR error').toString() : 'QR error';
       setState(() {
@@ -104,7 +121,26 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
       });
     });
 
+    socket.onReconnect((_) {
+      _connectErrorTimer?.cancel();
+      if (!mounted) return;
+      setState(() {
+        _hasError = false;
+        _statusText = 'Generating QR code...';
+      });
+      _requestQr();
+    });
+
+    socket.onDisconnect((_) {
+      _qrTimeoutTimer?.cancel();
+      if (!mounted || _qrPayload != null) return;
+      setState(() {
+        _statusText = 'Reconnecting to FG-Tracker...';
+      });
+    });
+
     socket.onConnectError((err) {
+      _qrTimeoutTimer?.cancel();
       _connectErrorTimer?.cancel();
       _connectErrorTimer = Timer(const Duration(seconds: 3), () {
         if (!mounted || _qrPayload != null) return;
@@ -120,7 +156,19 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
   }
 
   void _requestQr() {
-    _socket?.emit('web:request_qr', {
+    if (_socket == null || !_socket!.connected) {
+      _connectPairingSocket();
+      return;
+    }
+    _qrTimeoutTimer?.cancel();
+    _qrTimeoutTimer = Timer(const Duration(seconds: 8), () {
+      if (!mounted) return;
+      setState(() {
+        _hasError = true;
+        _statusText = 'QR code request timed out. Please retry.';
+      });
+    });
+    _socket!.emit('web:request_qr', {
       'browser': 'Web Browser',
       'os': 'Desktop',
     });
@@ -146,6 +194,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
   void dispose() {
     _countdownTimer?.cancel();
     _connectErrorTimer?.cancel();
+    _qrTimeoutTimer?.cancel();
     _socket?.dispose();
     super.dispose();
   }

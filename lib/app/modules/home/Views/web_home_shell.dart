@@ -34,6 +34,10 @@ class _WebHomeShellState extends State<WebHomeShell> {
   String _userId = '';
   Map<String, dynamic>? _initData;
   String? _initError;
+  List<Map<String, dynamic>> _liveRecentChats = [];
+  String? _pendingChatId;
+  String? _pendingSearchQuery;
+  bool _openSafePlans = false;
   StreamSubscription<String>? _revokedSub;
   final TextEditingController _homeSearchCtrl = TextEditingController();
 
@@ -93,9 +97,20 @@ class _WebHomeShellState extends State<WebHomeShell> {
       dio.options.headers['Authorization'] = 'Bearer $token';
 
       final res = await dio.get('initialize');
+      List<Map<String, dynamic>> recent = [];
+      try {
+        final chatRes = await dio.get('chat-list', queryParameters: {'page': 1, 'limit': 4});
+        final raw = chatRes.data;
+        final list = raw is Map && raw['data'] is List
+            ? raw['data'] as List
+            : (raw is Map && raw['chats'] is List ? raw['chats'] as List : const []);
+        recent = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _initData = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : null;
+          _liveRecentChats = recent;
           _loadingInit = false;
         });
         WebSocketSyncService.instance.connectAll(
@@ -327,7 +342,16 @@ class _WebHomeShellState extends State<WebHomeShell> {
         message: item.label,
         preferBelow: false,
         child: InkWell(
-          onTap: () => setState(() => _selectedIndex = item.index),
+          onTap: () => setState(() {
+            _selectedIndex = item.index;
+            if (item.index != 1) {
+              _pendingChatId = null;
+              _pendingSearchQuery = null;
+            }
+            if (item.index != 8) {
+              _openSafePlans = false;
+            }
+          }),
           borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -369,7 +393,12 @@ class _WebHomeShellState extends State<WebHomeShell> {
       case 0:
         return _buildHomeDashboard();
       case 1:
-        return WebChatWorkspace(webToken: _webToken, currentUserId: _userId);
+        return WebChatWorkspace(
+          webToken: _webToken,
+          currentUserId: _userId,
+          initialSearchQuery: _pendingSearchQuery,
+          initialChatId: _pendingChatId,
+        );
       case 2:
         return WebStatusWorkspace(webToken: _webToken);
       case 3:
@@ -383,7 +412,10 @@ class _WebHomeShellState extends State<WebHomeShell> {
       case 7:
         return WebAttendanceWorkspace(webToken: _webToken);
       case 8:
-        return WebSafeZoneWorkspace(webToken: _webToken);
+        return WebSafeZoneWorkspace(
+          webToken: _webToken,
+          initialShowPlans: _openSafePlans,
+        );
       default:
         return _buildHomeDashboard();
     }
@@ -448,7 +480,11 @@ class _WebHomeShellState extends State<WebHomeShell> {
                       ),
                       child: TextField(
                         controller: _homeSearchCtrl,
-                        onSubmitted: (_) => setState(() => _selectedIndex = 1),
+                        onSubmitted: (q) => setState(() {
+                          _pendingSearchQuery = q.trim();
+                          _pendingChatId = null;
+                          _selectedIndex = 1;
+                        }),
                         style: const TextStyle(fontSize: 13),
                         decoration: const InputDecoration(
                           hintText: 'Search groups, members...',
@@ -833,14 +869,17 @@ class _WebHomeShellState extends State<WebHomeShell> {
   }
 
   Widget _buildRecentChatsCard() {
-    final chatsRaw = _initData?['recentChats'] ?? _initData?['chats'];
+    final chatsRaw = _liveRecentChats.isNotEmpty
+        ? _liveRecentChats
+        : (_initData?['recentChats'] ?? _initData?['chats']);
     final List<Map<String, String>> items = [];
     if (chatsRaw is List && chatsRaw.isNotEmpty) {
       for (final c in chatsRaw.take(4)) {
         if (c is Map) {
           items.add({
-            'name': (c['groupName'] ?? c['name'] ?? 'Group').toString(),
-            'sub': (c['lastMessage'] ?? c['message'] ?? 'Recent activity').toString(),
+            'id': (c['groupId'] ?? c['chatId'] ?? c['id'] ?? '').toString(),
+            'name': (c['groupName'] ?? c['otherUserName'] ?? c['name'] ?? 'Group').toString(),
+            'sub': (c['lastMessage'] ?? c['message'] ?? 'Tap to open chat').toString(),
             'time': (c['time'] ?? c['updatedAt'] ?? '').toString(),
           });
         }
@@ -848,10 +887,10 @@ class _WebHomeShellState extends State<WebHomeShell> {
     }
     if (items.isEmpty) {
       items.addAll(const [
-        {'name': 'testing 16', 'sub': "tester8 joined using this group's invite", 'time': '10:40 AM'},
-        {'name': 'tester12', 'sub': "sarita joined using this group's invite link", 'time': '10:21 AM'},
-        {'name': 'tester13', 'sub': "shyam joined using this group's invite link", 'time': '10:18 AM'},
-        {'name': 'tester11', 'sub': "sarita joined using this group's invite link", 'time': '10:15 AM'},
+        {'id': '', 'name': 'testing 16', 'sub': "tester8 joined using this group's invite", 'time': '10:40 AM'},
+        {'id': '', 'name': 'tester12', 'sub': "sarita joined using this group's invite link", 'time': '10:21 AM'},
+        {'id': '', 'name': 'tester13', 'sub': "shyam joined using this group's invite link", 'time': '10:18 AM'},
+        {'id': '', 'name': 'tester11', 'sub': "sarita joined using this group's invite link", 'time': '10:15 AM'},
       ]);
     }
     const avatarColors = [
@@ -908,7 +947,11 @@ class _WebHomeShellState extends State<WebHomeShell> {
               children: [
                 if (i > 0) Divider(height: 18, color: Colors.grey.shade100),
                 InkWell(
-                  onTap: () => setState(() => _selectedIndex = 1),
+                  onTap: () => setState(() {
+                    _pendingChatId = item['id']?.isNotEmpty == true ? item['id'] : null;
+                    _pendingSearchQuery = null;
+                    _selectedIndex = 1;
+                  }),
                   borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1020,7 +1063,10 @@ class _WebHomeShellState extends State<WebHomeShell> {
               ),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => setState(() => _selectedIndex = 4),
+                onPressed: () => setState(() {
+                  _openSafePlans = true;
+                  _selectedIndex = 8;
+                }),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: const Color(0xFF131129),
@@ -1290,21 +1336,36 @@ class _WebHomeShellState extends State<WebHomeShell> {
           Expanded(
             child: _loadingInit
                 ? const Center(child: CircularProgressIndicator())
-                : _initError != null
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('Sync error: $_initError', style: const TextStyle(color: Colors.red)),
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              onPressed: _bootstrapWebSession,
-                              child: const Text('Retry'),
+                : Column(
+                    children: [
+                      if (_initError != null)
+                        Material(
+                          color: const Color(0xFFFEF2F2),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.cloud_off_rounded, size: 16, color: Color(0xFFB91C1C)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Offline / CORS sync issue: $_initError',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _bootstrapWebSession,
+                                  child: const Text('Retry', style: TextStyle(fontSize: 12)),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      )
-                    : _buildActiveWorkspace(),
+                      Expanded(child: _buildActiveWorkspace()),
+                    ],
+                  ),
           ),
         ],
       ),

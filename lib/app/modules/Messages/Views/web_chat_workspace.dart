@@ -11,10 +11,14 @@ class WebChatWorkspace extends StatefulWidget {
     super.key,
     required this.webToken,
     required this.currentUserId,
+    this.initialSearchQuery,
+    this.initialChatId,
   });
 
   final String webToken;
   final String currentUserId;
+  final String? initialSearchQuery;
+  final String? initialChatId;
 
   @override
   State<WebChatWorkspace> createState() => _WebChatWorkspaceState();
@@ -38,6 +42,9 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSearchQuery != null && widget.initialSearchQuery!.isNotEmpty) {
+      _searchCtrl.text = widget.initialSearchQuery!;
+    }
     _loadChatList();
     _msgSub = WebSocketSyncService.instance.onIncomingMessage.listen(_onIncomingMsg);
     _listSub = WebSocketSyncService.instance.onChatListUpdated.listen((_) {
@@ -79,10 +86,19 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
         }
       }
       if (mounted) {
+        final loaded = items.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         setState(() {
-          _chats = items.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          _chats = loaded;
           _loadingChats = false;
         });
+        if (_selectedChat == null &&
+            widget.initialChatId != null &&
+            widget.initialChatId!.isNotEmpty) {
+          final match = loaded.where((c) => _extractChatId(c) == widget.initialChatId).toList();
+          if (match.isNotEmpty) {
+            _selectChat(match.first);
+          }
+        }
       }
     } catch (e) {
       if (mounted) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
@@ -19,9 +20,11 @@ class WebSafeZoneWorkspace extends StatefulWidget {
   const WebSafeZoneWorkspace({
     super.key,
     required this.webToken,
+    this.initialShowPlans = false,
   });
 
   final String webToken;
+  final bool initialShowPlans;
 
   @override
   State<WebSafeZoneWorkspace> createState() => _WebSafeZoneWorkspaceState();
@@ -37,6 +40,10 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
   List<Map<String, dynamic>> _routes = [];
   List<Map<String, dynamic>> _subscriptions = [];
   List<Map<String, dynamic>> _alerts = [];
+  List<Map<String, dynamic>> _members = [];
+  bool _submittingRoute = false;
+  String _scheduleStart = '09:00';
+  String _scheduleEnd = '18:00';
 
   GoogleMapController? _mapCtrl;
   Map<String, dynamic>? _selectedZone;
@@ -80,6 +87,9 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialShowPlans) {
+      _viewMode = _SafeViewMode.plans;
+    }
     _loadAll();
     _safeSub = WebSocketSyncService.instance.onSafeEvent.listen((event) {
       if (!mounted) return;
@@ -138,6 +148,7 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
         _dio().get('safe-routes'),
         _dio().get('safe/subscriptions/my'),
         _dio().get('safe/alerts'),
+        _dio().get('chat-list', queryParameters: {'page': 1, 'limit': 20}).catchError((_) => Response(requestOptions: RequestOptions(path: 'chat-list'), data: const [])),
       ]);
 
       if (mounted) {
@@ -146,11 +157,52 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
           _routes = _extractList(results[1].data, ['safeRoutes', 'routes', 'data']);
           _subscriptions = _extractList(results[2].data, ['subscriptions', 'data']);
           _alerts = _extractList(results[3].data, ['alerts', 'data']);
+          _members = _extractList(results[4].data, ['chats', 'data']);
           _loading = false;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _deleteItem(String type, String id) async {
+    if (id.isEmpty) return;
+    final path = type == 'route' ? 'safe-routes/$id' : 'safe-zones/$id';
+    try {
+      await _dio().delete(path);
+      await _loadAll(silent: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _submitCreateRoute() async {
+    if (_submittingRoute) return;
+    setState(() => _submittingRoute = true);
+    try {
+      await _dio().post('safe-routes', data: {
+        'name': '${_routeFromCtrl.text.trim()} → ${_routeToCtrl.text.trim()}',
+        'routeMode': _routeModeIdx == 0 ? 'driving' : 'walking',
+        'deviationMeters': _allowedDeviation.round(),
+        'waypoints': [
+          {'lat': 19.0760, 'lng': 72.8980},
+          {'lat': 19.0845, 'lng': 72.9080},
+          {'lat': 19.0920, 'lng': 72.9180},
+        ],
+      });
+      await _loadAll(silent: true);
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _submittingRoute = false;
+        _viewMode = _SafeViewMode.dashboard;
+        _activeTab = 1;
+      });
     }
   }
 
@@ -482,6 +534,8 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
 
           if (_loading)
             const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()))
+          else if (_activeTab == 2)
+            _buildLatestAlertsCard(unreadCount)
           else if (isMobile) ...[
             _buildZoneRouteGrid(isMobile),
             const SizedBox(height: 18),
@@ -687,12 +741,15 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
                             ],
                           ),
                         ),
-                        const Row(
-                          children: [
-                            Icon(Icons.delete_outline_rounded, size: 15, color: Color(0xFF991B1B)),
-                            SizedBox(width: 4),
-                            Text('Delete', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF991B1B))),
-                          ],
+                        InkWell(
+                          onTap: () => _deleteItem(_activeTab == 1 ? 'route' : 'zone', id),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.delete_outline_rounded, size: 15, color: Color(0xFF991B1B)),
+                              SizedBox(width: 4),
+                              Text('Delete', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF991B1B))),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -917,15 +974,21 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
   }
 
   Widget _buildZoneStep2(bool isMobile) {
-    final members = const [
-      ('46Solution', '+91 9076464513 · Private Mode'),
-      ('abcdef', '+91 1111111116'),
-      ('banner2', '+91 1111111104'),
-      ('banner3', '+91 1111111105'),
-      ('banner4', '+91 1111111106'),
-      ('gaus', '+91 9833887750'),
-      ('new', '+91 1111111115'),
-    ];
+    final members = _members.isNotEmpty
+        ? _members.take(8).map((m) {
+            final name = (m['groupName'] ?? m['name'] ?? m['otherUserName'] ?? 'Member').toString();
+            final sub = (m['phone'] ?? m['otherUserPhone'] ?? m['chatType'] ?? 'Active').toString();
+            return (name, sub);
+          }).toList()
+        : const [
+            ('46Solution', '+91 9076464513 · Private Mode'),
+            ('abcdef', '+91 1111111116'),
+            ('banner2', '+91 1111111104'),
+            ('banner3', '+91 1111111105'),
+            ('banner4', '+91 1111111106'),
+            ('gaus', '+91 9833887750'),
+            ('new', '+91 1111111115'),
+          ];
 
     final targetCard = Container(
       padding: const EdgeInsets.all(18),
@@ -1096,7 +1159,22 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
             activeColor: const Color(0xFF5B4CE6),
             onChanged: (v) => setState(() => _zoneRadius = v),
           ),
-          const SizedBox(height: 8),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('50 m', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                Text('100 m', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                Text('250 m', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                Text('500 m', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                Text('1 km', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                Text('2 km', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                Text('5 km', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -1186,24 +1264,58 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
               Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE6E8F0)),
-                      ),
-                      child: const Text('09:00', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Start', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+                        const SizedBox(height: 4),
+                        InkWell(
+                          onTap: () async {
+                            final picked = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
+                            if (picked != null && mounted) {
+                              setState(() => _scheduleStart = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFE6E8F0)),
+                            ),
+                            child: Text(_scheduleStart, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE6E8F0)),
-                      ),
-                      child: const Text('18:00', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('End', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+                        const SizedBox(height: 4),
+                        InkWell(
+                          onTap: () async {
+                            final picked = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 18, minute: 0));
+                            if (picked != null && mounted) {
+                              setState(() => _scheduleEnd = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFE6E8F0)),
+                            ),
+                            child: Text(_scheduleEnd, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -1754,14 +1866,14 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
             Expanded(
               flex: 2,
               child: ElevatedButton(
-                onPressed: () => setState(() => _viewMode = _SafeViewMode.dashboard),
+                onPressed: _submittingRoute ? null : _submitCreateRoute,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5B4CE6),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('Create Safe Route'),
+                child: Text(_submittingRoute ? 'Creating...' : 'Create Safe Route'),
               ),
             ),
           ],
@@ -2297,7 +2409,16 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () {},
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            const ClipboardData(text: 'FG-Tracker Payment Receipt • ID: pay_UCbXdET7xXt9FO • Amount: ₹7,068.20 • Status: Successful'),
+                          );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Receipt copied to clipboard')),
+                            );
+                          }
+                        },
                         icon: const Icon(Icons.share_outlined, size: 16),
                         label: const Text('Share Receipt'),
                         style: OutlinedButton.styleFrom(
