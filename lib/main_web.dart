@@ -23,8 +23,8 @@ class FgTrackerWebApp extends StatelessWidget {
         getPages: WebAppPages.routes,
         theme: ThemeData(
           useMaterial3: true,
-          colorSchemeSeed: const Color(0xFF7B61FF),
-          scaffoldBackgroundColor: const Color(0xFFF0F2F5),
+          colorSchemeSeed: const Color(0xFF5B4CE6),
+          scaffoldBackgroundColor: const Color(0xFFF6F7FB),
         ),
       ),
     );
