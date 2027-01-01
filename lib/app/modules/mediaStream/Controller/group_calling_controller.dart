@@ -623,11 +623,13 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
             (m["name"] ?? m["userName"] ?? appL10n.call_userWithId(uid.toString()))
                 .toString();
         final uImg = (m["profileImage"] ?? m["image"] ?? "").toString();
+        final uPhone = (m["phone"] ?? m["mobile"] ?? m["mobileNo"] ?? m["callerPhone"] ?? "").toString();
 
         Socket_GroupCallService.instance.participantMeta[uid] = {
           "name": uName,
           "profileImage": uImg,
           "isMuted": false,
+          if (uPhone.isNotEmpty) "phone": uPhone,
         };
 
         seeded.add(GroupCallParticipant(
@@ -1023,9 +1025,13 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     }
   }
 
-  void notifyParticipant(GroupCallParticipant participant) {
+  void notifyParticipant(
+    GroupCallParticipant participant, {
+    VoidCallback? onFailure,
+  }) {
     final svc = Socket_GroupCallService.instance;
     if (callId == null || callId!.isEmpty) {
+      onFailure?.call();
       Utils().fluttertoast(appL10n.call_notReady);
       return;
     }
@@ -1039,6 +1045,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         },
         ack: (res) {
           if (res is Map && res["success"] == false) {
+            onFailure?.call();
             Utils().fluttertoast(res["message"]?.toString() ?? appL10n.call_notifyFailed);
           } else {
             Utils().fluttertoast(appL10n.call_notifySent);
@@ -1047,6 +1054,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         },
       );
     } catch (e) {
+      onFailure?.call();
       _log("Notified-error: ${participant.name}");
     }
   }
@@ -1281,6 +1289,11 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
     if (!isVideo) {
       if (!isConnected) {
         Utils().fluttertoast("You can switch to video after the call is answered.");
+        return;
+      }
+      final activeVideoCount = activeParticipants.where((p) => p.isVideoOn.value).length;
+      if (activeVideoCount >= maxAllowedVideos) {
+        Utils().fluttertoast(appL10n.call_cameraUnavailable);
         return;
       }
       final bool camAllowed = await CallPermissionFlow().cameraDuringCall();
@@ -1949,10 +1962,7 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
 
   @override
   void onClose() {
-    if (isMinimized.value) {
-      log('[GroupCall] onClose ignored because call is minimized');
-      return;
-    }
+    isMinimized.value = false;
     InAppGroupCallOverlayService.instance.hideOverlay();
     _routeWorker?.dispose();
     _routeWorker = null;

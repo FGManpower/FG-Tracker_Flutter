@@ -50,6 +50,16 @@ class WalkieAwesomeNotificationService {
           criticalAlerts: true,
           locked: false,
         ),
+        NotificationChannel(
+          channelKey: 'basic_channel',
+          channelName: 'Call Reminders',
+          channelDescription: 'Scheduled call reminders',
+          defaultColor: const Color(0xFF5A35FF),
+          ledColor: Colors.white,
+          importance: NotificationImportance.High,
+          playSound: true,
+          enableVibration: true,
+        ),
       ],
       debug: false,
     );

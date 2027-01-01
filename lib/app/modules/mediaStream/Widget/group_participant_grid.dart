@@ -86,8 +86,8 @@ class GroupParticipantGrid extends StatelessWidget {
         padding: EdgeInsets.only(
           left: 6.w,
           right: 6.w,
-          top: 8.h,
-          bottom: 8.h,
+          top: 72.h,
+          bottom: 120.h,
         ),
         child: Column(
           children: [

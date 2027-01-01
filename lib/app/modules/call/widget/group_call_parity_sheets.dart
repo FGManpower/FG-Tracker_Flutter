@@ -637,6 +637,18 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
     final fireAt = callAt.subtract(Duration(minutes: _reminderMinutes));
     if (!fireAt.isAfter(DateTime.now())) return;
     try {
+      await AwesomeNotifications().setChannel(
+        NotificationChannel(
+          channelKey: 'basic_channel',
+          channelName: 'Call Reminders',
+          channelDescription: 'Scheduled call reminders',
+          defaultColor: const Color(0xFF5A35FF),
+          ledColor: Colors.white,
+          importance: NotificationImportance.High,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
       final notifId = (id?.hashCode ?? callAt.millisecondsSinceEpoch) & 0x7fffffff;
       await AwesomeNotifications().createNotification(
         content: NotificationContent(
@@ -755,6 +767,12 @@ class _ScheduledCallSheetState extends State<_ScheduledCallSheet> {
       ),
     );
     if (confirmed != true) return;
+    if (item['id'] != null) {
+      try {
+        final notifId = item['id'].hashCode & 0x7fffffff;
+        await AwesomeNotifications().cancel(notifId);
+      } catch (_) {}
+    }
     await CallRepo.cancelScheduledCall(item['id']);
     await _fetchList();
   }

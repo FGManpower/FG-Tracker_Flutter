@@ -2238,6 +2238,12 @@ class firebaseNotificationServices {
             "callerName":
                 (data['callerName'] ?? message.data['callerName'] ?? "Someone")
                     .toString(),
+            "callerPhone": (data['callerPhone'] ??
+                    data['caller_phone'] ??
+                    data['phone'] ??
+                    message.data['callerPhone'] ??
+                    "")
+                .toString(),
             "groupProfile": data['callerProfileImage'] ??
                 data['groupProfile'] ??
                 message.data['callerProfileImage'],

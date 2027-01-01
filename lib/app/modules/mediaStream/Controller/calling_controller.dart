@@ -21,6 +21,7 @@ import '../../../Data/Services/IncommingCallKit/call_session.dart'
 import '../../../Data/Services/IncommingCallKit/call_kit_handlers.dart'
     show endCallViaRest;
 import '../../../Data/Services/Socket/Socket_SignallingService.dart';
+import '../../../Data/Services/Socket/Socket_Group_Calling.dart';
 import '../Widget/audio_route_sheet.dart';
 import '../../call/Controller/call_controller.dart';
 import '../Services/call_connection_monitor.dart';
@@ -2593,7 +2594,7 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     );
     if (w == null) return;
     // The current call itself, or the same waiting call twice.
-    if (w.callId == callId?.toString() || w.callerId == _peerUserId) return;
+    if (w.callId == callId?.toString() || (!w.isGroup && w.callerId == _peerUserId)) return;
     if (waitingCall.value?.callId == w.callId) return;
 
     socket?.emit("CallingStatus", <String, dynamic>{
@@ -2647,10 +2648,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     if (!isOnHold.value) {
       unawaited(audioRouteController.reapplyCurrentRoute().catchError((_) {}));
     }
-    socket?.emit("rejectCall", <String, dynamic>{
-      ...rejectCallPayload(callId: w.callId, callerId: w.callerId),
-      "reason": "busy",
-    });
+    if (w.isGroup) {
+      Socket_GroupCallService.instance.rejectGroupCall(w.callId, w.groupId ?? '');
+    } else {
+      socket?.emit("rejectCall", <String, dynamic>{
+        ...rejectCallPayload(callId: w.callId, callerId: w.callerId),
+        "reason": "busy",
+      });
+    }
     final String sid = w.sessionId ?? w.callId;
     unawaited(_platform.dismissCallKit(sid).catchError((_) {}));
     update();
@@ -2687,8 +2692,43 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       });
     }
 
-    // 3. Open the new call with fromCallKit: true so CallingController
-    //    immediately answers w.offer without re-ringing.
+    // 3. Open the new call (group or 1:1) with fromCallKit: true so the
+    //    controller immediately answers without re-ringing.
+    if (w.isGroup) {
+      CallSessionState.isCallActive = true;
+      if (w.sessionId != null && w.sessionId!.isNotEmpty) {
+        CallSessionState.sessionId = w.sessionId!;
+      }
+      final Map<String, dynamic> groupArgs = <String, dynamic>{
+        'groupId': w.groupId ?? '',
+        'groupName': (w.groupName != null && w.groupName!.isNotEmpty)
+            ? w.groupName!
+            : 'Group Call',
+        'callerId': w.callerId,
+        'callerName': w.callerName,
+        'callerProfileImage': w.avatar,
+        'isVideo': w.isVideo,
+        'callId': w.callId,
+        'sessionId': w.sessionId ?? w.callId,
+        'callType': 'incoming',
+        'fromCallKit': true,
+      };
+      if (Get.currentRoute == Routes.callScreen) {
+        Get.offNamed(
+          Routes.groupCallingScreen,
+          arguments: groupArgs,
+          preventDuplicates: false,
+        );
+      } else {
+        Get.toNamed(
+          Routes.groupCallingScreen,
+          arguments: groupArgs,
+          preventDuplicates: false,
+        );
+      }
+      return;
+    }
+
     final Map<String, dynamic> nextArgs = incomingCallArgs(
       callerId: w.callerId,
       callId: w.callId,

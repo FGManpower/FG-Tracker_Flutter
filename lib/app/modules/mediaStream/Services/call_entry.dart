@@ -52,6 +52,9 @@ class WaitingCall {
     this.avatar,
     required this.isVideo,
     this.offer,
+    this.isGroup = false,
+    this.groupId,
+    this.groupName,
   });
 
   final String callerId;
@@ -60,6 +63,9 @@ class WaitingCall {
   final String callerName;
   final String? avatar;
   final bool isVideo;
+  final bool isGroup;
+  final String? groupId;
+  final String? groupName;
 
   /// SDP offer if the server sent one; otherwise the accept path asks for it
   /// (`acceptCallFromCallKit` → `sdpOfferFromCaller`).
@@ -81,6 +87,18 @@ class WaitingCall {
     final String callerId = s(m['callerId'] ?? m['caller_id'] ?? cd['callerId'] ?? cd['caller_id']);
     if (callId.isEmpty || callerId.isEmpty) return null;
 
+    final String groupId = s(m['groupId'] ?? m['group_id'] ?? cd['groupId'] ?? cd['group_id']);
+    final String groupName = s(m['groupName'] ?? m['group_name'] ?? cd['groupName'] ?? cd['group_name']);
+    final String screen = s(m['screen_name'] ?? m['screenName'] ?? cd['screen_name'] ?? cd['screenName']);
+    final bool isGroup = m['isGroup'] == true ||
+        m['is_group'] == true ||
+        cd['isGroup'] == true ||
+        screen == 'incomingGroupCall' ||
+        screen == 'groupCallNotify' ||
+        screen == 'group_call' ||
+        (groupId.isNotEmpty && groupId != '0');
+
+    final String rawCallerName = s(m['caller_name'] ?? m['callerName'] ?? cd['callerName'] ?? cd['caller_name']);
     final String sessionId = s(m['session_id'] ?? m['sessionId'] ?? cd['session_id'] ?? cd['sessionId']);
     final dynamic video = m['isVideo'] ?? m['is_video'] ?? cd['isVideo'] ?? cd['is_video'];
     final dynamic offer = m['sdpOffer'] ?? decodeOffer(m['sdpOfferCompressed'] ?? cd['sdpOfferCompressed']);
@@ -88,10 +106,13 @@ class WaitingCall {
       callerId: callerId,
       callId: callId,
       sessionId: sessionId.isEmpty ? null : sessionId,
-      callerName: s(m['caller_name'] ?? m['callerName'] ?? cd['callerName'] ?? cd['caller_name']),
+      callerName: (isGroup && groupName.isNotEmpty) ? groupName : rawCallerName,
       avatar: s(m['caller_profile_image'] ?? m['profileImage'] ?? cd['callerProfileImage'] ?? cd['profileImage']),
       isVideo: video == true || video.toString() == 'true' || video.toString() == '1',
       offer: offer,
+      isGroup: isGroup,
+      groupId: groupId.isEmpty ? null : groupId,
+      groupName: groupName.isEmpty ? null : groupName,
     );
   }
 }

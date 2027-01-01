@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_in_app_pip/flutter_in_app_pip.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
 import '../../Controller/group_calling_controller.dart';
+import '../../Services/call_pip.dart';
 import 'package:fgtracker/app/Model/group_call_participant.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Group_Calling.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
@@ -37,9 +37,7 @@ class GroupCallPipBubble extends StatelessWidget {
       elevation: 12,
       clipBehavior: Clip.antiAlias,
       borderRadius: BorderRadius.circular(16),
-      child: SizedBox(
-        width: pipW,
-        height: pipH,
+      child: SizedBox.expand(
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -129,9 +127,7 @@ class GroupCallPipBubble extends StatelessWidget {
                   GestureDetector(
                     onTap: () async {
                       try {
-                        if (PictureInPicture.isActive) {
-                          PictureInPicture.stopPiP();
-                        }
+                        await CallPip.stopPip();
                       } catch (_) {}
                       await c.endCall();
                     },
@@ -152,7 +148,8 @@ class GroupCallPipBubble extends StatelessWidget {
 
   void _restoreFullCall(GroupCallingController c) {
     try {
-      if (PictureInPicture.isActive) PictureInPicture.stopPiP();
+      CallPip.inPip.value = false;
+      CallPip.stopPip();
     } catch (_) {}
 
     if (Get.currentRoute != Routes.groupCallingScreen) {
@@ -160,8 +157,13 @@ class GroupCallPipBubble extends StatelessWidget {
         'groupId': c.groupId,
         'groupName': c.groupName,
         'groupProfile': c.groupProfile,
+        'callerId': c.callerId,
         'isVideo': c.isVideo,
-        'callType': 'ongoing',
+        'callType': c.callType,
+        'isEscalated': c.isEscalated,
+        'isDirectGroupCall': c.isDirectGroupCall,
+        'isCallLink': c.isCallLink,
+        'linkToken': c.linkToken,
         'callId': c.callId,
         'memberCount': c.totalMemberCount,
       });

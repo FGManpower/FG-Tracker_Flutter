@@ -704,6 +704,10 @@ class CallKitService with WidgetsBindingObserver {
     final Map<String, dynamic> clean = <String, dynamic>{};
     extra.forEach((String key, dynamic value) {
       final String lowered = key.toLowerCase();
+      if (lowered == 'callactiontoken' || lowered == 'call_action_token') {
+        clean[key] = value;
+        return;
+      }
       final bool bad = blocked.any((String b) => lowered.contains(b));
       if (!bad) clean[key] = value;
     });
@@ -1316,6 +1320,11 @@ class CallKitService with WidgetsBindingObserver {
                     _accepted.contains(endTarget.toLowerCase()) ||
                     _accepted.contains(endTarget.toUpperCase()))) ||
             (callId.isNotEmpty && _accepted.contains(callId));
+        if ((screen == 'missedCall' || screen == 'missedGroupCall') &&
+            (acceptedHere || instance.isInCall?.call() == true)) {
+          _ck('handlePush $screen IGNORED: call already accepted/live on this device');
+          return true;
+        }
         if ((endReason == 'answered_elsewhere' ||
                 endReason == 'rejected_elsewhere') &&
             (acceptedHere || instance.isInCall?.call() == true)) {

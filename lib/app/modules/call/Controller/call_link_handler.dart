@@ -686,12 +686,19 @@ class CallLinkHandler {
       return;
     }
     final data = Map<String, dynamic>.from(resp['data'] as Map);
+    final dynamic rawCallerId = (data['caller'] is Map
+            ? (data['caller']['id'] ?? data['caller']['userId'])
+            : null) ??
+        data['callerId'] ??
+        data['createdBy'];
     Get.toNamed(
       Routes.groupCallingScreen,
       arguments: <String, dynamic>{
         'callId': data['callId']?.toString() ?? '',
         'groupId': 'link_$cleanToken',
         'linkToken': data['linkToken']?.toString() ?? cleanToken,
+        if (rawCallerId != null && rawCallerId.toString().isNotEmpty)
+          'callerId': rawCallerId.toString(),
         'groupName':
             (data['caller'] is Map ? data['caller']['name'] : null)?.toString() ??
                 'Call Link',

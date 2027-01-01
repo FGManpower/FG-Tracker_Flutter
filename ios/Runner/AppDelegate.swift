@@ -973,6 +973,7 @@ private let candidateTokenPrefKeys = [
         let bgEndSignals: Set<String> = [
             "endCall", "callEnded", "call_ended", "cancelCall", "callRejected",
             "callCancelled", "call_cancelled", "callCanceled", "call_canceled",
+            "groupCallEnded", "group_call_ended", "end_group_call", "missedGroupCall",
         ]
         if bgEndSignals.contains(type ?? "") || bgEndSignals.contains(signalType ?? "") || bgEndSignals.contains(screen ?? "") {
             let sidRaw = Self.stringValue(dict["sessionId"])
@@ -1324,7 +1325,7 @@ private let candidateTokenPrefKeys = [
                   let parsed = (try? JSONSerialization.jsonObject(with: jsonData)) as? [String: Any] {
             extraDict.merge(parsed) { _, new in new }
         }
-        for key in ["callId", "call_id", "caller_id", "groupId", "group_id", "sessionId", "session_id", "callerId", "callerPhone", "caller_phone", "phone", "mobile", "apiBaseUrl", "api_base_url", "callActionToken", "call_action_token", "userId", "user_id"] {
+        for key in ["callId", "call_id", "caller_id", "groupId", "group_id", "groupName", "group_name", "groupProfile", "callerProfileImage", "screen_name", "screenName", "isEscalated", "callType", "sessionId", "session_id", "callerId", "callerPhone", "caller_phone", "phone", "mobile", "apiBaseUrl", "api_base_url", "callActionToken", "call_action_token", "userId", "user_id"] {
             if extraDict[key] == nil, let topVal = p[key] {
                 extraDict[key] = topVal
             }
@@ -1674,7 +1675,15 @@ private let candidateTokenPrefKeys = [
         extra: [String: Any],
         id: String
     ) -> String {
-        var candidates: [String?] = [
+        let gid = (Self.stringValue(extra["groupId"]) ?? Self.stringValue(extra["group_id"]) ?? Self.stringValue(payload["groupId"]) ?? Self.stringValue(payload["group_id"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var candidates: [String?] = []
+        if !gid.isEmpty && gid != "0" && gid.lowercased() != "null" {
+            candidates.append(Self.stringValue(payload["groupName"]))
+            candidates.append(Self.stringValue(payload["group_name"]))
+            candidates.append(Self.stringValue(extra["groupName"]))
+            candidates.append(Self.stringValue(extra["group_name"]))
+        }
+        candidates.append(contentsOf: [
             Self.stringValue(payload["nameCaller"]),
             Self.stringValue(payload["callerName"]),
             Self.stringValue(payload["caller_name"]),
@@ -1684,7 +1693,7 @@ private let candidateTokenPrefKeys = [
             Self.stringValue(payload["handle"]),
             Self.stringValue(payload["caller"]),
             callDisplayNames[id]
-        ]
+        ])
         for key in ["callId", "call_id", "sessionId", "session_id"] {
             if let value = Self.stringValue(extra[key]) {
                 candidates.append(callDisplayNames[value])
@@ -1703,6 +1712,10 @@ private let candidateTokenPrefKeys = [
         extra: [String: Any],
         fallbackName: String
     ) -> String {
+        let gid = (Self.stringValue(extra["groupId"]) ?? Self.stringValue(extra["group_id"]) ?? Self.stringValue(payload["groupId"]) ?? Self.stringValue(payload["group_id"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !gid.isEmpty && gid != "0" && gid.lowercased() != "null" {
+            return "group:\(gid)"
+        }
         let phoneKeys = ["callerPhone", "caller_phone", "phone", "mobile", "callerNumber"]
         for key in phoneKeys {
             if let value = Self.stringValue(extra[key]), !value.isEmpty {
@@ -1735,6 +1748,10 @@ private let candidateTokenPrefKeys = [
         var clean: [String: Any] = [:]
         for (key, value) in extra {
             let lowered = key.lowercased()
+            if lowered == "callactiontoken" || lowered == "call_action_token" {
+                clean[key] = value
+                continue
+            }
             if blocked.contains(where: { lowered.contains($0) }) { continue }
             clean[key] = value
         }

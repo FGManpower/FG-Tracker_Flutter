@@ -196,7 +196,10 @@ class GroupParticipantsSheetController extends GetxController {
 
   void notify(GroupCallParticipant participant) {
     ringingParticipantUserIds.add(participant.userId);
-    callController.notifyParticipant(participant);
+    callController.notifyParticipant(
+      participant,
+      onFailure: () => ringingParticipantUserIds.remove(participant.userId),
+    );
   }
 
   static void clearApiCacheFor(String groupId) {

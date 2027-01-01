@@ -6,6 +6,7 @@ import 'package:fgtracker/app/Core/constant/urls.dart' show Urls;
 import 'package:fgtracker/app/Core/global/launchedFromCall.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Services/CallStateTracker.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/call/Controller/call_privacy_helper.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
@@ -129,6 +130,7 @@ class Socket_GroupCallService {
         String? name,
         String? profileImage,
         bool? isMuted,
+        String? phone,
       }) {
     final existing = participantMeta[userId] ?? <String, dynamic>{};
     if (name != null && name.trim().isNotEmpty) {
@@ -139,6 +141,9 @@ class Socket_GroupCallService {
     }
     if (isMuted != null) {
       existing['isMuted'] = isMuted;
+    }
+    if (phone != null && phone.trim().isNotEmpty) {
+      existing['phone'] = phone.trim();
     }
     participantMeta[userId] = existing;
 
@@ -163,9 +168,15 @@ class Socket_GroupCallService {
     return ids;
   }
   String getParticipantName(String userId) {
-    final name = participantMeta[userId]?['name']?.toString();
-    if (name != null && name.isNotEmpty) return name;
-    return appL10n.call_userWithId(userId);
+    final rawName = participantMeta[userId]?['name']?.toString();
+    final phone = participantMeta[userId]?['phone']?.toString() ?? '';
+    final fallback = (rawName != null && rawName.isNotEmpty)
+        ? rawName
+        : appL10n.call_userWithId(userId);
+    return ContactNameResolver.instance.resolve(
+      phone: phone,
+      dbName: fallback,
+    );
   }
 
   String? getParticipantProfileImage(String userId) {
@@ -248,6 +259,18 @@ class Socket_GroupCallService {
       _log('Connected to /groupCall Namespace');
       _listenersBound = false;
       _bindSocketListeners();
+      // Rejoin active group call room after socket reconnect so signaling continues.
+      if (!_isDisposed && currentCallId != null && currentCallId!.isNotEmpty) {
+        final cid = int.tryParse(currentCallId!) ?? currentCallId;
+        final gid = (currentGroupId != null && currentGroupId!.isNotEmpty)
+            ? (int.tryParse(currentGroupId!) ?? currentGroupId)
+            : null;
+        _log('Rejoining group call room after reconnect callId=$cid groupId=$gid');
+        socket?.emit("join_group_call", {
+          "callId": cid,
+          if (gid != null) "groupId": gid,
+        });
+      }
     });
 
     socket?.onDisconnect((reason) {
@@ -969,9 +992,16 @@ class Socket_GroupCallService {
     if (pc == null || currentCallId == null) return;
 
     final state = pc.signalingState;
-    if (state ==
-        RTCSignalingState.RTCSignalingStateHaveLocalOffer) {
-      _log("skip renegotiate $remoteId (already have-local-offer)");
+    if (state == RTCSignalingState.RTCSignalingStateHaveLocalOffer ||
+        state == RTCSignalingState.RTCSignalingStateHaveRemoteOffer) {
+      _log("deferring renegotiate $remoteId (state=$state), retrying in 600ms");
+      Future<void>.delayed(const Duration(milliseconds: 600), () {
+        if (!_isDisposed && _peers[remoteId] == pc && currentCallId != null) {
+          if (pc.signalingState == RTCSignalingState.RTCSignalingStateStable) {
+            unawaited(_renegotiateIfNeeded(remoteId));
+          }
+        }
+      });
       return;
     }
 
@@ -1488,6 +1518,7 @@ class Socket_GroupCallService {
           "groupName": (data['groupName'] ?? data['group_name'] ?? "Group Call").toString(),
           "callerId": callerId,
           "callerName": (data['callerName'] ?? data['name'] ?? "Someone").toString(),
+          "callerPhone": (data['callerPhone'] ?? data['caller_phone'] ?? data['phone'] ?? data['mobile'] ?? "").toString(),
           "groupProfile": data['callerProfileImage'] ?? data['profileImage'] ?? data['groupProfile'],
           "callerProfileImage": data['callerProfileImage'] ?? data['profileImage'],
           "activeMemberCount": 1,
@@ -1784,6 +1815,31 @@ class Socket_GroupCallService {
         onParticipantsUpdated?.call();
       } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
         _startPeerDisconnectWatchdog(remoteId);
+        // Attempt ICE restart after brief grace period if still disconnected.
+        Future<void>.delayed(const Duration(seconds: 3), () async {
+          if (_isDisposed || _peers[remoteId] != pc || currentCallId == null) return;
+          if (pc.connectionState == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
+            _log("PC disconnected $remoteId — attempting ICE restart");
+            try {
+              if (_shouldCreateOfferTo(remoteId) ||
+                  pc.signalingState == RTCSignalingState.RTCSignalingStateStable) {
+                final rawOffer = await pc.createOffer({'iceRestart': true});
+                final offer = RTCSessionDescription(
+                  optimizeOpusSdp(rawOffer.sdp ?? ''),
+                  rawOffer.type,
+                );
+                await pc.setLocalDescription(offer);
+                socket?.emit("group_call_offer", {
+                  "callId": int.tryParse(currentCallId!) ?? currentCallId,
+                  "targetUserId": remoteId,
+                  "description": {"type": offer.type, "sdp": offer.sdp},
+                });
+              }
+            } catch (e) {
+              _log("disconnected ice restart failed $remoteId: $e");
+            }
+          }
+        });
       } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
         _startPeerDisconnectWatchdog(remoteId);
         _log("PC failed $remoteId — ice restart");
