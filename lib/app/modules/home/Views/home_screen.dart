@@ -137,6 +137,9 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void didPopNext() {
     _scheduleCoachMarkCheck();
+    if (mounted) {
+      notificationServices.consumePendingNotificationIfReady(context);
+    }
   }
 
   @override
@@ -149,6 +152,8 @@ class _HomeScreenState extends State<HomeScreen>
     if (!mounted) return;
     _postTransitionReady.value = true;
 
+    final bool launchingFromNotif =
+        firebaseNotificationServices.pendingInitialMessage != null;
     notificationServices.setupInteractMessage(context);
     CallKitService.instance.markAppReady();
 
@@ -163,7 +168,9 @@ class _HomeScreenState extends State<HomeScreen>
 
     _phaseThreeTimer = Timer(const Duration(milliseconds: 360), () async {
       if (!mounted) return;
-      await _checkLocationPermission();
+      if (!launchingFromNotif && ModalRoute.of(context)?.isCurrent == true) {
+        await _checkLocationPermission();
+      }
       if (!mounted) return;
       _scheduleCoachMarkCheck();
       if (AppDataSettings.backgroundPreload.value) {

@@ -160,6 +160,7 @@ class GroupIncomingCallController extends GetxController {
   void onClose() {
     _ringTimeoutTimer?.cancel();
     _stopRingtone();
+    Socket_GroupCallService.instance.onCallEnded = null;
     CallStateTracker.isIncomingCallScreenOpen = false;
     super.onClose();
   }

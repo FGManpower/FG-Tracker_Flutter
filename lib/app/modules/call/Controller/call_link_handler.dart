@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Data/Repositories/call_repo.dart';
+import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
+import 'package:fgtracker/app/modules/mediaStream/Controller/group_calling_controller.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -691,6 +693,15 @@ class CallLinkHandler {
             : null) ??
         data['callerId'] ??
         data['createdBy'];
+    if ((Get.isRegistered<CallingController>() &&
+            Get.find<CallingController>().isCallLive) ||
+        (Get.isRegistered<GroupCallingController>() &&
+            Get.find<GroupCallingController>().isCallLive)) {
+      Utils().fluttertoast(
+        'Please end your current call before joining a call link',
+      );
+      return;
+    }
     Get.toNamed(
       Routes.groupCallingScreen,
       arguments: <String, dynamic>{

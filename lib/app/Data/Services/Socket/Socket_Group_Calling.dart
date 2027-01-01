@@ -38,6 +38,43 @@ class Socket_GroupCallService {
   String? currentGroupId;
   String? currentLinkToken;
   final Set<String> _handledIncomingCallIds = <String>{};
+  bool _networkHookRegistered = false;
+
+  void _ensureNetworkMonitor() {
+    if (_networkHookRegistered) return;
+    _networkHookRegistered = true;
+    socket?.onReconnect((_) {
+      if (_isDisposed || currentCallId == null || _peers.isEmpty) return;
+      _log('Socket reconnected after network change — checking group ICE restart');
+      for (final entry in _peers.entries) {
+        final rid = entry.key;
+        final pc = entry.value;
+        if (pc.connectionState == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+          continue;
+        }
+        if (_shouldCreateOfferTo(rid) ||
+            pc.signalingState == RTCSignalingState.RTCSignalingStateStable) {
+          unawaited(() async {
+            try {
+              final rawOffer = await pc.createOffer({'iceRestart': true});
+              final offer = RTCSessionDescription(
+                optimizeOpusSdp(rawOffer.sdp ?? ''),
+                rawOffer.type,
+              );
+              await pc.setLocalDescription(offer);
+              socket?.emit("group_call_offer", {
+                "callId": int.tryParse(currentCallId!) ?? currentCallId,
+                "targetUserId": rid,
+                "description": {"type": offer.type, "sdp": offer.sdp},
+              });
+            } catch (e) {
+              _log('Reconnect ICE restart failed $rid: $e');
+            }
+          }());
+        }
+      }
+    });
+  }
 
   MediaStream? localStream;
 
@@ -1686,9 +1723,15 @@ class Socket_GroupCallService {
   Future<RTCPeerConnection> _createPeerConnection(String remoteUserId) async {
     final remoteId = remoteUserId.toString();
     if (_peers.containsKey(remoteId)) return _peers[remoteId]!;
+    const int maxMeshPeers = 31;
+    if (_peers.length >= maxMeshPeers) {
+      _log('Mesh peer cap ($maxMeshPeers) reached, skipping $remoteId');
+      throw Exception('Maximum group call participants ($maxMeshPeers) reached');
+    }
 
     final rtcConfig = await _buildRtcConfig();
     final pc = await createPeerConnection(rtcConfig);
+    _ensureNetworkMonitor();
 
     // Placeholder so UI can list this member before onTrack
     _addRemoteUser(remoteId);
@@ -2033,6 +2076,7 @@ class Socket_GroupCallService {
 
   Future<void> endCallLocalCleanup({bool navigate = true}) async {
     _log('endCallLocalCleanup start');
+    _networkHookRegistered = false;
 
     // 1) Stop creating new offers / ignore late roster
     _pendingOfferUserIds.clear();

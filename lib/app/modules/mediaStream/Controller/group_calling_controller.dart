@@ -1433,13 +1433,17 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
       } else if (Get.context != null && Navigator.canPop(Get.context!)) {
         Get.back();
       }
-    }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Get.isRegistered<GroupCallingController>()) {
+          Get.delete<GroupCallingController>(force: true);
+        }
+      });
+    } else {
       if (Get.isRegistered<GroupCallingController>()) {
-        Get.delete<GroupCallingController>(force: true);
+        await Get.delete<GroupCallingController>(force: true);
       }
-    });
+    }
   }
 
   Timer? _aloneCallTimer;
@@ -1984,6 +1988,8 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         ScreenShareForegroundService.stop();
       } catch (_) {}
     }
+    unawaited(CallPlatform.instance.stopCallService().catchError((_) {}));
+    unawaited(CallPlatform.instance.stopNativeInterruptionMonitor());
 
     final svc = Socket_GroupCallService.instance;
     svc.onParticipantsUpdated = null;

@@ -23,7 +23,10 @@ import '../../widgets/typing_indicator_bubble.dart';
 import '../../../../Core/constant/pref_res.dart';
 import '../../../../Core/util/message_preview_builder.dart';
 import '../../../../Core/values/global.dart';
+import '../../../../Core/values/Utils.dart';
 import '../../../../Data/Services/group_call_service.dart';
+import '../../../mediaStream/Controller/calling_controller.dart';
+import '../../../mediaStream/Controller/group_calling_controller.dart';
 import '../../../call/widget/group_call_parity_sheets.dart';
 import '../ContactPickerPage.dart';
 import '../LocationPickerPage.dart';
@@ -111,6 +114,15 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                         ),
                       ),
                       onPressed: () {
+                        if ((Get.isRegistered<CallingController>() &&
+                                Get.find<CallingController>().isCallLive) ||
+                            (Get.isRegistered<GroupCallingController>() &&
+                                Get.find<GroupCallingController>().isCallLive)) {
+                          Utils().fluttertoast(
+                            'Please end your current call before joining another',
+                          );
+                          return;
+                        }
                         Get.toNamed(
                           Routes.groupCallingScreen,
                           arguments: {

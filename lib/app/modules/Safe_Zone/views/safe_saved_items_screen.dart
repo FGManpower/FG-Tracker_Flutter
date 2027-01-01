@@ -51,6 +51,8 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
   final Set<String> _togglingSoundKeys = <String>{};
   final Map<int, bool> _zoneSoundOverrides = <int, bool>{};
   final Map<int, bool> _routeSoundOverrides = <int, bool>{};
+  final Map<int, int> _zoneTimerOverrides = <int, int>{};
+  final Map<int, int> _routeTimerOverrides = <int, int>{};
   StreamSubscription<Map<String, dynamic>>? _consentSub;
 
   List<SafeZoneModel> get _standaloneZones =>
@@ -85,6 +87,220 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   bool _isRouteSoundOn(SafeRouteModel r) =>
       _routeSoundOverrides[r.id] ?? r.notificationSoundEnabled;
+
+  int _zoneTimerMinutes(SafeZoneModel z) =>
+      _zoneTimerOverrides[z.id] ?? z.notificationTimerMinutes;
+
+  int _routeTimerMinutes(SafeRouteModel r) =>
+      _routeTimerOverrides[r.id] ?? r.notificationTimerMinutes;
+
+  Future<void> _showAlertTimerSheet({
+    required String itemName,
+    required int currentMinutes,
+    required Future<void> Function(int minutes) onSave,
+  }) async {
+    const options = <int>[5, 10, 15, 30, 60];
+    int selected = options.contains(currentMinutes) ? currentMinutes : 5;
+    bool saving = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18.w, 14.h, 18.w, 18.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: SafetyA4Colors.border,
+                      borderRadius: BorderRadius.circular(4.r),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Text(
+                  'Alert Reminder Interval',
+                  style: TextStyle(
+                    fontFamily: FontFamily.interBold,
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: SafetyA4Colors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Choose how often you receive repeat alerts for "$itemName".',
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    color: SafetyA4Colors.textSecondary,
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 8.h,
+                  children: options.map((mins) {
+                    final isSelected = selected == mins;
+                    return ChoiceChip(
+                      label: Text(formatNotificationTimer(mins)),
+                      selected: isSelected,
+                      selectedColor: SafetyA4Colors.primarySoft,
+                      labelStyle: TextStyle(
+                        fontFamily: FontFamily.interSemiBold,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? SafetyA4Colors.primaryDark
+                            : SafetyA4Colors.textPrimary,
+                      ),
+                      side: BorderSide(
+                        color: isSelected
+                            ? SafetyA4Colors.primary
+                            : SafetyA4Colors.border,
+                      ),
+                      onSelected: saving
+                          ? null
+                          : (_) => setSheetState(() => selected = mins),
+                    );
+                  }).toList(),
+                ),
+                SizedBox(height: 18.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            setSheetState(() => saving = true);
+                            try {
+                              await onSave(selected);
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                            } catch (e) {
+                              if (ctx.mounted) {
+                                setSheetState(() => saving = false);
+                              }
+                              _showSoundSnack(
+                                'Could not update alert interval: $e',
+                                isError: true,
+                              );
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: SafetyA4Colors.primary,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(vertical: 13.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                    ),
+                    child: saving
+                        ? SizedBox(
+                            width: 18.w,
+                            height: 18.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Save Alert Time'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _updateZoneAlertTimer(SafeZoneModel z) async {
+    await _showAlertTimerSheet(
+      itemName: z.name,
+      currentMinutes: _zoneTimerMinutes(z),
+      onSave: (mins) async {
+        await SafeModuleRepo.updateSafeZone(
+          z.id,
+          {'notificationTimerMinutes': mins},
+        );
+        if (mounted) {
+          setState(() => _zoneTimerOverrides[z.id] = mins);
+        }
+        _showSoundSnack('Alert reminder set to every $mins min for ${z.name}');
+        unawaited(_loadAll(showSkeleton: false));
+      },
+    );
+  }
+
+  Future<void> _updateRouteAlertTimer(SafeRouteModel r) async {
+    await _showAlertTimerSheet(
+      itemName: r.name,
+      currentMinutes: _routeTimerMinutes(r),
+      onSave: (mins) async {
+        await SafeModuleRepo.updateSafeRoute(
+          r.id,
+          {'notificationTimerMinutes': mins},
+        );
+        if (mounted) {
+          setState(() => _routeTimerOverrides[r.id] = mins);
+        }
+        _showSoundSnack('Alert reminder set to every $mins min for ${r.name}');
+        unawaited(_loadAll(showSkeleton: false));
+      },
+    );
+  }
+
+  Future<void> _updateComboAlertTimer(
+    List<SafeZoneModel> zones,
+    List<SafeRouteModel> routes,
+    String title,
+  ) async {
+    final current = zones.isNotEmpty
+        ? _zoneTimerMinutes(zones.first)
+        : (routes.isNotEmpty ? _routeTimerMinutes(routes.first) : 5);
+    await _showAlertTimerSheet(
+      itemName: title,
+      currentMinutes: current,
+      onSave: (mins) async {
+        await Future.wait([
+          ...zones.map(
+            (z) => SafeModuleRepo.updateSafeZone(
+              z.id,
+              {'notificationTimerMinutes': mins},
+            ),
+          ),
+          ...routes.map(
+            (r) => SafeModuleRepo.updateSafeRoute(
+              r.id,
+              {'notificationTimerMinutes': mins},
+            ),
+          ),
+        ]);
+        if (mounted) {
+          setState(() {
+            for (final z in zones) {
+              _zoneTimerOverrides[z.id] = mins;
+            }
+            for (final r in routes) {
+              _routeTimerOverrides[r.id] = mins;
+            }
+          });
+        }
+        _showSoundSnack('Alert reminder set to every $mins min for $title');
+        unawaited(_loadAll(showSkeleton: false));
+      },
+    );
+  }
 
   void _showSoundSnack(String message, {bool isError = false}) {
     if (!mounted) return;
@@ -2419,7 +2635,10 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                   SizedBox(height: 10.h),
                   const Divider(height: 1, color: SafetyA4Colors.divider),
                   SizedBox(height: 8.h),
-                  Row(
+                  Wrap(
+                    spacing: 6.w,
+                    runSpacing: 6.h,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (_canOpenZoneMap(z))
                         _primaryMapChip(
@@ -2432,7 +2651,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                             ),
                           ),
                         ),
-                      const Spacer(),
+                      _secondaryActionBtn(
+                        icon: Icons.timer_outlined,
+                        label: formatNotificationTimer(_zoneTimerMinutes(z)),
+                        color: SafetyA4Colors.primaryDark,
+                        onTap: () => _updateZoneAlertTimer(z),
+                      ),
                       _secondaryActionBtn(
                         icon: Icons.edit_outlined,
                         label: _resolveZoneDisplayStatus(z).badge == 'Rejected'
@@ -2441,7 +2665,6 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                         color: SafetyA4Colors.textPrimary,
                         onTap: () => _openZoneEditWizard(z),
                       ),
-                      SizedBox(width: 6.w),
                       _iconActionBtn(
                         icon: Icons.delete_outline_rounded,
                         color: SafetyA4Colors.danger,
@@ -2889,6 +3112,19 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                 ),
               ),
               if (isCreatedByMe) ...[
+                SizedBox(width: 8.w),
+                _secondaryActionBtn(
+                  icon: Icons.timer_outlined,
+                  label: formatNotificationTimer(
+                    zones.isNotEmpty
+                        ? _zoneTimerMinutes(zones.first)
+                        : (routes.isNotEmpty
+                            ? _routeTimerMinutes(routes.first)
+                            : 5),
+                  ),
+                  color: SafetyA4Colors.primaryDark,
+                  onTap: () => _updateComboAlertTimer(zones, routes, title),
+                ),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: ElevatedButton.icon(
@@ -3348,6 +3584,12 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
                             ),
                           ),
                         ),
+                      _secondaryActionBtn(
+                        icon: Icons.timer_outlined,
+                        label: formatNotificationTimer(_routeTimerMinutes(r)),
+                        color: SafetyA4Colors.primaryDark,
+                        onTap: () => _updateRouteAlertTimer(r),
+                      ),
                       _secondaryActionBtn(
                         icon: Icons.edit_outlined,
                         label: _resolveRouteDisplayStatus(r).badge == 'Rejected'

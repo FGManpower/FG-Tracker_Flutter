@@ -1324,12 +1324,28 @@ class firebaseNotificationServices {
     if (initialMessage != null) {
       AppLog.d(
           "🔔 [NOTIF_CLICK][setupInteractMessage] Dispatching initialMessage data=${initialMessage.data}");
-      handleMessage(context, initialMessage, type: "frombackground");
+      await handleMessage(context, initialMessage, type: "frombackground");
     }
 
     // onMessageOpenedApp is registered once in initialized(). Registering it
     // here too made every background tap open the screen twice (and once
     // more each time the home screen was rebuilt).
+  }
+
+  /// Consumes a queued notification tap if the app returned to HomeScreen
+  /// (e.g., after PermissionGate or Splash).
+  Future<void> consumePendingNotificationIfReady(BuildContext context) async {
+    if (pendingInitialMessage == null) return;
+    if (Get.isRegistered<PermissionGateService>()) {
+      final gateRes = PermissionGateService.to.result.value;
+      if (gateRes != null && !gateRes.allowsAccess) return;
+    }
+    final msg = pendingInitialMessage;
+    pendingInitialMessage = null;
+    _launchMessageHandled = true;
+    if (msg != null) {
+      await handleMessage(context, msg, type: "frombackground");
+    }
   }
 
   Future<bool> askPermission() async {
@@ -2285,7 +2301,11 @@ class firebaseNotificationServices {
               screen != 'callEnded' &&
               screen != 'groupCallEnded' &&
               screen != 'callCancelled')) {
-        Get.toNamed(Routes.notificationScreen);
+        if (Get.currentRoute != Routes.notificationScreen) {
+          Get.toNamed(Routes.notificationScreen);
+        } else if (Get.isRegistered<NotificationController>()) {
+          Get.find<NotificationController>().refreshNotifications();
+        }
         final notificationId = int.tryParse((data["notificationId"] ??
                 data["notification_id"] ??
                 message.data["notificationId"] ??
