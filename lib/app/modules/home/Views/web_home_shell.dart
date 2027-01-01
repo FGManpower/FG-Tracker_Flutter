@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart' hide Response, FormData, MultipartFile;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
@@ -539,9 +541,11 @@ class _WebHomeShellState extends State<WebHomeShell> {
         return WebChatWorkspace(
           webToken: _webToken,
           currentUserId: _userId,
+          currentUserName: _userName,
           initialSearchQuery: _pendingSearchQuery,
           initialChatId: _pendingChatId,
           initialChat: _pendingChat,
+          emptyRightWidget: _buildHomeDashboard(),
         );
       case 2:
         return WebStatusWorkspace(webToken: _webToken);
@@ -699,104 +703,778 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // Promo Banner
-            _buildPromoBanner(isMobile),
-            const SizedBox(height: 20),
-
-            // 4 Stat Cards
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final cols = isMobile ? 2 : (isTablet ? 2 : 4);
-                const spacing = 14.0;
-                final cardWidth = (constraints.maxWidth - spacing * (cols - 1)) / cols;
-                return Wrap(
-                  spacing: spacing,
-                  runSpacing: spacing,
-                  children: [
-                    InkWell(
-                      onTap: () => setState(() => _homeSubView = 1),
-                      borderRadius: BorderRadius.circular(16),
-                      child: _buildStatCard(
-                        width: cardWidth,
-                        iconBg: const Color(0xFFEDE9FE),
-                        icon: const Icon(Icons.people_outline_rounded, size: 20, color: Color(0xFF5B4CE6)),
-                        title: 'Groups',
-                        value: groupsCount,
-                        subtitle: 'Tap to open',
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => setState(() => _homeSubView = 2),
-                      borderRadius: BorderRadius.circular(16),
-                      child: _buildStatCard(
-                        width: cardWidth,
-                        iconBg: const Color(0xFFDCFCE7),
-                        icon: const CircleAvatar(radius: 7, backgroundColor: Color(0xFF10B981)),
-                        title: 'Online',
-                        value: onlineCount,
-                        subtitle: 'Tap to view',
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => setState(() => _homeSubView = 3),
-                      borderRadius: BorderRadius.circular(16),
-                      child: _buildStatCard(
-                        width: cardWidth,
-                        iconBg: const Color(0xFFEDE9FE),
-                        icon: const Icon(Icons.person_outline_rounded, size: 20, color: Color(0xFF5B4CE6)),
-                        title: 'Members',
-                        value: membersCount,
-                        subtitle: 'Tap to view',
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => setState(() => _homeSubView = 4),
-                      borderRadius: BorderRadius.circular(16),
-                      child: _buildStatCard(
-                        width: cardWidth,
-                        iconBg: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFEDE9FE),
-                        icon: Icon(
-                          _isPrivateModeOn ? Icons.lock_rounded : Icons.lock_open_rounded,
-                          size: 19,
-                          color: _isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF5B4CE6),
-                        ),
-                        title: 'Private Mode ($privateCount)',
-                        value: _isPrivateModeOn ? 'ON' : 'OFF',
-                        subtitle: _isPrivateModeOn ? 'Location Hidden' : 'Live Location',
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-
-            // Recent Chats + Right Actions
+            // 4-Part Full-Screen Home Dashboard matching sketch (Top: Banner + Create Group, Bottom: List + 4 Tabs)
             if (isMobile || isTablet) ...[
-              _buildRecentChatsCard(),
-              const SizedBox(height: 16),
-              _buildRightActionsColumn(),
-            ] else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 7, child: _buildRecentChatsCard()),
-                  const SizedBox(width: 18),
-                  Expanded(flex: 4, child: _buildRightActionsColumn()),
-                ],
+              _buildPromoBanner(isMobile),
+              const SizedBox(height: 18),
+              SizedBox(height: 310, child: _buildHomePart2GroupsCard(groupsCount)),
+              const SizedBox(height: 18),
+              SizedBox(height: 430, child: _buildHomeBottomLeftListCard()),
+              const SizedBox(height: 18),
+              SizedBox(height: 360, child: _buildHomeBottomRight4TabsCard(groupsCount, onlineCount, membersCount, privateCount)),
+            ] else ...[
+              // Top Row: Left = Banner, Right = Create Group / New Group / My Groups
+              SizedBox(
+                height: 310,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _buildPromoBanner(false)),
+                    const SizedBox(width: 20),
+                    Expanded(child: _buildHomePart2GroupsCard(groupsCount)),
+                  ],
+                ),
               ),
+              const SizedBox(height: 20),
+              // Bottom Row: Left = Chat/Group/Members List, Right = 4 Tabs (Online, Group, Mode, Members)
+              SizedBox(
+                height: 450,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _buildHomeBottomLeftListCard()),
+                    const SizedBox(width: 20),
+                    Expanded(child: _buildHomeBottomRight4TabsCard(groupsCount, onlineCount, membersCount, privateCount)),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  Widget _buildHomePart2GroupsCard(String groupsCount) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFECEEF5)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF131129).withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.groups_rounded, size: 19, color: Color(0xFF5B4CE6)),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('My Groups ($groupsCount)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF131129))),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _openJoinGroupDialog,
+                    icon: const Icon(Icons.group_add_outlined, size: 17),
+                    label: const Text('Join', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF5B4CE6),
+                      side: const BorderSide(color: Color(0xFF5B4CE6)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: _openCreateGroupDialog,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('New Group', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF5B4CE6),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _liveRecentChats.isEmpty
+                ? Center(
+                    child: TextButton(
+                      onPressed: () => setState(() => _selectedIndex = 1),
+                      child: const Text('No groups yet · Open Chats'),
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: _liveRecentChats.length,
+                    separatorBuilder: (_, __) => Divider(height: 10, color: Colors.grey.shade100),
+                    itemBuilder: (_, i) {
+                      final g = _liveRecentChats[i];
+                      final id = (g['groupId'] ?? g['chatId'] ?? g['id'] ?? '').toString();
+                      final name = (g['groupName'] ?? g['otherUserName'] ?? g['name'] ?? 'Group').toString();
+                      final sub = (g['lastMessage'] ?? g['message'] ?? 'Tap to open group').toString();
+                      return InkWell(
+                        onTap: () => setState(() {
+                          _pendingChatId = id.isNotEmpty ? id : null;
+                          _pendingChat = g;
+                          _selectedIndex = 1;
+                        }),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                          child: Row(
+                            children: [
+                              const CircleAvatar(
+                                radius: 17,
+                                backgroundColor: Color(0xFFEDE9FE),
+                                child: Icon(Icons.groups_rounded, size: 17, color: Color(0xFF5B4CE6)),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280))),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF5B4CE6)),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              onTap: () => setState(() => _homeSubView = 1),
+              child: const Text('All Groups →', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF5B4CE6))),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _bottomListTab = 0; // 0=Chats/Groups, 1=Members
+
+  Widget _buildHomeBottomLeftListCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFECEEF5)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF131129).withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Chats, Groups & Members',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
+                ),
+              ),
+              ChoiceChip(
+                label: const Text('Chats & Groups', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                selected: _bottomListTab == 0,
+                onSelected: (_) => setState(() => _bottomListTab = 0),
+              ),
+              const SizedBox(width: 6),
+              ChoiceChip(
+                label: const Text('Members', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                selected: _bottomListTab == 1,
+                onSelected: (_) => setState(() => _bottomListTab = 1),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: _bottomListTab == 0
+                ? (_liveRecentChats.isEmpty
+                    ? Center(
+                        child: TextButton(
+                          onPressed: () => setState(() => _selectedIndex = 1),
+                          child: const Text('No chats yet · Open WhatsApp Web View'),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: _liveRecentChats.length,
+                        separatorBuilder: (_, __) => Divider(height: 10, color: Colors.grey.shade100),
+                        itemBuilder: (_, i) {
+                          final c = _liveRecentChats[i];
+                          final id = (c['groupId'] ?? c['chatId'] ?? c['id'] ?? '').toString();
+                          final name = (c['groupName'] ?? c['otherUserName'] ?? c['name'] ?? 'Chat').toString();
+                          final sub = (c['lastMessage'] ?? c['message'] ?? 'Tap to open').toString();
+                          final isGrp = (c['chatType'] ?? c['type'] ?? '').toString().toLowerCase() == 'group' || c['groupId'] != null;
+                          return ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                            leading: CircleAvatar(
+                              radius: 21,
+                              backgroundColor: const Color(0xFFEDE9FE),
+                              child: Icon(isGrp ? Icons.groups_rounded : Icons.person_rounded, size: 20, color: const Color(0xFF5B4CE6)),
+                            ),
+                            title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                            subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
+                            trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF5B4CE6), size: 18),
+                            onTap: () => setState(() {
+                              _pendingChatId = id.isNotEmpty ? id : null;
+                              _pendingChat = c;
+                              _selectedIndex = 1;
+                            }),
+                          );
+                        },
+                      ))
+                : (_liveAllMembers.isEmpty
+                    ? const Center(child: Text('No members found', style: TextStyle(color: Color(0xFF6B7280))))
+                    : ListView.separated(
+                        itemCount: _liveAllMembers.length,
+                        separatorBuilder: (_, __) => Divider(height: 10, color: Colors.grey.shade100),
+                        itemBuilder: (_, i) {
+                          final m = _liveAllMembers[i];
+                          final name = (m['name'] ?? m['userName'] ?? 'Member').toString();
+                          final role = (m['role'] ?? (m['isAdmin'] == true ? 'Admin' : 'Member')).toString();
+                          final isOn = m['isOnline'] == true || m['online'] == true || m['status'] == 'online';
+                          return ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                            leading: CircleAvatar(
+                              radius: 17,
+                              backgroundColor: const Color(0xFFEDE9FE),
+                              child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(color: Color(0xFF5B4CE6), fontWeight: FontWeight.w700)),
+                            ),
+                            title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            subtitle: Text('$role · ${isOn ? 'Online' : 'Offline'}', style: TextStyle(fontSize: 11.5, color: isOn ? const Color(0xFF047857) : Colors.grey.shade600)),
+                          );
+                        },
+                      )),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int? _hoveredTabIdx;
+
+  Widget _buildHomeBottomRight4TabsCard(String groupsCount, String onlineCount, String membersCount, String privateCount) {
+    Widget tabTile({
+      required int tabIdx,
+      required String title,
+      required String value,
+      required String sub,
+      required IconData icon,
+      required Color bg,
+      required Color cardTint,
+      required Color fg,
+      required VoidCallback onTap,
+    }) {
+      final hovered = _hoveredTabIdx == tabIdx;
+      return Expanded(
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hoveredTabIdx = tabIdx),
+          onExit: (_) => setState(() => _hoveredTabIdx = null),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: hovered ? cardTint : const Color(0xFFF9FAFC),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: hovered ? fg.withValues(alpha: 0.6) : const Color(0xFFE6E8F0),
+                  width: hovered ? 1.6 : 1,
+                ),
+                boxShadow: hovered
+                    ? [
+                        BoxShadow(
+                          color: fg.withValues(alpha: 0.14),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(icon, color: fg, size: 30),
+                      ),
+                      const Spacer(),
+                      Text(value, style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: fg)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF131129))),
+                  const SizedBox(height: 4),
+                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: Color(0xFF6B7280))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFECEEF5)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF131129).withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                tabTile(
+                  tabIdx: 0,
+                  title: 'Online',
+                  value: onlineCount,
+                  sub: 'Live online members',
+                  icon: Icons.wifi_tethering_rounded,
+                  bg: const Color(0xFFDCFCE7),
+                  cardTint: const Color(0xFFECFDF5),
+                  fg: const Color(0xFF047857),
+                  onTap: () => setState(() => _homeSubView = 2),
+                ),
+                const SizedBox(width: 14),
+                tabTile(
+                  tabIdx: 1,
+                  title: 'Group',
+                  value: groupsCount,
+                  sub: 'Open groups list',
+                  icon: Icons.groups_rounded,
+                  bg: const Color(0xFFEDE9FE),
+                  cardTint: const Color(0xFFF5F3FF),
+                  fg: const Color(0xFF5B4CE6),
+                  onTap: () => setState(() => _homeSubView = 1),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: Row(
+              children: [
+                tabTile(
+                  tabIdx: 2,
+                  title: 'Mode',
+                  value: _isPrivateModeOn ? 'ON' : 'OFF',
+                  sub: _isPrivateModeOn ? 'Location Hidden' : 'Live Location',
+                  icon: _isPrivateModeOn ? Icons.lock_rounded : Icons.lock_open_rounded,
+                  bg: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7),
+                  cardTint: _isPrivateModeOn ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                  fg: _isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF047857),
+                  onTap: () => setState(() => _homeSubView = 4),
+                ),
+                const SizedBox(width: 14),
+                tabTile(
+                  tabIdx: 3,
+                  title: 'Members',
+                  value: membersCount,
+                  sub: 'Photo, name & role',
+                  icon: Icons.people_alt_rounded,
+                  bg: const Color(0xFFDBEAFE),
+                  cardTint: const Color(0xFFEFF6FF),
+                  fg: const Color(0xFF1D4ED8),
+                  onTap: () => setState(() => _homeSubView = 3),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  Future<void> _openJoinGroupDialog() async {
+    final codeCtrl = TextEditingController();
+    final joined = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Join Group'),
+        content: TextField(
+          controller: codeCtrl,
+          decoration: const InputDecoration(labelText: 'Invite Code or Link', border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (codeCtrl.text.trim().isEmpty) return;
+              try {
+                final dio = ConstRes().sendRequest;
+                dio.options.headers['Authorization'] = 'Bearer $_webToken';
+                await dio.post('join-group', data: {'inviteCode': codeCtrl.text.trim()});
+                if (ctx.mounted) Navigator.pop(ctx, true);
+              } catch (_) {
+                if (ctx.mounted) Navigator.pop(ctx, false);
+              }
+            },
+            child: const Text('Join'),
+          ),
+        ],
+      ),
+    );
+    if (joined == true) _bootstrapWebSession();
+  }
+
+  Future<void> _openCreateGroupDialog() async {
+    final dio = ConstRes().sendRequest;
+    dio.options.headers['Authorization'] = 'Bearer $_webToken';
+
+    final byId = <String, Map<String, dynamic>>{};
+    try {
+      final results = await Future.wait([
+        dio.get('all-group-members').catchError((_) => Response(requestOptions: RequestOptions(path: 'all-group-members'), data: const [])),
+        dio.get('getContactsLocations').catchError((_) => Response(requestOptions: RequestOptions(path: 'getContactsLocations'), data: const [])),
+        dio.get('chat-list', queryParameters: {'page': 1, 'limit': 100}).catchError((_) => Response(requestOptions: RequestOptions(path: 'chat-list'), data: const [])),
+      ]);
+      for (final r in results) {
+        final raw = r.data;
+        final list = raw is Map && raw['data'] is List
+            ? raw['data'] as List
+            : (raw is Map && raw['chats'] is List ? raw['chats'] as List : (raw is List ? raw : const []));
+        for (final item in list) {
+          if (item is Map) {
+            final m = Map<String, dynamic>.from(item);
+            final isGrp = (m['chatType'] ?? m['type'] ?? '').toString().toLowerCase() == 'group' || m['groupId'] != null;
+            if (isGrp) continue;
+            final uid = (m['userId'] ?? m['UserId'] ?? m['otherUserId'] ?? m['id'] ?? '').toString().trim();
+            if (uid.isEmpty || uid == _userId) continue;
+            byId[uid] = {
+              ...?byId[uid],
+              ...m,
+              'userId': uid,
+              'name': (m['name'] ?? m['userName'] ?? m['fullName'] ?? m['otherUserName'] ?? byId[uid]?['name'] ?? 'Member').toString(),
+            };
+          }
+        }
+      }
+    } catch (_) {}
+
+    final allCandidates = byId.values.toList();
+    if (!mounted) return;
+
+    int step = 0;
+    final searchCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final selectedIds = <String>{};
+    Uint8List? pickedPhotoBytes;
+    String? pickedPhotoName;
+    bool creating = false;
+    String? errorMsg;
+
+    final createdGroup = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) {
+          final q = searchCtrl.text.trim().toLowerCase();
+          final filtered = allCandidates.where((m) {
+            final name = (m['name'] ?? '').toString().toLowerCase();
+            final phone = (m['phone'] ?? m['mobile'] ?? '').toString().toLowerCase();
+            return q.isEmpty || name.contains(q) || phone.contains(q);
+          }).toList();
+          final selectedMembers = allCandidates
+              .where((m) => selectedIds.contains((m['userId'] ?? '').toString()))
+              .toList();
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                if (step == 1)
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: creating ? null : () => setDlg(() => step = 0),
+                  ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(step == 0 ? 'Add group members' : 'New group', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      Text(
+                        step == 0 ? '${selectedIds.length} of 50 selected' : 'Add group name and photo',
+                        style: const TextStyle(fontSize: 12.5, color: Colors.black54, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.close_rounded), onPressed: creating ? null : () => Navigator.pop(ctx)),
+              ],
+            ),
+            content: SizedBox(
+              width: 480,
+              height: 480,
+              child: step == 0
+                  ? Column(
+                      children: [
+                        if (selectedMembers.isNotEmpty) ...[
+                          SizedBox(
+                            height: 58,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: selectedMembers.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 8),
+                              itemBuilder: (_, i) {
+                                final m = selectedMembers[i];
+                                final uid = (m['userId'] ?? '').toString();
+                                final name = (m['name'] ?? 'Member').toString();
+                                return Chip(
+                                  avatar: CircleAvatar(backgroundColor: const Color(0xFF5B4CE6), child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(color: Colors.white, fontSize: 11))),
+                                  label: Text(name),
+                                  onDeleted: () => setDlg(() => selectedIds.remove(uid)),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        TextField(
+                          controller: searchCtrl,
+                          onChanged: (_) => setDlg(() {}),
+                          decoration: InputDecoration(
+                            hintText: 'Search name or phone...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            filled: true,
+                            fillColor: const Color(0xFFF3F4F6),
+                            isDense: true,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: filtered.isEmpty
+                              ? const Center(child: Text('No members found', style: TextStyle(color: Colors.black54)))
+                              : ListView.separated(
+                                  itemCount: filtered.length,
+                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade100),
+                                  itemBuilder: (_, i) {
+                                    final m = filtered[i];
+                                    final uid = (m['userId'] ?? '').toString();
+                                    final name = (m['name'] ?? 'Member').toString();
+                                    final isOn = m['isOnline'] == true || m['online'] == true || m['status'] == 'online';
+                                    final rawImg = (m['profileImage'] ?? m['avatar'] ?? m['image'] ?? '').toString().trim();
+                                    final imgUrl = rawImg.isEmpty
+                                        ? ''
+                                        : (rawImg.startsWith('http') ? rawImg : '${ConstRes.aImageBaseUrl}${rawImg.replaceFirst(RegExp(r'^/+'), '')}');
+                                    final checked = selectedIds.contains(uid);
+                                    return ListTile(
+                                      onTap: () => setDlg(() {
+                                        if (checked) {
+                                          selectedIds.remove(uid);
+                                        } else if (selectedIds.length < 50) {
+                                          selectedIds.add(uid);
+                                        }
+                                      }),
+                                      leading: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 24,
+                                            backgroundColor: const Color(0xFFEDE9FE),
+                                            backgroundImage: imgUrl.isNotEmpty ? NetworkImage(imgUrl) : null,
+                                            child: imgUrl.isEmpty
+                                                ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(color: Color(0xFF5B4CE6), fontWeight: FontWeight.w700))
+                                                : null,
+                                          ),
+                                          Positioned(
+                                            right: -1,
+                                            bottom: -1,
+                                            child: CircleAvatar(radius: 5.5, backgroundColor: isOn ? const Color(0xFF10B981) : Colors.grey.shade400),
+                                          ),
+                                        ],
+                                      ),
+                                      title: Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                                      subtitle: Text(isOn ? 'Online' : 'Offline', style: TextStyle(fontSize: 12, color: isOn ? const Color(0xFF047857) : Colors.grey.shade600)),
+                                      trailing: Icon(
+                                        checked ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                        color: checked ? const Color(0xFF5B4CE6) : Colors.grey.shade400,
+                                        size: 24,
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: InkWell(
+                            onTap: () async {
+                              final f = await ImagePicker().pickImage(source: ImageSource.gallery);
+                              if (f != null) {
+                                final b = await f.readAsBytes();
+                                setDlg(() {
+                                  pickedPhotoBytes = b;
+                                  pickedPhotoName = f.name;
+                                });
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(44),
+                            child: CircleAvatar(
+                              radius: 44,
+                              backgroundColor: const Color(0xFFEDE9FE),
+                              backgroundImage: pickedPhotoBytes != null ? MemoryImage(pickedPhotoBytes!) : null,
+                              child: pickedPhotoBytes == null
+                                  ? const Icon(Icons.camera_alt_outlined, color: Color(0xFF5B4CE6), size: 30)
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Group Name *', border: OutlineInputBorder())),
+                        const SizedBox(height: 12),
+                        TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description (Optional)', border: OutlineInputBorder())),
+                        if (errorMsg != null) ...[
+                          const SizedBox(height: 8),
+                          Text(errorMsg!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                        ],
+                      ],
+                    ),
+            ),
+            actions: [
+              if (step == 0)
+                ElevatedButton.icon(
+                  onPressed: selectedIds.isEmpty ? null : () => setDlg(() => step = 1),
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: const Text('Next'),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF5B4CE6), foregroundColor: Colors.white),
+                )
+              else
+                ElevatedButton.icon(
+                  onPressed: creating
+                      ? null
+                      : () async {
+                          final gName = nameCtrl.text.trim();
+                          if (gName.isEmpty) {
+                            setDlg(() => errorMsg = 'Please enter a group name');
+                            return;
+                          }
+                          setDlg(() {
+                            creating = true;
+                            errorMsg = null;
+                          });
+                          try {
+                            Response res;
+                            if (pickedPhotoBytes != null && pickedPhotoName != null) {
+                              final fd = FormData.fromMap({
+                                'groupName': gName,
+                                'groupDesc': descCtrl.text.trim(),
+                                'groupProfile': MultipartFile.fromBytes(pickedPhotoBytes!, filename: pickedPhotoName),
+                              });
+                              res = await dio.post('createGroup', data: fd);
+                            } else {
+                              res = await dio.post('createGroup', data: {
+                                'groupName': gName,
+                                'groupDesc': descCtrl.text.trim(),
+                              });
+                            }
+                            final raw = res.data;
+                            final dataMap = (raw is Map && raw['data'] is Map)
+                                ? Map<String, dynamic>.from(raw['data'] as Map)
+                                : <String, dynamic>{};
+                            final gid = (dataMap['groupId'] ?? dataMap['id'] ?? '').toString().trim();
+                            if (gid.isNotEmpty && selectedIds.isNotEmpty) {
+                              final list = selectedIds.toList();
+                              await dio.post('addGroupMember', data: {
+                                'groupId': gid,
+                                if (list.length == 1) 'userId': list.first else 'userIds': list,
+                              });
+                            }
+                            final created = {
+                              ...dataMap,
+                              if (gid.isNotEmpty) 'groupId': gid,
+                              'groupName': gName,
+                              'chatType': 'group',
+                            };
+                            if (ctx.mounted) Navigator.pop(ctx, created);
+                          } catch (e) {
+                            setDlg(() {
+                              creating = false;
+                              errorMsg = 'Failed to create group: $e';
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(creating ? 'Creating...' : 'Create Group'),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF5B4CE6), foregroundColor: Colors.white),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (createdGroup != null && mounted) {
+      await _bootstrapWebSession();
+      if (mounted) {
+        setState(() {
+          _pendingChat = createdGroup;
+          _pendingChatId = (createdGroup['groupId'] ?? createdGroup['id'] ?? '').toString();
+          _selectedIndex = 1;
+        });
+      }
+    }
+  }
+
   Widget _buildPromoBanner(bool isMobile) {
-    final screenW = MediaQuery.of(context).size.width;
-    final bannerW = isMobile ? double.infinity : ((screenW - 128) * 0.5).clamp(320.0, 520.0);
-    final bannerH = isMobile ? 135.0 : 148.0;
+    final bannerW = double.infinity;
+    final bannerH = isMobile ? 200.0 : 310.0;
 
     if (_loadingBanners) {
       return Container(
@@ -1034,495 +1712,6 @@ class _WebHomeShellState extends State<WebHomeShell> {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildStatCard({
-    required double width,
-    required Color iconBg,
-    required Widget icon,
-    required String title,
-    required String value,
-    required String subtitle,
-  }) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECEEF5)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF131129).withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: icon,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF131129),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF131129),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF9CA3AF)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentChatsCard() {
-    final chatsRaw = _liveRecentChats.isNotEmpty
-        ? _liveRecentChats
-        : (_initData?['recentChats'] ?? _initData?['chats']);
-    final List<Map<String, String>> items = [];
-    if (chatsRaw is List && chatsRaw.isNotEmpty) {
-      for (final c in chatsRaw.take(4)) {
-        if (c is Map) {
-          items.add({
-            'id': (c['groupId'] ?? c['chatId'] ?? c['id'] ?? '').toString(),
-            'name': (c['groupName'] ?? c['otherUserName'] ?? c['name'] ?? 'Group').toString(),
-            'sub': (c['lastMessage'] ?? c['message'] ?? 'Tap to open chat').toString(),
-            'time': (c['time'] ?? c['updatedAt'] ?? '').toString(),
-          });
-        }
-      }
-    }
-    if (items.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFECEEF5)),
-        ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Recent chats',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
-                ),
-                InkWell(
-                  onTap: () => setState(() => _selectedIndex = 1),
-                  child: const Text(
-                    'Open chat',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF5B4CE6)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 28),
-            const Icon(Icons.chat_bubble_outline_rounded, size: 36, color: Color(0xFF9CA3AF)),
-            const SizedBox(height: 10),
-            const Text(
-              'No recent chats synced yet',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF4B5563)),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () => setState(() => _selectedIndex = 1),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5B4CE6),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              ),
-              child: const Text('Open Chats'),
-            ),
-          ],
-        ),
-      );
-    }
-    const avatarColors = [
-      Color(0xFF7C3AED),
-      Color(0xFFEC4899),
-      Color(0xFF06B6D4),
-      Color(0xFFF59E0B),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECEEF5)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF131129).withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Recent chats',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF131129),
-                ),
-              ),
-              InkWell(
-                onTap: () => setState(() => _selectedIndex = 1),
-                child: const Text(
-                  'Open chat',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF5B4CE6),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ...List.generate(items.length, (i) {
-            final item = items[i];
-            return Column(
-              children: [
-                if (i > 0) Divider(height: 18, color: Colors.grey.shade100),
-                InkWell(
-                  onTap: () => setState(() {
-                    _pendingChatId = item['id']?.isNotEmpty == true ? item['id'] : null;
-                    _pendingChat = (chatsRaw is List && i < chatsRaw.length && chatsRaw[i] is Map)
-                        ? Map<String, dynamic>.from(chatsRaw[i] as Map)
-                        : null;
-                    _pendingSearchQuery = null;
-                    _selectedIndex = 1;
-                  }),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: avatarColors[i % avatarColors.length],
-                          child: const Icon(Icons.groups_rounded, color: Colors.white, size: 19),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item['name']!,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF131129),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                item['sub']!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          item['time']!,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRightActionsColumn() {
-    return Column(
-      children: [
-        // Upgrade to Premium
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1B1754), Color(0xFF231D6E)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1B1754).withValues(alpha: 0.25),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF59E0B),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 22),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Upgrade to Premium',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Unlock advanced features for your groups',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => setState(() {
-                  _openSafePlans = true;
-                  _selectedIndex = 8;
-                }),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF131129),
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                ),
-                child: const Text(
-                  'View Plans →',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Join Group
-        InkWell(
-          onTap: () async {
-            final codeCtrl = TextEditingController();
-            final joined = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Join Group'),
-                content: TextField(
-                  controller: codeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Invite Code or Link',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (codeCtrl.text.trim().isEmpty) return;
-                      try {
-                        final dio = ConstRes().sendRequest;
-                        dio.options.headers['Authorization'] = 'Bearer $_webToken';
-                        await dio.post('join-group', data: {'inviteCode': codeCtrl.text.trim()});
-                        if (ctx.mounted) Navigator.pop(ctx, true);
-                      } catch (_) {
-                        if (ctx.mounted) Navigator.pop(ctx, false);
-                      }
-                    },
-                    child: const Text('Join'),
-                  ),
-                ],
-              ),
-            );
-            if (joined == true) {
-              _bootstrapWebSession();
-            }
-          },
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF5B4CE6), Color(0xFF6B59F7)],
-              ),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.group_add_outlined, color: Colors.white, size: 22),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Join Group', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-                      Text('Join existing group', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Create Group
-        InkWell(
-          onTap: () async {
-            final nameCtrl = TextEditingController();
-            final created = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Create Group'),
-                content: TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Group Name',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (nameCtrl.text.trim().isEmpty) return;
-                      try {
-                        final dio = ConstRes().sendRequest;
-                        dio.options.headers['Authorization'] = 'Bearer $_webToken';
-                        await dio.post('create-group', data: {'groupName': nameCtrl.text.trim()});
-                        if (ctx.mounted) Navigator.pop(ctx, true);
-                      } catch (_) {
-                        if (ctx.mounted) Navigator.pop(ctx, false);
-                      }
-                    },
-                    child: const Text('Create'),
-                  ),
-                ],
-              ),
-            );
-            if (created == true) {
-              _bootstrapWebSession();
-            }
-          },
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF5B4CE6), width: 1.2),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.add_circle_outline_rounded, color: Color(0xFF5B4CE6), size: 22),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Create Group', style: TextStyle(color: Color(0xFF5B4CE6), fontWeight: FontWeight.w700, fontSize: 14)),
-                      Text('Create new group', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.arrow_forward_rounded, color: Color(0xFF5B4CE6), size: 18),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Help & Support
-        InkWell(
-          onTap: _openNotificationsDialog,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFECEEF5)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(color: Color(0xFF5B4CE6), shape: BoxShape.circle),
-                  child: const Icon(Icons.headset_mic_outlined, color: Colors.white, size: 18),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Help & Support',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF131129)),
-                  ),
-                ),
-                const CircleAvatar(radius: 3.5, backgroundColor: Color(0xFF10B981)),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1798,11 +1987,18 @@ class _WebHomeShellState extends State<WebHomeShell> {
             : (rawImg.startsWith('http') ? rawImg : '${ConstRes.aImageBaseUrl}${rawImg.replaceFirst(RegExp(r'^/+'), '')}');
 
         return Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFECEEF5)),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: isOnline ? const Color(0xFFA7F3D0) : const Color(0xFFECEEF5)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF131129).withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -1810,47 +2006,47 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 clipBehavior: Clip.none,
                 children: [
                   CircleAvatar(
-                    radius: 22,
+                    radius: 28,
                     backgroundColor: const Color(0xFFEDE9FE),
                     backgroundImage: imgUrl.isNotEmpty ? NetworkImage(imgUrl) : null,
                     child: imgUrl.isEmpty
-                        ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5B4CE6)))
+                        ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF5B4CE6)))
                         : null,
                   ),
                   Positioned(
-                    right: -1,
-                    bottom: -1,
+                    right: -2,
+                    bottom: -2,
                     child: Container(
-                      width: 12,
-                      height: 12,
+                      width: 15,
+                      height: 15,
                       decoration: BoxDecoration(
                         color: isOnline ? const Color(0xFF10B981) : Colors.grey.shade400,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: Colors.white, width: 2.5),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Flexible(child: Text(name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
-                        const SizedBox(width: 8),
+                        Flexible(child: Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: Color(0xFF131129)))),
+                        const SizedBox(width: 10),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
                             color: isAdmin ? const Color(0xFFEDE9FE) : const Color(0xFFF3F4F6),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             isAdmin ? 'Admin' : 'Member',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: isAdmin ? const Color(0xFF5B4CE6) : const Color(0xFF4B5563),
                             ),
@@ -1858,10 +2054,26 @@ class _WebHomeShellState extends State<WebHomeShell> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${isOnline ? 'Online' : 'Offline'} · ${isPrivate ? 'Private Mode (Location Hidden)' : 'Live Location Active'}',
-                      style: TextStyle(fontSize: 12, color: isOnline ? const Color(0xFF047857) : const Color(0xFF6B7280)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: isOnline ? const Color(0xFFDCFCE7) : const Color(0xFFF3F4F6),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            isOnline ? 'Online' : 'Offline',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: isOnline ? const Color(0xFF047857) : const Color(0xFF6B7280)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          isPrivate ? 'Private Mode (Location Hidden)' : 'Live Location Active',
+                          style: TextStyle(fontSize: 12.5, color: isPrivate ? const Color(0xFFB91C1C) : const Color(0xFF6B7280)),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1881,46 +2093,68 @@ class _WebHomeShellState extends State<WebHomeShell> {
     return ListView(
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFA7F3D0)),
+            gradient: LinearGradient(
+              colors: _isPrivateModeOn
+                  ? const [Color(0xFF7F1D1D), Color(0xFFB91C1C)]
+                  : const [Color(0xFF064E3B), Color(0xFF047857)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: (_isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF047857)).withValues(alpha: 0.25),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFECFDF5),
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(18),
+                ),
                 child: Icon(
                   _isPrivateModeOn ? Icons.lock_rounded : Icons.lock_open_rounded,
-                  color: _isPrivateModeOn ? const Color(0xFFB91C1C) : const Color(0xFF047857),
+                  color: Colors.white,
+                  size: 34,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 18),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _isPrivateModeOn ? 'Private Mode is ON' : 'Private Mode is OFF',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _isPrivateModeOn
                           ? 'Your live location is hidden and paused for all group members.'
                           : 'Your live location is visible to your group members.',
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                      style: const TextStyle(fontSize: 13.5, color: Colors.white70),
                     ),
                   ],
                 ),
               ),
-              Switch(
-                value: _isPrivateModeOn,
-                activeThumbColor: Colors.white,
-                activeTrackColor: const Color(0xFFB91C1C),
-                onChanged: _togglingPrivateMode ? null : (_) => _togglePrivateMode(),
+              Transform.scale(
+                scale: 1.2,
+                child: Switch(
+                  value: _isPrivateModeOn,
+                  activeThumbColor: const Color(0xFFB91C1C),
+                  activeTrackColor: Colors.white,
+                  inactiveThumbColor: const Color(0xFF047857),
+                  inactiveTrackColor: Colors.white,
+                  onChanged: _togglingPrivateMode ? null : (_) => _togglePrivateMode(),
+                ),
               ),
             ],
           ),
