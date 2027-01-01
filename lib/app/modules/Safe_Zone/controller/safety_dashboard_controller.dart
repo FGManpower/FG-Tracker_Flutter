@@ -123,7 +123,7 @@ class SafetyDashboardController extends GetxController {
 
   SafetyAlert _mapAlertModel(SafeAlertModel m) {
     final isZone = m.alertCategory == 'safe_zone';
-    final timeStr = m.createdAt != null ? appTime(m.createdAt!.toLocal()) : '';
+    final timeStr = m.createdAt != null ? appDayTime(m.createdAt!) : '';
     final locText = m.distanceMeters != null
         ? '${m.latitude.toStringAsFixed(4)}, ${m.longitude.toStringAsFixed(4)} (${m.distanceMeters!.round()} m)'
         : '${m.latitude.toStringAsFixed(4)}, ${m.longitude.toStringAsFixed(4)}';

@@ -42,6 +42,12 @@ class LogoutUser {
     _lastLoginTime = DateTime.now();
     log('[LogoutUser] Login recorded at: $_lastLoginTime');
     try {
+      ContactNameResolver.instance.refresh(
+        force: true,
+        requestPermission: false,
+      );
+    } catch (_) {}
+    try {
       final ctrl = Get.isRegistered<NotificationController>()
           ? Get.find<NotificationController>()
           : Get.put(NotificationController(), permanent: true);

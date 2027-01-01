@@ -3506,15 +3506,7 @@ class _SafeSavedItemsScreenState extends State<SafeSavedItemsScreen>
 
   String _formatAlertTime(DateTime? dt) {
     if (dt == null) return '';
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return context.l10n.common_justNow;
-    if (diff.inMinutes < 60) {
-      return context.l10n.safety_minutesAgoShort(diff.inMinutes);
-    }
-    if (diff.inHours < 24) {
-      return context.l10n.safety_hoursAgoShort(diff.inHours);
-    }
-    return context.l10n.safety_daysAgoShort(diff.inDays);
+    return appDayTime(dt, l10n: context.l10n);
   }
 
   Widget _buildAlertsList() {

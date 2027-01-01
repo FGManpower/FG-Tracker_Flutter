@@ -14,6 +14,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/Data/Services/group_call_service.dart';
 import 'package:fgtracker/app/modules/Messages/widgets/disappearing_messages_sheet.dart';
@@ -1552,9 +1553,16 @@ class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List<ConnectedMemberCandidate>.from(source);
     return source.where((c) {
+      final resolved = ContactNameResolver.instance
+          .resolve(
+            phone: c.user.mobileNo,
+            countryCode: c.user.countryCode,
+            dbName: c.user.name,
+          )
+          .toLowerCase();
       final name = (c.user.name ?? "").toLowerCase();
       final phone = (c.user.mobileNo ?? "").toLowerCase();
-      return name.contains(q) || phone.contains(q);
+      return resolved.contains(q) || name.contains(q) || phone.contains(q);
     }).toList();
   }
 
@@ -1628,7 +1636,12 @@ class _GroupAddMemberSheetState extends State<GroupAddMemberSheet>
       final match = _allCandidates.firstWhereOrNull(
         (c) => c.user.userId?.toString() == selectedIds.first,
       );
-      final userName = match?.user.name ?? appL10n.groupInfo_member;
+      final userName = ContactNameResolver.instance.resolve(
+        phone: match?.user.mobileNo,
+        countryCode: match?.user.countryCode,
+        dbName: match?.user.name,
+        fallback: appL10n.groupInfo_member,
+      );
       confirmMessage =
           appL10n.groupAdmin_addMemberConfirm(widget.groupName, userName);
     } else {

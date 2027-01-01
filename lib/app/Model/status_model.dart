@@ -477,11 +477,15 @@ class StatusItemModel {
 class StatusCreatorUser {
   final int id;
   final String name;
+  final String? mobileNo;
+  final String? countryCode;
   final String? profilePic;
 
   StatusCreatorUser({
     required this.id,
     required this.name,
+    this.mobileNo,
+    this.countryCode,
     this.profilePic,
   });
 
@@ -492,6 +496,10 @@ class StatusCreatorUser {
         0;
     final name =
         (json['name'] ?? json['Name'] ?? json['userName'])?.toString() ?? appL10n.chatList_userFallback;
+    final mobileNo =
+        (json['mobileNo'] ?? json['MobileNo'] ?? json['phone'] ?? json['phoneNumber'])?.toString();
+    final countryCode =
+        (json['countryCode'] ?? json['country_code'])?.toString();
     final rawPic = (json['profilePic'] ??
         json['ProfileImage'] ??
         json['profileImage'] ??
@@ -501,14 +509,21 @@ class StatusCreatorUser {
     return StatusCreatorUser(
       id: id,
       name: name,
+      mobileNo: mobileNo,
+      countryCode: countryCode,
       profilePic: _resolveProfileUrl(rawPic),
     );
   }
 
   /// For the on-device cache (doc 07). URLs are already absolute, which
   /// [fromJson] keeps as they are.
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'name': name, 'profilePic': profilePic};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        if (mobileNo != null) 'mobileNo': mobileNo,
+        if (countryCode != null) 'countryCode': countryCode,
+        'profilePic': profilePic,
+      };
 }
 
 class ContactStatusGroupModel {

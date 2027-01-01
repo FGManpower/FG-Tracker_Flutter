@@ -1,5 +1,6 @@
 import 'dart:developer';
 import 'package:fgtracker/app/Core/util/route_animation_helper.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 
 import 'package:flutter/material.dart';
@@ -733,6 +734,8 @@ class _AllChatsBody extends StatelessWidget {
                           : const SizedBox.shrink(),
                     ),
                     Obx(() {
+                      // Rebuild chat list rows whenever device contacts load or change
+                      ContactNameResolver.instance.version.value;
                       // Read typingLabels synchronously inside Obx so GetX
                       // rebuilds rows whenever a typing event arrives/expires
                       // (reads inside ListView.builder's itemBuilder are lazy).

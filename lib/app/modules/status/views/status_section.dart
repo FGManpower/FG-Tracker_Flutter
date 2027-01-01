@@ -1,3 +1,4 @@
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Model/status_model.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
@@ -334,32 +335,43 @@ class _StatusSectionState extends State<StatusSection> {
                 final bool isHighlighted =
                     controller.highlightedUserIds.contains(group.user.id);
 
-                return _statusItem(
-                  name: group.user.name,
-                  subtitle: group.isAllViewed ? context.l10n.status_viewed : context.l10n.status_new,
-                  image: group.user.profilePic,
-                  borderColor:
-                      isHighlighted ? const Color(0xFF6B4DFF) : group.ringColor,
-                  dotColor: group.ringColor,
-                  isMe: false,
-                  onTap: () {
-                    if (group.statuses.isEmpty) return;
-                    final firstUnviewedIndex =
-                        group.statuses.indexWhere((s) => !s.isViewed);
-                    Get.to(
-                      () => StatusViewScreen(
-                        isOwnStatus: false,
-                        userName: group.user.name,
-                        userAvatar: group.user.profilePic,
-                        statuses: group.statuses.toList(),
-                        currentIndex:
-                            firstUnviewedIndex >= 0 ? firstUnviewedIndex : 0,
-                        allContactGroups: groups,
-                        initialGroupIndex: groupIndex,
-                      ),
-                    );
-                  },
-                );
+                return Obx(() {
+                  ContactNameResolver.instance.version.value;
+                  final resolvedName = ContactNameResolver.instance.resolve(
+                    phone: group.user.mobileNo,
+                    countryCode: group.user.countryCode,
+                    dbName: group.user.name,
+                  );
+                  return _statusItem(
+                    name: resolvedName,
+                    subtitle: group.isAllViewed
+                        ? context.l10n.status_viewed
+                        : context.l10n.status_new,
+                    image: group.user.profilePic,
+                    borderColor: isHighlighted
+                        ? const Color(0xFF6B4DFF)
+                        : group.ringColor,
+                    dotColor: group.ringColor,
+                    isMe: false,
+                    onTap: () {
+                      if (group.statuses.isEmpty) return;
+                      final firstUnviewedIndex =
+                          group.statuses.indexWhere((s) => !s.isViewed);
+                      Get.to(
+                        () => StatusViewScreen(
+                          isOwnStatus: false,
+                          userName: resolvedName,
+                          userAvatar: group.user.profilePic,
+                          statuses: group.statuses.toList(),
+                          currentIndex:
+                              firstUnviewedIndex >= 0 ? firstUnviewedIndex : 0,
+                          allContactGroups: groups,
+                          initialGroupIndex: groupIndex,
+                        ),
+                      );
+                    },
+                  );
+                });
               },
             );
           }),

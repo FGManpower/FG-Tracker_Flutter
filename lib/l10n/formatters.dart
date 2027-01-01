@@ -45,6 +45,16 @@ String appDayLabel(DateTime t, {DateTime? now, AppLocalizations? l10n}) {
   return appDateFormat('d MMM yyyy', l).format(t);
 }
 
+/// "Today, 06:30 PM" / "Yesterday, 06:30 PM" / "28 Dec 2026, 06:30 PM"
+/// in the phone's local time zone.
+String appDayTime(DateTime t, {DateTime? now, AppLocalizations? l10n}) {
+  final local = t.toLocal();
+  final l = l10n ?? appL10n;
+  final day = appDayLabel(local, now: now, l10n: l);
+  final time = appDateFormat('hh:mm a', l).format(local);
+  return '$day, $time';
+}
+
 /// "Just now" / "5 min ago" / "2 hours ago" / "Yesterday" / "3 days ago" /
 /// a date (older than 7 days).
 String appRelativeTime(DateTime t, {DateTime? now, AppLocalizations? l10n}) {

@@ -1,12 +1,14 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/theme/appTheme.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/Model/member_live_status.dart';
 import 'package:fgtracker/app/global_widget/common_widget.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 Widget SkeletonMember() {
@@ -100,11 +102,21 @@ Widget memberCard(UserMemberData member) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              reausabletext(
-                name,
-                fontsize: 14.sp,
-                fontfamily: FontFamily.interBold,
-              ),
+              Obx(() {
+                ContactNameResolver.instance.version.value;
+                final resolvedName = ContactNameResolver.instance.resolve(
+                  phone: member.mobileNo,
+                  dbName: member.name,
+                  fallback: appL10n.home_unknownMember,
+                );
+                return reausabletext(
+                  resolvedName.isNotEmpty
+                      ? resolvedName
+                      : appL10n.home_unknownMember,
+                  fontsize: 14.sp,
+                  fontfamily: FontFamily.interBold,
+                );
+              }),
               SizedBox(height: 2.h),
               reausabletext(
                 'FG Manpower Development',
