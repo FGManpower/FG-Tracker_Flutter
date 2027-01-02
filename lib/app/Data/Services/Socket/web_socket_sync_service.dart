@@ -18,12 +18,14 @@ class WebSocketSyncService extends GetxService {
   io.Socket? _callSocket;
   io.Socket? _groupCallSocket;
   io.Socket? _walkieSocket;
+  io.Socket? _statusSocket;
 
   final RxBool isChatConnected = false.obs;
   final RxBool isPrivateConnected = false.obs;
   final RxBool isLocationObserverConnected = false.obs;
   final RxBool isCallConnected = false.obs;
   final RxBool isWalkieConnected = false.obs;
+  final RxBool isStatusConnected = false.obs;
 
   final StreamController<Map<String, dynamic>> _messageCtrl =
       StreamController<Map<String, dynamic>>.broadcast();
@@ -39,6 +41,8 @@ class WebSocketSyncService extends GetxService {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<Map<String, dynamic>> _walkieEventCtrl =
       StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _statusEventCtrl =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get onIncomingMessage => _messageCtrl.stream;
   Stream<void> get onChatListUpdated => _chatListUpdatedCtrl.stream;
@@ -47,6 +51,7 @@ class WebSocketSyncService extends GetxService {
   Stream<Map<String, dynamic>> get onSafeEvent => _safeEventCtrl.stream;
   Stream<Map<String, dynamic>> get onCallEvent => _callEventCtrl.stream;
   Stream<Map<String, dynamic>> get onWalkieEvent => _walkieEventCtrl.stream;
+  Stream<Map<String, dynamic>> get onStatusEvent => _statusEventCtrl.stream;
 
   String? _activeUserId;
   String? _activeWebToken;
@@ -54,6 +59,7 @@ class WebSocketSyncService extends GetxService {
   void connectAll({
     required String webToken,
     required String userId,
+    bool statusOnly = false,
   }) {
     disconnectAll();
     _activeUserId = userId;
@@ -66,6 +72,29 @@ class WebSocketSyncService extends GetxService {
         .disableAutoConnect()
         .enableReconnection()
         .build();
+
+    // Status (/status) — active in both full and statusOnly launch mode.
+    _statusSocket = io.io('${ConstRes.effectiveSocketUrl}/status', baseOpts);
+    _statusSocket!.onConnect((_) {
+      isStatusConnected.value = true;
+      _statusSocket!.emit('join', {'userId': userId});
+      _statusSocket!.emit('join_user', {'userId': userId});
+    });
+    _statusSocket!.onDisconnect((_) => isStatusConnected.value = false);
+    for (final evt in const ['status:new', 'status:viewed', 'status:deleted']) {
+      _statusSocket!.on(evt, (data) {
+        if (!_statusEventCtrl.isClosed) {
+          _statusEventCtrl.add({
+            'event': evt,
+            if (data is Map) ...Map<String, dynamic>.from(data),
+          });
+        }
+      });
+    }
+    _attachRevocationListener(_statusSocket!);
+    _statusSocket!.connect();
+
+    if (statusOnly) return;
 
     // 1. Group Chat (/chat)
     _chatSocket = io.io('${ConstRes.effectiveSocketUrl}/chat', baseOpts);
@@ -424,6 +453,7 @@ class WebSocketSyncService extends GetxService {
       _callSocket,
       _groupCallSocket,
       _walkieSocket,
+      _statusSocket,
     ]) {
       try {
         s?.dispose();
@@ -437,11 +467,13 @@ class WebSocketSyncService extends GetxService {
     _callSocket = null;
     _groupCallSocket = null;
     _walkieSocket = null;
+    _statusSocket = null;
     isChatConnected.value = false;
     isPrivateConnected.value = false;
     isLocationObserverConnected.value = false;
     isCallConnected.value = false;
     isWalkieConnected.value = false;
+    isStatusConnected.value = false;
   }
 
   @override
@@ -454,6 +486,7 @@ class WebSocketSyncService extends GetxService {
     _safeEventCtrl.close();
     _callEventCtrl.close();
     _walkieEventCtrl.close();
+    _statusEventCtrl.close();
     super.onClose();
   }
 }

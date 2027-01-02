@@ -11,14 +11,9 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
 import 'package:fgtracker/app/Data/Services/web_auth_service.dart';
 import 'package:fgtracker/app/Model/banner_model.dart';
-import 'package:fgtracker/app/modules/Attendance/views/web_attendance_workspace.dart';
-import 'package:fgtracker/app/modules/Messages/Views/web_chat_workspace.dart';
-import 'package:fgtracker/app/modules/PackagePricing/Views/web_plans_payments_workspace.dart';
-import 'package:fgtracker/app/modules/Safe_Zone/views/web_safe_zone_workspace.dart';
-import 'package:fgtracker/app/modules/Track/Views/web_track_workspace.dart';
-import 'package:fgtracker/app/modules/Walkie-talkie/Views/web_walkie_workspace.dart';
-import 'package:fgtracker/app/modules/mediaStream/Views/web_calls_workspace.dart';
-import 'package:fgtracker/app/modules/status/Views/web_status_workspace.dart';
+import 'package:fgtracker/app/modules/Group/Views/web_scanner_workspace.dart';
+import 'package:fgtracker/app/modules/home/Views/web_settings_workspace.dart';
+import 'package:fgtracker/app/modules/status/views/web_status_workspace.dart';
 
 class WebHomeShell extends StatefulWidget {
   const WebHomeShell({super.key});
@@ -61,17 +56,19 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
   final List<_NavItem> _topNavItems = const [
     _NavItem(index: 0, icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
-    _NavItem(index: 1, icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'Chats'),
-    _NavItem(index: 2, icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: 'Status'),
-    _NavItem(index: 3, icon: Icons.call_outlined, activeIcon: Icons.call_rounded, label: 'Calls'),
-    _NavItem(index: 4, icon: Icons.add_rounded, activeIcon: Icons.add_rounded, label: 'Plans & Ads'),
+    _NavItem(index: 9, icon: Icons.qr_code_scanner_outlined, activeIcon: Icons.qr_code_scanner_rounded, label: 'Scanner'),
+    _NavItem(index: 2, icon: Icons.motion_photos_on_outlined, activeIcon: Icons.motion_photos_on_rounded, label: 'Status'),
+    _NavItem(index: 1, icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'Chats', enabled: false),
+    _NavItem(index: 3, icon: Icons.call_outlined, activeIcon: Icons.call_rounded, label: 'Calls', enabled: false),
+    _NavItem(index: 4, icon: Icons.add_rounded, activeIcon: Icons.add_rounded, label: 'Plans & Ads', enabled: false),
   ];
 
   final List<_NavItem> _bottomNavItems = const [
-    _NavItem(index: 5, icon: Icons.location_on_outlined, activeIcon: Icons.location_on_rounded, label: 'Live Map'),
-    _NavItem(index: 6, icon: Icons.settings_input_antenna_rounded, activeIcon: Icons.settings_input_antenna_rounded, label: 'Walkie'),
-    _NavItem(index: 7, icon: Icons.event_note_outlined, activeIcon: Icons.event_note_rounded, label: 'Attendance'),
-    _NavItem(index: 8, icon: Icons.verified_user_outlined, activeIcon: Icons.verified_user_rounded, label: 'Safe Zone'),
+    _NavItem(index: 10, icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: 'Settings'),
+    _NavItem(index: 5, icon: Icons.location_on_outlined, activeIcon: Icons.location_on_rounded, label: 'Live Map', enabled: false),
+    _NavItem(index: 6, icon: Icons.settings_input_antenna_rounded, activeIcon: Icons.settings_input_antenna_rounded, label: 'Walkie', enabled: false),
+    _NavItem(index: 7, icon: Icons.event_note_outlined, activeIcon: Icons.event_note_rounded, label: 'Attendance', enabled: false),
+    _NavItem(index: 8, icon: Icons.verified_user_outlined, activeIcon: Icons.verified_user_rounded, label: 'Safe Zone', enabled: false),
   ];
 
   @override
@@ -116,15 +113,6 @@ class _WebHomeShellState extends State<WebHomeShell> {
       dio.options.headers['Authorization'] = 'Bearer $token';
 
       final res = await dio.get('initialize');
-      List<Map<String, dynamic>> recent = [];
-      try {
-        final chatRes = await dio.get('chat-list', queryParameters: {'page': 1, 'limit': 4});
-        final raw = chatRes.data;
-        final list = raw is Map && raw['data'] is List
-            ? raw['data'] as List
-            : (raw is Map && raw['chats'] is List ? raw['chats'] as List : const []);
-        recent = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      } catch (_) {}
 
       List<BannerData> banners = [];
       try {
@@ -138,37 +126,16 @@ class _WebHomeShellState extends State<WebHomeShell> {
         }
       } catch (_) {}
 
-      List<Map<String, dynamic>> allMembers = [];
-      int totalM = 0;
-      int onlineM = 0;
-      int privateM = 0;
-      try {
-        final memRes = await dio.get('all-group-members');
-        final mRaw = memRes.data;
-        final mList = mRaw is Map && mRaw['data'] is List
-            ? mRaw['data'] as List
-            : (mRaw is List ? mRaw : const []);
-        allMembers = mList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-        totalM = allMembers.length;
-        for (final m in allMembers) {
-          if (m['isOnline'] == true || m['online'] == true || m['status'] == 'online') {
-            onlineM++;
-          }
-          if (m['locationSharing'] == false || m['isPrivateMode'] == true) {
-            privateM++;
-          }
-        }
-      } catch (_) {}
-
       if (mounted) {
         setState(() {
           _initData = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : null;
-          _liveRecentChats = recent;
-          _liveAllMembers = allMembers;
+          _liveRecentChats = [];
+          _liveAllMembers = [];
           _homeBanners = banners;
-          _totalMembersCount = totalM;
-          _onlineMembersCount = onlineM;
-          _privateMembersCount = privateM;
+          _bannerIndex = 0;
+          _totalMembersCount = 0;
+          _onlineMembersCount = 0;
+          _privateMembersCount = 0;
           _loadingBanners = false;
           _loadingInit = false;
         });
@@ -176,29 +143,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
         WebSocketSyncService.instance.connectAll(
           webToken: _webToken,
           userId: _userId,
+          statusOnly: true,
         );
-        _locSub?.cancel();
-        _locSub = WebSocketSyncService.instance.onLocationUpdate.listen((evt) {
-          if (!mounted) return;
-          final uid = (evt['userId'] ?? evt['id'] ?? '').toString();
-          if (uid.isEmpty) return;
-          setState(() {
-            for (final m in _liveAllMembers) {
-              if ((m['userId'] ?? m['id'] ?? '').toString() == uid) {
-                m['isOnline'] = evt['isOnline'] ?? true;
-                if (evt.containsKey('locationSharing')) {
-                  m['locationSharing'] = evt['locationSharing'];
-                }
-              }
-            }
-            _onlineMembersCount = _liveAllMembers
-                .where((m) => m['isOnline'] == true || m['online'] == true || m['status'] == 'online')
-                .length;
-            _privateMembersCount = _liveAllMembers
-                .where((m) => m['locationSharing'] == false || m['isPrivateMode'] == true)
-                .length;
-          });
-        });
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
@@ -252,7 +198,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
         return;
       }
     }
-    if (mounted) setState(() => _selectedIndex = 4);
+    if (mounted) _showComingSoonNotice('Plans & Ads');
   }
 
   Future<void> _togglePrivateMode() async {
@@ -413,13 +359,25 @@ class _WebHomeShellState extends State<WebHomeShell> {
             tooltip: _userPhone.isNotEmpty ? '$_userName ($_userPhone)' : _userName,
             offset: const Offset(60, -20),
             onSelected: (val) {
-              if (val == 'notifications') {
+              if (val == 'settings') {
+                setState(() => _selectedIndex = 10);
+              } else if (val == 'notifications') {
                 _openNotificationsDialog();
               } else if (val == 'logout') {
                 _logoutWebOnly();
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'settings',
+                child: Row(
+                  children: [
+                    Icon(Icons.settings_outlined, size: 18),
+                    SizedBox(width: 10),
+                    Text('Settings & Profile'),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: 'notifications',
                 child: Row(
@@ -477,26 +435,102 @@ class _WebHomeShellState extends State<WebHomeShell> {
     );
   }
 
+  void _showComingSoonNotice(String featureLabel) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$featureLabel is coming soon on FG Tracker Web.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _buildComingSoonWorkspace(String featureLabel) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Container(
+          margin: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE5E7EB)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEDE9FE),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'COMING SOON',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF5B4CE6),
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                featureLabel,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF111827)),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'This module is not enabled on web yet. Use Scanner to join groups or Status to view and share updates.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13.5, color: Color(0xFF6B7280)),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () => setState(() => _selectedIndex = 9),
+                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                    label: const Text('Open Scanner'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF5B4CE6),
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _selectedIndex = 2),
+                    icon: const Icon(Icons.motion_photos_on_rounded, size: 18),
+                    label: const Text('Open Status'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRailIcon(_NavItem item) {
-    final isSelected = _selectedIndex == item.index;
+    final isSelected = item.enabled && _selectedIndex == item.index;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Tooltip(
-        message: item.label,
+        message: item.enabled ? item.label : '${item.label} (Coming Soon)',
         preferBelow: false,
         child: InkWell(
-          onTap: () => setState(() {
-            _selectedIndex = item.index;
-            if (item.index == 0) _homeSubView = 0;
-            if (item.index != 1) {
-              _pendingChatId = null;
-              _pendingChat = null;
-              _pendingSearchQuery = null;
-            }
-            if (item.index != 8) {
-              _openSafePlans = false;
-            }
-          }),
+          onTap: item.enabled
+              ? () => setState(() {
+                    _selectedIndex = item.index;
+                    if (item.index == 0) _homeSubView = 0;
+                  })
+              : () => _showComingSoonNotice(item.label),
           borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -522,10 +556,34 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   : null,
             ),
             alignment: Alignment.center,
-            child: Icon(
-              isSelected ? item.activeIcon : item.icon,
-              size: 21,
-              color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.62),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  isSelected ? item.activeIcon : item.icon,
+                  size: 21,
+                  color: !item.enabled
+                      ? Colors.white.withValues(alpha: 0.28)
+                      : (isSelected ? Colors.white : Colors.white.withValues(alpha: 0.68)),
+                ),
+                if (!item.enabled)
+                  Positioned(
+                    right: -8,
+                    bottom: -6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF312E81),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: Colors.white24, width: 0.6),
+                      ),
+                      child: const Text(
+                        'SOON',
+                        style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.w700, color: Colors.white70),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -537,33 +595,46 @@ class _WebHomeShellState extends State<WebHomeShell> {
     switch (_selectedIndex) {
       case 0:
         return _buildHomeDashboard();
-      case 1:
-        return WebChatWorkspace(
-          webToken: _webToken,
-          currentUserId: _userId,
-          currentUserName: _userName,
-          initialSearchQuery: _pendingSearchQuery,
-          initialChatId: _pendingChatId,
-          initialChat: _pendingChat,
-          emptyRightWidget: _buildHomeDashboard(),
-        );
       case 2:
         return WebStatusWorkspace(webToken: _webToken);
-      case 3:
-        return WebCallsWorkspace(webToken: _webToken);
-      case 4:
-        return WebPlansPaymentsWorkspace(webToken: _webToken);
-      case 5:
-        return WebTrackWorkspace(webToken: _webToken);
-      case 6:
-        return WebWalkieWorkspace(webToken: _webToken);
-      case 7:
-        return WebAttendanceWorkspace(webToken: _webToken);
-      case 8:
-        return WebSafeZoneWorkspace(
+      case 9:
+        return WebScannerWorkspace(webToken: _webToken);
+      case 10:
+        return WebSettingsWorkspace(
           webToken: _webToken,
-          initialShowPlans: _openSafePlans,
+          userId: _userId,
+          initialName: _userName,
+          initialPhone: _userPhone,
+          isPrivateModeOn: _isPrivateModeOn,
+          onLogout: _logoutWebOnly,
+          onAccountDeleted: _clearAndRedirectToQr,
+          onNotificationsTap: _openNotificationsDialog,
+          onProfileUpdated: (name, phone) {
+            if (!mounted) return;
+            setState(() {
+              if (name.isNotEmpty) _userName = name;
+              if (phone.isNotEmpty) _userPhone = phone;
+            });
+          },
+          onPrivateModeChanged: (nextPrivate) {
+            if (!mounted) return;
+            setState(() => _isPrivateModeOn = nextPrivate);
+          },
         );
+      case 1:
+        return _buildComingSoonWorkspace('Chats');
+      case 3:
+        return _buildComingSoonWorkspace('Calls');
+      case 4:
+        return _buildComingSoonWorkspace('Plans & Ads');
+      case 5:
+        return _buildComingSoonWorkspace('Live Map');
+      case 6:
+        return _buildComingSoonWorkspace('Walkie-Talkie');
+      case 7:
+        return _buildComingSoonWorkspace('Attendance');
+      case 8:
+        return _buildComingSoonWorkspace('Safe Zone');
       default:
         return _buildHomeDashboard();
     }
@@ -633,11 +704,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                       ),
                       child: TextField(
                         controller: _homeSearchCtrl,
-                        onSubmitted: (q) => setState(() {
-                          _pendingSearchQuery = q.trim();
-                          _pendingChatId = null;
-                          _selectedIndex = 1;
-                        }),
+                        onSubmitted: (_) => _showComingSoonNotice('Search & Chats'),
                         style: const TextStyle(fontSize: 13),
                         decoration: const InputDecoration(
                           hintText: 'Search groups, members...',
@@ -799,13 +866,24 @@ class _WebHomeShellState extends State<WebHomeShell> {
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: _openCreateGroupDialog,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('New Group', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    onPressed: () => setState(() => _selectedIndex = 9),
+                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                    label: const Text('Scan QR', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF5B4CE6),
                       foregroundColor: Colors.white,
                       elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _showComingSoonNotice('Create Group'),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('New Group · Soon', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF9CA3AF),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     ),
@@ -819,8 +897,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
             child: _liveRecentChats.isEmpty
                 ? Center(
                     child: TextButton(
-                      onPressed: () => setState(() => _selectedIndex = 1),
-                      child: const Text('No groups yet · Open Chats'),
+                      onPressed: () => setState(() => _selectedIndex = 9),
+                      child: const Text('Scan Group Invite QR'),
                     ),
                   )
                 : ListView.separated(
@@ -832,11 +910,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                       final name = (g['groupName'] ?? g['otherUserName'] ?? g['name'] ?? 'Group').toString();
                       final sub = (g['lastMessage'] ?? g['message'] ?? 'Tap to open group').toString();
                       return InkWell(
-                        onTap: () => setState(() {
-                          _pendingChatId = id.isNotEmpty ? id : null;
-                          _pendingChat = g;
-                          _selectedIndex = 1;
-                        }),
+                        onTap: () => _showComingSoonNotice('Group Chat (Available on Mobile App)'),
                         borderRadius: BorderRadius.circular(10),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
@@ -924,8 +998,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 ? (_liveRecentChats.isEmpty
                     ? Center(
                         child: TextButton(
-                          onPressed: () => setState(() => _selectedIndex = 1),
-                          child: const Text('No chats yet · Open WhatsApp Web View'),
+                          onPressed: () => _showComingSoonNotice('Chats'),
+                          child: const Text('Chats · Coming Soon on Web'),
                         ),
                       )
                     : ListView.separated(
@@ -948,11 +1022,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                             title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
                             subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
                             trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF5B4CE6), size: 18),
-                            onTap: () => setState(() {
-                              _pendingChatId = id.isNotEmpty ? id : null;
-                              _pendingChat = c;
-                              _selectedIndex = 1;
-                            }),
+                            onTap: () => _showComingSoonNotice('Chats'),
                           );
                         },
                       ))
@@ -1141,34 +1211,77 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
   Future<void> _openJoinGroupDialog() async {
     final codeCtrl = TextEditingController();
+    String? dialogError;
+    String? joinedGroupName;
+
     final joined = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Join Group'),
-        content: TextField(
-          controller: codeCtrl,
-          decoration: const InputDecoration(labelText: 'Invite Code or Link', border: OutlineInputBorder()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              if (codeCtrl.text.trim().isEmpty) return;
-              try {
-                final dio = ConstRes().sendRequest;
-                dio.options.headers['Authorization'] = 'Bearer $_webToken';
-                await dio.post('join-group', data: {'inviteCode': codeCtrl.text.trim()});
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } catch (_) {
-                if (ctx.mounted) Navigator.pop(ctx, false);
-              }
-            },
-            child: const Text('Join'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Join Group'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: codeCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Group Invite Code',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (dialogError != null) ...[
+                const SizedBox(height: 8),
+                Text(dialogError!, style: const TextStyle(color: Colors.red, fontSize: 12.5)),
+              ],
+            ],
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                final code = codeCtrl.text.trim();
+                if (code.isEmpty) {
+                  setDialogState(() => dialogError = 'Please enter an invite code.');
+                  return;
+                }
+                try {
+                  final dio = ConstRes().sendRequest;
+                  dio.options.headers['Authorization'] = 'Bearer $_webToken';
+                  final res = await dio.post('joinGroup', data: {'groupCode': code});
+                  final body = res.data;
+                  if (body is Map && body['status'] == false) {
+                    setDialogState(() => dialogError = (body['message'] ?? 'Unable to join group.').toString());
+                    return;
+                  }
+                  if (body is Map && body['data'] is Map) {
+                    final data = body['data'] as Map;
+                    joinedGroupName = (data['groupName'] ?? data['group_name'] ?? data['name'] ?? '').toString().trim();
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } on DioException catch (e) {
+                  final body = e.response?.data;
+                  final msg = body is Map ? (body['message'] ?? e.message)?.toString() : e.message;
+                  setDialogState(() => dialogError = msg ?? 'Failed to join group.');
+                } catch (e) {
+                  setDialogState(() => dialogError = e.toString());
+                }
+              },
+              child: const Text('Join'),
+            ),
+          ],
+        ),
       ),
     );
-    if (joined == true) _bootstrapWebSession();
+    if (joined == true && mounted) {
+      final label = (joinedGroupName != null && joinedGroupName!.isNotEmpty) ? '"$joinedGroupName"' : 'the group';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Joined $label successfully. Group chat is available in the FG Tracker mobile app.'),
+          backgroundColor: const Color(0xFF16A34A),
+        ),
+      );
+    }
   }
 
   Future<void> _openCreateGroupDialog() async {
@@ -1463,11 +1576,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     if (createdGroup != null && mounted) {
       await _bootstrapWebSession();
       if (mounted) {
-        setState(() {
-          _pendingChat = createdGroup;
-          _pendingChatId = (createdGroup['groupId'] ?? createdGroup['id'] ?? '').toString();
-          _selectedIndex = 1;
-        });
+        _showComingSoonNotice('Chats');
       }
     }
   }
@@ -1492,7 +1601,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     if (_homeBanners.isEmpty) {
       return Container(
         width: bannerW,
-        padding: EdgeInsets.symmetric(horizontal: isMobile ? 18 : 24, vertical: 18),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 18 : 24, vertical: 22),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           gradient: const LinearGradient(
@@ -1508,26 +1617,27 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Promote your business on FG Tracker',
+                    'Welcome to FG Tracker Web',
                     style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'No active banners right now. Create a banner ad to reach groups.',
+                    'Scan a Group Invite QR to join groups or check Status updates from your contacts.',
                     style: TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            ElevatedButton(
-              onPressed: () => setState(() => _selectedIndex = 4),
+            ElevatedButton.icon(
+              onPressed: () => setState(() => _selectedIndex = 9),
+              icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
+              label: const Text('Scan QR'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: const Color(0xFF5B4CE6),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
               ),
-              child: const Text('Create Banner'),
             ),
           ],
         ),
@@ -1763,14 +1873,37 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   const Divider(color: Colors.white24),
                   ...[..._topNavItems, ..._bottomNavItems].map(
                     (item) => ListTile(
-                      selected: _selectedIndex == item.index,
+                      selected: item.enabled && _selectedIndex == item.index,
                       selectedTileColor: const Color(0xFF5B4CE6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      leading: Icon(item.icon, color: Colors.white),
-                      title: Text(item.label, style: const TextStyle(color: Colors.white)),
+                      leading: Icon(
+                        item.icon,
+                        color: item.enabled ? Colors.white : Colors.white38,
+                      ),
+                      title: Text(
+                        item.label,
+                        style: TextStyle(color: item.enabled ? Colors.white : Colors.white54),
+                      ),
+                      trailing: item.enabled
+                          ? null
+                          : Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white12,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Text(
+                                'Coming Soon',
+                                style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600),
+                              ),
+                            ),
                       onTap: () {
-                        setState(() => _selectedIndex = item.index);
                         Navigator.pop(context);
+                        if (item.enabled) {
+                          setState(() => _selectedIndex = item.index);
+                        } else {
+                          _showComingSoonNotice(item.label);
+                        }
                       },
                     ),
                   ),
@@ -1896,9 +2029,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
             const Text('No groups found', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
             ElevatedButton(
-              onPressed: () => setState(() => _selectedIndex = 1),
+              onPressed: () => _showComingSoonNotice('Chats'),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF5B4CE6), foregroundColor: Colors.white),
-              child: const Text('Open Chats'),
+              child: const Text('Chats · Coming Soon'),
             ),
           ],
         ),
@@ -1914,11 +2047,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
         final name = (g['groupName'] ?? g['otherUserName'] ?? g['name'] ?? 'Group').toString();
         final sub = (g['lastMessage'] ?? g['message'] ?? 'Tap to open group chat').toString();
         return InkWell(
-          onTap: () => setState(() {
-            _pendingChatId = id.isNotEmpty ? id : null;
-            _pendingChat = g;
-            _selectedIndex = 1;
-          }),
+          onTap: () => _showComingSoonNotice('Chats'),
           borderRadius: BorderRadius.circular(14),
           child: Container(
             padding: const EdgeInsets.all(16),
@@ -2211,10 +2340,12 @@ class _NavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final bool enabled;
   const _NavItem({
     required this.index,
     required this.icon,
     required this.activeIcon,
     required this.label,
+    this.enabled = true,
   });
 }
