@@ -25,6 +25,7 @@ import 'package:fgtracker/app/modules/auth/Controller/account_deletion_controlle
 import 'package:fgtracker/app/modules/home/Controller/LiveStatus_controller.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -508,6 +509,17 @@ class Sidemenu extends StatelessWidget {
             onTap: () {
               Navigator.pop(context);
               Get.toNamed(Routes.paymentHistory);
+            },
+          ),
+          _buildDivider(),
+          // Live Support Chat
+          _buildDrawerItem(
+            icon: Icons.support_agent_rounded,
+            title: "Live Support Chat",
+            subtitle: "Chat with FG Official Support",
+            onTap: () {
+              Navigator.pop(context);
+              SupportService.instance.openSupportChat(context);
             },
           ),
           _buildDivider(),

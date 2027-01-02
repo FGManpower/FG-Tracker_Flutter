@@ -11,6 +11,7 @@ import 'package:fgtracker/app/Core/values/Dialog/Common_dialog.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/MemberDataRes.dart';
 import 'package:fgtracker/app/Model/profile_details_model.dart';
@@ -495,6 +496,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   Widget _buildQuickActions(UserDetails user) {
+    final isSupport = SupportService.instance.isSupportUser(
+      userId: user.userId ?? widget.userId,
+      mobileNo: user.mobileNo ?? user.phone ?? widget.userData?.mobileNo,
+    );
     return Row(
       children: [
         _quickAction(
@@ -502,18 +507,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           label: appL10n.chatList_profileMessage,
           onTap: () => _openChat(user),
         ),
-        SizedBox(width: 10.w),
-        _quickAction(
-          icon: Icons.call,
-          label: appL10n.chatList_profileCall,
-          onTap: () => _startCall(user, isVideo: false),
-        ),
-        SizedBox(width: 10.w),
-        _quickAction(
-          icon: Icons.videocam_rounded,
-          label: appL10n.chatList_profileVideoCall,
-          onTap: () => _startCall(user, isVideo: true),
-        ),
+        if (!isSupport) ...[
+          SizedBox(width: 10.w),
+          _quickAction(
+            icon: Icons.call,
+            label: appL10n.chatList_profileCall,
+            onTap: () => _startCall(user, isVideo: false),
+          ),
+          SizedBox(width: 10.w),
+          _quickAction(
+            icon: Icons.videocam_rounded,
+            label: appL10n.chatList_profileVideoCall,
+            onTap: () => _startCall(user, isVideo: true),
+          ),
+        ],
       ],
     );
   }
@@ -956,6 +963,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       user.userId ?? widget.userData?.userId,
     );
     ChatTranslationService.instance.loadSelectedLanguage();
+
     return Obx(() {
       final code = ChatTranslationService.instance.languageForChat(chatKey);
       final opt = ChatTranslationService.languageOptionFor(code);
@@ -981,6 +989,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       user.userId ?? widget.userData?.userId,
     );
     DisappearingMessagesService.instance.ensureLoaded();
+
     return Obx(() {
       final secs = DisappearingMessagesService.instance.durationFor(chatKey);
       final label = DisappearingMessagesService.labelFor(secs);
@@ -1213,6 +1222,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final int? targetUserId =
         user.userId ?? widget.userData?.userId ?? widget.userData?.id;
     if (targetUserId != null && targetUserId.toString() == _myId) {
+      return const SizedBox.shrink();
+    }
+
+    if (SupportService.instance.isSupportUser(
+      userId: user.userId ?? widget.userId,
+      mobileNo: user.mobileNo ?? user.phone ?? widget.userData?.mobileNo,
+    )) {
       return const SizedBox.shrink();
     }
 

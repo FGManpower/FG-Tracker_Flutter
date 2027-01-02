@@ -200,4 +200,8 @@ class Urls {
       '${ConstRes.aBaseUrl}calls/scheduled/$scheduleId';
   static String startScheduledCall(dynamic scheduleId) =>
       '${ConstRes.aBaseUrl}calls/scheduled/$scheduleId/start';
+
+  // Live Support System
+  static const String supportProfile = '${ConstRes.aBaseUrl}support/profile';
+  static const String supportChatOpen = '${ConstRes.aBaseUrl}support/chat/open';
 }

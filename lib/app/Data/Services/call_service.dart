@@ -1,4 +1,6 @@
 import 'package:fgtracker/app/Core/theme/appTheme.dart';
+import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/modules/call/Controller/contact_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Controller/calling_controller.dart';
 import 'package:fgtracker/app/modules/mediaStream/Services/call_permissions.dart';
@@ -55,6 +57,13 @@ class CallService {
     String? callerProfile,
     String? phoneNumber,
   }) async {
+    if (SupportService.instance.isSupportUser(
+      userId: remoteUserId,
+      mobileNo: phoneNumber,
+    )) {
+      Utils().fluttertoast('Calls are disabled for FG Support. Please use live chat.');
+      return;
+    }
     final Map<String, dynamic>? arg = await prepareOutgoingCall(
       callerId: callerId,
       remoteUserId: remoteUserId,

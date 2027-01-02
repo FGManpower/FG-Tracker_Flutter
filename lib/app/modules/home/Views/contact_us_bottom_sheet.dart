@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:fgtracker/app/Core/values/Utils.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/modules/Legal/legal_documents.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -134,6 +135,19 @@ class ContactUsBottomSheet extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 16.h),
+
+              // Live Support Chat Option (In-App)
+              _buildContactOption(
+                context,
+                icon: Icons.support_agent_rounded,
+                title: 'Live Support Chat',
+                subtitle: 'Chat directly with FG Official Support (+91 8097555785)',
+                onTap: () {
+                  Navigator.pop(context);
+                  SupportService.instance.openSupportChat(context);
+                },
+              ),
+              _buildDivider(),
 
               // Phone Option
               _buildContactOption(

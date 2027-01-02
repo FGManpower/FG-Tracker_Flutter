@@ -10,6 +10,7 @@ import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Core/values/utility.dart';
 import 'package:fgtracker/app/Data/Services/call_service.dart';
 import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/Data/Services/phone_normalizer.dart';
 import 'package:fgtracker/app/Model/ContactMessage.dart';
 import 'package:fgtracker/app/Model/LocationMessage.dart';
@@ -597,20 +598,40 @@ class ChatScreen extends GetView<MessageController> {
                                     ? userData.mobileNo?.toString().trim()
                                     : null) ??
                                 '';
-                            return Text(
-                              ContactNameResolver.instance.resolve(
-                                phone: rawPhone,
-                                dbName: rawName,
-                                fallback: context.l10n.chat_unknown,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.black87,
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w700,
-                                height: 1.15,
-                              ),
+                            final isSupport = SupportService.instance.isSupportUser(
+                              userId: controller.memberData.userId,
+                              mobileNo: rawPhone,
+                            );
+                            final displayName = ContactNameResolver.instance.resolve(
+                              phone: rawPhone,
+                              dbName: rawName,
+                              fallback: context.l10n.chat_unknown,
+                            );
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.black87,
+                                      fontSize: 15.sp,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                ),
+                                if (isSupport) ...[
+                                  SizedBox(width: 4.w),
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    size: 16.sp,
+                                    color: const Color(0xFF4F46E5),
+                                  ),
+                                ],
+                              ],
                             );
                           }),
                           Obx(() {
@@ -663,31 +684,36 @@ class ChatScreen extends GetView<MessageController> {
               ),
             ),
             SizedBox(width: 4.w),
-            _roundIconBtn(
-              icon: Icons.call_rounded,
-              onTap: () {
-                CallService().startOutGoingCall(context,
-                    callerId:
-                        Global.storageServices.get(PrefConst.userId).toString(),
-                    remoteUserId: controller.memberData.userId.toString(),
-                    is_video: false,
-                    callerName: controller.memberData.name.toString(),
-                    callerProfile: controller.memberData.profileImage);
-              },
-            ),
-            SizedBox(width: 6.w),
-            _roundIconBtn(
-              icon: Icons.videocam_rounded,
-              onTap: () {
-                CallService().startOutGoingCall(context,
-                    callerId:
-                        Global.storageServices.get(PrefConst.userId).toString(),
-                    remoteUserId: controller.memberData.userId.toString(),
-                    is_video: true,
-                    callerName: controller.memberData.name.toString(),
-                    callerProfile: controller.memberData.profileImage);
-              },
-            ),
+            if (!SupportService.instance.isSupportUser(
+              userId: controller.memberData.userId,
+              mobileNo: controller.memberData.mobileNo?.toString(),
+            )) ...[
+              _roundIconBtn(
+                icon: Icons.call_rounded,
+                onTap: () {
+                  CallService().startOutGoingCall(context,
+                      callerId:
+                          Global.storageServices.get(PrefConst.userId).toString(),
+                      remoteUserId: controller.memberData.userId.toString(),
+                      is_video: false,
+                      callerName: controller.memberData.name.toString(),
+                      callerProfile: controller.memberData.profileImage);
+                },
+              ),
+              SizedBox(width: 6.w),
+              _roundIconBtn(
+                icon: Icons.videocam_rounded,
+                onTap: () {
+                  CallService().startOutGoingCall(context,
+                      callerId:
+                          Global.storageServices.get(PrefConst.userId).toString(),
+                      remoteUserId: controller.memberData.userId.toString(),
+                      is_video: true,
+                      callerName: controller.memberData.name.toString(),
+                      callerProfile: controller.memberData.profileImage);
+                },
+              ),
+            ],
             SizedBox(width: 2.w),
             Theme(
               data: Theme.of(context).copyWith(

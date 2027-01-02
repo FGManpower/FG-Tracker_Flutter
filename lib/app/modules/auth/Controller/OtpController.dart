@@ -201,7 +201,7 @@ class OtpController extends GetxController {
     super.onClose();
   }
 
-  Future<void> veriefyOtp() async {
+  Future<void> veriefyOtp({String? supportPin}) async {
     if (_isVerifying) return;
     if (!validateOtp()) return;
     _isVerifying = true;
@@ -224,6 +224,8 @@ class OtpController extends GetxController {
         'Device_Id': deviceId.value,
         'Voip_Device': voipDeviceId.value,
         'Platform': Platform.isAndroid ? "android" : "ios",
+        if (supportPin != null && supportPin.isNotEmpty)
+          'supportPin': supportPin,
       };
 
       var result = await OtpChargeRepo.verifyOtp(param);
@@ -365,19 +367,65 @@ class OtpController extends GetxController {
         }
       } else {
         Loading().dismissloading();
+        final errMsg = result.message ?? "Invalid OTP code";
+        if (errMsg.toLowerCase().contains("support pin")) {
+          _isVerifying = false;
+          _promptSupportPinAndRetry();
+          return;
+        }
         otpController.clear();
-        otpErrorText.value = result.message ?? "Invalid OTP code";
+        otpErrorText.value = errMsg;
         CommonDialog.errorMessage(result.message);
         focusNode.requestFocus();
       }
     } catch (e) {
       Loading().dismissloading();
+      final errStr = e.toString();
+      if (errStr.toLowerCase().contains("support pin")) {
+        _isVerifying = false;
+        _promptSupportPinAndRetry();
+        return;
+      }
       otpController.clear();
-      otpErrorText.value = e.toString();
-      CommonDialog.errorMessage(e.toString());
+      otpErrorText.value = errStr;
+      CommonDialog.errorMessage(errStr);
       focusNode.requestFocus();
     } finally {
       _isVerifying = false;
     }
+  }
+
+  void _promptSupportPinAndRetry() {
+    final pinController = TextEditingController();
+    Get.dialog(
+      AlertDialog(
+        title: const Text('FG Support Login PIN'),
+        content: TextField(
+          controller: pinController,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            hintText: 'Enter Support PIN',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final pin = pinController.text.trim();
+              Get.back();
+              if (pin.isNotEmpty) {
+                veriefyOtp(supportPin: pin);
+              }
+            },
+            child: const Text('Verify'),
+          ),
+        ],
+      ),
+    );
   }
 }
