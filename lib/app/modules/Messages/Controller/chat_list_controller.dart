@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:fgtracker/app/Data/Services/chat_notification_manager.dart';
 import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -75,6 +76,7 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
 
   DateTime? _lastServerSync;
   Timer? _refetchDebounce;
+  StreamSubscription<Map<String, dynamic>>? _disappearingExpiredSub;
 
   RxBool isLoading = false.obs;
   RxBool isRefreshing = false.obs;
@@ -391,6 +393,23 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
         archivedChats, (_) => _scheduleArchivedCacheSave());
     getPrivateChats(trigger: 'open');
     loadArchivedChats();
+    _disappearingExpiredSub =
+        DisappearingMessagesService.instance.expiredStream.listen((evt) {
+      if (isClosed) return;
+      final isGroup = evt['chatType'] == 'group';
+      ChatNotificationManager.clearForChat(
+        isGroup: isGroup,
+        chatId: evt['chatId']?.toString(),
+        groupId: evt['groupId']?.toString(),
+        peerUserId: evt['peerUserId']?.toString(),
+      );
+      _refetchDebounce?.cancel();
+      _refetchDebounce = Timer(const Duration(milliseconds: 350), () {
+        if (!isClosed) {
+          getPrivateChats(refresh: true, trigger: 'disappearing-expired');
+        }
+      });
+    });
   }
 
   Future<void> _loadManuallyUnreadKeys() async {
@@ -2911,6 +2930,7 @@ class ChatListController extends GetxController with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _searchDebounce?.cancel();
     _refetchDebounce?.cancel();
+    _disappearingExpiredSub?.cancel();
     _typing.clearAll();
     _pendingActions.clear();
     searchController.dispose();

@@ -18,6 +18,7 @@ import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/DocumentService.dart';
 import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/Data/Services/Share/app_share_service.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
 import 'package:fgtracker/app/Model/status_model.dart';
@@ -536,6 +537,21 @@ String formatSystemMessageText(MessageData message, String currentUserId) {
           : (onlyAdmins
               ? l.chatSys_actorSetAdminsOnly(actorName)
               : l.chatSys_actorSetAllCanSend(actorName));
+
+    case 'disappearing_messages_changed':
+      final secs = int.tryParse(meta['seconds']?.toString() ?? '') ?? -1;
+      if (isMeActor) {
+        if (secs == 0) return 'You turned off disappearing messages.';
+        if (secs > 0) {
+          return 'You set messages to disappear after ${DisappearingMessagesService.labelFor(secs)}.';
+        }
+      }
+      if (defaultContent.isNotEmpty) return defaultContent;
+      if (secs == 0) return '$actorName turned off disappearing messages.';
+      if (secs > 0) {
+        return '$actorName set messages to disappear after ${DisappearingMessagesService.labelFor(secs)}.';
+      }
+      return defaultContent;
 
     default:
       return defaultContent;

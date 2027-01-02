@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../Core/constant/const_res.dart';
 import '../../Core/constant/pref_res.dart';
+import '../../Core/values/Utils.dart';
 import '../../Core/values/global.dart';
 
 class DisappearingOption {
@@ -213,6 +214,9 @@ class DisappearingMessagesService extends GetxService {
 
   Future<void> setDuration(String chatKey, int seconds) async {
     await ensureLoaded();
+    final int? prevDuration = durations[chatKey];
+    final int? prevEnabledAt = _enabledAtMs[chatKey];
+
     if (seconds <= 0) {
       durations[chatKey] = offSeconds;
       _enabledAtMs[chatKey] = 0;
@@ -222,16 +226,33 @@ class DisappearingMessagesService extends GetxService {
     }
     await _saveToDisk();
 
-    unawaited(_syncSettingToServer(chatKey, seconds <= 0 ? 0 : seconds));
+    final errorMessage = await _syncSettingToServer(
+      chatKey,
+      seconds <= 0 ? 0 : seconds,
+    );
+    if (errorMessage != null) {
+      if (prevDuration != null) {
+        durations[chatKey] = prevDuration;
+      } else {
+        durations.remove(chatKey);
+      }
+      if (prevEnabledAt != null) {
+        _enabledAtMs[chatKey] = prevEnabledAt;
+      } else {
+        _enabledAtMs.remove(chatKey);
+      }
+      await _saveToDisk();
+      Utils().fluttertoast(errorMessage);
+    }
   }
 
-  Future<void> _syncSettingToServer(String chatKey, int seconds) async {
+  Future<String?> _syncSettingToServer(String chatKey, int seconds) async {
     try {
       final token = await _authToken();
-      if (token == null || token.isEmpty) return;
+      if (token == null || token.isEmpty) return null;
       final isGroup = chatKey.startsWith('group_');
       final rawId = chatKey.replaceFirst(RegExp(r'^(group_|private_)'), '');
-      if (rawId.isEmpty) return;
+      if (rawId.isEmpty) return null;
       final res = await http
           .put(
             Uri.parse('${ConstRes.aBaseUrl}api/chat/disappearing-setting'),
@@ -255,8 +276,17 @@ class DisappearingMessagesService extends GetxService {
           _enabledAtMs[chatKey] = seconds > 0 ? serverEnabledAt : 0;
           await _saveToDisk();
         }
+        return null;
       }
-    } catch (_) {}
+      try {
+        final decoded = jsonDecode(res.body);
+        final msg = decoded?['message']?.toString().trim();
+        if (msg != null && msg.isNotEmpty) return msg;
+      } catch (_) {}
+      return 'Failed to update disappearing messages';
+    } catch (_) {
+      return 'Network error updating disappearing messages';
+    }
   }
 
   Future<void> _saveToDisk() async {
@@ -275,15 +305,26 @@ class DisappearingMessagesService extends GetxService {
     } catch (_) {}
   }
 
-  /// Returns `true` if [timestamp] was sent after disappearing messages was
-  /// enabled for [chatKey] and its timer has elapsed.
-  bool isMessageExpired(String chatKey, dynamic timestamp) {
+  /// Returns `true` if the message has an explicit [expiresAt] in the past,
+  /// or if it was sent after disappearing messages was enabled for [chatKey]
+  /// and its timer has elapsed. Legacy messages with no [expiresAt] and
+  /// `enabledAt <= 0` are NEVER expired.
+  bool isMessageExpired(
+    String chatKey,
+    dynamic timestamp, {
+    dynamic expiresAt,
+  }) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final expMs = _parseTimestampMs(expiresAt);
+    if (expMs != null) {
+      return nowMs >= expMs;
+    }
+
     final secs = durations[chatKey] ?? days90Seconds;
     if (secs <= 0) return false;
     final enabledAt = _enabledAtMs[chatKey] ?? 0;
     final msgMs = _parseTimestampMs(timestamp);
-    if (msgMs == null || msgMs < enabledAt) return false;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (msgMs == null || enabledAt <= 0 || msgMs < enabledAt) return false;
     return nowMs >= msgMs + secs * 1000;
   }
 

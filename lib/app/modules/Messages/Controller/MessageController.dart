@@ -92,15 +92,24 @@ class MessageController extends GetxController with WidgetsBindingObserver {
       }
     }
 
-    return List.unmodifiable(
-      _messages.where((m) => !DisappearingMessagesService.instance
-          .isMessageExpired(chatKey, m.timestamp)),
-    );
+    final visible = _messages
+        .where((m) => !DisappearingMessagesService.instance
+            .isMessageExpired(chatKey, m.timestamp, expiresAt: m.expiresAt))
+        .toList();
+    return List.unmodifiable(visible);
+  }
+
+  void _purgeExpiredMessages() {
+    final chatKey =
+        DisappearingMessagesService.privateChatKey(memberData.userId);
+    _messages.removeWhere((m) => DisappearingMessagesService.instance
+        .isMessageExpired(chatKey, m.timestamp, expiresAt: m.expiresAt));
   }
 
   void updateMessageStream() {
     if (_messageStreamController.isClosed) return;
 
+    _purgeExpiredMessages();
     _messageStreamController.add(currentVisibleMessages);
     _scheduleCacheSave();
   }
@@ -160,7 +169,12 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     if (peer == null || isClosed || _leftChat) return;
     // Snapshot now: leaving the chat clears [_messages] before the timer
     // fires, and that must not lose the last second of changes.
-    final snapshot = List<MessageData>.from(_messages);
+    final chatKey =
+        DisappearingMessagesService.privateChatKey(memberData.userId);
+    final snapshot = _messages
+        .where((m) => !DisappearingMessagesService.instance
+            .isMessageExpired(chatKey, m.timestamp, expiresAt: m.expiresAt))
+        .toList();
     final chatId = privateChatId.value;
     _cacheSaveTimer?.cancel();
     _cacheSaveTimer = Timer(const Duration(seconds: 1), () {
@@ -360,6 +374,14 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     _disappearingExpiredSub =
         DisappearingMessagesService.instance.expiredStream.listen((evt) {
       if (isClosed || evt['chatType'] != 'private') return;
+      final evtChatId = evt['chatId']?.toString();
+      final evtPeerId = evt['peerUserId']?.toString();
+      final myChatId = privateChatId.value.toString();
+      final myPeerId = memberData.userId?.toString();
+      if ((evtChatId != null && myChatId != null && evtChatId != myChatId) &&
+          (evtPeerId == null || evtPeerId != myPeerId)) {
+        return;
+      }
       final ids =
           (evt['messageIds'] as List?)?.map((e) => e.toString()).toSet() ??
               const <String>{};
@@ -845,18 +867,23 @@ class MessageController extends GetxController with WidgetsBindingObserver {
   MessageData? findMessageById(dynamic id) {
     final key = id?.toString().trim() ?? '';
     if (key.isEmpty || key == 'null') return null;
-    for (final m in _messages) {
+    for (final m in currentVisibleMessages) {
       if (m.id?.toString() == key) return m;
     }
     return null;
   }
 
   Future<void> scrollToMessage(int messageId) async {
-    var index = _messages.indexWhere((e) => e.id == messageId);
+    var index = currentVisibleMessages.indexWhere((e) => e.id == messageId);
 
     if (index == -1) {
       // Original not loaded yet (reply to an old message): page back.
-      index = await _loadOlderUntilFound(messageId);
+      final rawIndex = await _loadOlderUntilFound(messageId);
+      if (rawIndex == -1) {
+        if (!isClosed) Utils().fluttertoast(appL10n.chat_messageNotAvailable);
+        return;
+      }
+      index = currentVisibleMessages.indexWhere((e) => e.id == messageId);
       if (index == -1) {
         if (!isClosed) Utils().fluttertoast(appL10n.chat_messageNotAvailable);
         return;
@@ -3173,7 +3200,7 @@ class MessageController extends GetxController with WidgetsBindingObserver {
 
     if (searchQuery.value.isEmpty) return;
 
-    final results = _messages
+    final results = currentVisibleMessages
         .where(
           (msg) =>
               msg.messageType == "text" &&

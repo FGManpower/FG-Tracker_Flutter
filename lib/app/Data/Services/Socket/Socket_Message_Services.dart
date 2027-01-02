@@ -1182,6 +1182,10 @@ class SocketMessageService extends GetxService {
     _registerGroupStatus(_privateChatSocket);
     _registerBlockStatus(_privateChatSocket);
     _registerEditListener(_privateChatSocket);
+    _privateChatSocket?.off("disappearing_setting_updated", _onDisappearingSettingUpdated);
+    _privateChatSocket?.on("disappearing_setting_updated", _onDisappearingSettingUpdated);
+    _privateChatSocket?.off("disappearing_messages_expired", _onDisappearingMessagesExpired);
+    _privateChatSocket?.on("disappearing_messages_expired", _onDisappearingMessagesExpired);
 
     _privateChatSocket?.onConnect((_) {
       log("PRIVATE CHAT SOCKET CONNECTED");

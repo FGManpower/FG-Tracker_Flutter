@@ -160,12 +160,12 @@ class GroupChatScreen extends GetView<GroupMessageController> {
                 onUnpin: () => controller.unpinMessage(),
               );
             }),
-            // DisappearingMessagesBanner(
-            //   chatKey: DisappearingMessagesService.groupChatKey(
-            //     controller.groupId,
-            //   ),
-            //   chatTitle: controller.groupName.value,
-            // ),
+            DisappearingMessagesBanner(
+              chatKey: DisappearingMessagesService.groupChatKey(
+                controller.groupId,
+              ),
+              chatTitle: controller.groupName.value,
+            ),
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {

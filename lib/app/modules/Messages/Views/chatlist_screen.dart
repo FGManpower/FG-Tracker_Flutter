@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'package:fgtracker/app/Core/util/route_animation_helper.dart';
 import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
+import 'package:fgtracker/app/Data/Services/disappearing_messages_service.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 
 import 'package:flutter/material.dart';
@@ -1280,6 +1281,10 @@ class _AllChatsBody extends StatelessWidget {
           isGroup: isGroup,
           isPinned: chat.isPinned == true,
           isMuted: chat.isMuted == true,
+          disappearingChatKey: isGroup
+              ? DisappearingMessagesService.groupChatKey(
+                  chat.groupId ?? chat.id ?? chat.chatId)
+              : DisappearingMessagesService.privateChatKey(chat.userId),
           isDeletedForEveryone: chat.isDeletedForEveryone == true,
           isBlocked: chat.isBlocked == true,
           isGroupDeactivated: controller.isGroupDeactivated(chat),
@@ -1307,6 +1312,7 @@ class _AllChatsBody extends StatelessWidget {
     bool isGroup = false,
     bool isPinned = false,
     bool isMuted = false,
+    String? disappearingChatKey,
     bool isDeletedForEveryone = false,
     bool isBlocked = false,
     bool isGroupDeactivated = false,
@@ -1493,6 +1499,23 @@ class _AllChatsBody extends StatelessWidget {
                       color: Colors.grey,
                     ),
                   ],
+                  if (disappearingChatKey != null)
+                    Obx(() {
+                      final secs = DisappearingMessagesService.instance
+                          .durationFor(disappearingChatKey);
+                      if (secs <= 0) return const SizedBox.shrink();
+                      return Padding(
+                        padding: EdgeInsets.only(left: 5.w),
+                        child: Tooltip(
+                          message: DisappearingMessagesService.labelFor(secs),
+                          child: Icon(
+                            Icons.av_timer_rounded,
+                            size: 14.sp,
+                            color: const Color(0xFF5045B9),
+                          ),
+                        ),
+                      );
+                    }),
                 ],
               ),
               SizedBox(height: 2.h),

@@ -316,6 +316,7 @@ class MessageData {
   Map<String, dynamic>? callLogMeta;
   Map<String, dynamic>? systemMeta;
   dynamic duration;
+  dynamic expiresAt;
   dynamic groupId;
   List<MessageReactionModel>? reactions;
   String? userReaction;
@@ -373,6 +374,7 @@ class MessageData {
     this.callLogMeta,
     this.systemMeta,
     this.duration,
+    this.expiresAt,
     this.reactions,
     this.userReaction,
   });
@@ -759,6 +761,10 @@ class MessageData {
         json['created_at'] ??
         nestedSource?['timestamp'] ??
         nestedSource?['createdAt'];
+    expiresAt = json['expiresAt'] ??
+        json['expires_at'] ??
+        nestedSource?['expiresAt'] ??
+        nestedSource?['expires_at'];
     seenCount = json['seenCount'] ?? json['seen_count'];
     seenBy = json['seenBy'] ?? json['seen_by'];
     final rawReadBy = json['readBy'] ?? json['read_by'];
