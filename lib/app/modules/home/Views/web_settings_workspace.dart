@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
+import 'package:fgtracker/features/language/language_options.dart';
+import 'package:fgtracker/l10n/app_localizations.dart';
 
 class WebSettingsWorkspace extends StatefulWidget {
   const WebSettingsWorkspace({
@@ -44,12 +47,8 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
   static const String _supportEmail = 'fgtracker@fgmanpower.com';
   static const String _supportWhatsApp = '919372723727';
 
-  static const List<({String code, String label})> _languages = [
-    (code: 'en', label: 'English'),
-    (code: 'hi', label: 'Hindi (हिन्दी)'),
-    (code: 'gu', label: 'Gujarati (ગુજરાતી)'),
-    (code: 'mr', label: 'Marathi (मराठी)'),
-  ];
+  static final List<LanguageOption> _languages =
+      kAppLanguages.where((l) => l.hasCompiledL10n).toList();
 
   static const List<({String title, String subtitle, String path})> _legalDocs = [
     (
@@ -164,7 +163,9 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
       final prefs = await SharedPreferences.getInstance();
       final cachedEmail = _cleanField(prefs.getString(PrefConst.userEmail));
       final cachedImg = _cleanField(prefs.getString(PrefConst.profileImage));
-      final savedLang = prefs.getString('selected_language_code') ?? 'en';
+      final savedLang = prefs.getString('app_language') ??
+          prefs.getString('selected_language_code') ??
+          'en';
       final savedTheme = prefs.getString('web_theme_mode') ?? 'light';
       final localPrivate = !(prefs.getBool(PrefConst.locationSharing) ?? true);
 
@@ -500,17 +501,20 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
     }
   }
 
+  AppLocalizations _l10n(BuildContext context) =>
+      AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
+
   Future<void> _openLanguageDialog() async {
     final chosen = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Language'),
+        title: Text(_languages.firstWhere((l) => l.code == _languageCode, orElse: () => _languages.first).languageLabel),
         children: _languages.map((lang) {
           final selected = lang.code == _languageCode;
           return RadioListTile<String>(
             value: lang.code,
             groupValue: _languageCode,
-            title: Text(lang.label),
+            title: Text('${lang.nativeName} (${lang.englishName})'),
             selected: selected,
             onChanged: (v) => Navigator.pop(ctx, v),
           );
@@ -518,13 +522,17 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
       ),
     );
     if (chosen == null || chosen == _languageCode) return;
+    final matched = _languages.firstWhere(
+      (l) => l.code == chosen,
+      orElse: () => _languages.first,
+    );
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('selected_language_code', chosen);
-    Get.updateLocale(Locale(chosen));
+    await prefs.setString('app_language', matched.code);
+    await prefs.setString('selected_language_code', matched.code);
+    Get.updateLocale(matched.locale);
     if (!mounted) return;
-    setState(() => _languageCode = chosen);
-    final label = _languages.firstWhere((l) => l.code == chosen).label;
-    _showSnack('Language set to $label (saved on this browser).', isSuccess: true);
+    setState(() => _languageCode = matched.code);
+    _showSnack('${matched.nativeName} (${matched.englishName})', isSuccess: true);
   }
 
   Future<void> _openThemeDialog() async {
@@ -784,13 +792,18 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
     }
   }
 
-  String get _currentLanguageLabel =>
-      _languages.firstWhere((l) => l.code == _languageCode, orElse: () => _languages.first).label;
+  String get _currentLanguageLabel {
+    final lang = _languages.firstWhere(
+      (l) => l.code == _languageCode,
+      orElse: () => _languages.first,
+    );
+    return '${lang.nativeName} (${lang.englishName})';
+  }
 
-  String get _currentThemeLabel => switch (_themeMode) {
-        ThemeMode.dark => 'Dark',
-        ThemeMode.system => 'System default',
-        _ => 'Light',
+  String _currentThemeLabel(BuildContext context) => switch (_themeMode) {
+        ThemeMode.dark => WebL10n.tr(context, 'theme_dark'),
+        ThemeMode.system => WebL10n.tr(context, 'theme_system'),
+        _ => WebL10n.tr(context, 'theme_light'),
       };
 
   @override
@@ -965,15 +978,15 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                 children: [
                   _settingsTile(
                     icon: Icons.translate_rounded,
-                    title: 'Language',
+                    title: _languages.firstWhere((l) => l.code == _languageCode, orElse: () => _languages.first).languageLabel,
                     subtitle: _currentLanguageLabel,
                     onTap: _openLanguageDialog,
                   ),
                   const Divider(height: 1),
                   _settingsTile(
                     icon: Icons.palette_outlined,
-                    title: 'Theme',
-                    subtitle: _currentThemeLabel,
+                    title: WebL10n.tr(context, 'theme'),
+                    subtitle: _currentThemeLabel(context),
                     onTap: _openThemeDialog,
                   ),
                   const Divider(height: 1),
@@ -982,11 +995,11 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                       backgroundColor: Color(0xFFEDE9FE),
                       child: Icon(Icons.visibility_off_outlined, color: Color(0xFF5B4CE6)),
                     ),
-                    title: const Text('Private Mode (Location Privacy)', style: TextStyle(fontWeight: FontWeight.w600)),
+                    title: Text(WebL10n.tr(context, 'private_mode'), style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       _privateMode
-                          ? 'Live location sharing is paused (synced with app)'
-                          : 'Live location sharing is active (synced with app)',
+                          ? WebL10n.tr(context, 'private_on_sub')
+                          : WebL10n.tr(context, 'private_off_sub'),
                     ),
                     value: _privateMode,
                     onChanged: _togglingPrivacy ? null : _togglePrivacy,
@@ -994,54 +1007,30 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                   const Divider(height: 1),
                   _settingsTile(
                     icon: Icons.notifications_outlined,
-                    title: 'Notifications',
-                    subtitle: 'View recent notifications',
+                    title: WebL10n.tr(context, 'notifications'),
+                    subtitle: WebL10n.tr(context, 'notifications_sub'),
                     onTap: widget.onNotificationsTap,
                   ),
                   const Divider(height: 1),
                   _settingsTile(
                     icon: Icons.gavel_rounded,
-                    title: 'Legal',
-                    subtitle: 'Privacy policy, terms, agreements & security',
+                    title: _l10n(context).legal_title,
+                    subtitle: _l10n(context).legal_menuSubtitle,
                     onTap: _openLegalDialog,
                   ),
                   const Divider(height: 1),
                   _settingsTile(
                     icon: Icons.help_outline_rounded,
-                    title: 'Help & Support',
-                    subtitle: 'Contact FG Tracker support via email or WhatsApp',
+                    title: WebL10n.tr(context, 'help_support'),
+                    subtitle: WebL10n.tr(context, 'help_support_sub'),
                     onTap: _openSupportDialog,
-                  ),
-                  const Divider(height: 1),
-                  _badgeTile(
-                    icon: Icons.data_saver_on_rounded,
-                    title: 'Data & Storage',
-                    subtitle: 'Network usage, call data saver & auto-download',
-                    badge: 'Coming Soon',
-                    onTap: () => _showSnack('Data & Storage is coming soon on FG Tracker Web.'),
-                  ),
-                  const Divider(height: 1),
-                  _badgeTile(
-                    icon: Icons.system_update_rounded,
-                    title: 'Update App',
-                    subtitle: 'Over-the-air mobile app updates',
-                    badge: 'Available in the mobile app',
-                    onTap: () => _showSnack('Update App is available in the mobile app.'),
                   ),
                   const Divider(height: 1),
                   _settingsTile(
                     icon: Icons.share_rounded,
-                    title: 'Share App',
-                    subtitle: 'Copy FG Tracker invite link',
+                    title: _l10n(context).share_appTitle,
+                    subtitle: _l10n(context).share_appSubtitle,
                     onTap: _shareApp,
-                  ),
-                  const Divider(height: 1),
-                  _badgeTile(
-                    icon: Icons.star_rate_rounded,
-                    title: 'Rate App',
-                    subtitle: 'Rate us on Play Store or App Store',
-                    badge: 'Available in the mobile app',
-                    onTap: () => _showSnack('Rate App is available in the mobile app.'),
                   ),
                   const Divider(height: 1),
                   ListTile(
@@ -1050,10 +1039,10 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                       child: Icon(Icons.logout_rounded, color: Colors.orange.shade800),
                     ),
                     title: Text(
-                      'Log out Web session',
+                      WebL10n.tr(context, 'logout_web'),
                       style: TextStyle(fontWeight: FontWeight.w600, color: Colors.orange.shade900),
                     ),
-                    subtitle: const Text('Disconnect this browser from your account'),
+                    subtitle: Text(WebL10n.tr(context, 'logout_web_sub')),
                     onTap: _confirmLogout,
                   ),
                 ],

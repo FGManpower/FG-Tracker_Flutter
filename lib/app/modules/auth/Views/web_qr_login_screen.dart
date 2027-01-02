@@ -6,7 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
-import 'package:fgtracker/app/routes/app_pages.dart';
+import 'package:fgtracker/app/config/responsive_layout.dart';
+import 'package:fgtracker/app/config/web_theme.dart';
 
 class WebQrLoginScreen extends StatefulWidget {
   const WebQrLoginScreen({super.key});
@@ -110,7 +111,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
 
         _socket?.disconnect();
         if (mounted) {
-          Get.offAllNamed(Routes.Home_Screen);
+          Get.offAllNamed('/Home_Screen');
         }
       }
     });
@@ -205,27 +206,36 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textPrimary = WebTheme.textPrimary(context);
+    final textSecondary = WebTheme.textSecondary(context);
+    final isLarge = ResponsiveLayout.isLargeScreen(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F2F5),
+      backgroundColor: WebTheme.scaffold(context),
       body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 880),
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(40),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isNarrow = constraints.maxWidth < 640;
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(isLarge ? 24 : 12),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 880),
+            padding: EdgeInsets.all(isLarge ? 40 : 20),
+            decoration: BoxDecoration(
+              color: WebTheme.card(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: WebTheme.border(context)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = !ResponsiveLayout.isLargeScreen(
+                  context,
+                  maxWidth: constraints.maxWidth,
+                );
               final instructions = Expanded(
                 flex: isNarrow ? 0 : 1,
                 child: Column(
@@ -239,28 +249,28 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
                           child: Image.asset('assets/images/app_icon.png', width: 44, height: 44, fit: BoxFit.cover),
                         ),
                         const SizedBox(width: 12),
-                        const Text(
+                        Text(
                           'FG Tracker',
                           style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E1A2E),
+                            color: textPrimary,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 20),
-                    _stepRow('1', 'Open FG Tracker on your mobile phone'),
+                    _stepRow('1', 'Open FG Tracker on your mobile phone', textPrimary),
                     const SizedBox(height: 12),
-                    _stepRow('2', 'Go to Settings → Linked Devices'),
+                    _stepRow('2', 'Go to Settings → Linked Devices', textPrimary),
                     const SizedBox(height: 12),
-                    _stepRow('3', 'Tap Link a Device and point your phone at this QR code'),
+                    _stepRow('3', 'Tap Link a Device and point your phone at this QR code', textPrimary),
                     const SizedBox(height: 20),
                     Text(
                       _statusText,
                       style: TextStyle(
                         fontSize: 13,
-                        color: _hasError ? Colors.red.shade700 : Colors.grey.shade600,
+                        color: _hasError ? Colors.red.shade400 : textSecondary,
                       ),
                     ),
                   ],
@@ -268,13 +278,13 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
               );
 
               final qrBox = Container(
-                width: 250,
-                height: 280,
+                width: 260,
+                height: 290,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8F7FC),
+                  color: WebTheme.elevated(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE5E1F5)),
+                  border: Border.all(color: WebTheme.border(context)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -288,15 +298,21 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
                     else if (_qrPayload == null)
                       const CircularProgressIndicator()
                     else ...[
-                      SizedBox(
-                        width: 200,
-                        height: 200,
+                      // Small white box around QR code so cameras scan reliably
+                      Container(
+                        width: 204,
+                        height: 204,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: PrettyQrView.data(data: _qrPayload!),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         'Refreshing in ${_secondsLeft}s',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        style: TextStyle(fontSize: 12, color: textSecondary),
                       ),
                     ],
                   ],
@@ -323,27 +339,28 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
             },
           ),
         ),
+        ),
       ),
     );
   }
 
-  Widget _stepRow(String num, String text) {
+  Widget _stepRow(String num, String text, Color textColor) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CircleAvatar(
           radius: 12,
-          backgroundColor: const Color(0xFF7B61FF),
+          backgroundColor: WebTheme.primary,
           child: Text(
             num,
-            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+            style: const TextStyle(color: Color(0xFFF2F0FF), fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 15, color: Color(0xFF2D2842)),
+            style: TextStyle(fontSize: 15, color: textColor),
           ),
         ),
       ],
