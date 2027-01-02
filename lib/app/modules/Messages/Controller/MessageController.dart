@@ -360,6 +360,11 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     arguments = Get.arguments is Map
         ? Map<String, dynamic>.from(Get.arguments as Map)
         : null;
+    final initialMsg = arguments?['initialMessage']?.toString() ?? '';
+    if (initialMsg.isNotEmpty) {
+      textEditingController.text = initialMsg;
+      messageText.value = initialMsg;
+    }
 
     log("CHAT ROUTE ARGUMENTS => $arguments");
     log("CHAT ROUTE chatId => ${arguments?['chatId']}");
@@ -1995,19 +2000,24 @@ class MessageController extends GetxController with WidgetsBindingObserver {
           replyType: replyMessage.value?.messageType,
           replySenderName: replyMessage.value?.senderName,
         );
+        final isConnected = socketService.isPrivateChatSocketConnected;
+        optMsg.isFailed = !isConnected;
         _messages.add(optMsg);
         updateMessageStream();
 
-        socketService.sendPrivateMessage(
-          messageType: "text",
-          receiverId: memberData.userId.toString(),
-          content: text,
-          replyId: replyMessage.value?.id,
-          replyMessage: replyMessage.value?.content,
-          replyType: replyMessage.value?.messageType,
-          replySender: replyMessage.value?.senderName,
-          clientMessageId: clientMsgId,
-        );
+        if (isConnected) {
+          socketService.sendPrivateMessage(
+            messageType: "text",
+            receiverId: memberData.userId.toString(),
+            content: text,
+            replyId: replyMessage.value?.id,
+            replyMessage: replyMessage.value?.content,
+            replyType: replyMessage.value?.messageType,
+            replySender: replyMessage.value?.senderName,
+            clientMessageId: clientMsgId,
+          );
+          _scheduleMessageAckTimeout(optMsg);
+        }
       }
 
       if (!keepDraft) {
@@ -2021,6 +2031,39 @@ class MessageController extends GetxController with WidgetsBindingObserver {
     } finally {
       isSending.value = false;
     }
+  }
+
+  void _scheduleMessageAckTimeout(MessageData optMsg) {
+    Timer(const Duration(seconds: 10), () {
+      if (isClosed) return;
+      if (optMsg.id == null && !optMsg.isFailed && _messages.contains(optMsg)) {
+        optMsg.isFailed = true;
+        updateMessageStream();
+      }
+    });
+  }
+
+  /// Retries sending a failed optimistic text message without duplicating it.
+  void retryFailedMessage(MessageData msg) {
+    if (!msg.isFailed) return;
+    if (!socketService.isPrivateChatSocketConnected) {
+      Utils().fluttertoast(appL10n.chat_unableToOpen);
+      return;
+    }
+    msg.isFailed = false;
+    updateMessageStream();
+
+    socketService.sendPrivateMessage(
+      messageType: msg.messageType?.toString() ?? "text",
+      receiverId: memberData.userId.toString(),
+      content: msg.content?.toString() ?? "",
+      replyId: msg.replyId,
+      replyMessage: msg.replyMessage?.toString(),
+      replyType: msg.replyType?.toString(),
+      replySender: msg.replySenderName?.toString(),
+      clientMessageId: msg.clientMessageId,
+    );
+    _scheduleMessageAckTimeout(msg);
   }
 
   /// Sends media directly from the WhatsApp-style preview screen.

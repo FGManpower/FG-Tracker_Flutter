@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
 
 enum _SafeViewMode {
   dashboard,
@@ -475,7 +476,7 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
                 OutlinedButton.icon(
                   onPressed: () => setState(() => _viewMode = _SafeViewMode.plans),
                   icon: const Icon(Icons.workspace_premium_outlined, size: 17),
-                  label: const Text('Plans'),
+                  label: Text(WebL10n.tr(context, 'plans_ads')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF5B4CE6),
                     side: const BorderSide(color: Color(0xFF5B4CE6)),
@@ -486,7 +487,7 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
                 OutlinedButton.icon(
                   onPressed: () => setState(() => _viewMode = _SafeViewMode.createRoute),
                   icon: const Icon(Icons.alt_route_rounded, size: 17),
-                  label: const Text('Create Safe Route'),
+                  label: Text(WebL10n.tr(context, 'safe_route')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF131129),
                     side: const BorderSide(color: Color(0xFFE2E4EE)),
@@ -501,7 +502,7 @@ class _WebSafeZoneWorkspaceState extends State<WebSafeZoneWorkspace> {
                     _viewMode = _SafeViewMode.createZone;
                   }),
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Create Safe Zone'),
+                  label: Text(WebL10n.tr(context, 'create_safe_zone')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF5B4CE6),
                     foregroundColor: Colors.white,

@@ -14623,7 +14623,7 @@ abstract class AppLocalizations {
   /// No description provided for @support_hintCompleted.
   ///
   /// In en, this message translates to:
-  /// **'Ready to send — choose Email or WhatsApp below'**
+  /// **'Ready to send — choose Email or Live Chat below'**
   String get support_hintCompleted;
 
   /// No description provided for @support_menuSubtitle.
@@ -14659,7 +14659,7 @@ abstract class AppLocalizations {
   /// No description provided for @support_sendWhatsApp.
   ///
   /// In en, this message translates to:
-  /// **'Send via WhatsApp'**
+  /// **'Live Chat'**
   String get support_sendWhatsApp;
 
   /// No description provided for @support_sentConfirmed.

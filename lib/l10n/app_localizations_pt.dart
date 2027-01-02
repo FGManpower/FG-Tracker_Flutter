@@ -8683,7 +8683,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'Pronto para enviar — escolha E-mail ou WhatsApp abaixo';
+      'Pronto para enviar — escolha E-mail ou Live Chat abaixo';
 
   @override
   String get support_menuSubtitle => 'Envie feedback ou relate um problema';
@@ -8705,7 +8705,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get support_sendEmail => 'Enviar por E-mail';
 
   @override
-  String get support_sendWhatsApp => 'Enviar pelo WhatsApp';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

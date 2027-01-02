@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
 
 class WebChatWorkspace extends StatefulWidget {
   const WebChatWorkspace({
@@ -864,7 +865,7 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Create Group',
+                        tooltip: WebL10n.tr(context, 'create_group'),
                         icon: const Icon(Icons.group_add_outlined, size: 20, color: Color(0xFF5B4CE6)),
                         onPressed: _openCreateGroupDialog,
                       ),
@@ -888,7 +889,7 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _loadChatList(),
                     decoration: InputDecoration(
-                      hintText: 'Search chats, groups, members...',
+                      hintText: WebL10n.tr(context, 'search_chats_groups'),
                       prefixIcon: const Icon(Icons.search_rounded, size: 19),
                       filled: true,
                       fillColor: const Color(0xFFF3F4F6),
@@ -907,13 +908,13 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                   child: Row(
                     children: [
-                      _filterPill('All', 0),
+                      _filterPill(WebL10n.tr(context, 'view_all'), 0),
                       const SizedBox(width: 6),
-                      _filterPill('Groups', 1),
+                      _filterPill(WebL10n.tr(context, 'groups'), 1),
                       const SizedBox(width: 6),
-                      _filterPill('Chats', 2),
+                      _filterPill(WebL10n.tr(context, 'chats'), 2),
                       const SizedBox(width: 6),
-                      _filterPill('Online', 3),
+                      _filterPill(WebL10n.tr(context, 'online'), 3),
                     ],
                   ),
                 ),
@@ -930,10 +931,10 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
           Expanded(
             child: _selectedChat == null
                 ? (widget.emptyRightWidget ??
-                    const Center(
+                    Center(
                       child: Text(
-                        'Select a chat or group from the left to start messaging',
-                        style: TextStyle(fontSize: 15, color: Colors.black54),
+                        WebL10n.tr(context, 'select_chat_prompt'),
+                        style: const TextStyle(fontSize: 15, color: Colors.black54),
                       ),
                     ))
                 : _buildRightChatPane(isMobile),
@@ -1240,7 +1241,7 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
                     minLines: 1,
                     maxLines: 4,
                     decoration: InputDecoration(
-                      hintText: 'Type a message (Enter to send)...',
+                      hintText: WebL10n.tr(context, 'type_message'),
                       filled: true,
                       fillColor: const Color(0xFFF3F4F6),
                       border: OutlineInputBorder(
@@ -1294,9 +1295,9 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
             children: [
               const Icon(Icons.block_rounded, size: 16, color: Colors.black45),
               const SizedBox(width: 6),
-              const Text(
-                'This message was deleted',
-                style: TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.black54),
+              Text(
+                WebL10n.tr(context, 'message_deleted'),
+                style: const TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.black54),
               ),
               if (timeStr.isNotEmpty) ...[
                 const SizedBox(width: 10),
@@ -1328,8 +1329,8 @@ class _WebChatWorkspaceState extends State<WebChatWorkspace> {
           ? (isMissed ? Icons.missed_video_call_rounded : Icons.videocam_rounded)
           : (isMissed ? Icons.phone_missed_rounded : (isMe ? Icons.call_made_rounded : Icons.phone_callback_rounded));
       final callLabel = isMissed
-          ? (isVideo ? 'Missed video call' : 'Missed voice call')
-          : (isVideo ? 'Video call' : 'Voice call');
+          ? WebL10n.tr(context, 'missed_call')
+          : (isVideo ? WebL10n.tr(context, 'video_call') : WebL10n.tr(context, 'voice_call'));
 
       return Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,

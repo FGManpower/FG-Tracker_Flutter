@@ -8668,7 +8668,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'ಕಳುಹಿಸಲು ಸಿದ್ಧ — ಕೆಳಗೆ Email ಅಥವಾ WhatsApp ಆಯ್ಕೆಮಾಡಿ';
+      'ಕಳುಹಿಸಲು ಸಿದ್ಧ — ಕೆಳಗೆ Email ಅಥವಾ Live Chat ಆಯ್ಕೆಮಾಡಿ';
 
   @override
   String get support_menuSubtitle => 'ಪ್ರತಿಕ್ರಿಯೆ ಹಂಚಿ ಅಥವಾ ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ';
@@ -8690,7 +8690,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get support_sendEmail => 'Email ಮೂಲಕ ಕಳುಹಿಸಿ';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp ಮೂಲಕ ಕಳುಹಿಸಿ';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

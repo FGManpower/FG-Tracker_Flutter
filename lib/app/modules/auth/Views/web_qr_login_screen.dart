@@ -7,6 +7,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/config/responsive_layout.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
 import 'package:fgtracker/app/config/web_theme.dart';
 
 class WebQrLoginScreen extends StatefulWidget {
@@ -293,7 +294,7 @@ class _WebQrLoginScreenState extends State<WebQrLoginScreen> {
                       ElevatedButton.icon(
                         onPressed: _connectPairingSocket,
                         icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Retry'),
+                        label: Text(WebL10n.tr(context, 'retry')),
                       )
                     else if (_qrPayload == null)
                       const CircularProgressIndicator()

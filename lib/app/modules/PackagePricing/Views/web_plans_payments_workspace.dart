@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/PermissionGate/web_permission_service.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
 
 enum _BannerFlowView {
   verifyStep1, // Screenshot 7

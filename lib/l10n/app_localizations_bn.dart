@@ -8606,7 +8606,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'পাঠানোর জন্য প্রস্তুত — নিচে Email বা WhatsApp বেছে নিন';
+      'পাঠানোর জন্য প্রস্তুত — নিচে Email বা Live Chat বেছে নিন';
 
   @override
   String get support_menuSubtitle => 'মতামত দিন বা সমস্যা জানান';
@@ -8628,7 +8628,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get support_sendEmail => 'Email-এ পাঠান';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp-এ পাঠান';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

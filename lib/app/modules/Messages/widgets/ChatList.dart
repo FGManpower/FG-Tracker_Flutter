@@ -1,5 +1,6 @@
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:fgtracker/app/Model/GetMessage.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/modules/Messages/Controller/GroupChatController.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -471,34 +472,45 @@ class ChatList extends StatelessWidget {
   }
 
   Widget _buildEmptyState() {
+    final isSupport = SupportService.instance.isSupportUser(
+      userId: controller.memberData.userId,
+      mobileNo: controller.memberData.mobileNo?.toString(),
+    );
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildSecurityEncryptionBanner(),
-          SizedBox(height: 16.h),
-          Text(
-            "💬",
-            style: TextStyle(fontSize: 48.sp),
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            appL10n.chat_emptyTitle,
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey.shade600,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24.w),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildSecurityEncryptionBanner(),
+            SizedBox(height: 16.h),
+            Text(
+              "💬",
+              style: TextStyle(fontSize: 48.sp),
             ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            appL10n.chat_emptySubtitle,
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: Colors.grey.shade400,
+            SizedBox(height: 12.h),
+            Text(
+              isSupport ? "Hi, how can we help you?" : appL10n.chat_emptyTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade600,
+              ),
             ),
-          ),
-        ],
+            SizedBox(height: 4.h),
+            Text(
+              isSupport
+                  ? "Send a message or screenshot and our team will assist you."
+                  : appL10n.chat_emptySubtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: Colors.grey.shade400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

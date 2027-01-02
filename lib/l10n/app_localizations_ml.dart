@@ -8695,7 +8695,7 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'അയക്കാൻ തയ്യാർ — താഴെ Email അല്ലെങ്കിൽ WhatsApp തിരഞ്ഞെടുക്കുക';
+      'അയക്കാൻ തയ്യാർ — താഴെ Email അല്ലെങ്കിൽ Live Chat തിരഞ്ഞെടുക്കുക';
 
   @override
   String get support_menuSubtitle =>
@@ -8718,7 +8718,7 @@ class AppLocalizationsMl extends AppLocalizations {
   String get support_sendEmail => 'Email വഴി അയക്കുക';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp വഴി അയക്കുക';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>
