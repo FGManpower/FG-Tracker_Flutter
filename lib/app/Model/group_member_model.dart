@@ -1,5 +1,6 @@
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Tracking.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/default_profile_avatar.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 
@@ -1414,7 +1415,12 @@ class GroupMemberData {
   GroupMemberData.fromJson(Map<String, dynamic> json) {
     userId = _toInt(json['userId'] ?? json['id'] ?? json['user_id']);
     name = json['name']?.toString() ?? json['userName']?.toString();
-    phone = json['phone']?.toString() ?? json['mobileNo']?.toString();
+    phone = (json['phone'] ??
+            json['mobileNo'] ??
+            json['MobileNo'] ??
+            json['mobileNumber'] ??
+            json['phoneNumber'])
+        ?.toString();
     profileImage = json['profileImage']?.toString() ??
         json['ProfileImage']?.toString() ??
         json['image']?.toString();
@@ -1595,24 +1601,24 @@ class GroupMemberData {
   }
 
   String get displayName {
-    if (name != null &&
-        name!.trim().isNotEmpty &&
-        name!.trim().toLowerCase() != 'null') {
-      return name!.trim();
-    }
-    return 'Member';
+    final resolved = ContactNameResolver.instance.resolve(
+      phone: phone,
+      dbName: name,
+      fallback: 'Member',
+    ).trim();
+    return resolved.isNotEmpty ? resolved : 'Member';
   }
 
-  /// [displayName] for showing on screen: the API name, or a translated
+  /// [displayName] for showing on screen: the resolved name, or a translated
   /// fallback. [displayName] itself keeps the English 'Member' (compared
   /// in DialogBox).
   String get displayNameLabel {
-    if (name != null &&
-        name!.trim().isNotEmpty &&
-        name!.trim().toLowerCase() != 'null') {
-      return name!.trim();
-    }
-    return appL10n.group_memberFallbackName;
+    final resolved = ContactNameResolver.instance.resolve(
+      phone: phone,
+      dbName: name,
+      fallback: appL10n.group_memberFallbackName,
+    ).trim();
+    return resolved.isNotEmpty ? resolved : appL10n.group_memberFallbackName;
   }
 
   String get displayDepartment {

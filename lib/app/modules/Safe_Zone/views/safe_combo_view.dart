@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fgtracker/app/Data/Repositories/safe_module_repo.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/global_widget/app_back_button.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:fgtracker/app/modules/Safe_Zone/Widgets/safe_common_widgets.dart';
@@ -1733,9 +1734,14 @@ class _SafeComboViewState extends State<SafeComboView> {
               return const Center(child: CircularProgressIndicator());
             }
             if (!_isGroup) {
+              ContactNameResolver.instance.version.value;
               final list = allMembers.where((m) {
                 if (_targetSearch.isEmpty) return true;
-                return m.name.toLowerCase().contains(_targetSearch) ||
+                final resolved = ContactNameResolver.instance
+                    .resolve(phone: m.mobileNo, dbName: m.name)
+                    .toLowerCase();
+                return resolved.contains(_targetSearch) ||
+                    m.name.toLowerCase().contains(_targetSearch) ||
                     m.mobileNo.toLowerCase().contains(_targetSearch);
               }).toList();
               return ListView.builder(
@@ -1744,9 +1750,15 @@ class _SafeComboViewState extends State<SafeComboView> {
                 itemBuilder: (_, i) {
                   final m = list[i];
                   final sel = selectedUserId == m.userId;
+                  final displayName = ContactNameResolver.instance.resolve(
+                    phone: m.mobileNo,
+                    dbName: m.name,
+                  );
                   return _targetTile(
-                    initials: m.name.isNotEmpty ? m.name[0].toUpperCase() : 'M',
-                    title: m.name,
+                    initials: displayName.isNotEmpty
+                        ? displayName[0].toUpperCase()
+                        : 'M',
+                    title: displayName,
                     subtitle: m.mobileNo,
                     isPrivateMode: !m.locationSharing,
                     selected: sel,

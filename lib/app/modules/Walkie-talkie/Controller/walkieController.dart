@@ -4,6 +4,7 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/util/http/http_util.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
 import 'package:fgtracker/app/Data/Services/Socket/Socket_Walkie-Talkie-Service.dart';
+import 'package:fgtracker/app/Data/Services/contact_name_resolver.dart';
 import 'package:fgtracker/app/modules/Group/controller/Group_Controller.dart';
 import 'package:fgtracker/app/modules/Walkie-talkie/Services/walkie_live_activity_service.dart';
 import 'package:fgtracker/l10n/l10n.dart';
@@ -76,9 +77,23 @@ class WalkieParticipant {
             true)
         : (defaultMuted ?? false);
 
+    final rawName = (map['name'] ?? map['userName'])?.toString();
+    final rawPhone = (map['mobileNo'] ??
+            map['MobileNo'] ??
+            map['phone'] ??
+            map['phoneNumber'])
+        ?.toString();
+    final rawCc = (map['countryCode'] ?? map['country_code'])?.toString();
+    final resolvedName = ContactNameResolver.instance.resolve(
+      phone: rawPhone,
+      countryCode: rawCc,
+      dbName: rawName,
+      fallback: "User",
+    );
+
     return WalkieParticipant(
       userId: (map['userId'] ?? map['user_id'] ?? map['id'])?.toString() ?? "",
-      name: (map['name'] ?? map['userName'])?.toString() ?? "User",
+      name: resolvedName.isNotEmpty ? resolvedName : "User",
       image: (map['image'] ?? map['profileImage'] ?? map['userImage'])
               ?.toString() ??
           "",
@@ -688,7 +703,17 @@ class GroupWalkieController extends GetxController {
     });
 
     activeSpeakerId.value = speakerId;
-    activeSpeakerName.value = speakerName;
+    final matchedParticipant = speakerId.isNotEmpty
+        ? participants.firstWhereOrNull((p) => p.userId == speakerId)
+        : null;
+    activeSpeakerName.value = (matchedParticipant != null &&
+            matchedParticipant.name.trim().isNotEmpty &&
+            matchedParticipant.name != 'User')
+        ? matchedParticipant.name
+        : ContactNameResolver.instance.resolve(
+            dbName: speakerName,
+            fallback: speakerName,
+          );
     activeSpeakerImage.value = speakerImage;
 
     if (!isTalking) {
