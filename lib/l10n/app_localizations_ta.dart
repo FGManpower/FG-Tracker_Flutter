@@ -8739,7 +8739,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'அனுப்பத் தயார் — கீழே Email அல்லது WhatsApp-ஐத் தேர்ந்தெடுக்கவும்';
+      'அனுப்பத் தயார் — கீழே Email அல்லது Live Chat-ஐத் தேர்ந்தெடுக்கவும்';
 
   @override
   String get support_menuSubtitle =>
@@ -8762,7 +8762,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get support_sendEmail => 'Email வழியாக அனுப்பு';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp வழியாக அனுப்பு';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

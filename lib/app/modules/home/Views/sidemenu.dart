@@ -25,7 +25,6 @@ import 'package:fgtracker/app/modules/auth/Controller/account_deletion_controlle
 import 'package:fgtracker/app/modules/home/Controller/LiveStatus_controller.dart';
 import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/app/modules/home/Views/contact_us_bottom_sheet.dart';
-import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/routes/app_pages.dart';
 import 'package:fgtracker/gen/assets.gen.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
@@ -512,17 +511,6 @@ class Sidemenu extends StatelessWidget {
             },
           ),
           _buildDivider(),
-          // Live Support Chat
-          _buildDrawerItem(
-            icon: Icons.support_agent_rounded,
-            title: "Live Support Chat",
-            subtitle: "Chat with FG Official Support",
-            onTap: () {
-              Navigator.pop(context);
-              SupportService.instance.openSupportChat(context);
-            },
-          ),
-          _buildDivider(),
           // Contact Us
           _buildDrawerItem(
             icon: Icons.headset_mic_rounded,
@@ -694,6 +682,7 @@ class Sidemenu extends StatelessWidget {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    int badgeCount = 0,
   }) {
     return InkWell(
       onTap: onTap,
@@ -737,6 +726,25 @@ class Sidemenu extends StatelessWidget {
                 ],
               ),
             ),
+            if (badgeCount > 0) ...[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF5D47F1),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  badgeCount > 99 ? '99+' : '$badgeCount',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.sp,
+                    fontFamily: FontFamily.interBold,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              SizedBox(width: 6.w),
+            ],
             Icon(
               Icons.chevron_right_rounded,
               color: const Color(0xFF7E69F7),

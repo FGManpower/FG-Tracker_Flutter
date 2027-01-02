@@ -8597,7 +8597,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'جاهز للإرسال — اختر البريد الإلكتروني أو واتساب أدناه';
+      'جاهز للإرسال — اختر البريد الإلكتروني أو Live Chat أدناه';
 
   @override
   String get support_menuSubtitle => 'شارك ملاحظاتك أو أبلغ عن مشكلة';
@@ -8619,7 +8619,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get support_sendEmail => 'إرسال عبر البريد';
 
   @override
-  String get support_sendWhatsApp => 'إرسال عبر واتساب';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

@@ -8577,7 +8577,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'મોકલવા માટે તૈયાર — નીચે Email અથવા WhatsApp પસંદ કરો';
+      'મોકલવા માટે તૈયાર — નીચે Email અથવા Live Chat પસંદ કરો';
 
   @override
   String get support_menuSubtitle => 'સૂચન મોકલો અથવા સમસ્યા જણાવો';
@@ -8599,7 +8599,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get support_sendEmail => 'Email દ્વારા મોકલો';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp દ્વારા મોકલો';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

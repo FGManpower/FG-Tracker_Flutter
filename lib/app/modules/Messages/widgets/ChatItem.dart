@@ -1142,17 +1142,41 @@ class ChatBubble extends StatelessWidget {
         ),
         if (isSentByMe && !_isDeletedMessage) ...[
           SizedBox(width: 3.w),
-          Icon(
-            message.id == null
-                ? Icons.access_time_rounded
-                : (_seenAtLeastOnce(message) || message.isDelivered)
-                    ? Icons.done_all
-                    : Icons.done,
-            size: 14.sp,
-            color: message.id != null && _seenAtLeastOnce(message)
-                ? _purple
-                : Colors.grey.shade500,
-          ),
+          if (message.isFailed)
+            GestureDetector(
+              onTap: () => controller.retryFailedMessage(message),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 13.sp,
+                    color: Colors.red.shade600,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Retry',
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      color: Colors.red.shade600,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Icon(
+              message.id == null
+                  ? Icons.access_time_rounded
+                  : (_seenAtLeastOnce(message) || message.isDelivered)
+                      ? Icons.done_all
+                      : Icons.done,
+              size: 14.sp,
+              color: message.id != null && _seenAtLeastOnce(message)
+                  ? _purple
+                  : Colors.grey.shade500,
+            ),
         ],
       ],
     );

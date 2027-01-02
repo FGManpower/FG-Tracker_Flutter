@@ -8579,7 +8579,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'Ready to send — choose Email or WhatsApp below';
+      'Ready to send — choose Email or Live Chat below';
 
   @override
   String get support_menuSubtitle => 'Share feedback or report an issue';
@@ -8601,7 +8601,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get support_sendEmail => 'Send via Email';
 
   @override
-  String get support_sendWhatsApp => 'Send via WhatsApp';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

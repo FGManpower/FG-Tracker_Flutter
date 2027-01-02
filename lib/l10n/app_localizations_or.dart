@@ -8690,7 +8690,7 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'ପଠାଇବାକୁ ପ୍ରସ୍ତୁତ — ତଳେ Email କିମ୍ବା WhatsApp ବାଛନ୍ତୁ';
+      'ପଠାଇବାକୁ ପ୍ରସ୍ତୁତ — ତଳେ Email କିମ୍ବା Live Chat ବାଛନ୍ତୁ';
 
   @override
   String get support_menuSubtitle => 'ମତାମତ ଦିଅନ୍ତୁ କିମ୍ବା ସମସ୍ୟା ଜଣାନ୍ତୁ';
@@ -8712,7 +8712,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get support_sendEmail => 'Email ରେ ପଠାନ୍ତୁ';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp ରେ ପଠାନ୍ତୁ';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

@@ -71,11 +71,12 @@ class WebComingSoonView extends StatelessWidget {
     return Scaffold(
       backgroundColor: WebTheme.scaffold(context),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Container(
-            margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
             decoration: BoxDecoration(
               color: WebTheme.card(context),
               borderRadius: BorderRadius.circular(24),
@@ -165,6 +166,7 @@ class WebComingSoonView extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

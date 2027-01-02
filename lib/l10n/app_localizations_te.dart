@@ -8665,7 +8665,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'పంపడానికి సిద్ధం — క్రింద Email లేదా WhatsApp ఎంచుకోండి';
+      'పంపడానికి సిద్ధం — క్రింద Email లేదా Live Chat ఎంచుకోండి';
 
   @override
   String get support_menuSubtitle =>
@@ -8688,7 +8688,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get support_sendEmail => 'Email ద్వారా పంపండి';
 
   @override
-  String get support_sendWhatsApp => 'WhatsApp ద్వారా పంపండి';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

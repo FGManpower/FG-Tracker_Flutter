@@ -638,6 +638,12 @@ class ChatScreen extends GetView<MessageController> {
                             final isTyping = controller.isPeerTyping.value;
                             final currentOnline = controller.isPeerOnline.value;
                             final currentLastSeen = controller.peerLastSeen.value;
+                            final isSupport =
+                                SupportService.instance.isSupportUser(
+                              userId: controller.memberData.userId,
+                              mobileNo:
+                                  controller.memberData.mobileNo?.toString(),
+                            );
                             return Row(
                               children: [
                                 if (currentOnline && !isTyping)
@@ -656,7 +662,9 @@ class ChatScreen extends GetView<MessageController> {
                                         ? context.l10n.chat_typing
                                         : (currentOnline
                                             ? context.l10n.common_online
-                                            : currentLastSeen),
+                                            : (isSupport
+                                                ? context.l10n.common_offline
+                                                : currentLastSeen)),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
 
 class WebTrackWorkspace extends StatefulWidget {
   const WebTrackWorkspace({
@@ -160,10 +161,10 @@ class _WebTrackWorkspaceState extends State<WebTrackWorkspace> {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Live Map (Observer)',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                            WebL10n.tr(context, 'live_map'),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                           ),
                         ),
                         IconButton(
@@ -175,9 +176,11 @@ class _WebTrackWorkspaceState extends State<WebTrackWorkspace> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Location Sharing', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      title: Text(WebL10n.tr(context, 'private_mode'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       subtitle: Text(
-                        _locationSharing ? 'Mobile GPS visible to contacts' : 'Ghost Mode enabled',
+                        _locationSharing
+                            ? WebL10n.tr(context, 'private_off_sub')
+                            : WebL10n.tr(context, 'private_on_sub'),
                         style: const TextStyle(fontSize: 11),
                       ),
                       value: _locationSharing,

@@ -4,13 +4,12 @@ import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Core/values/Utils.dart';
 import 'package:fgtracker/app/Core/values/global.dart';
+import 'package:fgtracker/app/Data/Services/support_service.dart';
 import 'package:fgtracker/app/modules/banners/Widgets/kyc_chat_widgets.dart';
-import 'package:fgtracker/app/modules/home/Controller/home_controller.dart';
 import 'package:fgtracker/gen/fonts.gen.dart';
 import 'package:fgtracker/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -141,7 +140,6 @@ class SupportFeedbackScreen extends StatefulWidget {
 
 class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
   static const String _supportEmail = 'fgtracker@fgmanpower.com';
-  static const String _supportWhatsApp = '919372723727';
 
   static final List<_SupportOption> _topicOptions = [
     _SupportOption(id: 'Walkie-Talkie', label: (l) => l.support_topicWalkie),
@@ -347,7 +345,42 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     _seedInitialChat();
   }
 
+  String get _supportDraftKey {
+    final uid = Global.storageServices.get(PrefConst.userId)?.toString().trim() ?? '';
+    final prefix = uid.isNotEmpty && uid != 'null' ? '${uid}_' : '';
+    return 'support_feedback_draft_${prefix}text';
+  }
+
+  void _saveSupportDraft() {
+    if (_step != _SupportStep.enterDetails) return;
+    try {
+      final text = _composerCtrl.text;
+      if (text.trim().isEmpty) {
+        Global.storageServices.remove(_supportDraftKey);
+      } else {
+        Global.storageServices.setString(_supportDraftKey, text);
+      }
+    } catch (_) {}
+  }
+
+  void _restoreSupportDraft() {
+    try {
+      final saved = Global.storageServices.get(_supportDraftKey)?.toString() ?? '';
+      if (saved.isNotEmpty) {
+        _composerCtrl.text = saved;
+        _composerCtrl.selection = TextSelection.collapsed(offset: saved.length);
+      }
+    } catch (_) {}
+  }
+
+  void _clearSupportDraft() {
+    try {
+      Global.storageServices.remove(_supportDraftKey);
+    } catch (_) {}
+  }
+
   void _onComposerChanged() {
+    _saveSupportDraft();
     if (mounted) setState(() {});
   }
 
@@ -445,6 +478,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
       );
       _step = _SupportStep.enterDetails;
     });
+    _restoreSupportDraft();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _composerFocus.requestFocus();
     });
@@ -456,6 +490,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     setState(() {
       _detailsText = '';
       _composerCtrl.clear();
+      _clearSupportDraft();
       _addMsg(const _SupportChatMsg(kind: _SupportMsgKind.statusCard));
       _step = _SupportStep.done;
     });
@@ -481,6 +516,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     setState(() {
       _detailsText = raw;
       _composerCtrl.clear();
+      _clearSupportDraft();
       _addMsg(_SupportChatMsg(kind: _SupportMsgKind.user, text: raw));
       _addMsg(const _SupportChatMsg(kind: _SupportMsgKind.statusCard));
       _step = _SupportStep.done;
@@ -489,6 +525,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
 
   void _resetChat() {
     FocusScope.of(context).unfocus();
+    _clearSupportDraft();
     setState(() {
       _seedInitialChat();
     });
@@ -504,19 +541,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     final subLocal =
         _selectedSubOption?.label(l10n) ?? l10n.support_topicOther;
 
-    String? userName;
-    String? userPhone;
-    String? userId;
-    try {
-      if (Get.isRegistered<HomeController>()) {
-        final user = Get.find<HomeController>().userData.value;
-        userName = user.name?.trim();
-        userPhone = user.mobileNo?.trim();
-        userId = user.userId?.toString();
-      }
-      userPhone ??= Global.storageServices.get(PrefConst.userPhone)?.toString();
-      userId ??= Global.storageServices.get(PrefConst.userId)?.toString();
-    } catch (_) {}
+    final userLines = SupportService.instance.buildUserDetailsLines();
 
     final lines = <String>[
       'FG Tracker Support Request',
@@ -524,9 +549,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
       'Category: $typeId ($typeLocal)',
       'Related To: $subId ($subLocal)',
       'App Version: v${ConstRes.appVersion}',
-      if (userName != null && userName.isNotEmpty) 'User: $userName',
-      if (userPhone != null && userPhone.isNotEmpty) 'Phone: $userPhone',
-      if (userId != null && userId.isNotEmpty) 'User ID: $userId',
+      ...userLines,
       if (_detailsText.isNotEmpty) ...[
         '',
         'Details:',
@@ -550,36 +573,16 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
     await _launchSupportUri(uri);
   }
 
-  Future<void> _sendViaWhatsApp() async {
+  Future<void> _openLiveChat() async {
+    final hostContext = Get.context ?? context;
     final body = _buildFormattedBody();
-    final encoded = Uri.encodeComponent(body);
-    final waAppUri =
-        Uri.parse('whatsapp://send?phone=$_supportWhatsApp&text=$encoded');
-    final waWebUri = Uri.parse('https://wa.me/$_supportWhatsApp?text=$encoded');
-    try {
-      if (await canLaunchUrl(waAppUri)) {
-        await launchUrl(waAppUri, mode: LaunchMode.externalApplication);
-        _markSentConfirmed();
-        return;
-      }
-      if (await launchUrl(waWebUri, mode: LaunchMode.externalApplication)) {
-        _markSentConfirmed();
-        return;
-      }
-      if (mounted) {
-        Utils().fluttertoast(context.l10n.chatList_whatsappOpenFailed);
-      }
-    } catch (e) {
-      log('SupportFeedback WhatsApp error: $e');
-      try {
-        await launchUrl(waWebUri, mode: LaunchMode.externalApplication);
-        _markSentConfirmed();
-      } catch (_) {
-        if (mounted) {
-          Utils().fluttertoast(context.l10n.chatList_whatsappOpenFailed);
-        }
-      }
+    if (widget.isPopup && mounted) {
+      Navigator.of(context).pop();
     }
+    await SupportService.instance.openSupportChat(
+      hostContext,
+      initialMessage: body,
+    );
   }
 
   Future<void> _launchSupportUri(Uri uri) async {
@@ -1045,7 +1048,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
                   SizedBox(width: 8.w),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _sendViaWhatsApp,
+                      onPressed: _openLiveChat,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: KycChatPalette.primary,
                         foregroundColor: Colors.white,
@@ -1061,7 +1064,7 @@ class _SupportFeedbackScreenState extends State<SupportFeedbackScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const FaIcon(FontAwesomeIcons.whatsapp, size: 15),
+                          const Icon(Icons.chat_rounded, size: 15),
                           SizedBox(width: 5.w),
                           Flexible(
                             child: Text(

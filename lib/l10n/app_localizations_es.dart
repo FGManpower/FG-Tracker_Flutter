@@ -8713,7 +8713,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'Listo para enviar — elige Correo o WhatsApp abajo';
+      'Listo para enviar — elige Correo o Live Chat abajo';
 
   @override
   String get support_menuSubtitle => 'Envía comentarios o reporta un fallo';
@@ -8735,7 +8735,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get support_sendEmail => 'Enviar por correo';
 
   @override
-  String get support_sendWhatsApp => 'Enviar por WhatsApp';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

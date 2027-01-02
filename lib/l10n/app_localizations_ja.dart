@@ -8220,7 +8220,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get support_hintChooseType => '上の選択肢を選んでください…';
 
   @override
-  String get support_hintCompleted => '送信準備完了 — 下のメールまたはWhatsAppを選択';
+  String get support_hintCompleted => '送信準備完了 — 下のメールまたはLive Chatを選択';
 
   @override
   String get support_menuSubtitle => 'ご意見の送信・不具合の報告';
@@ -8242,7 +8242,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get support_sendEmail => 'メールで送信';
 
   @override
-  String get support_sendWhatsApp => 'WhatsAppで送信';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

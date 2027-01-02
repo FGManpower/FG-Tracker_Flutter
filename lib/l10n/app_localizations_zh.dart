@@ -8168,7 +8168,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get support_hintChooseType => '请选择上方选项…';
 
   @override
-  String get support_hintCompleted => '已准备好发送 — 请在下方选择邮件或 WhatsApp';
+  String get support_hintCompleted => '已准备好发送 — 请在下方选择邮件或 Live Chat';
 
   @override
   String get support_menuSubtitle => '分享反馈或报告问题';
@@ -8190,7 +8190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get support_sendEmail => '通过邮件发送';
 
   @override
-  String get support_sendWhatsApp => '通过 WhatsApp 发送';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed => '反馈内容已在您选择的应用中准备好，感谢您帮助改进 FG Tracker！';
@@ -20660,7 +20660,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get support_hintChooseType => '請選擇上方選項…';
 
   @override
-  String get support_hintCompleted => '已準備好傳送 — 請在下方選擇電子郵件或 WhatsApp';
+  String get support_hintCompleted => '已準備好傳送 — 請在下方選擇電子郵件或 Live Chat';
 
   @override
   String get support_menuSubtitle => '分享回饋或回報問題';
@@ -20682,7 +20682,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get support_sendEmail => '透過電子郵件傳送';
 
   @override
-  String get support_sendWhatsApp => '透過 WhatsApp 傳送';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed => '回饋內容已在您選擇的應用程式中準備就緒，感謝您協助改進 FG Tracker！';

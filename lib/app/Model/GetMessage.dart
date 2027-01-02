@@ -303,6 +303,7 @@ class MessageData {
   StatusItemModel? replyStatus;
   bool isDeleted = false;
   bool isDelivered = false;
+  bool isFailed = false;
   Map<String, dynamic>? attendance;
   dynamic attendancePollId;
   String? clientMessageId;

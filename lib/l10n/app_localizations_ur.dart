@@ -8628,7 +8628,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get support_hintCompleted =>
-      'بھیجنے کے لیے تیار — نیچے ای میل یا واٹس ایپ منتخب کریں';
+      'بھیجنے کے لیے تیار — نیچے ای میل یا Live Chat منتخب کریں';
 
   @override
   String get support_menuSubtitle => 'رائے دیں یا مسئلہ رپورٹ کریں';
@@ -8650,7 +8650,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get support_sendEmail => 'ای میل کے ذریعے بھیجیں';
 
   @override
-  String get support_sendWhatsApp => 'واٹس ایپ کے ذریعے بھیجیں';
+  String get support_sendWhatsApp => 'Live Chat';
 
   @override
   String get support_sentConfirmed =>

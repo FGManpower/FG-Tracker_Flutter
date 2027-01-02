@@ -526,10 +526,7 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
       (l) => l.code == chosen,
       orElse: () => _languages.first,
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('app_language', matched.code);
-    await prefs.setString('selected_language_code', matched.code);
-    Get.updateLocale(matched.locale);
+    await WebL10n.setLocale(matched.code);
     if (!mounted) return;
     setState(() => _languageCode = matched.code);
     _showSnack('${matched.nativeName} (${matched.englishName})', isSuccess: true);
@@ -539,24 +536,24 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
     final chosen = await showDialog<ThemeMode>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Theme'),
+        title: Text(WebL10n.tr(ctx, 'theme')),
         children: [
           RadioListTile<ThemeMode>(
             value: ThemeMode.light,
             groupValue: _themeMode,
-            title: const Text('Light'),
+            title: Text(WebL10n.tr(ctx, 'theme_light')),
             onChanged: (v) => Navigator.pop(ctx, v),
           ),
           RadioListTile<ThemeMode>(
             value: ThemeMode.dark,
             groupValue: _themeMode,
-            title: const Text('Dark'),
+            title: Text(WebL10n.tr(ctx, 'theme_dark')),
             onChanged: (v) => Navigator.pop(ctx, v),
           ),
           RadioListTile<ThemeMode>(
             value: ThemeMode.system,
             groupValue: _themeMode,
-            title: const Text('System default'),
+            title: Text(WebL10n.tr(ctx, 'theme_system')),
             onChanged: (v) => Navigator.pop(ctx, v),
           ),
         ],
@@ -820,18 +817,18 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Settings',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                        WebL10n.tr(context, 'settings'),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Profile, privacy, notifications, language, theme, legal & account',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                        WebL10n.tr(context, 'settings_subtitle'),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
                       ),
                     ],
                   ),
@@ -865,7 +862,7 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                     ),
                     TextButton(
                       onPressed: _loadSettingsAndProfile,
-                      child: const Text('Retry'),
+                      child: Text(WebL10n.tr(context, 'retry')),
                     ),
                   ],
                 ),
@@ -955,7 +952,7 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                         ElevatedButton.icon(
                           onPressed: _openEditProfileDialog,
                           icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text('Edit Profile'),
+                          label: Text(WebL10n.tr(context, 'edit_profile')),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF5B4CE6),
                             foregroundColor: Colors.white,
@@ -1061,9 +1058,9 @@ class _WebSettingsWorkspaceState extends State<WebSettingsWorkspace> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.delete_forever_rounded),
-                label: const Text(
-                  'Delete Account',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                label: Text(
+                  WebL10n.tr(context, 'delete_account'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFDC2626),

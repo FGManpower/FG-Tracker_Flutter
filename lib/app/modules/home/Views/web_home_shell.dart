@@ -663,7 +663,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hello, $_userName',
+                      '${WebL10n.tr(context, 'hello_user')} $_userName',
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
@@ -672,9 +672,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Manage your groups easily',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                    Text(
+                      WebL10n.tr(context, 'manage_groups_easily'),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
                     ),
                   ],
                 ),
@@ -695,12 +695,12 @@ class _WebHomeShellState extends State<WebHomeShell> {
                         controller: _homeSearchCtrl,
                         onSubmitted: (_) => _showComingSoonNotice('Search & Chats'),
                         style: const TextStyle(fontSize: 13),
-                        decoration: const InputDecoration(
-                          hintText: 'Search groups, members...',
-                          hintStyle: TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
-                          prefixIcon: Icon(Icons.search_rounded, size: 18, color: Color(0xFF9CA3AF)),
+                        decoration: InputDecoration(
+                          hintText: WebL10n.tr(context, 'search_groups_members'),
+                          hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF9CA3AF)),
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                       ),
                     ),
@@ -726,7 +726,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                             ),
                             const SizedBox(width: 7),
                             Text(
-                              _isPrivateModeOn ? 'Private ON · Paused' : 'Private OFF · Live',
+                              WebL10n.tr(context, _isPrivateModeOn ? 'private_mode_on' : 'private_mode_off'),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -837,7 +837,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                     child: const Icon(Icons.groups_rounded, size: 19, color: Color(0xFF5B4CE6)),
                   ),
                   const SizedBox(width: 10),
-                  Text('My Groups ($groupsCount)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF131129))),
+                  Text('${WebL10n.tr(context, 'my_groups')} ($groupsCount)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF131129))),
                 ],
               ),
               Wrap(
@@ -962,20 +962,20 @@ class _WebHomeShellState extends State<WebHomeShell> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Chats, Groups & Members',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
+                  '${WebL10n.tr(context, 'chats')} · ${WebL10n.tr(context, 'groups')} · ${WebL10n.tr(context, 'members')}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF131129)),
                 ),
               ),
               ChoiceChip(
-                label: const Text('Chats & Groups', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                label: Text('${WebL10n.tr(context, 'chats')} & ${WebL10n.tr(context, 'groups')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 selected: _bottomListTab == 0,
                 onSelected: (_) => setState(() => _bottomListTab = 0),
               ),
               const SizedBox(width: 6),
               ChoiceChip(
-                label: const Text('Members', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                label: Text(WebL10n.tr(context, 'members'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 selected: _bottomListTab == 1,
                 onSelected: (_) => setState(() => _bottomListTab = 1),
               ),
@@ -1034,7 +1034,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                               child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'M', style: const TextStyle(color: Color(0xFF5B4CE6), fontWeight: FontWeight.w700)),
                             ),
                             title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                            subtitle: Text('$role · ${isOn ? 'Online' : 'Offline'}', style: TextStyle(fontSize: 11.5, color: isOn ? const Color(0xFF047857) : Colors.grey.shade600)),
+                            subtitle: Text('$role · ${WebL10n.tr(context, isOn ? 'online' : 'offline')}', style: TextStyle(fontSize: 11.5, color: isOn ? const Color(0xFF047857) : Colors.grey.shade600)),
                           );
                         },
                       )),
@@ -1138,9 +1138,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
               children: [
                 tabTile(
                   tabIdx: 0,
-                  title: 'Online',
+                  title: WebL10n.tr(context, 'online'),
                   value: onlineCount,
-                  sub: 'Live online members',
+                  sub: WebL10n.tr(context, 'members'),
                   icon: Icons.wifi_tethering_rounded,
                   bg: const Color(0xFFDCFCE7),
                   cardTint: const Color(0xFFECFDF5),
@@ -1150,9 +1150,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 const SizedBox(width: 14),
                 tabTile(
                   tabIdx: 1,
-                  title: 'Group',
+                  title: WebL10n.tr(context, 'group'),
                   value: groupsCount,
-                  sub: 'Open groups list',
+                  sub: WebL10n.tr(context, 'my_groups'),
                   icon: Icons.groups_rounded,
                   bg: const Color(0xFFEDE9FE),
                   cardTint: const Color(0xFFF5F3FF),
@@ -1168,9 +1168,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
               children: [
                 tabTile(
                   tabIdx: 2,
-                  title: 'Mode',
+                  title: WebL10n.tr(context, 'mode'),
                   value: _isPrivateModeOn ? 'ON' : 'OFF',
-                  sub: _isPrivateModeOn ? 'Location Hidden' : 'Live Location',
+                  sub: WebL10n.tr(context, _isPrivateModeOn ? 'private_mode_on' : 'private_mode_off'),
                   icon: _isPrivateModeOn ? Icons.lock_rounded : Icons.lock_open_rounded,
                   bg: _isPrivateModeOn ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7),
                   cardTint: _isPrivateModeOn ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
@@ -1180,9 +1180,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 const SizedBox(width: 14),
                 tabTile(
                   tabIdx: 3,
-                  title: 'Members',
+                  title: WebL10n.tr(context, 'members'),
                   value: membersCount,
-                  sub: 'Photo, name & role',
+                  sub: WebL10n.tr(context, 'members'),
                   icon: Icons.people_alt_rounded,
                   bg: const Color(0xFFDBEAFE),
                   cardTint: const Color(0xFFEFF6FF),
