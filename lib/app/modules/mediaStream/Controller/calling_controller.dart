@@ -3361,6 +3361,15 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
         pc.onIceConnectionState = (state) {
           log("[SHARE][VIEWER] iceConnectionState=$state");
+          if (state == RTCIceConnectionState.RTCIceConnectionStateFailed &&
+              _screenPc == pc) {
+            isRemoteScreenSharing.value = false;
+            isRemoteScreenTrackReady.value = false;
+            _remoteScreenStream = null;
+            _clearScreenRenderer();
+            unawaited(_teardownScreenStream());
+            update();
+          }
         };
 
         pc.onConnectionState = (state) {
@@ -3386,6 +3395,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
               trackId: event.track.id,
             );
             _attachScreenRendererFrameListener();
+            event.track.onUnMute = () {
+              final v = screenRenderer.value;
+              if ((v.renderVideo || (v.width > 0 && v.height > 0)) &&
+                  !isRemoteScreenTrackReady.value) {
+                isRemoteScreenTrackReady.value = true;
+                update();
+              }
+            };
             final v = screenRenderer.value;
             if (v.renderVideo || (v.width > 0 && v.height > 0)) {
               isRemoteScreenTrackReady.value = true;
@@ -3399,7 +3416,10 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           unawaited(_watchRemoteScreenStats(pc));
         };
 
-        final String preferredRemoteOffer = _preferH264InSdp((sdp["sdp"] ?? "").toString());
+        final String rawRemoteOffer = (sdp["sdp"] ?? "").toString();
+        final String preferredRemoteOffer = WebRTC.platformIsIOS
+            ? _preferH264InSdp(rawRemoteOffer)
+            : rawRemoteOffer;
         await pc.setRemoteDescription(
           RTCSessionDescription(preferredRemoteOffer, sdp["type"]),
         );
@@ -3416,8 +3436,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
           'offerToReceiveAudio': true,
           'offerToReceiveVideo': true,
         });
+        final String answerSdp = WebRTC.platformIsIOS
+            ? _preferH264InSdp(rawAnswer.sdp ?? '')
+            : (rawAnswer.sdp ?? '');
         final answer = RTCSessionDescription(
-          _preferH264InSdp(rawAnswer.sdp ?? ''),
+          answerSdp,
           rawAnswer.type,
         );
         await pc.setLocalDescription(answer);
@@ -3452,7 +3475,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         final sdp = data["sdpAnswer"];
         final pc = _screenPc;
         if (sdp == null || pc == null) return;
-        final String preferredAnswer = _preferH264InSdp((sdp["sdp"] ?? "").toString());
+        final String rawAnsSdp = (sdp["sdp"] ?? "").toString();
+        final String preferredAnswer =
+            WebRTC.platformIsIOS ? _preferH264InSdp(rawAnsSdp) : rawAnsSdp;
         await pc.setRemoteDescription(
           RTCSessionDescription(preferredAnswer, sdp["type"]),
         );
@@ -4543,11 +4568,12 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         }
       };
 
+      RTCVideoRenderer? iosProbe;
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         isScreenShareWaiting.value = true;
-        final bool started = await _waitForIosCapture(stream);
+        iosProbe = await _waitForIosCapture(stream);
         isScreenShareWaiting.value = false;
-        if (!started) {
+        if (iosProbe == null) {
           log("[SHARE] ios: capture never started - share aborted, remote "
               "was never notified");
           await _teardownScreenStream();
@@ -4601,6 +4627,12 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       };
 
       _screenSender = await pc.addTrack(screenTrack, stream);
+      if (iosProbe != null) {
+        try {
+          iosProbe.srcObject = null;
+          await iosProbe.dispose();
+        } catch (_) {}
+      }
       for (final MediaStreamTrack audioTrack in stream.getAudioTracks()) {
         audioTrack.enabled = true;
         await pc.addTrack(audioTrack, stream);
@@ -4617,8 +4649,11 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         'offerToReceiveAudio': false,
         'offerToReceiveVideo': false,
       });
+      final String offerSdp = WebRTC.platformIsIOS
+          ? _preferH264InSdp(raw.sdp ?? '')
+          : (raw.sdp ?? '');
       final RTCSessionDescription offer = RTCSessionDescription(
-        _preferH264InSdp(raw.sdp ?? ''),
+        offerSdp,
         raw.type,
       );
       await pc.setLocalDescription(offer);
@@ -4646,8 +4681,9 @@ class CallingController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  Future<bool> _waitForIosCapture(MediaStream stream) async {
+  Future<RTCVideoRenderer?> _waitForIosCapture(MediaStream stream) async {
     final RTCVideoRenderer probe = RTCVideoRenderer();
+    bool keepProbeAlive = false;
     try {
       await probe.initialize();
       await probe.setSrcObject(stream: stream);
@@ -4660,13 +4696,14 @@ class CallingController extends GetxController with WidgetsBindingObserver {
         await Future<void>.delayed(const Duration(milliseconds: 500));
         if (isClosed || !_screenShareStarting) {
           log("[SHARE] ios: capture wait cancelled at ${i * 500}ms");
-          return false;
+          return null;
         }
 
         final int width = probe.value.width.toInt();
         if (width > 0) {
           log("[SHARE] ios: broadcast started at ${i * 500}ms w=$width");
-          return true;
+          keepProbeAlive = true;
+          return probe;
         }
 
         if (i % 10 == 0) {
@@ -4678,15 +4715,17 @@ class CallingController extends GetxController with WidgetsBindingObserver {
       }
 
       log("[SHARE] ios: Start Broadcast not tapped within 24s - giving up");
-      return false;
+      return null;
     } catch (e) {
       log("[SHARE] ios: capture wait error: $e");
-      return false;
+      return null;
     } finally {
-      try {
-        probe.srcObject = null;
-        await probe.dispose();
-      } catch (_) {}
+      if (!keepProbeAlive) {
+        try {
+          probe.srcObject = null;
+          await probe.dispose();
+        } catch (_) {}
+      }
     }
   }
 
@@ -4812,6 +4851,12 @@ class CallingController extends GetxController with WidgetsBindingObserver {
 
       if (i == 8) {
         log("[SHARE] no encoded screen frames yet (t=8s)");
+      }
+      if (!isIos && i >= 12) {
+        log("[SHARE] no encoded screen frames after 12s - aborting so remote does not stay on black loading screen");
+        await stopScreenShare();
+        Utils().fluttertoast(appL10n.call_unableToShareScreen);
+        return;
       }
     }
   }

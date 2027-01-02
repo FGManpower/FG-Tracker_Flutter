@@ -1682,6 +1682,7 @@ class Socket_GroupCallService {
   Future<void> replaceVideoTrack(
     MediaStreamTrack? newTrack, {
     bool isScreenShare = false,
+    MediaStream? fallbackStream,
   }) async {
     activeVideoTrack = newTrack;
     if (newTrack != null) {
@@ -1697,19 +1698,48 @@ class Socket_GroupCallService {
       final pc = entry.value;
       try {
         final senders = await pc.getSenders();
-        final videoSender =
+        RTCRtpSender? videoSender =
             senders.firstWhereOrNull((s) => s.track?.kind == 'video');
+        bool needsRenegotiate = false;
+
+        if (videoSender == null && newTrack != null) {
+          final transceivers = await pc.getTransceivers();
+          final videoTransceiver = transceivers.firstWhereOrNull(
+            (t) =>
+                t.sender.track?.kind == 'video' ||
+                t.receiver.track?.kind == 'video',
+          );
+          if (videoTransceiver != null) {
+            videoSender = videoTransceiver.sender;
+            try {
+              final dir = await videoTransceiver.getCurrentDirection();
+              if (dir != TransceiverDirection.SendRecv &&
+                  dir != TransceiverDirection.SendOnly) {
+                await videoTransceiver.setDirection(TransceiverDirection.SendRecv);
+                needsRenegotiate = true;
+              }
+            } catch (_) {
+              needsRenegotiate = true;
+            }
+          }
+        }
 
         if (videoSender != null) {
           await videoSender.replaceTrack(newTrack);
           if (newTrack != null && !(isScreenShare && WebRTC.platformIsIOS)) {
-            unawaited(_tunePeerVideoSender(pc));
+            unawaited(_tunePeerVideoSender(pc, isScreenShare: isScreenShare));
           }
           _log(' track replaced for peer ${entry.key}');
-        } else if (newTrack != null && localStream != null) {
-          await pc.addTrack(newTrack, localStream!);
+          if (needsRenegotiate) {
+            await _renegotiateIfNeeded(entry.key);
+          }
+        } else if (newTrack != null) {
+          final ownerStream = localStream ??
+              fallbackStream ??
+              await createLocalMediaStream('group_video_${entry.key}');
+          await pc.addTrack(newTrack, ownerStream);
           if (!(isScreenShare && WebRTC.platformIsIOS)) {
-            unawaited(_tunePeerVideoSender(pc));
+            unawaited(_tunePeerVideoSender(pc, isScreenShare: isScreenShare));
           }
           _log('➕ video track added for peer ${entry.key}, renegotiating');
           await _renegotiateIfNeeded(entry.key);
@@ -1795,8 +1825,12 @@ class Socket_GroupCallService {
       try {
         if (event.streams.isNotEmpty) {
           final stream = event.streams.first;
-          // Re-bind even if same stream id (track may be new)
-          renderer.srcObject = stream;
+          // Bind exact trackId so a new screen track replaces an older video track in the same stream.
+          try {
+            await renderer.setSrcObject(stream: stream, trackId: event.track.id);
+          } catch (_) {
+            renderer.srcObject = stream;
+          }
         } else {
           // Unified Plan: empty streams[] — build stream manually
           if (renderer.srcObject == null) {
@@ -1808,18 +1842,22 @@ class Socket_GroupCallService {
           if (!exists) {
             await stream.addTrack(event.track);
           }
-          // Force view refresh
-          renderer.srcObject = stream;
+          try {
+            await renderer.setSrcObject(stream: stream, trackId: event.track.id);
+          } catch (_) {
+            renderer.srcObject = stream;
+          }
         }
       } catch (e) {
         _log('onTrack attach error $remoteId: $e');
       }
 
       if (event.track.kind == 'video') {
-        if (!remoteCameraStates.containsKey(remoteId) &&
-            event.track.muted != true) {
+        if (event.track.muted != true) {
           remoteCameraStates[remoteId] = true;
+          onParticipantCameraChanged?.call(remoteId, true);
         }
+        onParticipantsUpdated?.call();
 
         event.track.onEnded = () {
           remoteCameraStates[remoteId] = false;

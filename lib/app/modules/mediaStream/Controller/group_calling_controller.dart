@@ -876,29 +876,29 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
           throw Exception("No stream");
         }
 
+        webrtc.RTCVideoRenderer? iosProbe;
         if (webrtc.WebRTC.platformIsIOS) {
-          final probe = webrtc.RTCVideoRenderer();
-          await probe.initialize();
+          iosProbe = webrtc.RTCVideoRenderer();
+          await iosProbe.initialize();
           bool gotFrames = false;
           try {
-            probe.srcObject = screenStream;
+            iosProbe.srcObject = screenStream;
             final deadline = DateTime.now().add(const Duration(seconds: 24));
             while (DateTime.now().isBefore(deadline)) {
               if (isClosed || _ending) break;
-              if (probe.value.width > 0 && probe.value.height > 0) {
+              if (iosProbe.value.width > 0 && iosProbe.value.height > 0) {
                 gotFrames = true;
-                _log("iOS group broadcast started size=${probe.value.width.toInt()}x${probe.value.height.toInt()}");
+                _log("iOS group broadcast started size=${iosProbe.value.width.toInt()}x${iosProbe.value.height.toInt()}");
                 break;
               }
               await Future.delayed(const Duration(milliseconds: 200));
             }
-          } finally {
-            try {
-              probe.srcObject = null;
-              await probe.dispose();
-            } catch (_) {}
-          }
+          } catch (_) {}
           if (!gotFrames) {
+            try {
+              iosProbe.srcObject = null;
+              await iosProbe.dispose();
+            } catch (_) {}
             throw Exception("iOS screen broadcast did not start");
           }
         }
@@ -930,8 +930,15 @@ class GroupCallingController extends GetxController with WidgetsBindingObserver 
         await Socket_GroupCallService.instance.replaceVideoTrack(
           screenTrack,
           isScreenShare: true,
+          fallbackStream: screenStream,
         );
         localRenderer.srcObject = screenStream;
+        if (iosProbe != null) {
+          try {
+            iosProbe.srcObject = null;
+            await iosProbe.dispose();
+          } catch (_) {}
+        }
       } catch (e) {
         screenStream?.getTracks().forEach((track) => track.stop());
         await screenStream?.dispose();
