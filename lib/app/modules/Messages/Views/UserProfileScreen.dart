@@ -497,7 +497,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   Widget _buildQuickActions(UserDetails user) {
     final isSupport = SupportService.instance.isSupportUser(
-      userId: user.userId ?? widget.userId,
+      userId: user.userId ?? widget.userData?.userId,
       mobileNo: user.mobileNo ?? user.phone ?? widget.userData?.mobileNo,
     );
     return Row(
@@ -1226,7 +1226,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     }
 
     if (SupportService.instance.isSupportUser(
-      userId: user.userId ?? widget.userId,
+      userId: user.userId ?? widget.userData?.userId,
       mobileNo: user.mobileNo ?? user.phone ?? widget.userData?.mobileNo,
     )) {
       return const SizedBox.shrink();
