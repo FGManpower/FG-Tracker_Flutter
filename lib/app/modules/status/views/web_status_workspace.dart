@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'package:fgtracker/app/Core/constant/const_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
+import 'package:fgtracker/app/config/web_theme.dart';
 
 class WebStatusWorkspace extends StatefulWidget {
   const WebStatusWorkspace({
@@ -848,10 +849,10 @@ class _WebStatusWorkspaceState extends State<WebStatusWorkspace>
     return Container(
       width: isMobile ? double.infinity : 350,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: WebTheme.card(context),
         border: isMobile
             ? null
-            : const Border(right: BorderSide(color: Color(0xFFE5E7EB))),
+            : Border(right: BorderSide(color: WebTheme.border(context))),
       ),
       child: Column(
         children: [
@@ -953,7 +954,7 @@ class _WebStatusWorkspaceState extends State<WebStatusWorkspace>
                               ListTile(
                                 onTap: () => _openMyStatuses(0),
                                 selected: _isViewingMine && _activeStoryList.isNotEmpty,
-                                selectedTileColor: const Color(0xFFF5F3FF),
+                                selectedTileColor: WebTheme.elevated(context),
                                 leading: Container(
                                   padding: const EdgeInsets.all(2),
                                   decoration: BoxDecoration(
@@ -1012,7 +1013,7 @@ class _WebStatusWorkspaceState extends State<WebStatusWorkspace>
                                 return ListTile(
                                   onTap: () => _openFeedGroup(g),
                                   selected: isSelected,
-                                  selectedTileColor: const Color(0xFFF5F3FF),
+                                  selectedTileColor: WebTheme.elevated(context),
                                   leading: Container(
                                     padding: const EdgeInsets.all(2),
                                     decoration: BoxDecoration(
@@ -1055,16 +1056,16 @@ class _WebStatusWorkspaceState extends State<WebStatusWorkspace>
     final cur = _currentStatus;
     if (cur == null) {
       return Container(
-        color: const Color(0xFFF6F7FB),
-        child: const Center(
+        color: WebTheme.scaffold(context),
+        child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.motion_photos_on_outlined, size: 54, color: Color(0xFF9CA3AF)),
-              SizedBox(height: 12),
+              Icon(Icons.motion_photos_on_outlined, size: 54, color: WebTheme.textSecondary(context)),
+              const SizedBox(height: 12),
               Text(
                 'Click a contact to view their status updates',
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Color(0xFF4B5563)),
+                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: WebTheme.textPrimary(context)),
               ),
               SizedBox(height: 4),
               Text(

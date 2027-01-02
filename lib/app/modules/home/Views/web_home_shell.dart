@@ -11,9 +11,12 @@ import 'package:fgtracker/app/Core/constant/pref_res.dart';
 import 'package:fgtracker/app/Data/Services/Socket/web_socket_sync_service.dart';
 import 'package:fgtracker/app/Data/Services/web_auth_service.dart';
 import 'package:fgtracker/app/Model/banner_model.dart';
+import 'package:fgtracker/app/config/responsive_layout.dart';
+import 'package:fgtracker/app/config/web_l10n.dart';
+import 'package:fgtracker/app/config/web_theme.dart';
 import 'package:fgtracker/app/modules/Group/Views/web_scanner_workspace.dart';
+import 'package:fgtracker/app/modules/home/Views/web_coming_soon_view.dart';
 import 'package:fgtracker/app/modules/home/Views/web_settings_workspace.dart';
-import 'package:fgtracker/app/modules/status/views/web_status_workspace.dart';
 
 class WebHomeShell extends StatefulWidget {
   const WebHomeShell({super.key});
@@ -30,6 +33,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
   bool _loadingInit = true;
   String _userName = 'FG Tracker User';
   String _userPhone = '';
+  String _userProfileImage = '';
   String _webToken = '';
   String _userId = '';
   Map<String, dynamic>? _initData;
@@ -55,20 +59,20 @@ class _WebHomeShellState extends State<WebHomeShell> {
   final TextEditingController _homeSearchCtrl = TextEditingController();
 
   final List<_NavItem> _topNavItems = const [
-    _NavItem(index: 0, icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
-    _NavItem(index: 9, icon: Icons.qr_code_scanner_outlined, activeIcon: Icons.qr_code_scanner_rounded, label: 'Scanner'),
-    _NavItem(index: 2, icon: Icons.motion_photos_on_outlined, activeIcon: Icons.motion_photos_on_rounded, label: 'Status'),
-    _NavItem(index: 1, icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'Chats', enabled: false),
-    _NavItem(index: 3, icon: Icons.call_outlined, activeIcon: Icons.call_rounded, label: 'Calls', enabled: false),
-    _NavItem(index: 4, icon: Icons.add_rounded, activeIcon: Icons.add_rounded, label: 'Plans & Ads', enabled: false),
+    _NavItem(index: 0, icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'home'),
+    _NavItem(index: 9, icon: Icons.group_add_outlined, activeIcon: Icons.group_add_rounded, label: 'join_group'),
+    _NavItem(index: 2, icon: Icons.motion_photos_on_outlined, activeIcon: Icons.motion_photos_on_rounded, label: 'status', enabled: false),
+    _NavItem(index: 1, icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'chats', enabled: false),
+    _NavItem(index: 3, icon: Icons.call_outlined, activeIcon: Icons.call_rounded, label: 'calls', enabled: false),
+    _NavItem(index: 4, icon: Icons.add_rounded, activeIcon: Icons.add_rounded, label: 'plans_ads', enabled: false),
   ];
 
   final List<_NavItem> _bottomNavItems = const [
-    _NavItem(index: 10, icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: 'Settings'),
-    _NavItem(index: 5, icon: Icons.location_on_outlined, activeIcon: Icons.location_on_rounded, label: 'Live Map', enabled: false),
-    _NavItem(index: 6, icon: Icons.settings_input_antenna_rounded, activeIcon: Icons.settings_input_antenna_rounded, label: 'Walkie', enabled: false),
-    _NavItem(index: 7, icon: Icons.event_note_outlined, activeIcon: Icons.event_note_rounded, label: 'Attendance', enabled: false),
-    _NavItem(index: 8, icon: Icons.verified_user_outlined, activeIcon: Icons.verified_user_rounded, label: 'Safe Zone', enabled: false),
+    _NavItem(index: 10, icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: 'settings'),
+    _NavItem(index: 5, icon: Icons.location_on_outlined, activeIcon: Icons.location_on_rounded, label: 'live_map', enabled: false),
+    _NavItem(index: 6, icon: Icons.settings_input_antenna_rounded, activeIcon: Icons.settings_input_antenna_rounded, label: 'walkie', enabled: false),
+    _NavItem(index: 7, icon: Icons.event_note_outlined, activeIcon: Icons.event_note_rounded, label: 'attendance', enabled: false),
+    _NavItem(index: 8, icon: Icons.verified_user_outlined, activeIcon: Icons.verified_user_rounded, label: 'safe_zone', enabled: false),
   ];
 
   @override
@@ -107,12 +111,36 @@ class _WebHomeShellState extends State<WebHomeShell> {
       _userId = uid;
       _userName = prefs.getString(PrefConst.userName) ?? 'FG Tracker User';
       _userPhone = prefs.getString(PrefConst.userPhone) ?? '';
+      _userProfileImage = prefs.getString(PrefConst.profileImage) ?? '';
       _isPrivateModeOn = !(prefs.getBool(PrefConst.locationSharing) ?? true);
 
       final dio = ConstRes().sendRequest;
       dio.options.headers['Authorization'] = 'Bearer $token';
 
       final res = await dio.get('initialize');
+
+      try {
+        final profRes = await dio.get('getProfile');
+        final pBody = profRes.data;
+        final pData = pBody is Map && pBody['data'] is Map
+            ? Map<String, dynamic>.from(pBody['data'] as Map)
+            : (pBody is Map ? Map<String, dynamic>.from(pBody) : <String, dynamic>{});
+        final pName = (pData['name'] ?? pData['Name'] ?? '').toString().trim();
+        final pPhone = (pData['mobileNo'] ?? pData['MobileNo'] ?? pData['phone'] ?? '').toString().trim();
+        final pImg = (pData['profileImage'] ?? pData['ProfileImage'] ?? pData['avatar'] ?? '').toString().trim();
+        if (pName.isNotEmpty && pName.toLowerCase() != 'null') {
+          _userName = pName;
+          await prefs.setString(PrefConst.userName, pName);
+        }
+        if (pPhone.isNotEmpty && pPhone.toLowerCase() != 'null') {
+          _userPhone = pPhone;
+          await prefs.setString(PrefConst.userPhone, pPhone);
+        }
+        if (pImg.isNotEmpty && pImg.toLowerCase() != 'null') {
+          _userProfileImage = pImg;
+          await prefs.setString(PrefConst.profileImage, pImg);
+        }
+      } catch (_) {}
 
       List<BannerData> banners = [];
       try {
@@ -140,11 +168,6 @@ class _WebHomeShellState extends State<WebHomeShell> {
           _loadingInit = false;
         });
         _startBannerAutoPlay();
-        WebSocketSyncService.instance.connectAll(
-          webToken: _webToken,
-          userId: _userId,
-          statusOnly: true,
-        );
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
@@ -195,10 +218,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
       final uri = Uri.tryParse(url);
       if (uri != null) {
         await launchUrl(uri, webOnlyWindowName: '_blank');
-        return;
       }
     }
-    if (mounted) _showComingSoonNotice('Plans & Ads');
   }
 
   Future<void> _togglePrivateMode() async {
@@ -405,14 +426,31 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: const Color(0xFF4E5A73),
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
+                  child: _resolveUserAvatarUrl(_userProfileImage).isNotEmpty
+                      ? ClipOval(
+                          child: Image.network(
+                            _resolveUserAvatarUrl(_userProfileImage),
+                            width: 36,
+                            height: 36,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Text(
+                              initial,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Text(
+                          initial,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
                 ),
                 Positioned(
                   right: -1,
@@ -435,102 +473,48 @@ class _WebHomeShellState extends State<WebHomeShell> {
     );
   }
 
-  void _showComingSoonNotice(String featureLabel) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$featureLabel is coming soon on FG Tracker Web.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  String _resolveUserAvatarUrl(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty || s.toLowerCase() == 'null' || s.toLowerCase() == 'unknown') {
+      return '';
+    }
+    if (s.startsWith('http://') || s.startsWith('https://')) return s;
+    final base = ConstRes.aImageBaseUrl.endsWith('/')
+        ? ConstRes.aImageBaseUrl
+        : '${ConstRes.aImageBaseUrl}/';
+    return '$base${s.startsWith('/') ? s.substring(1) : s}';
   }
 
-  Widget _buildComingSoonWorkspace(String featureLabel) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Container(
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEDE9FE),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'COMING SOON',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF5B4CE6),
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                featureLabel,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF111827)),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'This module is not enabled on web yet. Use Scanner to join groups or Status to view and share updates.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.5, color: Color(0xFF6B7280)),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: () => setState(() => _selectedIndex = 9),
-                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                    label: const Text('Open Scanner'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF5B4CE6),
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => setState(() => _selectedIndex = 2),
-                    icon: const Icon(Icons.motion_photos_on_rounded, size: 18),
-                    label: const Text('Open Status'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _showComingSoonNotice(String featureLabel) {
+    if (!mounted) return;
+    final lower = featureLabel.toLowerCase();
+    int targetIdx = 1;
+    if (lower.contains('plan') || lower.contains('ad')) targetIdx = 4;
+    if (lower.contains('call')) targetIdx = 3;
+    if (lower.contains('map')) targetIdx = 5;
+    if (lower.contains('walkie')) targetIdx = 6;
+    if (lower.contains('attend')) targetIdx = 7;
+    if (lower.contains('safe')) targetIdx = 8;
+    setState(() {
+      _homeSubView = 0;
+      _selectedIndex = targetIdx;
+    });
   }
 
   Widget _buildRailIcon(_NavItem item) {
-    final isSelected = item.enabled && _selectedIndex == item.index;
+    final isSelected = _selectedIndex == item.index;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Tooltip(
-        message: item.enabled ? item.label : '${item.label} (Coming Soon)',
+        message: item.enabled
+            ? WebL10n.tr(context, item.label)
+            : '${WebL10n.tr(context, item.label)} (${WebL10n.tr(context, 'coming_soon')})',
         preferBelow: false,
         child: InkWell(
-          onTap: item.enabled
-              ? () => setState(() {
-                    _selectedIndex = item.index;
-                    if (item.index == 0) _homeSubView = 0;
-                  })
-              : () => _showComingSoonNotice(item.label),
+          onTap: () => setState(() {
+            _selectedIndex = item.index;
+            if (item.index == 0) _homeSubView = 0;
+          }),
           borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -562,9 +546,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 Icon(
                   isSelected ? item.activeIcon : item.icon,
                   size: 21,
-                  color: !item.enabled
-                      ? Colors.white.withValues(alpha: 0.28)
-                      : (isSelected ? Colors.white : Colors.white.withValues(alpha: 0.68)),
+                  color: !item.enabled && !isSelected
+                      ? Colors.white.withValues(alpha: 0.45)
+                      : (isSelected ? Colors.white : Colors.white.withValues(alpha: 0.78)),
                 ),
                 if (!item.enabled)
                   Positioned(
@@ -592,11 +576,16 @@ class _WebHomeShellState extends State<WebHomeShell> {
   }
 
   Widget _buildActiveWorkspace() {
+    void goHome() => setState(() {
+          _homeSubView = 0;
+          _selectedIndex = 0;
+        });
+
     switch (_selectedIndex) {
       case 0:
         return _buildHomeDashboard();
       case 2:
-        return WebStatusWorkspace(webToken: _webToken);
+        return WebComingSoonView(feature: WebComingSoonFeature.status, onGoHome: goHome);
       case 9:
         return WebScannerWorkspace(webToken: _webToken);
       case 10:
@@ -622,19 +611,19 @@ class _WebHomeShellState extends State<WebHomeShell> {
           },
         );
       case 1:
-        return _buildComingSoonWorkspace('Chats');
+        return WebComingSoonView(feature: WebComingSoonFeature.chats, onGoHome: goHome);
       case 3:
-        return _buildComingSoonWorkspace('Calls');
+        return WebComingSoonView(feature: WebComingSoonFeature.calls, onGoHome: goHome);
       case 4:
-        return _buildComingSoonWorkspace('Plans & Ads');
+        return WebComingSoonView(feature: WebComingSoonFeature.plansAds, onGoHome: goHome);
       case 5:
-        return _buildComingSoonWorkspace('Live Map');
+        return WebComingSoonView(feature: WebComingSoonFeature.liveMap, onGoHome: goHome);
       case 6:
-        return _buildComingSoonWorkspace('Walkie-Talkie');
+        return WebComingSoonView(feature: WebComingSoonFeature.walkie, onGoHome: goHome);
       case 7:
-        return _buildComingSoonWorkspace('Attendance');
+        return WebComingSoonView(feature: WebComingSoonFeature.attendance, onGoHome: goHome);
       case 8:
-        return _buildComingSoonWorkspace('Safe Zone');
+        return WebComingSoonView(feature: WebComingSoonFeature.safeZone, onGoHome: goHome);
       default:
         return _buildHomeDashboard();
     }
@@ -644,9 +633,9 @@ class _WebHomeShellState extends State<WebHomeShell> {
     if (_homeSubView != 0) {
       return _buildHomeSubView();
     }
-    final width = MediaQuery.of(context).size.width;
-    final isMobile = width < 768;
-    final isTablet = width >= 768 && width < 1100;
+    final isLarge = ResponsiveLayout.isLargeScreen(context);
+    final isMobile = !isLarge;
+    final isTablet = ResponsiveLayout.isTabletWidth(context);
 
     final rawGroups = _initData?['groups'] ?? _initData?['totalGroups'];
     final groupsCount = rawGroups is List
@@ -657,7 +646,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     final privateCount = (_initData?['privateCount'] ?? _privateMembersCount).toString();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: WebTheme.scaffold(context),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(isMobile ? 16 : 28, isMobile ? 16 : 24, isMobile ? 16 : 28, 28),
         child: Column(
@@ -698,7 +687,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                       width: isMobile ? 200 : 250,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: WebTheme.card(context),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFE6E8F0)),
                       ),
@@ -755,7 +744,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: WebTheme.card(context),
                           shape: BoxShape.circle,
                           border: Border.all(color: const Color(0xFFE6E8F0)),
                         ),
@@ -818,7 +807,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: WebTheme.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFECEEF5)),
         boxShadow: [
@@ -867,8 +856,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   ),
                   ElevatedButton.icon(
                     onPressed: () => setState(() => _selectedIndex = 9),
-                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                    label: const Text('Scan QR', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: Text(WebL10n.tr(context, 'join_group'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF5B4CE6),
                       foregroundColor: Colors.white,
@@ -898,7 +887,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                 ? Center(
                     child: TextButton(
                       onPressed: () => setState(() => _selectedIndex = 9),
-                      child: const Text('Scan Group Invite QR'),
+                      child: Text(WebL10n.tr(context, 'join_group')),
                     ),
                   )
                 : ListView.separated(
@@ -957,7 +946,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: WebTheme.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFECEEF5)),
         boxShadow: [
@@ -1131,7 +1120,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: WebTheme.card(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFECEEF5)),
         boxShadow: [
@@ -1612,18 +1601,18 @@ class _WebHomeShellState extends State<WebHomeShell> {
         ),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Welcome to FG Tracker Web',
-                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                    WebL10n.tr(context, 'welcome_banner_title'),
+                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Scan a Group Invite QR to join groups or check Status updates from your contacts.',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                    WebL10n.tr(context, 'welcome_banner_sub'),
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
               ),
@@ -1631,8 +1620,8 @@ class _WebHomeShellState extends State<WebHomeShell> {
             const SizedBox(width: 12),
             ElevatedButton.icon(
               onPressed: () => setState(() => _selectedIndex = 9),
-              icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
-              label: const Text('Scan QR'),
+              icon: const Icon(Icons.qr_code_2_rounded, size: 17),
+              label: Text(WebL10n.tr(context, 'join_group')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: const Color(0xFF5B4CE6),
@@ -1827,10 +1816,13 @@ class _WebHomeShellState extends State<WebHomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 768;
+    final isLarge = ResponsiveLayout.isLargeScreen(context);
+    final isMobile = !isLarge;
+    const appBarIndices = [0, 9, 2, 10];
+    final navIdx = appBarIndices.indexOf(_selectedIndex);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: WebTheme.scaffold(context),
       appBar: isMobile
           ? AppBar(
               backgroundColor: const Color(0xFF131129),
@@ -1873,16 +1865,16 @@ class _WebHomeShellState extends State<WebHomeShell> {
                   const Divider(color: Colors.white24),
                   ...[..._topNavItems, ..._bottomNavItems].map(
                     (item) => ListTile(
-                      selected: item.enabled && _selectedIndex == item.index,
+                      selected: _selectedIndex == item.index,
                       selectedTileColor: const Color(0xFF5B4CE6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       leading: Icon(
                         item.icon,
-                        color: item.enabled ? Colors.white : Colors.white38,
+                        color: item.enabled ? Colors.white : Colors.white54,
                       ),
                       title: Text(
-                        item.label,
-                        style: TextStyle(color: item.enabled ? Colors.white : Colors.white54),
+                        WebL10n.tr(context, item.label),
+                        style: TextStyle(color: item.enabled ? Colors.white : Colors.white70),
                       ),
                       trailing: item.enabled
                           ? null
@@ -1892,18 +1884,17 @@ class _WebHomeShellState extends State<WebHomeShell> {
                                 color: Colors.white12,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: const Text(
-                                'Coming Soon',
-                                style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600),
+                              child: Text(
+                                WebL10n.tr(context, 'coming_soon'),
+                                style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600),
                               ),
                             ),
                       onTap: () {
                         Navigator.pop(context);
-                        if (item.enabled) {
-                          setState(() => _selectedIndex = item.index);
-                        } else {
-                          _showComingSoonNotice(item.label);
-                        }
+                        setState(() {
+                          _selectedIndex = item.index;
+                          if (item.index == 0) _homeSubView = 0;
+                        });
                       },
                     ),
                   ),
@@ -1950,6 +1941,43 @@ class _WebHomeShellState extends State<WebHomeShell> {
           ),
         ],
       ),
+      bottomNavigationBar: isMobile
+          ? NavigationBar(
+              backgroundColor: const Color(0xFF131129),
+              indicatorColor: const Color(0xFF5B4CE6),
+              selectedIndex: navIdx >= 0 ? navIdx : 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              onDestinationSelected: (idx) {
+                final target = appBarIndices[idx];
+                setState(() {
+                  _selectedIndex = target;
+                  if (target == 0) _homeSubView = 0;
+                });
+              },
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined, color: Colors.white70),
+                  selectedIcon: const Icon(Icons.home_rounded, color: Colors.white),
+                  label: WebL10n.tr(context, 'home'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.group_add_outlined, color: Colors.white70),
+                  selectedIcon: const Icon(Icons.group_add_rounded, color: Colors.white),
+                  label: WebL10n.tr(context, 'join_group'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.motion_photos_on_outlined, color: Colors.white54),
+                  selectedIcon: const Icon(Icons.motion_photos_on_rounded, color: Colors.white),
+                  label: WebL10n.tr(context, 'status'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.settings_outlined, color: Colors.white70),
+                  selectedIcon: const Icon(Icons.settings_rounded, color: Colors.white),
+                  label: WebL10n.tr(context, 'settings'),
+                ),
+              ],
+            )
+          : null,
     );
   }
 
@@ -1963,7 +1991,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
     final info = titles[_homeSubView] ?? ('Home', '');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: WebTheme.scaffold(context),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -1978,7 +2006,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: WebTheme.card(context),
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0xFFE6E8F0)),
                     ),
@@ -2052,7 +2080,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: WebTheme.card(context),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFECEEF5)),
             ),
@@ -2118,7 +2146,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: WebTheme.card(context),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: isOnline ? const Color(0xFFA7F3D0) : const Color(0xFFECEEF5)),
             boxShadow: [
@@ -2298,7 +2326,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: WebTheme.card(context),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFECEEF5)),
             ),
@@ -2313,7 +2341,7 @@ class _WebHomeShellState extends State<WebHomeShell> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: WebTheme.card(context),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFECEEF5)),
               ),
